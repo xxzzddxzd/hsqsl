@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.33.0：Wave 35 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，267 枚零误报无损 projection 锚点）——新增暗底免疫快捷队列锚点 hud_quick_queue_tab_dark、升级 furnaceCenterStage 为实测 SSE/SW 大熔炉定位 + furnace_exit 自动清径向菜单、加固 quick_troops 二连点收兵开训与科研深层滚动探测、新增 hero_recruit 15 轮防抖冷却（无免费/钥匙招募时不连跳），并修复 MuMu Slice 5 调度饥饿（furnace / guide_chapter_priority / research / troops 优先于 mail 与 hero_recruit），严格零耗钻零消费。",
-  "version": "1.33.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.34.0：Wave 36 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点）——新增暮色免疫快捷队列锚点 hud_quick_queue_tab_dusk、新增科研前置跳转锚点 btn_research_prereq_goto_blue、精简科研树探测为 16 个高信号实节点并在建筑队列 1 空闲且全部前沿科技被科研所等级锁定时自动点击「前往」移交 furnace_resume 升级科研所，严格零耗钻零消费。",
+  "version": "1.34.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, Chapter Quests, FREE Chief Orders (red-dot gated), Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Alliance Red Packets, Fast Daily Reset Claims, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall (with recruit anti-bounce), Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across dual 1440x3200 + 1440x2560 resolutions with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.33.0（gmRuntime v2.3.4 + 267锚点 + hud_quick_queue_tab_dark + SSE/SW大熔炉定位 + 英雄招募防抖 + MuMu Slice 5调度修复，严格零耗钻）"
+    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, Chapter Quests, FREE Chief Orders (red-dot gated), Furnace-First Building climb, Academy Research (with autonomous Academy prereq jump when Builder 1 is idle), Quick-Queue Troop Training, Alliance Red Packets, Fast Daily Reset Claims, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall (with recruit anti-bounce), Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across dual 1440x3200 + 1440x2560 resolutions with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.34.0（gmRuntime v2.3.4 + 269锚点 + hud_quick_queue_tab_dusk + 科研所前置自动跳转升级 + 英雄招募防抖，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -655,6 +655,9 @@
     "hud_quick_queue_tab_dark": {
       "bundled": true
     },
+    "hud_quick_queue_tab_dusk": {
+      "bundled": true
+    },
     "hud_quick_queue_tab_red": {
       "bundled": true
     },
@@ -790,6 +793,9 @@
     "btn_research_alliance_help_blue": {
       "bundled": true
     },
+    "btn_research_prereq_goto_blue": {
+      "bundled": true
+    },
     "hud_world_btn_intel": {
       "bundled": true
     },
@@ -838,7 +844,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": false,
-    "verifiedAt": 1796033127945,
+    "verifiedAt": 1796035028987,
     "verifiedDevice": "",
     "traceSummary": ""
   }

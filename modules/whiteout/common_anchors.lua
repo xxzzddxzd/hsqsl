@@ -1726,6 +1726,16 @@ M.CITY_OPS = {
         tapOffset = { 22, 28 },
         attach = "left",
     },
+    hud_quick_queue_tab_dusk = {
+        mainColor = "0x285586",
+        offsets = "-22|-39|0xFFFFFF,-17|13|0x9EA8BC,17|-65|0x53709F,22|39|0xD5D7DC,11|-26|0x4B608B,-6|-65|0x45679A",
+        region = { 0, 1404, 82, 1581 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { -3, -11 },
+        attach = "left",
+    },
     hud_quick_queue_tab_red = {
         mainColor = "0xF61C1A",
         offsets = "-44|112|0x4870AA,-44|48|0xFFFFFF,0|80|0xB6BECB,-13|112|0x275586,-7|0|0xC61B11,6|0|0xE11712",
@@ -2092,6 +2102,16 @@ M.RESEARCH = {
         similarity = 90,
         tapOffset = { 0, -58 },
         attach = "bottom_right",
+    },
+    btn_research_prereq_goto_blue = {
+        mainColor = "0x167CED",
+        offsets = "159|-45|0xFEFEFE,-63|-9|0xDA3737,95|-9|0xA3A5A7,32|-72|0x90D3FD,95|-63|0x4FA4FC,64|-9|0x404D5D",
+        region = { 904, 2069, 1291, 2201 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 111, -36 },
+        attach = "center",
     },
 }
 

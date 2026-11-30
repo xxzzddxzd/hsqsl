@@ -1,7 +1,7 @@
--- whiteout-daily v1.32.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.33.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 35 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 shared library anchors (0% FP),
--- `hero_recruit` anti-bounce cooldown when 0 free/key recruits remain, STRICTLY ZERO diamonds/cash.
+-- Wave 36 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
+-- dusk Quick-Queue tab support (`hud_quick_queue_tab_dusk`), `hero_recruit` anti-bounce cooldown, STRICTLY ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

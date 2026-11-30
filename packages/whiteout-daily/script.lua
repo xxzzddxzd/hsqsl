@@ -2721,6 +2721,16 @@ M.CITY_OPS = {
         tapOffset = { 22, 28 },
         attach = "left",
     },
+    hud_quick_queue_tab_dusk = {
+        mainColor = "0x285586",
+        offsets = "-22|-39|0xFFFFFF,-17|13|0x9EA8BC,17|-65|0x53709F,22|39|0xD5D7DC,11|-26|0x4B608B,-6|-65|0x45679A",
+        region = { 0, 1404, 82, 1581 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { -3, -11 },
+        attach = "left",
+    },
     hud_quick_queue_tab_red = {
         mainColor = "0xF61C1A",
         offsets = "-44|112|0x4870AA,-44|48|0xFFFFFF,0|80|0xB6BECB,-13|112|0x275586,-7|0|0xC61B11,6|0|0xE11712",
@@ -3087,6 +3097,16 @@ M.RESEARCH = {
         similarity = 90,
         tapOffset = { 0, -58 },
         attach = "bottom_right",
+    },
+    btn_research_prereq_goto_blue = {
+        mainColor = "0x167CED",
+        offsets = "159|-45|0xFEFEFE,-63|-9|0xDA3737,95|-9|0xA3A5A7,32|-72|0x90D3FD,95|-63|0x4FA4FC,64|-9|0x404D5D",
+        region = { 904, 2069, 1291, 2201 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 111, -36 },
+        attach = "center",
     },
 }
 
@@ -3591,6 +3611,7 @@ function M.hasQuickQueueTab(r, anchors)
     return (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
         or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_dusk and r.exists("hud_quick_queue_tab_dusk", { quiet = true }))
         or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
 end
 
@@ -3606,6 +3627,10 @@ function M.openQuickQueue(r, anchors, delay)
     end
     if anchors and anchors.hud_quick_queue_tab_dark
         and r.tapAnchor("hud_quick_queue_tab_dark", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.hud_quick_queue_tab_dusk
+        and r.tapAnchor("hud_quick_queue_tab_dusk", { quiet = true, afterMs = afterMs }) then
         return true
     end
     if anchors and anchors.hud_quick_queue_tab_snow
@@ -6876,10 +6901,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.32.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.33.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 35 dual-device hardened (`1440x3200` + `1440x2560`): synced 267 shared library anchors (0% FP),
--- `hero_recruit` anti-bounce cooldown when 0 free/key recruits remain, STRICTLY ZERO diamonds/cash.
+-- Wave 36 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
+-- dusk Quick-Queue tab support (`hud_quick_queue_tab_dusk`), `hero_recruit` anti-bounce cooldown, STRICTLY ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

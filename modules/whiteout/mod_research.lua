@@ -16,36 +16,18 @@ local CANDIDATE_NODES = {
     { tab = 1, x = 720, y = 1280, name = "dev_r3_command_art" },
     { tab = 1, x = 280, y = 2340, name = "dev_bot_left_ward2" },
     { tab = 1, x = 1160, y = 2340, name = "dev_bot_right_camp2" },
-    { tab = 1, x = 720, y = 2880, name = "dev_r6_equip2" },
-    { tab = 1, x = 720, y = 640, name = "dev_r1_tools" },
-    { tab = 1, x = 280, y = 1180, name = "dev_r2_left" },
-    { tab = 1, x = 1160, y = 1180, name = "dev_r2_right" },
-    { tab = 1, scroll = true, name = "dev_scroll_down" },
-    { tab = 1, x = 720, y = 1380, name = "dev_deep_mid" },
-    { tab = 1, x = 280, y = 1780, name = "dev_deep_left" },
-    { tab = 1, x = 1160, y = 1780, name = "dev_deep_right" },
-    { tab = 1, x = 720, y = 2280, name = "dev_deep_low" },
-    -- Tab 2: 经济 (Economy: Gathering / Production Speed across frontier & deep rows)
-    { tab = 2, x = 720, y = 1800, name = "eco_mid_1800" },
-    { tab = 2, x = 280, y = 740, name = "eco_top_left" },
-    { tab = 2, x = 1160, y = 740, name = "eco_top_right" },
-    { tab = 2, x = 720, y = 640, name = "eco_r1_top" },
+    -- Tab 2: 经济 (Economy: Gathering / Production Speed frontier rows)
+    { tab = 2, x = 720, y = 720, name = "eco_r1_top" },
     { tab = 2, x = 720, y = 1180, name = "eco_r2_mid" },
     { tab = 2, x = 280, y = 1740, name = "eco_r3_left" },
     { tab = 2, x = 1160, y = 1740, name = "eco_r3_right" },
     { tab = 2, x = 720, y = 2320, name = "eco_r4_mid" },
-    { tab = 2, scroll = true, name = "eco_scroll_down" },
-    { tab = 2, x = 280, y = 1580, name = "eco_deep_left" },
-    { tab = 2, x = 1160, y = 1580, name = "eco_deep_right" },
-    -- Tab 3: 战斗 (Battle: March / Combat stats)
-    { tab = 3, x = 720, y = 640, name = "battle_r1_top" },
+    -- Tab 3: 战斗 (Battle: Combat / March stats frontier rows)
+    { tab = 3, x = 720, y = 720, name = "battle_r1_top" },
     { tab = 3, x = 280, y = 1180, name = "battle_r2_left" },
     { tab = 3, x = 720, y = 1180, name = "battle_r2_mid" },
     { tab = 3, x = 1160, y = 1180, name = "battle_r2_right" },
-    { tab = 3, x = 720, y = 2320, name = "battle_r4_mid" },
-    { tab = 3, scroll = true, name = "battle_scroll_down" },
-    { tab = 3, x = 280, y = 1580, name = "battle_deep_left" },
-    { tab = 3, x = 1160, y = 1580, name = "battle_deep_right" },
+    { tab = 3, x = 720, y = 1740, name = "battle_r3_mid" },
 }
 
 local TAB_TAPS = {
@@ -60,6 +42,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onNoEligibleTech = opts.onNoEligibleTech
+    local onAcademyPrereqJump = opts.onAcademyPrereqJump
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -73,6 +56,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         modalTicks = 0,
         exitTicks = 0,
         jumpedToBuilding = false,
+        builder1Idle = false,
+        prereqLockedCount = 0,
+        prereqJumpTab = 0,
+        prereqJumpX = 0,
+        prereqJumpY = 0,
+        jumpingToAcademy = false,
+        jumpRetries = 0,
         startedAny = false,
         startPending = false,
         startAttempts = 0,
@@ -87,6 +77,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.modalTicks = 0
         st.exitTicks = 0
         st.jumpedToBuilding = false
+        st.builder1Idle = false
+        st.prereqLockedCount = 0
+        st.prereqJumpTab = 0
+        st.prereqJumpX = 0
+        st.prereqJumpY = 0
+        st.jumpingToAcademy = false
+        st.jumpRetries = 0
         st.startedAny = false
         st.startPending = false
         st.startAttempts = 0
@@ -96,13 +93,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function finish(r, reason)
         local triggeredCooldown = st.noEligible and not st.startedAny
+        local jumpedAcademy = st.jumpingToAcademy
         resetLocal()
         tracker.resetStreak()
         tracker.noActionRounds = 0
-        if triggeredCooldown and type(onNoEligibleTech) == "function" then
+        if jumpedAcademy and type(onAcademyPrereqJump) == "function" then
+            onAcademyPrereqJump(r)
+        elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
             onNoEligibleTech(r)
         end
-        r.trace("research_done", { reason = triggeredCooldown and "no_eligible_tech" or reason })
+        r.trace("research_done", { reason = jumpedAcademy and "academy_prereq_jump" or (triggeredCooldown and "no_eligible_tech" or reason) })
         if nextState then return nextState end
         r.succeed("research_complete")
     end
@@ -144,12 +144,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
+                st.builder1Idle = (anchors.quick_queue_builder1_idle_go
+                    and r.exists("quick_queue_builder1_idle_go", { quiet = true })) or false
                 if anchors.quick_queue_research_idle_go
                     and r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
                     st.jumpedToBuilding = true
                     st.phase = 0
                     tracker.cameraCenteredOnFurnace = false
-                    r.trace("research_qq_jump_idle", {})
+                    r.trace("research_qq_jump_idle", { builder1Idle = st.builder1Idle })
                     return
                 end
                 -- Research queue is already active / locked -> close drawer cleanly!
@@ -261,24 +263,91 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 3. Tech detail modal open WITHOUT start button (prereq locked / already researching / maxed) -> close & try next node!
-        if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
-            or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
-            or (anchors.chapter_dialog_close and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 })) then
+        -- 3. Tech detail modal open WITHOUT start button (prereq locked / already researching / maxed)
+        local hasPrereqGoto = anchors.btn_research_prereq_goto_blue
+            and r.exists("btn_research_prereq_goto_blue", { quiet = true })
+        -- Direct zero-switch jump: if we are on the final node (or already jumping) and Builder 1 is IDLE,
+        -- tap `前往` immediately on the already-open prereq modal to upgrade `科研所`!
+        if hasPrereqGoto and st.builder1Idle
+            and (st.jumpingToAcademy or (st.nodeIdx > #CANDIDATE_NODES and st.prereqLockedCount >= 1))
+            and r.tapAnchor("btn_research_prereq_goto_blue", { quiet = true, afterMs = delay + 800 }) then
+            st.jumpingToAcademy = true
             r.resetStagnation()
-            st.modalTicks = 0
-            st.startPending = false
-            st.startAttempts = 0
-            st.getMoreUses = 0
-            return
+            r.trace("research_prereq_goto_academy", { lockedCount = st.prereqLockedCount + 1 })
+            return finish(r, "academy_prereq_jump")
+        end
+
+        if (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (anchors.modal_close_x_mid and r.exists("modal_close_x_mid", { quiet = true }))
+            or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
+            if hasPrereqGoto then
+                st.prereqLockedCount = st.prereqLockedCount + 1
+                local prevCand = CANDIDATE_NODES[st.nodeIdx - 1]
+                -- Remember the MOST RECENT prereq-locked node (on the current tab/scroll!) so re-open needs 0 tab switches
+                if prevCand and not prevCand.scroll then
+                    st.prereqJumpTab = prevCand.tab
+                    st.prereqJumpX = prevCand.x
+                    st.prereqJumpY = prevCand.y
+                end
+                r.trace("research_node_prereq_locked", {
+                    count = st.prereqLockedCount,
+                    node = prevCand and prevCand.name or "unknown",
+                })
+            end
+            if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
+                or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
+                or (anchors.chapter_dialog_close and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 })) then
+                r.resetStagnation()
+                st.modalTicks = 0
+                st.startPending = false
+                st.startAttempts = 0
+                st.getMoreUses = 0
+                return
+            end
         end
 
         -- 4. On Research Tree canvas: select next candidate tech node (switching to 经济/战斗 tab when needed)
         if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
             st.modalTicks = 0
+            if st.jumpingToAcademy then
+                st.jumpRetries = st.jumpRetries + 1
+                if st.jumpRetries > 3 then
+                    st.jumpingToAcademy = false
+                    st.noEligible = true
+                    st.exitTicks = 0
+                    return sExit
+                end
+                if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
+                    local tabTap = TAB_TAPS[st.prereqJumpTab]
+                    st.currentTab = st.prereqJumpTab
+                    r.resetStagnation()
+                    r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                    return
+                end
+                r.resetStagnation()
+                r.trace("research_reopen_prereq_for_jump", { x = st.prereqJumpX, y = st.prereqJumpY, retry = st.jumpRetries })
+                r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                return
+            end
             if st.nodeIdx > #CANDIDATE_NODES then
+                if st.builder1Idle and st.prereqLockedCount >= 2 and st.prereqJumpTab > 0 then
+                    st.jumpingToAcademy = true
+                    r.resetStagnation()
+                    r.trace("research_trigger_academy_upgrade", {
+                        prereqLocked = st.prereqLockedCount,
+                        tab = st.prereqJumpTab,
+                    })
+                    if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
+                        local tabTap = TAB_TAPS[st.prereqJumpTab]
+                        st.currentTab = st.prereqJumpTab
+                        r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                        return
+                    end
+                    r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                    return
+                end
                 st.noEligible = true
-                r.trace("research_no_eligible_tech", { tried = #CANDIDATE_NODES })
+                r.trace("research_no_eligible_tech", { tried = #CANDIDATE_NODES, prereqLocked = st.prereqLockedCount })
                 st.exitTicks = 0
                 return sExit
             end

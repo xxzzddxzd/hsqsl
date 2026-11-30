@@ -322,6 +322,11 @@ function M.register(rt, tracker, anchors, opts)
         onNoEligibleTech = function()
             markCooldown("research", 90)
         end,
+        onAcademyPrereqJump = function()
+            tracker.cameraCenteredOnBuilding = true
+            cooldowns["furnace"] = 0
+            markCooldown("research", 15)
+        end,
     })
 
     local sFurnaceClimb = modCityOps.registerFurnaceClimbFlow(rt, tracker, anchors, {

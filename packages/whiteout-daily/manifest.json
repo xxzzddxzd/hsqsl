@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.32.0：同步 Wave 35 共享库（嵌入 gmRuntime v2.3.4，267 枚零误报无损 projection 锚点，含英雄招募 15 轮防抖冷却与暗底免疫快捷队列），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
-  "version": "1.32.0",
+  "description": "寒霜启示录日常扫荡技能 v1.33.0：同步 Wave 36 共享库（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点，含暮色免疫快捷队列与英雄招募防抖），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
+  "version": "1.33.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -18,7 +18,7 @@
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation.",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero (with recruit anti-bounce) -> 7-Day/Login Gifts -> VIP -> Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop) -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 resolutions and exits cleanly to City HUD (SUCC_EXIT).",
-    "summary": "寒霜启示录日常扫荡 v1.32.0（gmRuntime v2.3.4 + 267 锚点 + 英雄招募防抖 + 暗底快捷队列，严格零耗钻）"
+    "summary": "寒霜启示录日常扫荡 v1.33.0（gmRuntime v2.3.4 + 269 锚点 + 暮色快捷队列 + 英雄招募防抖，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -655,6 +655,9 @@
     "hud_quick_queue_tab_dark": {
       "bundled": true
     },
+    "hud_quick_queue_tab_dusk": {
+      "bundled": true
+    },
     "hud_quick_queue_tab_red": {
       "bundled": true
     },
@@ -790,6 +793,9 @@
     "btn_research_alliance_help_blue": {
       "bundled": true
     },
+    "btn_research_prereq_goto_blue": {
+      "bundled": true
+    },
     "hud_world_btn_intel": {
       "bundled": true
     },
@@ -838,7 +844,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": false,
-    "verifiedAt": 1796033139488,
+    "verifiedAt": 1796035032732,
     "verifiedDevice": "",
     "traceSummary": ""
   }
