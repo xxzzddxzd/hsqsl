@@ -1752,6 +1752,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         triedRush = false,
         triedInstantProd = false,
+        triedFestivities = false,
         triedEfficientWork = false,
         activeOrder = "",
         enacted = false,
@@ -1764,6 +1765,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.triedRush = false
         st.triedInstantProd = false
+        st.triedFestivities = false
         st.triedEfficientWork = false
         st.activeOrder = ""
         st.enacted = false
@@ -1772,6 +1774,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     local function hasOrderDetail(r)
         return (anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
+            or (anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
             or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
     end
 
@@ -1833,6 +1836,15 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
                 r.trace("chief_order_select_instant_prod", {})
                 return sDetail
             end
+            if not st.triedFestivities and anchors.chief_order_festivities_ready
+                and r.tapAnchor("chief_order_festivities_ready", { quiet = true, afterMs = delay + 750 }) then
+                st.triedFestivities = true
+                st.activeOrder = "festivities"
+                st.detailTicks = 0
+                r.resetStagnation()
+                r.trace("chief_order_select_festivities", {})
+                return sDetail
+            end
             if not st.triedEfficientWork and anchors.chief_order_efficient_work_ready
                 and r.tapAnchor("chief_order_efficient_work_ready", { quiet = true, afterMs = delay + 750 }) then
                 st.triedEfficientWork = true
@@ -1845,6 +1857,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
             r.trace("chief_order_none_ready", {
                 triedRush = st.triedRush,
                 triedInstantProd = st.triedInstantProd,
+                triedFestivities = st.triedFestivities,
                 triedEfficientWork = st.triedEfficientWork,
             })
             st.exitTicks = 0
@@ -1881,6 +1894,9 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
                     enactedNow = true
                 elseif anchors.btn_chief_order_enact_50k_star_blue
                     and r.tapAnchor("btn_chief_order_enact_50k_star_blue", { quiet = true, afterMs = delay + 1400 }) then
+                    enactedNow = true
+                elseif anchors.btn_chief_order_enact_festivities_blue
+                    and r.tapAnchor("btn_chief_order_enact_festivities_blue", { quiet = true, afterMs = delay + 1400 }) then
                     enactedNow = true
                 end
             end

@@ -1,9 +1,7 @@
--- whiteout-daily v1.36.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.37.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 39 hardened (`1440x3200` + `1440x2560`): synced 270 shared library anchors (0% FP),
--- MuMu #0 VIP polar-bear `连续登录天数` modal close (`modal_vip_login_days_close_x`, center-attached)
--- + `vip_exit` VIP-screen guard (taps `btn_top_left_back_arrow` on tick 1 without `modal_get_more_*` / `quick_queue` FP),
--- strictly ZERO diamonds/cash.
+-- Wave 40 hardened (`1440x3200` + `1440x2560`): synced 273 shared library anchors (0% FP),
+-- adds `chief_order_festivities_detail` subscreen guard, strictly ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -23,6 +21,7 @@ local ANCHORS = A.merge(A.POPUPS, A.NAV, A.DAILY, A.EXPLORATION, A.HERO, A.AUTOL
     chief_orders_screen_marker = A.CITY_OPS.chief_orders_screen_marker,
     chief_order_rush_build_detail = A.CITY_OPS.chief_order_rush_build_detail,
     chief_order_instant_prod_detail = A.CITY_OPS.chief_order_instant_prod_detail,
+    chief_order_festivities_detail = A.CITY_OPS.chief_order_festivities_detail,
     chief_order_efficient_work_detail = A.CITY_OPS.chief_order_efficient_work_detail,
 })
 

@@ -2085,6 +2085,30 @@ M.CITY_OPS = {
         tapOffset = { 0, 2 },
         attach = "center",
     },
+    chief_order_festivities_ready = {
+        mainColor = "0xFF1E1F",
+        offsets = "-50|-39|0xC4B296,50|-52|0x2B2D33,-50|52|0x8E6B4C,37|52|0x63493A,-12|39|0xB28D63,12|13|0xC31F11",
+        region = { 1045, 2060, 1225, 2245 },
+        similarity = 88,
+        tapOffset = { -145, 167 },
+        attach = "center",
+    },
+    chief_order_festivities_detail = {
+        mainColor = "0xFCD786",
+        offsets = "-100|116|0x6B4E3A,75|87|0xC88B65,0|-116|0xFEFBDD,-100|0|0xE2BE79,100|-58|0xF6DCA4,-75|-87|0xCCBD97",
+        region = { 560, 1085, 880, 1450 },
+        similarity = 88,
+        tapOffset = { 0, 0 },
+        attach = "center",
+    },
+    btn_chief_order_enact_festivities_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-96|39|0xBA2920,192|-52|0x4EA5FD,48|52|0x22456C,-48|13|0xFFFFFF,-192|-52|0x4FA5FC",
+        region = { 430, 2145, 1010, 2330 },
+        similarity = 88,
+        tapOffset = { 0, -3 },
+        attach = "center",
+    },
 }
 
 M.RESEARCH = {

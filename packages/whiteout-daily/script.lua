@@ -3080,6 +3080,30 @@ M.CITY_OPS = {
         tapOffset = { 0, 2 },
         attach = "center",
     },
+    chief_order_festivities_ready = {
+        mainColor = "0xFF1E1F",
+        offsets = "-50|-39|0xC4B296,50|-52|0x2B2D33,-50|52|0x8E6B4C,37|52|0x63493A,-12|39|0xB28D63,12|13|0xC31F11",
+        region = { 1045, 2060, 1225, 2245 },
+        similarity = 88,
+        tapOffset = { -145, 167 },
+        attach = "center",
+    },
+    chief_order_festivities_detail = {
+        mainColor = "0xFCD786",
+        offsets = "-100|116|0x6B4E3A,75|87|0xC88B65,0|-116|0xFEFBDD,-100|0|0xE2BE79,100|-58|0xF6DCA4,-75|-87|0xCCBD97",
+        region = { 560, 1085, 880, 1450 },
+        similarity = 88,
+        tapOffset = { 0, 0 },
+        attach = "center",
+    },
+    btn_chief_order_enact_festivities_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-96|39|0xBA2920,192|-52|0x4EA5FD,48|52|0x22456C,-48|13|0xFFFFFF,-192|-52|0x4FA5FC",
+        region = { 430, 2145, 1010, 2330 },
+        similarity = 88,
+        tapOffset = { 0, -3 },
+        attach = "center",
+    },
 }
 
 M.RESEARCH = {
@@ -3444,6 +3468,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
+            or (opts.anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
             or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
         )
         if not inCheckin and not inSubscreen and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
@@ -6994,12 +7019,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.36.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.37.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 39 hardened (`1440x3200` + `1440x2560`): synced 270 shared library anchors (0% FP),
--- MuMu #0 VIP polar-bear `连续登录天数` modal close (`modal_vip_login_days_close_x`, center-attached)
--- + `vip_exit` VIP-screen guard (taps `btn_top_left_back_arrow` on tick 1 without `modal_get_more_*` / `quick_queue` FP),
--- strictly ZERO diamonds/cash.
+-- Wave 40 hardened (`1440x3200` + `1440x2560`): synced 273 shared library anchors (0% FP),
+-- adds `chief_order_festivities_detail` subscreen guard, strictly ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -7018,6 +7041,7 @@ local ANCHORS = A.merge(A.POPUPS, A.NAV, A.DAILY, A.EXPLORATION, A.HERO, A.AUTOL
     chief_orders_screen_marker = A.CITY_OPS.chief_orders_screen_marker,
     chief_order_rush_build_detail = A.CITY_OPS.chief_order_rush_build_detail,
     chief_order_instant_prod_detail = A.CITY_OPS.chief_order_instant_prod_detail,
+    chief_order_festivities_detail = A.CITY_OPS.chief_order_festivities_detail,
     chief_order_efficient_work_detail = A.CITY_OPS.chief_order_efficient_work_detail,
 })
 

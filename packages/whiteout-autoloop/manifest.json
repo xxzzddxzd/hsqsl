@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.37.0：Wave 39 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，270 枚零误报无损 projection 锚点）——新增居中锚定 modal_vip_login_days_close_x（minScore=0.95/fallback=false，1/1 正样本命中 + 0% 负样本误报）精准关闭 MuMu #0 VIP 北极熊『连续登录天数』弹窗（ISS-d85ce407）；并在 autoloop_hub/common_nav/mod_daily 增加 VIP 界面护栏，防止 modal_get_more_*、quick_queue_drawer_marker 与 gather_resume 抢占退出（ISS-d7824a3c，loop_vip_exit 第 1 帧直点返回箭头）；#1531 实机推进盾兵营 Lv.9 完工→Lv.10 启动、Lv.4 科研连推、造兵与联盟全扫，严格零耗钻。",
-  "version": "1.37.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.38.0：Wave 40 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，273 枚零误报无损 projection 锚点）——新增居中锚定 FREE 『节日狂欢』领主指令全套锚点（chief_order_festivities_ready / chief_order_festivities_detail / btn_chief_order_enact_festivities_blue，1/1 正样本 + 0% 负样本误报），优先于高效工作颁布以彻底清除『颁布节日狂欢领主指令 (0/1)』常驻教程手；#1531 实机推进盾兵营 Lv.10 完工并启动下一轮建筑升级+联盟帮助、连续推进多轮 Lv.4 科研+联盟帮助、颁布节日狂欢与高效工作、邮件/联盟宝箱/科技/周商店/活动全扫，严格零耗钻。",
+  "version": "1.38.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands, Blizzard dismiss, Exploration/Intel victory exit, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, VIP (with polar-bear 连续登录天数 close & tick-1 exit guarded against modal_get_more_*/quick_queue FP), Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.37.0（gmRuntime v2.3.4 + 270 锚点 + MuMu #0 VIP 北极熊弹窗关闭 & loop_vip_exit 零误报直退，严格零耗钻）"
+    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands, Blizzard/VIP login popup dismiss, Exploration/Intel victory exit, FREE Chief Orders (Rush Build / Instant Production / Festivities / Efficient Work), Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, VIP, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.38.0（gmRuntime v2.3.4 + 273 锚点 + FREE 节日狂欢领主指令全链路，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -787,6 +787,15 @@
     "btn_chief_order_enact_50k_star_blue": {
       "bundled": true
     },
+    "chief_order_festivities_ready": {
+      "bundled": true
+    },
+    "chief_order_festivities_detail": {
+      "bundled": true
+    },
+    "btn_chief_order_enact_festivities_blue": {
+      "bundled": true
+    },
     "research_screen_marker": {
       "bundled": true
     },
@@ -847,8 +856,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796041450340,
+    "verifiedAt": 1796043813496,
     "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
-    "traceSummary": "Wave 39 live-verified on a748e4f4 (#1531, 1440x3200): 97r + 40r SUCC_EXIT runs advanced Shield Barracks Lv.8->Lv.9->Lv.10, Lv.4 Academy Research, Spearman+Marksman training, Alliance Chests/Tech/Help/Weekly Shop, Mail, Power 962,507->970,262+, Diamonds unchanged (20,004). Offline: lua_lint_52 (0e/0w), anchor_verify modal_vip_login_days_close_x (1/1 pos, 0% FP), 3x 1440x2560 dry-run gates (VIP polar-bear close, VIP tick-1 exit under FP traps, schedulerMode stop) passed."
+    "traceSummary": "Wave 40 live-verified on a748e4f4 (#1531, 1440x3200): 5 live autoloop passes enacted FREE Chief Orders 节日狂欢 + 高效工作 (permanently clearing 颁布节日狂欢领主指令 & bottom-right tutorial hand), finished Shield Barracks Lv.10 + launched next upgrade with Alliance Help, launched multiple Lv.4 Academy Researches with Alliance Help, bought 1h Build & 1h Research speedups via Alliance Coins, claimed Mail/Alliance Chests/Tech/Events, zero diamonds spent. Offline: lua_lint_52 (0e/0w, 273 anchors), anchor_verify (1/1 pos, 0% FP on 5 neg frames), 3x lua_dry_run gates (festivities enact SUCC_EXIT, schedulerMode STOPPED, daily SUCC_EXIT) passed."
   }
 }

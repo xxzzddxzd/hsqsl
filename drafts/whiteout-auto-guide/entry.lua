@@ -1,8 +1,7 @@
--- whiteout-auto-guide v2.39.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.40.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 39 hardened (`1440x3200` + `1440x2560`): synced 270 verified lossless projection anchors (0% FP),
--- MuMu #0 VIP polar-bear `连续登录天数` modal close (`modal_vip_login_days_close_x`, center-attached)
--- + VIP-screen exit guard against `modal_get_more_*` / `quick_queue_drawer_marker` FP, strictly ZERO diamonds.
+-- Wave 40 hardened (`1440x3200` + `1440x2560`): synced 273 verified lossless projection anchors (0% FP),
+-- including FREE `节日狂欢` Chief Order anchors & `common_nav` subscreen guard, strictly ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
