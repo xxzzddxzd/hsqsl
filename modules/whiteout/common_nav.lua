@@ -312,8 +312,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if opts.anchors and opts.anchors.intel_battle_victory_banner
-            and r.tapAnchor("intel_battle_victory_banner", { quiet = true, afterMs = delay + 550 }) then
-            r.trace("recovery", { reason = "dismiss_intel_victory_banner" })
+            and r.exists("intel_battle_victory_banner", { quiet = true }) then
+            if opts.anchors.btn_explore_return_city
+                and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 550 }) then
+                r.trace("recovery", { reason = "dismiss_intel_victory_return_city" })
+            else
+                -- ISS-27e563b0: attach="bottom" lands y=2400..2432 on 1440x2560 and y=3040 on 1440x3200
+                -- (`点击任意位置退出`), strictly below locked `自动挑战下一关` (y~2218 on 1440x2560).
+                r.tap(720, 3040, { attach = "bottom", label = "intel_battle_victory_exit", afterMs = delay + 550 })
+                r.trace("recovery", { reason = "dismiss_intel_victory_banner" })
+            end
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0

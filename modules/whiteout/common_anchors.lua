@@ -2195,7 +2195,7 @@ M.INTEL = {
         offsets = "-146|71|0xEDE2D7,88|71|0xDD9F4F,-117|-43|0xBE6E2E,88|-43|0xBF753A,-58|-43|0xD4BFA9",
         region = { 539, 1199, 901, 1391 },
         similarity = 88,
-        tapOffset = { -29, 1389 },
+        tapOffset = { -29, 1600 },
         attach = "center",
     },
 }

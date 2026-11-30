@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.30.0：Wave 32 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4 竖屏短边 1.0x 锁定）——新增暴风雪全屏弹窗全局拦截 modal_blizzard_close_x、7点紧缩零误报 btn_top_left_back_arrow（彻底根除青白横幅文字误点）、新增红点队列抽屉入口 hud_quick_queue_tab_red 与红点领主指令入口 hud_btn_chief_orders_red、加固科研弹窗关闭容错与联盟商店本周-40%优先策略，266 枚无损 projection 锚点，严格零耗钻零消费。",
-  "version": "1.30.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.31.0：Wave 33 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4 竖屏短边 1.0x 锁定）——修复 MuMu ISS-27e563b0 探险/情报胜利结算点击偏移（intel_battle_victory_banner.tapOffset = {-29, 1600} + common_nav.lua attach=\"bottom\" (720,3040) 优先 btn_explore_return_city，精准命中点击任意位置退出并彻底避开未解锁的自动挑战下一关），266 枚无损 projection 锚点，严格零耗钻零消费。",
+  "version": "1.31.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Chapter Quests, FREE Chief Orders, Furnace-First Building climb, Alliance Red Packets, Fast Daily Reset Claims, Academy Research, Quick-Queue Troop Training, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across dual 1440x3200 + 1440x2560 resolutions with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.30.0（gmRuntime v2.3.4 + 266锚点 + 暴风雪弹窗拦截 + 手机/MuMu双端全量校准，严格零耗钻）"
+    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, Chapter Quests, FREE Chief Orders, Furnace-First Building climb, Alliance Red Packets, Fast Daily Reset Claims, Academy Research, Quick-Queue Troop Training, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across dual 1440x3200 + 1440x2560 resolutions with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.31.0（gmRuntime v2.3.4 + 266锚点 + ISS-27e563b0胜利页双端退出修复，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -835,7 +835,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": false,
-    "verifiedAt": 1796027649660,
+    "verifiedAt": 1796029801418,
     "verifiedDevice": "",
     "traceSummary": ""
   }

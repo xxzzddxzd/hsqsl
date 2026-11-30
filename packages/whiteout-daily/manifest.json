@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.29.0：同步 Wave 32 共享库（嵌入 gmRuntime v2.3.4，266 枚零误报无损 projection 锚点，新增暴风雪弹窗全局拦截 modal_blizzard_close_x、7点紧缩 btn_top_left_back_arrow 与联盟商店本周-40%优先策略），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
-  "version": "1.29.0",
+  "description": "寒霜启示录日常扫荡技能 v1.30.0：同步 Wave 33 共享库（嵌入 gmRuntime v2.3.4，266 枚零误报无损 projection 锚点，修复 ISS-27e563b0 探险/情报胜利结算页退出点击偏移），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
+  "version": "1.30.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -18,7 +18,7 @@
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation.",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop) -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 resolutions and exits cleanly to City HUD (SUCC_EXIT).",
-    "summary": "寒霜启示录日常扫荡 v1.29.0（gmRuntime v2.3.4 + 266 锚点 + 暴风雪弹窗拦截与本周商店优化，严格零耗钻）"
+    "summary": "寒霜启示录日常扫荡 v1.30.0（gmRuntime v2.3.4 + 266 锚点 + ISS-27e563b0胜利页双端退出修复，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -835,7 +835,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": false,
-    "verifiedAt": 1796027654382,
+    "verifiedAt": 1796029809506,
     "verifiedDevice": "",
     "traceSummary": ""
   }

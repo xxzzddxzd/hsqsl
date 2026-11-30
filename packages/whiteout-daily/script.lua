@@ -3190,7 +3190,7 @@ M.INTEL = {
         offsets = "-146|71|0xEDE2D7,88|71|0xDD9F4F,-117|-43|0xBE6E2E,88|-43|0xBF753A,-58|-43|0xD4BFA9",
         region = { 539, 1199, 901, 1391 },
         similarity = 88,
-        tapOffset = { -29, 1389 },
+        tapOffset = { -29, 1600 },
         attach = "center",
     },
 }
@@ -3530,8 +3530,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if opts.anchors and opts.anchors.intel_battle_victory_banner
-            and r.tapAnchor("intel_battle_victory_banner", { quiet = true, afterMs = delay + 550 }) then
-            r.trace("recovery", { reason = "dismiss_intel_victory_banner" })
+            and r.exists("intel_battle_victory_banner", { quiet = true }) then
+            if opts.anchors.btn_explore_return_city
+                and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 550 }) then
+                r.trace("recovery", { reason = "dismiss_intel_victory_return_city" })
+            else
+                -- ISS-27e563b0: attach="bottom" lands y=2400..2432 on 1440x2560 and y=3040 on 1440x3200
+                -- (`点击任意位置退出`), strictly below locked `自动挑战下一关` (y~2218 on 1440x2560).
+                r.tap(720, 3040, { attach = "bottom", label = "intel_battle_victory_exit", afterMs = delay + 550 })
+                r.trace("recovery", { reason = "dismiss_intel_victory_banner" })
+            end
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -6811,10 +6819,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.29.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.30.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 32 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 shared library anchors (0% FP),
--- `modal_blizzard_close_x` global interrupt, 7-point tightened `btn_top_left_back_arrow`, and Weekly `-40%` Alliance Shop priority (STRICTLY ZERO diamonds/cash).
+-- Wave 33 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 shared library anchors (0% FP),
+-- fixed `ISS-27e563b0` (`intel_battle_victory_banner.tapOffset = { -29, 1600 }`) clearing Exploration/Intel victory screens cleanly below locked `自动挑战下一关` (STRICTLY ZERO diamonds/cash).
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

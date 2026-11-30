@@ -1,8 +1,7 @@
--- whiteout-auto-guide v2.32.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.33.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 32 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 verified lossless projection anchors (0% FP),
--- `modal_blizzard_close_x` global interrupt, 7-point tightened `btn_top_left_back_arrow`, `hud_quick_queue_tab_red`,
--- and `hud_btn_chief_orders_red` with strictly zero-diamond progression.
+-- Wave 33 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 verified lossless projection anchors (0% FP),
+-- fixed `ISS-27e563b0` (`intel_battle_victory_banner.tapOffset = { -29, 1600 }`) clearing Exploration/Intel victory screens below locked `自动挑战下一关`, strictly zero-diamond progression.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
