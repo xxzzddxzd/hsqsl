@@ -1,7 +1,8 @@
--- whiteout-daily v1.35.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.36.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 38 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
--- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast + `not btn_top_left_back_arrow` guard),
+-- Wave 39 hardened (`1440x3200` + `1440x2560`): synced 270 shared library anchors (0% FP),
+-- MuMu #0 VIP polar-bear `连续登录天数` modal close (`modal_vip_login_days_close_x`, center-attached)
+-- + `vip_exit` VIP-screen guard (taps `btn_top_left_back_arrow` on tick 1 without `modal_get_more_*` / `quick_queue` FP),
 -- strictly ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")

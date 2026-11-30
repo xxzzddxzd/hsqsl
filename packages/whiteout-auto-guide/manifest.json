@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.38.0：同步 Wave 38 共享库（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点，含 MuMu #0 VIP 断网弹窗 0% 误报修复、优化 btn_building_radial_upgrade{580..1080} 与建筑队列避开联盟气泡直点升级），支持多分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
-  "version": "2.38.0",
+  "description": "寒霜启示录主线推进技能 v2.39.0：同步 Wave 39 共享库（嵌入 gmRuntime v2.3.4，270 枚零误报无损 projection 锚点，含 MuMu #0 VIP 北极熊『连续登录天数』弹窗居中关闭锚点 modal_vip_login_days_close_x 及 VIP 退出护栏防 modal_get_more_*/quick_queue 误报），支持多分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
+  "version": "2.39.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog.",
-    "successCondition": "Continuously follows quest tracker (with 2-streak centered-building tap recovery), tutorial hands, Blizzard popup dismiss, Exploration victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 resolutions with zero VIP network-modal FP and strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
-    "summary": "寒霜启示录主线推进 v2.38.0（gmRuntime v2.3.4 + 269 锚点 + VIP 断网误报修复 + 居中建筑抽屉防冻屏，严格零耗钻）"
+    "successCondition": "Continuously follows quest tracker, tutorial hands, Blizzard/VIP login popup dismiss, Exploration victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 resolutions with zero VIP modal/exit FP and strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
+    "summary": "寒霜启示录主线推进 v2.39.0（gmRuntime v2.3.4 + 270 锚点 + VIP 弹窗关闭与退出防误报，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -92,6 +92,9 @@
       "bundled": true
     },
     "modal_vip_login_close_x": {
+      "bundled": true
+    },
+    "modal_vip_login_days_close_x": {
       "bundled": true
     },
     "modal_promo_bundle_close_x": {
@@ -844,8 +847,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796039216230,
+    "verifiedAt": 1796041451931,
     "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
-    "traceSummary": "Wave 38 synced library verified live on a748e4f4: VIP modal_network_reconnect_right 0% FP + radial upgrade {580..1080} + bottom-right HUD hand filter."
+    "traceSummary": "Wave 39 synced with shared whiteout/* library (270 anchors, 0e/0w lua_lint_52, modal_vip_login_days_close_x 1/1 pos 0% FP + VIP exit guard verified on 1440x2560 dry-run & a748e4f4 #1531 live runs)."
   }
 }

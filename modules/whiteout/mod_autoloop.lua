@@ -402,7 +402,10 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
         end
 
-        if allowFurnaceClimb and isReady("furnace") and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS) then
+        local onVipScreen = not cityHudVisible and anchors.vip_screen_header
+            and r.exists("vip_screen_header", { quiet = true })
+
+        if not onVipScreen and allowFurnaceClimb and isReady("furnace") and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
         end
 
@@ -417,7 +420,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
         end
 
-        if not cityHudVisible and allowGather and isReady("gather")
+        if not cityHudVisible and not onVipScreen and allowGather and isReady("gather")
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))

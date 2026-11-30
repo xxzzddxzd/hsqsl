@@ -176,6 +176,16 @@ M.POPUPS = {
         tapOffset = { -20, -37 },
         attach = "top_right",
     },
+    modal_vip_login_days_close_x = {
+        mainColor = "0x42D3F2",
+        offsets = "56|14|0x44546D,7|42|0xECFFFF,28|35|0x438EA8,0|42|0x9CECFD,7|7|0x3FB6D2,42|42|0x63DAF4",
+        region = { 1204, 848, 1332, 976 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 28, 14 },
+        attach = "center",
+    },
     modal_promo_bundle_close_x = {
         mainColor = "0x4DA8D8",
         offsets = "-42|-21|0xFEFEFE,-42|7|0x334F69,-14|-28|0x8E79A1,14|-14|0x9BD3F1,-21|21|0x3A7DA7,-42|-7|0x72C0E9",

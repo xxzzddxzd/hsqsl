@@ -340,6 +340,20 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 39 (ISS-d85ce407): dismiss Polar-bear `连续登录天数` modal (center-attached for 1440x2560 + 1440x3200)
+        if anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.waitTicks = 0
+            r.trace("daily_vip_dismiss_login_days_modal", {})
+            return
+        end
+        if anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.waitTicks = 0
+            r.trace("daily_vip_dismiss_login_modal", {})
+            return
+        end
+
         if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
             if not st.claimTapped
                 and anchors.btn_vip_daily_points_red
@@ -368,6 +382,27 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "vip_complete")
+        end
+
+        if anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.exitTicks = 0
+            r.trace("daily_vip_exit_dismiss_login_days", {})
+            return
+        end
+        if anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.exitTicks = 0
+            r.trace("daily_vip_exit_dismiss_login", {})
+            return
+        end
+        -- Wave 39 (ISS-d7824a3c): on VIP screen, tap top-left back arrow directly on tick 1
+        -- so `modal_get_more_*` / `quick_queue_drawer_marker` can never preempt exit!
+        if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true })
+            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
+            st.exitTicks = 0
+            r.trace("daily_vip_exit_back_arrow", {})
+            return
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then

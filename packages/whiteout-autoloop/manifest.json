@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.36.0：Wave 38 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点）——彻底修复 MuMu #0 VIP 界面 modal_network_reconnect_right 误报（移除 scale=\"auto\"、补充弹窗白蓝背景+底部灰边对比点、收紧 similarity=92/minScore=0.96/fallback=false 并在全局中断加 not btn_top_left_back_arrow 护栏，正样本全命中/VIP 负样本 0% 误报）；修复建筑队列 1 跳转使馆等建筑时盲点中心误触联盟气泡及右下领主指令引导手劫持（优先点击 btn_building_radial_upgrade{580..1080}，过滤右下 HUD 引导手，增加跳转稳定帧）；实机 100 轮 SUCC_EXIT 启动队列 1 建筑升级+科研所 Lv.4 科技+联盟帮助+造兵+一键领邮件，严格零耗钻。",
-  "version": "1.36.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.37.0：Wave 39 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，270 枚零误报无损 projection 锚点）——新增居中锚定 modal_vip_login_days_close_x（minScore=0.95/fallback=false，1/1 正样本命中 + 0% 负样本误报）精准关闭 MuMu #0 VIP 北极熊『连续登录天数』弹窗（ISS-d85ce407）；并在 autoloop_hub/common_nav/mod_daily 增加 VIP 界面护栏，防止 modal_get_more_*、quick_queue_drawer_marker 与 gather_resume 抢占退出（ISS-d7824a3c，loop_vip_exit 第 1 帧直点返回箭头）；#1531 实机推进盾兵营 Lv.9 完工→Lv.10 启动、Lv.4 科研连推、造兵与联盟全扫，严格零耗钻。",
+  "version": "1.37.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, FREE Chief Orders, Furnace-First Building climb (with radial-upgrade/guide-hand priority avoiding Alliance bubble trap & bottom-right HUD hand hijack), Academy Research (with autonomous Academy prereq jump), Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with zero VIP network-modal FP and strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.36.0（gmRuntime v2.3.4 + 269锚点 + MuMu #0 VIP 断网弹窗 0% 误报修复 + 队列 1 避开联盟气泡直点升级实机验证，严格零耗钻）"
+    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands, Blizzard dismiss, Exploration/Intel victory exit, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, VIP (with polar-bear 连续登录天数 close & tick-1 exit guarded against modal_get_more_*/quick_queue FP), Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.37.0（gmRuntime v2.3.4 + 270 锚点 + MuMu #0 VIP 北极熊弹窗关闭 & loop_vip_exit 零误报直退，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -92,6 +92,9 @@
       "bundled": true
     },
     "modal_vip_login_close_x": {
+      "bundled": true
+    },
+    "modal_vip_login_days_close_x": {
       "bundled": true
     },
     "modal_promo_bundle_close_x": {
@@ -844,8 +847,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796039213862,
+    "verifiedAt": 1796041450340,
     "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
-    "traceSummary": "Wave 38 live-verified on a748e4f4 (#1531): 100r SUCC_EXIT (66 actions), launched Builder 1 upgrade + Lv.4 Research + Alliance Help + Troops + Mail + Alliance sweep + VIP screen 0% network-modal FP, zero diamonds spent. Offline: lua_lint_52 (0e/0w), anchor_verify (100% pos / 0% VIP FP), 3 dry-run gates passed."
+    "traceSummary": "Wave 39 live-verified on a748e4f4 (#1531, 1440x3200): 97r + 40r SUCC_EXIT runs advanced Shield Barracks Lv.8->Lv.9->Lv.10, Lv.4 Academy Research, Spearman+Marksman training, Alliance Chests/Tech/Help/Weekly Shop, Mail, Power 962,507->970,262+, Diamonds unchanged (20,004). Offline: lua_lint_52 (0e/0w), anchor_verify modal_vip_login_days_close_x (1/1 pos, 0% FP), 3x 1440x2560 dry-run gates (VIP polar-bear close, VIP tick-1 exit under FP traps, schedulerMode stop) passed."
   }
 }

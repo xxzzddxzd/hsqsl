@@ -256,6 +256,14 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.noActionRounds = 0
             return true
         end
+        if opts.anchors and opts.anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_vip_login_days_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         if opts.anchors and opts.anchors.modal_vip_login_close_x
             and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 250 }) then
             r.trace("recovery", { reason = "dismiss_vip_login_modal" })
@@ -396,6 +404,10 @@ end
 -- 100% background-immune Left Quick-Queue Drawer detection (checks opaque tab headers + arrow).
 function M.isQuickQueueOpen(r, anchors)
     if not anchors then return false end
+    -- Wave 39 guard (ISS-d7824a3c): Quick-Queue drawer never appears over full-screen VIP UI (prevents 1440x2560 FP).
+    if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
+        return false
+    end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
@@ -485,13 +497,40 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
 
+    -- Wave 39 guard (ISS-d85ce407 / ISS-d7824a3c): on VIP screen, dismiss polar-bear `连续登录天数` modal first,
+    -- then exit cleanly via `btn_top_left_back_arrow` BEFORE `modal_get_more_close_x` / other modal X anchors can FP!
+    local onVipScreen = anchors and anchors.vip_screen_header
+        and r.exists("vip_screen_header", { quiet = true })
+    if onVipScreen then
+        if anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 200 }) then
+            r.trace("recovery", { reason = "close_vip_login_days_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+        if anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 200 }) then
+            r.trace("recovery", { reason = "close_vip_login_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+        if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "exit_vip_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+    end
+
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if not onIntelMap and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+    if not onIntelMap and not onVipScreen and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -503,7 +542,7 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_get_more_close_x
+    if not onVipScreen and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -520,6 +559,13 @@ function M.tryBackOrClose(r, tracker, opts)
     if anchors and anchors.modal_overview_close_x
         and r.tapAnchor("modal_overview_close_x", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_overview_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_vip_login_days_close_x
+        and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_vip_login_days_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true

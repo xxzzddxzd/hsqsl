@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.36.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.37.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 38 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
--- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast offsets, `minScore=0.96`, no `scale="auto"`,
--- plus `not btn_top_left_back_arrow` interrupt guard), Builder 1 Alliance-Bubble Trap fix (`tutorial_hand_*` & widened
--- `btn_building_radial_upgrade` checked before blind center taps + post-jump settle tick), strictly ZERO diamonds.
+-- Wave 39 hardened (`1440x3200` Phone + `1440x2560` MuMu): 270 verified lossless anchors (0% FP),
+-- MuMu #0 VIP polar-bear `连续登录天数` modal close (`modal_vip_login_days_close_x`, center-attached, minScore=0.95)
+-- + `loop_vip_exit` VIP-screen guard (prevents `modal_get_more_*` / `quick_queue_drawer_marker` / `gather_resume`
+-- preemption so `btn_top_left_back_arrow` fires cleanly on tick 1), strictly ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

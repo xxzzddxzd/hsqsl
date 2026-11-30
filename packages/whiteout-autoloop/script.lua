@@ -1171,6 +1171,16 @@ M.POPUPS = {
         tapOffset = { -20, -37 },
         attach = "top_right",
     },
+    modal_vip_login_days_close_x = {
+        mainColor = "0x42D3F2",
+        offsets = "56|14|0x44546D,7|42|0xECFFFF,28|35|0x438EA8,0|42|0x9CECFD,7|7|0x3FB6D2,42|42|0x63DAF4",
+        region = { 1204, 848, 1332, 976 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 28, 14 },
+        attach = "center",
+    },
     modal_promo_bundle_close_x = {
         mainColor = "0x4DA8D8",
         offsets = "-42|-21|0xFEFEFE,-42|7|0x334F69,-14|-28|0x8E79A1,14|-14|0x9BD3F1,-21|21|0x3A7DA7,-42|-7|0x72C0E9",
@@ -3505,6 +3515,14 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.noActionRounds = 0
             return true
         end
+        if opts.anchors and opts.anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_vip_login_days_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         if opts.anchors and opts.anchors.modal_vip_login_close_x
             and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 250 }) then
             r.trace("recovery", { reason = "dismiss_vip_login_modal" })
@@ -3645,6 +3663,10 @@ end
 -- 100% background-immune Left Quick-Queue Drawer detection (checks opaque tab headers + arrow).
 function M.isQuickQueueOpen(r, anchors)
     if not anchors then return false end
+    -- Wave 39 guard (ISS-d7824a3c): Quick-Queue drawer never appears over full-screen VIP UI (prevents 1440x2560 FP).
+    if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
+        return false
+    end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
@@ -3734,13 +3756,40 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
 
+    -- Wave 39 guard (ISS-d85ce407 / ISS-d7824a3c): on VIP screen, dismiss polar-bear `连续登录天数` modal first,
+    -- then exit cleanly via `btn_top_left_back_arrow` BEFORE `modal_get_more_close_x` / other modal X anchors can FP!
+    local onVipScreen = anchors and anchors.vip_screen_header
+        and r.exists("vip_screen_header", { quiet = true })
+    if onVipScreen then
+        if anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 200 }) then
+            r.trace("recovery", { reason = "close_vip_login_days_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+        if anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 200 }) then
+            r.trace("recovery", { reason = "close_vip_login_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+        if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "exit_vip_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+    end
+
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if not onIntelMap and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+    if not onIntelMap and not onVipScreen and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -3752,7 +3801,7 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_get_more_close_x
+    if not onVipScreen and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -3769,6 +3818,13 @@ function M.tryBackOrClose(r, tracker, opts)
     if anchors and anchors.modal_overview_close_x
         and r.tapAnchor("modal_overview_close_x", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_overview_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_vip_login_days_close_x
+        and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_vip_login_days_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
@@ -5614,6 +5670,20 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 39 (ISS-d85ce407): dismiss Polar-bear `连续登录天数` modal (center-attached for 1440x2560 + 1440x3200)
+        if anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.waitTicks = 0
+            r.trace("daily_vip_dismiss_login_days_modal", {})
+            return
+        end
+        if anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.waitTicks = 0
+            r.trace("daily_vip_dismiss_login_modal", {})
+            return
+        end
+
         if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
             if not st.claimTapped
                 and anchors.btn_vip_daily_points_red
@@ -5642,6 +5712,27 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "vip_complete")
+        end
+
+        if anchors.modal_vip_login_days_close_x
+            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.exitTicks = 0
+            r.trace("daily_vip_exit_dismiss_login_days", {})
+            return
+        end
+        if anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 350 }) then
+            st.exitTicks = 0
+            r.trace("daily_vip_exit_dismiss_login", {})
+            return
+        end
+        -- Wave 39 (ISS-d7824a3c): on VIP screen, tap top-left back arrow directly on tick 1
+        -- so `modal_get_more_*` / `quick_queue_drawer_marker` can never preempt exit!
+        if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true })
+            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
+            st.exitTicks = 0
+            r.trace("daily_vip_exit_back_arrow", {})
+            return
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
@@ -10097,7 +10188,10 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
         end
 
-        if allowFurnaceClimb and isReady("furnace") and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS) then
+        local onVipScreen = not cityHudVisible and anchors.vip_screen_header
+            and r.exists("vip_screen_header", { quiet = true })
+
+        if not onVipScreen and allowFurnaceClimb and isReady("furnace") and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
         end
 
@@ -10112,7 +10206,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
         end
 
-        if not cityHudVisible and allowGather and isReady("gather")
+        if not cityHudVisible and not onVipScreen and allowGather and isReady("gather")
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
@@ -10413,12 +10507,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.36.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.37.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 38 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
--- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast offsets, `minScore=0.96`, no `scale="auto"`,
--- plus `not btn_top_left_back_arrow` interrupt guard), Builder 1 Alliance-Bubble Trap fix (`tutorial_hand_*` & widened
--- `btn_building_radial_upgrade` checked before blind center taps + post-jump settle tick), strictly ZERO diamonds.
+-- Wave 39 hardened (`1440x3200` Phone + `1440x2560` MuMu): 270 verified lossless anchors (0% FP),
+-- MuMu #0 VIP polar-bear `连续登录天数` modal close (`modal_vip_login_days_close_x`, center-attached, minScore=0.95)
+-- + `loop_vip_exit` VIP-screen guard (prevents `modal_get_more_*` / `quick_queue_drawer_marker` / `gather_resume`
+-- preemption so `btn_top_left_back_arrow` fires cleanly on tick 1), strictly ZERO diamonds.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
