@@ -20,7 +20,12 @@ local CANDIDATE_NODES = {
     { tab = 1, x = 720, y = 640, name = "dev_r1_tools" },
     { tab = 1, x = 280, y = 1180, name = "dev_r2_left" },
     { tab = 1, x = 1160, y = 1180, name = "dev_r2_right" },
-    -- Tab 2: 经济 (Economy: Gathering / Production Speed across frontier & top rows)
+    { tab = 1, scroll = true, name = "dev_scroll_down" },
+    { tab = 1, x = 720, y = 1380, name = "dev_deep_mid" },
+    { tab = 1, x = 280, y = 1780, name = "dev_deep_left" },
+    { tab = 1, x = 1160, y = 1780, name = "dev_deep_right" },
+    { tab = 1, x = 720, y = 2280, name = "dev_deep_low" },
+    -- Tab 2: 经济 (Economy: Gathering / Production Speed across frontier & deep rows)
     { tab = 2, x = 720, y = 1800, name = "eco_mid_1800" },
     { tab = 2, x = 280, y = 740, name = "eco_top_left" },
     { tab = 2, x = 1160, y = 740, name = "eco_top_right" },
@@ -29,12 +34,18 @@ local CANDIDATE_NODES = {
     { tab = 2, x = 280, y = 1740, name = "eco_r3_left" },
     { tab = 2, x = 1160, y = 1740, name = "eco_r3_right" },
     { tab = 2, x = 720, y = 2320, name = "eco_r4_mid" },
+    { tab = 2, scroll = true, name = "eco_scroll_down" },
+    { tab = 2, x = 280, y = 1580, name = "eco_deep_left" },
+    { tab = 2, x = 1160, y = 1580, name = "eco_deep_right" },
     -- Tab 3: 战斗 (Battle: March / Combat stats)
     { tab = 3, x = 720, y = 640, name = "battle_r1_top" },
     { tab = 3, x = 280, y = 1180, name = "battle_r2_left" },
     { tab = 3, x = 720, y = 1180, name = "battle_r2_mid" },
     { tab = 3, x = 1160, y = 1180, name = "battle_r2_right" },
     { tab = 3, x = 720, y = 2320, name = "battle_r4_mid" },
+    { tab = 3, scroll = true, name = "battle_scroll_down" },
+    { tab = 3, x = 280, y = 1580, name = "battle_deep_left" },
+    { tab = 3, x = 1160, y = 1580, name = "battle_deep_right" },
 }
 
 local TAB_TAPS = {
@@ -284,8 +295,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.startPending = false
             st.startAttempts = 0
             st.getMoreUses = 0
-            r.trace("research_probe_node", { idx = st.nodeIdx, name = cand.name })
-            r.tap(cand.x, cand.y, { attach = "center", label = cand.name, afterMs = delay + 600 })
+            if cand.scroll then
+                r.trace("research_scroll_tree", { idx = st.nodeIdx, name = cand.name })
+                r.swipe(720, 2250, 720, 950, 450, { attach = "center", label = cand.name, afterMs = delay + 550 })
+            else
+                r.trace("research_probe_node", { idx = st.nodeIdx, name = cand.name })
+                r.tap(cand.x, cand.y, { attach = "center", label = cand.name, afterMs = delay + 600 })
+            end
             st.nodeIdx = st.nodeIdx + 1
             return
         end

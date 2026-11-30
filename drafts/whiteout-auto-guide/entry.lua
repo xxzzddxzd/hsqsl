@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.34.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.35.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 34 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 verified lossless projection anchors (0% FP),
--- deterministic `野外->城镇` Furnace recenter, `tryBackOrClose` Intel guard, and MuMu `ISS-9e170137` snow FP fix (`modal_march_queue_full_header` / `alliance_shop_confirm_header`), strictly zero-diamond progression.
+-- Wave 35 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 verified lossless projection anchors (0% FP),
+-- SSE/SW Furnace locator + radial-clear exit, `hero_recruit` anti-bounce cooldown, and strictly zero-diamond progression.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

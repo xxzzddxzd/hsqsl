@@ -49,6 +49,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxLevelUpsPerHero = tonumber(opts.maxLevelUpsPerHero) or 15
     local maxStarUpsPerHero = tonumber(opts.maxStarUpsPerHero) or 6
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
+    local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
+    local onRecruitEmpty = opts.onRecruitEmpty
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -143,6 +145,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if r.exists("hero_recruit_screen_marker", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
+            local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+            if recruitCooling and not r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.recruitDone = true
+                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                    st.listWait = 0
+                    return sList
+                end
+                st.exitTicks = 0
+                return sExit
+            end
             return sRecruit
         end
         if (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
@@ -180,7 +192,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sList, function(r)
-        if not st.recruitDone then
+        local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+        if not st.recruitDone and not recruitCooling then
             if r.exists("hero_recruit_screen_marker", { quiet = true })
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitAnimTicks = 0
@@ -192,6 +205,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sRecruit
             end
         else
+            st.recruitDone = true
             if recruitOnly or st.levelUpDone then
                 st.exitTicks = 0
                 return sExit
@@ -268,7 +282,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
+        -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit so
+        -- `signal_hud_hero_red` (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
         if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            if st.freeRecruits == 0 and st.keyRecruits == 0 then
+                tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
+                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })
+                if type(onRecruitEmpty) == "function" then
+                    onRecruitEmpty(r)
+                end
+            end
             st.recruitDone = true
             st.pendingKeyConfirm = false
             st.recruitAnimTicks = 0

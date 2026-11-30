@@ -1718,6 +1718,14 @@ M.CITY_OPS = {
         tapOffset = { -15, -5 },
         attach = "left",
     },
+    hud_quick_queue_tab_dark = {
+        mainColor = "0x657DA7",
+        offsets = "52|-29|0xF5F5F9,39|85|0x4A628A,45|-29|0x889EBD,13|42|0xFFFFFF,26|14|0xE3E5EA",
+        region = { 0, 1399, 88, 1591 },
+        similarity = 88,
+        tapOffset = { 22, 28 },
+        attach = "left",
+    },
     hud_quick_queue_tab_red = {
         mainColor = "0xF61C1A",
         offsets = "-44|112|0x4870AA,-44|48|0xFFFFFF,0|80|0xB6BECB,-13|112|0x275586,-7|0|0xC61B11,6|0|0xE11712",

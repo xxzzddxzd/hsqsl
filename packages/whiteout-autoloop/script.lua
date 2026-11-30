@@ -2713,6 +2713,14 @@ M.CITY_OPS = {
         tapOffset = { -15, -5 },
         attach = "left",
     },
+    hud_quick_queue_tab_dark = {
+        mainColor = "0x657DA7",
+        offsets = "52|-29|0xF5F5F9,39|85|0x4A628A,45|-29|0x889EBD,13|42|0xFFFFFF,26|14|0xE3E5EA",
+        region = { 0, 1399, 88, 1591 },
+        similarity = 88,
+        tapOffset = { 22, 28 },
+        attach = "left",
+    },
     hud_quick_queue_tab_red = {
         mainColor = "0xF61C1A",
         offsets = "-44|112|0x4870AA,-44|48|0xFFFFFF,0|80|0xB6BECB,-13|112|0x275586,-7|0|0xC61B11,6|0|0xE11712",
@@ -3582,6 +3590,7 @@ function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
     return (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
         or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
 end
 
@@ -3593,6 +3602,10 @@ function M.openQuickQueue(r, anchors, delay)
     end
     if anchors and anchors.hud_quick_queue_tab
         and r.tapAnchor("hud_quick_queue_tab", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.hud_quick_queue_tab_dark
+        and r.tapAnchor("hud_quick_queue_tab_dark", { quiet = true, afterMs = afterMs }) then
         return true
     end
     if anchors and anchors.hud_quick_queue_tab_snow
@@ -4274,6 +4287,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxLevelUpsPerHero = tonumber(opts.maxLevelUpsPerHero) or 15
     local maxStarUpsPerHero = tonumber(opts.maxStarUpsPerHero) or 6
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
+    local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
+    local onRecruitEmpty = opts.onRecruitEmpty
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -4368,6 +4383,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if r.exists("hero_recruit_screen_marker", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
+            local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+            if recruitCooling and not r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.recruitDone = true
+                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                    st.listWait = 0
+                    return sList
+                end
+                st.exitTicks = 0
+                return sExit
+            end
             return sRecruit
         end
         if (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
@@ -4405,7 +4430,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sList, function(r)
-        if not st.recruitDone then
+        local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+        if not st.recruitDone and not recruitCooling then
             if r.exists("hero_recruit_screen_marker", { quiet = true })
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitAnimTicks = 0
@@ -4417,6 +4443,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sRecruit
             end
         else
+            st.recruitDone = true
             if recruitOnly or st.levelUpDone then
                 st.exitTicks = 0
                 return sExit
@@ -4493,7 +4520,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
+        -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit so
+        -- `signal_hud_hero_red` (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
         if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            if st.freeRecruits == 0 and st.keyRecruits == 0 then
+                tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
+                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })
+                if type(onRecruitEmpty) == "function" then
+                    onRecruitEmpty(r)
+                end
+            end
             st.recruitDone = true
             st.pendingKeyConfirm = false
             st.recruitAnimTicks = 0
@@ -7593,12 +7629,12 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         end
 
         st.ticks = st.ticks + 1
-        -- After jumping to an idle Barracks with finished troops bubble, 1 center tap collects troops & opens radial!
-        if st.ticks == 1 and nav.isInCity(r, anchors) then
+        -- After jumping to a Barracks with finished troops bubble, tap #1 collects troops & tap #2 opens radial!
+        if (st.ticks == 1 or st.ticks == 2) and nav.isInCity(r, anchors) then
             r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 600 })
             return
         end
-        if st.ticks >= 3 then
+        if st.ticks >= 4 then
             st.exitTicks = 0
             return sExit
         end
@@ -7660,6 +7696,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceCenterStage = 0,
         furnaceCenterTicks = 0,
         triedFurnaceFirst = false,
+        clearedExitRadial = false,
     }
 
     local function resetLocal()
@@ -7676,6 +7713,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceCenterStage = 0
         st.furnaceCenterTicks = 0
         st.triedFurnaceFirst = false
+        st.clearedExitRadial = false
     end
 
     local function finish(r, reason)
@@ -7767,11 +7805,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        -- Furnace-First deterministic camera jump (Wave 34 zero-drift `野外 -> 城镇` recenter):
-        -- Returning from World Map (`hud_world_btn` -> `hud_city_btn`) ALWAYS resets the City camera
-        -- dead-center on Great Furnace `(720,1480)` across every account, Furnace level, and zoom state!
-        -- Immune to floating FREE Hero Recruit silver-key bubble: if tapping Furnace opens `英雄招募`,
-        -- consume ONE strictly FREE green recruit (clearing the bubble for 5m) or back out & tap lower/upper hearth.
+        -- Furnace-First deterministic camera locator (Wave 35 live-verified geometry):
+        -- Note: live phone verification proved both `野外->城镇` preserves prior City pan and `hud_temp_badge` opens `温度说明`.
+        -- Probe current center first, then deterministic SSE pan from northern cliff (`英雄大厅`/`射手营` -> Great Furnace),
+        -- then SW correction (`竞技场` -> Great Furnace), before cleanly falling back to Quick-Queue Builder 1!
+        -- Immune to floating FREE Hero Recruit silver-key bubble: consumes ONE strictly FREE green recruit or backs out.
         if st.centeringFurnace then
             if nav.isQuickQueueOpen(r, anchors) then
                 nav.closeQuickQueue(r, anchors, delay + 350)
@@ -7796,28 +7834,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             end
             if st.furnaceCenterStage == 1 then
-                -- Step 1b: On World Map -> tap `城镇` (`hud_city_btn`) to snap camera dead-center on Great Furnace!
-                if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1450 }) then
-                    st.furnaceCenterStage = 2
-                    st.furnaceCenterTicks = 0
-                    tracker.cameraCenteredOnFurnace = true
-                    r.trace("furnace_climb_world_return_center", {})
-                    return
-                end
-                -- Step 1a: On City HUD with World Map unlocked -> tap `野外` (`hud_world_btn`) for deterministic recenter!
-                local worldUnlocked = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
-                    and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-                        or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-                        or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
-                if nav.isInCity(r, anchors) and worldUnlocked then
-                    st.furnaceCenterTicks = 0
-                    r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 })
-                    r.trace("furnace_climb_world_bounce_enter", {})
-                    return
-                end
+                -- Stage 1: Pan camera SSE (from northern cliff `英雄大厅`/`射手营` toward Great Furnace)
                 if nav.isInCity(r, anchors) then
                     st.furnaceCenterStage = 2
                     st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_pan_se", { attempt = 1 })
+                    r.swipe(860, 2050, 560, 1100, 450, { attach = "center", label = "pan_se_to_furnace", afterMs = delay + 450 })
                     return
                 end
             elseif st.furnaceCenterStage == 2 then
@@ -7825,25 +7847,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.furnaceCenterStage = 3
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
-                    r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
+                    r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
                     return
                 end
             elseif st.furnaceCenterStage == 3 then
                 if nav.isInCity(r, anchors) then
-                    -- Retry lower-center Furnace hearth (key bubble is cleared if stage 2 triggered Hero Recruit!)
+                    -- Stage 3: SW correction (e.g. if camera overshot SE onto `竞技场` -> pull SW toward `公告牌`/Furnace)
                     st.furnaceCenterStage = 4
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
-                    r.tap(720, 1640, { attach = "center", label = "tap_great_furnace_center_retry", afterMs = delay + 750 })
+                    r.trace("furnace_climb_pan_sw", { attempt = 2 })
+                    r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
                     return
                 end
             elseif st.furnaceCenterStage == 4 then
                 if nav.isInCity(r, anchors) then
-                    -- Retry upper-center Furnace core
                     st.furnaceCenterStage = 5
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
-                    r.tap(720, 1340, { attach = "center", label = "tap_great_furnace_skirt", afterMs = delay + 750 })
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
+                    r.tap(720, 1520, { attach = "center", label = "tap_great_furnace_sw_retry", afterMs = delay + 750 })
                     return
                 end
             else
@@ -7853,7 +7874,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.furnaceCenterTicks = 0
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("furnace_climb_direct_fallback", {})
-                if nav.isInCity(r, anchors) and hasAnyBuildUi(r) then
+                if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
                     r.tap(1260, 720, { attach = "top_right", label = "clear_non_furnace_radial", afterMs = delay + 350 })
                 end
                 return
@@ -8213,6 +8234,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
+            -- Dismiss lingering building radial (which hides Left Quick-Queue tab) once so Research & Troops see Quick-Queue!
+            if not st.clearedExitRadial and not nav.hasQuickQueueTab(r, anchors) then
+                st.clearedExitRadial = true
+                r.tap(1260, 720, { attach = "top_right", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
+                return
+            end
             return finish(r, "exited_to_city")
         end
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
@@ -9143,7 +9170,12 @@ local CANDIDATE_NODES = {
     { tab = 1, x = 720, y = 640, name = "dev_r1_tools" },
     { tab = 1, x = 280, y = 1180, name = "dev_r2_left" },
     { tab = 1, x = 1160, y = 1180, name = "dev_r2_right" },
-    -- Tab 2: 经济 (Economy: Gathering / Production Speed across frontier & top rows)
+    { tab = 1, scroll = true, name = "dev_scroll_down" },
+    { tab = 1, x = 720, y = 1380, name = "dev_deep_mid" },
+    { tab = 1, x = 280, y = 1780, name = "dev_deep_left" },
+    { tab = 1, x = 1160, y = 1780, name = "dev_deep_right" },
+    { tab = 1, x = 720, y = 2280, name = "dev_deep_low" },
+    -- Tab 2: 经济 (Economy: Gathering / Production Speed across frontier & deep rows)
     { tab = 2, x = 720, y = 1800, name = "eco_mid_1800" },
     { tab = 2, x = 280, y = 740, name = "eco_top_left" },
     { tab = 2, x = 1160, y = 740, name = "eco_top_right" },
@@ -9152,12 +9184,18 @@ local CANDIDATE_NODES = {
     { tab = 2, x = 280, y = 1740, name = "eco_r3_left" },
     { tab = 2, x = 1160, y = 1740, name = "eco_r3_right" },
     { tab = 2, x = 720, y = 2320, name = "eco_r4_mid" },
+    { tab = 2, scroll = true, name = "eco_scroll_down" },
+    { tab = 2, x = 280, y = 1580, name = "eco_deep_left" },
+    { tab = 2, x = 1160, y = 1580, name = "eco_deep_right" },
     -- Tab 3: 战斗 (Battle: March / Combat stats)
     { tab = 3, x = 720, y = 640, name = "battle_r1_top" },
     { tab = 3, x = 280, y = 1180, name = "battle_r2_left" },
     { tab = 3, x = 720, y = 1180, name = "battle_r2_mid" },
     { tab = 3, x = 1160, y = 1180, name = "battle_r2_right" },
     { tab = 3, x = 720, y = 2320, name = "battle_r4_mid" },
+    { tab = 3, scroll = true, name = "battle_scroll_down" },
+    { tab = 3, x = 280, y = 1580, name = "battle_deep_left" },
+    { tab = 3, x = 1160, y = 1580, name = "battle_deep_right" },
 }
 
 local TAB_TAPS = {
@@ -9407,8 +9445,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.startPending = false
             st.startAttempts = 0
             st.getMoreUses = 0
-            r.trace("research_probe_node", { idx = st.nodeIdx, name = cand.name })
-            r.tap(cand.x, cand.y, { attach = "center", label = cand.name, afterMs = delay + 600 })
+            if cand.scroll then
+                r.trace("research_scroll_tree", { idx = st.nodeIdx, name = cand.name })
+                r.swipe(720, 2250, 720, 950, 450, { attach = "center", label = cand.name, afterMs = delay + 550 })
+            else
+                r.trace("research_probe_node", { idx = st.nodeIdx, name = cand.name })
+                r.tap(cand.x, cand.y, { attach = "center", label = cand.name, afterMs = delay + 600 })
+            end
             st.nodeIdx = st.nodeIdx + 1
             return
         end
@@ -9639,6 +9682,19 @@ function M.register(rt, tracker, anchors, opts)
     local subscreenMisses = 0
     local cycleCount = 0
 
+    local function currentRound()
+        return tracker.totalRounds or 0
+    end
+
+    local function isReady(key)
+        local untilRound = cooldowns[key]
+        return (not untilRound) or currentRound() >= untilRound
+    end
+
+    local function markCooldown(key, duration)
+        cooldowns[key] = currentRound() + (duration or cooldownRounds)
+    end
+
     -- Register composable functional micro-flows all returning to autoloop_hub
     local sVipEnter = modDaily.registerVipFlow(rt, tracker, anchors, {
         prefix = "loop_vip",
@@ -9701,6 +9757,10 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_hero",
         recruitOnly = false,
         maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 3,
+        heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15,
+        onRecruitEmpty = function()
+            markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -9747,19 +9807,6 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
     })
-
-    local function currentRound()
-        return tracker.totalRounds or 0
-    end
-
-    local function isReady(key)
-        local untilRound = cooldowns[key]
-        return (not untilRound) or currentRound() >= untilRound
-    end
-
-    local function markCooldown(key, duration)
-        cooldowns[key] = currentRound() + (duration or cooldownRounds)
-    end
 
     local sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
         prefix = "loop_research",
@@ -9845,7 +9892,11 @@ function M.register(rt, tracker, anchors, opts)
         local inBuildingDrawer = (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
             or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
 
-        if not cityHudVisible and not inBuildingDrawer and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
+        local onCoolingHeroRecruit = anchors.hero_recruit_screen_marker
+            and r.exists("hero_recruit_screen_marker", { quiet = true })
+            and not isReady("hero_recruit")
+            and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
+        if not cityHudVisible and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
         end
 
@@ -9999,10 +10050,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "bag_resource_refill", sBagAct, "bag", 10)
         end
 
-        -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) before climbing!
+        -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) ONLY when red dot is active!
         if allowChiefOrders and allowFurnaceClimb and isReady("chief_orders")
-            and ((anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }))
-                or (anchors.hud_btn_chief_orders and r.exists("hud_btn_chief_orders", { quiet = true }))) then
+            and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }) then
             return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
         end
 
@@ -10014,6 +10064,24 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
         end
 
+        -- Priority 1b: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
+        -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
+        if allowGuide and isReady("guide")
+            and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (not nav.hasQuickQueueTab(r, anchors)
+                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
+            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
+        end
+
+        -- Priority 2a: Keep Academy Tech Research & Barracks Troop Training 100% busy before slower daily/world loops!
+        if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "research", sResearchEnter, "research", 60)
+        end
+
+        if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+        end
+
         if allowDaily and isReady("missions")
             and ((anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
@@ -10021,7 +10089,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions", sMissionsEnter, "missions")
         end
 
-        -- Priority 2a: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
+        -- Priority 2b: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
         if allowDaily and isReady("red_packet")
             and anchors.signal_hud_red_packet and r.exists("signal_hud_red_packet", { quiet = true }) then
             return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
@@ -10032,7 +10100,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
                 or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true }))) then
             tracker.speedupsExhausted = false
-            return dispatchTo(r, "mail", sMailEnter, "mail")
+            return dispatchTo(r, "mail", sMailEnter, "mail", 120)
         end
 
         if allowDaily and isReady("vip")
@@ -10053,25 +10121,16 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "harvest_feast", sHarvestFeastEnter, "harvest_feast", 120)
         end
 
-        -- Priority 2b: Keep Academy Tech Research & Barracks Troop Training 100% busy before slower world/event loops!
-        if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "research", sResearchEnter, "research", 60)
-        end
-
-        if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
-        end
-
         -- Priority 2c: Alliance Chests + FREE Tech Donations + FREE Alliance Shop + FREE Alliance Help
         if allowDaily and isReady("alliance")
             and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }) then
             return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
         end
 
-        -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (clears Furnace `🔑` bubble!)
+        -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (anti-bounce cooldown on empty recruit!)
         if allowHero and isReady("hero")
             and anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }) then
-            return dispatchTo(r, "hero", sHeroEnter, "hero")
+            return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
         end
 
         -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot
@@ -10084,13 +10143,6 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "bag", sBagAct, "bag")
-        end
-
-        -- Priority 2d2: Early-game Chapter Quests (`quest_scroll_icon`) preempt World Map Intel/Gather
-        -- so Day-0/Ch.1-6 accounts climb rapidly without spamming locked `野外` button!
-        if allowGuide and isReady("guide")
-            and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }) then
-            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
         end
 
         -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) & World Map Resource Gathering (`野外采集`)
@@ -10147,10 +10199,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.32.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.33.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 34 dual-device hardened (`1440x3200` Phone + `1440x2560` MuMu 16:9 @ portrait short-side scale=1.0):
--- deterministic `野外->城镇` Great Furnace recenter + barracks radial speedup guard, Lighthouse Intel `tryBackOrClose` `modal_close_x_upper` guard, and MuMu `ISS-9e170137` snow FP fix (`modal_march_queue_full_header` / `alliance_shop_confirm_header` sim=93 + City/tutorial interrupt guard) across 266 verified anchors. ZERO diamonds.
+-- Wave 35 dual-device hardened (`1440x3200` Phone + `1440x2560` MuMu):
+-- live-verified SSE/SW Great Furnace locator + radial-clear on `furnace_exit` so Quick-Queue Research & Troops run immediately,
+-- `hero_recruit` anti-bounce cooldown (15r when 0 free/key recruits available), and MuMu Slice 5 priority scheduling (`furnace` / `guide_chapter_priority` / `research` / `troops` BEFORE `mail` & `hero_recruit`). ZERO diamonds.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

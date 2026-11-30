@@ -360,6 +360,7 @@ function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
     return (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
         or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
 end
 
@@ -371,6 +372,10 @@ function M.openQuickQueue(r, anchors, delay)
     end
     if anchors and anchors.hud_quick_queue_tab
         and r.tapAnchor("hud_quick_queue_tab", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.hud_quick_queue_tab_dark
+        and r.tapAnchor("hud_quick_queue_tab_dark", { quiet = true, afterMs = afterMs }) then
         return true
     end
     if anchors and anchors.hud_quick_queue_tab_snow

@@ -2713,6 +2713,14 @@ M.CITY_OPS = {
         tapOffset = { -15, -5 },
         attach = "left",
     },
+    hud_quick_queue_tab_dark = {
+        mainColor = "0x657DA7",
+        offsets = "52|-29|0xF5F5F9,39|85|0x4A628A,45|-29|0x889EBD,13|42|0xFFFFFF,26|14|0xE3E5EA",
+        region = { 0, 1399, 88, 1591 },
+        similarity = 88,
+        tapOffset = { 22, 28 },
+        attach = "left",
+    },
     hud_quick_queue_tab_red = {
         mainColor = "0xF61C1A",
         offsets = "-44|112|0x4870AA,-44|48|0xFFFFFF,0|80|0xB6BECB,-13|112|0x275586,-7|0|0xC61B11,6|0|0xE11712",
@@ -3582,6 +3590,7 @@ function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
     return (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
         or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
 end
 
@@ -3593,6 +3602,10 @@ function M.openQuickQueue(r, anchors, delay)
     end
     if anchors and anchors.hud_quick_queue_tab
         and r.tapAnchor("hud_quick_queue_tab", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.hud_quick_queue_tab_dark
+        and r.tapAnchor("hud_quick_queue_tab_dark", { quiet = true, afterMs = afterMs }) then
         return true
     end
     if anchors and anchors.hud_quick_queue_tab_snow
@@ -4274,6 +4287,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxLevelUpsPerHero = tonumber(opts.maxLevelUpsPerHero) or 15
     local maxStarUpsPerHero = tonumber(opts.maxStarUpsPerHero) or 6
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
+    local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
+    local onRecruitEmpty = opts.onRecruitEmpty
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -4368,6 +4383,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if r.exists("hero_recruit_screen_marker", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
+            local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+            if recruitCooling and not r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.recruitDone = true
+                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                    st.listWait = 0
+                    return sList
+                end
+                st.exitTicks = 0
+                return sExit
+            end
             return sRecruit
         end
         if (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
@@ -4405,7 +4430,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sList, function(r)
-        if not st.recruitDone then
+        local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+        if not st.recruitDone and not recruitCooling then
             if r.exists("hero_recruit_screen_marker", { quiet = true })
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitAnimTicks = 0
@@ -4417,6 +4443,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sRecruit
             end
         else
+            st.recruitDone = true
             if recruitOnly or st.levelUpDone then
                 st.exitTicks = 0
                 return sExit
@@ -4493,7 +4520,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
+        -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit so
+        -- `signal_hud_hero_red` (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
         if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            if st.freeRecruits == 0 and st.keyRecruits == 0 then
+                tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
+                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })
+                if type(onRecruitEmpty) == "function" then
+                    onRecruitEmpty(r)
+                end
+            end
             st.recruitDone = true
             st.pendingKeyConfirm = false
             st.recruitAnimTicks = 0
@@ -6840,10 +6876,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.31.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.32.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 34 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 shared library anchors (0% FP),
--- guarded `common_nav.tryBackOrClose` against `modal_close_x_upper` on Lighthouse Intel map & fixed MuMu `ISS-9e170137` snow FP (`modal_march_queue_full_header` / `alliance_shop_confirm_header`), STRICTLY ZERO diamonds/cash.
+-- Wave 35 dual-device hardened (`1440x3200` + `1440x2560`): synced 267 shared library anchors (0% FP),
+-- `hero_recruit` anti-bounce cooldown when 0 free/key recruits remain, STRICTLY ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

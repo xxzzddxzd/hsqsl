@@ -189,6 +189,19 @@ function M.register(rt, tracker, anchors, opts)
     local subscreenMisses = 0
     local cycleCount = 0
 
+    local function currentRound()
+        return tracker.totalRounds or 0
+    end
+
+    local function isReady(key)
+        local untilRound = cooldowns[key]
+        return (not untilRound) or currentRound() >= untilRound
+    end
+
+    local function markCooldown(key, duration)
+        cooldowns[key] = currentRound() + (duration or cooldownRounds)
+    end
+
     -- Register composable functional micro-flows all returning to autoloop_hub
     local sVipEnter = modDaily.registerVipFlow(rt, tracker, anchors, {
         prefix = "loop_vip",
@@ -251,6 +264,10 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_hero",
         recruitOnly = false,
         maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 3,
+        heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15,
+        onRecruitEmpty = function()
+            markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -297,19 +314,6 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
     })
-
-    local function currentRound()
-        return tracker.totalRounds or 0
-    end
-
-    local function isReady(key)
-        local untilRound = cooldowns[key]
-        return (not untilRound) or currentRound() >= untilRound
-    end
-
-    local function markCooldown(key, duration)
-        cooldowns[key] = currentRound() + (duration or cooldownRounds)
-    end
 
     local sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
         prefix = "loop_research",
@@ -395,7 +399,11 @@ function M.register(rt, tracker, anchors, opts)
         local inBuildingDrawer = (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
             or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
 
-        if not cityHudVisible and not inBuildingDrawer and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
+        local onCoolingHeroRecruit = anchors.hero_recruit_screen_marker
+            and r.exists("hero_recruit_screen_marker", { quiet = true })
+            and not isReady("hero_recruit")
+            and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
+        if not cityHudVisible and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
         end
 
@@ -549,10 +557,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "bag_resource_refill", sBagAct, "bag", 10)
         end
 
-        -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) before climbing!
+        -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) ONLY when red dot is active!
         if allowChiefOrders and allowFurnaceClimb and isReady("chief_orders")
-            and ((anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }))
-                or (anchors.hud_btn_chief_orders and r.exists("hud_btn_chief_orders", { quiet = true }))) then
+            and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }) then
             return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
         end
 
@@ -564,6 +571,24 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
         end
 
+        -- Priority 1b: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
+        -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
+        if allowGuide and isReady("guide")
+            and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (not nav.hasQuickQueueTab(r, anchors)
+                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
+            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
+        end
+
+        -- Priority 2a: Keep Academy Tech Research & Barracks Troop Training 100% busy before slower daily/world loops!
+        if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "research", sResearchEnter, "research", 60)
+        end
+
+        if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+        end
+
         if allowDaily and isReady("missions")
             and ((anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
@@ -571,7 +596,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions", sMissionsEnter, "missions")
         end
 
-        -- Priority 2a: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
+        -- Priority 2b: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
         if allowDaily and isReady("red_packet")
             and anchors.signal_hud_red_packet and r.exists("signal_hud_red_packet", { quiet = true }) then
             return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
@@ -582,7 +607,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
                 or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true }))) then
             tracker.speedupsExhausted = false
-            return dispatchTo(r, "mail", sMailEnter, "mail")
+            return dispatchTo(r, "mail", sMailEnter, "mail", 120)
         end
 
         if allowDaily and isReady("vip")
@@ -603,25 +628,16 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "harvest_feast", sHarvestFeastEnter, "harvest_feast", 120)
         end
 
-        -- Priority 2b: Keep Academy Tech Research & Barracks Troop Training 100% busy before slower world/event loops!
-        if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "research", sResearchEnter, "research", 60)
-        end
-
-        if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
-        end
-
         -- Priority 2c: Alliance Chests + FREE Tech Donations + FREE Alliance Shop + FREE Alliance Help
         if allowDaily and isReady("alliance")
             and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }) then
             return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
         end
 
-        -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (clears Furnace `🔑` bubble!)
+        -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (anti-bounce cooldown on empty recruit!)
         if allowHero and isReady("hero")
             and anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }) then
-            return dispatchTo(r, "hero", sHeroEnter, "hero")
+            return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
         end
 
         -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot
@@ -634,13 +650,6 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "bag", sBagAct, "bag")
-        end
-
-        -- Priority 2d2: Early-game Chapter Quests (`quest_scroll_icon`) preempt World Map Intel/Gather
-        -- so Day-0/Ch.1-6 accounts climb rapidly without spamming locked `野外` button!
-        if allowGuide and isReady("guide")
-            and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }) then
-            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
         end
 
         -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) & World Map Resource Gathering (`野外采集`)

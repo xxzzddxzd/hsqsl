@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.34.0：同步 Wave 34 共享库（嵌入 gmRuntime v2.3.4，266 枚零误报无损 projection 锚点，修复 野外->城镇 大熔炉归中、灯塔情报防误关及 MuMu ISS-9e170137 城镇雪地误报），支持双分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
-  "version": "2.34.0",
+  "description": "寒霜启示录主线推进技能 v2.35.0：同步 Wave 35 共享库（嵌入 gmRuntime v2.3.4，267 枚零误报无损 projection 锚点，含暗底免疫 hud_quick_queue_tab_dark、实测 SSE/SW 大熔炉定位 + 清径向退出与英雄招募防抖），支持双分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
+  "version": "2.35.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -18,7 +18,7 @@
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog.",
     "successCondition": "Continuously follows quest tracker, tutorial hands, Blizzard popup dismiss, Exploration victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 resolutions with strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
-    "summary": "寒霜启示录主线推进 v2.34.0（gmRuntime v2.3.4 + 266 锚点 + 大熔炉归中 + 灯塔防误关 + ISS-9e170137修复，严格零耗钻）"
+    "summary": "寒霜启示录主线推进 v2.35.0（gmRuntime v2.3.4 + 267 锚点 + 暗底快捷队列 + SSE/SW大熔炉定位 + 英雄招募防抖，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -652,6 +652,9 @@
     "hud_quick_queue_tab_snow": {
       "bundled": true
     },
+    "hud_quick_queue_tab_dark": {
+      "bundled": true
+    },
     "hud_quick_queue_tab_red": {
       "bundled": true
     },
@@ -835,7 +838,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": false,
-    "verifiedAt": 1796030879271,
+    "verifiedAt": 1796033135912,
     "verifiedDevice": "",
     "traceSummary": ""
   }

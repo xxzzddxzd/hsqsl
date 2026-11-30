@@ -751,12 +751,12 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         end
 
         st.ticks = st.ticks + 1
-        -- After jumping to an idle Barracks with finished troops bubble, 1 center tap collects troops & opens radial!
-        if st.ticks == 1 and nav.isInCity(r, anchors) then
+        -- After jumping to a Barracks with finished troops bubble, tap #1 collects troops & tap #2 opens radial!
+        if (st.ticks == 1 or st.ticks == 2) and nav.isInCity(r, anchors) then
             r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 600 })
             return
         end
-        if st.ticks >= 3 then
+        if st.ticks >= 4 then
             st.exitTicks = 0
             return sExit
         end
@@ -818,6 +818,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceCenterStage = 0,
         furnaceCenterTicks = 0,
         triedFurnaceFirst = false,
+        clearedExitRadial = false,
     }
 
     local function resetLocal()
@@ -834,6 +835,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceCenterStage = 0
         st.furnaceCenterTicks = 0
         st.triedFurnaceFirst = false
+        st.clearedExitRadial = false
     end
 
     local function finish(r, reason)
@@ -925,11 +927,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        -- Furnace-First deterministic camera jump (Wave 34 zero-drift `野外 -> 城镇` recenter):
-        -- Returning from World Map (`hud_world_btn` -> `hud_city_btn`) ALWAYS resets the City camera
-        -- dead-center on Great Furnace `(720,1480)` across every account, Furnace level, and zoom state!
-        -- Immune to floating FREE Hero Recruit silver-key bubble: if tapping Furnace opens `英雄招募`,
-        -- consume ONE strictly FREE green recruit (clearing the bubble for 5m) or back out & tap lower/upper hearth.
+        -- Furnace-First deterministic camera locator (Wave 35 live-verified geometry):
+        -- Note: live phone verification proved both `野外->城镇` preserves prior City pan and `hud_temp_badge` opens `温度说明`.
+        -- Probe current center first, then deterministic SSE pan from northern cliff (`英雄大厅`/`射手营` -> Great Furnace),
+        -- then SW correction (`竞技场` -> Great Furnace), before cleanly falling back to Quick-Queue Builder 1!
+        -- Immune to floating FREE Hero Recruit silver-key bubble: consumes ONE strictly FREE green recruit or backs out.
         if st.centeringFurnace then
             if nav.isQuickQueueOpen(r, anchors) then
                 nav.closeQuickQueue(r, anchors, delay + 350)
@@ -954,28 +956,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             end
             if st.furnaceCenterStage == 1 then
-                -- Step 1b: On World Map -> tap `城镇` (`hud_city_btn`) to snap camera dead-center on Great Furnace!
-                if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1450 }) then
-                    st.furnaceCenterStage = 2
-                    st.furnaceCenterTicks = 0
-                    tracker.cameraCenteredOnFurnace = true
-                    r.trace("furnace_climb_world_return_center", {})
-                    return
-                end
-                -- Step 1a: On City HUD with World Map unlocked -> tap `野外` (`hud_world_btn`) for deterministic recenter!
-                local worldUnlocked = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
-                    and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-                        or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-                        or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
-                if nav.isInCity(r, anchors) and worldUnlocked then
-                    st.furnaceCenterTicks = 0
-                    r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 })
-                    r.trace("furnace_climb_world_bounce_enter", {})
-                    return
-                end
+                -- Stage 1: Pan camera SSE (from northern cliff `英雄大厅`/`射手营` toward Great Furnace)
                 if nav.isInCity(r, anchors) then
                     st.furnaceCenterStage = 2
                     st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_pan_se", { attempt = 1 })
+                    r.swipe(860, 2050, 560, 1100, 450, { attach = "center", label = "pan_se_to_furnace", afterMs = delay + 450 })
                     return
                 end
             elseif st.furnaceCenterStage == 2 then
@@ -983,25 +969,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.furnaceCenterStage = 3
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
-                    r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
+                    r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
                     return
                 end
             elseif st.furnaceCenterStage == 3 then
                 if nav.isInCity(r, anchors) then
-                    -- Retry lower-center Furnace hearth (key bubble is cleared if stage 2 triggered Hero Recruit!)
+                    -- Stage 3: SW correction (e.g. if camera overshot SE onto `竞技场` -> pull SW toward `公告牌`/Furnace)
                     st.furnaceCenterStage = 4
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
-                    r.tap(720, 1640, { attach = "center", label = "tap_great_furnace_center_retry", afterMs = delay + 750 })
+                    r.trace("furnace_climb_pan_sw", { attempt = 2 })
+                    r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
                     return
                 end
             elseif st.furnaceCenterStage == 4 then
                 if nav.isInCity(r, anchors) then
-                    -- Retry upper-center Furnace core
                     st.furnaceCenterStage = 5
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
-                    r.tap(720, 1340, { attach = "center", label = "tap_great_furnace_skirt", afterMs = delay + 750 })
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
+                    r.tap(720, 1520, { attach = "center", label = "tap_great_furnace_sw_retry", afterMs = delay + 750 })
                     return
                 end
             else
@@ -1011,7 +996,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.furnaceCenterTicks = 0
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("furnace_climb_direct_fallback", {})
-                if nav.isInCity(r, anchors) and hasAnyBuildUi(r) then
+                if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
                     r.tap(1260, 720, { attach = "top_right", label = "clear_non_furnace_radial", afterMs = delay + 350 })
                 end
                 return
@@ -1371,6 +1356,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
+            -- Dismiss lingering building radial (which hides Left Quick-Queue tab) once so Research & Troops see Quick-Queue!
+            if not st.clearedExitRadial and not nav.hasQuickQueueTab(r, anchors) then
+                st.clearedExitRadial = true
+                r.tap(1260, 720, { attach = "top_right", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
+                return
+            end
             return finish(r, "exited_to_city")
         end
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then

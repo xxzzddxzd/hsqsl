@@ -1,7 +1,8 @@
--- whiteout-autoloop v1.32.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.33.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 34 dual-device hardened (`1440x3200` Phone + `1440x2560` MuMu 16:9 @ portrait short-side scale=1.0):
--- deterministic `野外->城镇` Great Furnace recenter + barracks radial speedup guard, Lighthouse Intel `tryBackOrClose` `modal_close_x_upper` guard, and MuMu `ISS-9e170137` snow FP fix (`modal_march_queue_full_header` / `alliance_shop_confirm_header` sim=93 + City/tutorial interrupt guard) across 266 verified anchors. ZERO diamonds.
+-- Wave 35 dual-device hardened (`1440x3200` Phone + `1440x2560` MuMu):
+-- live-verified SSE/SW Great Furnace locator + radial-clear on `furnace_exit` so Quick-Queue Research & Troops run immediately,
+-- `hero_recruit` anti-bounce cooldown (15r when 0 free/key recruits available), and MuMu Slice 5 priority scheduling (`furnace` / `guide_chapter_priority` / `research` / `troops` BEFORE `mail` & `hero_recruit`). ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
