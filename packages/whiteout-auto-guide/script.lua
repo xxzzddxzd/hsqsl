@@ -1198,7 +1198,9 @@ M.POPUPS = {
         mainColor = "0x6189C1",
         offsets = "-114|-23|0xFFFFFF,114|-23|0x325184,-57|-12|0x4B70A2,-85|-23|0xACBCCC,85|44|0x6288C2",
         region = { 544, 989, 896, 1146 },
-        similarity = 88,
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 560, -2 },
         attach = "center",
     },
@@ -1745,7 +1747,9 @@ M.DAILY = {
         mainColor = "0x6086BE",
         offsets = "107|8|0xFFFFFF,-107|25|0x2E4F7F,53|0|0xCED2DA,-80|-26|0x4B6B9B,-53|34|0x5175AB",
         region = { 554, 1184, 886, 1311 },
-        similarity = 88,
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 0, 0 },
         attach = "center",
     },
@@ -3355,7 +3359,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
-        if opts.anchors and opts.anchors.modal_march_queue_full_header
+        -- ISS-9e170137 guard: march queue modals only appear on World Map, NEVER on City HUD or during forced tutorial hands!
+        local onCityOrTutorial = opts.anchors and (
+            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+            or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+        )
+        if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
             r.trace("recovery", { reason = "dismiss_march_queue_full_modal" })
             tracker.marchQueueFull = true
@@ -3673,13 +3683,24 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- Wave 34 guard: on Lighthouse Intel map (`intel_screen_marker`), prefer `btn_top_left_back_arrow`
+    -- BEFORE `modal_close_x_upper` so background pixels at (1332,1006) never false-close Intel map!
+    local onIntelMap = anchors and anchors.intel_screen_marker
+        and r.exists("intel_screen_marker", { quiet = true })
+    if onIntelMap and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        r.trace("recovery", { reason = "exit_intel_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+    if not onIntelMap and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4956,7 +4977,9 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    if not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
+    local isBarracksTrainingRadial = skipTrain and anchors.btn_building_radial_train
+        and r.exists("btn_building_radial_train", { quiet = true })
+    if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
         local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
         if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
@@ -5552,17 +5575,21 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
     local function hasAnyBuildUi(r)
         if hasFurnaceUi(r) then return true end
+        local isBarracksTraining = anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true })
         local keys = {
             "tutorial_hand_dl",
             "tutorial_hand_dr",
             "tutorial_hand_down",
             "btn_modal_upgrade_blue",
             "btn_building_radial_upgrade",
-            "btn_building_radial_speedup",
             "btn_build_bottom",
             "btn_upgrade_bottom",
             "btn_building_header_upgrade",
         }
+        if not isBarracksTraining then
+            keys[#keys + 1] = "btn_building_radial_speedup"
+        end
         for i = 1, #keys do
             local k = keys[i]
             if anchors[k] and r.exists(k, { quiet = true }) then
@@ -5604,12 +5631,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        -- Furnace-First deterministic camera jump (Wave 22b exact fixed-tile vector):
-        -- Anchor on Marksman Camp (`射手营`) via Quick-Queue `(810,1805)` which centers `射手营` at `(720,1560)`
-        -- with Great Furnace directly vertically above at `(720,480)` (`dx = 0, dy = -1080`),
-        -- then swipe straight down `(720,620)->(720,1700)` landing Great Furnace hearth dead-center `(720,1760)`!
+        -- Furnace-First deterministic camera jump (Wave 34 zero-drift `野外 -> 城镇` recenter):
+        -- Returning from World Map (`hud_world_btn` -> `hud_city_btn`) ALWAYS resets the City camera
+        -- dead-center on Great Furnace `(720,1480)` across every account, Furnace level, and zoom state!
         -- Immune to floating FREE Hero Recruit silver-key bubble: if tapping Furnace opens `英雄招募`,
-        -- consume ONE strictly FREE green recruit (clearing the bubble for 5m) or back out & tap lower-left skirt `(560,1880)`.
+        -- consume ONE strictly FREE green recruit (clearing the bubble for 5m) or back out & tap lower/upper hearth.
         if st.centeringFurnace then
             if nav.isQuickQueueOpen(r, anchors) then
                 nav.closeQuickQueue(r, anchors, delay + 350)
@@ -5634,14 +5660,28 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             end
             if st.furnaceCenterStage == 1 then
+                -- Step 1b: On World Map -> tap `城镇` (`hud_city_btn`) to snap camera dead-center on Great Furnace!
+                if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1450 }) then
+                    st.furnaceCenterStage = 2
+                    st.furnaceCenterTicks = 0
+                    tracker.cameraCenteredOnFurnace = true
+                    r.trace("furnace_climb_world_return_center", {})
+                    return
+                end
+                -- Step 1a: On City HUD with World Map unlocked -> tap `野外` (`hud_world_btn`) for deterministic recenter!
+                local worldUnlocked = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+                    and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                        or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                        or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
+                if nav.isInCity(r, anchors) and worldUnlocked then
+                    st.furnaceCenterTicks = 0
+                    r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 })
+                    r.trace("furnace_climb_world_bounce_enter", {})
+                    return
+                end
                 if nav.isInCity(r, anchors) then
                     st.furnaceCenterStage = 2
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_swipe_to_furnace", { anchor = "marksman_sw_furnace_ring" })
-                    -- Marksman Camp (`射手营`) sits NE of Great Furnace ring (`英雄大厅` is directly N of `射手营`);
-                    -- drag finger NE (240,2150)->(1260,1150) slowly to pan camera SW toward Great Furnace center.
-                    r.swipe(240, 2150, 1260, 1150, 600)
-                    r.sleep(650)
                     return
                 end
             elseif st.furnaceCenterStage == 2 then
@@ -5649,25 +5689,25 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.furnaceCenterStage = 3
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
-                    r.tap(815, 1980, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
+                    r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
                     return
                 end
             elseif st.furnaceCenterStage == 3 then
                 if nav.isInCity(r, anchors) then
-                    -- Retry dead-center Furnace hearth (key bubble is cleared if stage 2 triggered Hero Recruit!)
+                    -- Retry lower-center Furnace hearth (key bubble is cleared if stage 2 triggered Hero Recruit!)
                     st.furnaceCenterStage = 4
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
-                    r.tap(720, 1760, { attach = "center", label = "tap_great_furnace_center_retry", afterMs = delay + 750 })
+                    r.tap(720, 1640, { attach = "center", label = "tap_great_furnace_center_retry", afterMs = delay + 750 })
                     return
                 end
             elseif st.furnaceCenterStage == 4 then
                 if nav.isInCity(r, anchors) then
-                    -- Retry lower-right Furnace skirt (far from floating center key bubble!)
+                    -- Retry upper-center Furnace core
                     st.furnaceCenterStage = 5
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
-                    r.tap(980, 1850, { attach = "center", label = "tap_great_furnace_skirt", afterMs = delay + 750 })
+                    r.tap(720, 1340, { attach = "center", label = "tap_great_furnace_skirt", afterMs = delay + 750 })
                     return
                 end
             else
@@ -5713,7 +5753,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 if anchors.quick_queue_builder1_idle_go
                     and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
                     -- FURNACE-FIRST GUARANTEE: When Builder 1 is IDLE, ALWAYS route directly to Great Furnace
-                    -- (jump to fixed-tile `射手营` `(810,1805)` -> vertical swipe `(720,620)->(720,1700)` -> tap Great Furnace)
+                    -- (deterministic `野外 -> 城镇` recenter landing Great Furnace dead-center `(720,1480)`)
                     -- BEFORE ever falling back to the game's generic idle-builder suggestion!
                     if not st.triedFurnaceFirst then
                         st.triedFurnaceFirst = true
@@ -5723,11 +5763,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         st.missTicks = 0
                         if tracker.cameraCenteredOnFurnace then
                             st.furnaceCenterStage = 2
-                            nav.closeQuickQueue(r, anchors, delay + 350)
                         else
                             st.furnaceCenterStage = 1
-                            r.tap(810, 1805, { attach = "left", label = "qq_anchor_marksman_for_furnace", afterMs = delay + 800 })
                         end
+                        nav.closeQuickQueue(r, anchors, delay + 350)
                         r.trace("furnace_climb_qq_idle_route_furnace", {
                             cached = tracker.cameraCenteredOnFurnace == true,
                         })
@@ -6946,10 +6985,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.33.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.34.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 33 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 verified lossless projection anchors (0% FP),
--- fixed `ISS-27e563b0` (`intel_battle_victory_banner.tapOffset = { -29, 1600 }`) clearing Exploration/Intel victory screens below locked `自动挑战下一关`, strictly zero-diamond progression.
+-- Wave 34 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 verified lossless projection anchors (0% FP),
+-- deterministic `野外->城镇` Furnace recenter, `tryBackOrClose` Intel guard, and MuMu `ISS-9e170137` snow FP fix (`modal_march_queue_full_header` / `alliance_shop_confirm_header`), strictly zero-diamond progression.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

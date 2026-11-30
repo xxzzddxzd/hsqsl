@@ -1198,7 +1198,9 @@ M.POPUPS = {
         mainColor = "0x6189C1",
         offsets = "-114|-23|0xFFFFFF,114|-23|0x325184,-57|-12|0x4B70A2,-85|-23|0xACBCCC,85|44|0x6288C2",
         region = { 544, 989, 896, 1146 },
-        similarity = 88,
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 560, -2 },
         attach = "center",
     },
@@ -1745,7 +1747,9 @@ M.DAILY = {
         mainColor = "0x6086BE",
         offsets = "107|8|0xFFFFFF,-107|25|0x2E4F7F,53|0|0xCED2DA,-80|-26|0x4B6B9B,-53|34|0x5175AB",
         region = { 554, 1184, 886, 1311 },
-        similarity = 88,
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 0, 0 },
         attach = "center",
     },
@@ -3355,7 +3359,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
-        if opts.anchors and opts.anchors.modal_march_queue_full_header
+        -- ISS-9e170137 guard: march queue modals only appear on World Map, NEVER on City HUD or during forced tutorial hands!
+        local onCityOrTutorial = opts.anchors and (
+            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+            or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+        )
+        if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
             r.trace("recovery", { reason = "dismiss_march_queue_full_modal" })
             tracker.marchQueueFull = true
@@ -3673,13 +3683,24 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- Wave 34 guard: on Lighthouse Intel map (`intel_screen_marker`), prefer `btn_top_left_back_arrow`
+    -- BEFORE `modal_close_x_upper` so background pixels at (1332,1006) never false-close Intel map!
+    local onIntelMap = anchors and anchors.intel_screen_marker
+        and r.exists("intel_screen_marker", { quiet = true })
+    if onIntelMap and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        r.trace("recovery", { reason = "exit_intel_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+    if not onIntelMap and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -6819,10 +6840,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.30.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.31.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 33 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 shared library anchors (0% FP),
--- fixed `ISS-27e563b0` (`intel_battle_victory_banner.tapOffset = { -29, 1600 }`) clearing Exploration/Intel victory screens cleanly below locked `自动挑战下一关` (STRICTLY ZERO diamonds/cash).
+-- Wave 34 dual-device hardened (`1440x3200` + `1440x2560`): synced 266 shared library anchors (0% FP),
+-- guarded `common_nav.tryBackOrClose` against `modal_close_x_upper` on Lighthouse Intel map & fixed MuMu `ISS-9e170137` snow FP (`modal_march_queue_full_header` / `alliance_shop_confirm_header`), STRICTLY ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

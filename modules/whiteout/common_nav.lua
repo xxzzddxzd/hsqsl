@@ -137,7 +137,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
-        if opts.anchors and opts.anchors.modal_march_queue_full_header
+        -- ISS-9e170137 guard: march queue modals only appear on World Map, NEVER on City HUD or during forced tutorial hands!
+        local onCityOrTutorial = opts.anchors and (
+            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+            or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+        )
+        if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
             r.trace("recovery", { reason = "dismiss_march_queue_full_modal" })
             tracker.marchQueueFull = true
@@ -455,13 +461,24 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- Wave 34 guard: on Lighthouse Intel map (`intel_screen_marker`), prefer `btn_top_left_back_arrow`
+    -- BEFORE `modal_close_x_upper` so background pixels at (1332,1006) never false-close Intel map!
+    local onIntelMap = anchors and anchors.intel_screen_marker
+        and r.exists("intel_screen_marker", { quiet = true })
+    if onIntelMap and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        r.trace("recovery", { reason = "exit_intel_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+    if not onIntelMap and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0

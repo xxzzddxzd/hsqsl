@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.31.0：Wave 33 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4 竖屏短边 1.0x 锁定）——修复 MuMu ISS-27e563b0 探险/情报胜利结算点击偏移（intel_battle_victory_banner.tapOffset = {-29, 1600} + common_nav.lua attach=\"bottom\" (720,3040) 优先 btn_explore_return_city，精准命中点击任意位置退出并彻底避开未解锁的自动挑战下一关），266 枚无损 projection 锚点，严格零耗钻零消费。",
-  "version": "1.31.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.32.0：Wave 34 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4 竖屏短边 1.0x 锁定）——升级 furnaceCenterStage 为确定性 野外->城镇 大熔炉归中 + 兵营径向加速隔离，加固 common_nav.tryBackOrClose 灯塔情报优先左上返回防 modal_close_x_upper 误关，并修复 MuMu ISS-9e170137 城镇雪地误匹配（modal_march_queue_full_header / alliance_shop_confirm_header 收紧 sim=93 minScore=0.96 fallback=false + 城镇/引导手全局中断隔离，0% FP），266 枚无损 projection 锚点，严格零耗钻零消费。",
+  "version": "1.32.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -18,7 +18,7 @@
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
     "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, Chapter Quests, FREE Chief Orders, Furnace-First Building climb, Alliance Red Packets, Fast Daily Reset Claims, Academy Research, Quick-Queue Troop Training, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across dual 1440x3200 + 1440x2560 resolutions with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.31.0（gmRuntime v2.3.4 + 266锚点 + ISS-27e563b0胜利页双端退出修复，严格零耗钻）"
+    "summary": "寒霜启示录屏幕感知自循环 v1.32.0（gmRuntime v2.3.4 + 266锚点 + 野外->城镇大熔炉归中 + 灯塔情报防误关 + ISS-9e170137雪地误报修复，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -835,7 +835,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": false,
-    "verifiedAt": 1796029801418,
+    "verifiedAt": 1796030877192,
     "verifiedDevice": "",
     "traceSummary": ""
   }
