@@ -1,8 +1,9 @@
--- whiteout-autoloop v1.34.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.35.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 36 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
--- dusk Quick-Queue tab anchor (`hud_quick_queue_tab_dusk`), trimmed 16-node Academy Research scanner with autonomous
--- `btn_research_prereq_goto_blue` (`科研所` prereq upgrade jump when Builder 1 is idle), and strictly ZERO diamonds.
+-- Wave 37 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
+-- lighting-immune opaque `hud_quick_queue_tab_red` (5/5 day/dusk/snow/night), Research & Troops prioritized above
+-- side-quest `follow_guide` with 55-round post-yield cooldown, MuMu #0 `quest_scroll_icon` 2-streak center building tap,
+-- and `furnace_climb` non-City exit + Quick-Queue fallback recovery; strictly ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

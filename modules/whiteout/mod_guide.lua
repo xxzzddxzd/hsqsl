@@ -16,8 +16,10 @@ function M.register(rt, tracker, anchors, opts)
     local returnState = opts.returnState
     local summary = opts.summary
     local onConstructionBusy = opts.onConstructionBusy
+    local onYield = opts.onYield
     local budgetRounds = tonumber(opts.budgetRounds) or 12
     local guideRounds = 0
+    local centerTapTries = 0
     local waitExiting = false
     local waitExitTicks = 0
     local speedupTried = false
@@ -27,8 +29,12 @@ function M.register(rt, tracker, anchors, opts)
             return nil
         end
         guideRounds = 0
+        centerTapTries = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        if type(onYield) == "function" then
+            onYield(r, reason)
+        end
         r.trace("guide_yield", { reason = reason, target = returnState })
         return returnState
     end
@@ -174,6 +180,7 @@ function M.register(rt, tracker, anchors, opts)
         px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 3) then
+                centerTapTries = 0
                 tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 350)
                 return
             end
@@ -262,8 +269,24 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 7: Bottom-left quest tracker (scroll icon preferred; blue banner fallback)
+        -- If tapping `quest_scroll_icon` 2+ times on City HUD centered a building without opening its drawer
+        -- (e.g. `伐木场 Lv.2` on MuMu #0), tap the screen-center building to open its drawer!
         px, py, m = r.find("quest_scroll_icon", { quiet = true })
         if px then
+            if tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 2
+                and centerTapTries < 3
+                and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) then
+                centerTapTries = centerTapTries + 1
+                r.trace("guide_centered_building_tap", { streak = tracker.streak, attempt = centerTapTries })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.tap(720, 1450, {
+                    attach = "center",
+                    label = "guide_centered_building",
+                    afterMs = delay + 450,
+                })
+                return
+            end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
                 return

@@ -2707,9 +2707,7 @@ M.CITY_OPS = {
         mainColor = "0x4670AD",
         offsets = "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB",
         region = { 0, 1428, 60, 1566 },
-        similarity = 90,
-        minScore = 0.95,
-        fallback = false,
+        similarity = 88,
         tapOffset = { -15, -5 },
         attach = "left",
     },
@@ -2725,18 +2723,16 @@ M.CITY_OPS = {
         mainColor = "0x285586",
         offsets = "-22|-39|0xFFFFFF,-17|13|0x9EA8BC,17|-65|0x53709F,22|39|0xD5D7DC,11|-26|0x4B608B,-6|-65|0x45679A",
         region = { 0, 1404, 82, 1581 },
-        similarity = 90,
-        minScore = 0.95,
-        fallback = false,
+        similarity = 88,
         tapOffset = { -3, -11 },
         attach = "left",
     },
     hud_quick_queue_tab_red = {
-        mainColor = "0xF61C1A",
-        offsets = "-44|112|0x4870AA,-44|48|0xFFFFFF,0|80|0xB6BECB,-13|112|0x275586,-7|0|0xC61B11,6|0|0xE11712",
-        region = { 0, 1376, 86, 1584 },
+        mainColor = "0xFF1E1F",
+        offsets = "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF",
+        region = { 0, 1380, 90, 1545 },
         similarity = 88,
-        tapOffset = { -28, 79 },
+        tapOffset = { -28, 93 },
         attach = "left",
     },
     quick_queue_close_arrow = {
@@ -5722,6 +5718,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     return
                 end
             end
+            if not nav.isInCity(r, anchors) and nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                st.furnaceCenterTicks = 0
+                return
+            end
             if st.furnaceCenterStage == 1 then
                 -- Stage 1: Pan camera SSE (from northern cliff `英雄大厅`/`射手营` toward Great Furnace)
                 if nav.isInCity(r, anchors) then
@@ -5883,6 +5883,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.openPhase = st.openPhase + 1
         if st.openPhase <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
             r.trace("furnace_climb_open_quick_queue", { phase = st.openPhase })
+            return
+        end
+        if st.triedFurnaceFirst and st.openPhase <= 2 then
+            -- After panning City camera, translucent Quick-Queue tab background may shift or a non-Furnace radial may linger;
+            -- tap known left-edge Quick-Queue tab directly (we already confirmed Quick-Queue exists in this visit!).
+            r.trace("furnace_climb_qq_direct_fallback_tap", { phase = st.openPhase })
+            r.tap(24, 1495, { attach = "left", label = "qq_edge_fallback_tap", afterMs = delay + 650 })
             return
         end
         if st.openPhase == 1 and tracker.cameraCenteredOnFurnace then
@@ -6638,8 +6645,10 @@ function M.register(rt, tracker, anchors, opts)
     local returnState = opts.returnState
     local summary = opts.summary
     local onConstructionBusy = opts.onConstructionBusy
+    local onYield = opts.onYield
     local budgetRounds = tonumber(opts.budgetRounds) or 12
     local guideRounds = 0
+    local centerTapTries = 0
     local waitExiting = false
     local waitExitTicks = 0
     local speedupTried = false
@@ -6649,8 +6658,12 @@ function M.register(rt, tracker, anchors, opts)
             return nil
         end
         guideRounds = 0
+        centerTapTries = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        if type(onYield) == "function" then
+            onYield(r, reason)
+        end
         r.trace("guide_yield", { reason = reason, target = returnState })
         return returnState
     end
@@ -6796,6 +6809,7 @@ function M.register(rt, tracker, anchors, opts)
         px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 3) then
+                centerTapTries = 0
                 tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 350)
                 return
             end
@@ -6884,8 +6898,24 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 7: Bottom-left quest tracker (scroll icon preferred; blue banner fallback)
+        -- If tapping `quest_scroll_icon` 2+ times on City HUD centered a building without opening its drawer
+        -- (e.g. `伐木场 Lv.2` on MuMu #0), tap the screen-center building to open its drawer!
         px, py, m = r.find("quest_scroll_icon", { quiet = true })
         if px then
+            if tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 2
+                and centerTapTries < 3
+                and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) then
+                centerTapTries = centerTapTries + 1
+                r.trace("guide_centered_building_tap", { streak = tracker.streak, attempt = centerTapTries })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.tap(720, 1450, {
+                    attach = "center",
+                    label = "guide_centered_building",
+                    afterMs = delay + 450,
+                })
+                return
+            end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
                 return
@@ -7037,10 +7067,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.36.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.37.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 36 hardened (`1440x3200` + `1440x2560`): synced 269 verified lossless projection anchors (0% FP),
--- dusk Quick-Queue tab support (`hud_quick_queue_tab_dusk`), Research Center prereq jump, and strictly zero-diamond progression.
+-- Wave 37 hardened (`1440x3200` + `1440x2560`): synced 269 verified lossless projection anchors (0% FP),
+-- lighting-immune `hud_quick_queue_tab_red`, MuMu #0 `quest_scroll_icon` 2-streak centered-building tap (`(720,1450)` center),
+-- `onYield` cooldown hook, and strictly zero-diamond progression.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -349,6 +349,11 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("guide", 75)
             markCooldown("furnace", tracker.speedupsExhausted and 75 or 30)
         end,
+        onYield = function(r)
+            local hasQQ = nav.hasQuickQueueTab(r, anchors)
+            local cd = hasQQ and math.max(guideCooldownRounds, 55) or guideCooldownRounds
+            markCooldown("guide", cd)
+        end,
     })
 
     local function dispatchTo(r, key, targetState, countKey, customCooldown)
@@ -576,22 +581,24 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
         end
 
-        -- Priority 1b: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
-        -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
-        if allowGuide and isReady("guide")
-            and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
-                or (not nav.hasQuickQueueTab(r, anchors)
-                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
-            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
-        end
-
-        -- Priority 2a: Keep Academy Tech Research & Barracks Troop Training 100% busy before slower daily/world loops!
+        -- Priority 1b: Keep Academy Tech Research & Barracks Troop Training 100% busy (Quick-Queue gated; 0 cost on Day-0!)
         if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "research", sResearchEnter, "research", 60)
         end
 
         if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+        end
+
+        -- Priority 1c: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
+        -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
+        -- On mid/late-game accounts (Quick-Queue unlocked), `onYield` enforces a 55-round post-yield cooldown so
+        -- side Exploration quests (`通关探险第100关`) NEVER starve Research/Troops/Daily/Alliance!
+        if allowGuide and isReady("guide")
+            and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (not nav.hasQuickQueueTab(r, anchors)
+                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
+            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
         end
 
         if allowDaily and isReady("missions")

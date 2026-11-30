@@ -955,6 +955,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     return
                 end
             end
+            if not nav.isInCity(r, anchors) and nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                st.furnaceCenterTicks = 0
+                return
+            end
             if st.furnaceCenterStage == 1 then
                 -- Stage 1: Pan camera SSE (from northern cliff `英雄大厅`/`射手营` toward Great Furnace)
                 if nav.isInCity(r, anchors) then
@@ -1116,6 +1120,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.openPhase = st.openPhase + 1
         if st.openPhase <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
             r.trace("furnace_climb_open_quick_queue", { phase = st.openPhase })
+            return
+        end
+        if st.triedFurnaceFirst and st.openPhase <= 2 then
+            -- After panning City camera, translucent Quick-Queue tab background may shift or a non-Furnace radial may linger;
+            -- tap known left-edge Quick-Queue tab directly (we already confirmed Quick-Queue exists in this visit!).
+            r.trace("furnace_climb_qq_direct_fallback_tap", { phase = st.openPhase })
+            r.tap(24, 1495, { attach = "left", label = "qq_edge_fallback_tap", afterMs = delay + 650 })
             return
         end
         if st.openPhase == 1 and tracker.cameraCenteredOnFurnace then
