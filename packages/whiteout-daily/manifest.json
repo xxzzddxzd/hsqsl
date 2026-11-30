@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.37.0：同步 Wave 40 共享库（嵌入 gmRuntime v2.3.4，273 枚零误报无损 projection 锚点，新增 chief_order_festivities_detail 子界面护栏），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
-  "version": "1.37.0",
+  "description": "寒霜启示录日常扫荡技能 v1.38.0：同步 Wave 41 共享库（嵌入 gmRuntime v2.3.4，274 枚零误报无损 projection 锚点，新增 explore_battle_defeat_banner 探险战败退出联动），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
+  "version": "1.38.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -18,7 +18,7 @@
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation.",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop) -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 resolutions and exits cleanly to City HUD (SUCC_EXIT).",
-    "summary": "寒霜启示录日常扫荡 v1.37.0（gmRuntime v2.3.4 + 273 锚点 + 节日狂欢领主指令护栏同步，严格零耗钻）"
+    "summary": "寒霜启示录日常扫荡 v1.38.0（gmRuntime v2.3.4 + 274 锚点 + 探险战败退出同步，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -451,6 +451,9 @@
     "btn_explore_return_city": {
       "bundled": true
     },
+    "explore_battle_defeat_banner": {
+      "bundled": true
+    },
     "hero_list_header": {
       "bundled": true
     },
@@ -854,10 +857,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": true,
-    "deviceVerified": true,
-    "verifiedAt": 1796043817441,
-    "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
-    "traceSummary": "Wave 40 synced shared library (273 anchors, 0% FP) + lua_lint_52 (0e/0w) + lua_dry_run SUCC_EXIT + live-verified on a748e4f4 (#1531)."
+    "dryRunPassed": false,
+    "deviceVerified": false,
+    "verifiedAt": 1796045367537,
+    "verifiedDevice": "",
+    "traceSummary": ""
   }
 }

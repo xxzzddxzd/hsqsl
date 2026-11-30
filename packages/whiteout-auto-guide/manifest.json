@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.40.0：同步 Wave 40 共享库（嵌入 gmRuntime v2.3.4，273 枚零误报无损 projection 锚点，含 FREE 『节日狂欢』领主指令锚点与 common_nav 子界面护栏），支持多分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
-  "version": "2.40.0",
+  "description": "寒霜启示录主线推进技能 v2.41.0：同步 Wave 41 共享库（嵌入 gmRuntime v2.3.4，274 枚零误报无损 projection 锚点，新增 explore_battle_defeat_banner 探险战败退出与 common_nav/mod_exploration 联动），支持多分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
+  "version": "2.41.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog.",
-    "successCondition": "Continuously follows quest tracker, tutorial hands, Blizzard/VIP login popup dismiss, Exploration victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 resolutions with strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
-    "summary": "寒霜启示录主线推进 v2.40.0（gmRuntime v2.3.4 + 273 锚点 + 节日狂欢领主指令同步，严格零耗钻）"
+    "successCondition": "Continuously follows quest tracker, tutorial hands, Blizzard/VIP login popup dismiss, Exploration defeat/victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 resolutions with strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
+    "summary": "寒霜启示录主线推进 v2.41.0（gmRuntime v2.3.4 + 274 锚点 + 探险战败退出同步，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -451,6 +451,9 @@
     "btn_explore_return_city": {
       "bundled": true
     },
+    "explore_battle_defeat_banner": {
+      "bundled": true
+    },
     "hero_list_header": {
       "bundled": true
     },
@@ -854,10 +857,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": true,
-    "deviceVerified": true,
-    "verifiedAt": 1796043815426,
-    "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
-    "traceSummary": "Wave 40 synced shared library (273 anchors, 0% FP) + lua_lint_52 (0e/0w) + live-verified on a748e4f4 (#1531)."
+    "dryRunPassed": false,
+    "deviceVerified": false,
+    "verifiedAt": 1796045365815,
+    "verifiedDevice": "",
+    "traceSummary": ""
   }
 }

@@ -2161,6 +2161,16 @@ M.EXPLORATION = {
         tapOffset = { -1, 2 },
         attach = "center",
     },
+    explore_battle_defeat_banner = {
+        mainColor = "0x4FA5FC",
+        offsets = "-128|43|0x111C2B,128|54|0xF5F5F5,64|75|0x2F639A,-32|75|0x3977B7,32|32|0xA7A7A7,-64|11|0x23466B,96|11|0x3F85CC",
+        region = { 520, 2130, 920, 2290 },
+        similarity = 95,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 0, 43 },
+        attach = "center",
+    },
 }
 
 M.HERO = {
@@ -3438,6 +3448,19 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
+        -- Wave 41 (mumu_20261130_210339_6f22): Exploration Defeat (`失败`) modal -> ALWAYS tap centered `返回城镇`
+        -- BEFORE tutorial-hand preemption / `prompt_tap_to_exit` and signal long exploration cooldown!
+        if opts.anchors and opts.anchors.explore_battle_defeat_banner
+            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+            r.trace("explore_battle_defeat", { source = "global_interrupt" })
+            r.trace("recovery", { reason = "dismiss_explore_defeat_return_city" })
+            tracker.exploreDefeated = true
+            tracker.exploreDefeatRound = tracker.totalRounds or 0
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
             and r.exists("checkin_7day_banner", { quiet = true })
         local inSubscreen = opts.anchors and (
@@ -3916,6 +3939,16 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    if anchors and anchors.explore_battle_defeat_banner
+        and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        r.trace("explore_battle_defeat", { source = "try_back_or_close" })
+        r.trace("recovery", { reason = "exit_explore_defeat", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.exploreDefeated = true
+        tracker.exploreDefeatRound = tracker.totalRounds or 0
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
     if anchors and anchors.btn_explore_return_city and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 300 }) then
         r.trace("recovery", { reason = "exit_explore_victory", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -4047,6 +4080,7 @@ local M = {}
 
 function M.isActive(r)
     return r.exists("explore_skill_tutorial_tip", { quiet = true })
+        or r.exists("explore_battle_defeat_banner", { quiet = true })
         or r.exists("btn_explore_return_city", { quiet = true })
 end
 
@@ -4057,6 +4091,18 @@ function M.register(rt, tracker, anchors, opts)
     local delay = tracker.actionDelayMs
 
     rt.state(stateName, function(r)
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+            r.trace("explore_battle_defeat", { source = "guide_explore_hook" })
+            tracker.exploreDefeated = true
+            tracker.exploreDefeatRound = tracker.totalRounds or 0
+            if type(opts.onDefeat) == "function" then
+                opts.onDefeat(r)
+            end
+            tracker.resetStreak()
+            return returnState
+        end
+
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 600)
@@ -4128,7 +4174,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.succeed(reason or "exploration_complete")
     end
 
+    local function handleDefeat(r, source, alreadyTapped)
+        if not alreadyTapped and anchors and anchors.explore_battle_defeat_banner then
+            r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })
+        end
+        r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
+        if type(opts.onDefeat) == "function" then
+            opts.onDefeat(r)
+        else
+            tracker.exploreDefeated = true
+            tracker.exploreDefeatRound = tracker.totalRounds or 0
+            if summary then
+                summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
+            end
+        end
+        st.exitTicks = 0
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "exploration_defeat_yield")
+        end
+        return sExit
+    end
+
     rt.state(sEnter, function(r)
+        if tracker.exploreDefeated then
+            return handleDefeat(r, "enter_post_interrupt", true)
+        end
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            return handleDefeat(r, "enter_defeat_banner", false)
+        end
+
         if r.exists("explore_hub_header", { quiet = true })
             or r.exists("btn_explore_battle", { quiet = true })
             or r.exists("explore_idle_chest", { quiet = true }) then
@@ -4162,6 +4237,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sHub, function(r)
+        -- 0. Defeat modal caught by global interrupt or directly visible -> immediately yield to City!
+        if tracker.exploreDefeated then
+            return handleDefeat(r, "hub_post_interrupt", true)
+        end
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            return handleDefeat(r, "hub_defeat_banner", false)
+        end
+
         -- 1. Idle chest modal already open -> claim green button!
         if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
             st.chestDone = true
@@ -4263,6 +4347,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sCombat, function(r)
+        -- 0. Defeat (`失败`) caught by global interrupt or directly visible -> tap `返回城镇`, apply cooldown, yield to City!
+        if tracker.exploreDefeated then
+            return handleDefeat(r, "combat_post_interrupt", true)
+        end
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            return handleDefeat(r, "combat_defeat_banner", false)
+        end
+
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 500)
@@ -9917,6 +10010,7 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
     "btn_explore_fight_start",
     "btn_explore_next_stage",
     "btn_explore_return_city",
+    "explore_battle_defeat_banner",
     "explore_skill_tutorial_tip",
 }
 
@@ -9962,6 +10056,7 @@ function M.register(rt, tracker, anchors, opts)
         mailClaimed = false,
         exploreChestClaimed = false,
         exploreBattlesWon = 0,
+        exploreDefeats = 0,
         heroFreeRecruited = 0,
         heroLevelUps = 0,
         heroStarUps = 0,
@@ -10027,6 +10122,19 @@ function M.register(rt, tracker, anchors, opts)
 
     local function markCooldown(key, duration)
         cooldowns[key] = currentRound() + (duration or cooldownRounds)
+    end
+
+    local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
+    local function recordExploreDefeat(r, source)
+        markCooldown("explore", exploreDefeatCooldownRounds)
+        summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
+        tracker.exploreDefeated = false
+        r.trace("explore_defeat_cooldown", {
+            source = source or "unknown",
+            cooldownRounds = exploreDefeatCooldownRounds,
+            defeats = summary.exploreDefeats,
+            round = currentRound(),
+        })
     end
 
     -- Register composable functional micro-flows all returning to autoloop_hub
@@ -10103,6 +10211,9 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_exp",
         chestOnly = false,
         maxBattles = tonumber(opts.maxExploreBattles) or 1,
+        onDefeat = function(r)
+            recordExploreDefeat(r, "exploration_flow")
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -10110,6 +10221,9 @@ function M.register(rt, tracker, anchors, opts)
     modExplore.register(rt, tracker, anchors, {
         stateName = "exploration_battle",
         returnState = "follow_guide",
+        onDefeat = function(r)
+            recordExploreDefeat(r, "guide_explore_hook")
+        end,
     })
 
     local sBarracksAct = modCityOps.registerBarracksFlow(rt, tracker, anchors, {
@@ -10198,6 +10312,10 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     rt.state(hubState, function(r)
+        if tracker.exploreDefeated then
+            recordExploreDefeat(r, "global_interrupt")
+        end
+
         if maxCycles > 0 and cycleCount >= maxCycles then
             summary.cycles = cycleCount
             r.trace("autoloop_summary", summary)
@@ -10549,12 +10667,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.38.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.39.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 40 hardened (`1440x3200` Phone + `1440x2560` MuMu): 273 verified lossless anchors (0% FP),
--- adds FREE `节日狂欢` Chief Order (`chief_order_festivities_ready`, `chief_order_festivities_detail`,
--- `btn_chief_order_enact_festivities_blue`, center-attached) prioritized before `高效工作` to permanently clear
--- `颁布节日狂欢领主指令 (0/1)` & bottom-right tutorial hand; strictly ZERO diamonds.
+-- Wave 41 hardened (`1440x3200` Phone + `1440x2560` MuMu): 274 verified lossless anchors (0% FP),
+-- adds `explore_battle_defeat_banner` (`失败`, center-attached, taps `返回城镇` (720,1890)/(720,2210)) in
+-- `common_nav` + `mod_exploration` + `mod_autoloop` with 200-round post-defeat cooldown so unwinnable Exploration
+-- stages immediately yield back to City/Hero/Furnace progression; strictly ZERO diamonds.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -10590,6 +10708,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     guideBudgetRounds = PARAMS.guideBudgetRounds,
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
+    exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     allowFurnaceClimb = PARAMS.allowFurnaceClimb,
     allowChiefOrders = PARAMS.allowChiefOrders,
     allowResearch = PARAMS.allowResearch,

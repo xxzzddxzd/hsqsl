@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.38.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.39.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 40 hardened (`1440x3200` Phone + `1440x2560` MuMu): 273 verified lossless anchors (0% FP),
--- adds FREE `节日狂欢` Chief Order (`chief_order_festivities_ready`, `chief_order_festivities_detail`,
--- `btn_chief_order_enact_festivities_blue`, center-attached) prioritized before `高效工作` to permanently clear
--- `颁布节日狂欢领主指令 (0/1)` & bottom-right tutorial hand; strictly ZERO diamonds.
+-- Wave 41 hardened (`1440x3200` Phone + `1440x2560` MuMu): 274 verified lossless anchors (0% FP),
+-- adds `explore_battle_defeat_banner` (`失败`, center-attached, taps `返回城镇` (720,1890)/(720,2210)) in
+-- `common_nav` + `mod_exploration` + `mod_autoloop` with 200-round post-defeat cooldown so unwinnable Exploration
+-- stages immediately yield back to City/Hero/Furnace progression; strictly ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -40,6 +40,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     guideBudgetRounds = PARAMS.guideBudgetRounds,
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
+    exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     allowFurnaceClimb = PARAMS.allowFurnaceClimb,
     allowChiefOrders = PARAMS.allowChiefOrders,
     allowResearch = PARAMS.allowResearch,

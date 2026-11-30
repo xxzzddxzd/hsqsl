@@ -1166,6 +1166,16 @@ M.EXPLORATION = {
         tapOffset = { -1, 2 },
         attach = "center",
     },
+    explore_battle_defeat_banner = {
+        mainColor = "0x4FA5FC",
+        offsets = "-128|43|0x111C2B,128|54|0xF5F5F5,64|75|0x2F639A,-32|75|0x3977B7,32|32|0xA7A7A7,-64|11|0x23466B,96|11|0x3F85CC",
+        region = { 520, 2130, 920, 2290 },
+        similarity = 95,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 0, 43 },
+        attach = "center",
+    },
 }
 
 M.HERO = {

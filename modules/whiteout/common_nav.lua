@@ -155,6 +155,19 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
+        -- Wave 41 (mumu_20261130_210339_6f22): Exploration Defeat (`失败`) modal -> ALWAYS tap centered `返回城镇`
+        -- BEFORE tutorial-hand preemption / `prompt_tap_to_exit` and signal long exploration cooldown!
+        if opts.anchors and opts.anchors.explore_battle_defeat_banner
+            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+            r.trace("explore_battle_defeat", { source = "global_interrupt" })
+            r.trace("recovery", { reason = "dismiss_explore_defeat_return_city" })
+            tracker.exploreDefeated = true
+            tracker.exploreDefeatRound = tracker.totalRounds or 0
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
             and r.exists("checkin_7day_banner", { quiet = true })
         local inSubscreen = opts.anchors and (
@@ -629,6 +642,16 @@ function M.tryBackOrClose(r, tracker, opts)
     if anchors and anchors.checkin_7day_banner
         and r.tapAnchor("checkin_7day_banner", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_7day_checkin_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.explore_battle_defeat_banner
+        and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        r.trace("explore_battle_defeat", { source = "try_back_or_close" })
+        r.trace("recovery", { reason = "exit_explore_defeat", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.exploreDefeated = true
+        tracker.exploreDefeatRound = tracker.totalRounds or 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true

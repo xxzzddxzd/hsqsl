@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.38.0：Wave 40 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，273 枚零误报无损 projection 锚点）——新增居中锚定 FREE 『节日狂欢』领主指令全套锚点（chief_order_festivities_ready / chief_order_festivities_detail / btn_chief_order_enact_festivities_blue，1/1 正样本 + 0% 负样本误报），优先于高效工作颁布以彻底清除『颁布节日狂欢领主指令 (0/1)』常驻教程手；#1531 实机推进盾兵营 Lv.10 完工并启动下一轮建筑升级+联盟帮助、连续推进多轮 Lv.4 科研+联盟帮助、颁布节日狂欢与高效工作、邮件/联盟宝箱/科技/周商店/活动全扫，严格零耗钻。",
-  "version": "1.38.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.39.0：Wave 41 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，274 枚零误报无损 projection 锚点）——针对 MuMu #0 探险战败循环工单（mumu_20261130_210339_6f22），新增居中锚定探险战败锚点 explore_battle_defeat_banner（1/1 正样本 + 0/8 负样本误报，精准点击居中『返回城镇』），接入 common_nav 全局中断/退出、mod_exploration 战斗与休整态以及 mod_autoloop 200 轮战败冷却，战败后立即返回城镇转投大熔炉/英雄/科研成长；严格零耗钻。",
+  "version": "1.39.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands, Blizzard/VIP login popup dismiss, Exploration/Intel victory exit, FREE Chief Orders (Rush Build / Instant Production / Festivities / Efficient Work), Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, VIP, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.38.0（gmRuntime v2.3.4 + 273 锚点 + FREE 节日狂欢领主指令全链路，严格零耗钻）"
+    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands, Blizzard/VIP login popup dismiss, Exploration defeat/victory exit with 200-round defeat cooldown, FREE Chief Orders (Rush Build / Instant Production / Festivities / Efficient Work), Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, VIP, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.39.0（gmRuntime v2.3.4 + 274 锚点 + 探险战败退出与 200 轮冷却，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -451,6 +451,9 @@
     "btn_explore_return_city": {
       "bundled": true
     },
+    "explore_battle_defeat_banner": {
+      "bundled": true
+    },
     "hero_list_header": {
       "bundled": true
     },
@@ -854,10 +857,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": true,
-    "deviceVerified": true,
-    "verifiedAt": 1796043813496,
-    "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
-    "traceSummary": "Wave 40 live-verified on a748e4f4 (#1531, 1440x3200): 5 live autoloop passes enacted FREE Chief Orders 节日狂欢 + 高效工作 (permanently clearing 颁布节日狂欢领主指令 & bottom-right tutorial hand), finished Shield Barracks Lv.10 + launched next upgrade with Alliance Help, launched multiple Lv.4 Academy Researches with Alliance Help, bought 1h Build & 1h Research speedups via Alliance Coins, claimed Mail/Alliance Chests/Tech/Events, zero diamonds spent. Offline: lua_lint_52 (0e/0w, 273 anchors), anchor_verify (1/1 pos, 0% FP on 5 neg frames), 3x lua_dry_run gates (festivities enact SUCC_EXIT, schedulerMode STOPPED, daily SUCC_EXIT) passed."
+    "dryRunPassed": false,
+    "deviceVerified": false,
+    "verifiedAt": 1796045363975,
+    "verifiedDevice": "",
+    "traceSummary": ""
   }
 }

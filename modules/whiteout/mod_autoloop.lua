@@ -90,6 +90,7 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
     "btn_explore_fight_start",
     "btn_explore_next_stage",
     "btn_explore_return_city",
+    "explore_battle_defeat_banner",
     "explore_skill_tutorial_tip",
 }
 
@@ -135,6 +136,7 @@ function M.register(rt, tracker, anchors, opts)
         mailClaimed = false,
         exploreChestClaimed = false,
         exploreBattlesWon = 0,
+        exploreDefeats = 0,
         heroFreeRecruited = 0,
         heroLevelUps = 0,
         heroStarUps = 0,
@@ -200,6 +202,19 @@ function M.register(rt, tracker, anchors, opts)
 
     local function markCooldown(key, duration)
         cooldowns[key] = currentRound() + (duration or cooldownRounds)
+    end
+
+    local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
+    local function recordExploreDefeat(r, source)
+        markCooldown("explore", exploreDefeatCooldownRounds)
+        summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
+        tracker.exploreDefeated = false
+        r.trace("explore_defeat_cooldown", {
+            source = source or "unknown",
+            cooldownRounds = exploreDefeatCooldownRounds,
+            defeats = summary.exploreDefeats,
+            round = currentRound(),
+        })
     end
 
     -- Register composable functional micro-flows all returning to autoloop_hub
@@ -276,6 +291,9 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_exp",
         chestOnly = false,
         maxBattles = tonumber(opts.maxExploreBattles) or 1,
+        onDefeat = function(r)
+            recordExploreDefeat(r, "exploration_flow")
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -283,6 +301,9 @@ function M.register(rt, tracker, anchors, opts)
     modExplore.register(rt, tracker, anchors, {
         stateName = "exploration_battle",
         returnState = "follow_guide",
+        onDefeat = function(r)
+            recordExploreDefeat(r, "guide_explore_hook")
+        end,
     })
 
     local sBarracksAct = modCityOps.registerBarracksFlow(rt, tracker, anchors, {
@@ -371,6 +392,10 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     rt.state(hubState, function(r)
+        if tracker.exploreDefeated then
+            recordExploreDefeat(r, "global_interrupt")
+        end
+
         if maxCycles > 0 and cycleCount >= maxCycles then
             summary.cycles = cycleCount
             r.trace("autoloop_summary", summary)

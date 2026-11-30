@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.40.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.41.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 40 hardened (`1440x3200` + `1440x2560`): synced 273 verified lossless projection anchors (0% FP),
--- including FREE `节日狂欢` Chief Order anchors & `common_nav` subscreen guard, strictly ZERO diamonds.
+-- Wave 41 hardened (`1440x3200` + `1440x2560`): synced 274 verified lossless projection anchors (0% FP),
+-- adding `explore_battle_defeat_banner` (`失败` -> `返回城镇`) in `common_nav` + `mod_exploration`, strictly ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

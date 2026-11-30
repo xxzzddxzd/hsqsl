@@ -10,6 +10,7 @@ local M = {}
 
 function M.isActive(r)
     return r.exists("explore_skill_tutorial_tip", { quiet = true })
+        or r.exists("explore_battle_defeat_banner", { quiet = true })
         or r.exists("btn_explore_return_city", { quiet = true })
 end
 
@@ -20,6 +21,18 @@ function M.register(rt, tracker, anchors, opts)
     local delay = tracker.actionDelayMs
 
     rt.state(stateName, function(r)
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+            r.trace("explore_battle_defeat", { source = "guide_explore_hook" })
+            tracker.exploreDefeated = true
+            tracker.exploreDefeatRound = tracker.totalRounds or 0
+            if type(opts.onDefeat) == "function" then
+                opts.onDefeat(r)
+            end
+            tracker.resetStreak()
+            return returnState
+        end
+
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 600)
@@ -91,7 +104,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.succeed(reason or "exploration_complete")
     end
 
+    local function handleDefeat(r, source, alreadyTapped)
+        if not alreadyTapped and anchors and anchors.explore_battle_defeat_banner then
+            r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })
+        end
+        r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
+        if type(opts.onDefeat) == "function" then
+            opts.onDefeat(r)
+        else
+            tracker.exploreDefeated = true
+            tracker.exploreDefeatRound = tracker.totalRounds or 0
+            if summary then
+                summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
+            end
+        end
+        st.exitTicks = 0
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "exploration_defeat_yield")
+        end
+        return sExit
+    end
+
     rt.state(sEnter, function(r)
+        if tracker.exploreDefeated then
+            return handleDefeat(r, "enter_post_interrupt", true)
+        end
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            return handleDefeat(r, "enter_defeat_banner", false)
+        end
+
         if r.exists("explore_hub_header", { quiet = true })
             or r.exists("btn_explore_battle", { quiet = true })
             or r.exists("explore_idle_chest", { quiet = true }) then
@@ -125,6 +167,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sHub, function(r)
+        -- 0. Defeat modal caught by global interrupt or directly visible -> immediately yield to City!
+        if tracker.exploreDefeated then
+            return handleDefeat(r, "hub_post_interrupt", true)
+        end
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            return handleDefeat(r, "hub_defeat_banner", false)
+        end
+
         -- 1. Idle chest modal already open -> claim green button!
         if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
             st.chestDone = true
@@ -226,6 +277,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sCombat, function(r)
+        -- 0. Defeat (`失败`) caught by global interrupt or directly visible -> tap `返回城镇`, apply cooldown, yield to City!
+        if tracker.exploreDefeated then
+            return handleDefeat(r, "combat_post_interrupt", true)
+        end
+        if anchors and anchors.explore_battle_defeat_banner
+            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            return handleDefeat(r, "combat_defeat_banner", false)
+        end
+
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 500)
