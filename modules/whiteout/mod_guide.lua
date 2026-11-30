@@ -1,0 +1,413 @@
+-- whiteout/mod_guide.lua
+-- Reusable Main Story / Chapter Tasks / Building & Furniture Upgrade / Construction Wait module.
+-- Composed by whiteout-auto-guide v2.0.0.
+
+local nav = require("whiteout.common_nav")
+local modHero = require("whiteout.mod_hero")
+local modExplore = require("whiteout.mod_exploration")
+local modCityOps = require("whiteout.mod_city_ops")
+
+local M = {}
+
+function M.register(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+    local exploreState = opts.exploreState or "exploration_battle"
+    local returnState = opts.returnState
+    local summary = opts.summary
+    local onConstructionBusy = opts.onConstructionBusy
+    local budgetRounds = tonumber(opts.budgetRounds) or 12
+    local guideRounds = 0
+    local waitExiting = false
+    local waitExitTicks = 0
+    local speedupTried = false
+
+    local function maybeYield(r, reason)
+        if not returnState then
+            return nil
+        end
+        guideRounds = 0
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        r.trace("guide_yield", { reason = reason, target = returnState })
+        return returnState
+    end
+
+    -- Primary progression loop: follow forced tutorial hands, enter chapter modal,
+    -- confirm building/furniture actions, handle hero recruit/upgrade, dismiss finished drawers,
+    -- or jump via quest tracker.
+    rt.state("follow_guide", function(r)
+        if returnState then
+            guideRounds = guideRounds + 1
+        end
+
+        -- Priority 0: Construction-in-progress / Builder-Queue-Full guard (never loop on `雇佣队列` or yellow diamond!)
+        if tracker.builderQueueFull then
+            tracker.builderQueueFull = false
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            if type(onConstructionBusy) == "function" then
+                onConstructionBusy()
+            end
+            if returnState then
+                return maybeYield(r, "builder_queue_full")
+            end
+            return "wait_construction"
+        end
+        if r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
+            or r.exists("icon_upgrade_cancel_red", { quiet = true }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.waitTicks = 0
+            return "wait_construction"
+        end
+
+        -- Priority 0b: Resource shortage modal -> close & flag safe Bag Coal/Iron crate refill
+        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+            tracker.needResourceRefill = true
+            r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
+            r.trace("guide_resource_shortage", {})
+            if returnState then
+                return maybeYield(r, "resource_shortage_refill")
+            end
+            return
+        end
+
+        -- Yield back to autoloop hub when burst budget expires and no active tutorial hand or arena combat is mid-flight
+        if returnState and guideRounds > budgetRounds and (tracker.arenaCombatWait or 0) <= 0 then
+            local hasHand = r.exists("tutorial_hand_dl", { quiet = true })
+                or r.exists("tutorial_hand_dr", { quiet = true })
+                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+            if not hasHand or guideRounds >= budgetRounds + 6 then
+                return maybeYield(r, "budget_expired")
+            end
+        end
+
+        -- Priority 1: Forced tutorial pointer (down-left)
+        local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
+                tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
+                return
+            end
+        end
+
+        -- Priority 2: Forced tutorial pointer (down-right)
+        px, py, m = r.find("tutorial_hand_dr", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
+                tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
+                return
+            end
+        end
+
+        -- Priority 2b: Forced tutorial pointer (straight down)
+        if anchors.tutorial_hand_down then
+            px, py, m = r.find("tutorial_hand_down", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
+                    tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
+                    return
+                end
+            end
+        end
+
+        -- Priority 3: Chapter Tasks modal already open -> dedicated handler
+        if r.exists("chapter_header_title", { quiet = true })
+            or r.exists("btn_claim_green", { quiet = true })
+            or r.exists("btn_claim_all_green", { quiet = true }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return "chapter_tasks"
+        end
+
+        -- Priority 3b: Exploration combat / victory screen -> shared exploration module
+        if modExplore.isActive(r) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return exploreState
+        end
+
+        -- Priority 3c: Survivor shortage modal with waiting survivors outside gate -> Go-To welcome them
+        px, py, m = r.find("modal_survivor_arrival_goto", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("modal_survivor_arrival_goto", px, py) and tracker.streak >= 2) then
+                r.trace("recovery", { reason = "shortage_goto_survivor_arrival" })
+                tracker.tapMatch(r, anchors, "modal_survivor_arrival_goto", px, py, m, delay + 450)
+                return
+            end
+        end
+
+        -- Priority 3d/3e: Shared Hero module (free recruit + red-dot level-up)
+        if modHero.tryFreeRecruit(r, tracker, anchors) then
+            return
+        end
+        if modHero.tryLevelUpRedDot(r, tracker, anchors) then
+            return
+        end
+
+        -- Priority 4: Building sheet bottom CTA (Build / Upgrade)
+        px, py, m = r.find("btn_build_bottom", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
+                return
+            end
+        end
+
+        if anchors.btn_build_bottom_v2 then
+            px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
+                return
+            end
+        end
+
+        px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
+                return
+            end
+        end
+
+        -- Priority 4b: Building drawer header Upgrade CTA (furniture 100%)
+        px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 350)
+                return
+            end
+        end
+
+        -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
+        if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            return
+        end
+
+        -- Priority 4d: Bare World Map (after march deploy / no active hand, card, or search drawer) -> return cleanly to City
+        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                tracker.cameraCenteredOnFurnace = true
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.trace("guide_world_return_city", {})
+                if returnState then
+                    return maybeYield(r, "world_returned_city")
+                end
+                return
+            end
+        end
+
+        -- Priority 5: Building interior furniture Upgrade / Build / Action / Next
+        px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
+                return
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
+                return
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
+                return
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
+                return
+            end
+        end
+
+        -- Priority 5b: Building survivor tab unassigned (0/1) -> tap green '+' to assign idle survivor!
+        if anchors.btn_survivor_assign_plus_green
+            and r.exists("building_tab_furniture_inactive", { quiet = true }) then
+            px, py, m = r.find("btn_survivor_assign_plus_green", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_survivor_assign_plus_green", px, py) and tracker.streak >= 3) then
+                r.resetStagnation()
+                r.trace("guide_assign_survivor", {})
+                tracker.tapMatch(r, anchors, "btn_survivor_assign_plus_green", px, py, m, delay + 450)
+                return
+            end
+        end
+
+        -- Priority 6: Building survivor tab already assigned (1/1) -> exit drawer to city
+        if r.exists("building_tab_furniture_inactive", { quiet = true })
+            and r.exists("btn_survivor_assigned_minus", { quiet = true }) then
+            r.trace("recovery", { reason = "exit_assigned_survivor_drawer" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            r.tap(1220, 720, {
+                attach = "top_right",
+                label = "exit_building_drawer",
+                afterMs = delay,
+            })
+            return
+        end
+
+        -- Priority 7: Bottom-left quest tracker (scroll icon preferred; blue banner fallback)
+        px, py, m = r.find("quest_scroll_icon", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
+                tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
+                return
+            end
+        end
+
+        px, py, m = r.find("quest_tracker_banner", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("quest_tracker_banner", px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 250)
+                return
+            end
+        end
+
+        -- Priority 8: Anti-stuck & safe sub-panel / building drawer exit recovery
+        tracker.noActionRounds = tracker.noActionRounds + 1
+        if returnState and tracker.noActionRounds >= 6 then
+            return maybeYield(r, "no_action_yield")
+        end
+        if tracker.streak >= 3 or tracker.noActionRounds >= 2 then
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                return
+            end
+        end
+
+        -- Safe HUD nudge if in city but quest tracker missed (lifts above Global Chat bar once bottom nav unlocks)
+        if tracker.noActionRounds >= 4 and nav.isInCity(r, anchors) then
+            local hasChatBar = anchors and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true })
+            local nudgeY = hasChatBar and 2745 or 2885
+            r.trace("recovery", { reason = "hud_quest_tracker_nudge", noAction = tracker.noActionRounds, y = nudgeY })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            r.tap(260, nudgeY, {
+                attach = "bottom_left",
+                label = "quest_tracker_nudge",
+                afterMs = delay + 250,
+            })
+            return
+        end
+    end)
+
+    -- Chapter Tasks modal handler: claim all completed rewards first, then dispatch next Go-To task.
+    rt.state("chapter_tasks", function(r)
+        local px, py, m = r.find("btn_claim_all_green", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, "btn_claim_all_green", px, py, m, delay + 350)
+                return
+            end
+        end
+
+        px, py, m = r.find("btn_claim_green", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_claim_green", px, py) and tracker.streak >= 4) then
+                tracker.tapMatch(r, anchors, "btn_claim_green", px, py, m, delay)
+                return
+            end
+        end
+
+        px, py, m = r.find("btn_goto_blue", { quiet = true })
+        if px then
+            tracker.tapMatch(r, anchors, "btn_goto_blue", px, py, m, delay + 450)
+            tracker.resetStreak()
+            return "follow_guide"
+        end
+
+        if r.exists("chapter_header_title", { quiet = true }) then
+            if r.tapAnchor("chapter_dialog_close", { afterMs = delay }) then
+                tracker.resetStreak()
+                if returnState then
+                    return maybeYield(r, "chapter_closed")
+                end
+                return "follow_guide"
+            end
+            return
+        end
+
+        tracker.resetStreak()
+        return "follow_guide"
+    end)
+
+    -- Construction wait handler: zero diamond spend; waits cleanly via heartbeat until active timer completes.
+    -- When invoked by autoloop (returnState set), backs cleanly all the way out to City HUD after 2 wait ticks
+    -- so other city activities (exploration, troops, hero, daily) can run while long Lv.7+ builds tick in background.
+    rt.state("wait_construction", function(r)
+        if waitExiting then
+            if nav.isInCity(r, anchors) or waitExitTicks >= 5 then
+                waitExiting = false
+                waitExitTicks = 0
+                speedupTried = false
+                tracker.waitTicks = 0
+                return maybeYield(r, "construction_background_yield")
+            end
+            waitExitTicks = waitExitTicks + 1
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            return
+        end
+
+        -- If Construction Speedup modal (`建造加速`) is open, apply FREE speedup items ONLY (zero diamonds!)
+        if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
+            if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+                return
+            end
+        end
+
+        local inProgress = r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
+            or r.exists("icon_upgrade_cancel_red", { quiet = true })
+        if not inProgress then
+            tracker.waitTicks = 0
+            speedupTried = false
+            tracker.resetStreak()
+            if returnState then
+                return maybeYield(r, "construction_done")
+            end
+            return "follow_guide"
+        end
+
+        -- Try FREE item speedup (`建造加速` -> `一键使用`/`使用`) at most once per visit before backing out to City
+        if not speedupTried
+            and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
+                or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
+            speedupTried = true
+            tracker.resetStreak()
+            r.trace("wait_construction_try_free_speedup", {})
+            return
+        end
+
+        tracker.waitTicks = tracker.waitTicks + 1
+        if returnState and tracker.waitTicks >= 2 then
+            waitExiting = true
+            waitExitTicks = 1
+            if type(onConstructionBusy) == "function" then
+                onConstructionBusy()
+            end
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            return
+        end
+        local sleepMs = tracker.waitTicks <= 4 and 3000 or 6000
+        r.heartbeat("wait_construction")
+        r.trace("wait_construction", { waitTicks = tracker.waitTicks, sleepMs = sleepMs })
+        r.sleep(sleepMs)
+    end)
+
+    return "follow_guide"
+end
+
+return M

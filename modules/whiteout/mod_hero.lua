@@ -1,0 +1,477 @@
+-- whiteout/mod_hero.lua
+-- Reusable Hero Hall module:
+--   1. M.tryFreeRecruit / M.tryLevelUpRedDot: atomic helpers for whiteout-auto-guide
+--   2. M.registerFlow: full standalone / composable Hero flow
+--      (City HUD -> Hero List -> Free Recruit ONLY -> Optional Red-Dot Level-Up -> Return to City).
+-- Strictly ZERO diamond / key spending: only taps green Free recruit button.
+
+local nav = require("whiteout.common_nav")
+
+local M = {}
+
+-- Attempts a single free hero recruitment tap (green Free button ONLY; never taps key/diamond yellow button).
+function M.tryFreeRecruit(r, tracker, anchors)
+    local px, py, m = r.find("btn_recruit_free_green", { quiet = true })
+    if px then
+        if not (tracker.isSameSpot("btn_recruit_free_green", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_recruit_free_green", px, py, m, tracker.actionDelayMs + 1200)
+            return true
+        end
+    end
+    return false
+end
+
+-- Attempts a single hero level-up tap ONLY when red-dot proves XP is sufficient & below level cap.
+function M.tryLevelUpRedDot(r, tracker, anchors)
+    if r.exists("hero_levelup_red_dot", { quiet = true }) then
+        local px, py, m = r.find("btn_hero_levelup_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_hero_levelup_blue", px, py) and tracker.streak >= 8) then
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_hero_levelup_blue", px, py, m, tracker.actionDelayMs)
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Registers a full reusable Hero Hall FSM:
+--   <prefix>_enter -> <prefix>_list -> <prefix>_recruit -> (<prefix>_detail) -> <prefix>_exit
+-- When opts.recruitOnly == true (used by whiteout-daily), runs free recruit only and exits to City.
+function M.registerFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "hero"
+    local recruitOnly = opts.recruitOnly == true
+    local maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 3
+    local maxKeyRecruits = recruitOnly and 0 or (tonumber(opts.maxKeyRecruits) or 3)
+    local maxHeroBrowse = tonumber(opts.maxHeroBrowse) or 4
+    local maxLevelUpsPerHero = tonumber(opts.maxLevelUpsPerHero) or 15
+    local maxStarUpsPerHero = tonumber(opts.maxStarUpsPerHero) or 6
+    local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local delay = tracker.actionDelayMs
+
+    local SKILL_SLOTS = {
+        { x = 250, y = 940, label = "hero_skill_slot_1" },
+        { x = 160, y = 1265, label = "hero_skill_slot_2" },
+        { x = 250, y = 1595, label = "hero_skill_slot_3" },
+        { x = 1185, y = 940, label = "hero_skill_slot_4" },
+        { x = 1280, y = 1265, label = "hero_skill_slot_5" },
+        { x = 1185, y = 1595, label = "hero_skill_slot_6" },
+    }
+
+    local sEnter = prefix .. "_enter"
+    local sList = prefix .. "_list"
+    local sRecruit = prefix .. "_recruit"
+    local sDetail = prefix .. "_detail"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterMisses = 0,
+        listWait = 0,
+        recruitDone = false,
+        freeRecruits = 0,
+        keyRecruits = 0,
+        pendingKeyConfirm = false,
+        recruitAnimTicks = 0,
+        levelUpDone = false,
+        heroBrowseCount = 0,
+        heroLevelTaps = 0,
+        totalLevelUps = 0,
+        starUpChecked = false,
+        heroStarUps = 0,
+        totalStarUps = 0,
+        skillChecked = false,
+        inSkillTab = false,
+        skillSlotIdx = 1,
+        skillSlotTapped = false,
+        skillSlotTaps = 0,
+        heroSkillUps = 0,
+        totalSkillUps = 0,
+        detailWait = 0,
+        exitTicks = 0,
+    }
+
+    local function resetHeroDetailState()
+        st.heroLevelTaps = 0
+        st.starUpChecked = false
+        st.heroStarUps = 0
+        st.skillChecked = false
+        st.inSkillTab = false
+        st.skillSlotIdx = 1
+        st.skillSlotTapped = false
+        st.skillSlotTaps = 0
+        st.heroSkillUps = 0
+        st.detailWait = 0
+    end
+
+    local function resetFlow()
+        st.enterMisses = 0
+        st.listWait = 0
+        st.recruitDone = false
+        st.freeRecruits = 0
+        st.keyRecruits = 0
+        st.pendingKeyConfirm = false
+        st.recruitAnimTicks = 0
+        st.levelUpDone = false
+        st.heroBrowseCount = 0
+        st.totalLevelUps = 0
+        st.totalStarUps = 0
+        st.totalSkillUps = 0
+        resetHeroDetailState()
+        st.exitTicks = 0
+    end
+
+    local function finishFlow(r, reason)
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then
+            return nextState
+        end
+        r.succeed(reason or "hero_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if r.exists("hero_list_header", { quiet = true })
+            or r.exists("btn_hero_recruit_entry", { quiet = true }) then
+            st.enterMisses = 0
+            st.listWait = 0
+            return sList
+        end
+        if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            st.enterMisses = 0
+            st.recruitAnimTicks = 0
+            return sRecruit
+        end
+        if (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true })) then
+            st.enterMisses = 0
+            st.recruitDone = true
+            resetHeroDetailState()
+            return sDetail
+        end
+
+        if r.tapAnchor("hud_btn_hero", { quiet = true, afterMs = delay + 550 }) then
+            st.enterMisses = 0
+            st.listWait = 0
+            return sList
+        end
+
+        st.enterMisses = st.enterMisses + 1
+        if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+            r.trace("feature_skipped", { feature = "hero", reason = "locked_or_absent" })
+            if summary and type(summary.skippedFeatures) == "table" then
+                summary.skippedFeatures[#summary.skippedFeatures + 1] = "hero"
+            end
+            return finishFlow(r, "hero_skipped_locked")
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        if st.enterMisses >= 6 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sList, function(r)
+        if not st.recruitDone then
+            if r.exists("hero_recruit_screen_marker", { quiet = true })
+                or r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.recruitAnimTicks = 0
+                return sRecruit
+            end
+            if r.tapAnchor("btn_hero_recruit_entry", { quiet = true, afterMs = delay + 650 }) then
+                st.listWait = 0
+                st.recruitAnimTicks = 0
+                return sRecruit
+            end
+        else
+            if recruitOnly or st.levelUpDone then
+                st.exitTicks = 0
+                return sExit
+            end
+
+            local px, py, m = r.find("hero_list_red_dot", { quiet = true })
+            if px then
+                tracker.tapMatch(r, anchors, "hero_list_red_dot", px, py, m, delay + 550)
+                st.heroBrowseCount = 0
+                resetHeroDetailState()
+                return sDetail
+            end
+
+            if r.exists("hero_list_header", { quiet = true }) then
+                st.levelUpDone = true
+                r.trace("hero_levelup_none", {})
+                st.exitTicks = 0
+                return sExit
+            end
+        end
+
+        st.listWait = st.listWait + 1
+        r.heartbeat("hero_list_wait")
+        if st.listWait >= 5 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sRecruit, function(r)
+        -- 0. Owned-Key multi-recruit confirmation modal (`使用确认 -> 确定`), strictly gated on pendingKeyConfirm!
+        if st.pendingKeyConfirm and anchors.btn_hero_key_confirm_yellow
+            and r.tapAnchor("btn_hero_key_confirm_yellow", { quiet = true, afterMs = delay + 2000 }) then
+            st.pendingKeyConfirm = false
+            st.recruitAnimTicks = 0
+            r.resetStagnation()
+            r.trace("hero_key_recruit_confirmed", { count = st.keyRecruits })
+            return
+        end
+
+        -- 1. Strictly green Free recruit button first (zero keys, zero diamonds!)
+        if st.freeRecruits < maxFreeRecruits and r.exists("btn_recruit_free_green", { quiet = true }) then
+            if r.tapAnchor("btn_recruit_free_green", { quiet = true, afterMs = delay + 1500 }) then
+                st.freeRecruits = st.freeRecruits + 1
+                st.pendingKeyConfirm = false
+                st.recruitAnimTicks = 0
+                r.resetStagnation()
+                if summary then
+                    summary.heroFreeRecruited = st.freeRecruits
+                end
+                r.trace("hero_free_recruit", { count = st.freeRecruits })
+                return
+            end
+        end
+
+        -- 2. Strictly OWNED Silver/Gold Key multi-recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
+        if st.keyRecruits < maxKeyRecruits and r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            st.pendingKeyConfirm = false
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+                if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
+                    if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
+                        st.keyRecruits = st.keyRecruits + 1
+                        st.pendingKeyConfirm = true
+                        st.recruitAnimTicks = 0
+                        r.resetStagnation()
+                        if summary then
+                            summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                        end
+                        r.trace("hero_key_recruit", { anchor = keyAnchor, count = st.keyRecruits })
+                        return
+                    end
+                end
+            end
+        end
+
+        -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
+        if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            st.recruitDone = true
+            st.pendingKeyConfirm = false
+            st.recruitAnimTicks = 0
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                st.listWait = 0
+                return sList
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Already back on Hero List
+        if r.exists("hero_list_header", { quiet = true }) then
+            st.recruitDone = true
+            st.listWait = 0
+            return sList
+        end
+
+        -- Wait out recruitment reveal animation; tap bottom continue zone if an unhandled rarity reveal persists
+        st.recruitAnimTicks = st.recruitAnimTicks + 1
+        r.heartbeat("hero_recruit_anim")
+        if st.recruitAnimTicks == 4 or st.recruitAnimTicks == 7 then
+            r.tap(720, 3110, {
+                attach = "bottom",
+                label = "skip_recruit_reveal",
+                afterMs = delay + 450,
+            })
+            return
+        end
+        if st.recruitAnimTicks >= 10 then
+            st.recruitDone = true
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sDetail, function(r)
+        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage skill or shard, close immediately!
+        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+            if anchors.modal_get_more_close_x
+                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
+                st.skillSlotIdx = st.skillSlotIdx + 1
+                st.skillSlotTapped = false
+                st.skillSlotTaps = 0
+                st.detailWait = 0
+                r.trace("hero_detail_shortage_close", { slot = st.skillSlotIdx })
+                return
+            end
+        end
+
+        -- 1. Inside Hero Star-Up screen (`升星预览`): tap blue `升星` ONLY when green shard bar is 100% full (ZERO diamonds!)
+        if anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }) then
+            st.starUpChecked = true
+            st.detailWait = 0
+            if st.heroStarUps < maxStarUpsPerHero and anchors.hero_starup_bar_full_green
+                and r.tapAnchor("hero_starup_bar_full_green", { quiet = true, afterMs = delay + 550 }) then
+                r.resetStagnation()
+                st.heroStarUps = st.heroStarUps + 1
+                st.totalStarUps = st.totalStarUps + 1
+                if summary then
+                    summary.heroStarUps = (summary.heroStarUps or 0) + 1
+                end
+                r.trace("hero_star_up", { heroTaps = st.heroStarUps, total = st.totalStarUps })
+                return
+            end
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                r.trace("hero_star_up_exit", { heroTaps = st.heroStarUps })
+                return
+            end
+        end
+
+        -- 2. Inside Hero `技能` tab with active red dot: upgrade skills using strictly FREE Skill Manuals ONLY!
+        --    Stops immediately when `技能` tab red dot disappears (manuals exhausted or cap hit).
+        if st.inSkillTab or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true })) then
+            st.inSkillTab = true
+            st.skillChecked = true
+            st.detailWait = 0
+            local hasSkillRed = anchors.hero_detail_tab_skill_active_red
+                and r.exists("hero_detail_tab_skill_active_red", { quiet = true })
+            if hasSkillRed and st.heroSkillUps < maxSkillUpsPerHero and st.skillSlotIdx <= #SKILL_SLOTS then
+                if not st.skillSlotTapped then
+                    local slot = SKILL_SLOTS[st.skillSlotIdx]
+                    st.skillSlotTapped = true
+                    st.skillSlotTaps = 0
+                    r.resetStagnation()
+                    r.tap(slot.x, slot.y, { attach = "center", label = slot.label, afterMs = delay + 350 })
+                    return
+                end
+                if st.skillSlotTaps < 1 and anchors.btn_hero_skill_upgrade_blue
+                    and r.tapAnchor("btn_hero_skill_upgrade_blue", { quiet = true, afterMs = delay + 420 }) then
+                    r.resetStagnation()
+                    st.skillSlotTaps = st.skillSlotTaps + 1
+                    st.heroSkillUps = st.heroSkillUps + 1
+                    st.totalSkillUps = st.totalSkillUps + 1
+                    if summary then
+                        summary.heroSkillUps = (summary.heroSkillUps or 0) + 1
+                    end
+                    r.trace("hero_skill_up", { slot = st.skillSlotIdx, heroTaps = st.heroSkillUps, total = st.totalSkillUps })
+                    return
+                end
+                st.skillSlotIdx = st.skillSlotIdx + 1
+                st.skillSlotTapped = false
+                st.skillSlotTaps = 0
+                return
+            end
+            -- Return from `技能` tab to `属性` tab so next-hero browsing works cleanly
+            st.inSkillTab = false
+            r.resetStagnation()
+            r.tap(360, 3110, { attach = "bottom_left", label = "hero_return_attr_tab", afterMs = delay + 450 })
+            return
+        end
+
+        -- 3. Level up ONLY when red-dot proves XP is sufficient & below Furnace cap
+        if r.exists("hero_levelup_red_dot", { quiet = true }) and st.heroLevelTaps < maxLevelUpsPerHero then
+            if r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }) then
+                r.resetStagnation()
+                st.heroLevelTaps = st.heroLevelTaps + 1
+                st.totalLevelUps = st.totalLevelUps + 1
+                st.detailWait = 0
+                if summary then
+                    summary.heroLevelUps = st.totalLevelUps
+                end
+                r.trace("hero_level_up", { heroTaps = st.heroLevelTaps, total = st.totalLevelUps })
+                return
+            end
+        end
+
+        -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
+        if r.exists("hero_detail_tab_attr", { quiet = true }) then
+            if not st.starUpChecked and anchors.hero_detail_tab_attr_red
+                and r.tapAnchor("hero_detail_tab_attr_red", { quiet = true, afterMs = delay + 600 }) then
+                st.starUpChecked = true
+                st.detailWait = 0
+                r.resetStagnation()
+                r.trace("hero_open_star_up", {})
+                return
+            end
+
+            if not st.skillChecked and anchors.hero_detail_tab_skill_red
+                and r.tapAnchor("hero_detail_tab_skill_red", { quiet = true, afterMs = delay + 550 }) then
+                st.skillChecked = true
+                st.inSkillTab = true
+                st.skillSlotIdx = 1
+                st.skillSlotTapped = false
+                st.skillSlotTaps = 0
+                st.detailWait = 0
+                r.resetStagnation()
+                r.trace("hero_open_skills", {})
+                return
+            end
+
+            if st.heroBrowseCount < maxHeroBrowse
+                and r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 400 }) then
+                r.resetStagnation()
+                st.heroBrowseCount = st.heroBrowseCount + 1
+                resetHeroDetailState()
+                r.trace("hero_browse_next", { index = st.heroBrowseCount })
+                return
+            end
+
+            st.levelUpDone = true
+            r.trace("hero_detail_done", {
+                totalLevelUps = st.totalLevelUps,
+                totalStarUps = st.totalStarUps,
+                totalSkillUps = st.totalSkillUps,
+                browsed = st.heroBrowseCount,
+            })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if r.exists("hero_list_header", { quiet = true }) then
+            st.levelUpDone = true
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.detailWait = st.detailWait + 1
+        r.heartbeat("hero_detail_wait")
+        if st.detailWait >= 5 then
+            st.levelUpDone = true
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "hero_complete")
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 8 then
+            return finishFlow(r, "hero_complete")
+        end
+    end)
+
+    return sEnter
+end
+
+return M

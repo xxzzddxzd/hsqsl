@@ -1,0 +1,501 @@
+-- whiteout/mod_intel.lua
+-- Reusable Lighthouse Intel (`灯塔情报`) automation module for Whiteout Survival (com.gof.global).
+-- Enters World Map -> Lighthouse Intel (`情报`), claims completed Intel rewards (`✓`), and dispatches
+-- free Intel missions (Survivor Rescue `营救`, Beast/March `攻击`/`出征`, Exploration Battle) using
+-- regenerating stamina ONLY — strictly ZERO diamond stamina purchases or paid buttons!
+
+local nav = require("whiteout.common_nav")
+
+local M = {}
+
+local PIN_DISPATCH_ORDER = {
+    "intel_pin_green_tent",
+    "intel_pin_grey_tent",
+    "intel_pin_blue_skull",
+    "intel_pin_green_skull",
+    "intel_pin_grey_skull",
+    "intel_pin_green_swords",
+    "intel_pin_grey_swords",
+}
+
+function M.registerFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "intel"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local maxTasks = tonumber(opts.maxTasks) or 6
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sMap = prefix .. "_map"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTicks = 0,
+        mapMissTicks = 0,
+        actTicks = 0,
+        combatWait = 0,
+        quickDeployed = false,
+        tasksDone = 0,
+        claimed = 0,
+        dispatched = 0,
+        exitTicks = 0,
+        staminaLow = false,
+        skipCoords = {},
+        lastPinX = -1,
+        lastPinY = -1,
+        attempts = 0,
+        worldSwitches = 0,
+    }
+
+    local function resetFlow()
+        st.enterTicks = 0
+        st.mapMissTicks = 0
+        st.actTicks = 0
+        st.combatWait = 0
+        st.quickDeployed = false
+        st.tasksDone = 0
+        st.claimed = 0
+        st.dispatched = 0
+        st.exitTicks = 0
+        st.staminaLow = false
+        st.skipCoords = {}
+        st.lastPinX = -1
+        st.lastPinY = -1
+        st.attempts = 0
+        st.worldSwitches = 0
+    end
+
+    local function isSkippedPin(px, py)
+        for i = 1, #st.skipCoords do
+            local c = st.skipCoords[i]
+            if math.abs(c[1] - px) <= 65 and math.abs(c[2] - py) <= 65 then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function finishFlow(r, reason)
+        r.trace("intel_done", {
+            reason = reason or "intel_complete",
+            claimed = st.claimed,
+            dispatched = st.dispatched,
+            staminaLow = st.staminaLow,
+        })
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then
+            return nextState
+        end
+        r.succeed(reason or "intel_complete")
+    end
+
+    local function hasActiveTaskUi(r)
+        local keys = {
+            "btn_intel_goto_view_blue",
+            "btn_intel_rescue_green",
+            "btn_intel_explore_blue",
+            "btn_world_beast_attack_orange",
+            "world_beast_card_cta",
+            "btn_world_march_deploy_blue",
+            "btn_explore_fight_start",
+            "btn_explore_quick_deploy",
+            "btn_explore_return_city",
+        }
+        for i = 1, #keys do
+            local k = keys[i]
+            if anchors[k] and r.exists(k, { quiet = true }) then
+                return true
+            end
+        end
+        return false
+    end
+
+    rt.state(sEnter, function(r)
+        if st.staminaLow or st.tasksDone >= maxTasks then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Already on Intel map
+        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+            st.enterTicks = 0
+            st.mapMissTicks = 0
+            return sMap
+        end
+
+        -- Already inside an Intel detail modal / rescue card / battle / march deploy
+        if hasActiveTaskUi(r) then
+            st.enterTicks = 0
+            st.actTicks = 0
+            return sAct
+        end
+
+        -- On World Map -> tap Lighthouse Intel icon (`情报`)
+        if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 }) then
+            st.enterTicks = 0
+            st.mapMissTicks = 0
+            r.trace("intel_open_from_world", {})
+            return sMap
+        end
+
+        -- On City HUD -> switch to World Map first (at most 2 attempts per visit)
+        if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            if st.worldSwitches < 2
+                and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
+                st.worldSwitches = st.worldSwitches + 1
+                st.enterTicks = 0
+                r.trace("intel_switch_to_world", { attempt = st.worldSwitches })
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.enterTicks = st.enterTicks + 1
+        -- On World Map but Lighthouse Intel icon absent -> wait 1 tick, then skip cleanly without ping-ponging
+        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if st.enterTicks >= 2 then
+                if summary and type(summary.skippedFeatures) == "table" then
+                    summary.skippedFeatures[#summary.skippedFeatures + 1] = "lighthouse_intel"
+                end
+                r.trace("feature_skipped", { feature = "lighthouse_intel", reason = "locked_or_absent" })
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        if st.enterTicks >= 5 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sMap, function(r)
+        if st.staminaLow or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Transitioned to Intel modal / Rescue card / March / Battle
+        if hasActiveTaskUi(r) then
+            st.actTicks = 0
+            st.mapMissTicks = 0
+            return sAct
+        end
+
+        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+            -- Priority 1: Claim any completed Intel pin (white circle + green checkmark)
+            if anchors.intel_pin_completed_check then
+                local px, py, m = r.find("intel_pin_completed_check", { quiet = true })
+                if px and not (tracker.isSameSpot("intel_pin_completed_check", px, py) and tracker.streak >= 3) then
+                    r.resetStagnation()
+                    st.mapMissTicks = 0
+                    tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
+                    st.claimed = st.claimed + 1
+                    st.tasksDone = st.tasksDone + 1
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    if summary then
+                        summary.intelClaimed = (summary.intelClaimed or 0) + 1
+                    end
+                    r.trace("intel_claim_pin", { claimed = st.claimed, x = px, y = py })
+                    return
+                end
+            end
+
+            -- Priority 2: Tap next unskipped Intel pin (Green Tent rescue first, then Grey Swords battle)
+            for i = 1, #PIN_DISPATCH_ORDER do
+                local pinName = PIN_DISPATCH_ORDER[i]
+                if anchors[pinName] then
+                    local px, py, m = r.find(pinName, { quiet = true })
+                    if px and not isSkippedPin(px, py) then
+                        if tracker.isSameSpot(pinName, px, py) and tracker.streak >= 2 then
+                            st.skipCoords[#st.skipCoords + 1] = { px, py }
+                        else
+                            r.resetStagnation()
+                            st.mapMissTicks = 0
+                            st.lastPinX = px
+                            st.lastPinY = py
+                            st.attempts = st.attempts + 1
+                            tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 650)
+                            st.actTicks = 0
+                            r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
+                            return sAct
+                        end
+                    end
+                end
+            end
+
+            -- No more claimable or dispatchable pins visible on Intel map
+            st.mapMissTicks = st.mapMissTicks + 1
+            if st.mapMissTicks >= 2 then
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
+        end
+
+        -- Back on World Map after finishing a march/rescue -> re-enter Intel to claim reward or run next pin!
+        if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+            if st.tasksDone < maxTasks and not st.staminaLow then
+                r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 })
+                st.mapMissTicks = 0
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.mapMissTicks = st.mapMissTicks + 1
+        if st.mapMissTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(450)
+    end)
+
+    rt.state(sAct, function(r)
+        if tracker.marchQueueFull then
+            tracker.marchQueueFull = false
+            st.staminaLow = true
+            r.trace("intel_march_queue_full_exit", {})
+            st.exitTicks = 0
+            return sExit
+        end
+        -- 0. STRICT ZERO-DIAMOND STAMINA GUARD: if shortage / get-more / diamond modal pops up, abort cleanly!
+        if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            or (anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
+            st.staminaLow = true
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            r.trace("intel_stamina_guard_abort", {})
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 1. Intel Detail Modal (`前往查看` blue button)
+        if anchors.btn_intel_goto_view_blue then
+            local px, py, m = r.find("btn_intel_goto_view_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_intel_goto_view_blue", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.actTicks = 0
+                tracker.tapMatch(r, anchors, "btn_intel_goto_view_blue", px, py, m, delay + 900)
+                r.trace("intel_goto_view", {})
+                return
+            end
+        end
+
+        -- 2. Survivor Rescue World Card (`营救 [stamina]` green button — NEVER matches diamonds!)
+        if anchors.btn_intel_rescue_green then
+            local px, py, m = r.find("btn_intel_rescue_green", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_intel_rescue_green", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.actTicks = 0
+                st.lastPinX = -1
+                st.lastPinY = -1
+                tracker.tapMatch(r, anchors, "btn_intel_rescue_green", px, py, m, delay + 1100)
+                st.dispatched = st.dispatched + 1
+                st.tasksDone = st.tasksDone + 1
+                if summary then
+                    summary.intelDispatched = (summary.intelDispatched or 0) + 1
+                end
+                r.trace("intel_rescue_dispatched", { dispatched = st.dispatched })
+                return sMap
+            end
+        end
+
+        -- 2b. Hero's Journey Exploration Intel World Card (`探险 [stamina]` blue button — NEVER matches diamonds!)
+        if anchors.btn_intel_explore_blue then
+            local px, py, m = r.find("btn_intel_explore_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_intel_explore_blue", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.actTicks = 0
+                st.lastPinX = -1
+                st.lastPinY = -1
+                tracker.tapMatch(r, anchors, "btn_intel_explore_blue", px, py, m, delay + 1000)
+                r.trace("intel_explore_open", {})
+                return
+            end
+        end
+
+        -- 3. Beast / World Target Card (`攻击` orange / `前往` blue CTA)
+        if anchors.btn_world_beast_attack_orange then
+            local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.actTicks = 0
+                tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 800)
+                r.trace("intel_world_attack", {})
+                return
+            end
+        end
+
+        if anchors.world_beast_card_cta then
+            local px, py, m = r.find("world_beast_card_cta", { quiet = true })
+            if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.actTicks = 0
+                tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 800)
+                r.trace("intel_world_card_cta", {})
+                return
+            end
+        end
+
+        -- 4. World March Deploy (`出征` blue button — zero diamond stamina buy)
+        if anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+            local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.actTicks = 0
+                tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
+                st.dispatched = st.dispatched + 1
+                st.tasksDone = st.tasksDone + 1
+                if summary then
+                    summary.intelDispatched = (summary.intelDispatched or 0) + 1
+                    summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
+                end
+                r.trace("intel_march_deployed", { dispatched = st.dispatched })
+                return sMap
+            end
+        end
+
+        -- 5. Exploration-style Intel Battle (`一键布阵` -> `战斗` -> wait -> victory)
+        if anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }) then
+            st.combatWait = 0
+            st.actTicks = 0
+            if not st.quickDeployed and anchors.btn_explore_quick_deploy
+                and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 450 }) then
+                st.quickDeployed = true
+                tracker.resetStreak()
+                r.trace("intel_battle_quick_deploy", {})
+                return
+            end
+            local px, py, m = r.find("btn_explore_fight_start", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_explore_fight_start", px, py) and tracker.streak >= 2) then
+                r.resetStagnation()
+                st.quickDeployed = false
+                st.combatWait = 24
+                tracker.tapMatch(r, anchors, "btn_explore_fight_start", px, py, m, delay + 2000)
+                st.dispatched = st.dispatched + 1
+                st.tasksDone = st.tasksDone + 1
+                if summary then
+                    summary.intelDispatched = (summary.intelDispatched or 0) + 1
+                end
+                r.trace("intel_battle_started", { dispatched = st.dispatched })
+                return
+            end
+        end
+
+        if anchors.intel_battle_victory_banner
+            and r.tapAnchor("intel_battle_victory_banner", { quiet = true, afterMs = delay + 750 }) then
+            st.combatWait = 0
+            st.actTicks = 0
+            r.trace("intel_battle_victory_exit", {})
+            return sMap
+        end
+
+        if anchors.btn_explore_return_city and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 900 }) then
+            st.combatWait = 0
+            st.actTicks = 0
+            r.trace("intel_battle_return", {})
+            return sMap
+        end
+
+        -- 6. Returned to Intel Map or World Map
+        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+            st.combatWait = 0
+            if st.actTicks >= 1 and st.lastPinX > 0 then
+                st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                st.lastPinX = -1
+                st.lastPinY = -1
+            end
+            return sMap
+        end
+
+        if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+            st.combatWait = 0
+            st.actTicks = st.actTicks + 1
+            if st.actTicks < 2 then
+                r.sleep(450)
+                return
+            end
+            if st.lastPinX > 0 then
+                st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                st.lastPinX = -1
+                st.lastPinY = -1
+            end
+            return sMap
+        end
+
+        -- 7. Waiting for Intel exploration combat to finish
+        if st.combatWait > 0 then
+            if nav.isInCity(r, anchors) then
+                st.combatWait = 0
+                return finishFlow(r, "intel_battle_returned_city")
+            end
+            st.combatWait = st.combatWait - 1
+            r.heartbeat("intel_combat_wait")
+            r.sleep(1500)
+            return
+        end
+
+        st.actTicks = st.actTicks + 1
+        if st.actTicks == 2 then
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                return
+            end
+        end
+        if st.actTicks >= 4 then
+            if st.lastPinX > 0 then
+                st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                st.lastPinX = -1
+                st.lastPinY = -1
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(450)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "intel_complete")
+        end
+
+        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true })
+            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 }) then
+            st.exitTicks = 0
+            return
+        end
+
+        if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+            tracker.cameraCenteredOnFurnace = true
+            st.exitTicks = 0
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 8 then
+            return finishFlow(r, "intel_exit_timeout")
+        end
+    end)
+
+    return sEnter
+end
+
+return M

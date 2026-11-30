@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 2,
+  "id": "whiteout-pet-treasure",
+  "name": "寒霜启示录-宠物寻宝 (gmIDEv2)",
+  "description": "自动进入宠物寻宝，先领取已完成宝箱，再按橙→紫→蓝高优派遣宝箱，次数耗尽后统一领取联盟宝藏盟友分享与我的分享，全程拦截弹窗/重连/误操作并安全返回城镇退出。",
+  "version": "2.0.0",
+  "platform": "android",
+  "runtimeVersion": "2.3.1",
+  "luaVersion": "5.2.4",
+  "app": {
+    "packageName": "com.gof.global",
+    "displayName": "寒霜启示录 (Whiteout Survival)"
+  },
+  "baseResolution": {
+    "width": 720,
+    "height": 1280
+  },
+  "entryScript": "script.lua",
+  "goal": {
+    "summary": "完成寒霜启示录宠物寻宝收箱、按橙→紫→蓝优先级派遣与联盟宝藏领取并安全退出至城镇",
+    "successCondition": "已完成宝箱全部领取、可用寻宝次数派遣完毕（或无可用宝箱）、联盟宝藏红点清空并回到城镇主界面，上报 SUCC_EXIT",
+    "failurePolicy": "连续无进展达到 maxIdleRounds 或达到 maxRounds 时带诊断日志上报 FAILED_EXIT，绝不无限死循环"
+  },
+  "runtimeContract": {
+    "schedulerCompatible": true,
+    "supportsPauseStop": true,
+    "emitsStructuredTrace": true,
+    "requiredCapabilities": [
+      "screen_color",
+      "touch",
+      "app_control"
+    ]
+  },
+  "anchors": {
+    "city_home": {
+      "mainColor": "0xFFFFFF",
+      "offsets": "16|-6|0xeaebf2,16|2|0xe9ebf0,16|14|0xeaedf5,602|666|0xd1a973,606|666|0x4075c3,610|666|0xaebce9,626|670|0xd8dfff,640|666|0xc6cff2,650|666|0x396db9,660|664|0xedc692",
+      "similarity": 90,
+      "region": [
+        0,
+        468,
+        688,
+        1274
+      ]
+    },
+    "world_home": {
+      "mainColor": "0xD1973E",
+      "offsets": "10|7|0xfff39f,16|14|0xfefaa5,23|21|0xf4a926,2|24|0xf5a823,139|132|0x89402d,140|140|0x873e2a,140|153|0xc06e41,149|134|0xe49f6a,149|144|0x6f3d35,150|159|0x505973,174|154|0x573434,175|165|0x3c2224,186|169|0x614d55,187|148|0x5c3940",
+      "similarity": 90,
+      "region": [
+        451,
+        1026,
+        708,
+        1268
+      ]
+    },
+    "world_home_alt": {
+      "mainColor": "0x733730",
+      "offsets": "8|-5|0xfffcb9,18|-9|0xfffec8,24|0|0x5a3637,17|4|0x5b3737,8|7|0xfff8bc,4|11|0xa85431,6|23|0xfad085,16|30|0x593636,40|34|0x7b4035,38|41|0x823e3b,21|41|0xfefefe,4|40|0x496ba2",
+      "similarity": 90,
+      "region": [
+        602,
+        1165,
+        695,
+        1258
+      ]
+    },
+    "city_sidebar_red": {
+      "mainColor": "0xFF1E1F",
+      "offsets": "0|3|0xff1e1f,3|2|0xff1e1f",
+      "similarity": 90,
+      "region": [
+        0,
+        465,
+        65,
+        535
+      ]
+    },
+    "sidebar_open": {
+      "mainColor": "0x64ABE4",
+      "offsets": "26|-4|0xfbfbfb,17|-10|0xfefeff,-5|-11|0x56a4e2,10|2|0xc8c8c8,33|8|0x65a2d1,48|9|0x73b6ec,36|-4|0xffffff",
+      "similarity": 90,
+      "region": [
+        0,
+        251,
+        446,
+        316
+      ]
+    },
+    "sidebar_open_tab": {
+      "mainColor": "0x9BAAC3",
+      "offsets": "0|-1|0xe7eaee,0|-6|0xe8ebf0,0|-7|0x9aaac4,14|-17|0x8199b8,14|-15|0x8199b8,14|-13|0x8199b8,13|-13|0xffffff,13|-11|0xffffff,13|-10|0xffffff",
+      "similarity": 90,
+      "region": [
+        442,
+        510,
+        489,
+        576
+      ]
+    },
+    "sidebar_page1_blue": {
+      "mainColor": "0x4CC6F4",
+      "offsets": "4|12|0xffffff,-2|79|0x4ac7f5,2|87|0xbdd9e4,2|186|0x4cc6f4,4|195|0xffffff,4|259|0x4cc6f4,4|269|0xffffff,1|335|0x4cc6f4,1|338|0x389bc1,1|344|0xffffff,2|442|0x4cc6f4,2|452|0x6ca5bb,2|457|0xfeffff",
+      "similarity": 90,
+      "region": [
+        385,
+        346,
+        416,
+        835
+      ]
+    },
+    "sidebar_scroll_hint_1": {
+      "mainColor": "0xF5F8FD",
+      "offsets": "7|5|0x80aae3,14|-4|0xe8f0fa,10|-8|0x6498db,4|-6|0xffffff,-1|-2|0x4e8ad7,1|-9|0x548dd8,8|-3|0x5a8fd9",
+      "similarity": 90,
+      "region": [
+        9,
+        716,
+        442,
+        859
+      ]
+    },
+    "sidebar_scroll_hint_2": {
+      "mainColor": "0xA1BEEA",
+      "offsets": "6|1|0xffffff,12|1|0x749cde,17|1|0x4885d6,21|2|0x4c89d8,24|-5|0xfbfcfe,22|-11|0xffffff,15|-11|0x5b92da,8|-11|0x82abe3,1|-10|0x87abe2,1|-15|0x5e95dc",
+      "similarity": 90,
+      "region": [
+        0,
+        244,
+        443,
+        850
+      ]
+    },
+    "sidebar_pet_treasure_red": {
+      "mainColor": "0xA0BDE9",
+      "offsets": "-3|-2|0xffffff,-9|-1|0xeff4fc,-9|3|0xbed4f1,2|4|0xacc7ed,7|4|0xa1c0eb,4|-3|0xf4f8fd,-6|-3|0x7eaae4,-10|-5|0xffffff,-5|-14|0x6797dc,0|-14|0x4682d6,371|-17|0xff1e1f,369|-16|0xff1e1f,372|-17|0xff1e1f",
+      "similarity": 90,
+      "region": [
+        7,
+        292,
+        446,
+        857
+      ],
+      "tapOffset": [
+        368,
+        0
+      ]
+    },
+    "sidebar_pet_treasure_red_alt": {
+      "mainColor": "0xFFFFFF",
+      "offsets": "4|2|0x4181d3,8|2|0xffffff,13|3|0x4582d4,17|2|0x4380d4,20|2|0xffffff,18|10|0x4181d6,9|7|0x4c89d7,5|8|0xffffff,378|-13|0xff1e1f,381|-13|0xff1e1f",
+      "similarity": 90,
+      "region": [
+        4,
+        238,
+        445,
+        859
+      ],
+      "tapOffset": [
+        368,
+        0
+      ]
+    },
+    "title_pet_treasure": {
+      "mainColor": "0xFFFFFF",
+      "offsets": "-15|-2|0xe2e3e3,-19|-11|0x113f69,-22|-21|0x113c64,10|-28|0x10385f,-11|-24|0xffffff,-5|-14|0xa2a3a6,-8|-9|0x19324b,-7|-8|0x102b48,6|-8|0x10304f,2|-9|0xffffff,0|-15|0xffffff",
+      "similarity": 90,
+      "region": [
+        86,
+        15,
+        136,
+        61
+      ]
+    },
+    "chest_done_check": {
+      "mainColor": "0xF7F2E5",
+      "offsets": "3|8|0x88f36a,3|18|0xf1eee4,12|21|0x347919,12|14|0x73eb59,12|8|0x7ab661,12|-2|0xf7f2e5,22|-5|0xf8f3e4,22|-2|0xaab597,22|8|0x76ee5b,22|12|0x3a8e22",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "chest_done_check_alt": {
+      "mainColor": "0xF5EEE5",
+      "offsets": "9|5|0x73eb58,19|5|0x71ec58,29|7|0xeff0e1,28|16|0xf7f2e5,13|11|0x73eb59,5|13|0xd6d6d5",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "chest_claim_overlay": {
+      "mainColor": "0xC7C7C7",
+      "offsets": "0|2|0x5a5956,0|4|0xf4f5f5,0|7|0x575451,0|8|0xb0afae,0|10|0xb6b6b5,0|11|0x696763",
+      "similarity": 90,
+      "region": [
+        257,
+        259,
+        473,
+        319
+      ]
+    },
+    "chest_orange": {
+      "mainColor": "0xE4E6EC",
+      "offsets": "-7|7|0xe5e7ed,-15|17|0xe6ebf2,-1|18|0xdd7d17,3|10|0xdd7d17,11|3|0xdd7d17,18|10|0x683f1e,15|16|0xc05f4a,8|24|0xec4b07",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "chest_purple": {
+      "mainColor": "0xE6E5E4",
+      "offsets": "-10|5|0xe5e8ec,-2|-2|0xe3e4e8,13|18|0x9c8c61,9|16|0xaa9a5b,1|19|0xa8944f,7|26|0x4b3b2d,16|25|0xa9c7e0,10|21|0x8fabc9",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "chest_blue": {
+      "mainColor": "0xE4E5E7",
+      "offsets": "3|-4|0xe4e5e7,7|-8|0xe4e5e8,14|12|0x4c688b,19|12|0x507095,17|20|0x796568,22|21|0x847a8b,27|13|0xabb3a6,29|15|0xb5bcaf",
+      "similarity": 90,
+      "region": [
+        16,
+        152,
+        718,
+        1132
+      ]
+    },
+    "btn_dispatch": {
+      "mainColor": "0x4FA5FC",
+      "offsets": "11|5|0x7d8792,14|9|0xffffff,14|18|0xf6f6f6,17|19|0x295787,17|24|0xfdfdfd,7|29|0x3672b0,2|32|0xa5a5a6,-3|35|0x4fa5fc,7|38|0x397abb,12|41|0x4fa5fc,13|45|0x4fa5fc,6|42|0x4fa5fc",
+      "similarity": 90,
+      "region": [
+        276,
+        1018,
+        442,
+        1071
+      ]
+    },
+    "btn_start_adventure": {
+      "mainColor": "0x616260",
+      "offsets": "26|2|0x428bd5,55|-3|0x4fa5fc,15|-11|0x4fa5fc,-11|-4|0x4fa5fc,-1|2|0xda7e03,10|1|0x9fa2ae,5|-4|0x8f8f95,24|-17|0x4fa5fc",
+      "similarity": 90,
+      "region": [
+        318,
+        969,
+        415,
+        1028
+      ]
+    },
+    "popup_adventure_busy": {
+      "mainColor": "0xF1C02A",
+      "offsets": "24|-3|0xf1c02a,40|3|0xf1c02a,22|5|0xf1c02a,6|3|0xf1c02a",
+      "similarity": 90,
+      "region": [
+        123,
+        555,
+        187,
+        585
+      ]
+    },
+    "no_attempts_left": {
+      "mainColor": "0x262E42",
+      "offsets": "-1|3|0x46484c,-3|6|0x1a2030,-3|12|0x171b27,6|14|0x171c28,4|14|0x2c2d32,0|7|0xffffff,0|11|0xffffff",
+      "similarity": 90,
+      "region": [
+        462,
+        119,
+        499,
+        151
+      ]
+    },
+    "alliance_treasure_red": {
+      "mainColor": "0xFF1E1F",
+      "offsets": "-20|20|0x6f827f,-28|33|0x235c6d,-22|38|0x3cadba,-12|39|0x242e33",
+      "similarity": 90,
+      "region": [
+        578,
+        1144,
+        699,
+        1251
+      ]
+    },
+    "alliance_ally_share_red": {
+      "mainColor": "0xFF1E1F",
+      "offsets": "2|0|0xff1e1f,-107|25|0x6d90b6,-115|24|0x5580ad,-112|35|0x7e9ebe,-101|38|0xc2d5e1",
+      "similarity": 90,
+      "region": [
+        523,
+        192,
+        681,
+        251
+      ]
+    },
+    "alliance_my_share_red": {
+      "mainColor": "0xFF1E1F",
+      "offsets": "-32|21|0x4fa5fc,-51|24|0xdddddd,-74|25|0xececec,-78|25|0xe5e5e5,-82|25|0x536578",
+      "similarity": 90,
+      "region": [
+        477,
+        297,
+        673,
+        384
+      ]
+    },
+    "ad_close_1": {
+      "mainColor": "0x2E668E",
+      "offsets": "1|0|0x4897c6,2|0|0x78c3ee,3|0|0xbce5fd,4|0|0xeaf6fe,5|0|0xfafcfe,4|-10|0x7a96a9,5|-10|0xccdbe4,6|-10|0xf0f8f9,8|-10|0xc7dae6,9|-10|0x7598b1,10|-10|0x426384",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "ad_close_2": {
+      "mainColor": "0xC59999",
+      "offsets": "3|-2|0xb5807f,7|1|0xcb9494,16|-10|0x7e6d6b,13|-13|0xd1b5b5,17|-18|0xe8cece,8|-26|0xc1b3b3,8|-25|0xeae2e2,8|-24|0xfbf8f8",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "ad_close_3": {
+      "mainColor": "0x84B2E1",
+      "offsets": "1|-1|0x87b8e5,3|-3|0x89b9e6,5|-5|0x8cbce9,8|-8|0xa5c9ef,-1|-3|0xd1f2f5,2|-6|0xd4f4f5,2|-15|0xd6dae6,-2|-12|0xc8d6e5,-6|-6|0xe2f0f3,-17|4|0xe6f0f2,-25|11|0x84afdc,-18|18|0x6d9cd0,1|18|0x7eaae2,8|11|0x9bc6f3",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "ad_close_4": {
+      "mainColor": "0x9F7B4F",
+      "offsets": "4|-4|0xb4957a,8|-8|0x9e7548,17|1|0x957156,27|-8|0x8c5b28,35|0|0x896137,26|10|0x9d7954,17|18|0xa57a40,8|24|0xfbf6ed,1|18|0xe9dac1,12|9|0xffffff,10|9|0xe9cca2",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "ad_close_5": {
+      "mainColor": "0xA57F70",
+      "offsets": "-5|5|0x865231,-10|-1|0x643744,0|4|0xffffff,-6|9|0xfefefe,-12|4|0xfefefe,-16|13|0x6c3c20,-12|13|0xf9f5ec,-6|20|0xf8edd6,-6|23|0x8c5e2e,-16|32|0x836035,-12|30|0x7a5138",
+      "similarity": 90,
+      "region": [
+        547,
+        122,
+        685,
+        272
+      ]
+    },
+    "ad_paywall": {
+      "mainColor": "0xFFF78A",
+      "offsets": "0|11|0xffb80f,8|11|0xffb80f,10|0|0xffb80f,51|23|0xfefefe,54|36|0xfefefe,62|38|0xfefefe,64|20|0xfbfbfb,70|22|0x4d4d4d,73|27|0xfefefe,85|35|0xfefefe",
+      "similarity": 90,
+      "region": [
+        173,
+        963,
+        516,
+        1279
+      ]
+    },
+    "ad_shop": {
+      "mainColor": "0x73654B",
+      "offsets": "7|-1|0xd7a041,17|-2|0xfef1d1,21|4|0xfef7d8,19|10|0xfcf0d0,10|11|0xfff0d0,-6|12|0x7d7253,10|18|0xc88c26,24|18|0x8c6a38,30|18|0x7f7455",
+      "similarity": 90,
+      "region": [
+        273,
+        159,
+        346,
+        199
+      ]
+    },
+    "popup_brown_x": {
+      "mainColor": "0x6E2E0A",
+      "offsets": "8|0|0xebe4dd,-6|1|0xfefefe,-8|9|0xfefefe,-9|13|0x8c6130,-9|25|0xfefefe,1|25|0x6a3713,13|25|0xfefefe,13|14|0x67300f,12|6|0xffffff",
+      "similarity": 90,
+      "region": [
+        578,
+        89,
+        644,
+        157
+      ]
+    },
+    "popup_rally_all": {
+      "mainColor": "0x6F352E",
+      "offsets": "-3|0|0xe9dbdb,-11|-13|0x6e3b35,-12|-8|0xfefefe,-25|-2|0x71342f,-19|-2|0xfdfcfc,-12|12|0x763b37,-13|5|0xfcfafa,-31|-19|0x661704,-26|-17|0xfcf7f7,8|-19|0x6a1705,4|-15|0xfcfafa",
+      "similarity": 90,
+      "region": [
+        597,
+        162,
+        669,
+        229
+      ]
+    },
+    "welcome_back_ok": {
+      "mainColor": "0x1B7237",
+      "offsets": "6|-5|0x22a54e,9|-3|0xa6a8a6,10|2|0x777777,10|6|0xfefefe,11|11|0x313e33,12|12|0x135025,11|18|0xf5f5f5,5|22|0xfafafa,10|26|0x21a24b,14|27|0x1c863e",
+      "similarity": 90,
+      "region": [
+        345,
+        1001,
+        393,
+        1042
+      ]
+    },
+    "welcome_back_ok_alt": {
+      "mainColor": "0x25B756",
+      "offsets": "12|-2|0x717171,22|-2|0xadadad,34|-2|0x1a7d3a,39|-2|0xcdcdcd,42|9|0xa0a1a0,30|9|0xf5f5f5,20|10|0x313131,8|9|0xf5f5f5,2|13|0x1b843c,0|25|0x25b756",
+      "similarity": 90,
+      "region": [
+        284,
+        999,
+        427,
+        1056
+      ]
+    },
+    "chat_close": {
+      "mainColor": "0x00305E",
+      "offsets": "3|0|0x081e38,11|0|0xf2f2f2,19|0|0x979798,23|8|0xc1c1c1,19|13|0xffffff,7|12|0xffffff,1|19|0x052547,11|24|0xe6e6e7,16|24|0xeceded,22|24|0x042447,32|-7|0x012f5b,18|-9|0x00315f,7|-9|0x00315f",
+      "similarity": 90,
+      "region": [
+        68,
+        7,
+        142,
+        67
+      ]
+    },
+    "chat_close_alt": {
+      "mainColor": "0x00305E",
+      "offsets": "3|0|0x07213e,11|0|0xf1f1f1,19|0|0x626569,23|8|0xf9f9f9,19|13|0xffffff,7|12|0xeeeeee,1|19|0x04274c,11|24|0x929497,16|24|0x7b7c7e,22|24|0x012c57,32|-7|0x032951,18|-9|0x012e5a,7|-9|0x022c56",
+      "similarity": 90,
+      "region": [
+        68,
+        7,
+        142,
+        67
+      ]
+    },
+    "lord_profile_close": {
+      "mainColor": "0x354278",
+      "offsets": "4|0|0xfcfcfc,12|0|0x232a4e,19|10|0xaeaeb0,9|13|0xffffff,1|9|0x9d9ea1,0|17|0x2b335b,16|19|0xffffff,30|21|0x353f73,12|25|0xcccdd1,3|25|0x252b4e",
+      "similarity": 90,
+      "region": [
+        93,
+        18,
+        171,
+        59
+      ]
+    },
+    "exit_game_cancel": {
+      "mainColor": "0xC0D0E8",
+      "offsets": "2|0|0x4e6a99,1|5|0x90a1c1,2|6|0x4e6a99,2|13|0x4e6a98,0|13|0xc0d0e8,0|18|0xa5b6d1,4|18|0xbecee6,6|15|0x496696,6|11|0xa4b6d3,8|12|0x6f87af",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "resident_building_back": {
+      "mainColor": "0x5473A5",
+      "offsets": "5|0|0xdde0e5,11|0|0x929cb3,18|0|0xffffff,27|0|0xffffff,36|0|0x6288c2,45|0|0x4d6c9b,51|0|0x627797,57|0|0xeff0f2,74|1|0x6288c2",
+      "similarity": 90,
+      "region": [
+        12,
+        508,
+        263,
+        557
+      ],
+      "tapOffset": [
+        0,
+        -100
+      ]
+    },
+    "reconnect_btn": {
+      "mainColor": "0x4FA5FC",
+      "offsets": "1|4|0x646970,1|6|0xfefefe,1|9|0x525354,1|10|0x1e2935,0|16|0xfefefe,1|24|0x182e49,2|33|0x326ba5,12|40|0x4fa5fc,21|33|0x233145,21|25|0xb6b6b6,20|6|0xbfbfbf,20|-3|0x4fa5fc",
+      "similarity": 90,
+      "region": [
+        0,
+        0,
+        720,
+        1280
+      ]
+    },
+    "reconnect_btn_alt": {
+      "mainColor": "0x56595F",
+      "offsets": "26|-23|0xe8e8e8,55|-23|0xfefefe,101|-18|0xfefefe,116|-18|0x4fa5fc,118|0|0x4fa5fc,85|0|0xa6a7a7,71|-20|0x2d6094,53|-31|0x448fdb,25|-33|0x4fa5fc,4|-17|0x4491df,-13|-3|0xfefefe",
+      "similarity": 90,
+      "region": [
+        450,
+        759,
+        649,
+        829
+      ]
+    }
+  },
+  "verification": {
+    "lua52SyntaxPassed": true,
+    "staticLintPassed": true,
+    "dryRunPassed": true,
+    "deviceVerified": false,
+    "verifiedAt": 1796027501785,
+    "verifiedDevice": "host-lua5.2",
+    "traceSummary": "Pending multi-scenario verification"
+  }
+}

@@ -1,0 +1,695 @@
+-- whiteout/mod_autoloop.lua
+-- Screen-Aware Dynamic Dispatcher + Continuous Loop for Whiteout Survival (com.gof.global).
+-- Recognizes current screen state (tutorial hands, building drawers, exploration, hero, mail, VIP,
+-- daily missions, world map, or clean City HUD) and dispatches composable whiteout/* micro-flows
+-- with per-module cooldowns and zero diamond/cash spending.
+
+local nav = require("whiteout.common_nav")
+local modExplore = require("whiteout.mod_exploration")
+local modHero = require("whiteout.mod_hero")
+local modDaily = require("whiteout.mod_daily")
+local modGuide = require("whiteout.mod_guide")
+local modCityOps = require("whiteout.mod_city_ops")
+local modResearch = require("whiteout.mod_research")
+local modIntel = require("whiteout.mod_intel")
+
+local M = {}
+
+local INTEL_SUBSCREEN_ANCHORS = {
+    "intel_screen_marker",
+    "btn_intel_goto_view_blue",
+    "btn_intel_rescue_green",
+    "btn_intel_explore_blue",
+}
+
+local FURNACE_SUBSCREEN_ANCHORS = {
+    "modal_get_more_header",
+    "btn_furnace_drawer_upgrade",
+    "btn_upgrade_bottom_right_blue",
+    "btn_furnace_speedup_bottom_right",
+    "btn_building_alliance_help_bubble_city",
+    "btn_building_alliance_help_bubble",
+    "icon_upgrade_cancel_red",
+    "btn_prereq_goto_blue",
+    "modal_speedup_header",
+    "btn_modal_upgrade_blue",
+    "btn_building_radial_upgrade",
+    "btn_building_radial_speedup",
+}
+
+local RESEARCH_SUBSCREEN_ANCHORS = {
+    "research_screen_marker",
+    "btn_research_start_blue",
+}
+
+local GUIDE_SUBSCREEN_ANCHORS = {
+    "tutorial_hand_dl",
+    "tutorial_hand_dr",
+    "tutorial_hand_down",
+    "chapter_header_title",
+    "btn_claim_green",
+    "btn_claim_all_green",
+    "modal_survivor_arrival_goto",
+    "btn_build_bottom",
+    "btn_build_bottom_v2",
+    "btn_survivor_assign_plus_green",
+    "btn_upgrade_bottom",
+    "btn_building_header_upgrade",
+    "btn_furnace_drawer_upgrade",
+    "btn_upgrade_bottom_right_blue",
+    "btn_prereq_goto_blue",
+    "btn_building_radial_upgrade",
+    "btn_modal_upgrade_blue",
+    "modal_speedup_header",
+    "arena_screen_header",
+    "modal_arena_list_header",
+    "btn_world_march_deploy_blue",
+    "btn_world_beast_attack_orange",
+    "world_beast_card_cta",
+    "world_search_drawer_search",
+    "btn_furniture_upgrade_blue",
+    "btn_furniture_build_blue",
+    "btn_furniture_action_blue",
+    "btn_furniture_next_blue",
+    "btn_instant_finish_diamond_bottom",
+    "icon_upgrade_cancel_red",
+    "btn_recruit_free_green",
+    "hero_levelup_red_dot",
+}
+
+local BARRACKS_SUBSCREEN_ANCHORS = {
+    "barracks_screen_marker",
+    "btn_troop_train_blue",
+    "btn_building_radial_train",
+}
+
+local EXPLORE_SUBSCREEN_ANCHORS = {
+    "explore_hub_header",
+    "btn_explore_battle",
+    "btn_explore_quick_deploy",
+    "btn_explore_fight_start",
+    "btn_explore_next_stage",
+    "btn_explore_return_city",
+    "explore_skill_tutorial_tip",
+}
+
+local HERO_SUBSCREEN_ANCHORS = {
+    "hero_list_header",
+    "hero_recruit_screen_marker",
+    "hero_detail_tab_attr",
+    "hero_starup_screen_header",
+    "hero_detail_tab_skill_active_red",
+}
+
+local function anyExists(r, anchors, names)
+    for i = 1, #names do
+        local name = names[i]
+        if anchors[name] and r.exists(name, { quiet = true }) then
+            return true
+        end
+    end
+    return false
+end
+
+function M.register(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local cooldownRounds = tonumber(opts.cooldownRounds) or 90
+    local guideCooldownRounds = tonumber(opts.guideCooldownRounds) or 12
+    local guideBudgetRounds = tonumber(opts.guideBudgetRounds) or 18
+    local maxCycles = tonumber(opts.maxCycles) or 0
+    local stopWhenIdle = (opts.stopWhenIdle == true) or (opts.allowExit == true)
+
+    local allowGuide = opts.allowGuide ~= false
+    local allowFurnaceClimb = opts.allowFurnaceClimb ~= false
+    local allowChiefOrders = opts.allowChiefOrders ~= false
+    local allowResearch = opts.allowResearch ~= false
+    local allowTroops = opts.allowTroops ~= false
+    local allowExplore = opts.allowExplore ~= false
+    local allowHero = opts.allowHero ~= false
+    local allowDaily = opts.allowDaily ~= false
+    local allowIntel = opts.allowIntel ~= false
+    local allowGather = opts.allowGather ~= false
+    local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
+
+    local summary = {
+        mailClaimed = false,
+        exploreChestClaimed = false,
+        exploreBattlesWon = 0,
+        heroFreeRecruited = 0,
+        heroLevelUps = 0,
+        heroStarUps = 0,
+        heroSkillUps = 0,
+        checkinClaimed = false,
+        vipClaimed = false,
+        allianceStatus = "skipped",
+        allianceChestsClaimed = 0,
+        allianceShopBought = 0,
+        allianceTechDonated = 0,
+        eventsClaimed = 0,
+        harvestFeastClaimed = 0,
+        redPacketsClaimed = 0,
+        intelClaimed = 0,
+        intelDispatched = 0,
+        gatherDispatched = 0,
+        chiefOrdersEnacted = 0,
+        missionsClaimed = 0,
+        cityUpgradesStarted = 0,
+        researchStarted = 0,
+        speedupsUsed = 0,
+        worldMarchesSent = 0,
+        troopsTrained = 0,
+        bagItemsUsed = 0,
+        skippedFeatures = {},
+        dispatched = {
+            chief_orders = 0,
+            furnace = 0,
+            research = 0,
+            troops = 0,
+            guide = 0,
+            barracks = 0,
+            bag = 0,
+            vip = 0,
+            mail = 0,
+            missions = 0,
+            checkin = 0,
+            hero = 0,
+            explore = 0,
+            alliance = 0,
+            events = 0,
+            harvest_feast = 0,
+            red_packet = 0,
+            intel = 0,
+            gather = 0,
+        },
+        cycles = 0,
+    }
+
+    local hubState = "autoloop_hub"
+    local cooldowns = {}
+    local subscreenMisses = 0
+    local cycleCount = 0
+
+    -- Register composable functional micro-flows all returning to autoloop_hub
+    local sVipEnter = modDaily.registerVipFlow(rt, tracker, anchors, {
+        prefix = "loop_vip",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sMailEnter = modDaily.registerMailFlow(rt, tracker, anchors, {
+        prefix = "loop_mail",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sCheckinEnter = modDaily.registerCheckinFlow(rt, tracker, anchors, {
+        prefix = "loop_checkin",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sAllianceEnter = modDaily.registerAllianceFlow(rt, tracker, anchors, {
+        prefix = "loop_alliance",
+        autoJoinOpen = opts.autoJoinAlliance ~= false,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sEventsEnter = modDaily.registerEventsFlow(rt, tracker, anchors, {
+        prefix = "loop_events",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sHarvestFeastEnter = modDaily.registerHarvestFeastFlow(rt, tracker, anchors, {
+        prefix = "loop_harvest_feast",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sRedPacketEnter = modDaily.registerRedPacketFlow(rt, tracker, anchors, {
+        prefix = "loop_red_packet",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sIntelEnter = modIntel.registerFlow(rt, tracker, anchors, {
+        prefix = "loop_intel",
+        maxTasks = tonumber(opts.maxIntelTasks) or 6,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sMissionsEnter = modDaily.registerMissionsFlow(rt, tracker, anchors, {
+        prefix = "loop_missions",
+        maxMissionClaims = tonumber(opts.maxMissionClaims) or 10,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sHeroEnter = modHero.registerFlow(rt, tracker, anchors, {
+        prefix = "loop_hero",
+        recruitOnly = false,
+        maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 3,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sExpEnter = modExplore.registerFlow(rt, tracker, anchors, {
+        prefix = "loop_exp",
+        chestOnly = false,
+        maxBattles = tonumber(opts.maxExploreBattles) or 1,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    modExplore.register(rt, tracker, anchors, {
+        stateName = "exploration_battle",
+        returnState = "follow_guide",
+    })
+
+    local sBarracksAct = modCityOps.registerBarracksFlow(rt, tracker, anchors, {
+        prefix = "loop_barracks",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sBagAct = modCityOps.registerBagFlow(rt, tracker, anchors, {
+        prefix = "loop_bag",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sQuickTroopsEnter = modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
+        prefix = "loop_quick_troops",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sWorldGatherEnter = modCityOps.registerWorldGatherFlow(rt, tracker, anchors, {
+        prefix = "loop_gather",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sChiefOrdersEnter = modCityOps.registerChiefOrderFlow(rt, tracker, anchors, {
+        prefix = "loop_chief_orders",
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local function currentRound()
+        return tracker.totalRounds or 0
+    end
+
+    local function isReady(key)
+        local untilRound = cooldowns[key]
+        return (not untilRound) or currentRound() >= untilRound
+    end
+
+    local function markCooldown(key, duration)
+        cooldowns[key] = currentRound() + (duration or cooldownRounds)
+    end
+
+    local sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
+        prefix = "loop_research",
+        nextState = hubState,
+        summary = summary,
+        onNoEligibleTech = function()
+            markCooldown("research", 90)
+        end,
+    })
+
+    local sFurnaceClimb = modCityOps.registerFurnaceClimbFlow(rt, tracker, anchors, {
+        prefix = "loop_furnace",
+        nextState = hubState,
+        summary = summary,
+        maxSteps = furnaceClimbSteps,
+        tapCenterOnOpen = not allowGuide,
+        onBusy = function()
+            markCooldown("furnace", tracker.speedupsExhausted and 75 or 30)
+        end,
+    })
+
+    modGuide.register(rt, tracker, anchors, {
+        exploreState = "exploration_battle",
+        returnState = hubState,
+        budgetRounds = guideBudgetRounds,
+        summary = summary,
+        onConstructionBusy = function()
+            markCooldown("guide", 75)
+            markCooldown("furnace", tracker.speedupsExhausted and 75 or 30)
+        end,
+    })
+
+    local function dispatchTo(r, key, targetState, countKey, customCooldown)
+        subscreenMisses = 0
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        if customCooldown ~= false then
+            markCooldown(countKey or key, customCooldown)
+        end
+        if countKey and summary.dispatched[countKey] ~= nil then
+            summary.dispatched[countKey] = summary.dispatched[countKey] + 1
+        end
+        r.trace("autoloop_dispatch", { module = key, group = countKey or key, target = targetState, round = currentRound() })
+        return targetState
+    end
+
+    rt.state(hubState, function(r)
+        if maxCycles > 0 and cycleCount >= maxCycles then
+            summary.cycles = cycleCount
+            r.trace("autoloop_summary", summary)
+            r.succeed("autoloop_cycle_complete")
+        end
+
+        -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
+        local hasTutorialHand = (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+            or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+            or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+        if hasTutorialHand then
+            if allowGuide and isReady("guide") then
+                return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
+            elseif not allowGuide and allowFurnaceClimb and isReady("furnace") then
+                return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
+            end
+        end
+
+        local inCity = nav.isInCity(r, anchors)
+        local cityHudVisible = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })) or false
+
+        -- 1. Immediate Sub-Screen Recognition (resume whatever is right in front of us)
+        --    Full-screen subscreen headers are strictly gated by `not cityHudVisible` so City HUD / Day-0 can NEVER be hijacked!
+        if not cityHudVisible and allowChiefOrders and isReady("chief_orders")
+            and ((anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
+                or (anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
+                or (anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
+                or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))) then
+            return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
+        end
+
+        if allowFurnaceClimb and isReady("furnace") and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS) then
+            return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
+        end
+
+        local inBuildingDrawer = (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+            or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+
+        if not cityHudVisible and not inBuildingDrawer and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
+            return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
+        end
+
+        if not cityHudVisible and allowGather and isReady("gather")
+            and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+                    and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
+                        or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))))
+                or (anchors.btn_world_gather_deploy_blue and anchors.btn_top_left_back_arrow
+                    and r.exists("btn_top_left_back_arrow", { quiet = true })
+                    and r.exists("btn_world_gather_deploy_blue", { quiet = true }))) then
+            return dispatchTo(r, "gather_resume", sWorldGatherEnter, "gather", 120)
+        end
+
+        if allowGuide and isReady("guide") and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS) then
+            return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
+        end
+
+        if allowGuide and isReady("barracks") and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS) then
+            return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6)
+        end
+
+        if not cityHudVisible and allowResearch and isReady("research") and anyExists(r, anchors, RESEARCH_SUBSCREEN_ANCHORS) then
+            return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
+        end
+
+        if not cityHudVisible and allowDaily and isReady("alliance")
+            and ((anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+                or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+                or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+                or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+                or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
+                or (anchors.alliance_tech_screen_header and r.exists("alliance_tech_screen_header", { quiet = true }))
+                or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
+            return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
+        end
+
+        if not cityHudVisible and allowDaily and isReady("events")
+            and anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+            return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
+        end
+
+        if not cityHudVisible and allowDaily and isReady("harvest_feast")
+            and anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }) then
+            return dispatchTo(r, "harvest_feast_resume", sHarvestFeastEnter, "harvest_feast", 120)
+        end
+
+        if allowDaily and isReady("red_packet")
+            and ((anchors.btn_red_packet_open_orange and r.exists("btn_red_packet_open_orange", { quiet = true }))
+                or (anchors.chat_red_packet_card and r.exists("chat_red_packet_card", { quiet = true }))
+                or (anchors.modal_red_packet_close_x and r.exists("modal_red_packet_close_x", { quiet = true }))) then
+            return dispatchTo(r, "red_packet_resume", sRedPacketEnter, "red_packet", 90)
+        end
+
+        if not cityHudVisible and allowIntel and isReady("intel")
+            and (anyExists(r, anchors, INTEL_SUBSCREEN_ANCHORS)
+                or (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))) then
+            return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
+        end
+
+        if not cityHudVisible and allowExplore and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
+            return dispatchTo(r, "explore_resume", sExpEnter, "explore")
+        elseif not cityHudVisible and allowGuide and modExplore.isActive(r) then
+            return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
+        end
+
+        if not cityHudVisible and allowDaily and isReady("mail") and anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }) then
+            return dispatchTo(r, "mail_resume", sMailEnter, "mail")
+        end
+
+        if not cityHudVisible and allowDaily and isReady("vip") and anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true })
+            and not (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true })) then
+            return dispatchTo(r, "vip_resume", sVipEnter, "vip")
+        end
+
+        if not cityHudVisible and allowDaily and isReady("checkin")
+            and ((anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
+                or (anchors.checkin_7day_banner and r.exists("checkin_7day_banner", { quiet = true }))) then
+            return dispatchTo(r, "checkin_resume", sCheckinEnter, "checkin")
+        end
+
+        if not cityHudVisible and allowDaily and isReady("missions") and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+            or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+            return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
+        end
+
+        if not cityHudVisible and allowDaily and isReady("bag")
+            and ((anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true }))
+                or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
+            return dispatchTo(r, "bag_resume", sBagAct, "bag", 10)
+        end
+
+        if not inCity then
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                subscreenMisses = 0
+                return
+            end
+
+            subscreenMisses = subscreenMisses + 1
+            -- Day-0 early intro / pre-world-button HUD: enter follow_guide when HUD markers appear (respect cooldown)
+            if allowGuide and isReady("guide") and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
+                or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))) then
+                return dispatchTo(r, "guide_day0_intro", "follow_guide", "guide", false)
+            end
+            if subscreenMisses == 2 then
+                r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap" })
+                r.tap(85, 210, { attach = "top_left", label = "dismiss_themed_subscreen", afterMs = tracker.actionDelayMs + 450 })
+                return
+            end
+            if subscreenMisses == 3 then
+                r.trace("recovery", { reason = "autoloop_subscreen_fallback_tap" })
+                r.tap(1260, 720, { attach = "top_right", label = "dismiss_unknown_drawer", afterMs = tracker.actionDelayMs + 250 })
+                return
+            end
+            if subscreenMisses >= 4 then
+                subscreenMisses = 0
+                r.trace("recovery", { reason = "autoloop_subscreen_key_back" })
+                r.key("back", { afterMs = tracker.actionDelayMs + 500 })
+            end
+            return
+        end
+
+        -- 2. On Clean City HUD: Priority + Cooldown Dispatcher
+        subscreenMisses = 0
+        if tracker.newSpeedupsHarvested then
+            tracker.newSpeedupsHarvested = false
+            tracker.speedupsExhausted = false
+            if tracker.furnaceBusyWaitingSpeedup then
+                tracker.furnaceBusyWaitingSpeedup = false
+                cooldowns["furnace"] = 0
+            end
+        end
+
+        if tracker.resourcesRefilled then
+            tracker.resourcesRefilled = false
+            cooldowns["furnace"] = 0
+            cooldowns["research"] = 0
+            cooldowns["troops"] = 0
+        end
+
+        if allowGuide and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+            or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+            or (anchors.modal_survivor_arrival_goto and r.exists("modal_survivor_arrival_goto", { quiet = true }))) then
+            return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2)
+        end
+
+        -- Priority 0: Urgent Safe Resource Refill (triggered by `资源不足` during upgrade/research!)
+        if tracker.needResourceRefill and isReady("bag_refill") then
+            markCooldown("bag_refill", 25)
+            return dispatchTo(r, "bag_resource_refill", sBagAct, "bag", 10)
+        end
+
+        -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) before climbing!
+        if allowChiefOrders and allowFurnaceClimb and isReady("chief_orders")
+            and ((anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }))
+                or (anchors.hud_btn_chief_orders and r.exists("hud_btn_chief_orders", { quiet = true }))) then
+            return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
+        end
+
+        -- Priority 1: Direct Great Furnace / Building progression via Left Quick-Queue Drawer (or centered camera)
+        if allowFurnaceClimb and isReady("furnace")
+            and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
+                or nav.hasQuickQueueTab(r, anchors)
+                or not allowGuide) then
+            return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
+        end
+
+        if allowDaily and isReady("missions")
+            and ((anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
+                or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
+            tracker.speedupsExhausted = false
+            return dispatchTo(r, "missions", sMissionsEnter, "missions")
+        end
+
+        -- Priority 2a: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
+        if allowDaily and isReady("red_packet")
+            and anchors.signal_hud_red_packet and r.exists("signal_hud_red_packet", { quiet = true }) then
+            return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
+        end
+
+        if allowDaily and isReady("mail")
+            and ((anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
+                or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
+                or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true }))) then
+            tracker.speedupsExhausted = false
+            return dispatchTo(r, "mail", sMailEnter, "mail")
+        end
+
+        if allowDaily and isReady("vip")
+            and anchors.signal_hud_vip_red and r.exists("signal_hud_vip_red", { quiet = true }) then
+            return dispatchTo(r, "vip", sVipEnter, "vip")
+        end
+
+        if allowDaily and isReady("checkin")
+            and ((anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
+                or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true }))) then
+            tracker.speedupsExhausted = false
+            return dispatchTo(r, "checkin", sCheckinEnter, "checkin")
+        end
+
+        if allowDaily and isReady("harvest_feast")
+            and anchors.signal_hud_harvest_feast_red and r.exists("signal_hud_harvest_feast_red", { quiet = true }) then
+            tracker.speedupsExhausted = false
+            return dispatchTo(r, "harvest_feast", sHarvestFeastEnter, "harvest_feast", 120)
+        end
+
+        -- Priority 2b: Keep Academy Tech Research & Barracks Troop Training 100% busy before slower world/event loops!
+        if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "research", sResearchEnter, "research", 60)
+        end
+
+        if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+        end
+
+        -- Priority 2c: Alliance Chests + FREE Tech Donations + FREE Alliance Shop + FREE Alliance Help
+        if allowDaily and isReady("alliance")
+            and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }) then
+            return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
+        end
+
+        -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (clears Furnace `🔑` bubble!)
+        if allowHero and isReady("hero")
+            and anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }) then
+            return dispatchTo(r, "hero", sHeroEnter, "hero")
+        end
+
+        -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot
+        if allowDaily and isReady("events")
+            and anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }) then
+            return dispatchTo(r, "events", sEventsEnter, "events", 120)
+        end
+
+        if allowDaily and isReady("bag")
+            and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
+            tracker.speedupsExhausted = false
+            return dispatchTo(r, "bag", sBagAct, "bag")
+        end
+
+        -- Priority 2d2: Early-game Chapter Quests (`quest_scroll_icon`) preempt World Map Intel/Gather
+        -- so Day-0/Ch.1-6 accounts climb rapidly without spamming locked `野外` button!
+        if allowGuide and isReady("guide")
+            and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }) then
+            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds)
+        end
+
+        -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) & World Map Resource Gathering (`野外采集`)
+        -- Gate on at least one unlocked bottom nav tab so Day-0 padlock HUD never spams locked `野外`!
+        local worldUnlocked = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
+        if allowIntel and isReady("intel") and worldUnlocked then
+            return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+        end
+
+        if allowGather and isReady("gather") and worldUnlocked then
+            return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
+        end
+
+        -- Main / Chapter / Building Quest progression (teleports directly to Embassy/Furnace/prereq buildings!)
+        if allowGuide and isReady("guide") then
+            return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds)
+        end
+
+        if allowHero and isReady("hero")
+            and anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }) then
+            return dispatchTo(r, "hero", sHeroEnter, "hero")
+        end
+
+        if allowExplore and isReady("explore")
+            and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
+            return dispatchTo(r, "explore_red", sExpEnter, "explore")
+        end
+
+        if allowExplore and isReady("explore")
+            and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) then
+            return dispatchTo(r, "explore", sExpEnter, "explore")
+        end
+
+        -- 3. Idle / Cycle Watch
+        cycleCount = cycleCount + 1
+        summary.cycles = cycleCount
+        if stopWhenIdle or (maxCycles > 0 and cycleCount >= maxCycles) then
+            r.trace("autoloop_summary", summary)
+            r.succeed("autoloop_cycle_complete")
+        end
+
+        r.heartbeat("autoloop_standby")
+        r.sleep(2500)
+    end)
+
+    return hubState
+end
+
+return M

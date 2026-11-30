@@ -1,0 +1,665 @@
+-- whiteout/common_nav.lua
+-- Shared random-account self-orientation, anti-stuck tracking, zero-diamond global interrupts,
+-- and universal back/dismiss navigation for all Whiteout Survival (com.gof.global) functional skills.
+
+local M = {}
+
+function M.createTracker(opts)
+    opts = opts or {}
+    local tracker = {
+        lastName = "",
+        lastX = -1,
+        lastY = -1,
+        streak = 0,
+        noActionRounds = 0,
+        dialogueStreak = 0,
+        waitTicks = 0,
+        orientAttempts = 0,
+        totalRounds = 0,
+        actionDelayMs = tonumber(opts.actionDelayMs) or 650,
+    }
+
+    function tracker.resetStreak()
+        tracker.lastName = ""
+        tracker.lastX = -1
+        tracker.lastY = -1
+        tracker.streak = 0
+    end
+
+    function tracker.isSameSpot(name, px, py)
+        return tracker.lastName == name
+            and math.abs(px - tracker.lastX) <= 32
+            and math.abs(py - tracker.lastY) <= 32
+    end
+
+    function tracker.recordTap(name, px, py)
+        if tracker.isSameSpot(name, px, py) then
+            tracker.streak = tracker.streak + 1
+        else
+            tracker.lastName = name
+            tracker.lastX = px
+            tracker.lastY = py
+            tracker.streak = 1
+        end
+        tracker.noActionRounds = 0
+    end
+
+    function tracker.tapMatch(r, anchors, name, px, py, match, afterMs)
+        local spec = anchors and anchors[name]
+        local sx, sy = r.getScale()
+        if match and match.scaleX and match.scaleY then
+            sx, sy = match.scaleX, match.scaleY
+        end
+        local ox = (spec and spec.tapOffset and spec.tapOffset[1]) or 0
+        local oy = (spec and spec.tapOffset and spec.tapOffset[2]) or 0
+        tracker.recordTap(name, px, py)
+        return r.tap(px + ox * sx, py + oy * sy, {
+            raw = true,
+            label = name,
+            afterMs = afterMs or tracker.actionDelayMs,
+        })
+    end
+
+    return tracker
+end
+
+-- Install lightweight fixed-zone global interrupts shared by every functional skill.
+-- Strictly zero-diamond-spend: automatically closes diamond instant-finish confirmation modals.
+function M.installGlobalInterrupts(rt, tracker, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+
+    rt.onInterrupt(function(r)
+        tracker.totalRounds = (tracker.totalRounds or 0) + 1
+        -- ISS-38a0d3b8: Customer Support WebView (`< 客服支持` + green `AI支持 ON` toggle) -> exit via Android Back (fallback `<` tap)!
+        if opts.anchors and opts.anchors.webview_customer_support_top
+            and r.exists("webview_customer_support_top", { quiet = true }) then
+            tracker.webviewBackCount = (tracker.webviewBackCount or 0) + 1
+            if tracker.webviewBackCount % 2 == 1 then
+                r.key("back", { afterMs = delay + 600 })
+                r.trace("recovery", { reason = "dismiss_customer_support_webview_back", attempt = tracker.webviewBackCount })
+            else
+                r.tapAnchor("webview_customer_support_top", { quiet = true, afterMs = delay + 600 })
+                r.trace("recovery", { reason = "dismiss_customer_support_webview_tap", attempt = tracker.webviewBackCount })
+            end
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        else
+            tracker.webviewBackCount = 0
+        end
+        -- ISS-38a0d3b8: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
+        if opts.anchors and opts.anchors.modal_network_reconnect_right
+            and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
+            r.trace("recovery", { reason = "tap_network_reconnect_right" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        local inChapterTasks = opts.anchors and (
+            (opts.anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
+            or (opts.anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
+            or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
+            or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
+        )
+        if not inChapterTasks and (r.tapAnchor("btn_skip", { afterMs = delay })
+            or r.tapAnchor("btn_skip_snow", { afterMs = delay })) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if r.exists("dialogue_next_arrow", { quiet = true }) then
+            if tracker.dialogueStreak < 2 then
+                tracker.dialogueStreak = tracker.dialogueStreak + 1
+                if r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = math.floor(delay * 0.7) }) then
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    return true
+                end
+            else
+                -- Yield one tick so forced dialogue CTAs / tutorial hands are never starved
+                tracker.dialogueStreak = 0
+            end
+        else
+            tracker.dialogueStreak = 0
+        end
+        -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
+        if opts.anchors and opts.anchors.modal_hire_builder_queue
+            and r.tapAnchor("modal_hire_builder_queue", { quiet = true, afterMs = delay + 300 }) then
+            r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal" })
+            tracker.builderQueueFull = true
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
+        if opts.anchors and opts.anchors.modal_march_queue_full_header
+            and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
+            r.trace("recovery", { reason = "dismiss_march_queue_full_modal" })
+            tracker.marchQueueFull = true
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
+            and r.exists("checkin_7day_banner", { quiet = true })
+        local inSubscreen = opts.anchors and (
+            (opts.anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }))
+            or (opts.anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true }))
+            or (opts.anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))
+            or (opts.anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
+            or (opts.anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (opts.anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+            or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+            or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+            or (opts.anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+            or (opts.anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+            or (opts.anchors.alliance_tech_screen_header and r.exists("alliance_tech_screen_header", { quiet = true }))
+            or (opts.anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+            or (opts.anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
+            or (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+            or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
+            or (opts.anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
+            or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
+            or (opts.anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }))
+            or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true }))
+            or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
+            or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
+            or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
+            or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
+        )
+        if not inCheckin and not inSubscreen and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if not inSubscreen and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if r.exists("btn_diamond_instant_yellow", { quiet = true }) then
+            if r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay }) then
+                r.trace("recovery", { reason = "dismiss_diamond_confirm_modal" })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
+        end
+        if r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if not inSubscreen and r.tapAnchor("prompt_tap_to_exit", { afterMs = delay + 250 }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if r.tapAnchor("prompt_hero_continue_purple", { afterMs = delay + 350 })
+            or r.tapAnchor("prompt_hero_continue_blue", { afterMs = delay + 350 })
+            or (opts.anchors and opts.anchors.prompt_troop_unlock_continue
+                and r.tapAnchor("prompt_troop_unlock_continue", { quiet = true, afterMs = delay + 350 })) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if r.tapAnchor("prompt_recruit_tap_exit", { afterMs = delay + 350 })
+            or r.tapAnchor("banner_recruit_reward", { afterMs = delay + 350 }) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if r.tapAnchor("popup_app_rating", { afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_app_rating_popup" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.toast_alliance_recruit_close_x
+            and r.tapAnchor("toast_alliance_recruit_close_x", { quiet = true, afterMs = delay }) then
+            r.trace("recovery", { reason = "dismiss_alliance_recruit_toast" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_vip_login_close_x
+            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_vip_login_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_return_welcome_x
+            and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_return_welcome_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_promo_bundle_close_x
+            and r.tapAnchor("modal_promo_bundle_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_promo_bundle_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_promo_harvest_close_x
+            and r.tapAnchor("modal_promo_harvest_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_promo_harvest_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_promo_carnival_close_x
+            and r.tapAnchor("modal_promo_carnival_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_promo_carnival_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_promo_harvest_blessing_x
+            and r.tapAnchor("modal_promo_harvest_blessing_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_promo_harvest_blessing_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_promo_icefire_close_x
+            and r.tapAnchor("modal_promo_icefire_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_promo_icefire_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.modal_blizzard_close_x
+            and r.tapAnchor("modal_blizzard_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_blizzard_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.intel_battle_victory_banner
+            and r.tapAnchor("intel_battle_victory_banner", { quiet = true, afterMs = delay + 550 }) then
+            r.trace("recovery", { reason = "dismiss_intel_victory_banner" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if opts.anchors and opts.anchors.arena_result_vs_badge
+            and r.exists("arena_result_vs_badge", { quiet = true }) then
+            r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
+            r.trace("recovery", { reason = "dismiss_arena_result_overlay" })
+            tracker.arenaCombatWait = 0
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        if type(opts.extraInterrupt) == "function" then
+            if opts.extraInterrupt(r) then
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
+        end
+        return false
+    end)
+end
+
+-- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
+function M.hasQuickQueueTab(r, anchors)
+    if not anchors then return false end
+    return (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
+        or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
+end
+
+function M.openQuickQueue(r, anchors, delay)
+    local afterMs = delay or 550
+    if anchors and anchors.hud_quick_queue_tab_red
+        and r.tapAnchor("hud_quick_queue_tab_red", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.hud_quick_queue_tab
+        and r.tapAnchor("hud_quick_queue_tab", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.hud_quick_queue_tab_snow
+        and r.tapAnchor("hud_quick_queue_tab_snow", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    return false
+end
+
+-- 100% background-immune Left Quick-Queue Drawer detection (checks opaque tab headers + arrow).
+function M.isQuickQueueOpen(r, anchors)
+    if not anchors then return false end
+    return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
+        or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
+        or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
+        or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
+end
+
+-- 100% background-immune Left Quick-Queue Drawer close helper.
+function M.closeQuickQueue(r, anchors, delay)
+    local afterMs = delay or 450
+    if anchors and anchors.quick_queue_close_arrow
+        and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.quick_queue_drawer_marker
+        and r.tapAnchor("quick_queue_drawer_marker", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    r.tap(930, 1490, { attach = "left", label = "quick_queue_close_fixed", afterMs = afterMs })
+    return true
+end
+
+-- Returns true when the clean City HUD is visible (not covered by World Map, a building drawer, or modal).
+function M.isInCity(r, anchors)
+    -- On World Map (Lv.5+), Exploration/Hero bottom buttons remain visible while bottom-right shows `城镇` (hud_city_btn).
+    if anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+        return false
+    end
+    local bottomHud = r.exists("hud_world_btn", { quiet = true })
+        or (anchors and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+        or (anchors and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+    if not bottomHud then
+        return false
+    end
+    if r.exists("building_tab_furniture_inactive", { quiet = true })
+        or r.exists("building_tab_furniture_active", { quiet = true })
+        or r.exists("btn_panel_back", { quiet = true })
+        or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
+        or M.isQuickQueueOpen(r, anchors)
+        or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true })) then
+        return false
+    end
+    return true
+end
+
+-- Universal safe escape cascade from modals, building drawers, hero/exploration sub-screens, or World Map.
+function M.tryBackOrClose(r, tracker, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+    local anchors = opts.anchors
+
+    if M.isQuickQueueOpen(r, anchors) then
+        M.closeQuickQueue(r, anchors, delay)
+        r.trace("recovery", { reason = "close_quick_queue_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
+    if r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "exit_building_panel", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.btn_panel_back_short
+        and r.tapAnchor("btn_panel_back_short", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "exit_building_panel_short", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.btn_furnace_sheet_back
+        and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "exit_furnace_sheet", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_mid_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_get_more_close_x
+        and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_upgrade_close_x
+        and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_overview_close_x
+        and r.tapAnchor("modal_overview_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_overview_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_vip_login_close_x
+        and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_vip_login_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_return_welcome_x
+        and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_return_welcome_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_promo_bundle_close_x
+        and r.tapAnchor("modal_promo_bundle_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_promo_bundle_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_promo_harvest_close_x
+        and r.tapAnchor("modal_promo_harvest_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_promo_harvest_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_blizzard_close_x
+        and r.tapAnchor("modal_blizzard_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_blizzard_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_promo_carnival_close_x
+        and r.tapAnchor("modal_promo_carnival_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_promo_carnival_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.modal_promo_harvest_blessing_x
+        and r.tapAnchor("modal_promo_harvest_blessing_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_promo_harvest_blessing_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_shortage_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.checkin_7day_banner
+        and r.tapAnchor("checkin_7day_banner", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_7day_checkin_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.btn_explore_return_city and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 300 }) then
+        r.trace("recovery", { reason = "exit_explore_victory", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and anchors.btn_harvest_feast_back
+        and r.tapAnchor("btn_harvest_feast_back", { quiet = true, afterMs = delay + 250 }) then
+        r.trace("recovery", { reason = "exit_harvest_feast_back", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if anchors and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+        or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
+        r.trace("recovery", { reason = "dismiss_world_search_or_gather_card", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        r.tap(180, 720, { attach = "top_left", label = "dismiss_world_overlay", afterMs = delay + 350 })
+        return true
+    end
+    local worldExit = opts.worldExitAnchor or "hud_city_btn"
+    if worldExit and anchors and anchors[worldExit] and r.tapAnchor(worldExit, { quiet = true, afterMs = delay + 1200 }) then
+        r.trace("recovery", { reason = "return_from_world_map", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.cameraCenteredOnFurnace = true
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if r.exists("building_tab_furniture_inactive", { quiet = true })
+        or r.exists("building_tab_furniture_active", { quiet = true }) then
+        r.trace("recovery", { reason = "exit_building_drawer_idle", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        r.tap(1220, 720, {
+            attach = "top_right",
+            label = "exit_building_drawer",
+            afterMs = delay,
+        })
+        return true
+    end
+    -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap empty snow (never center Furnace!)
+    if (anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+        or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
+        or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors)) then
+        r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        r.tap(1260, 720, {
+            attach = "top_right",
+            label = "dismiss_building_drawer",
+            afterMs = delay + 250,
+        })
+        return true
+    end
+    return false
+end
+
+-- Random-account self-orientation state:
+-- Safely brings ANY account (from World Map, Hero Hall, Mail, Exploration, Building Drawer, or Modal)
+-- back to a clean City HUD before handing off to the functional skill's entry state.
+function M.registerOrientState(rt, tracker, nextState, opts)
+    opts = opts or {}
+    local stateName = opts.stateName or "orient_to_city"
+    local maxAttempts = tonumber(opts.maxAttempts) or 10
+    local anchors = opts.anchors
+
+    rt.state(stateName, function(r)
+        if opts.yieldOnGuideSignals and anchors then
+            if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+                or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
+                or (anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
+                or (anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+                or (anchors.btn_survivor_assign_plus_green and r.exists("btn_survivor_assign_plus_green", { quiet = true }))
+                or (anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true })) then
+                tracker.orientAttempts = 0
+                tracker.resetStreak()
+                r.trace("orient_ready", { mode = "guide_signal", target = nextState })
+                return nextState
+            end
+        end
+
+        if M.isInCity(r, anchors) then
+            tracker.orientAttempts = 0
+            tracker.resetStreak()
+            r.trace("orient_ready", { mode = "city_hud", target = nextState })
+            return nextState
+        end
+
+        if M.tryBackOrClose(r, tracker, { anchors = anchors, worldExitAnchor = opts.worldExitAnchor }) then
+            tracker.orientAttempts = tracker.orientAttempts + 1
+            return
+        end
+
+        tracker.orientAttempts = tracker.orientAttempts + 1
+        if tracker.orientAttempts >= maxAttempts then
+            local fallback = opts.fallbackState or nextState
+            r.trace("orient_fallback", { attempts = tracker.orientAttempts, target = fallback })
+            tracker.orientAttempts = 0
+            return fallback
+        end
+    end)
+
+    return stateName
+end
+
+return M

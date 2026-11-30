@@ -1,0 +1,305 @@
+-- whiteout/mod_exploration.lua
+-- Reusable Exploration module:
+--   1. M.isActive / M.register: lightweight combat hook for whiteout-auto-guide
+--   2. M.registerFlow: full standalone / composable Exploration flow
+--      (City HUD -> Exploration Hub -> Idle Chest Claim -> Optional Stage Battles -> Return to City).
+
+local nav = require("whiteout.common_nav")
+
+local M = {}
+
+function M.isActive(r)
+    return r.exists("explore_skill_tutorial_tip", { quiet = true })
+        or r.exists("btn_explore_return_city", { quiet = true })
+end
+
+function M.register(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local stateName = opts.stateName or "exploration_battle"
+    local returnState = opts.returnState or "follow_guide"
+    local delay = tracker.actionDelayMs
+
+    rt.state(stateName, function(r)
+        local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
+        if px then
+            tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 600)
+            return
+        end
+
+        px, py, m = r.find("btn_explore_return_city", { quiet = true })
+        if px then
+            tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 450)
+            tracker.resetStreak()
+            return returnState
+        end
+
+        tracker.resetStreak()
+        return returnState
+    end)
+
+    return stateName
+end
+
+-- Registers a full reusable Exploration FSM:
+--   <prefix>_enter -> <prefix>_hub -> (<prefix>_deploy -> <prefix>_combat) -> <prefix>_exit
+-- When opts.chestOnly == true (used by whiteout-daily), claims idle chest only and exits to City.
+function M.registerFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "exp"
+    local chestOnly = opts.chestOnly == true
+    local maxBattles = tonumber(opts.maxBattles) or 2
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sHub = prefix .. "_hub"
+    local sDeploy = prefix .. "_deploy"
+    local sCombat = prefix .. "_combat"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterMisses = 0,
+        hubWait = 0,
+        chestOpenTries = 0,
+        chestDone = false,
+        quickDeployed = false,
+        deployWait = 0,
+        combatTicks = 0,
+        battlesWon = 0,
+        exitTicks = 0,
+    }
+
+    local function resetFlow()
+        st.enterMisses = 0
+        st.hubWait = 0
+        st.chestOpenTries = 0
+        st.chestDone = false
+        st.quickDeployed = false
+        st.deployWait = 0
+        st.combatTicks = 0
+        st.battlesWon = 0
+        st.exitTicks = 0
+    end
+
+    local function finishFlow(r, reason)
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then
+            return nextState
+        end
+        r.succeed(reason or "exploration_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if r.exists("explore_hub_header", { quiet = true })
+            or r.exists("btn_explore_battle", { quiet = true })
+            or r.exists("explore_idle_chest", { quiet = true }) then
+            st.enterMisses = 0
+            st.hubWait = 0
+            return sHub
+        end
+
+        if r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 550 }) then
+            st.enterMisses = 0
+            st.hubWait = 0
+            return sHub
+        end
+
+        st.enterMisses = st.enterMisses + 1
+        if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+            r.trace("feature_skipped", { feature = "exploration", reason = "locked_or_absent" })
+            if summary and type(summary.skippedFeatures) == "table" then
+                summary.skippedFeatures[#summary.skippedFeatures + 1] = "exploration"
+            end
+            return finishFlow(r, "exploration_skipped_locked")
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        if st.enterMisses >= 6 then
+            return sExit
+        end
+    end)
+
+    rt.state(sHub, function(r)
+        -- 1. Idle chest modal already open -> claim green button!
+        if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
+            st.chestDone = true
+            st.hubWait = 0
+            if summary then
+                summary.exploreChestClaimed = true
+            end
+            r.trace("explore_chest_claimed", {})
+            return
+        end
+
+        -- 2. Upper modal still open (e.g. chest already empty) -> dismiss cleanly
+        if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay + 300 }) then
+            st.chestDone = true
+            st.hubWait = 0
+            return
+        end
+
+        -- 3. Open idle chest if green claim pill is visible
+        if not st.chestDone and r.exists("explore_idle_chest", { quiet = true }) then
+            if st.chestOpenTries < 2 then
+                st.chestOpenTries = st.chestOpenTries + 1
+                st.hubWait = 0
+                r.tapAnchor("explore_idle_chest", { quiet = true, afterMs = delay + 550 })
+                return
+            else
+                st.chestDone = true
+            end
+        elseif not st.chestDone and r.exists("explore_hub_header", { quiet = true }) then
+            st.chestDone = true
+            r.trace("explore_chest_empty", {})
+        end
+
+        -- 4. After idle chest phase: exit if chestOnly or battle quota met
+        if st.chestDone then
+            if chestOnly or st.battlesWon >= maxBattles then
+                st.exitTicks = 0
+                return sExit
+            end
+
+            if r.tapAnchor("btn_explore_battle", { quiet = true, afterMs = delay + 600 }) then
+                st.quickDeployed = false
+                st.deployWait = 0
+                st.combatTicks = 0
+                return sDeploy
+            end
+        end
+
+        -- 5. Already transitioned into deploy or combat/victory
+        if r.exists("btn_explore_fight_start", { quiet = true }) then
+            st.deployWait = 0
+            return sDeploy
+        end
+        if r.exists("btn_explore_return_city", { quiet = true })
+            or r.exists("btn_explore_next_stage", { quiet = true })
+            or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
+            return sCombat
+        end
+
+        st.hubWait = st.hubWait + 1
+        r.heartbeat("explore_hub_wait")
+        if st.hubWait >= 5 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sDeploy, function(r)
+        if r.exists("btn_explore_fight_start", { quiet = true }) then
+            if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
+                st.quickDeployed = true
+                return
+            end
+            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1200 }) then
+                st.combatTicks = 0
+                st.deployWait = 0
+                r.trace("explore_battle_start", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
+                return sCombat
+            end
+        end
+
+        if r.exists("btn_explore_return_city", { quiet = true })
+            or r.exists("btn_explore_next_stage", { quiet = true })
+            or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
+            return sCombat
+        end
+
+        if r.exists("explore_hub_header", { quiet = true }) then
+            st.hubWait = 0
+            return sHub
+        end
+
+        st.deployWait = st.deployWait + 1
+        r.heartbeat("explore_deploy_wait")
+        if st.deployWait >= 6 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sCombat, function(r)
+        local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
+        if px then
+            tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 500)
+            return
+        end
+
+        local hasReturn = r.exists("btn_explore_return_city", { quiet = true })
+        local hasNext = r.exists("btn_explore_next_stage", { quiet = true })
+        if hasReturn or hasNext then
+            st.battlesWon = st.battlesWon + 1
+            if summary then
+                summary.exploreBattlesWon = st.battlesWon
+            end
+            r.trace("explore_battle_win", { battlesWon = st.battlesWon, maxBattles = maxBattles })
+
+            if st.battlesWon < maxBattles and hasNext
+                and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+                st.quickDeployed = false
+                st.deployWait = 0
+                st.combatTicks = 0
+                return sDeploy
+            end
+
+            if hasReturn and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 750 }) then
+                st.exitTicks = 0
+                return sExit
+            end
+
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
+        if st.combatTicks >= 2 and (r.exists("explore_hub_header", { quiet = true })
+            or r.exists("btn_explore_battle", { quiet = true })) then
+            r.trace("explore_stopped", { reason = "returned_to_hub", battlesWon = st.battlesWon })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if r.exists("btn_explore_fight_start", { quiet = true }) then
+            st.deployWait = 0
+            return sDeploy
+        end
+
+        st.combatTicks = st.combatTicks + 1
+        if st.combatTicks <= 45 then
+            r.heartbeat("exploration_combat")
+            r.sleep(1000)
+            return
+        end
+
+        r.trace("explore_combat_timeout", { combatTicks = st.combatTicks, battlesWon = st.battlesWon })
+        st.exitTicks = 0
+        return sExit
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "exploration_complete")
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 8 then
+            return finishFlow(r, "exploration_complete")
+        end
+    end)
+
+    return sEnter
+end
+
+return M

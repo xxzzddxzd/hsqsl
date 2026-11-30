@@ -1,0 +1,50 @@
+# 寒霜启示录（Whiteout Survival / `com.gof.global`）gmIDEv2 自动化脚本库
+
+基于 **gmIDEv2** 架构（**Lua 5.2.4** + **`gmRuntime v2.3.4`** 微内核 + 无损 `projection` 9 区域跨分辨率多点找色锚点）构建的《寒霜启示录》模块化与自包含自动化脚本集合。
+
+## 目录结构
+
+```text
+.
+├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
+├── modules/whiteout/                  # 10 个共享业务与基础模块（Lua 5.2.4）
+│   ├── common_anchors.lua             # 266 个无损 projection 多点色锚点（显式 9 区域 attach，0% 误触发）
+│   ├── common_nav.lua                 # 全局打断（断网重连、暴风雪弹窗、新解锁、活动弹窗、升级祝贺）与通用返回/导航
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（根据屏幕实时可办事项自动路由）
+│   ├── mod_city_ops.lua               # 城内建设、熔炉优先、快捷队列、队列加速（严守 0 钻石）、<6m 免费完成、联盟帮助与建筑弹窗
+│   ├── mod_daily.lua                  # 每日任务、VIP、邮件、联盟宝箱/捐献/商店（优先 -40% 本周建造加速）、活动/统帅指令
+│   ├── mod_guide.lua                  # 新手/章节引导、建筑前置自动追踪与 Day-0 流程
+│   ├── mod_intel.lua                  # 灯塔情报（营救、讨伐、宝箱、自动领取与世界/城镇往返）
+│   ├── mod_research.lua               # 学院研究、科技树自动推进与免费完成
+│   ├── mod_hero.lua                   # 英雄招募（免费钥匙）、英雄升级/升星与技能点
+│   └── mod_exploration.lua            # 探险推图与挂机收益领取
+├── drafts/                            # 各功能技能源码入口（供 gmIDEv2 luaBundler 打包）
+│   ├── whiteout-autoloop/             # 自循环（entry.lua & 自循环.lua）
+│   ├── whiteout-auto-guide/           # 章节/熔炉主线引导
+│   ├── whiteout-daily/                # 日常清扫
+│   ├── whiteout-exploration/          # 探险
+│   └── whiteout-hero/                 # 英雄养成
+└── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime + 全部模块）
+    ├── whiteout-autoloop/             # v1.30.0 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-auto-guide/           # v2.32.0 — 引导/升炉自包含脚本
+    ├── whiteout-daily/                # v1.29.0 — 日常清扫自包含脚本
+    ├── whiteout-exploration/          # v1.1.0  — 探险自包含脚本
+    ├── whiteout-hero/                 # v1.1.0  — 英雄养成自包含脚本
+    └── whiteout-pet-treasure/         # v2.0.0  — 宠物寻宝自包含脚本
+```
+
+## 快速使用
+
+直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
+
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.30.0`，内嵌 `gmRuntime v2.3.4`）
+- 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
+
+## 核心工程特性
+
+- **零付费/零钻石硬安全红线**：严格不点击任何消耗钻石或现金的按钮（建造加速/二队雇佣/资源购买/商店付费项均通过显式锚点与护栏隔离）。
+- **跨分辨率与双端验证**：
+  - 基准分辨率：`1440×3200`（20:9 实体机）
+  - 跨分辨率实测：`1440×2560`（16:9 MuMu 模拟器，基于 `gmRuntime v2.3.4` 短边缩放锁定 + 9 区域 `attach` 映射，已在 Day-0 新号与中后期账号双端闭环验证）
+- **确定性自愈与断网恢复**：内置 `无网络 -> 重新连接`、`客服支持 WebView` 逃逸、`暴风雪` 弹窗关闭、视觉停滞检测（Stagnation Watchdog）与 `[GM_TRACE]` 结构化遥测。
+- **Lua 5.2.4 严格合规**：全部源码与打包产物通过真实 `lua5.2` 语法编译与 `lua_lint_52` 静态检查（0 error / 0 warning）。

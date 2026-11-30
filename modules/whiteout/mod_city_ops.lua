@@ -1,0 +1,1842 @@
+-- whiteout/mod_city_ops.lua
+-- Reusable Lv.7 -> Lv.25 City Progression & Operations module for Whiteout Survival (com.gof.global).
+-- Automates:
+--   1. Furnace & Building Upgrade Prerequisite Chain (`大熔炉 升级` -> `需要条件 前往` -> radial `升级` -> modal `升级`)
+--   2. Zero-Diamond Barracks Troop Training (`训练` radial -> blue `训练` button -> clean exit)
+--   3. Safe Backpack dismissal / item use helper
+-- Strictly ZERO diamond spending (never touches yellow `立即完成` buttons).
+
+local nav = require("whiteout.common_nav")
+
+local M = {}
+
+-- Executes one atomic Lv.7+ city building upgrade / prerequisite climb / troop training step if visible.
+-- Returns true if an action was executed, false otherwise.
+function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
+    local delay = tracker.actionDelayMs
+    local skipTrain = type(opts) == "table" and opts.skipTrain == true
+
+    -- 0. Resource Shortage (`获取更多`) modal: tap SAFE GREEN `使用` (inventory crates ONLY; prefer 10K large rows!).
+    -- STRICTLY NEVER taps yellow `购买并使用` or bottom `一键补齐所有`!
+    -- Cap per-visit inline taps to 6 so large shortages yield quickly to Bag `10K × MAX` refill instead of tapping tiny crates.
+    if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+        local getMoreUses = tracker.getMoreUsesInVisit or 0
+        if getMoreUses < 6 and anchors.btn_get_more_use_green_large
+            and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
+            r.resetStagnation()
+            tracker.getMoreUsesInVisit = getMoreUses + 1
+            if summary then
+                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            end
+            r.trace("city_ops_get_more_use_green", { tier = "large", count = summary and summary.bagItemsUsed or 1 })
+            return true
+        end
+        if getMoreUses < 2 and anchors.btn_get_more_use_green
+            and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
+            r.resetStagnation()
+            tracker.getMoreUsesInVisit = getMoreUses + 1
+            if summary then
+                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            end
+            r.trace("city_ops_get_more_use_green", { tier = "small", count = summary and summary.bagItemsUsed or 1 })
+            return true
+        end
+        if anchors.modal_get_more_close_x
+            and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
+            r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses })
+            tracker.getMoreUsesInVisit = 0
+            tracker.getMoreExhausted = true
+            tracker.needResourceRefill = true
+            tracker.resetStreak()
+            return true
+        end
+    end
+
+    -- 1. Inside Barracks training screen: start blue Training ONLY (zero diamond instant-finish)
+    if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
+        if anchors.btn_troop_train_blue then
+            local px, py, m = r.find("btn_troop_train_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_troop_train_blue", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_troop_train_blue", px, py, m, delay + 550)
+                if summary then
+                    summary.troopsTrained = (summary.troopsTrained or 0) + 1
+                end
+                r.trace("city_ops_troop_train", { count = summary and summary.troopsTrained or 1 })
+                return true
+            end
+        end
+        if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
+            r.trace("city_ops_barracks_busy_exit", {})
+            tracker.resetStreak()
+            return true
+        end
+    end
+
+    -- 1a. Arena (`万国探险竞技场` & `挑战列表`): fight weakest opponent (row 5) up to 2 free attempts per run (zero diamonds)
+    if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+        tracker.arenaCombatWait = 0
+        tracker.arenaQuickDeployed = false
+        local battles = (summary and summary.arenaBattles) or 0
+        if battles < 2 and anchors.btn_arena_fight_swords then
+            local px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_arena_fight_swords", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_arena_fight_swords", px, py, m, delay + 750)
+                r.trace("city_ops_arena_pick_opponent", { battle = battles + 1 })
+                return true
+            end
+        end
+        if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
+            r.trace("city_ops_arena_list_close", { battles = battles })
+            tracker.resetStreak()
+            return true
+        end
+    end
+
+    if anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }) then
+        tracker.arenaCombatWait = 0
+        if not tracker.arenaQuickDeployed and anchors.btn_explore_quick_deploy
+            and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 450 }) then
+            tracker.arenaQuickDeployed = true
+            tracker.resetStreak()
+            r.trace("city_ops_arena_quick_deploy", {})
+            return true
+        end
+        local px, py, m = r.find("btn_explore_fight_start", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_explore_fight_start", px, py) and tracker.streak >= 2) then
+            tracker.arenaQuickDeployed = false
+            tracker.arenaCombatWait = 20
+            tracker.tapMatch(r, anchors, "btn_explore_fight_start", px, py, m, delay + 1800)
+            if summary then
+                summary.arenaBattles = (summary.arenaBattles or 0) + 1
+            end
+            r.trace("city_ops_arena_fight_start", { count = summary and summary.arenaBattles or 1 })
+            return true
+        end
+    end
+
+    if anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }) then
+        tracker.arenaCombatWait = 0
+        tracker.arenaQuickDeployed = false
+        local battles = (summary and summary.arenaBattles) or 0
+        if battles < 2 and anchors.btn_arena_challenge_blue then
+            local px, py, m = r.find("btn_arena_challenge_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_arena_challenge_blue", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_arena_challenge_blue", px, py, m, delay + 650)
+                r.trace("city_ops_arena_challenge_open", { battle = battles + 1 })
+                return true
+            end
+        end
+        if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
+            r.trace("city_ops_arena_exit", { battles = battles })
+            tracker.resetStreak()
+            return true
+        end
+    end
+
+    if (tracker.arenaCombatWait or 0) > 0 then
+        if nav.isInCity(r, anchors) then
+            tracker.arenaCombatWait = 0
+        else
+            tracker.arenaCombatWait = tracker.arenaCombatWait - 1
+            r.heartbeat("arena_combat_wait")
+            r.sleep(1500)
+            return true
+        end
+    end
+
+    -- 1b. Construction Speedup Modal (`建造加速`): tap direct blue `使用` ONLY (applies free speedup items immediately,
+    -- zero confirmation popup, zero diamonds; NEVER touches yellow `立即完成`!).
+    if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
+        if anchors.btn_speedup_use_blue then
+            local px, py, m = r.find("btn_speedup_use_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_speedup_use_blue", px, py) and tracker.streak >= 80) then
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_speedup_use_blue", px, py, m, math.min(delay, 420))
+                if summary then
+                    summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
+                end
+                r.trace("city_ops_speedup_item_use", { count = summary and summary.speedupsUsed or 1 })
+                return true
+            end
+        end
+        -- Out of free speedup items or capped -> close speedup modal cleanly (never touch yellow `立即完成`!)
+        tracker.speedupsExhausted = true
+        if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
+            r.trace("city_ops_speedup_close_empty", {})
+            tracker.resetStreak()
+            return true
+        end
+    end
+
+    -- 1c. World Map Beast / Target Card (`攻击` orange button OR `前往` blue CTA) BEFORE Search drawer
+    if anchors.btn_world_beast_attack_orange then
+        local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
+            r.trace("city_ops_world_beast_attack", {})
+            return true
+        end
+    end
+
+    if anchors.world_beast_card_cta then
+        local px, py, m = r.find("world_beast_card_cta", { quiet = true })
+        if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
+            r.trace("city_ops_world_beast_cta", {})
+            return true
+        end
+    end
+
+    -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests)
+    if anchors.world_search_drawer_search then
+        local px, py, m = r.find("world_search_drawer_search", { quiet = true })
+        if px and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
+            r.trace("city_ops_world_search", {})
+            return true
+        end
+    end
+
+    -- 2. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
+    if anchors.btn_upgrade_bottom_right_blue then
+        local px, py, m = r.find("btn_upgrade_bottom_right_blue", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_upgrade_bottom_right_blue", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_upgrade_bottom_right_blue", px, py, m, delay + 750)
+            if summary then
+                summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
+            end
+            r.trace("city_ops_furnace_or_building_upgrade", { count = summary and summary.cityUpgradesStarted or 1 })
+            return true
+        end
+    end
+
+    -- 2a. World Map March Deploy screen (`出征` blue button ONLY, zero diamond stamina buy; checked after City upgrade sheet)
+    if anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 950)
+            if summary then
+                summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
+            end
+            r.trace("city_ops_world_march_deploy", { count = summary and summary.worldMarchesSent or 1 })
+            return true
+        end
+    end
+
+    -- 2b. Building Upgrade Modal (`盾兵营` / `大使馆` / `城墙` etc.): tap blue `升级` on right side ONLY
+    if anchors.btn_modal_upgrade_blue then
+        local px, py, m = r.find("btn_modal_upgrade_blue", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_modal_upgrade_blue", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_modal_upgrade_blue", px, py, m, delay + 650)
+            if summary then
+                summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
+            end
+            r.trace("city_ops_building_upgrade", { count = summary and summary.cityUpgradesStarted or 1 })
+            return true
+        end
+    end
+
+    -- 3. Furnace / Building Prerequisite unmet (`需要条件 -> 前往`): jump straight to required building!
+    if anchors.btn_prereq_goto_blue then
+        local px, py, m = r.find("btn_prereq_goto_blue", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_prereq_goto_blue", px, py) and tracker.streak >= 3) then
+            tracker.cameraCenteredOnFurnace = false
+            tracker.cameraCenteredOnBuilding = true
+            tracker.tapMatch(r, anchors, "btn_prereq_goto_blue", px, py, m, delay + 650)
+            r.trace("city_ops_prereq_goto", {})
+            return true
+        end
+    end
+
+    -- 4. Furnace Lv.4+ drawer header `升级` CTA -> open Furnace upgrade/prerequisite sheet
+    if anchors.btn_furnace_drawer_upgrade then
+        local px, py, m = r.find("btn_furnace_drawer_upgrade", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_furnace_drawer_upgrade", px, py) and tracker.streak >= 2) then
+            tracker.cameraCenteredOnFurnace = true
+            tracker.cameraCenteredOnBuilding = false
+            tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 500)
+            r.trace("city_ops_furnace_upgrade_open", {})
+            return true
+        end
+    end
+
+    -- 5. Selected building radial menu: prefer `升级`, then FREE `加速` (when speedups remain), else `训练`
+    if anchors.btn_building_radial_upgrade then
+        local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
+            r.trace("city_ops_radial_upgrade", {})
+            return true
+        end
+    end
+
+    if not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
+        local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
+            r.trace("city_ops_radial_speedup", {})
+            return true
+        end
+    end
+
+    if not skipTrain and anchors.btn_building_radial_train then
+        local px, py, m = r.find("btn_building_radial_train", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
+            r.trace("city_ops_radial_train", {})
+            return true
+        end
+    end
+
+    return false
+end
+
+-- Composable Barracks Training sub-flow (used when autoloop resumes inside Barracks or radial train menu)
+function M.registerBarracksFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "barracks"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local delay = tracker.actionDelayMs
+
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+    local st = { ticks = 0, exitTicks = 0 }
+
+    local function done(r)
+        st.ticks = 0
+        st.exitTicks = 0
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed("barracks_complete")
+    end
+
+    rt.state(sAct, function(r)
+        if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
+            if summary then
+                summary.troopsTrained = (summary.troopsTrained or 0) + 1
+            end
+            r.trace("barracks_train_started", { count = summary and summary.troopsTrained or 1 })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if anchors.btn_building_radial_train and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
+            st.ticks = 0
+            return
+        end
+
+        if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
+            r.trace("barracks_already_training", {})
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.ticks = st.ticks + 1
+        if st.ticks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return done(r)
+        end
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return done(r)
+        end
+    end)
+
+    return sAct
+end
+
+-- Composable Bag cleanup / safe resource-crate refill flow (strictly ZERO diamond spend).
+-- Unpacks 10K Wood / Meat / Coal / Iron crates (+ 1K fallbacks) using inline MAX (`⬆`) + blue `使用`,
+-- and also claims safe `其他` tab chests/items when Bag red-dot triggers.
+function M.registerBagFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "bag"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local maxUses = tonumber(opts.maxUses) or 8
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+    local st = {
+        enterMisses = 0,
+        used = 0,
+        refillUsed = 0,
+        exitTicks = 0,
+        refillMode = false,
+        selectedResource = false,
+        maxTapped = false,
+        checkedOtherTab = false,
+        crateStep = 1,
+        idleTicks = 0,
+        markerMissTicks = 0,
+    }
+
+    local CRATE_ANCHORS = {
+        "bag_item_res_chest_10k",
+        "bag_item_res_chest_10k",
+        "bag_item_coal_10k",
+        "bag_item_iron_10k",
+        "bag_item_coal_1k",
+        "bag_item_iron_1k",
+        "bag_item_coal_100",
+        "bag_item_iron_100",
+        "bag_item_wood_10k",
+        "bag_item_meat_10k",
+    }
+
+    local function done(r)
+        if st.refillUsed > 0 then
+            tracker.resourcesRefilled = true
+        end
+        tracker.needResourceRefill = false
+        st.enterMisses = 0
+        st.used = 0
+        st.refillUsed = 0
+        st.exitTicks = 0
+        st.refillMode = false
+        st.selectedResource = false
+        st.maxTapped = false
+        st.checkedOtherTab = false
+        st.crateStep = 1
+        st.idleTicks = 0
+        st.markerMissTicks = 0
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed("bag_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if tracker.needResourceRefill then
+            st.refillMode = true
+        end
+        if (anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true }))
+            or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
+            st.enterMisses = 0
+            st.idleTicks = 0
+            st.markerMissTicks = 0
+            return sAct
+        end
+        if (anchors.hud_btn_bag and r.tapAnchor("hud_btn_bag", { quiet = true, afterMs = delay + 650 }))
+            or (anchors.signal_hud_bag_red and r.tapAnchor("signal_hud_bag_red", { quiet = true, afterMs = delay + 650 })) then
+            st.enterMisses = 0
+            st.idleTicks = 0
+            st.markerMissTicks = 0
+            return sAct
+        end
+        st.enterMisses = st.enterMisses + 1
+        if st.enterMisses >= 3 then
+            return done(r)
+        end
+    end)
+
+    rt.state(sAct, function(r)
+        -- 0. Storehouse protection-limit warning modal (`警示 -> 坚持使用`) when unpacking 10K crates:
+        --    Wait cleanly through its 1-3s grey countdown (`坚持使用(N)`), then tap blue `坚持使用` ONLY (0% FP vs diamond modals!).
+        if anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }) then
+            st.markerMissTicks = 0
+            if anchors.btn_bag_warn_proceed_blue
+                and r.tapAnchor("btn_bag_warn_proceed_blue", { quiet = true, afterMs = delay + 750 }) then
+                r.resetStagnation()
+                st.idleTicks = 0
+                tracker.resourcesRefilled = true
+                r.trace("bag_res_limit_warn_confirmed", { count = st.used, refillUsed = st.refillUsed })
+                return
+            end
+            r.sleep(700)
+            return
+        end
+
+        if not (anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true })) then
+            st.markerMissTicks = st.markerMissTicks + 1
+            if st.markerMissTicks < 2 then
+                r.sleep(450)
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+        st.markerMissTicks = 0
+
+        if st.used >= maxUses or (st.refillMode and st.refillUsed >= 6) then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 1. Inline Bag item card expanded (`使用` blue button visible — centered single-CTA OR right-hand `详情|使用` dual-CTA!):
+        --    In refillMode, ONLY use when we explicitly selected a verified Wood/Meat/Coal/Iron/Supply-Chest crate!
+        --    (Strictly NEVER taps `使用` on Diamond pouches or unselected items!)
+        local inlineUseAnchor = nil
+        if anchors.btn_bag_inline_use_blue and r.exists("btn_bag_inline_use_blue", { quiet = true }) then
+            inlineUseAnchor = "btn_bag_inline_use_blue"
+        elseif st.selectedResource and anchors.btn_bag_inline_use_right_blue
+            and r.exists("btn_bag_inline_use_right_blue", { quiet = true }) then
+            inlineUseAnchor = "btn_bag_inline_use_right_blue"
+        end
+        if inlineUseAnchor then
+            if (not st.refillMode) or st.selectedResource then
+                if st.selectedResource and not st.maxTapped and anchors.btn_bag_inline_max_blue
+                    and r.tapAnchor("btn_bag_inline_max_blue", { quiet = true, afterMs = delay + 350 }) then
+                    st.maxTapped = true
+                    r.resetStagnation()
+                    r.trace("bag_resource_max_selected", {})
+                    return
+                end
+                if r.tapAnchor(inlineUseAnchor, { quiet = true, afterMs = delay + 800 }) then
+                    r.resetStagnation()
+                    st.used = st.used + 1
+                    if st.selectedResource then
+                        st.refillUsed = st.refillUsed + 1
+                        tracker.resourcesRefilled = true
+                    end
+                    st.selectedResource = false
+                    st.maxTapped = false
+                    st.idleTicks = 0
+                    tracker.speedupsExhausted = false
+                    if summary then
+                        summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                    end
+                    r.trace("bag_item_used", { count = st.used, refillUsed = st.refillUsed, mode = inlineUseAnchor })
+                    return
+                end
+            end
+        end
+
+        -- 2. Select verified safe resource crates (`10K资源补给箱`, `10K`/`1K`/`100` Coal/Iron, `10K` Wood/Meat) in refillMode
+        if st.refillMode then
+            while st.crateStep <= #CRATE_ANCHORS do
+                local key = CRATE_ANCHORS[st.crateStep]
+                st.crateStep = st.crateStep + 1
+                if anchors[key] and r.tapAnchor(key, { quiet = true, afterMs = delay + 550 }) then
+                    st.selectedResource = true
+                    st.maxTapped = false
+                    st.idleTicks = 0
+                    r.resetStagnation()
+                    r.trace("bag_select_resource_crate", { crate = key })
+                    return
+                end
+            end
+        end
+
+        -- 3. Switch to `其他` tab once when red dot is visible (chests / shards / VIP points / speedup boxes!)
+        if not st.checkedOtherTab and not st.refillMode
+            and anchors.bag_tab_other_red
+            and r.tapAnchor("bag_tab_other_red", { quiet = true, afterMs = delay + 550 }) then
+            st.checkedOtherTab = true
+            st.idleTicks = 0
+            r.resetStagnation()
+            r.trace("bag_switch_other_tab", {})
+            return
+        end
+
+        -- 4. Legacy / popup blue `使用` button fallback (non-refill chest/gift tab only)
+        if not st.refillMode and anchors.btn_bag_use_blue
+            and r.tapAnchor("btn_bag_use_blue", { quiet = true, afterMs = delay + 550 }) then
+            r.resetStagnation()
+            st.used = st.used + 1
+            tracker.speedupsExhausted = false
+            if summary then
+                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            end
+            r.trace("bag_item_used", { count = st.used, mode = "modal" })
+            return
+        end
+
+        st.idleTicks = st.idleTicks + 1
+        if st.idleTicks >= 2 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return done(r)
+        end
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return done(r)
+        end
+    end)
+
+    return sEnter
+end
+
+-- Composable Quick-Queue Idle Barracks Training Flow (`城镇 -> 部队训练 空闲中` -> `训练` -> blue `训练`).
+-- Trains ALL 3 idle troop types (盾兵/矛兵/射手) deterministically with zero camera drift & zero diamonds!
+function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "quick_troops"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local maxBarracks = tonumber(opts.maxBarracks) or 3
+    local delay = tracker.actionDelayMs
+
+    local sQueue = prefix .. "_queue"
+    local sTrain = prefix .. "_train"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        trainedThisVisit = 0,
+        ticks = 0,
+        exitTicks = 0,
+        skipTopUnbuilt = false,
+        triedMarksmanFallback = false,
+    }
+
+    local function finish(r, reason)
+        st.trainedThisVisit = 0
+        st.ticks = 0
+        st.exitTicks = 0
+        st.skipTopUnbuilt = false
+        st.triedMarksmanFallback = false
+        tracker.resetStreak()
+        r.trace("quick_troops_done", { reason = reason })
+        if nextState then return nextState end
+        r.succeed("quick_troops_complete")
+    end
+
+    rt.state(sQueue, function(r)
+        if st.trainedThisVisit >= maxBarracks then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
+            st.ticks = 0
+            return sTrain
+        end
+
+        if nav.isQuickQueueOpen(r, anchors) then
+            if anchors.quick_queue_tab_city_inactive
+                and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = delay + 450 }) then
+                return
+            end
+            if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
+                if anchors.quick_queue_troop_done_check
+                    and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
+                    st.ticks = 0
+                    tracker.cameraCenteredOnFurnace = false
+                    r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
+                    return sTrain
+                end
+                if st.skipTopUnbuilt then
+                    st.triedMarksmanFallback = true
+                    if anchors.quick_queue_marksman_idle_go
+                        and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                        st.ticks = 0
+                        tracker.cameraCenteredOnFurnace = false
+                        r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
+                        return sTrain
+                    end
+                    nav.closeQuickQueue(r, anchors, delay + 300)
+                    return finish(r, "remaining_barracks_busy_or_unbuilt")
+                end
+                if anchors.quick_queue_troop_idle_go
+                    and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                    st.ticks = 0
+                    tracker.cameraCenteredOnFurnace = false
+                    r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
+                    return sTrain
+                end
+                nav.closeQuickQueue(r, anchors, delay + 300)
+                return finish(r, "all_barracks_busy")
+            end
+            st.ticks = st.ticks + 1
+            if st.ticks >= 4 then
+                nav.closeQuickQueue(r, anchors, delay + 300)
+                return finish(r, "qq_timeout")
+            end
+            return
+        end
+
+        if nav.isInCity(r, anchors) and nav.hasQuickQueueTab(r, anchors) then
+            st.ticks = st.ticks + 1
+            if st.ticks <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
+                return
+            end
+            return finish(r, "qq_absent")
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+        st.ticks = st.ticks + 1
+        if st.ticks >= 4 then
+            return finish(r, "orient_timeout")
+        end
+    end)
+
+    rt.state(sTrain, function(r)
+        if tracker.builderQueueFull then
+            tracker.builderQueueFull = false
+            st.skipTopUnbuilt = true
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
+            st.trainedThisVisit = st.trainedThisVisit + 1
+            if summary then
+                summary.troopsTrained = (summary.troopsTrained or 0) + 1
+            end
+            r.trace("quick_troops_started", { total = summary and summary.troopsTrained or 1 })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if anchors.btn_building_radial_train and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
+            st.ticks = 0
+            return
+        end
+
+        -- Unbuilt Barracks empty-plot `建造` CTA (e.g. `矛兵营` 1s build unlocked at Furnace Lv.9)
+        if anchors.btn_build_bottom and r.tapAnchor("btn_build_bottom", { quiet = true, afterMs = delay + 750 }) then
+            st.ticks = 0
+            r.trace("quick_troops_build_barracks", {})
+            return
+        end
+
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+            if anchors[handName] and r.tapAnchor(handName, { quiet = true, afterMs = delay + 750 }) then
+                st.ticks = 0
+                r.trace("quick_troops_tutorial_hand", { anchor = handName })
+                return
+            end
+        end
+
+        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+            if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                st.ticks = 0
+                return
+            end
+        end
+
+        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+            tracker.needResourceRefill = true
+            r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 350 })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
+            st.ticks = st.ticks + 1
+            if st.ticks < 2 then
+                r.sleep(350)
+                return
+            end
+            r.trace("quick_troops_barracks_no_btn", { trained = st.trainedThisVisit })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.ticks = st.ticks + 1
+        -- After jumping to an idle Barracks with finished troops bubble, 1 center tap collects troops & opens radial!
+        if st.ticks == 1 and nav.isInCity(r, anchors) then
+            r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 600 })
+            return
+        end
+        if st.ticks >= 3 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
+                st.ticks = 0
+                return sQueue
+            end
+            if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill then
+                st.ticks = 0
+                return sQueue
+            end
+            return finish(r, "exited_to_city")
+        end
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return finish(r, "exit_timeout")
+        end
+    end)
+
+    return sQueue
+end
+
+-- Composable Furnace-First Construction Climb Flow (Lv.7 -> Lv.25, strictly ZERO diamond spend).
+-- Opens Great Furnace / Idle Builder 1 deterministically via Left Quick-Queue Drawer (`城镇 -> 建筑队列 队列1`),
+-- follows unmet prerequisite `[前往]` chains, constructs empty-plot buildings, upgrades buildings,
+-- triggers automatic Bag Resource Refill on `资源不足`, and accelerates timers using FREE speedup items ONLY.
+function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "furnace_climb"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onBusy = opts.onBusy
+    local maxSteps = tonumber(opts.maxSteps) or 65
+    local delay = tracker.actionDelayMs
+
+    local sOpen = prefix .. "_open"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        steps = 0,
+        openPhase = 0,
+        missTicks = 0,
+        exitTicks = 0,
+        speedupOpened = false,
+        justStartedPrereqBuild = false,
+        justFinishedSpeedup = false,
+        jumpedViaQuickQueue = false,
+        jumpedBusyBuilder = false,
+        centeringFurnace = false,
+        furnaceCenterStage = 0,
+        furnaceCenterTicks = 0,
+        triedFurnaceFirst = false,
+    }
+
+    local function resetLocal()
+        st.steps = 0
+        st.openPhase = 0
+        st.missTicks = 0
+        st.exitTicks = 0
+        st.speedupOpened = false
+        st.justStartedPrereqBuild = false
+        st.justFinishedSpeedup = false
+        st.jumpedViaQuickQueue = false
+        st.jumpedBusyBuilder = false
+        st.centeringFurnace = false
+        st.furnaceCenterStage = 0
+        st.furnaceCenterTicks = 0
+        st.triedFurnaceFirst = false
+    end
+
+    local function finish(r, reason)
+        resetLocal()
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        r.trace("furnace_climb_done", { reason = reason })
+        if nextState then return nextState end
+        r.succeed("furnace_climb_complete")
+    end
+
+    local function hasFurnaceUi(r)
+        local keys = {
+            "modal_get_more_header",
+            "modal_speedup_header",
+            "btn_furnace_drawer_upgrade",
+            "btn_upgrade_bottom_right_blue",
+            "btn_furnace_speedup_bottom_right",
+            "btn_building_alliance_help_bubble_city",
+            "btn_building_alliance_help_bubble",
+            "btn_prereq_goto_blue",
+            "btn_instant_finish_diamond_bottom",
+            "icon_upgrade_cancel_red",
+        }
+        for i = 1, #keys do
+            local k = keys[i]
+            if anchors[k] and r.exists(k, { quiet = true }) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function hasAnyBuildUi(r)
+        if hasFurnaceUi(r) then return true end
+        local keys = {
+            "tutorial_hand_dl",
+            "tutorial_hand_dr",
+            "tutorial_hand_down",
+            "btn_modal_upgrade_blue",
+            "btn_building_radial_upgrade",
+            "btn_building_radial_speedup",
+            "btn_build_bottom",
+            "btn_upgrade_bottom",
+            "btn_building_header_upgrade",
+        }
+        for i = 1, #keys do
+            local k = keys[i]
+            if anchors[k] and r.exists(k, { quiet = true }) then
+                return true
+            end
+        end
+        return false
+    end
+
+    rt.state(sOpen, function(r)
+        st.steps = st.steps + 1
+        if st.steps > maxSteps then
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            return finish(r, "budget_reached")
+        end
+
+        local readyForFurnaceUi = (not st.centeringFurnace) or (st.furnaceCenterStage >= 2)
+        if (readyForFurnaceUi and hasFurnaceUi(r))
+            or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true })) then
+            if anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }) then
+                tracker.cameraCenteredOnFurnace = true
+            end
+            st.centeringFurnace = false
+            st.furnaceCenterStage = 0
+            st.furnaceCenterTicks = 0
+            st.openPhase = 0
+            st.missTicks = 0
+            return sAct
+        end
+
+        if not st.centeringFurnace and hasAnyBuildUi(r) then
+            st.centeringFurnace = false
+            st.furnaceCenterStage = 0
+            st.furnaceCenterTicks = 0
+            st.openPhase = 0
+            st.missTicks = 0
+            return sAct
+        end
+
+        -- Furnace-First deterministic camera jump (Wave 22b exact fixed-tile vector):
+        -- Anchor on Marksman Camp (`射手营`) via Quick-Queue `(810,1805)` which centers `射手营` at `(720,1560)`
+        -- with Great Furnace directly vertically above at `(720,480)` (`dx = 0, dy = -1080`),
+        -- then swipe straight down `(720,620)->(720,1700)` landing Great Furnace hearth dead-center `(720,1760)`!
+        -- Immune to floating FREE Hero Recruit silver-key bubble: if tapping Furnace opens `英雄招募`,
+        -- consume ONE strictly FREE green recruit (clearing the bubble for 5m) or back out & tap lower-left skirt `(560,1880)`.
+        if st.centeringFurnace then
+            if nav.isQuickQueueOpen(r, anchors) then
+                nav.closeQuickQueue(r, anchors, delay + 350)
+                return
+            end
+            if anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.furnaceCenterTicks = 0
+                r.tapAnchor("btn_recruit_free_green", { quiet = true, afterMs = delay + 1200 })
+                r.trace("furnace_climb_clear_free_hero_bubble", {})
+                st.furnaceCenterStage = 2
+                return
+            end
+            if anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }) then
+                st.furnaceCenterTicks = 0
+                if anchors.btn_top_left_back_arrow
+                    and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 600 }) then
+                    r.trace("furnace_climb_exit_hero_recruit", {})
+                    if st.furnaceCenterStage < 3 then
+                        st.furnaceCenterStage = 3
+                    end
+                    return
+                end
+            end
+            if st.furnaceCenterStage == 1 then
+                if nav.isInCity(r, anchors) then
+                    st.furnaceCenterStage = 2
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_swipe_to_furnace", { anchor = "marksman_sw_furnace_ring" })
+                    -- Marksman Camp (`射手营`) sits NE of Great Furnace ring (`英雄大厅` is directly N of `射手营`);
+                    -- drag finger NE (240,2150)->(1260,1150) slowly to pan camera SW toward Great Furnace center.
+                    r.swipe(240, 2150, 1260, 1150, 600)
+                    r.sleep(650)
+                    return
+                end
+            elseif st.furnaceCenterStage == 2 then
+                if nav.isInCity(r, anchors) then
+                    st.furnaceCenterStage = 3
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
+                    r.tap(815, 1980, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
+                    return
+                end
+            elseif st.furnaceCenterStage == 3 then
+                if nav.isInCity(r, anchors) then
+                    -- Retry dead-center Furnace hearth (key bubble is cleared if stage 2 triggered Hero Recruit!)
+                    st.furnaceCenterStage = 4
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
+                    r.tap(720, 1760, { attach = "center", label = "tap_great_furnace_center_retry", afterMs = delay + 750 })
+                    return
+                end
+            elseif st.furnaceCenterStage == 4 then
+                if nav.isInCity(r, anchors) then
+                    -- Retry lower-right Furnace skirt (far from floating center key bubble!)
+                    st.furnaceCenterStage = 5
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
+                    r.tap(980, 1850, { attach = "center", label = "tap_great_furnace_skirt", afterMs = delay + 750 })
+                    return
+                end
+            else
+                -- Could not open Great Furnace drawer directly -> clear accidental radial & fall back cleanly
+                st.centeringFurnace = false
+                st.furnaceCenterStage = 0
+                st.furnaceCenterTicks = 0
+                tracker.cameraCenteredOnFurnace = false
+                r.trace("furnace_climb_direct_fallback", {})
+                if nav.isInCity(r, anchors) and hasAnyBuildUi(r) then
+                    r.tap(1260, 720, { attach = "top_right", label = "clear_non_furnace_radial", afterMs = delay + 350 })
+                end
+                return
+            end
+
+            if not nav.isInCity(r, anchors) and nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                st.furnaceCenterTicks = 0
+                return
+            end
+
+            st.furnaceCenterTicks = st.furnaceCenterTicks + 1
+            if st.furnaceCenterTicks >= 4 then
+                st.centeringFurnace = false
+                st.furnaceCenterStage = 0
+                st.furnaceCenterTicks = 0
+                tracker.cameraCenteredOnFurnace = false
+                r.trace("furnace_climb_recenter_timeout_fallback", {})
+            else
+                r.sleep(400)
+            end
+            return
+        end
+
+        -- Left Quick-Queue Drawer open: switch to `城镇` tab, jump deterministically via Builder 1 (`队列1`)!
+        -- NEVER tap `队列2 购买队列` (paid/diamond queue!).
+        if nav.isQuickQueueOpen(r, anchors) then
+            if anchors.quick_queue_tab_city_inactive
+                and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = delay + 450 }) then
+                r.trace("furnace_climb_qq_switch_city", {})
+                return
+            end
+            if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
+                if anchors.quick_queue_builder1_idle_go
+                    and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
+                    -- FURNACE-FIRST GUARANTEE: When Builder 1 is IDLE, ALWAYS route directly to Great Furnace
+                    -- (jump to fixed-tile `射手营` `(810,1805)` -> vertical swipe `(720,620)->(720,1700)` -> tap Great Furnace)
+                    -- BEFORE ever falling back to the game's generic idle-builder suggestion!
+                    if not st.triedFurnaceFirst then
+                        st.triedFurnaceFirst = true
+                        st.centeringFurnace = true
+                        st.furnaceCenterTicks = 0
+                        st.openPhase = 0
+                        st.missTicks = 0
+                        if tracker.cameraCenteredOnFurnace then
+                            st.furnaceCenterStage = 2
+                            nav.closeQuickQueue(r, anchors, delay + 350)
+                        else
+                            st.furnaceCenterStage = 1
+                            r.tap(810, 1805, { attach = "left", label = "qq_anchor_marksman_for_furnace", afterMs = delay + 800 })
+                        end
+                        r.trace("furnace_climb_qq_idle_route_furnace", {
+                            cached = tracker.cameraCenteredOnFurnace == true,
+                        })
+                        return
+                    end
+                    if r.tapAnchor("quick_queue_builder1_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                        st.openPhase = 0
+                        st.missTicks = 0
+                        st.jumpedViaQuickQueue = true
+                        st.jumpedBusyBuilder = false
+                        tracker.cameraCenteredOnFurnace = false
+                        tracker.cameraCenteredOnBuilding = true
+                        r.trace("furnace_climb_qq_builder1_idle", {})
+                        return sAct
+                    end
+                end
+                -- Builder 1 has NO red dot -> actively constructing! Jump once if free speedups/help may exist.
+                if not tracker.speedupsExhausted and not st.jumpedBusyBuilder then
+                    st.openPhase = 0
+                    st.missTicks = 0
+                    st.jumpedBusyBuilder = true
+                    st.jumpedViaQuickQueue = true
+                    tracker.cameraCenteredOnFurnace = false
+                    tracker.cameraCenteredOnBuilding = true
+                    r.trace("furnace_climb_qq_builder1_speedup_check", {})
+                    if not (anchors.quick_queue_builder1_busy_go
+                        and r.tapAnchor("quick_queue_builder1_busy_go", { quiet = true, afterMs = delay + 750 })) then
+                        r.tap(810, 1138, { attach = "left", label = "qq_builder1_busy_jump", afterMs = delay + 750 })
+                    end
+                    return sAct
+                end
+                nav.closeQuickQueue(r, anchors, delay + 300)
+                tracker.furnaceBusyWaitingSpeedup = true
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                return finish(r, "quick_queue_builder1_busy")
+            end
+            st.openPhase = st.openPhase + 1
+            if st.openPhase >= 4 then
+                nav.closeQuickQueue(r, anchors, delay + 300)
+                return finish(r, "quick_queue_tab_timeout")
+            end
+            return
+        end
+
+        if not nav.isInCity(r, anchors) then
+            local openedWrongScreen = st.openPhase >= 1
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                if openedWrongScreen then
+                    tracker.cameraCenteredOnFurnace = false
+                    tracker.cameraCenteredOnBuilding = false
+                    if type(onBusy) == "function" then
+                        onBusy()
+                    end
+                    return finish(r, "non_build_screen_yield")
+                end
+                return
+            end
+            st.openPhase = st.openPhase + 1
+            if st.openPhase >= 4 then
+                return finish(r, "cannot_orient_city")
+            end
+            return
+        end
+
+        -- Clean City HUD: deterministically open Left Quick-Queue Drawer FIRST (immune to camera drift onto Academy/other buildings!).
+        st.openPhase = st.openPhase + 1
+        if st.openPhase <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
+            r.trace("furnace_climb_open_quick_queue", { phase = st.openPhase })
+            return
+        end
+        if st.openPhase == 1 and tracker.cameraCenteredOnFurnace then
+            r.trace("furnace_climb_tap_center", { cached = "furnace" })
+            r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_center", afterMs = delay + 600 })
+            return
+        end
+        if st.openPhase == 1 and tracker.cameraCenteredOnBuilding then
+            r.trace("furnace_climb_tap_center", { cached = "building" })
+            r.tap(720, 1560, { attach = "center", label = "tap_centered_building", afterMs = delay + 600 })
+            return
+        end
+
+        tracker.cameraCenteredOnFurnace = false
+        tracker.cameraCenteredOnBuilding = false
+        if type(onBusy) == "function" then
+            onBusy()
+        end
+        return finish(r, "furnace_not_centered_yield")
+    end)
+
+    rt.state(sAct, function(r)
+        st.steps = st.steps + 1
+        if st.steps > maxSteps then
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 0a. Builder queue full (`雇佣队列` dismissed by global interrupt) -> yield cleanly without re-tapping!
+        if tracker.builderQueueFull then
+            tracker.builderQueueFull = false
+            r.trace("furnace_climb_builder_queue_full", {})
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 0b. Resource Shortage (`获取更多` empty or capped) -> yield cleanly to Bag/Daily/Gather!
+        if tracker.getMoreExhausted then
+            tracker.getMoreExhausted = false
+            tracker.furnaceBusyWaitingSpeedup = false
+            r.trace("furnace_climb_resources_exhausted", {})
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 0. Resource Shortage modal (`资源不足`) -> close & trigger safe Bag Coal/Iron crate refill!
+        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+            if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                st.ticks = 0
+                return
+            end
+        end
+
+        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+            tracker.needResourceRefill = true
+            r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
+            r.trace("furnace_climb_resource_shortage", {})
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 1. Speedup modal open -> apply FREE speedup items ONLY (zero diamonds)
+        if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
+            st.missTicks = 0
+            st.justStartedPrereqBuild = false
+            st.justFinishedSpeedup = true
+            tracker.cameraCenteredOnBuilding = true
+            local wasExhausted = tracker.speedupsExhausted == true
+            if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                if tracker.speedupsExhausted and not wasExhausted then
+                    r.trace("furnace_climb_speedups_exhausted", {})
+                    if type(onBusy) == "function" then
+                        onBusy()
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
+                return
+            end
+        end
+
+        -- 1b. FREE Alliance Help handshake bubble floating over upgrading building -> request help immediately!
+        --     Checks BOTH city-map scale (`btn_building_alliance_help_bubble_city`) and zoomed sheet bubble!
+        for _, helpBubble in ipairs({ "btn_building_alliance_help_bubble_city", "btn_building_alliance_help_bubble" }) do
+            if anchors[helpBubble] then
+                local px, py, m = r.find(helpBubble, { quiet = true })
+                if px and not (tracker.isSameSpot(helpBubble, px, py) and tracker.streak >= 2) then
+                    tracker.tapMatch(r, anchors, helpBubble, px, py, m, delay + 450)
+                    st.missTicks = 0
+                    r.trace("furnace_climb_alliance_help_requested", { anchor = helpBubble })
+                    return
+                end
+            end
+        end
+
+        -- 2. Active construction timer visible (`立即完成` yellow, red cancel X, or radial speedup when out of items):
+        --    Try FREE speedup button (`建造加速`) first (both full & hand-immune left-half anchor); NEVER tap yellow `立即完成`!
+        local inProgress = (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+            or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+            or (tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+        if inProgress then
+            if not tracker.speedupsExhausted and not st.speedupOpened
+                and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
+                    or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
+                st.speedupOpened = true
+                st.missTicks = 0
+                tracker.resetStreak()
+                r.trace("furnace_climb_open_speedup", {})
+                return
+            end
+            r.trace("furnace_climb_queue_busy", { exhausted = tracker.speedupsExhausted == true })
+            tracker.furnaceBusyWaitingSpeedup = true
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 2b. Standalone bottom-right `加速` button on Furnace/building sheet when speedups remain
+        if not tracker.speedupsExhausted and not st.speedupOpened
+            and anchors.btn_furnace_speedup_bottom_right
+            and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }) then
+            st.speedupOpened = true
+            st.missTicks = 0
+            tracker.resetStreak()
+            r.trace("furnace_climb_open_speedup_sheet", {})
+            return
+        end
+
+        -- 3. Forced tutorial pointer unlocked by Furnace/building milestone (never while yellow diamond instant-finish is up!)
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+            if anchors[handName] then
+                local px, py, m = r.find(handName, { quiet = true })
+                if px and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
+                    st.missTicks = 0
+                    tracker.cameraCenteredOnFurnace = false
+                    tracker.cameraCenteredOnBuilding = false
+                    tracker.tapMatch(r, anchors, handName, px, py, m, delay + 450)
+                    r.trace("furnace_climb_tutorial_hand", { anchor = handName })
+                    return
+                end
+            end
+        end
+
+        -- 4. Core upgrade / prerequisite chain step
+        local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+            or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
+        if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+            st.missTicks = 0
+            st.speedupOpened = false
+            st.justFinishedSpeedup = false
+            st.jumpedViaQuickQueue = false
+            if wasModalUpgrade then
+                st.justStartedPrereqBuild = true
+                st.triedFurnaceFirst = false
+                tracker.cameraCenteredOnBuilding = true
+            end
+            return
+        end
+
+        -- 5. Empty-plot `建造` / bottom `升级` / building header `升级` / interior furniture build & upgrade
+        for _, ctaName in ipairs({
+            "btn_build_bottom",
+            "btn_upgrade_bottom",
+            "btn_building_header_upgrade",
+            "btn_furniture_upgrade_blue",
+            "btn_furniture_build_blue",
+        }) do
+            if anchors[ctaName] then
+                local px, py, m = r.find(ctaName, { quiet = true })
+                if px and not (tracker.isSameSpot(ctaName, px, py) and tracker.streak >= 3) then
+                    st.missTicks = 0
+                    st.speedupOpened = false
+                    st.justFinishedSpeedup = false
+                    st.justStartedPrereqBuild = true
+                    st.triedFurnaceFirst = false
+                    st.jumpedViaQuickQueue = false
+                    tracker.cameraCenteredOnBuilding = true
+                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + 550)
+                    r.trace("furnace_climb_cta", { anchor = ctaName })
+                    return
+                end
+            end
+        end
+
+        -- 6. Right after jumping via Quick-Queue, starting an upgrade, OR finishing a speedup,
+        --    tap the centered building once to open its radial `加速` / `升级` menu!
+        if (st.justStartedPrereqBuild or st.justFinishedSpeedup or st.jumpedViaQuickQueue)
+            and nav.isInCity(r, anchors) and not hasAnyBuildUi(r) then
+            local tapY = tracker.cameraCenteredOnFurnace and 1450 or 1560
+            local reason = st.jumpedViaQuickQueue and "select_after_quick_queue"
+                or (st.justFinishedSpeedup and "reselect_after_speedup" or "select_upgrading_prereq")
+            st.justStartedPrereqBuild = false
+            st.justFinishedSpeedup = false
+            st.jumpedViaQuickQueue = false
+            st.missTicks = 0
+            r.trace("furnace_climb_select_building", { reason = reason, tapY = tapY })
+            r.tap(720, tapY, { attach = "center", label = reason, afterMs = delay + 550 })
+            return
+        end
+
+        -- 7. Returned to Clean City HUD -> re-open via Quick-Queue to climb next level!
+        if nav.isInCity(r, anchors) then
+            st.missTicks = st.missTicks + 1
+            if st.missTicks >= 2 then
+                st.missTicks = 0
+                st.openPhase = 0
+                st.speedupOpened = false
+                r.trace("furnace_climb_loop_reopen", { steps = st.steps })
+                return sOpen
+            end
+            return
+        end
+
+        -- 8. Unknown modal / drawer: try clean escape or yield
+        st.missTicks = st.missTicks + 1
+        if st.missTicks >= 2 then
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                st.missTicks = 0
+                return
+            end
+        end
+        if st.missTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finish(r, "exited_to_city")
+        end
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return finish(r, "exit_timeout")
+        end
+    end)
+
+    return sOpen
+end
+
+-- Composable World Map Resource Gathering Flow (`野外` -> `🔍` -> `煤矿`/`铁矿`/`木材` -> `搜索` -> `采集` -> `出征`).
+-- Dispatches idle march queues to gather Coal / Iron / Wood continuously during multi-hour Furnace upgrades.
+-- Skips cleanly if all march queues are busy; strictly ZERO diamonds / cash spending.
+function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "world_gather"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sSearch = prefix .. "_search"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local RESOURCE_TABS = {
+        "world_search_tab_coal",
+        "world_search_tab_iron",
+        "world_search_tab_wood",
+    }
+
+    local st = {
+        enterTicks = 0,
+        worldSwitches = 0,
+        swipedTabs = false,
+        resourceSelected = false,
+        searched = false,
+        searchTicks = 0,
+        gatherTapped = false,
+        actTicks = 0,
+        exitTicks = 0,
+        exitLoops = 0,
+        dismissTries = 0,
+    }
+
+    local function resetFlow()
+        st.enterTicks = 0
+        st.worldSwitches = 0
+        st.swipedTabs = false
+        st.resourceSelected = false
+        st.searched = false
+        st.searchTicks = 0
+        st.gatherTapped = false
+        st.actTicks = 0
+        st.exitTicks = 0
+        st.exitLoops = 0
+        st.dismissTries = 0
+    end
+
+    local function finishFlow(r, reason)
+        r.trace("world_gather_done", { reason = reason or "complete" })
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed(reason or "world_gather_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
+            or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+                and ((anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
+                    or (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true })))) then
+            st.actTicks = 0
+            return sAct
+        end
+
+        if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
+            st.searchTicks = 0
+            return sSearch
+        end
+
+        if anchors.world_btn_search_magnifier
+            and r.tapAnchor("world_btn_search_magnifier", { quiet = true, afterMs = delay + 750 }) then
+            st.enterTicks = 0
+            st.searchTicks = 0
+            r.trace("world_gather_open_search", {})
+            return sSearch
+        end
+
+        if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            if st.worldSwitches < 2
+                and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
+                st.worldSwitches = st.worldSwitches + 1
+                st.enterTicks = 0
+                r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.enterTicks = st.enterTicks + 1
+        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if st.enterTicks >= 2 then
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        if st.enterTicks >= 5 then
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sSearch, function(r)
+        if anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }) then
+            st.actTicks = 0
+            return sAct
+        end
+
+        if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
+            local hasResTab = (anchors.world_search_tab_coal and r.exists("world_search_tab_coal", { quiet = true }))
+                or (anchors.world_search_tab_iron and r.exists("world_search_tab_iron", { quiet = true }))
+                or (anchors.world_search_tab_wood and r.exists("world_search_tab_wood", { quiet = true }))
+
+            if not hasResTab and not st.swipedTabs then
+                st.swipedTabs = true
+                r.swipe(1200, 2455, 200, 2455, 350)
+                r.sleep(650)
+                r.trace("world_gather_swipe_resources", {})
+                return
+            end
+
+            if not st.resourceSelected then
+                local rot = (tracker.gatherRotation or 0) % #RESOURCE_TABS
+                for offset = 0, #RESOURCE_TABS - 1 do
+                    local idx = ((rot + offset) % #RESOURCE_TABS) + 1
+                    local tabKey = RESOURCE_TABS[idx]
+                    if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 500 }) then
+                        st.resourceSelected = true
+                        r.trace("world_gather_select_resource", { tab = tabKey })
+                        return
+                    end
+                end
+                -- If preferred tab already has selection brackets, proceed directly to Search
+                st.resourceSelected = true
+            end
+
+            if not st.searched
+                and r.tapAnchor("btn_world_search_blue", { quiet = true, afterMs = delay + 1150 }) then
+                st.searched = true
+                st.actTicks = 0
+                r.trace("world_gather_search_submit", {})
+                return sAct
+            end
+        end
+
+        st.searchTicks = st.searchTicks + 1
+        if st.searchTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sAct, function(r)
+        if tracker.marchQueueFull then
+            tracker.marchQueueFull = false
+            r.trace("world_gather_queue_full_dismissed", {})
+            st.exitTicks = 0
+            return sExit
+        end
+        -- Strictly ZERO-DIAMOND guard: abort cleanly if any shortage/diamond popup appears
+        if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            or (anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
+            or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            r.trace("world_gather_zero_diamond_abort", {})
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 1. March Deploy screen (`出征` blue button ONLY — checks 1-line gather deploy first, then 2-line march deploy)
+        if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+            for _, deployAnchor in ipairs({ "btn_world_gather_deploy_blue", "btn_world_march_deploy_blue" }) do
+                if anchors[deployAnchor] then
+                    local px, py, m = r.find(deployAnchor, { quiet = true })
+                    if px and not (tracker.isSameSpot(deployAnchor, px, py) and tracker.streak >= 2) then
+                        r.resetStagnation()
+                        tracker.tapMatch(r, anchors, deployAnchor, px, py, m, delay + 1100)
+                        tracker.gatherRotation = (tracker.gatherRotation or 0) + 1
+                        if summary then
+                            summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
+                            summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
+                        end
+                        r.trace("world_gather_dispatched", {
+                            anchor = deployAnchor,
+                            count = summary and summary.gatherDispatched or 1,
+                            rotation = tracker.gatherRotation,
+                        })
+                        st.exitTicks = 0
+                        return sExit
+                    end
+                end
+            end
+        end
+
+        -- 2. Resource Mine Card (`采集` blue button ONLY)
+        if not st.gatherTapped and anchors.btn_world_gather_blue then
+            local px, py, m = r.find("btn_world_gather_blue", { quiet = true })
+            if px then
+                r.resetStagnation()
+                st.gatherTapped = true
+                st.actTicks = 0
+                tracker.tapMatch(r, anchors, "btn_world_gather_blue", px, py, m, delay + 950)
+                r.trace("world_gather_tap_card", {})
+                return
+            end
+        end
+
+        st.actTicks = st.actTicks + 1
+        if st.gatherTapped and st.actTicks >= 2 then
+            -- March queues already busy (tapping `采集` stayed on World Map) -> skip cleanly!
+            r.trace("world_gather_queue_busy", {})
+            st.exitTicks = 0
+            return sExit
+        end
+        if st.actTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(400)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "world_gather_complete")
+        end
+
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "world_gather_exit_cap")
+        end
+
+        if st.dismissTries < 2
+            and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+                or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
+            st.dismissTries = st.dismissTries + 1
+            r.tap(180, 720, { attach = "top_left", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
+            st.exitTicks = 0
+            return
+        end
+
+        if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+            tracker.cameraCenteredOnFurnace = true
+            st.exitTicks = 0
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return finishFlow(r, "world_gather_exit_timeout")
+        end
+    end)
+
+    return sEnter
+end
+
+-- Composable FREE Chief Order Flow (`领主指令` -> `加速建造` -20% build time for 5m AND `立即生产` 5-day resource burst
+-- using FREE `民意`). Strictly checks red-dot ready markers & gold `⭐ 民意` star buttons ONLY; ZERO diamonds / cash!
+function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "chief_order"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sShelf = prefix .. "_shelf"
+    local sDetail = prefix .. "_detail"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTicks = 0,
+        shelfTicks = 0,
+        detailTicks = 0,
+        exitTicks = 0,
+        triedRush = false,
+        triedInstantProd = false,
+        triedEfficientWork = false,
+        activeOrder = "",
+        enacted = false,
+    }
+
+    local function resetFlow()
+        st.enterTicks = 0
+        st.shelfTicks = 0
+        st.detailTicks = 0
+        st.exitTicks = 0
+        st.triedRush = false
+        st.triedInstantProd = false
+        st.triedEfficientWork = false
+        st.activeOrder = ""
+        st.enacted = false
+    end
+
+    local function hasOrderDetail(r)
+        return (anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
+            or (anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
+            or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
+    end
+
+    local function finishFlow(r, reason)
+        r.trace("chief_order_done", { reason = reason or "complete", enacted = st.enacted, order = st.activeOrder })
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed(reason or "chief_order_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if hasOrderDetail(r) then
+            st.detailTicks = 0
+            return sDetail
+        end
+        if anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }) then
+            st.shelfTicks = 0
+            return sShelf
+        end
+        if nav.isInCity(r, anchors)
+            and ((anchors.hud_btn_chief_orders_red and r.tapAnchor("hud_btn_chief_orders_red", { quiet = true, afterMs = delay + 750 }))
+                or (anchors.hud_btn_chief_orders and r.tapAnchor("hud_btn_chief_orders", { quiet = true, afterMs = delay + 750 }))) then
+            st.enterTicks = 0
+            st.shelfTicks = 0
+            r.trace("chief_order_open_shelf", {})
+            return sShelf
+        end
+        st.enterTicks = st.enterTicks + 1
+        if st.enterTicks >= 3 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sShelf, function(r)
+        if hasOrderDetail(r) then
+            st.detailTicks = 0
+            return sDetail
+        end
+
+        if anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }) then
+            if not st.triedRush and anchors.chief_order_rush_build_ready
+                and r.tapAnchor("chief_order_rush_build_ready", { quiet = true, afterMs = delay + 750 }) then
+                st.triedRush = true
+                st.activeOrder = "rush_build"
+                st.detailTicks = 0
+                r.resetStagnation()
+                r.trace("chief_order_select_rush_build", {})
+                return sDetail
+            end
+            if not st.triedInstantProd and anchors.chief_order_instant_prod_ready
+                and r.tapAnchor("chief_order_instant_prod_ready", { quiet = true, afterMs = delay + 750 }) then
+                st.triedInstantProd = true
+                st.activeOrder = "instant_prod"
+                st.detailTicks = 0
+                r.resetStagnation()
+                r.trace("chief_order_select_instant_prod", {})
+                return sDetail
+            end
+            if not st.triedEfficientWork and anchors.chief_order_efficient_work_ready
+                and r.tapAnchor("chief_order_efficient_work_ready", { quiet = true, afterMs = delay + 750 }) then
+                st.triedEfficientWork = true
+                st.activeOrder = "efficient_work"
+                st.detailTicks = 0
+                r.resetStagnation()
+                r.trace("chief_order_select_efficient_work", {})
+                return sDetail
+            end
+            r.trace("chief_order_none_ready", {
+                triedRush = st.triedRush,
+                triedInstantProd = st.triedInstantProd,
+                triedEfficientWork = st.triedEfficientWork,
+            })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.shelfTicks = st.shelfTicks + 1
+        if st.shelfTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sDetail, function(r)
+        -- Strictly ZERO-DIAMOND guard
+        if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            or (anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
+            or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            r.trace("chief_order_zero_diamond_abort", {})
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if hasOrderDetail(r) then
+            local enactedNow = false
+            if not st.enacted then
+                if anchors.btn_chief_order_enact_blue
+                    and r.tapAnchor("btn_chief_order_enact_blue", { quiet = true, afterMs = delay + 1400 }) then
+                    enactedNow = true
+                elseif anchors.btn_chief_order_enact_star_blue
+                    and r.tapAnchor("btn_chief_order_enact_star_blue", { quiet = true, afterMs = delay + 1400 }) then
+                    enactedNow = true
+                elseif anchors.btn_chief_order_enact_50k_star_blue
+                    and r.tapAnchor("btn_chief_order_enact_50k_star_blue", { quiet = true, afterMs = delay + 1400 }) then
+                    enactedNow = true
+                end
+            end
+            if enactedNow then
+                st.enacted = true
+                r.resetStagnation()
+                if summary then
+                    summary.chiefOrdersEnacted = (summary.chiefOrdersEnacted or 0) + 1
+                end
+                local orderTag = st.activeOrder ~= "" and st.activeOrder or "chief_order"
+                r.trace("chief_order_enacted", { order = orderTag, count = summary and summary.chiefOrdersEnacted or 1 })
+                st.exitTicks = 0
+                return sExit
+            end
+            -- Already on cooldown or insufficient free Approval (`民意`)
+            r.trace("chief_order_enact_unavailable", { order = st.activeOrder, enacted = st.enacted })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.detailTicks = st.detailTicks + 1
+        if st.detailTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, st.enacted and "chief_order_enacted" or "chief_order_checked")
+        end
+        if anchors.btn_top_left_back_arrow
+            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 550 }) then
+            st.exitTicks = 0
+            return
+        end
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 8 then
+            return finishFlow(r, "chief_order_exit_timeout")
+        end
+    end)
+
+    return sEnter
+end
+
+return M

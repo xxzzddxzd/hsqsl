@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 2,
+  "id": "whiteout-exploration",
+  "name": "寒霜启示录-探险",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.1.0：支持任意随机界面及野外地图自定位回城（hud_city_btn），自动进入探险领取挂机收益宝箱、一键上阵并连续推进关卡战斗（内置战斗心跳与战力墙安全退出），完成后返回城镇。",
+  "version": "1.1.0",
+  "platform": "android",
+  "runtimeVersion": "2.3.0",
+  "luaVersion": "5.2.4",
+  "app": {
+    "packageName": "com.gof.global"
+  },
+  "baseResolution": {
+    "height": 3200,
+    "width": 1440
+  },
+  "entryScript": "script.lua",
+  "goal": {
+    "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog.",
+    "successCondition": "Self-orients from any screen (including World Map), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall), and returns cleanly to City HUD (SUCC_EXIT).",
+    "summary": "寒霜启示录探险自动化 v1.1.0（野外回城 + 挂机收益领取 + 一键上阵 + 连续推关 + 返回城镇）"
+  },
+  "runtimeContract": {
+    "schedulerCompatible": true,
+    "supportsPauseStop": true,
+    "emitsStructuredTrace": true,
+    "requiredCapabilities": [
+      "screen_color",
+      "touch",
+      "app_control"
+    ]
+  },
+  "anchors": {
+    "btn_skip": {
+      "bundled": true
+    },
+    "btn_skip_snow": {
+      "bundled": true
+    },
+    "dialogue_next_arrow": {
+      "bundled": true
+    },
+    "btn_confirm_green": {
+      "bundled": true
+    },
+    "btn_confirm_blue": {
+      "bundled": true
+    },
+    "btn_welcome_survivors_blue": {
+      "bundled": true
+    },
+    "btn_diamond_instant_yellow": {
+      "bundled": true
+    },
+    "modal_close_x_mid": {
+      "bundled": true
+    },
+    "banner_chapter_reward": {
+      "bundled": true
+    },
+    "prompt_tap_to_exit": {
+      "bundled": true
+    },
+    "prompt_hero_continue_purple": {
+      "bundled": true
+    },
+    "prompt_hero_continue_blue": {
+      "bundled": true
+    },
+    "banner_recruit_reward": {
+      "bundled": true
+    },
+    "prompt_recruit_tap_exit": {
+      "bundled": true
+    },
+    "popup_app_rating": {
+      "bundled": true
+    },
+    "hud_world_btn": {
+      "bundled": true
+    },
+    "hud_temp_badge": {
+      "bundled": true
+    },
+    "hud_btn_explore": {
+      "bundled": true
+    },
+    "hud_btn_hero": {
+      "bundled": true
+    },
+    "hud_btn_mail": {
+      "bundled": true
+    },
+    "hud_city_btn": {
+      "bundled": true
+    },
+    "btn_top_left_back_arrow": {
+      "bundled": true
+    },
+    "btn_panel_back": {
+      "bundled": true
+    },
+    "chapter_dialog_close": {
+      "bundled": true
+    },
+    "modal_close_x_upper": {
+      "bundled": true
+    },
+    "modal_shortage_close_x": {
+      "bundled": true
+    },
+    "building_tab_furniture_inactive": {
+      "bundled": true
+    },
+    "building_tab_furniture_active": {
+      "bundled": true
+    },
+    "tutorial_hand_dl": {
+      "bundled": true
+    },
+    "tutorial_hand_dr": {
+      "bundled": true
+    },
+    "quest_scroll_icon": {
+      "bundled": true
+    },
+    "quest_tracker_banner": {
+      "bundled": true
+    },
+    "chapter_header_title": {
+      "bundled": true
+    },
+    "btn_claim_green": {
+      "bundled": true
+    },
+    "btn_claim_all_green": {
+      "bundled": true
+    },
+    "btn_goto_blue": {
+      "bundled": true
+    },
+    "btn_build_bottom": {
+      "bundled": true
+    },
+    "btn_upgrade_bottom": {
+      "bundled": true
+    },
+    "btn_instant_finish_diamond_bottom": {
+      "bundled": true
+    },
+    "icon_upgrade_cancel_red": {
+      "bundled": true
+    },
+    "btn_building_header_upgrade": {
+      "bundled": true
+    },
+    "btn_furniture_upgrade_blue": {
+      "bundled": true
+    },
+    "btn_furniture_build_blue": {
+      "bundled": true
+    },
+    "btn_furniture_action_blue": {
+      "bundled": true
+    },
+    "btn_furniture_next_blue": {
+      "bundled": true
+    },
+    "btn_survivor_assigned_minus": {
+      "bundled": true
+    },
+    "modal_survivor_arrival_goto": {
+      "bundled": true
+    },
+    "mail_screen_header": {
+      "bundled": true
+    },
+    "btn_mail_claim_all": {
+      "bundled": true
+    },
+    "mail_gift_icon": {
+      "bundled": true
+    },
+    "mail_empty_text": {
+      "bundled": true
+    },
+    "hud_btn_7day_checkin": {
+      "bundled": true
+    },
+    "checkin_7day_banner": {
+      "bundled": true
+    },
+    "btn_7day_claim_green": {
+      "bundled": true
+    },
+    "hud_btn_alliance": {
+      "bundled": true
+    },
+    "alliance_join_screen_marker": {
+      "bundled": true
+    },
+    "hud_btn_missions": {
+      "bundled": true
+    },
+    "missions_header_daily": {
+      "bundled": true
+    },
+    "missions_tab_daily_active": {
+      "bundled": true
+    },
+    "missions_tab_daily_inactive": {
+      "bundled": true
+    },
+    "btn_mission_claim_green": {
+      "bundled": true
+    },
+    "hud_btn_vip": {
+      "bundled": true
+    },
+    "vip_screen_header": {
+      "bundled": true
+    },
+    "btn_vip_daily_points_red": {
+      "bundled": true
+    },
+    "explore_hub_header": {
+      "bundled": true
+    },
+    "explore_idle_chest": {
+      "bundled": true
+    },
+    "btn_explore_claim_chest": {
+      "bundled": true
+    },
+    "btn_explore_battle": {
+      "bundled": true
+    },
+    "btn_explore_quick_deploy": {
+      "bundled": true
+    },
+    "btn_explore_fight_start": {
+      "bundled": true
+    },
+    "btn_explore_next_stage": {
+      "bundled": true
+    },
+    "explore_skill_tutorial_tip": {
+      "bundled": true
+    },
+    "btn_explore_return_city": {
+      "bundled": true
+    },
+    "hero_list_header": {
+      "bundled": true
+    },
+    "btn_hero_recruit_entry": {
+      "bundled": true
+    },
+    "hero_list_red_dot": {
+      "bundled": true
+    },
+    "hero_recruit_screen_marker": {
+      "bundled": true
+    },
+    "btn_recruit_free_green": {
+      "bundled": true
+    },
+    "hero_detail_tab_attr": {
+      "bundled": true
+    },
+    "hero_detail_next_arrow": {
+      "bundled": true
+    },
+    "btn_hero_levelup_blue": {
+      "bundled": true
+    },
+    "hero_levelup_red_dot": {
+      "bundled": true
+    }
+  },
+  "verification": {
+    "lua52SyntaxPassed": true,
+    "staticLintPassed": true,
+    "dryRunPassed": true,
+    "deviceVerified": true,
+    "verifiedAt": 1795704205801,
+    "verifiedDevice": "a748e4f4 (1440x3200 Android 15 MediaProjection, #4858 Lv.4 + #1531 Lv.7)",
+    "traceSummary": "Cross-account verified on #4858 Lv.4 + #1531 Lv.7 standalone (maxBattles=1: idle chest claimed + quick deploy + battle win -> btn_explore_return_city -> SUCC_EXIT round 27, 0 diamonds spent)."
+  }
+}
