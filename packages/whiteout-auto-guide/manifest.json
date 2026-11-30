@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.37.0：同步 Wave 37 共享库（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点，含昼夜免疫不透明 hud_quick_queue_tab_red、MuMu #0 主线 quest_scroll_icon 连续 2 次点击居中建筑自动打开抽屉防冻屏、onYield 冷却钩子），支持多分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
-  "version": "2.37.0",
+  "description": "寒霜启示录主线推进技能 v2.38.0：同步 Wave 38 共享库（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点，含 MuMu #0 VIP 断网弹窗 0% 误报修复、优化 btn_building_radial_upgrade{580..1080} 与建筑队列避开联盟气泡直点升级），支持多分辨率随机账号自定向、章节任务推进、建筑前置链与严格零耗钻守护。",
+  "version": "2.38.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog.",
-    "successCondition": "Continuously follows quest tracker (with 2-streak centered-building tap recovery), tutorial hands, Blizzard popup dismiss, Exploration victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 resolutions with strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
-    "summary": "寒霜启示录主线推进 v2.37.0（gmRuntime v2.3.4 + 269 锚点 + MuMu #0 居中建筑抽屉防冻屏 + 昼夜免疫快捷队列，严格零耗钻）"
+    "successCondition": "Continuously follows quest tracker (with 2-streak centered-building tap recovery), tutorial hands, Blizzard popup dismiss, Exploration victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 resolutions with zero VIP network-modal FP and strictly zero diamond spending until maxRounds completes (SUCC_EXIT).",
+    "summary": "寒霜启示录主线推进 v2.38.0（gmRuntime v2.3.4 + 269 锚点 + VIP 断网误报修复 + 居中建筑抽屉防冻屏，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -842,10 +842,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": false,
-    "deviceVerified": false,
-    "verifiedAt": 1796037696105,
-    "verifiedDevice": "",
-    "traceSummary": ""
+    "dryRunPassed": true,
+    "deviceVerified": true,
+    "verifiedAt": 1796039216230,
+    "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
+    "traceSummary": "Wave 38 synced library verified live on a748e4f4: VIP modal_network_reconnect_right 0% FP + radial upgrade {580..1080} + bottom-right HUD hand filter."
   }
 }

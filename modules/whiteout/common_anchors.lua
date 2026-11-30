@@ -16,12 +16,13 @@ M.POPUPS = {
     },
     modal_network_reconnect_right = {
         mainColor = "0x4FA5FC",
-        offsets = "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC",
+        offsets = "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC,0|-180|0xC0D0E8,0|80|0x919CB3",
         region = { 820, 1820, 1260, 2040 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 0, -8 },
         attach = "center",
-        scale = "auto",
     },
     btn_skip = {
         mainColor = "0x143C83",
@@ -1435,8 +1436,10 @@ M.CITY_OPS = {
     btn_building_radial_upgrade = {
         mainColor = "0x5F8EDA",
         offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",
-        region = { 560, 2000, 920, 2290 },
+        region = { 580, 1880, 1080, 2290 },
         similarity = 90,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { -26, -10 },
         attach = "center",
     },

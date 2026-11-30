@@ -1011,12 +1011,13 @@ M.POPUPS = {
     },
     modal_network_reconnect_right = {
         mainColor = "0x4FA5FC",
-        offsets = "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC",
+        offsets = "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC,0|-180|0xC0D0E8,0|80|0x919CB3",
         region = { 820, 1820, 1260, 2040 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 0, -8 },
         attach = "center",
-        scale = "auto",
     },
     btn_skip = {
         mainColor = "0x143C83",
@@ -2430,8 +2431,10 @@ M.CITY_OPS = {
     btn_building_radial_upgrade = {
         mainColor = "0x5F8EDA",
         offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",
-        region = { 560, 2000, 920, 2290 },
+        region = { 580, 1880, 1080, 2290 },
         similarity = 90,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { -26, -10 },
         attach = "center",
     },
@@ -3335,8 +3338,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         else
             tracker.webviewBackCount = 0
         end
-        -- ISS-38a0d3b8: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
-        if opts.anchors and opts.anchors.modal_network_reconnect_right
+        -- ISS-38a0d3b8 + Wave 38 VIP FP fix: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
+        -- Real disconnect modal dims the whole screen and NEVER shows a bright `btn_top_left_back_arrow` (VIP/sub-screens do!).
+        local hasTopBackArrow = opts.anchors and opts.anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
             and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
             r.trace("recovery", { reason = "tap_network_reconnect_right" })
             tracker.resetStreak()
@@ -6897,10 +6903,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.34.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.35.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 37 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
--- lighting-immune opaque `hud_quick_queue_tab_red`, STRICTLY ZERO diamonds/cash.
+-- Wave 38 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
+-- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast + `not btn_top_left_back_arrow` guard),
+-- strictly ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

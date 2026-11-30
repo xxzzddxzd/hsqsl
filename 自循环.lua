@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.35.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.36.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 37 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
--- lighting-immune opaque `hud_quick_queue_tab_red` (5/5 day/dusk/snow/night), Research & Troops prioritized above
--- side-quest `follow_guide` with 55-round post-yield cooldown, MuMu #0 `quest_scroll_icon` 2-streak center building tap,
--- and `furnace_climb` non-City exit + Quick-Queue fallback recovery; strictly ZERO diamonds.
+-- Wave 38 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
+-- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast offsets, `minScore=0.96`, no `scale="auto"`,
+-- plus `not btn_top_left_back_arrow` interrupt guard), Builder 1 Alliance-Bubble Trap fix (`tutorial_hand_*` & widened
+-- `btn_building_radial_upgrade` checked before blind center taps + post-jump settle tick), strictly ZERO diamonds.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

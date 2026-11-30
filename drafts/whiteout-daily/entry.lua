@@ -1,7 +1,8 @@
--- whiteout-daily v1.34.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.35.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 37 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
--- lighting-immune opaque `hud_quick_queue_tab_red`, STRICTLY ZERO diamonds/cash.
+-- Wave 38 hardened (`1440x3200` + `1440x2560`): synced 269 shared library anchors (0% FP),
+-- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast + `not btn_top_left_back_arrow` guard),
+-- strictly ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

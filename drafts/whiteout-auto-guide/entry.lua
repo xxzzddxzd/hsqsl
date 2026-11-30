@@ -1,8 +1,8 @@
--- whiteout-auto-guide v2.37.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.38.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 37 hardened (`1440x3200` + `1440x2560`): synced 269 verified lossless projection anchors (0% FP),
--- lighting-immune `hud_quick_queue_tab_red`, MuMu #0 `quest_scroll_icon` 2-streak centered-building tap (`(720,1450)` center),
--- `onYield` cooldown hook, and strictly zero-diamond progression.
+-- Wave 38 hardened (`1440x3200` + `1440x2560`): synced 269 verified lossless projection anchors (0% FP),
+-- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast + `not btn_top_left_back_arrow` guard),
+-- widened `btn_building_radial_upgrade`, and strictly zero-diamond progression.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

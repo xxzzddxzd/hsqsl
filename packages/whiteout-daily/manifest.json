@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.34.0：同步 Wave 37 共享库（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点，含昼夜免疫不透明快捷队列锚点与防饥饿调度），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
-  "version": "1.34.0",
+  "description": "寒霜启示录日常扫荡技能 v1.35.0：同步 Wave 38 共享库（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点，含 MuMu #0 VIP 断网弹窗 0% 误报修复与全局返回箭头护栏），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/灯塔情报/每日与成长任务，严格零耗钻零消费。",
+  "version": "1.35.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation.",
-    "successCondition": "Completes Mail -> Exploration Chest -> Hero (with recruit anti-bounce) -> 7-Day/Login Gifts -> VIP -> Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop) -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 resolutions and exits cleanly to City HUD (SUCC_EXIT).",
-    "summary": "寒霜启示录日常扫荡 v1.34.0（gmRuntime v2.3.4 + 269 锚点 + 昼夜免疫快捷队列，严格零耗钻）"
+    "successCondition": "Completes Mail -> Exploration Chest -> Hero (with recruit anti-bounce) -> 7-Day/Login Gifts -> VIP (with zero network-reconnect FP) -> Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop) -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 resolutions and exits cleanly to City HUD (SUCC_EXIT).",
+    "summary": "寒霜启示录日常扫荡 v1.35.0（gmRuntime v2.3.4 + 269 锚点 + VIP 断网误报修复，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -842,10 +842,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": false,
-    "deviceVerified": false,
-    "verifiedAt": 1796037697864,
-    "verifiedDevice": "",
-    "traceSummary": ""
+    "dryRunPassed": true,
+    "deviceVerified": true,
+    "verifiedAt": 1796039218330,
+    "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
+    "traceSummary": "Wave 38 synced library verified live on a748e4f4: VIP screen 0% network-modal FP + Mail/Alliance/Events/Hero/Bag swept."
   }
 }

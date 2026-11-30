@@ -89,8 +89,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         else
             tracker.webviewBackCount = 0
         end
-        -- ISS-38a0d3b8: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
-        if opts.anchors and opts.anchors.modal_network_reconnect_right
+        -- ISS-38a0d3b8 + Wave 38 VIP FP fix: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
+        -- Real disconnect modal dims the whole screen and NEVER shows a bright `btn_top_left_back_arrow` (VIP/sub-screens do!).
+        local hasTopBackArrow = opts.anchors and opts.anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
             and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
             r.trace("recovery", { reason = "tap_network_reconnect_right" })
             tracker.resetStreak()

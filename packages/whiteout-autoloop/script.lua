@@ -1011,12 +1011,13 @@ M.POPUPS = {
     },
     modal_network_reconnect_right = {
         mainColor = "0x4FA5FC",
-        offsets = "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC",
+        offsets = "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC,0|-180|0xC0D0E8,0|80|0x919CB3",
         region = { 820, 1820, 1260, 2040 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
         tapOffset = { 0, -8 },
         attach = "center",
-        scale = "auto",
     },
     btn_skip = {
         mainColor = "0x143C83",
@@ -2430,8 +2431,10 @@ M.CITY_OPS = {
     btn_building_radial_upgrade = {
         mainColor = "0x5F8EDA",
         offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",
-        region = { 560, 2000, 920, 2290 },
+        region = { 580, 1880, 1080, 2290 },
         similarity = 90,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { -26, -10 },
         attach = "center",
     },
@@ -3335,8 +3338,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         else
             tracker.webviewBackCount = 0
         end
-        -- ISS-38a0d3b8: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
-        if opts.anchors and opts.anchors.modal_network_reconnect_right
+        -- ISS-38a0d3b8 + Wave 38 VIP FP fix: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
+        -- Real disconnect modal dims the whole screen and NEVER shows a bright `btn_top_left_back_arrow` (VIP/sub-screens do!).
+        local hasTopBackArrow = opts.anchors and opts.anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
             and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
             r.trace("recovery", { reason = "tap_network_reconnect_right" })
             tracker.resetStreak()
@@ -7768,14 +7774,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         return false
     end
 
+    local function findBuildTutorialHand(r)
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+            if anchors[handName] then
+                local px, py, m = r.find(handName, { quiet = true })
+                if px and not (px > 1050 and py > 2150) then
+                    return handName, px, py, m
+                end
+            end
+        end
+        return nil
+    end
+
     local function hasAnyBuildUi(r)
         if hasFurnaceUi(r) then return true end
+        if findBuildTutorialHand(r) then return true end
         local isBarracksTraining = anchors.btn_building_radial_train
             and r.exists("btn_building_radial_train", { quiet = true })
         local keys = {
-            "tutorial_hand_dl",
-            "tutorial_hand_dr",
-            "tutorial_hand_down",
             "btn_modal_upgrade_blue",
             "btn_building_radial_upgrade",
             "btn_build_bottom",
@@ -7789,6 +7805,39 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             local k = keys[i]
             if anchors[k] and r.exists(k, { quiet = true }) then
                 return true
+            end
+        end
+        return false
+    end
+
+    local function tryTapGuideHandOrRadialUpgrade(r, traceReason)
+        if anchors.btn_building_radial_upgrade then
+            local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
+                st.missTicks = 0
+                st.jumpedViaQuickQueue = false
+                st.jumpSettleTicks = 0
+                tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
+                r.trace(traceReason or "furnace_climb_radial_upgrade", { anchor = "btn_building_radial_upgrade" })
+                return true
+            end
+        end
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+            if anchors[handName] then
+                local px, py, m = r.find(handName, { quiet = true })
+                -- Ignore tutorial hands pointing at the bottom-right HUD rail (e.g. Chief Orders `颁布领主指令` at x>1050, y>2150)
+                -- so furnace/building upgrades are never hijacked out of City construction!
+                local isBottomRightHudHand = px and py and px > 1050 and py > 2150
+                if px and not isBottomRightHudHand and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
+                    st.missTicks = 0
+                    st.jumpedViaQuickQueue = false
+                    st.jumpSettleTicks = 0
+                    tracker.cameraCenteredOnFurnace = false
+                    tracker.cameraCenteredOnBuilding = false
+                    tracker.tapMatch(r, anchors, handName, px, py, m, delay + 500)
+                    r.trace(traceReason or "furnace_climb_tutorial_hand", { anchor = handName })
+                    return true
+                end
             end
         end
         return false
@@ -7869,6 +7918,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             elseif st.furnaceCenterStage == 2 then
                 if nav.isInCity(r, anchors) then
+                    if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
+                        st.centeringFurnace = false
+                        st.furnaceCenterStage = 0
+                        st.furnaceCenterTicks = 0
+                        st.openPhase = 0
+                        return sAct
+                    end
                     st.furnaceCenterStage = 3
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
@@ -7886,6 +7942,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             elseif st.furnaceCenterStage == 4 then
                 if nav.isInCity(r, anchors) then
+                    if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
+                        st.centeringFurnace = false
+                        st.furnaceCenterStage = 0
+                        st.furnaceCenterTicks = 0
+                        st.openPhase = 0
+                        return sAct
+                    end
                     st.furnaceCenterStage = 5
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
@@ -7954,10 +8017,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         })
                         return
                     end
-                    if r.tapAnchor("quick_queue_builder1_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                    if r.tapAnchor("quick_queue_builder1_idle_go", { quiet = true, afterMs = delay + 1000 }) then
                         st.openPhase = 0
                         st.missTicks = 0
                         st.jumpedViaQuickQueue = true
+                        st.jumpSettleTicks = 0
                         st.jumpedBusyBuilder = false
                         tracker.cameraCenteredOnFurnace = false
                         tracker.cameraCenteredOnBuilding = true
@@ -8029,11 +8093,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
         if st.openPhase == 1 and tracker.cameraCenteredOnFurnace then
+            if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
+                return sAct
+            end
             r.trace("furnace_climb_tap_center", { cached = "furnace" })
             r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_center", afterMs = delay + 600 })
             return
         end
         if st.openPhase == 1 and tracker.cameraCenteredOnBuilding then
+            if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
+                return sAct
+            end
             r.trace("furnace_climb_tap_center", { cached = "building" })
             r.tap(720, 1560, { attach = "center", label = "tap_centered_building", afterMs = delay + 600 })
             return
@@ -8116,7 +8186,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 1b. FREE Alliance Help handshake bubble floating over upgrading building -> request help immediately!
+        -- 1b. Wave 38 Alliance-Bubble Trap fix: right after Quick-Queue IDLE jump (e.g. `使馆`), ALWAYS check
+        --     `tutorial_hand_dl`/`dr`/`down` and `btn_building_radial_upgrade` FIRST BEFORE tapping floating bubbles
+        --     or blind screen center `(720, 1540/1560)` (which can hit Embassy's Alliance bubble and open Alliance!).
+        if st.jumpedViaQuickQueue and not st.jumpedBusyBuilder then
+            if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_qq_idle_direct_tap") then
+                return
+            end
+        end
+
+        -- 1c. FREE Alliance Help handshake bubble floating over upgrading building -> request help immediately!
         --     Checks BOTH city-map scale (`btn_building_alliance_help_bubble_city`) and zoomed sheet bubble!
         for _, helpBubble in ipairs({ "btn_building_alliance_help_bubble_city", "btn_building_alliance_help_bubble" }) do
             if anchors[helpBubble] then
@@ -8165,19 +8244,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Forced tutorial pointer unlocked by Furnace/building milestone (never while yellow diamond instant-finish is up!)
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
-            if anchors[handName] then
-                local px, py, m = r.find(handName, { quiet = true })
-                if px and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
-                    st.missTicks = 0
-                    tracker.cameraCenteredOnFurnace = false
-                    tracker.cameraCenteredOnBuilding = false
-                    tracker.tapMatch(r, anchors, handName, px, py, m, delay + 450)
-                    r.trace("furnace_climb_tutorial_hand", { anchor = handName })
-                    return
-                end
-            end
+        -- 3. Forced tutorial pointer or radial `升级` button (never while yellow diamond instant-finish is up!)
+        if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_tutorial_hand") then
+            return
         end
 
         -- 4. Core upgrade / prerequisite chain step
@@ -8222,15 +8291,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         -- 6. Right after jumping via Quick-Queue, starting an upgrade, OR finishing a speedup,
-        --    tap the centered building once to open its radial `加速` / `升级` menu!
+        --    give late-animating tutorial hands / radial menus 1 settle tick, then tap centered building once!
         if (st.justStartedPrereqBuild or st.justFinishedSpeedup or st.jumpedViaQuickQueue)
             and nav.isInCity(r, anchors) and not hasAnyBuildUi(r) then
+            if st.jumpedViaQuickQueue and (st.jumpSettleTicks or 0) < 1 then
+                st.jumpSettleTicks = (st.jumpSettleTicks or 0) + 1
+                r.sleep(450)
+                return
+            end
+            if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_pre_center_guide") then
+                return
+            end
             local tapY = tracker.cameraCenteredOnFurnace and 1450 or 1560
             local reason = st.jumpedViaQuickQueue and "select_after_quick_queue"
                 or (st.justFinishedSpeedup and "reselect_after_speedup" or "select_upgrading_prereq")
             st.justStartedPrereqBuild = false
             st.justFinishedSpeedup = false
             st.jumpedViaQuickQueue = false
+            st.jumpSettleTicks = 0
             st.missTicks = 0
             r.trace("furnace_climb_select_building", { reason = reason, tapY = tapY })
             r.tap(720, tapY, { attach = "center", label = reason, afterMs = delay + 550 })
@@ -10335,12 +10413,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.35.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.36.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.3.4 + whiteout/* library.
--- Wave 37 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
--- lighting-immune opaque `hud_quick_queue_tab_red` (5/5 day/dusk/snow/night), Research & Troops prioritized above
--- side-quest `follow_guide` with 55-round post-yield cooldown, MuMu #0 `quest_scroll_icon` 2-streak center building tap,
--- and `furnace_climb` non-City exit + Quick-Queue fallback recovery; strictly ZERO diamonds.
+-- Wave 38 hardened (`1440x3200` Phone + `1440x2560` MuMu): 269 verified lossless anchors (0% FP),
+-- MuMu #0 VIP FP fix (`modal_network_reconnect_right` modal-body+footer contrast offsets, `minScore=0.96`, no `scale="auto"`,
+-- plus `not btn_top_left_back_arrow` interrupt guard), Builder 1 Alliance-Bubble Trap fix (`tutorial_hand_*` & widened
+-- `btn_building_radial_upgrade` checked before blind center taps + post-jump settle tick), strictly ZERO diamonds.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.35.0：Wave 37 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点）——升级 100% 不透明昼夜/雪地免疫快捷队列红点锚点 hud_quick_queue_tab_red（5/5 多光照零误报，实机 24 轮零中断启动科研所 Lv.4 科技）、提升科研/造兵优先级并新增 follow_guide 退出后 55 轮冷却彻底消除探险第 100 关任务饥饿、新增 MuMu #0 主线 quest_scroll_icon 连续 2 次点击后自动点击屏幕中心建筑抽屉防冻屏，以及大熔炉定位非城镇界面安全回退与快捷队列兜底，严格零耗钻零消费。",
-  "version": "1.35.0",
+  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.36.0：Wave 38 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，269 枚零误报无损 projection 锚点）——彻底修复 MuMu #0 VIP 界面 modal_network_reconnect_right 误报（移除 scale=\"auto\"、补充弹窗白蓝背景+底部灰边对比点、收紧 similarity=92/minScore=0.96/fallback=false 并在全局中断加 not btn_top_left_back_arrow 护栏，正样本全命中/VIP 负样本 0% 误报）；修复建筑队列 1 跳转使馆等建筑时盲点中心误触联盟气泡及右下领主指令引导手劫持（优先点击 btn_building_radial_upgrade{580..1080}，过滤右下 HUD 引导手，增加跳转稳定帧）；实机 100 轮 SUCC_EXIT 启动队列 1 建筑升级+科研所 Lv.4 科技+联盟帮助+造兵+一键领邮件，严格零耗钻。",
+  "version": "1.36.0",
   "platform": "android",
   "runtimeVersion": "2.3.1",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   "entryScript": "script.lua",
   "goal": {
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, FREE Chief Orders, Furnace-First Building climb, Academy Research (with autonomous Academy prereq jump), Quick-Queue Troop Training, Chapter Quests (with 2-streak centered building tap & post-yield cooldown), Alliance Red Packets, Fast Daily Reset Claims, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.35.0（gmRuntime v2.3.4 + 269锚点 + 昼夜免疫不透明快捷队列红点锚点 + 科研/造兵防饥饿调度 + MuMu #0 居中建筑点击防冻屏，严格零耗钻）"
+    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands & survivor assignment, Blizzard event dismiss, Exploration/Intel victory exit, FREE Chief Orders, Furnace-First Building climb (with radial-upgrade/guide-hand priority avoiding Alliance bubble trap & bottom-right HUD hand hijack), Academy Research (with autonomous Academy prereq jump), Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with zero VIP network-modal FP and strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.36.0（gmRuntime v2.3.4 + 269锚点 + MuMu #0 VIP 断网弹窗 0% 误报修复 + 队列 1 避开联盟气泡直点升级实机验证，严格零耗钻）"
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -842,10 +842,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": false,
-    "deviceVerified": false,
-    "verifiedAt": 1796037694707,
-    "verifiedDevice": "",
-    "traceSummary": ""
+    "dryRunPassed": true,
+    "deviceVerified": true,
+    "verifiedAt": 1796039213862,
+    "verifiedDevice": "a748e4f4 (1440x3200, #1531)",
+    "traceSummary": "Wave 38 live-verified on a748e4f4 (#1531): 100r SUCC_EXIT (66 actions), launched Builder 1 upgrade + Lv.4 Research + Alliance Help + Troops + Mail + Alliance sweep + VIP screen 0% network-modal FP, zero diamonds spent. Offline: lua_lint_52 (0e/0w), anchor_verify (100% pos / 0% VIP FP), 3 dry-run gates passed."
   }
 }
