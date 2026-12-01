@@ -4357,16 +4357,25 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
     -- Close Construction Speedup modal (`建造加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
-    -- so speedup modals are never misclassified as locked Wilderness modals.
-    if anchors and anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true })
-        and anchors.modal_upgrade_close_x
-        and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+    -- so speedup modals are NEVER misclassified as locked Wilderness modals (ISS-f7f64254).
+    local isSpeedupUi = opts.suppressWildernessLock == true
+        or tracker.inSpeedupModal == true
+        or (anchors and (
+            (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+            or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        ))
+    if isSpeedupUi and anchors and (
+        (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
+        or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
         r.trace("recovery", { reason = "close_speedup_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.inSpeedupModal = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if not onIntelMap and not onVipScreen and anchors and anchors.modal_wilderness_explore_close_x
+    if not onIntelMap and not onVipScreen and not isSpeedupUi and anchors and anchors.modal_wilderness_explore_close_x
         and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
         tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
         tracker.wildernessModalJustClosed = true
@@ -8239,10 +8248,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.46.3 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.46.4 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 51 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base anchors (0% FP),
--- recalibrated `btn_hero_key_confirm_yellow` + double-gated zero-diamond confirm & loop breaker; ZERO spend.
+-- Wave 52 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base anchors (0% FP),
+-- speedup modal X guard (`suppressWildernessLock`) + latest Wave 52 shared library; ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

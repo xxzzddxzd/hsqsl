@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-hero",
   "name": "寒霜启示录-英雄",
-  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.9.3：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 51 共享库（修复 ISS-7d76ab50：重校准 btn_hero_key_confirm_yellow 覆盖 720p/1440x2560 6/6 命中 0% FP + 双层零耗钻确认护栏与 2 次失败断路器），严格零耗钻。",
-  "version": "1.9.3",
+  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.9.4：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 52 共享库（同步加速弹窗防野外误锁护栏与重校准钥匙确认弹窗），严格零耗钻。",
+  "version": "1.9.4",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录英雄养成 v1.9.3（Wave 51：修复银钥匙使用确认弹窗漏检与断路器）",
+    "summary": "寒霜启示录英雄养成 v1.9.4（Wave 52：同步共享库与防野外误锁护栏）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), executes zero-diamond free hero recruitment, upgrades red-dot-eligible heroes (level/star/skills) across hero roster, and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -886,8 +886,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796128564678,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 51 offline verified (pending live mumu2 re-QA)",
-    "traceSummary": "Wave 51 (ISS-7d76ab50): recalibrated btn_hero_key_confirm_yellow with flat-gradient 1440x3200 base spec (6/6 pos across 720x1280 & 1440x2560, 0/74 neg FP), added double-gated zero-diamond tryTapKeyConfirm + 2-attempt loop breaker in mod_hero.lua; 284 anchors, zero diamond spend"
+    "verifiedAt": 1796130248330,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 52 offline verified (pending live mumu1 re-QA)",
+    "traceSummary": "Wave 52 (ISS-f7f64254): fixed wait_construction speedupTried->waitExiting clean back-out without false construction_done or wilderness_locked_cooldown, persisted 180s _G.GM_CONSTRUCTION_BUSY_UNTIL_TS (cleared on newSpeedupsHarvested), excluded busy guide/furnace from tick-6 autoloop_standby_wake (fallback >=12 ticks only if empty) + lastStandbyWakeKey rotation; 284 anchors, zero diamond spend"
   }
 }

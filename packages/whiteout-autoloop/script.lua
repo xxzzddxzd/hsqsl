@@ -4357,16 +4357,25 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
     -- Close Construction Speedup modal (`建造加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
-    -- so speedup modals are never misclassified as locked Wilderness modals.
-    if anchors and anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true })
-        and anchors.modal_upgrade_close_x
-        and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+    -- so speedup modals are NEVER misclassified as locked Wilderness modals (ISS-f7f64254).
+    local isSpeedupUi = opts.suppressWildernessLock == true
+        or tracker.inSpeedupModal == true
+        or (anchors and (
+            (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+            or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        ))
+    if isSpeedupUi and anchors and (
+        (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
+        or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
         r.trace("recovery", { reason = "close_speedup_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.inSpeedupModal = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if not onIntelMap and not onVipScreen and anchors and anchors.modal_wilderness_explore_close_x
+    if not onIntelMap and not onVipScreen and not isSpeedupUi and anchors and anchors.modal_wilderness_explore_close_x
         and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
         tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
         tracker.wildernessModalJustClosed = true
@@ -10404,6 +10413,10 @@ function M.register(rt, tracker, anchors, opts)
         centerTapTries = 0
         headerUpgradeTries = 0
         drawerHandTapped = false
+        waitExiting = false
+        waitExitTicks = 0
+        speedupTried = false
+        tracker.inSpeedupModal = false
         tracker.guideKeyRecruits = 0
         tracker.guidePendingKeyConfirm = false
         tracker.worldSearchTapCount = 0
@@ -10485,9 +10498,9 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 0: Construction-in-progress / Builder-Queue-Full guard (never loop on `雇佣队列` or yellow diamond!)
         if tracker.builderQueueFull then
             tracker.builderQueueFull = false
-            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
             if type(onConstructionBusy) == "function" then
-                onConstructionBusy()
+                onConstructionBusy(r)
             end
             if returnState then
                 return maybeYield(r, "builder_queue_full")
@@ -10501,6 +10514,10 @@ function M.register(rt, tracker, anchors, opts)
         if r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
             or r.exists("icon_upgrade_cancel_red", { quiet = true })
             or hasSpeedupOnlySheet then
+            waitExiting = false
+            waitExitTicks = 0
+            speedupTried = false
+            tracker.inSpeedupModal = false
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.waitTicks = 0
@@ -10710,11 +10727,15 @@ function M.register(rt, tracker, anchors, opts)
         if px then
             if headerUpgradeTries >= 2 then
                 if type(onConstructionBusy) == "function" then
-                    onConstructionBusy()
+                    onConstructionBusy(r)
                 end
                 if returnState then
                     return maybeYield(r, "header_upgrade_busy_yield")
                 end
+                waitExiting = false
+                waitExitTicks = 0
+                speedupTried = false
+                tracker.inSpeedupModal = false
                 return "wait_construction"
             end
             if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 2) then
@@ -10913,19 +10934,39 @@ function M.register(rt, tracker, anchors, opts)
                 waitExiting = false
                 waitExitTicks = 0
                 speedupTried = false
+                tracker.inSpeedupModal = false
                 tracker.waitTicks = 0
                 return maybeYield(r, "construction_background_yield")
             end
             waitExitTicks = waitExitTicks + 1
-            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
             return
         end
 
         -- If Construction Speedup modal (`建造加速`) is open, apply FREE speedup items ONLY (zero diamonds!)
-        if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
+        local hasSpeedupModal = (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            or (speedupTried and ((anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+                or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))))
+        if hasSpeedupModal then
+            tracker.inSpeedupModal = true
+            local wasExhausted = tracker.speedupsExhausted == true
             if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+                if not tracker.speedupsExhausted or wasExhausted then
+                    return
+                end
+            end
+            -- No free speedup items remain -> mark construction busy and back cleanly out to City HUD!
+            if type(onConstructionBusy) == "function" then
+                onConstructionBusy(r)
+            end
+            if returnState then
+                waitExiting = true
+                waitExitTicks = 1
+                nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
                 return
             end
+            nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+            return
         end
 
         local inProgress = r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
@@ -10933,8 +10974,27 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
             or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
         if not inProgress then
+            -- ISS-f7f64254 fix: when `speedupTried` opened the Speedup modal on top of the Furnace drawer
+            -- (hiding `icon_upgrade_cancel_red` / `加速` underneath), NEVER falsely yield `construction_done`
+            -- while still off City HUD! Mark construction busy and cleanly exit modal + drawer to City HUD.
+            if speedupTried and not nav.isInCity(r, anchors) then
+                tracker.inSpeedupModal = true
+                if type(onConstructionBusy) == "function" then
+                    onConstructionBusy(r)
+                end
+                if returnState then
+                    waitExiting = true
+                    waitExitTicks = 1
+                    nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+                    return
+                end
+                speedupTried = false
+                nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+                return
+            end
             tracker.waitTicks = 0
             speedupTried = false
+            tracker.inSpeedupModal = false
             tracker.resetStreak()
             if returnState then
                 return maybeYield(r, "construction_done")
@@ -10947,6 +11007,7 @@ function M.register(rt, tracker, anchors, opts)
             and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
                 or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
             speedupTried = true
+            tracker.inSpeedupModal = true
             tracker.resetStreak()
             r.trace("wait_construction_try_free_speedup", {})
             return
@@ -10957,9 +11018,9 @@ function M.register(rt, tracker, anchors, opts)
             waitExiting = true
             waitExitTicks = 1
             if type(onConstructionBusy) == "function" then
-                onConstructionBusy()
+                onConstructionBusy(r)
             end
-            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
             return
         end
         local sleepMs = tracker.waitTicks <= 4 and 3000 or 6000
@@ -11599,6 +11660,7 @@ function M.register(rt, tracker, anchors, opts)
     local cooldowns = {}
     local subscreenMisses = 0
     local standbyTicks = 0
+    local lastStandbyWakeKey = nil
     local cycleCount = 0
 
     local persistCooldowns = opts.persistCooldowns ~= false
@@ -11711,6 +11773,42 @@ function M.register(rt, tracker, anchors, opts)
         return tracker.wildernessLocked == true
     end
     local restoredWildernessLock = isWildernessLocked()
+
+    local constructionBusyCooldownSec = tonumber(opts.constructionBusyCooldownSec) or 180
+    local function isConstructionBusyLocked()
+        if type(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) == "number" then
+            if os.time() < _G.GM_CONSTRUCTION_BUSY_UNTIL_TS then
+                return true
+            end
+            _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
+        end
+        return false
+    end
+    local restoredConstructionBusy = false
+    if constructionBusyCooldownSec > 0 and isConstructionBusyLocked() then
+        local remSec = math.max(1, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+        markCooldown("guide", 75, remSec)
+        markCooldown("furnace", 75, remSec)
+        restoredConstructionBusy = true
+    end
+    local function markConstructionBusy(r, source)
+        local targetUntil = constructionBusyCooldownSec > 0 and (os.time() + constructionBusyCooldownSec) or 0
+        if targetUntil > (tonumber(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) or 0) then
+            _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = targetUntil
+        end
+        local remSec = isConstructionBusyLocked()
+            and math.max(1, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+            or constructionBusyCooldownSec
+        markCooldown("guide", 75, remSec)
+        markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, math.max(remSec, 240))
+        if r then
+            r.trace("construction_busy_cooldown", {
+                source = source or "unknown",
+                cooldownSec = remSec,
+                round = currentRound(),
+            })
+        end
+    end
 
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
     local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 120)
@@ -11932,9 +12030,8 @@ function M.register(rt, tracker, anchors, opts)
         returnState = hubState,
         budgetRounds = guideBudgetRounds,
         summary = summary,
-        onConstructionBusy = function()
-            markCooldown("guide", 75, 180)
-            markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
+        onConstructionBusy = function(r)
+            markConstructionBusy(r, "guide_construction_busy")
         end,
         onYield = function(r, reason)
             if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
@@ -11948,6 +12045,10 @@ function M.register(rt, tracker, anchors, opts)
                 markCooldown("guide", guideDefeatCooldownRounds, remSec)
                 clearCooldown("hero")
                 tracker.postDefeatHeroCheck = true
+                return
+            end
+            if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
+                markConstructionBusy(r, reason)
                 return
             end
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
@@ -12003,6 +12104,13 @@ function M.register(rt, tracker, anchors, opts)
                 cooldownRounds = exploreDefeatCooldownRounds,
                 guideCooldownRounds = guideDefeatCooldownRounds,
             })
+        end
+        if restoredConstructionBusy then
+            restoredConstructionBusy = false
+            local remSec = type(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) == "number"
+                and math.max(0, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+                or 0
+            r.trace("construction_busy_restored", { remainingSec = remSec })
         end
         if tracker.exploreDefeated then
             recordExploreDefeat(r, "global_interrupt")
@@ -12244,6 +12352,13 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.newSpeedupsHarvested then
             tracker.newSpeedupsHarvested = false
             tracker.speedupsExhausted = false
+            if _G.GM_CONSTRUCTION_BUSY_UNTIL_TS ~= nil then
+                _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
+                r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
+            end
+            if not isExploreDefeatLocked() then
+                clearCooldown("guide")
+            end
             if tracker.furnaceBusyWaitingSpeedup then
                 tracker.furnaceBusyWaitingSpeedup = false
                 clearCooldown("furnace")
@@ -12414,13 +12529,12 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         standbyTicks = standbyTicks + 1
-        -- Wave 49 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
+        -- Wave 49 + Wave 52 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
         -- on clean City HUD, gently wake the shortest non-hard-locked cooldown (strictly respecting
-        -- wilderness_locked & explore_defeat hard locks) so slices never idle for 85s (`STANDBY_STARVATION`)
-        -- while maintaining >= 18-20s pacing between wakes to prevent fruitless oscillation.
+        -- wilderness_locked, explore_defeat, & construction_busy locks, and rotating away from `lastStandbyWakeKey`
+        -- when alternatives exist) so slices never idle for 85s (`STANDBY_STARVATION`) or repeat-bounce a busy build!
         if standbyTicks >= 6 then
-            local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-                and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local constructionBusyLocked = isConstructionBusyLocked()
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local candidates = {}
             local function consider(key, allowed, eligible)
@@ -12436,13 +12550,13 @@ function M.register(rt, tracker, anchors, opts)
                     }
                 end
             end
-            consider("guide", allowGuide and not exploreDefeatLocked,
-                (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
-                    or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
-                    or not hasQQ)
-            consider("furnace", allowFurnaceClimb,
-                hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
-                    or not allowGuide or exploreDefeatLocked)
+            local guideEligible = (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
+                or not hasQQ
+            local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
+                or not allowGuide or exploreDefeatLocked
+            consider("guide", allowGuide and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
+            consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch, hasQQ)
             consider("troops", allowTroops, hasQQ)
             consider("missions", allowDaily,
@@ -12472,21 +12586,35 @@ function M.register(rt, tracker, anchors, opts)
                 consider("gather", allowGather, true)
             end
 
+            -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist
+            if #candidates == 0 and constructionBusyLocked and standbyTicks >= 12 then
+                consider("furnace", allowFurnaceClimb, furnaceEligible)
+                consider("guide", allowGuide and not exploreDefeatLocked, guideEligible)
+            end
+
             if #candidates > 0 then
                 table.sort(candidates, function(a, b)
+                    local pa = (a.key == lastStandbyWakeKey) and 1 or 0
+                    local pb = (b.key == lastStandbyWakeKey) and 1 or 0
+                    if pa ~= pb then
+                        return pa < pb
+                    end
                     if a.score ~= b.score then
                         return a.score < b.score
                     end
                     return a.key < b.key
                 end)
                 local pick = candidates[1]
+                local ticksWaited = standbyTicks
                 clearCooldown(pick.key)
+                lastStandbyWakeKey = pick.key
                 standbyTicks = 0
                 r.trace("autoloop_standby_wake", {
                     module = pick.key,
                     prevRemSec = pick.remSec,
                     prevRemRounds = pick.remRounds,
-                    standbyTicks = 6,
+                    standbyTicks = ticksWaited,
+                    constructionBusy = constructionBusyLocked,
                 })
                 return
             end
@@ -12504,11 +12632,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.47.3 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.47.4 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 51 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-7d76ab50 (`CROSS_CYCLE_NO_PROGRESS` in `loop_hero_recruit`)
--- by recalibrating `btn_hero_key_confirm_yellow` (flat-gradient checkbox+button, 1440x3200 base, 6/6 pos 0% FP across 720p & 1440x2560)
--- with double-gated zero-diamond confirm check + 2-attempt loop breaker; 284 anchors, ZERO spend.
+-- Wave 52 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-f7f64254 (`MID_CYCLE_STAGNATION` in `wait_construction`)
+-- by cleanly backing out of Speedup modals via `waitExiting` (never yielding `construction_done` while modal open or falsely locking Wilderness),
+-- persisting 180s `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS`, and rotating `autoloop_standby_wake` away from busy builds + `lastStandbyWakeKey`; ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

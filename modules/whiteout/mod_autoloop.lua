@@ -208,6 +208,7 @@ function M.register(rt, tracker, anchors, opts)
     local cooldowns = {}
     local subscreenMisses = 0
     local standbyTicks = 0
+    local lastStandbyWakeKey = nil
     local cycleCount = 0
 
     local persistCooldowns = opts.persistCooldowns ~= false
@@ -320,6 +321,42 @@ function M.register(rt, tracker, anchors, opts)
         return tracker.wildernessLocked == true
     end
     local restoredWildernessLock = isWildernessLocked()
+
+    local constructionBusyCooldownSec = tonumber(opts.constructionBusyCooldownSec) or 180
+    local function isConstructionBusyLocked()
+        if type(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) == "number" then
+            if os.time() < _G.GM_CONSTRUCTION_BUSY_UNTIL_TS then
+                return true
+            end
+            _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
+        end
+        return false
+    end
+    local restoredConstructionBusy = false
+    if constructionBusyCooldownSec > 0 and isConstructionBusyLocked() then
+        local remSec = math.max(1, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+        markCooldown("guide", 75, remSec)
+        markCooldown("furnace", 75, remSec)
+        restoredConstructionBusy = true
+    end
+    local function markConstructionBusy(r, source)
+        local targetUntil = constructionBusyCooldownSec > 0 and (os.time() + constructionBusyCooldownSec) or 0
+        if targetUntil > (tonumber(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) or 0) then
+            _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = targetUntil
+        end
+        local remSec = isConstructionBusyLocked()
+            and math.max(1, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+            or constructionBusyCooldownSec
+        markCooldown("guide", 75, remSec)
+        markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, math.max(remSec, 240))
+        if r then
+            r.trace("construction_busy_cooldown", {
+                source = source or "unknown",
+                cooldownSec = remSec,
+                round = currentRound(),
+            })
+        end
+    end
 
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
     local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 120)
@@ -541,9 +578,8 @@ function M.register(rt, tracker, anchors, opts)
         returnState = hubState,
         budgetRounds = guideBudgetRounds,
         summary = summary,
-        onConstructionBusy = function()
-            markCooldown("guide", 75, 180)
-            markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
+        onConstructionBusy = function(r)
+            markConstructionBusy(r, "guide_construction_busy")
         end,
         onYield = function(r, reason)
             if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
@@ -557,6 +593,10 @@ function M.register(rt, tracker, anchors, opts)
                 markCooldown("guide", guideDefeatCooldownRounds, remSec)
                 clearCooldown("hero")
                 tracker.postDefeatHeroCheck = true
+                return
+            end
+            if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
+                markConstructionBusy(r, reason)
                 return
             end
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
@@ -612,6 +652,13 @@ function M.register(rt, tracker, anchors, opts)
                 cooldownRounds = exploreDefeatCooldownRounds,
                 guideCooldownRounds = guideDefeatCooldownRounds,
             })
+        end
+        if restoredConstructionBusy then
+            restoredConstructionBusy = false
+            local remSec = type(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) == "number"
+                and math.max(0, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+                or 0
+            r.trace("construction_busy_restored", { remainingSec = remSec })
         end
         if tracker.exploreDefeated then
             recordExploreDefeat(r, "global_interrupt")
@@ -853,6 +900,13 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.newSpeedupsHarvested then
             tracker.newSpeedupsHarvested = false
             tracker.speedupsExhausted = false
+            if _G.GM_CONSTRUCTION_BUSY_UNTIL_TS ~= nil then
+                _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
+                r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
+            end
+            if not isExploreDefeatLocked() then
+                clearCooldown("guide")
+            end
             if tracker.furnaceBusyWaitingSpeedup then
                 tracker.furnaceBusyWaitingSpeedup = false
                 clearCooldown("furnace")
@@ -1023,13 +1077,12 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         standbyTicks = standbyTicks + 1
-        -- Wave 49 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
+        -- Wave 49 + Wave 52 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
         -- on clean City HUD, gently wake the shortest non-hard-locked cooldown (strictly respecting
-        -- wilderness_locked & explore_defeat hard locks) so slices never idle for 85s (`STANDBY_STARVATION`)
-        -- while maintaining >= 18-20s pacing between wakes to prevent fruitless oscillation.
+        -- wilderness_locked, explore_defeat, & construction_busy locks, and rotating away from `lastStandbyWakeKey`
+        -- when alternatives exist) so slices never idle for 85s (`STANDBY_STARVATION`) or repeat-bounce a busy build!
         if standbyTicks >= 6 then
-            local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-                and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local constructionBusyLocked = isConstructionBusyLocked()
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local candidates = {}
             local function consider(key, allowed, eligible)
@@ -1045,13 +1098,13 @@ function M.register(rt, tracker, anchors, opts)
                     }
                 end
             end
-            consider("guide", allowGuide and not exploreDefeatLocked,
-                (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
-                    or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
-                    or not hasQQ)
-            consider("furnace", allowFurnaceClimb,
-                hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
-                    or not allowGuide or exploreDefeatLocked)
+            local guideEligible = (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
+                or not hasQQ
+            local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
+                or not allowGuide or exploreDefeatLocked
+            consider("guide", allowGuide and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
+            consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch, hasQQ)
             consider("troops", allowTroops, hasQQ)
             consider("missions", allowDaily,
@@ -1081,21 +1134,35 @@ function M.register(rt, tracker, anchors, opts)
                 consider("gather", allowGather, true)
             end
 
+            -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist
+            if #candidates == 0 and constructionBusyLocked and standbyTicks >= 12 then
+                consider("furnace", allowFurnaceClimb, furnaceEligible)
+                consider("guide", allowGuide and not exploreDefeatLocked, guideEligible)
+            end
+
             if #candidates > 0 then
                 table.sort(candidates, function(a, b)
+                    local pa = (a.key == lastStandbyWakeKey) and 1 or 0
+                    local pb = (b.key == lastStandbyWakeKey) and 1 or 0
+                    if pa ~= pb then
+                        return pa < pb
+                    end
                     if a.score ~= b.score then
                         return a.score < b.score
                     end
                     return a.key < b.key
                 end)
                 local pick = candidates[1]
+                local ticksWaited = standbyTicks
                 clearCooldown(pick.key)
+                lastStandbyWakeKey = pick.key
                 standbyTicks = 0
                 r.trace("autoloop_standby_wake", {
                     module = pick.key,
                     prevRemSec = pick.remSec,
                     prevRemRounds = pick.remRounds,
-                    standbyTicks = 6,
+                    standbyTicks = ticksWaited,
+                    constructionBusy = constructionBusyLocked,
                 })
                 return
             end

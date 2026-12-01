@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.49.3 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.49.4 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 51 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-7d76ab50 (`btn_hero_key_confirm_yellow` cross-res recalibration
--- + double-gated zero-diamond confirm & 2-attempt breaker); 284 pure 1440x3200-base anchors (0% FP), ZERO spend.
+-- Wave 52 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-f7f64254 (`wait_construction` speedup modal clean exit +
+-- `suppressWildernessLock` + `onConstructionBusy` persistence); 284 pure 1440x3200-base anchors (0% FP), ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

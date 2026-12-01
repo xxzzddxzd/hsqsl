@@ -1,6 +1,6 @@
--- whiteout-exploration v1.9.3 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 51 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 51 shared library (`btn_hero_key_confirm_yellow` cross-res recalibration, 720p `explore_battle_defeat_banner` + defeat lock);
+-- whiteout-exploration v1.9.4 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 52 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 52 shared library (speedup modal X guard preventing false Wilderness lock + 284 pure 1440x3200-base anchors);
 -- strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")

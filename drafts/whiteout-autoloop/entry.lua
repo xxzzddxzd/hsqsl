@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.47.3 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.47.4 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 51 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-7d76ab50 (`CROSS_CYCLE_NO_PROGRESS` in `loop_hero_recruit`)
--- by recalibrating `btn_hero_key_confirm_yellow` (flat-gradient checkbox+button, 1440x3200 base, 6/6 pos 0% FP across 720p & 1440x2560)
--- with double-gated zero-diamond confirm check + 2-attempt loop breaker; 284 anchors, ZERO spend.
+-- Wave 52 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-f7f64254 (`MID_CYCLE_STAGNATION` in `wait_construction`)
+-- by cleanly backing out of Speedup modals via `waitExiting` (never yielding `construction_done` while modal open or falsely locking Wilderness),
+-- persisting 180s `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS`, and rotating `autoloop_standby_wake` away from busy builds + `lastStandbyWakeKey`; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
