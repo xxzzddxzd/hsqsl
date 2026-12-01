@@ -1,7 +1,7 @@
--- whiteout-daily v1.46.1 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.46.2 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 49.1 hotfix (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base anchors (0% FP),
--- breaks Blizzard-frost mutual recursion in `nav.isQuickQueueOpen` and fixes live `hero_recruit_screen_marker_v2` / `btn_recruit_silver_key_x1/x2` parity; ZERO spend.
+-- Wave 50 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base anchors (0% FP),
+-- 720p `explore_battle_defeat_banner` y2=2360 + cross-slice defeat lock persistence + latest gmRuntime v2.4.0; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

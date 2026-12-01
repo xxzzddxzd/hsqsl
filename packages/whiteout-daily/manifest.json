@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.46.1：升级至 gmRuntime v2.4.0 + Wave 49.1 共享库（284 纯 1440x3200 基准锚点，破除暴风雪 nav.isQuickQueueOpen 互相递归 + 对齐 hero_recruit_screen_marker_v2 / btn_recruit_silver_key_x1/x2），严格零耗钻零消费。",
-  "version": "1.46.1",
+  "description": "寒霜启示录日常扫荡技能 v1.46.2：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 50 共享库（284 纯 1440x3200 基准锚点，同步 720p explore_battle_defeat_banner 与跨切片战败冷却持久化），严格零耗钻零消费。",
+  "version": "1.46.2",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.46.1（Wave 49.1：同步暴风雪递归热修与英雄招募纯基准锚点）",
+    "summary": "寒霜启示录日常扫荡 v1.46.2（Wave 50：同步探险战败持久化与 Wave 5.9 gmRuntime）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -886,8 +886,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796124642510,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 49.1 hotfix offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 49.1: broke 4-fn mutual tail-call recursion (isInCity->isQuickQueueOpen->isVipScreen->isOnCityOrWorldHud->isInCity) during Blizzard frost occlusion, converted all Wave 49 anchors to pure 1440x3200 base coords + added btn_recruit_silver_key_x2 for 100% live gmRuntime v2.4.0 parity (284 anchors, 0% FP across 80 PNGs), zero diamond spend"
+    "verifiedAt": 1796126458840,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 50 offline verified (pending live mumu2 re-QA)",
+    "traceSummary": "Wave 50 (ISS-94249dc2): expanded 720p explore_battle_defeat_banner y2=2360 (1/1 pos 0/79 neg), persisted 300s _G.GM_EXPLORE_DEFEAT_UNTIL_TS across exploration_battle/btn_confirm_blue/follow_guide/autoloop_hub, enforced exploreDefeatLocked on guide/explore dispatches & standby wake so unwinnable stages rotate cleanly into Hero/Furnace/Daily/Bag; bundled latest Wave 5.9 gmRuntime v2.4.0, 284 anchors 0% FP, zero spend"
   }
 }

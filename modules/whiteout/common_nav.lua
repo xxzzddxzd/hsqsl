@@ -200,7 +200,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             r.trace("explore_battle_defeat", { source = "global_interrupt" })
             r.trace("recovery", { reason = "dismiss_explore_defeat_return_city" })
             tracker.exploreDefeated = true
+            tracker.inExploreCombat = false
             tracker.exploreDefeatRound = tracker.totalRounds or 0
+            local targetUntil = os.time() + 300
+            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
+                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            end
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -270,6 +275,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if not inSubscreen and not onBuildingSheet and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
+            if tracker.inExploreCombat then
+                tracker.inExploreCombat = false
+                tracker.exploreDefeated = true
+                tracker.exploreDefeatRound = tracker.totalRounds or 0
+                local targetUntil = os.time() + 300
+                if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
+                    _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+                end
+                r.trace("explore_battle_defeat", { source = "global_interrupt_confirm_blue" })
+            end
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -630,6 +645,15 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
+        return false
+    end
+    local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+        and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+    if exploreDefeatLocked and (
+        (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))) then
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)

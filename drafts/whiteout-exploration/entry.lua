@@ -1,7 +1,7 @@
--- whiteout-exploration v1.9.1 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 49.1 hotfix, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 49.1 shared library (breaks Blizzard-frost mutual recursion in `nav.isQuickQueueOpen`, 284 pure 1440x3200-base lossless anchors,
--- furniture drawer hand guard, 60-tick combat timeout, P0 `首次充值赠送` dismiss); strictly ZERO spend.
+-- whiteout-exploration v1.9.2 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 50 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Fixes ISS-94249dc2: 720p `explore_battle_defeat_banner` y2=2360 + combat defeat persistence across `btn_confirm_blue` and unvictorious City return
+-- + latest gmRuntime v2.4.0; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -260,9 +260,23 @@ local function buildGmRuntime()
         return sxSide, sySide
     end
 
-    function rt.mapPoint(x, y, attach)
-        local devW, devH = getDeviceSize()
+    local function getEffectiveAnchorBase(devW, devH, spec, opts)
+        local cap = (type(opts) == "table" and opts.capture) or (type(spec) == "table" and spec.capture)
+        local capW = (type(cap) == "table" and tonumber(cap[1])) or nil
+        local capH = (type(cap) == "table" and tonumber(cap[2])) or nil
+        if capW and capW > 0 and capH and capH > 0 then
+            local bw = math.floor(capW)
+            local bh = math.floor(capH)
+            if (bw < bh) ~= (devW < devH) and bw ~= bh and devW ~= devH then
+                bw, bh = bh, bw
+            end
+            return bw, bh, true
+        end
         local bw, bh = getEffectiveBase(devW, devH)
+        return bw, bh, false
+    end
+
+    local function mapPointWithBase(x, y, attach, devW, devH, bw, bh, useLearnedScale)
         if bw == devW and bh == devH then
             return math.floor(x + 0.5), math.floor(y + 0.5)
         end
@@ -271,14 +285,24 @@ local function buildGmRuntime()
             px = x * (devW / bw)
             py = y * (devH / bh)
         else
-            local sx, sy = rt.getScale()
+            local s = (useLearnedScale and rt._learnedScale and rt._learnedScale > 0)
+                and rt._learnedScale
+                or defaultUniformScale(devW, devH, bw, bh)
             local sxSide, sySide = resolveAttachSides(attach, x, y, bw, bh)
-            px = mapAxis(x, bw, devW, sx, sxSide)
-            py = mapAxis(y, bh, devH, sy, sySide)
+            px = mapAxis(x, bw, devW, s, sxSide)
+            py = mapAxis(y, bh, devH, s, sySide)
         end
         px = math.max(0, math.min(devW - 1, math.floor(px + 0.5)))
         py = math.max(0, math.min(devH - 1, math.floor(py + 0.5)))
         return px, py
+    end
+
+    function rt.mapPoint(x, y, attach, capture)
+        local devW, devH = getDeviceSize()
+        local globalBw, globalBh = getEffectiveBase(devW, devH)
+        local bw, bh = getEffectiveAnchorBase(devW, devH, nil, capture and { capture = capture } or nil)
+        local usesGlobalBase = (bw == globalBw and bh == globalBh)
+        return mapPointWithBase(x, y, attach, devW, devH, bw, bh, usesGlobalBase)
     end
 
     local function resolveAnchor(anchorOrName)
@@ -423,8 +447,10 @@ local function buildGmRuntime()
         local sim = tonumber(opts.similarity or spec.similarity) or 90
 
         local devW, devH = getDeviceSize()
-        local bw, bh = getEffectiveBase(devW, devH)
-        local crossRes = isCrossResolution(devW, devH)
+        local globalBw, globalBh = getEffectiveBase(devW, devH)
+        local bw, bh = getEffectiveAnchorBase(devW, devH, spec, opts)
+        local usesGlobalBase = (bw == globalBw and bh == globalBh)
+        local crossRes = (bw ~= devW or bh ~= devH)
         local r = opts.region or spec.region or { 0, 0, bw, bh }
         local x1, y1, x2, y2 = r[1] or 0, r[2] or 0, r[3] or bw, r[4] or bh
 
@@ -437,7 +463,7 @@ local function buildGmRuntime()
             local defaultScale = defaultUniformScale(devW, devH, bw, bh)
             local scaleArg = opts.scale or spec.scale
             if not scaleArg then
-                if rt._learnedScale and rt._idleRounds < 2 then
+                if usesGlobalBase and rt._learnedScale and rt._idleRounds < 2 then
                     scaleArg = rt._learnedScale
                 elseif rt._inInterrupt or rt._idleRounds < 2 then
                     -- Prefer exact short-side Unity Canvas scale (e.g. 1.0 on 1440x2560 vs 1440x3200)
@@ -464,7 +490,7 @@ local function buildGmRuntime()
             elseif opts.strictRegion == true or spec.strictRegion == true then
                 marginArg = 0
             else
-                local s = rt._learnedScale or defaultScale
+                local s = (usesGlobalBase and rt._learnedScale) or defaultScale
                 marginArg = math.max(12, math.min(28, math.floor(24 * s + 0.5)))
             end
 
@@ -493,7 +519,7 @@ local function buildGmRuntime()
 
             local res = findAnchor(anchorSpec)
             if type(res) == "table" and type(res.px) == "number" and type(res.py) == "number" then
-                if not rt._inInterrupt and not rt._learnedScale and res.scaleX and res.scaleY
+                if usesGlobalBase and not rt._inInterrupt and not rt._learnedScale and res.scaleX and res.scaleY
                    and math.abs(res.scaleX - res.scaleY) < 0.01
                    and math.abs(res.scaleX - defaultScale) <= defaultScale * 0.08 then
                     rt._learnedScale = res.scaleX
@@ -533,7 +559,12 @@ local function buildGmRuntime()
         end
 
         if rt._cfg.traceMisses and not opts.quiet and not rt._inInterrupt then
-            local cx, cy = rt.mapPoint(math.floor((x1 + x2) / 2), math.floor((y1 + y2) / 2), spec.attach)
+            local cx, cy = mapPointWithBase(
+                math.floor((x1 + x2) / 2),
+                math.floor((y1 + y2) / 2),
+                opts.attach or spec.attach,
+                devW, devH, bw, bh, usesGlobalBase
+            )
             local actualHex = ""
             if type(getColor) == "function" then
                 local ok, c = pcall(getColor, cx, cy)
@@ -631,9 +662,19 @@ local function buildGmRuntime()
         local name, spec = resolveAnchor(anchorOrName)
         local px, py, match = rt.find(anchorOrName, opts)
         if not px then return false end
-        local sx, sy = rt.getScale()
+        local sx, sy
         if match and match.scaleX and match.scaleY then
             sx, sy = match.scaleX, match.scaleY
+        else
+            local devW, devH = getDeviceSize()
+            local globalBw, globalBh = getEffectiveBase(devW, devH)
+            local bw, bh = getEffectiveAnchorBase(devW, devH, spec, opts)
+            if bw == globalBw and bh == globalBh then
+                sx, sy = rt.getScale()
+            else
+                local s = (bw == devW and bh == devH) and 1.0 or defaultUniformScale(devW, devH, bw, bh)
+                sx, sy = s, s
+            end
         end
         local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
         local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
@@ -2317,7 +2358,7 @@ M.EXPLORATION = {
     explore_battle_defeat_banner = {
         mainColor = "0x4FA5FC",
         offsets = "-320|178|0x162647,320|178|0x162647,80|30|0xFEFEFE,-240|0|0x4FA5FC,320|-60|0x162647,-80|118|0x4FA5FC,240|60|0x4FA5FC",
-        region = { 540, 2070, 900, 2242 },
+        region = { 540, 2070, 900, 2360 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -3733,7 +3774,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             r.trace("explore_battle_defeat", { source = "global_interrupt" })
             r.trace("recovery", { reason = "dismiss_explore_defeat_return_city" })
             tracker.exploreDefeated = true
+            tracker.inExploreCombat = false
             tracker.exploreDefeatRound = tracker.totalRounds or 0
+            local targetUntil = os.time() + 300
+            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
+                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            end
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -3803,6 +3849,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if not inSubscreen and not onBuildingSheet and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
+            if tracker.inExploreCombat then
+                tracker.inExploreCombat = false
+                tracker.exploreDefeated = true
+                tracker.exploreDefeatRound = tracker.totalRounds or 0
+                local targetUntil = os.time() + 300
+                if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
+                    _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+                end
+                r.trace("explore_battle_defeat", { source = "global_interrupt_confirm_blue" })
+            end
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -4163,6 +4219,15 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
+        return false
+    end
+    local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+        and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+    if exploreDefeatLocked and (
+        (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))) then
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
@@ -5211,10 +5276,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.9.1 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 49.1 hotfix, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 49.1 pure 1440x3200-base `hero_recruit_screen_marker_v2`, `btn_recruit_silver_key_x1/x2` (0% diamond FP),
--- and Blizzard-frost mutual recursion fix in `nav.isQuickQueueOpen`; strictly ZERO spend.
+-- whiteout-hero v1.9.2 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 50 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 50 shared library (720p `explore_battle_defeat_banner` + cross-slice defeat lock + latest gmRuntime v2.4.0,
+-- pure 1440x3200-base `hero_recruit_screen_marker_v2` & `btn_recruit_silver_key_x1/x2`); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

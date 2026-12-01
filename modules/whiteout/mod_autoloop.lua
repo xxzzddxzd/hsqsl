@@ -322,16 +322,24 @@ function M.register(rt, tracker, anchors, opts)
     local restoredWildernessLock = isWildernessLocked()
 
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
-    local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 90)
+    local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 120)
     local exploreDefeatCooldownSec = opts.exploreDefeatCooldownSec ~= nil
         and tonumber(opts.exploreDefeatCooldownSec)
         or 300
+    local function isExploreDefeatLocked()
+        if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+            if os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS then
+                return true
+            end
+            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = nil
+        end
+        return false
+    end
     local restoredDefeatCooldown = false
-    if exploreDefeatCooldownSec > 0
-        and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-        and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS then
-        cooldowns["explore"] = exploreDefeatCooldownRounds
-        cooldowns["guide"] = guideDefeatCooldownRounds
+    if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
+        local remSec = math.max(1, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+        markCooldown("explore", exploreDefeatCooldownRounds, remSec)
+        markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
         clearCooldown("hero")
         tracker.postDefeatHeroCheck = true
         restoredDefeatCooldown = true
@@ -341,20 +349,25 @@ function M.register(rt, tracker, anchors, opts)
         tracker.postDefeatHeroCheck = false
     end
     local function recordExploreDefeat(r, source)
-        markCooldown("explore", exploreDefeatCooldownRounds, exploreDefeatCooldownSec)
-        markCooldown("guide", guideDefeatCooldownRounds, exploreDefeatCooldownSec)
+        local targetUntil = exploreDefeatCooldownSec > 0 and (os.time() + exploreDefeatCooldownSec) or 0
+        if targetUntil > (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) then
+            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        end
+        local remSec = isExploreDefeatLocked()
+            and math.max(1, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+            or exploreDefeatCooldownSec
+        markCooldown("explore", exploreDefeatCooldownRounds, remSec)
+        markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
         clearCooldown("hero")
         tracker.postDefeatHeroCheck = true
-        if exploreDefeatCooldownSec > 0 then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = os.time() + exploreDefeatCooldownSec
-        end
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
+        tracker.inExploreCombat = false
         r.trace("explore_defeat_cooldown", {
             source = source or "unknown",
             cooldownRounds = exploreDefeatCooldownRounds,
             guideCooldownRounds = guideDefeatCooldownRounds,
-            cooldownSec = exploreDefeatCooldownSec,
+            cooldownSec = remSec,
             defeats = summary.exploreDefeats,
             round = currentRound(),
         })
@@ -533,6 +546,19 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
         end,
         onYield = function(r, reason)
+            if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
+                if not isExploreDefeatLocked() and exploreDefeatCooldownSec > 0 then
+                    _G.GM_EXPLORE_DEFEAT_UNTIL_TS = os.time() + exploreDefeatCooldownSec
+                end
+                local remSec = isExploreDefeatLocked()
+                    and math.max(180, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+                    or exploreDefeatCooldownSec
+                markCooldown("explore", exploreDefeatCooldownRounds, remSec)
+                markCooldown("guide", guideDefeatCooldownRounds, remSec)
+                clearCooldown("hero")
+                tracker.postDefeatHeroCheck = true
+                return
+            end
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local cd = hasQQ and math.max(guideCooldownRounds, 55) or guideCooldownRounds
             local persistSec = (hasQQ or reason == "world_search_blocked") and 180 or 0
@@ -604,20 +630,28 @@ function M.register(rt, tracker, anchors, opts)
             r.succeed("autoloop_cycle_complete")
         end
 
+        local exploreDefeatLocked = isExploreDefeatLocked()
         local inCity = nav.isInCity(r, anchors)
         local cityHudVisible = inCity
             or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or false
 
         -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
-        --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo).
+        --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo) and when exploreDefeatLocked on Explore screens.
         local onExploreDefeat = anchors.explore_battle_defeat_banner
             and r.exists("explore_battle_defeat_banner", { quiet = true })
-        local hasTutorialHand = not onExploreDefeat and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
-            or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
-            or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true })))
+        local onExploreUiQuick = not cityHudVisible and (
+            (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+            or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        )
+        local hasTutorialHand = not onExploreDefeat and not (exploreDefeatLocked and onExploreUiQuick)
+            and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+                or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true })))
         if hasTutorialHand then
-            if allowGuide and isReady("guide") then
+            if allowGuide and not exploreDefeatLocked and isReady("guide") then
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
             elseif not allowGuide and allowFurnaceClimb and isReady("furnace") then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
@@ -687,11 +721,12 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         local onExploreScreen = not cityHudVisible and not onChatScreen
             and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS)
-        -- Wave 48.2/48.3 guard: never let `btn_build_bottom_v2` hijack Exploration Hub/Battle, Hero, Bag, or busy construction sheet into `guide_resume`!
+        -- Wave 48.2/48.3 + Wave 50 guard: never let `btn_build_bottom_v2` hijack Exploration Hub/Battle, Hero, Bag, or busy construction sheet into `guide_resume`,
+        -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
             and not onHeroScreen and not onBagScreen and not onConstructionSheet
-            and allowGuide and isReady("guide")
+            and allowGuide and not exploreDefeatLocked and isReady("guide")
             and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end
@@ -742,9 +777,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
         end
 
-        if not cityHudVisible and not onChatScreen and allowExplore and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
+        if not cityHudVisible and not onChatScreen and allowExplore and not exploreDefeatLocked and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
-        elseif not cityHudVisible and not onChatScreen and allowGuide and isReady("guide") and modExplore.isActive(r, anchors, tracker) then
+        elseif not cityHudVisible and not onChatScreen and allowGuide and not exploreDefeatLocked and isReady("guide") and modExplore.isActive(r, anchors, tracker) then
             return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
         end
 
@@ -787,8 +822,8 @@ function M.register(rt, tracker, anchors, opts)
             end
 
             subscreenMisses = subscreenMisses + 1
-            -- Day-0 early intro / pre-world-button HUD: enter follow_guide when HUD markers appear (respect cooldown)
-            if allowGuide and isReady("guide") and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+            -- Day-0 early intro / pre-world-button HUD: enter follow_guide when HUD markers appear (respect cooldown & defeat lock)
+            if allowGuide and not exploreDefeatLocked and isReady("guide") and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
                 or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))) then
                 return dispatchTo(r, "guide_day0_intro", "follow_guide", "guide", false)
@@ -831,7 +866,7 @@ function M.register(rt, tracker, anchors, opts)
             clearCooldown("troops")
         end
 
-        if allowGuide and ((anchors.modal_survivor_arrival_goto and r.exists("modal_survivor_arrival_goto", { quiet = true }))
+        if allowGuide and not exploreDefeatLocked and ((anchors.modal_survivor_arrival_goto and r.exists("modal_survivor_arrival_goto", { quiet = true }))
             or (isReady("guide")
                 and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                     or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))))) then
@@ -871,7 +906,7 @@ function M.register(rt, tracker, anchors, opts)
         -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
         -- On mid/late-game accounts (Quick-Queue unlocked), `onYield` enforces a 55-round / 180s post-yield cooldown so
         -- side Exploration/World quests NEVER starve Research/Troops/Daily/Alliance!
-        if allowGuide and isReady("guide")
+        if allowGuide and not exploreDefeatLocked and isReady("guide")
             and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (not nav.hasQuickQueueTab(r, anchors)
                     and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
@@ -959,23 +994,23 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Main / Chapter / Building Quest progression (teleports directly to Embassy/Furnace/prereq buildings!)
-        if allowGuide and isReady("guide") then
+        if allowGuide and not exploreDefeatLocked and isReady("guide") then
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
-        if allowExplore and isReady("explore")
+        if allowExplore and not exploreDefeatLocked and isReady("explore")
             and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
             return dispatchTo(r, "explore_red", sExpEnter, "explore")
         end
 
-        if allowExplore and isReady("explore")
+        if allowExplore and not exploreDefeatLocked and isReady("explore")
             and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) then
             return dispatchTo(r, "explore", sExpEnter, "explore")
         end
 
         -- When Guide & Exploration are on defeat cooldown on low-level accounts without Quick-Queue,
         -- productively climb the Great Furnace / City buildings instead of idling!
-        if allowFurnaceClimb and isReady("furnace") and not isReady("guide") and not isReady("explore") then
+        if allowFurnaceClimb and isReady("furnace") and (exploreDefeatLocked or (not isReady("guide") and not isReady("explore"))) then
             return dispatchTo(r, "furnace_post_defeat_growth", sFurnaceClimb, "furnace", 25)
         end
 

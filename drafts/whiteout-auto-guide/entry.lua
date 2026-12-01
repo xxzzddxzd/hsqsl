@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.49.1 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.49.2 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 49.1 hotfix (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base lossless anchors (0% FP),
--- breaks Blizzard-frost mutual recursion in `nav.isQuickQueueOpen` and fixes live `hero_recruit_screen_marker_v2` / `btn_recruit_silver_key_x1/x2` parity; ZERO spend.
+-- Wave 50 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-94249dc2 (`exploration_battle` defeat cooldown persistence +
+-- 720p `explore_battle_defeat_banner` y2=2360 + `follow_guide` defeat exit/yield); 284 pure 1440x3200-base anchors (0% FP), ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

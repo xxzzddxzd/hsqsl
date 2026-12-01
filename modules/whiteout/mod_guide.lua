@@ -150,9 +150,43 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- Priority 0c: Recent Exploration defeat -> yield immediately to hub so Hero/Daily/Furnace can run before retry!
-        if tracker.exploreDefeated and returnState then
-            return maybeYield(r, "explore_defeat_yield")
+        -- Priority 0c (ISS-94249dc2): Exploration Defeat screen or active cross-slice defeat lock (`_G.GM_EXPLORE_DEFEAT_UNTIL_TS`) ->
+        -- dismiss defeat screen (if visible), exit Explore Hub/Deploy cleanly via `<` (NEVER tapping battle or tutorial hands!),
+        -- persist 300s lock, and yield `explore_defeat_cooldown` to autoloop_hub so Hero/Bag/Building/Daily can run first!
+        if anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+            if not r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+                r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 750 })
+            end
+            local targetUntil = os.time() + 300
+            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
+                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            end
+            tracker.exploreDefeated = false
+            tracker.inExploreCombat = false
+            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) })
+            if returnState then
+                return maybeYield(r, "explore_defeat_cooldown")
+            end
+            return
+        end
+        local exploreDefeatCooling = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+            and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+        if tracker.exploreDefeated or exploreDefeatCooling then
+            local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+                or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+                or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+            if onExploreUi then
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 })
+                r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (_G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) or 300 })
+                if returnState then
+                    return maybeYield(r, "explore_defeat_cooldown")
+                end
+                return
+            end
+            if returnState then
+                return maybeYield(r, "explore_defeat_cooldown")
+            end
         end
 
         -- Yield back to autoloop hub when burst budget expires and no active tutorial hand or arena combat is mid-flight

@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.47.1 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.47.2 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 49.1 hotfix (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 284 verified 1440x3200-base lossless anchors (0% FP),
--- breaks mutual recursion spin in `nav.isQuickQueueOpen` during Blizzard frost occlusion, converts Wave 49 anchors to 1440x3200 base coords
--- (+ `btn_recruit_silver_key_x2`) for 100% live `gmRuntime v2.4.0` parity, and preserves Wave 49 furniture drawer + standby wake fixes; ZERO spend.
+-- Wave 50 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-94249dc2 (`CROSS_SLICE_MACRO_LOOP` on unwinnable Exploration stages)
+-- by fixing 720p `explore_battle_defeat_banner` y2=2360, persisting 300s `_G.GM_EXPLORE_DEFEAT_UNTIL_TS` across `exploration_battle`/`btn_confirm_blue`/`follow_guide`/`autoloop_hub`,
+-- and rotating cleanly into Hero/Furnace/Daily/Bag instead of suiciding; 284 pure 1440x3200-base anchors (0% FP), ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
