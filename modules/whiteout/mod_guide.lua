@@ -20,6 +20,7 @@ function M.register(rt, tracker, anchors, opts)
     local budgetRounds = tonumber(opts.budgetRounds) or 12
     local guideRounds = 0
     local centerTapTries = 0
+    local headerUpgradeTries = 0
     local waitExiting = false
     local waitExitTicks = 0
     local speedupTried = false
@@ -30,6 +31,10 @@ function M.register(rt, tracker, anchors, opts)
         end
         guideRounds = 0
         centerTapTries = 0
+        headerUpgradeTries = 0
+        tracker.worldSearchTapCount = 0
+        tracker.worldSearchStuck = false
+        tracker.worldOverlayDismissTries = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -59,8 +64,13 @@ function M.register(rt, tracker, anchors, opts)
             end
             return "wait_construction"
         end
+        local onHeroList = anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true })
+        local hasSpeedupOnlySheet = not onHeroList and not nav.isOnCityOrWorldHud(r, anchors)
+            and ((anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
+                or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true })))
         if r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
-            or r.exists("icon_upgrade_cancel_red", { quiet = true }) then
+            or r.exists("icon_upgrade_cancel_red", { quiet = true })
+            or hasSpeedupOnlySheet then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.waitTicks = 0
@@ -68,7 +78,9 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 0b: Resource shortage modal -> close & flag safe Bag Coal/Iron crate refill
-        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+        -- ISS-dac5d40c guard: shortage modal NEVER coexists with clean City/World HUD (prevents right-edge `首充` FP).
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
             r.trace("guide_resource_shortage", {})
@@ -156,10 +168,15 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- Priority 4: Building sheet bottom CTA (Build / Upgrade) — strictly guarded against Team Setup (`小队设置`)!
+        -- Priority 4: Building sheet bottom CTA (Build / Upgrade) — strictly guarded against Team Setup (`小队设置`), Exploration Hub, & Hero screens!
         local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-        if not onTeamSetup then
+        local onExploreOrHero = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+            or (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        if not onTeamSetup and not onExploreOrHero then
             px, py, m = r.find("btn_build_bottom", { quiet = true })
             if px then
                 if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
@@ -186,10 +203,21 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4b: Building drawer header Upgrade CTA (furniture 100%)
+        -- Wave 48.1 guard: cap repeated taps to <= 2 per burst so an already-upgrading speedup-only sheet never oscillates!
         px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         if px then
-            if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 3) then
+            if headerUpgradeTries >= 2 then
+                if type(onConstructionBusy) == "function" then
+                    onConstructionBusy()
+                end
+                if returnState then
+                    return maybeYield(r, "header_upgrade_busy_yield")
+                end
+                return "wait_construction"
+            end
+            if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 2) then
                 centerTapTries = 0
+                headerUpgradeTries = headerUpgradeTries + 1
                 tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 350)
                 return
             end
@@ -200,10 +228,38 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- ISS-849ae9cd fix: World Search drawer persisted after bounded search taps -> escalate dismiss cleanly
+        -- (top map tap -> Android Back -> return City / yield) with ZERO period-3 bounce!
+        if tracker.worldSearchStuck then
+            local hasSearchOverlay = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+                or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+            if not hasSearchOverlay then
+                tracker.worldSearchStuck = false
+                tracker.worldSearchTapCount = 0
+                tracker.worldOverlayDismissTries = 0
+            elseif (tracker.worldOverlayDismissTries or 0) >= 3 then
+                tracker.worldSearchStuck = false
+                tracker.worldSearchTapCount = 0
+                tracker.worldOverlayDismissTries = 0
+                if returnState then
+                    return maybeYield(r, "world_search_blocked")
+                end
+                r.key("back", { afterMs = delay + 450 })
+                return
+            else
+                if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                    return
+                end
+            end
+        end
+
         -- Priority 4d: Bare World Map (after march deploy / no active hand, card, or search drawer) -> return cleanly to City
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
                 tracker.cameraCenteredOnFurnace = true
+                tracker.worldSearchTapCount = 0
+                tracker.worldSearchStuck = false
+                tracker.worldOverlayDismissTries = 0
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
                 r.trace("guide_world_return_city", {})
@@ -270,10 +326,10 @@ function M.register(rt, tracker, anchors, opts)
             r.trace("recovery", { reason = "exit_assigned_survivor_drawer" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
-            r.tap(1220, 720, {
-                attach = "top_right",
-                label = "exit_building_drawer",
-                afterMs = delay,
+            r.tap(720, 340, {
+                attach = "top",
+                label = "exit_building_drawer_top",
+                afterMs = delay + 300,
             })
             return
         end
@@ -404,6 +460,8 @@ function M.register(rt, tracker, anchors, opts)
 
         local inProgress = r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
             or r.exists("icon_upgrade_cancel_red", { quiet = true })
+            or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
+            or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
         if not inProgress then
             tracker.waitTicks = 0
             speedupTried = false

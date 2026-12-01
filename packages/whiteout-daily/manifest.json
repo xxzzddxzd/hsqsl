@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.43.0：升级至 gmRuntime v2.4.0 + Wave 46 共享库（修复 ISS-a4cef0e1 chapter_dialog_close 误触与 hero_recruit_screen_marker bottom_left 贴靠，并在早期任务入口自动领取免费章节奖励），严格零耗钻零消费。",
-  "version": "1.43.0",
+  "description": "寒霜启示录日常扫荡技能 v1.45.3：升级至 gmRuntime v2.4.0 + Wave 48.3 共享库（280 锚点，新增 nav.isConstructionSheet 安全关闭并收紧 btn_troop_train_blue / btn_world_search_blue sim=92），严格零耗钻零消费。",
+  "version": "1.45.3",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.43.0（gmRuntime v2.4.0 + 277 锚点 + Wave 46 防误触与全日常闭环，严格零耗钻）",
+    "summary": "寒霜启示录日常扫荡 v1.45.3（Wave 48.3：同步 nav.isConstructionSheet 安全关闭）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -861,6 +861,15 @@
     },
     "intel_battle_victory_banner": {
       "bundled": true
+    },
+    "modal_first_topup_close_x": {
+      "bundled": true
+    },
+    "modal_first_topup_banner": {
+      "bundled": true
+    },
+    "bag_screen_stats_icon": {
+      "bundled": true
     }
   },
   "verification": {
@@ -868,8 +877,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796107045210,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 (mumu2) — gmRuntime v2.4.0 Wave 46 verified",
-    "traceSummary": "Wave 46: chapter_dialog_close 4/4 pos 0/123 neg (ISS-a4cef0e1), hero_recruit_screen_marker bottom_left 4/4 pos 0/121 neg, zero spend"
+    "verifiedAt": 1796114409410,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 47 offline verified (pending live QA)",
+    "traceSummary": "Wave 47: _G.GM_AUTOLOOP_COOLDOWNS + _G.GM_WILDERNESS_LOCKED_UNTIL_TS, hero_list_red_dot 7/7 pos 0/201 neg, btn_confirm_blue 12/12 pos 0/196 neg (ISS-a9fe9409), World Search loop fix (ISS-849ae9cd), furniture drawer fix (ISS-34729fc0), Explore Hub<->Deploy bounce fix, zero spend"
   }
 }

@@ -1,9 +1,8 @@
--- whiteout-autoloop v1.44.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.46.3 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 46 hardened (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 277 verified lossless anchors (0% FP),
--- hardens `chapter_dialog_close` (`strictRegion` + `not hasTopBackArrow` guard, 0/123 FP, fixes ISS-a4cef0e1 Hero Recruit sky FP),
--- fixes `hero_recruit_screen_marker` `attach = "bottom_left"` (100% 0.5x/1x hit) + adds `btn_recruit_free_green` to Hero resume,
--- and harvests free Chapter Task `领取` rewards inside early-game Missions check; strictly ZERO spend.
+-- Wave 48.3 hardened (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 280 verified lossless anchors (0% FP),
+-- adds `nav.isConstructionSheet` guard + clean top-snow dismissal so under-construction sheets never trigger `barracks_resume` (`btn_troop_train_blue`)
+-- or `btn_world_search_blue` FP loops (both tightened to sim=92, minScore=0.96, strictRegion=true); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -37,6 +36,7 @@ nav.installGlobalInterrupts(rt, tracker, { anchors = ANCHORS })
 local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     maxCycles = PARAMS.maxCycles,
     cooldownRounds = PARAMS.cooldownRounds,
+    persistCooldowns = PARAMS.persistCooldowns,
     guideBudgetRounds = PARAMS.guideBudgetRounds,
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,

@@ -160,9 +160,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             return sRecruit
         end
-        if (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
-            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
-            or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true })) then
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and ((anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
             st.enterMisses = 0
             st.recruitDone = true
             resetHeroDetailState()
@@ -223,7 +224,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sDetail
             end
 
-            if r.exists("hero_list_header", { quiet = true }) then
+            if r.exists("hero_list_header", { quiet = true })
+                or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true })) then
                 st.levelUpDone = true
                 r.trace("hero_levelup_none", {})
                 st.exitTicks = 0
@@ -424,7 +426,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
-        if r.exists("hero_detail_tab_attr", { quiet = true }) then
+        if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
             if not st.starUpChecked and anchors.hero_detail_tab_attr_red
                 and r.tapAnchor("hero_detail_tab_attr_red", { quiet = true, afterMs = delay + 600 }) then
                 st.starUpChecked = true

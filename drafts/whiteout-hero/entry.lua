@@ -1,7 +1,7 @@
--- whiteout-hero v1.6.0 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 46 hardened, 1440x3200 + 1440x2560 + 720x1280).
--- Self-orients to City HUD from any random screen, fixes `hero_recruit_screen_marker` `attach = "bottom_left"` (100% 0.5x hit)
--- + `chapter_dialog_close` guard (ISS-a4cef0e1), claims strictly FREE Hero Recruitment (zero diamonds), and upgrades red-dot heroes.
+-- whiteout-hero v1.8.3 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 48.3 hardened, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 48.3 `nav.isConstructionSheet` clean dismissal, tightened `btn_troop_train_blue`/`btn_world_search_blue`,
+-- and Wave 48.1/48.2 zero-FP subscreen guards + P0 `首次充值赠送` dismiss; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

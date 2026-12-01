@@ -132,7 +132,7 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.resetStreak()
                 return returnState
             end
-            if st.combatTicks < 45 then
+            if st.combatTicks < 60 then
                 st.combatTicks = st.combatTicks + 1
                 r.heartbeat("exploration_combat")
                 r.sleep(1000)
@@ -157,6 +157,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "exp"
     local chestOnly = opts.chestOnly == true
     local maxBattles = tonumber(opts.maxBattles) or 2
+    local maxBattleEntryTries = tonumber(opts.maxBattleEntryTries) or 2
+    local onBlocked = opts.onBlocked
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -174,6 +176,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         chestDone = false,
         quickDeployed = false,
         deployWait = 0,
+        battleEntryTries = 0,
+        deployHubLagTicks = 0,
         combatTicks = 0,
         battlesWon = 0,
         exitTicks = 0,
@@ -187,6 +191,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.chestDone = false
         st.quickDeployed = false
         st.deployWait = 0
+        st.battleEntryTries = 0
+        st.deployHubLagTicks = 0
         st.combatTicks = 0
         st.battlesWon = 0
         st.exitTicks = 0
@@ -322,9 +328,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sExit
             end
 
-            if r.tapAnchor("btn_explore_battle", { quiet = true, afterMs = delay + 600 }) then
+            if st.battleEntryTries >= maxBattleEntryTries then
+                r.trace("explore_battle_entry_blocked", { tries = st.battleEntryTries })
+                if type(onBlocked) == "function" then
+                    onBlocked(r, "battle_entry_bounce")
+                end
+                st.exitTicks = 0
+                return sExit
+            end
+
+            if r.tapAnchor("btn_explore_battle", { quiet = true, afterMs = delay + 900 }) then
+                st.battleEntryTries = st.battleEntryTries + 1
                 st.quickDeployed = false
                 st.deployWait = 0
+                st.deployHubLagTicks = 0
                 st.combatTicks = 0
                 return sDeploy
             end
@@ -333,6 +350,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 5. Already transitioned into deploy or combat/victory
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             st.deployWait = 0
+            st.deployHubLagTicks = 0
             return sDeploy
         end
         if r.exists("btn_explore_return_city", { quiet = true })
@@ -355,6 +373,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if r.exists("btn_explore_fight_start", { quiet = true }) then
+            st.deployHubLagTicks = 0
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
                 st.quickDeployed = true
                 return
@@ -362,10 +381,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.deployWait = st.deployWait + 1
             if st.deployWait > 4 then
                 r.trace("explore_deploy_unresponsive", { attempts = st.deployWait })
+                if type(onBlocked) == "function" then
+                    onBlocked(r, "deploy_unresponsive")
+                end
                 st.exitTicks = 0
                 return sExit
             end
             if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+                st.battleEntryTries = 0
                 st.combatTicks = 0
                 r.trace("explore_battle_start", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
                 return sCombat
@@ -378,7 +401,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
+        -- Absorb 1 settle tick if Hub header briefly lingers during 0.5x transition; abort cleanly once bounce cap hit!
         if r.exists("explore_hub_header", { quiet = true }) then
+            st.deployHubLagTicks = st.deployHubLagTicks + 1
+            if st.deployHubLagTicks < 2 then
+                r.heartbeat("explore_deploy_transition")
+                r.sleep(450)
+                return
+            end
+            if st.battleEntryTries >= maxBattleEntryTries then
+                r.trace("explore_deploy_bounce_abort", { tries = st.battleEntryTries })
+                if type(onBlocked) == "function" then
+                    onBlocked(r, "deploy_hub_bounce")
+                end
+                st.exitTicks = 0
+                return sExit
+            end
             st.hubWait = 0
             return sHub
         end
@@ -386,6 +424,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.deployWait = st.deployWait + 1
         r.heartbeat("explore_deploy_wait")
         if st.deployWait >= 6 then
+            if type(onBlocked) == "function" then
+                onBlocked(r, "deploy_wait_timeout")
+            end
             st.exitTicks = 0
             return sExit
         end
@@ -454,7 +495,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         st.combatTicks = st.combatTicks + 1
-        if st.combatTicks <= 45 then
+        if st.combatTicks <= 60 then
             r.heartbeat("exploration_combat")
             r.sleep(1000)
             return

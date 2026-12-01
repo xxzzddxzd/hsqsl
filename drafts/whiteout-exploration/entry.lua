@@ -1,7 +1,7 @@
--- whiteout-exploration v1.6.0 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 46 hardened, 1440x3200 + 1440x2560 + 720x1280).
--- Self-orients to City HUD from any random screen (including hardened `chapter_dialog_close` ISS-a4cef0e1 guard), claims idle chest,
--- pushes stages with lag-safe auto-deploy, 0.5x/1x flat-interior defeat banner escape, and exits cleanly; strictly ZERO spend.
+-- whiteout-exploration v1.8.3 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 48.3 hardened, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 48.3 `nav.isConstructionSheet` clean dismissal, tightened `btn_troop_train_blue`/`btn_world_search_blue`,
+-- 60-tick combat timeout, P0 `首次充值赠送` dismiss, and subscreen tutorial unblock; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

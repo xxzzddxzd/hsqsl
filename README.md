@@ -8,8 +8,8 @@
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 10 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 277 个无损 projection 多点色锚点（显式 9 区域 attach + strictRegion，0% 误触发）
-│   ├── common_nav.lua                 # 全局打断（断网重连、储值中心 P0 逃逸、暴风雪弹窗、新解锁、活动弹窗、升级祝贺、探险战败退出）与通用返回/导航（含聊天右上角 X 退出）
+│   ├── common_anchors.lua             # 280 个无损 projection 多点色锚点（显式 9 区域 attach + strictRegion，0% 误触发）
+│   ├── common_nav.lua                 # 全局打断（断网重连、首次充值赠送/储值中心 P0 逃逸、暴风雪弹窗、新解锁、活动弹窗、升级祝贺、探险战败退出）与通用返回/导航（含子界面强制教程手势解堵与聊天右上角 X 退出）
 │   ├── mod_autoloop.lua               # 「自循环」感知调度器（根据屏幕实时可办事项自动路由）
 │   ├── mod_city_ops.lua               # 城内建设、熔炉优先、快捷队列、队列加速（严守 0 钻石）、<6m 免费完成、联盟帮助与建筑弹窗
 │   ├── mod_daily.lua                  # 每日任务、VIP、邮件、联盟宝箱/捐献/商店（优先 -40% 本周建造加速）、活动/丰收与欢宴/红包/统帅指令
@@ -25,11 +25,11 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.4.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.44.0 — 主力「自循环」自包含脚本（script.lua + manifest.json）
-    ├── whiteout-auto-guide/           # v2.46.0 — 引导/升炉自包含脚本
-    ├── whiteout-daily/                # v1.43.0 — 日常清扫自包含脚本
-    ├── whiteout-exploration/          # v1.6.0  — 探险自包含脚本
-    ├── whiteout-hero/                 # v1.6.0  — 英雄养成自包含脚本
+    ├── whiteout-autoloop/             # v1.46.3 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-auto-guide/           # v2.48.3 — 引导/升炉自包含脚本
+    ├── whiteout-daily/                # v1.45.3 — 日常清扫自包含脚本
+    ├── whiteout-exploration/          # v1.8.3  — 探险自包含脚本
+    ├── whiteout-hero/                 # v1.8.3  — 英雄养成自包含脚本
     └── whiteout-pet-treasure/         # v2.0.0  — 宠物寻宝自包含脚本
 ```
 
@@ -37,7 +37,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.44.0`，内嵌 `gmRuntime v2.4.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.46.3`，内嵌 `gmRuntime v2.4.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

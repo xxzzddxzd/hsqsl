@@ -65,6 +65,9 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 return true
             end
         end
+        if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            return true
+        end
         if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
             r.trace("city_ops_barracks_busy_exit", {})
             tracker.resetStreak()
@@ -129,6 +132,9 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 return true
             end
         end
+        if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            return true
+        end
         if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
             tracker.inArenaFlow = false
             r.trace("city_ops_arena_exit", { battles = battles })
@@ -176,10 +182,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- 1c. World Map Beast / Target Card (`攻击` orange button OR `前往` blue CTA) BEFORE Search drawer
     -- ISS-MUMU2-07 guard: World-Map-only anchors NEVER fire when City HUD (`hud_world_btn`) is visible!
     local inCityHud = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
-    if not inCityHud then
+    if inCityHud then
+        tracker.worldSearchTapCount = 0
+        tracker.worldSearchStuck = false
+    else
         if anchors.btn_world_beast_attack_orange then
             local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
+                tracker.worldSearchTapCount = 0
+                tracker.worldSearchStuck = false
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_attack", {})
                 return true
@@ -189,19 +200,26 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if anchors.world_beast_card_cta then
             local px, py, m = r.find("world_beast_card_cta", { quiet = true })
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
+                tracker.worldSearchTapCount = 0
+                tracker.worldSearchStuck = false
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_cta", {})
                 return true
             end
         end
 
-        -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests)
+        -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests) — strictly bounded across streak resets (ISS-849ae9cd)!
         if anchors.world_search_drawer_search then
             local px, py, m = r.find("world_search_drawer_search", { quiet = true })
-            if px and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
-                tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
-                r.trace("city_ops_world_search", {})
-                return true
+            if px then
+                local taps = tracker.worldSearchTapCount or 0
+                if taps < 2 and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
+                    tracker.worldSearchTapCount = taps + 1
+                    tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
+                    r.trace("city_ops_world_search", { attempt = tracker.worldSearchTapCount })
+                    return true
+                end
+                tracker.worldSearchStuck = true
             end
         end
     end
@@ -259,7 +277,11 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 4. Furnace Lv.4+ drawer header `升级` CTA -> open Furnace upgrade/prerequisite sheet
-    if anchors.btn_furnace_drawer_upgrade then
+    -- ISS-34729fc0 guard: NEVER fire on a Building Furniture Drawer (`家具`/`幸存者` bottom tabs), where
+    -- `btn_furnace_drawer_upgrade` false-hits the furniture upgrade button and causes stagnation bounce!
+    local inFurnitureDrawer = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    if not inFurnitureDrawer and anchors.btn_furnace_drawer_upgrade then
         local px, py, m = r.find("btn_furnace_drawer_upgrade", { quiet = true })
         if px and not (tracker.isSameSpot("btn_furnace_drawer_upgrade", px, py) and tracker.streak >= 2) then
             tracker.cameraCenteredOnFurnace = true
@@ -284,7 +306,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        local isBarracksTrainingRadial = skipTrain and anchors.btn_building_radial_train
+        local isBarracksTrainingRadial = skipTrain and not inCityHud and anchors.btn_building_radial_train
             and r.exists("btn_building_radial_train", { quiet = true })
         if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
             local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
@@ -295,7 +317,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        if not skipTrain and anchors.btn_building_radial_train then
+        if not skipTrain and not inCityHud and anchors.btn_building_radial_train then
             local px, py, m = r.find("btn_building_radial_train", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
                 tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
@@ -329,6 +351,10 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sAct, function(r)
+        if nav.isConstructionSheet(r, anchors) then
+            st.exitTicks = 0
+            return sExit
+        end
         if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
             if summary then
                 summary.troopsTrained = (summary.troopsTrained or 0) + 1
@@ -340,7 +366,8 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
 
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
-        if not hasTopBackArrow and anchors.btn_building_radial_train
+        local onCityHud = nav.isOnCityOrWorldHud(r, anchors)
+        if not hasTopBackArrow and not onCityHud and anchors.btn_building_radial_train
             and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
             st.ticks = 0
             return
@@ -350,6 +377,12 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
             r.trace("barracks_already_training", {})
             st.exitTicks = 0
             return sExit
+        end
+
+        -- ISS-8e5eccc5: unblock forced tutorial hand immediately if Barracks flow landed on a tutorial-locked subscreen!
+        if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            st.ticks = 0
+            return
         end
 
         st.ticks = st.ticks + 1
@@ -442,7 +475,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         if tracker.needResourceRefill then
             st.refillMode = true
         end
-        if (anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true }))
+        if nav.isBagScreen(r, anchors)
             or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
             st.enterMisses = 0
             st.idleTicks = 0
@@ -479,7 +512,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if not (anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true })) then
+        if not nav.isBagScreen(r, anchors) then
             st.markerMissTicks = st.markerMissTicks + 1
             if st.markerMissTicks < 2 then
                 r.sleep(450)
@@ -640,8 +673,9 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
 
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local onCityHud = nav.isOnCityOrWorldHud(r, anchors)
         if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or (not hasTopBackArrow and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
+            or (not hasTopBackArrow and not onCityHud and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
             st.ticks = 0
             return sTrain
         end
@@ -754,7 +788,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 350 })
             st.exitTicks = 0
@@ -819,6 +854,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onBusy = opts.onBusy
+    local onDone = opts.onDone
     local maxSteps = tonumber(opts.maxSteps) or 65
     local delay = tracker.actionDelayMs
 
@@ -831,6 +867,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         openPhase = 0,
         missTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
+        furnitureDrawerTaps = 0,
+        recoveryTries = 0,
         speedupOpened = false,
         justStartedPrereqBuild = false,
         justFinishedSpeedup = false,
@@ -848,6 +887,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.openPhase = 0
         st.missTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
+        st.furnitureDrawerTaps = 0
+        st.recoveryTries = 0
         st.speedupOpened = false
         st.justStartedPrereqBuild = false
         st.justFinishedSpeedup = false
@@ -864,12 +906,21 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         resetLocal()
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        if type(onDone) == "function" then
+            onDone(r, reason)
+        end
         r.trace("furnace_climb_done", { reason = reason })
         if nextState then return nextState end
         r.succeed("furnace_climb_complete")
     end
 
+    local function isInFurnitureDrawer(r)
+        return (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    end
+
     local function hasFurnaceUi(r)
+        local inFurnDrawer = isInFurnitureDrawer(r)
         local keys = {
             "modal_get_more_header",
             "modal_speedup_header",
@@ -884,7 +935,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         }
         for i = 1, #keys do
             local k = keys[i]
-            if anchors[k] and r.exists(k, { quiet = true }) then
+            if (not inFurnDrawer or k ~= "btn_furnace_drawer_upgrade")
+                and anchors[k] and r.exists(k, { quiet = true }) then
                 return true
             end
         end
@@ -908,7 +960,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if findBuildTutorialHand(r) then return true end
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
-        local isBarracksTraining = not hasTopBackArrow and anchors.btn_building_radial_train
+        local isBarracksTraining = not hasTopBackArrow and not nav.isOnCityOrWorldHud(r, anchors)
+            and anchors.btn_building_radial_train
             and r.exists("btn_building_radial_train", { quiet = true })
         local keys = {
             "btn_modal_upgrade_blue",
@@ -976,9 +1029,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         local readyForFurnaceUi = (not st.centeringFurnace) or (st.furnaceCenterStage >= 2)
-        if (readyForFurnaceUi and hasFurnaceUi(r))
-            or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true })) then
-            if anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }) then
+        local hasSimpleFurnaceDrawer = (not isInFurnitureDrawer(r))
+            and anchors.btn_furnace_drawer_upgrade
+            and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
+        if (readyForFurnaceUi and hasFurnaceUi(r)) or hasSimpleFurnaceDrawer then
+            if hasSimpleFurnaceDrawer then
                 tracker.cameraCenteredOnFurnace = true
             end
             st.centeringFurnace = false
@@ -1281,7 +1336,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
             r.trace("furnace_climb_resource_shortage", {})
@@ -1390,18 +1446,19 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 5. Empty-plot `建造` / bottom `升级` / building header `升级` / interior furniture build & upgrade
+        -- 5. Empty-plot `建造` / bottom `升级` / building header `升级` / strictly bounded interior furniture CTAs
+        local inFurnDrawer = isInFurnitureDrawer(r)
         for _, ctaName in ipairs({
             "btn_build_bottom",
             "btn_upgrade_bottom",
             "btn_building_header_upgrade",
-            "btn_furniture_upgrade_blue",
-            "btn_furniture_build_blue",
         }) do
             if anchors[ctaName] then
                 local px, py, m = r.find(ctaName, { quiet = true })
-                if px and not (tracker.isSameSpot(ctaName, px, py) and tracker.streak >= 3) then
+                if px and not (tracker.isSameSpot(ctaName, px, py) and tracker.streak >= 2) then
                     st.missTicks = 0
+                    st.recoveryTries = 0
+                    st.furnitureDrawerTaps = 0
                     st.speedupOpened = false
                     st.justFinishedSpeedup = false
                     st.justStartedPrereqBuild = true
@@ -1413,6 +1470,44 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     return
                 end
             end
+        end
+
+        -- ISS-34729fc0 fix: on a building furniture drawer (`家具`/`幸存者`), strictly cap furniture CTA taps
+        -- (max 3 per visit) and exit cleanly to `sExit` + cooldown once capped/maxed/unresponsive!
+        if st.furnitureDrawerTaps < 3 then
+            for _, furnCta in ipairs({
+                "btn_furniture_upgrade_blue",
+                "btn_furniture_build_blue",
+                "btn_furniture_next_blue",
+            }) do
+                if anchors[furnCta] then
+                    local px, py, m = r.find(furnCta, { quiet = true })
+                    if px and not (tracker.isSameSpot(furnCta, px, py) and tracker.streak >= 2) then
+                        st.furnitureDrawerTaps = st.furnitureDrawerTaps + 1
+                        st.missTicks = 0
+                        st.recoveryTries = 0
+                        st.speedupOpened = false
+                        st.justFinishedSpeedup = false
+                        st.justStartedPrereqBuild = true
+                        st.triedFurnaceFirst = false
+                        st.jumpedViaQuickQueue = false
+                        tracker.cameraCenteredOnBuilding = true
+                        tracker.tapMatch(r, anchors, furnCta, px, py, m, delay + 550)
+                        r.trace("furnace_climb_cta", { anchor = furnCta, furnitureTaps = st.furnitureDrawerTaps })
+                        return
+                    end
+                end
+            end
+        end
+
+        if inFurnDrawer then
+            r.trace("furnace_climb_furniture_drawer_exit", { furnitureTaps = st.furnitureDrawerTaps })
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            st.exitLoops = 0
+            return sExit
         end
 
         -- 6. Right after jumping via Quick-Queue, starting an upgrade, OR finishing a speedup,
@@ -1442,6 +1537,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
         -- 7. Returned to Clean City HUD -> re-open via Quick-Queue to climb next level!
         if nav.isInCity(r, anchors) then
+            st.furnitureDrawerTaps = 0
+            st.recoveryTries = 0
             st.missTicks = st.missTicks + 1
             if st.missTicks >= 2 then
                 st.missTicks = 0
@@ -1453,29 +1550,45 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 8. Unknown modal / drawer: try clean escape or yield
+        -- 8. Unknown modal / drawer: bounded recovery (max 2 attempts in sAct before exiting cleanly via sExit!)
         st.missTicks = st.missTicks + 1
         if st.missTicks >= 2 then
-            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.recoveryTries = st.recoveryTries + 1
+            if st.recoveryTries <= 2 and nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 st.missTicks = 0
                 return
             end
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            st.exitLoops = 0
+            return sExit
         end
         if st.missTicks >= 4 then
             st.exitTicks = 0
+            st.exitLoops = 0
             return sExit
         end
     end)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            -- Dismiss lingering building radial (which hides Left Quick-Queue tab) once so Research & Troops see Quick-Queue!
+            -- Dismiss lingering building radial (which hides Left Quick-Queue tab) via top snow strip (never Cookhouse at 1260,720!)
             if not st.clearedExitRadial and not nav.hasQuickQueueTab(r, anchors) then
                 st.clearedExitRadial = true
-                r.tap(1260, 720, { attach = "top_right", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
+                r.tap(720, 340, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
             return finish(r, "exited_to_city")
+        end
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finish(r, "exit_loop_cap")
+        end
+        if st.exitLoops == 6 then
+            r.key("back", { afterMs = delay + 450 })
+            return
         end
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
@@ -1537,6 +1650,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.exitLoops = 0
         st.dismissTries = 0
+        tracker.inWildernessEntry = false
+        tracker.wildernessModalJustClosed = false
     end
 
     local function finishFlow(r, reason)
@@ -1548,21 +1663,35 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        local wildernessLocked = tracker.wildernessLocked
+            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+        if wildernessLocked then
+            tracker.inWildernessEntry = false
+            if nav.isInCity(r, anchors) then
+                return finishFlow(r, "wilderness_locked")
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
         if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
             or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
                 and ((anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
                     or (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true })))) then
+            tracker.inWildernessEntry = false
             st.actTicks = 0
             return sAct
         end
 
         if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
+            tracker.inWildernessEntry = false
             st.searchTicks = 0
             return sSearch
         end
 
         if anchors.world_btn_search_magnifier
             and r.tapAnchor("world_btn_search_magnifier", { quiet = true, afterMs = delay + 750 }) then
+            tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.searchTicks = 0
             r.trace("world_gather_open_search", {})
@@ -1572,17 +1701,20 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
             if st.worldSwitches < 2
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
+                tracker.inWildernessEntry = true
                 st.worldSwitches = st.worldSwitches + 1
                 st.enterTicks = 0
                 r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
                 return
             end
+            tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
         end
 
         st.enterTicks = st.enterTicks + 1
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            tracker.inWildernessEntry = false
             if st.enterTicks >= 2 then
                 st.exitTicks = 0
                 return sExit
@@ -1591,11 +1723,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                tracker.inWildernessEntry = false
+                st.exitTicks = 0
+                return sExit
+            end
             return
         end
 
         if st.enterTicks >= 5 then
+            tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
         end
@@ -1661,7 +1800,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
         -- Strictly ZERO-DIAMOND guard: abort cleanly if any shortage/diamond popup appears
         if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            or (anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
+            or (not nav.isOnCityOrWorldHud(r, anchors)
+                and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
             or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
             nav.tryBackOrClose(r, tracker, { anchors = anchors })
             r.trace("world_gather_zero_diamond_abort", {})
@@ -1905,7 +2045,8 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     rt.state(sDetail, function(r)
         -- Strictly ZERO-DIAMOND guard
         if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            or (anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
+            or (not nav.isOnCityOrWorldHud(r, anchors)
+                and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
             or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
             nav.tryBackOrClose(r, tracker, { anchors = anchors })
             r.trace("chief_order_zero_diamond_abort", {})
@@ -1958,6 +2099,10 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, st.enacted and "chief_order_enacted" or "chief_order_checked")
+        end
+        if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            st.exitTicks = 0
+            return
         end
         if anchors.btn_top_left_back_arrow
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 550 }) then

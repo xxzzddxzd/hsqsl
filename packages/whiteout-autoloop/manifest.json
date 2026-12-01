@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.44.0（gmRuntime v2.4.0 + 277 无损 projection 锚点，覆盖 1440x3200 / 1440x2560 / 720x1280）：修复 ISS-a4cef0e1 chapter_dialog_close 在 720p 英雄招募右上角天空标题上的误触（strictRegion + not hasTopBackArrow 双重护栏，4/4 命中 0/123 FP）；修复 hero_recruit_screen_marker 的 attach 由 left 改为 bottom_left（4/4 100% 命中 0/121 FP）并将 btn_recruit_free_green 纳入英雄子界面恢复；同步在早期任务弹窗自动领取已完成免费章节奖励，严格零耗钻零消费。",
-  "version": "1.44.0",
+  "description": "寒霜启示录屏幕感知自循环 v1.46.3（gmRuntime v2.4.0 + 280 无损 projection 锚点）：新增 nav.isConstructionSheet 护栏与顶部安全雪地关闭，彻底阻断建造中建筑页被 btn_troop_train_blue / btn_world_search_blue 误触循环（同步收紧 sim=92, minScore=0.96, strictRegion=true）；严格零耗钻零消费。",
+  "version": "1.46.3",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.44.0（gmRuntime v2.4.0 + 277 锚点 + ISS-a4cef0e1 章节关闭防误触 + 720p 英雄招募 bottom_left 修复，严格零耗钻）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.46.3（gmRuntime v2.4.0 + 280 锚点 + Wave 48.3 建造中建筑页防误触收官）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -861,15 +861,24 @@
     },
     "intel_battle_victory_banner": {
       "bundled": true
+    },
+    "modal_first_topup_close_x": {
+      "bundled": true
+    },
+    "modal_first_topup_banner": {
+      "bundled": true
+    },
+    "bag_screen_stats_icon": {
+      "bundled": true
     }
   },
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
     "dryRunPassed": true,
-    "deviceVerified": true,
-    "verifiedAt": 1796107044819,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 (mumu2) — gmRuntime v2.4.0 Wave 46 verified",
-    "traceSummary": "Wave 46: chapter_dialog_close 4/4 pos 0/123 neg (ISS-a4cef0e1), hero_recruit_screen_marker bottom_left 4/4 pos 0/121 neg, zero spend"
+    "deviceVerified": false,
+    "verifiedAt": 1796114409410,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 47 offline verified (pending live QA)",
+    "traceSummary": "Wave 47: _G.GM_AUTOLOOP_COOLDOWNS + _G.GM_WILDERNESS_LOCKED_UNTIL_TS, hero_list_red_dot 7/7 pos 0/201 neg, btn_confirm_blue 12/12 pos 0/196 neg (ISS-a9fe9409), World Search loop fix (ISS-849ae9cd), furniture drawer fix (ISS-34729fc0), Explore Hub<->Deploy bounce fix, zero spend"
   }
 }

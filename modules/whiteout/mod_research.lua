@@ -228,7 +228,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
             st.startPending = false
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 350 })

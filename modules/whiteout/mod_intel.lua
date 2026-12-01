@@ -65,6 +65,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.lastPinY = -1
         st.attempts = 0
         st.worldSwitches = 0
+        tracker.inWildernessEntry = false
+        tracker.wildernessModalJustClosed = false
     end
 
     local function isSkippedPin(px, py)
@@ -114,6 +116,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        local wildernessLocked = tracker.wildernessLocked
+            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+        if wildernessLocked then
+            tracker.inWildernessEntry = false
+            if nav.isInCity(r, anchors) then
+                return finishFlow(r, "wilderness_locked")
+            end
+            st.exitTicks = 0
+            return sExit
+        end
         if st.staminaLow or st.tasksDone >= maxTasks then
             st.exitTicks = 0
             return sExit
@@ -121,6 +133,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Already on Intel map
         if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+            tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.mapMissTicks = 0
             return sMap
@@ -128,6 +141,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Already inside an Intel detail modal / rescue card / battle / march deploy
         if hasActiveTaskUi(r) then
+            tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.actTicks = 0
             return sAct
@@ -135,21 +149,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
         if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 }) then
+            tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.mapMissTicks = 0
             r.trace("intel_open_from_world", {})
             return sMap
         end
 
-        -- On City HUD -> switch to World Map first (at most 2 attempts per visit)
+        -- On City HUD -> switch to World Map first (at most 2 attempts per visit; aborts on 1st locked modal!)
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
             if st.worldSwitches < 2
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
+                tracker.inWildernessEntry = true
                 st.worldSwitches = st.worldSwitches + 1
                 st.enterTicks = 0
                 r.trace("intel_switch_to_world", { attempt = st.worldSwitches })
                 return
             end
+            tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
         end
@@ -157,6 +174,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         -- On World Map but Lighthouse Intel icon absent -> wait 1 tick, then skip cleanly without ping-ponging
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            tracker.inWildernessEntry = false
             if st.enterTicks >= 2 then
                 if summary and type(summary.skippedFeatures) == "table" then
                     summary.skippedFeatures[#summary.skippedFeatures + 1] = "lighthouse_intel"
@@ -169,11 +187,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                tracker.inWildernessEntry = false
+                st.exitTicks = 0
+                return sExit
+            end
             return
         end
 
         if st.enterTicks >= 5 then
+            tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
         end
@@ -274,7 +299,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
         -- 0. STRICT ZERO-DIAMOND STAMINA GUARD: if shortage / get-more / diamond modal pops up, abort cleanly!
         if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            or (anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
+            or (not nav.isOnCityOrWorldHud(r, anchors)
+                and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
             st.staminaLow = true
             nav.tryBackOrClose(r, tracker, { anchors = anchors })
             r.trace("intel_stamina_guard_abort", {})
@@ -282,8 +308,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 1. Intel Detail Modal (`前往查看` blue button)
-        if anchors.btn_intel_goto_view_blue then
+        -- 1. Intel Detail Modal (`前往查看` blue button) — strictly off Bag screen!
+        if not nav.isBagScreen(r, anchors) and anchors.btn_intel_goto_view_blue then
             local px, py, m = r.find("btn_intel_goto_view_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_intel_goto_view_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()

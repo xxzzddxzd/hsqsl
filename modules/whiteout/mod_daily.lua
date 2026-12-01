@@ -61,7 +61,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if r.exists("mail_screen_header", { quiet = true }) then
+        if nav.isMailScreen(r, anchors) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -90,7 +90,14 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
-        if r.exists("mail_screen_header", { quiet = true }) then
+        local inMailSubscreen = not nav.isOnCityOrWorldHud(r, anchors)
+            and not nav.isBagScreen(r, anchors)
+            and not nav.isVipScreen(r, anchors)
+            and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local onMail = nav.isMailScreen(r, anchors)
+            or (inMailSubscreen and (r.exists("btn_mail_claim_all", { quiet = true })
+                or r.exists("mail_empty_text", { quiet = true })))
+        if onMail then
             if not st.claimTapped and r.tapAnchor("btn_mail_claim_all", { quiet = true, afterMs = delay + 750 }) then
                 st.claimTapped = true
                 st.waitTicks = 0
@@ -335,7 +342,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
+        if nav.isVipScreen(r, anchors) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -379,7 +386,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
+        if nav.isVipScreen(r, anchors) then
             if not st.claimTapped
                 and anchors.btn_vip_daily_points_red
                 and r.tapAnchor("btn_vip_daily_points_red", { quiet = true, afterMs = delay + 700 }) then
@@ -432,7 +439,8 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
         end
         -- Wave 39 (ISS-d7824a3c): on VIP screen, tap top-left back arrow directly on tick 1
         -- so `modal_get_more_*` / `quick_queue_drawer_marker` can never preempt exit!
-        if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true })
+        if nav.isVipScreen(r, anchors)
+            and not nav.tryTapSubscreenTutorialHand(r, tracker, anchors)
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
             st.exitTicks = 0
             r.trace("daily_vip_exit_back_arrow", {})
@@ -535,7 +543,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
             or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
             or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
-            or (anchors.alliance_tech_screen_header and r.exists("alliance_tech_screen_header", { quiet = true }))
+            or nav.isAllianceTechScreen(r, anchors)
             or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true })) then
             st.enterMisses = 0
             st.waitTicks = 0
@@ -723,7 +731,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         -- 3. Inside `联盟科技` (Alliance Tech tree): open recommended green-thumb tech once to donate FREE resources!
-        if anchors.alliance_tech_screen_header and r.exists("alliance_tech_screen_header", { quiet = true }) then
+        if nav.isAllianceTechScreen(r, anchors) then
             st.techOpened = true
             if not st.techNodeTapped and not tracker.needResourceRefill and maxTechDonations > 0 then
                 if anchors.alliance_tech_recommend_thumb

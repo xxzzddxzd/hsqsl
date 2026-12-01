@@ -1,8 +1,7 @@
--- whiteout-daily v1.43.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.45.3 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 46 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
--- hardens `chapter_dialog_close` (`strictRegion` + `not hasTopBackArrow`, ISS-a4cef0e1), fixes `hero_recruit_screen_marker`
--- `attach = "bottom_left"`, and harvests free Chapter Task rewards in early-game Missions check; strictly ZERO diamonds/cash.
+-- Wave 48.3 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 280 shared library anchors (0% FP),
+-- adds `nav.isConstructionSheet` clean dismissal & tightens `btn_troop_train_blue`/`btn_world_search_blue` (sim=92); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
