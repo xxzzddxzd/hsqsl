@@ -1,6 +1,6 @@
--- whiteout-hero v1.9.4 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 52 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 52 shared library (speedup modal X guard preventing false Wilderness lock + recalibrated `btn_hero_key_confirm_yellow`);
+-- whiteout-hero v1.9.5 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 53 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 53 shared library (`btn_top_left_back_arrow` Stamina-safe guard + `modal_get_more_close_x` priority before `btn_panel_back_short`);
 -- strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")

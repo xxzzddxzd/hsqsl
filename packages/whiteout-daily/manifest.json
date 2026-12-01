@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.46.4：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 52 共享库（同步加速弹窗防野外误锁护栏与 284 纯基准锚点），严格零耗钻零消费。",
-  "version": "1.46.4",
+  "description": "寒霜启示录日常扫荡技能 v1.46.5：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 53 共享库（同步收紧快捷队列/左上角返回/btn_panel_back_short 锚点与获取更多优先关闭护栏），严格零耗钻零消费。",
+  "version": "1.46.5",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.46.4（Wave 52：同步加速弹窗防野外误锁护栏）",
+    "summary": "寒霜启示录日常扫荡 v1.46.5（Wave 53：同步共享库防误触护栏）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -886,8 +886,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796130247935,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 52 offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 52 (ISS-f7f64254): fixed wait_construction speedupTried->waitExiting clean back-out without false construction_done or wilderness_locked_cooldown, persisted 180s _G.GM_CONSTRUCTION_BUSY_UNTIL_TS (cleared on newSpeedupsHarvested), excluded busy guide/furnace from tick-6 autoloop_standby_wake (fallback >=12 ticks only if empty) + lastStandbyWakeKey rotation; 284 anchors, zero diamond spend"
+    "verifiedAt": 1796131352197,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 53 offline verified (pending live mumu2 re-QA)",
+    "traceSummary": "Wave 53 (ISS-8a8f3bb5): tightened hud_quick_queue_tab/_snow (0 frost FPs on 720p/1440x2560), tightened btn_top_left_back_arrow (x1=34 strictRegion + not isOnCityOrWorldHud guard) + aspect-aware autoloop_themed_back_arrow_tap (backY=80 on 16:9 vs 205 on 20:9, 0 Stamina-bar taps), prioritized modal_get_more_header+modal_get_more_close_x BEFORE tightened btn_panel_back_short (sim=95 minScore=0.99 strictRegion, 0 礼包购买 前往 FPs); 284 anchors, zero spend"
   }
 }

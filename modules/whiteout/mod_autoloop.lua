@@ -876,9 +876,27 @@ function M.register(rt, tracker, anchors, opts)
                 return dispatchTo(r, "guide_day0_intro", "follow_guide", "guide", false)
             end
             if subscreenMisses == 2 then
-                r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap" })
-                r.tap(85, 210, { attach = "top_left", label = "dismiss_themed_subscreen", afterMs = tracker.actionDelayMs + 450 })
-                return
+                -- Wave 53 (ISS-8a8f3bb5): NEVER tap top-left when any City/World HUD marker is visible (avoids Stamina pill!),
+                -- and use aspect-aware back-arrow Y (~80px on 16:9 1440x2560/720x1280 vs ~205px on 20:9 Phone — NEVER y=210 on 16:9!).
+                local anyHudMarker = nav.isOnCityOrWorldHud(r, anchors)
+                    or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                    or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+                    or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                    or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                    or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
+                if not anyHudMarker then
+                    local devW, devH = 0, 0
+                    if type(getScreenSize) == "function" then
+                        devW, devH = getScreenSize()
+                    end
+                    local shortSide = math.min(tonumber(devW) or 0, tonumber(devH) or 0)
+                    local longSide = math.max(tonumber(devW) or 0, tonumber(devH) or 0)
+                    local isTall20x9 = (shortSide > 0 and (longSide / shortSide) >= 1.9)
+                    local backY = isTall20x9 and 205 or 80
+                    r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap", backY = backY })
+                    r.tap(92, backY, { attach = "top_left", label = "dismiss_themed_subscreen", afterMs = tracker.actionDelayMs + 450 })
+                    return
+                end
             end
             if subscreenMisses == 3 then
                 r.trace("recovery", { reason = "autoloop_subscreen_fallback_tap" })

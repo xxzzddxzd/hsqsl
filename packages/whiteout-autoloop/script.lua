@@ -1446,10 +1446,11 @@ M.NAV = {
     btn_top_left_back_arrow = {
         mainColor = "0x9BD3FF",
         offsets = "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
-        region = { 8, 35, 175, 275 },
-        similarity = 88,
-        minScore = 0.95,
+        region = { 34, 24, 172, 260 },
+        similarity = 90,
+        minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { -29, -27 },
         attach = "top_left",
     },
@@ -1476,7 +1477,10 @@ M.NAV = {
         mainColor = "0x4FA5FC",
         offsets = "0|-44|0x15212D,119|7|0x3995F5,29|-22|0xFEFEFE,-120|-22|0x4FA5FC,-30|-15|0x7B7B7B,0|-15|0x2D5E93",
         region = { 1029, 1595, 1396, 1775 },
-        similarity = 90,
+        similarity = 95,
+        minScore = 0.99,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -1, -23 },
         attach = "bottom_right",
     },
@@ -2993,16 +2997,22 @@ M.CITY_OPS = {
     hud_quick_queue_tab = {
         mainColor = "0x677FA7",
         offsets = "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
-        region = { 0, 1415, 78, 1575 },
-        similarity = 88,
+        region = { 6, 1455, 65, 1550 },
+        similarity = 92,
+        minScore = 0.97,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -8, -11 },
         attach = "left",
     },
     hud_quick_queue_tab_snow = {
         mainColor = "0x4670AD",
         offsets = "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB",
-        region = { 0, 1428, 60, 1566 },
-        similarity = 88,
+        region = { 6, 1450, 60, 1545 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -15, -5 },
         attach = "left",
     },
@@ -3232,6 +3242,7 @@ M.CITY_OPS = {
         similarity = 92,
         minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
         attach = "center",
     },
@@ -4289,13 +4300,26 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
 
-    if r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
+    -- Wave 53 (ISS-8a8f3bb5): Close `获取更多` modal via its verified top-right X FIRST, BEFORE
+    -- `btn_panel_back` / `btn_panel_back_short` can ever false-hit right-side blue `前往` buttons (e.g. `礼包购买`)!
+    local hasGetMoreHeader = anchors and anchors.modal_get_more_header
+        and r.exists("modal_get_more_header", { quiet = true })
+    if hasGetMoreHeader and anchors and anchors.modal_get_more_close_x
+        and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
+    if not hasGetMoreHeader and r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "exit_building_panel", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.btn_panel_back_short
+    if not hasGetMoreHeader and anchors and anchors.btn_panel_back_short
+        and not (anchors.modal_get_more_close_x and r.exists("modal_get_more_close_x", { quiet = true }))
         and r.tapAnchor("btn_panel_back_short", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "exit_building_panel_short", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -4408,8 +4432,6 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     -- ISS-3071348f guard: on Bag screen (without an open `获取更多` / `警示` overlay), exit cleanly via `<` back arrow
     -- BEFORE modal X fallbacks can FP on Bag's blue tab strip!
-    local hasGetMoreHeader = anchors and anchors.modal_get_more_header
-        and r.exists("modal_get_more_header", { quiet = true })
     if M.isBagScreen(r, anchors) and not hasGetMoreHeader
         and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
         if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
@@ -4554,7 +4576,8 @@ function M.tryBackOrClose(r, tracker, opts)
     if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
         return true
     end
-    if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+    if not M.isOnCityOrWorldHud(r, anchors)
+        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
         r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -12328,9 +12351,27 @@ function M.register(rt, tracker, anchors, opts)
                 return dispatchTo(r, "guide_day0_intro", "follow_guide", "guide", false)
             end
             if subscreenMisses == 2 then
-                r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap" })
-                r.tap(85, 210, { attach = "top_left", label = "dismiss_themed_subscreen", afterMs = tracker.actionDelayMs + 450 })
-                return
+                -- Wave 53 (ISS-8a8f3bb5): NEVER tap top-left when any City/World HUD marker is visible (avoids Stamina pill!),
+                -- and use aspect-aware back-arrow Y (~80px on 16:9 1440x2560/720x1280 vs ~205px on 20:9 Phone — NEVER y=210 on 16:9!).
+                local anyHudMarker = nav.isOnCityOrWorldHud(r, anchors)
+                    or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                    or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+                    or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                    or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                    or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
+                if not anyHudMarker then
+                    local devW, devH = 0, 0
+                    if type(getScreenSize) == "function" then
+                        devW, devH = getScreenSize()
+                    end
+                    local shortSide = math.min(tonumber(devW) or 0, tonumber(devH) or 0)
+                    local longSide = math.max(tonumber(devW) or 0, tonumber(devH) or 0)
+                    local isTall20x9 = (shortSide > 0 and (longSide / shortSide) >= 1.9)
+                    local backY = isTall20x9 and 205 or 80
+                    r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap", backY = backY })
+                    r.tap(92, backY, { attach = "top_left", label = "dismiss_themed_subscreen", afterMs = tracker.actionDelayMs + 450 })
+                    return
+                end
             end
             if subscreenMisses == 3 then
                 r.trace("recovery", { reason = "autoloop_subscreen_fallback_tap" })
@@ -12632,11 +12673,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.47.4 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.47.5 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 52 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-f7f64254 (`MID_CYCLE_STAGNATION` in `wait_construction`)
--- by cleanly backing out of Speedup modals via `waitExiting` (never yielding `construction_done` while modal open or falsely locking Wilderness),
--- persisting 180s `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS`, and rotating `autoloop_standby_wake` away from busy builds + `lastStandbyWakeKey`; ZERO spend.
+-- Wave 53 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-8a8f3bb5 (`STAGNATION_OSCILLATION` in `loop_quick_troops_queue`)
+-- by tightening `hud_quick_queue_tab`/`_snow` (0 frost FPs), `btn_top_left_back_arrow` + aspect-aware `autoloop_themed_back_arrow_tap` (0 Stamina-bar FPs),
+-- and prioritizing `modal_get_more_close_x` before tightened `btn_panel_back_short` (0 `礼包购买` 前往 FPs); 284 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

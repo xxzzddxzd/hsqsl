@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.47.4（Wave 5.9 gmRuntime v2.4.0 + 284 纯 1440x3200 基准无损 projection 锚点）：修复 ISS-f7f64254（wait_construction 加速弹窗未关闭误报 construction_done + 误锁野外 + standby 反复唤醒 guide 循环）：打开加速弹窗无可用免费加速时自动调用 onConstructionBusy 持久化 180s _G.GM_CONSTRUCTION_BUSY_UNTIL_TS 并经 waitExiting 安全退回城镇（阻断野外误锁），autoloop_standby_wake 在建造忙碌时跳过 guide/furnace 并基于 lastStandbyWakeKey 轮转；严格零耗钻零消费。",
-  "version": "1.47.4",
+  "description": "寒霜启示录屏幕感知自循环 v1.47.5（Wave 5.9 gmRuntime v2.4.0 + 284 纯 1440x3200 基准无损 projection 锚点）：修复 ISS-8a8f3bb5（loop_quick_troops_queue 暴风雪霜冻与体力弹窗 4 环误触链）：收紧 hud_quick_queue_tab/_snow（0 霜冻误触）、收紧 btn_top_left_back_arrow 并以屏幕比例自适应修正 autoloop_themed_back_arrow_tap（0 体力条误触）、将 modal_get_more_header + modal_get_more_close_x 置于 btn_panel_back_short 之前并严收 btn_panel_back_short（0 礼包购买前往误触）；严格零耗钻零消费。",
+  "version": "1.47.5",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.47.4（Wave 52：修复 wait_construction 加速弹窗退出、野外误锁与 standby 轮转 ISS-f7f64254）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.47.5（Wave 53：修复暴风雪霜冻/体力条/获取更多 4 环误触 ISS-8a8f3bb5）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -889,8 +889,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796130247458,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 52 offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 52 (ISS-f7f64254): fixed wait_construction speedupTried->waitExiting clean back-out without false construction_done or wilderness_locked_cooldown, persisted 180s _G.GM_CONSTRUCTION_BUSY_UNTIL_TS (cleared on newSpeedupsHarvested), excluded busy guide/furnace from tick-6 autoloop_standby_wake (fallback >=12 ticks only if empty) + lastStandbyWakeKey rotation; 284 anchors, zero diamond spend"
+    "verifiedAt": 1796131351636,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 53 offline verified (pending live mumu2 re-QA)",
+    "traceSummary": "Wave 53 (ISS-8a8f3bb5): tightened hud_quick_queue_tab/_snow (0 frost FPs on 720p/1440x2560), tightened btn_top_left_back_arrow (x1=34 strictRegion + not isOnCityOrWorldHud guard) + aspect-aware autoloop_themed_back_arrow_tap (backY=80 on 16:9 vs 205 on 20:9, 0 Stamina-bar taps), prioritized modal_get_more_header+modal_get_more_close_x BEFORE tightened btn_panel_back_short (sim=95 minScore=0.99 strictRegion, 0 礼包购买 前往 FPs); 284 anchors, zero spend"
   }
 }

@@ -712,13 +712,26 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
 
-    if r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
+    -- Wave 53 (ISS-8a8f3bb5): Close `获取更多` modal via its verified top-right X FIRST, BEFORE
+    -- `btn_panel_back` / `btn_panel_back_short` can ever false-hit right-side blue `前往` buttons (e.g. `礼包购买`)!
+    local hasGetMoreHeader = anchors and anchors.modal_get_more_header
+        and r.exists("modal_get_more_header", { quiet = true })
+    if hasGetMoreHeader and anchors and anchors.modal_get_more_close_x
+        and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
+    if not hasGetMoreHeader and r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "exit_building_panel", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.btn_panel_back_short
+    if not hasGetMoreHeader and anchors and anchors.btn_panel_back_short
+        and not (anchors.modal_get_more_close_x and r.exists("modal_get_more_close_x", { quiet = true }))
         and r.tapAnchor("btn_panel_back_short", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "exit_building_panel_short", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -831,8 +844,6 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     -- ISS-3071348f guard: on Bag screen (without an open `获取更多` / `警示` overlay), exit cleanly via `<` back arrow
     -- BEFORE modal X fallbacks can FP on Bag's blue tab strip!
-    local hasGetMoreHeader = anchors and anchors.modal_get_more_header
-        and r.exists("modal_get_more_header", { quiet = true })
     if M.isBagScreen(r, anchors) and not hasGetMoreHeader
         and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
         if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
@@ -977,7 +988,8 @@ function M.tryBackOrClose(r, tracker, opts)
     if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
         return true
     end
-    if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+    if not M.isOnCityOrWorldHud(r, anchors)
+        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
         r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
