@@ -496,8 +496,10 @@ function M.isQuickQueueOpen(r, anchors)
     if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
         return false
     end
-    -- Wave 39 guard (ISS-d7824a3c): Quick-Queue drawer never appears over full-screen VIP UI (prevents 1440x2560 FP).
-    if M.isVipScreen(r, anchors) then
+    -- Wave 39 guard (ISS-d7824a3c) + Wave 49.1 P0 fix: check `vip_screen_header` directly (leaf predicate)
+    -- instead of calling M.isVipScreen -> M.isOnCityOrWorldHud -> M.isInCity -> M.isQuickQueueOpen,
+    -- which caused an infinite tail-call spin when Blizzard frost occluded `hud_world_btn` while `hud_btn_explore` stayed visible!
+    if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
         return false
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
@@ -626,7 +628,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
-        or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true })) then
+        or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+        or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)

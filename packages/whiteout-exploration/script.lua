@@ -1648,6 +1648,17 @@ M.GUIDE = {
         tapOffset = { 0, 64 },
         attach = "bottom_right",
     },
+    btn_furniture_build_blue_720p = {
+        mainColor = "0x5DA9FC",
+        offsets = "-108|-40|0xFFFFFE,-54|-32|0xE2DCD1,-144|0|0x5FAAFC,-108|0|0x62ABFC,-72|0|0x62ABFC,-18|0|0x5FAAFC,-126|0|0x60AAFC",
+        region = { 1090, 1852, 1370, 2020 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -78, 8 },
+        attach = "bottom_right",
+    },
     btn_furniture_action_blue = {
         mainColor = "0x65A3F6",
         offsets = "32|-7|0x181818,-10|-29|0xC17D47,-32|-7|0xEFE097,32|-36|0x3C6295,-42|-15|0x804425",
@@ -2355,6 +2366,17 @@ M.HERO = {
         tapOffset = { 0, -7 },
         attach = "bottom_left",
     },
+    hero_recruit_screen_marker_v2 = {
+        mainColor = "0x1772CD",
+        offsets = "139|-39|0xFFFFFF,-139|-20|0x4292E5,-69|-49|0x106DCB,-69|29|0x1B76CF,69|-49|0x3383DA,69|19|0x499BEB",
+        region = { 31, 1826, 469, 1984 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -10 },
+        attach = "bottom_left",
+    },
     btn_recruit_free_green = {
         mainColor = "0x26B757",
         offsets = "40|44|0xFFFFFF,-61|-45|0xB2D794,80|-45|0x09792A,-81|44|0x25B756,40|-23|0x6B865A,0|-45|0xD9FAB4",
@@ -2377,6 +2399,28 @@ M.HERO = {
         region = { 940, 3025, 1140, 3135 },
         similarity = 92,
         tapOffset = { -1, -30 },
+        attach = "bottom_right",
+    },
+    btn_recruit_silver_key_x1 = {
+        mainColor = "0xFFB80F",
+        offsets = "49|-19|0xEFEFE8,-38|-13|0xA1A3A5,62|26|0xF7A21E,-25|19|0xFFB80F,12|-26|0xFFB80F,24|26|0xF7A21E,62|0|0xFFB80F",
+        region = { 296, 2306, 484, 2426 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 7, -31 },
+        attach = "bottom_left",
+    },
+    btn_recruit_silver_key_x2 = {
+        mainColor = "0xFFB80F",
+        offsets = "63|21|0x3B2B0D,47|-21|0xEFEFE8,-47|28|0xF39627,-16|-14|0xA1A2A4,-47|-28|0xFFB80F,16|-28|0xFFB80F",
+        region = { 951, 2301, 1174, 2429 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 8, -35 },
         attach = "bottom_right",
     },
     btn_hero_key_confirm_yellow = {
@@ -3985,8 +4029,10 @@ function M.isQuickQueueOpen(r, anchors)
     if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
         return false
     end
-    -- Wave 39 guard (ISS-d7824a3c): Quick-Queue drawer never appears over full-screen VIP UI (prevents 1440x2560 FP).
-    if M.isVipScreen(r, anchors) then
+    -- Wave 39 guard (ISS-d7824a3c) + Wave 49.1 P0 fix: check `vip_screen_header` directly (leaf predicate)
+    -- instead of calling M.isVipScreen -> M.isOnCityOrWorldHud -> M.isInCity -> M.isQuickQueueOpen,
+    -- which caused an infinite tail-call spin when Blizzard frost occluded `hud_world_btn` while `hud_btn_explore` stayed visible!
+    if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
         return false
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
@@ -4115,7 +4161,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
-        or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true })) then
+        or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+        or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
@@ -5138,10 +5185,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.8.3 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 48.3 hardened, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 48.3 `nav.isConstructionSheet` clean dismissal, tightened `btn_troop_train_blue`/`btn_world_search_blue`,
--- 60-tick combat timeout, P0 `首次充值赠送` dismiss, and subscreen tutorial unblock; strictly ZERO spend.
+-- whiteout-exploration v1.9.1 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 49.1 hotfix, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 49.1 shared library (breaks Blizzard-frost mutual recursion in `nav.isQuickQueueOpen`, 284 pure 1440x3200-base lossless anchors,
+-- furniture drawer hand guard, 60-tick combat timeout, P0 `首次充值赠送` dismiss); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

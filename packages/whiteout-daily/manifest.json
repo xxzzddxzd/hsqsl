@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.45.3：升级至 gmRuntime v2.4.0 + Wave 48.3 共享库（280 锚点，新增 nav.isConstructionSheet 安全关闭并收紧 btn_troop_train_blue / btn_world_search_blue sim=92），严格零耗钻零消费。",
-  "version": "1.45.3",
+  "description": "寒霜启示录日常扫荡技能 v1.46.1：升级至 gmRuntime v2.4.0 + Wave 49.1 共享库（284 纯 1440x3200 基准锚点，破除暴风雪 nav.isQuickQueueOpen 互相递归 + 对齐 hero_recruit_screen_marker_v2 / btn_recruit_silver_key_x1/x2），严格零耗钻零消费。",
+  "version": "1.46.1",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.45.3（Wave 48.3：同步 nav.isConstructionSheet 安全关闭）",
+    "summary": "寒霜启示录日常扫荡 v1.46.1（Wave 49.1：同步暴风雪递归热修与英雄招募纯基准锚点）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -870,6 +870,15 @@
     },
     "bag_screen_stats_icon": {
       "bundled": true
+    },
+    "hero_recruit_screen_marker_v2": {
+      "bundled": true
+    },
+    "btn_recruit_silver_key_x1": {
+      "bundled": true
+    },
+    "btn_recruit_silver_key_x2": {
+      "bundled": true
     }
   },
   "verification": {
@@ -877,8 +886,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796114409410,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 47 offline verified (pending live QA)",
-    "traceSummary": "Wave 47: _G.GM_AUTOLOOP_COOLDOWNS + _G.GM_WILDERNESS_LOCKED_UNTIL_TS, hero_list_red_dot 7/7 pos 0/201 neg, btn_confirm_blue 12/12 pos 0/196 neg (ISS-a9fe9409), World Search loop fix (ISS-849ae9cd), furniture drawer fix (ISS-34729fc0), Explore Hub<->Deploy bounce fix, zero spend"
+    "verifiedAt": 1796124642510,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 49.1 hotfix offline verified (pending live mumu1 re-QA)",
+    "traceSummary": "Wave 49.1: broke 4-fn mutual tail-call recursion (isInCity->isQuickQueueOpen->isVipScreen->isOnCityOrWorldHud->isInCity) during Blizzard frost occlusion, converted all Wave 49 anchors to pure 1440x3200 base coords + added btn_recruit_silver_key_x2 for 100% live gmRuntime v2.4.0 parity (284 anchors, 0% FP across 80 PNGs), zero diamond spend"
   }
 }

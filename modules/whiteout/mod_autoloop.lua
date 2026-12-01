@@ -69,6 +69,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "world_search_drawer_search",
     "btn_furniture_upgrade_blue",
     "btn_furniture_build_blue",
+    "btn_furniture_build_blue_720p",
     "btn_furniture_action_blue",
     "btn_furniture_next_blue",
     "btn_instant_finish_diamond_bottom",
@@ -97,6 +98,7 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
 local HERO_SUBSCREEN_ANCHORS = {
     "hero_list_header",
     "hero_recruit_screen_marker",
+    "hero_recruit_screen_marker_v2",
     "btn_recruit_free_green",
     "hero_detail_tab_attr",
     "hero_starup_screen_header",
@@ -205,6 +207,7 @@ function M.register(rt, tracker, anchors, opts)
     local hubState = "autoloop_hub"
     local cooldowns = {}
     local subscreenMisses = 0
+    local standbyTicks = 0
     local cycleCount = 0
 
     local persistCooldowns = opts.persistCooldowns ~= false
@@ -533,12 +536,21 @@ function M.register(rt, tracker, anchors, opts)
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local cd = hasQQ and math.max(guideCooldownRounds, 55) or guideCooldownRounds
             local persistSec = (hasQQ or reason == "world_search_blocked") and 180 or 0
+            if reason == "recruit_no_free_key" then
+                cd = math.max(cd, 45)
+                persistSec = math.max(persistSec, 120)
+                markCooldown("hero_recruit", 30, 120)
+            elseif reason == "furniture_drawer_blocked" then
+                cd = math.max(cd, 35)
+                persistSec = math.max(persistSec, 90)
+            end
             markCooldown("guide", cd, persistSec)
         end,
     })
 
     local function dispatchTo(r, key, targetState, countKey, customCooldown, customPersistSec)
         subscreenMisses = 0
+        standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if customCooldown ~= false then
@@ -593,7 +605,9 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local inCity = nav.isInCity(r, anchors)
-        local cityHudVisible = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })) or false
+        local cityHudVisible = inCity
+            or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or false
 
         -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
         --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo).
@@ -651,8 +665,7 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.btn_chat_close_x
             and r.exists("btn_chat_close_x", { quiet = true })
 
-        local onCoolingHeroRecruit = anchors.hero_recruit_screen_marker
-            and r.exists("hero_recruit_screen_marker", { quiet = true })
+        local onCoolingHeroRecruit = modHero.isOnRecruitScreen(r, anchors)
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
         if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
@@ -767,6 +780,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not inCity then
+            standbyTicks = 0
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 subscreenMisses = 0
                 return
@@ -971,6 +985,85 @@ function M.register(rt, tracker, anchors, opts)
         if stopWhenIdle or (maxCycles > 0 and cycleCount >= maxCycles) then
             r.trace("autoloop_summary", summary)
             r.succeed("autoloop_cycle_complete")
+        end
+
+        standbyTicks = standbyTicks + 1
+        -- Wave 49 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
+        -- on clean City HUD, gently wake the shortest non-hard-locked cooldown (strictly respecting
+        -- wilderness_locked & explore_defeat hard locks) so slices never idle for 85s (`STANDBY_STARVATION`)
+        -- while maintaining >= 18-20s pacing between wakes to prevent fruitless oscillation.
+        if standbyTicks >= 6 then
+            local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+                and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local hasQQ = nav.hasQuickQueueTab(r, anchors)
+            local candidates = {}
+            local function consider(key, allowed, eligible)
+                if allowed and eligible and not isReady(key) then
+                    local remSec = getPersistCooldownRemaining(key)
+                    local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
+                    local score = remSec > 0 and remSec or (remRounds * 2)
+                    candidates[#candidates + 1] = {
+                        key = key,
+                        score = score,
+                        remSec = remSec,
+                        remRounds = remRounds,
+                    }
+                end
+            end
+            consider("guide", allowGuide and not exploreDefeatLocked,
+                (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                    or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
+                    or not hasQQ)
+            consider("furnace", allowFurnaceClimb,
+                hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
+                    or not allowGuide or exploreDefeatLocked)
+            consider("research", allowResearch, hasQQ)
+            consider("troops", allowTroops, hasQQ)
+            consider("missions", allowDaily,
+                (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
+                    or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
+            consider("mail", allowDaily,
+                (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
+                    or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
+                    or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true })))
+            consider("vip", allowDaily,
+                anchors.signal_hud_vip_red and r.exists("signal_hud_vip_red", { quiet = true }))
+            consider("checkin", allowDaily,
+                (anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
+                    or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
+            consider("events", allowDaily,
+                anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }))
+            consider("bag", allowDaily,
+                anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
+            consider("alliance", allowDaily,
+                anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))
+            consider("hero", allowHero,
+                anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
+            consider("explore", allowExplore and not exploreDefeatLocked,
+                anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+            if not wildernessLocked and worldUnlocked then
+                consider("intel", allowIntel, true)
+                consider("gather", allowGather, true)
+            end
+
+            if #candidates > 0 then
+                table.sort(candidates, function(a, b)
+                    if a.score ~= b.score then
+                        return a.score < b.score
+                    end
+                    return a.key < b.key
+                end)
+                local pick = candidates[1]
+                clearCooldown(pick.key)
+                standbyTicks = 0
+                r.trace("autoloop_standby_wake", {
+                    module = pick.key,
+                    prevRemSec = pick.remSec,
+                    prevRemRounds = pick.remRounds,
+                    standbyTicks = 6,
+                })
+                return
+            end
         end
 
         r.heartbeat("autoloop_standby")

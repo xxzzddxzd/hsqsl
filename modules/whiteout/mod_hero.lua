@@ -9,15 +9,63 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
+-- Detects whether the current screen is Hero Recruitment (`英雄招募`) across 1440x3200, 1440x2560, and 720x1280.
+function M.isOnRecruitScreen(r, anchors)
+    return (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
+        or (anchors.hero_recruit_screen_marker_v2 and r.exists("hero_recruit_screen_marker_v2", { quiet = true }))
+        or false
+end
+
 -- Attempts a single free hero recruitment tap (green Free button ONLY; never taps key/diamond yellow button).
 function M.tryFreeRecruit(r, tracker, anchors)
     local px, py, m = r.find("btn_recruit_free_green", { quiet = true })
     if px then
         if not (tracker.isSameSpot("btn_recruit_free_green", px, py) and tracker.streak >= 2) then
+            tracker.guidePendingKeyConfirm = false
+            r.resetStagnation()
             tracker.tapMatch(r, anchors, "btn_recruit_free_green", px, py, m, tracker.actionDelayMs + 1200)
             return true
         end
     end
+    return false
+end
+
+-- Attempts a free hero recruit first, or strictly OWNED Silver/Gold Key recruit when on `英雄招募`
+-- (sim=92 locked to metallic Key icon + WHITE count; NEVER matches diamond icons or red 0-key counts).
+-- Also confirms `使用确认 -> 确定` when gated by tracker.guidePendingKeyConfirm.
+function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
+    local cap = tonumber(maxKeyRecruits) or 2
+    if tracker.guidePendingKeyConfirm and anchors.btn_hero_key_confirm_yellow
+        and r.tapAnchor("btn_hero_key_confirm_yellow", { quiet = true, afterMs = tracker.actionDelayMs + 2000 }) then
+        tracker.guidePendingKeyConfirm = false
+        r.resetStagnation()
+        r.trace("guide_hero_key_confirm", {})
+        return true
+    end
+
+    if M.tryFreeRecruit(r, tracker, anchors) then
+        return true
+    end
+
+    if M.isOnRecruitScreen(r, anchors) then
+        tracker.guidePendingKeyConfirm = false
+        if (tracker.guideKeyRecruits or 0) < cap then
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+                if anchors[keyAnchor] then
+                    local px, py, m = r.find(keyAnchor, { quiet = true })
+                    if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
+                        tracker.guideKeyRecruits = (tracker.guideKeyRecruits or 0) + 1
+                        tracker.guidePendingKeyConfirm = true
+                        r.resetStagnation()
+                        tracker.tapMatch(r, anchors, keyAnchor, px, py, m, tracker.actionDelayMs + 1500)
+                        r.trace("guide_hero_key_recruit", { anchor = keyAnchor, count = tracker.guideKeyRecruits })
+                        return true
+                    end
+                end
+            end
+        end
+    end
+
     return false
 end
 
@@ -144,7 +192,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.listWait = 0
             return sList
         end
-        if r.exists("hero_recruit_screen_marker", { quiet = true })
+        if M.isOnRecruitScreen(r, anchors)
             or r.exists("btn_recruit_free_green", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
@@ -199,7 +247,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sList, function(r)
         local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
         if not st.recruitDone and not recruitCooling then
-            if r.exists("hero_recruit_screen_marker", { quiet = true })
+            if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitAnimTicks = 0
                 return sRecruit
@@ -267,10 +315,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Strictly OWNED Silver/Gold Key multi-recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
-        if st.keyRecruits < maxKeyRecruits and r.exists("hero_recruit_screen_marker", { quiet = true }) then
+        -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
+        if st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
             st.pendingKeyConfirm = false
-            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
                     if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
                         st.keyRecruits = st.keyRecruits + 1
@@ -290,7 +338,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
         -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit so
         -- `signal_hud_hero_red` (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
-        if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+        if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
                 r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })

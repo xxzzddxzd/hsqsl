@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.46.3 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.47.1 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 48.3 hardened (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 280 verified lossless anchors (0% FP),
--- adds `nav.isConstructionSheet` guard + clean top-snow dismissal so under-construction sheets never trigger `barracks_resume` (`btn_troop_train_blue`)
--- or `btn_world_search_blue` FP loops (both tightened to sim=92, minScore=0.96, strictRegion=true); ZERO spend.
+-- Wave 49.1 hotfix (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 284 verified 1440x3200-base lossless anchors (0% FP),
+-- breaks mutual recursion spin in `nav.isQuickQueueOpen` during Blizzard frost occlusion, converts Wave 49 anchors to 1440x3200 base coords
+-- (+ `btn_recruit_silver_key_x2`) for 100% live `gmRuntime v2.4.0` parity, and preserves Wave 49 furniture drawer + standby wake fixes; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

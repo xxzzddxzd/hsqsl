@@ -1,7 +1,7 @@
--- whiteout-hero v1.8.3 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 48.3 hardened, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 48.3 `nav.isConstructionSheet` clean dismissal, tightened `btn_troop_train_blue`/`btn_world_search_blue`,
--- and Wave 48.1/48.2 zero-FP subscreen guards + P0 `首次充值赠送` dismiss; strictly ZERO spend.
+-- whiteout-hero v1.9.1 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 49.1 hotfix, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 49.1 pure 1440x3200-base `hero_recruit_screen_marker_v2`, `btn_recruit_silver_key_x1/x2` (0% diamond FP),
+-- and Blizzard-frost mutual recursion fix in `nav.isQuickQueueOpen`; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -21,6 +21,7 @@ function M.register(rt, tracker, anchors, opts)
     local guideRounds = 0
     local centerTapTries = 0
     local headerUpgradeTries = 0
+    local drawerHandTapped = false
     local waitExiting = false
     local waitExitTicks = 0
     local speedupTried = false
@@ -32,6 +33,9 @@ function M.register(rt, tracker, anchors, opts)
         guideRounds = 0
         centerTapTries = 0
         headerUpgradeTries = 0
+        drawerHandTapped = false
+        tracker.guideKeyRecruits = 0
+        tracker.guidePendingKeyConfirm = false
         tracker.worldSearchTapCount = 0
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
@@ -42,6 +46,62 @@ function M.register(rt, tracker, anchors, opts)
         end
         r.trace("guide_yield", { reason = reason, target = returnState })
         return returnState
+    end
+
+    local function tryFurnitureAction(r, inFurnitureDrawer)
+        local px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
+                return true
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
+                return true
+            end
+        end
+
+        if inFurnitureDrawer and anchors.btn_furniture_build_blue_720p then
+            px, py, m = r.find("btn_furniture_build_blue_720p", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_furniture_build_blue_720p", px, py) and tracker.streak >= 5) then
+                    drawerHandTapped = false
+                    r.resetStagnation()
+                    tracker.tapMatch(r, anchors, "btn_furniture_build_blue_720p", px, py, m, delay + 250)
+                    return true
+                end
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
+                return true
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
+                return true
+            end
+        end
+
+        return false
     end
 
     -- Primary progression loop: follow forced tutorial hands, enter chapter modal,
@@ -105,6 +165,19 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
+        -- ISS-587c2713 fix: On an active building furniture drawer (`building_tab_furniture_active`),
+        -- ALWAYS prioritize the real furniture Build/Upgrade/Action CTA BEFORE `tutorial_hand_dr`
+        -- (which often points at the non-interactive building completion % progress bar!).
+        local inFurnitureDrawer = anchors.building_tab_furniture_active
+            and r.exists("building_tab_furniture_active", { quiet = true })
+        if inFurnitureDrawer then
+            if tryFurnitureAction(r, true) then
+                return
+            end
+        else
+            drawerHandTapped = false
+        end
+
         -- Priority 1: Forced tutorial pointer (down-left)
         local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
         if px then
@@ -115,9 +188,23 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2: Forced tutorial pointer (down-right)
+        -- ISS-587c2713 guard: if `tutorial_hand_dr` inside a building furniture drawer was already tapped once
+        -- without leaving the drawer (e.g. pointing at 56% progress bar), never tap it again — exit & yield cleanly!
         px, py, m = r.find("tutorial_hand_dr", { quiet = true })
         if px then
+            if inFurnitureDrawer and drawerHandTapped then
+                drawerHandTapped = false
+                r.trace("recovery", { reason = "furniture_drawer_hand_no_effect" })
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                if returnState then
+                    return maybeYield(r, "furniture_drawer_blocked")
+                end
+                return
+            end
             if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
+                if inFurnitureDrawer then
+                    drawerHandTapped = true
+                end
                 tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
                 return
             end
@@ -160,8 +247,19 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Priority 3d/3e: Shared Hero module (free recruit + red-dot level-up)
-        if modHero.tryFreeRecruit(r, tracker, anchors) then
+        -- Priority 3d/3e: Shared Hero module (free recruit OR strictly owned key recruit + red-dot level-up)
+        -- ISS-a49eeee5 fix: if `follow_guide` lands on `英雄招募` with no free/key recruit CTA available,
+        -- cleanly back out via `<` AND yield with guide cooldown so `quest_scroll_icon` never loops period-2!
+        if modHero.tryFreeOrKeyRecruit(r, tracker, anchors, 2) then
+            return
+        end
+        if modHero.isOnRecruitScreen(r, anchors) then
+            tracker.guidePendingKeyConfirm = false
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            r.trace("guide_recruit_no_free_key", { keyRecruits = tracker.guideKeyRecruits or 0 })
+            if returnState then
+                return maybeYield(r, "recruit_no_free_key")
+            end
             return
         end
         if modHero.tryLevelUpRedDot(r, tracker, anchors) then
@@ -271,40 +369,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 5: Building interior furniture Upgrade / Build / Action / Next
-        px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
-                return
-            end
+        if tryFurnitureAction(r, inFurnitureDrawer) then
+            return
         end
 
         -- Priority 5b: Building survivor tab unassigned (0/1) -> tap green '+' to assign idle survivor!

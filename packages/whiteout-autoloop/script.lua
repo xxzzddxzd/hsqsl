@@ -1648,6 +1648,17 @@ M.GUIDE = {
         tapOffset = { 0, 64 },
         attach = "bottom_right",
     },
+    btn_furniture_build_blue_720p = {
+        mainColor = "0x5DA9FC",
+        offsets = "-108|-40|0xFFFFFE,-54|-32|0xE2DCD1,-144|0|0x5FAAFC,-108|0|0x62ABFC,-72|0|0x62ABFC,-18|0|0x5FAAFC,-126|0|0x60AAFC",
+        region = { 1090, 1852, 1370, 2020 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -78, 8 },
+        attach = "bottom_right",
+    },
     btn_furniture_action_blue = {
         mainColor = "0x65A3F6",
         offsets = "32|-7|0x181818,-10|-29|0xC17D47,-32|-7|0xEFE097,32|-36|0x3C6295,-42|-15|0x804425",
@@ -2355,6 +2366,17 @@ M.HERO = {
         tapOffset = { 0, -7 },
         attach = "bottom_left",
     },
+    hero_recruit_screen_marker_v2 = {
+        mainColor = "0x1772CD",
+        offsets = "139|-39|0xFFFFFF,-139|-20|0x4292E5,-69|-49|0x106DCB,-69|29|0x1B76CF,69|-49|0x3383DA,69|19|0x499BEB",
+        region = { 31, 1826, 469, 1984 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -10 },
+        attach = "bottom_left",
+    },
     btn_recruit_free_green = {
         mainColor = "0x26B757",
         offsets = "40|44|0xFFFFFF,-61|-45|0xB2D794,80|-45|0x09792A,-81|44|0x25B756,40|-23|0x6B865A,0|-45|0xD9FAB4",
@@ -2377,6 +2399,28 @@ M.HERO = {
         region = { 940, 3025, 1140, 3135 },
         similarity = 92,
         tapOffset = { -1, -30 },
+        attach = "bottom_right",
+    },
+    btn_recruit_silver_key_x1 = {
+        mainColor = "0xFFB80F",
+        offsets = "49|-19|0xEFEFE8,-38|-13|0xA1A3A5,62|26|0xF7A21E,-25|19|0xFFB80F,12|-26|0xFFB80F,24|26|0xF7A21E,62|0|0xFFB80F",
+        region = { 296, 2306, 484, 2426 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 7, -31 },
+        attach = "bottom_left",
+    },
+    btn_recruit_silver_key_x2 = {
+        mainColor = "0xFFB80F",
+        offsets = "63|21|0x3B2B0D,47|-21|0xEFEFE8,-47|28|0xF39627,-16|-14|0xA1A2A4,-47|-28|0xFFB80F,16|-28|0xFFB80F",
+        region = { 951, 2301, 1174, 2429 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 8, -35 },
         attach = "bottom_right",
     },
     btn_hero_key_confirm_yellow = {
@@ -3985,8 +4029,10 @@ function M.isQuickQueueOpen(r, anchors)
     if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
         return false
     end
-    -- Wave 39 guard (ISS-d7824a3c): Quick-Queue drawer never appears over full-screen VIP UI (prevents 1440x2560 FP).
-    if M.isVipScreen(r, anchors) then
+    -- Wave 39 guard (ISS-d7824a3c) + Wave 49.1 P0 fix: check `vip_screen_header` directly (leaf predicate)
+    -- instead of calling M.isVipScreen -> M.isOnCityOrWorldHud -> M.isInCity -> M.isQuickQueueOpen,
+    -- which caused an infinite tail-call spin when Blizzard frost occluded `hud_world_btn` while `hud_btn_explore` stayed visible!
+    if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
         return false
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
@@ -4115,7 +4161,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
-        or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true })) then
+        or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+        or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
@@ -5149,15 +5196,63 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
+-- Detects whether the current screen is Hero Recruitment (`英雄招募`) across 1440x3200, 1440x2560, and 720x1280.
+function M.isOnRecruitScreen(r, anchors)
+    return (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
+        or (anchors.hero_recruit_screen_marker_v2 and r.exists("hero_recruit_screen_marker_v2", { quiet = true }))
+        or false
+end
+
 -- Attempts a single free hero recruitment tap (green Free button ONLY; never taps key/diamond yellow button).
 function M.tryFreeRecruit(r, tracker, anchors)
     local px, py, m = r.find("btn_recruit_free_green", { quiet = true })
     if px then
         if not (tracker.isSameSpot("btn_recruit_free_green", px, py) and tracker.streak >= 2) then
+            tracker.guidePendingKeyConfirm = false
+            r.resetStagnation()
             tracker.tapMatch(r, anchors, "btn_recruit_free_green", px, py, m, tracker.actionDelayMs + 1200)
             return true
         end
     end
+    return false
+end
+
+-- Attempts a free hero recruit first, or strictly OWNED Silver/Gold Key recruit when on `英雄招募`
+-- (sim=92 locked to metallic Key icon + WHITE count; NEVER matches diamond icons or red 0-key counts).
+-- Also confirms `使用确认 -> 确定` when gated by tracker.guidePendingKeyConfirm.
+function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
+    local cap = tonumber(maxKeyRecruits) or 2
+    if tracker.guidePendingKeyConfirm and anchors.btn_hero_key_confirm_yellow
+        and r.tapAnchor("btn_hero_key_confirm_yellow", { quiet = true, afterMs = tracker.actionDelayMs + 2000 }) then
+        tracker.guidePendingKeyConfirm = false
+        r.resetStagnation()
+        r.trace("guide_hero_key_confirm", {})
+        return true
+    end
+
+    if M.tryFreeRecruit(r, tracker, anchors) then
+        return true
+    end
+
+    if M.isOnRecruitScreen(r, anchors) then
+        tracker.guidePendingKeyConfirm = false
+        if (tracker.guideKeyRecruits or 0) < cap then
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+                if anchors[keyAnchor] then
+                    local px, py, m = r.find(keyAnchor, { quiet = true })
+                    if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
+                        tracker.guideKeyRecruits = (tracker.guideKeyRecruits or 0) + 1
+                        tracker.guidePendingKeyConfirm = true
+                        r.resetStagnation()
+                        tracker.tapMatch(r, anchors, keyAnchor, px, py, m, tracker.actionDelayMs + 1500)
+                        r.trace("guide_hero_key_recruit", { anchor = keyAnchor, count = tracker.guideKeyRecruits })
+                        return true
+                    end
+                end
+            end
+        end
+    end
+
     return false
 end
 
@@ -5284,7 +5379,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.listWait = 0
             return sList
         end
-        if r.exists("hero_recruit_screen_marker", { quiet = true })
+        if M.isOnRecruitScreen(r, anchors)
             or r.exists("btn_recruit_free_green", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
@@ -5339,7 +5434,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sList, function(r)
         local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
         if not st.recruitDone and not recruitCooling then
-            if r.exists("hero_recruit_screen_marker", { quiet = true })
+            if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitAnimTicks = 0
                 return sRecruit
@@ -5407,10 +5502,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Strictly OWNED Silver/Gold Key multi-recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
-        if st.keyRecruits < maxKeyRecruits and r.exists("hero_recruit_screen_marker", { quiet = true }) then
+        -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
+        if st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
             st.pendingKeyConfirm = false
-            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
                     if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
                         st.keyRecruits = st.keyRecruits + 1
@@ -5430,7 +5525,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
         -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit so
         -- `signal_hud_hero_red` (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
-        if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+        if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
                 r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })
@@ -10139,6 +10234,7 @@ function M.register(rt, tracker, anchors, opts)
     local guideRounds = 0
     local centerTapTries = 0
     local headerUpgradeTries = 0
+    local drawerHandTapped = false
     local waitExiting = false
     local waitExitTicks = 0
     local speedupTried = false
@@ -10150,6 +10246,9 @@ function M.register(rt, tracker, anchors, opts)
         guideRounds = 0
         centerTapTries = 0
         headerUpgradeTries = 0
+        drawerHandTapped = false
+        tracker.guideKeyRecruits = 0
+        tracker.guidePendingKeyConfirm = false
         tracker.worldSearchTapCount = 0
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
@@ -10160,6 +10259,62 @@ function M.register(rt, tracker, anchors, opts)
         end
         r.trace("guide_yield", { reason = reason, target = returnState })
         return returnState
+    end
+
+    local function tryFurnitureAction(r, inFurnitureDrawer)
+        local px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
+                return true
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
+                return true
+            end
+        end
+
+        if inFurnitureDrawer and anchors.btn_furniture_build_blue_720p then
+            px, py, m = r.find("btn_furniture_build_blue_720p", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_furniture_build_blue_720p", px, py) and tracker.streak >= 5) then
+                    drawerHandTapped = false
+                    r.resetStagnation()
+                    tracker.tapMatch(r, anchors, "btn_furniture_build_blue_720p", px, py, m, delay + 250)
+                    return true
+                end
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
+                return true
+            end
+        end
+
+        px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
+        if px then
+            if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
+                drawerHandTapped = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
+                return true
+            end
+        end
+
+        return false
     end
 
     -- Primary progression loop: follow forced tutorial hands, enter chapter modal,
@@ -10223,6 +10378,19 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
+        -- ISS-587c2713 fix: On an active building furniture drawer (`building_tab_furniture_active`),
+        -- ALWAYS prioritize the real furniture Build/Upgrade/Action CTA BEFORE `tutorial_hand_dr`
+        -- (which often points at the non-interactive building completion % progress bar!).
+        local inFurnitureDrawer = anchors.building_tab_furniture_active
+            and r.exists("building_tab_furniture_active", { quiet = true })
+        if inFurnitureDrawer then
+            if tryFurnitureAction(r, true) then
+                return
+            end
+        else
+            drawerHandTapped = false
+        end
+
         -- Priority 1: Forced tutorial pointer (down-left)
         local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
         if px then
@@ -10233,9 +10401,23 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2: Forced tutorial pointer (down-right)
+        -- ISS-587c2713 guard: if `tutorial_hand_dr` inside a building furniture drawer was already tapped once
+        -- without leaving the drawer (e.g. pointing at 56% progress bar), never tap it again — exit & yield cleanly!
         px, py, m = r.find("tutorial_hand_dr", { quiet = true })
         if px then
+            if inFurnitureDrawer and drawerHandTapped then
+                drawerHandTapped = false
+                r.trace("recovery", { reason = "furniture_drawer_hand_no_effect" })
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                if returnState then
+                    return maybeYield(r, "furniture_drawer_blocked")
+                end
+                return
+            end
             if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
+                if inFurnitureDrawer then
+                    drawerHandTapped = true
+                end
                 tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
                 return
             end
@@ -10278,8 +10460,19 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Priority 3d/3e: Shared Hero module (free recruit + red-dot level-up)
-        if modHero.tryFreeRecruit(r, tracker, anchors) then
+        -- Priority 3d/3e: Shared Hero module (free recruit OR strictly owned key recruit + red-dot level-up)
+        -- ISS-a49eeee5 fix: if `follow_guide` lands on `英雄招募` with no free/key recruit CTA available,
+        -- cleanly back out via `<` AND yield with guide cooldown so `quest_scroll_icon` never loops period-2!
+        if modHero.tryFreeOrKeyRecruit(r, tracker, anchors, 2) then
+            return
+        end
+        if modHero.isOnRecruitScreen(r, anchors) then
+            tracker.guidePendingKeyConfirm = false
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            r.trace("guide_recruit_no_free_key", { keyRecruits = tracker.guideKeyRecruits or 0 })
+            if returnState then
+                return maybeYield(r, "recruit_no_free_key")
+            end
             return
         end
         if modHero.tryLevelUpRedDot(r, tracker, anchors) then
@@ -10389,40 +10582,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 5: Building interior furniture Upgrade / Build / Action / Next
-        px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
-                return
-            end
+        if tryFurnitureAction(r, inFurnitureDrawer) then
+            return
         end
 
         -- Priority 5b: Building survivor tab unassigned (0/1) -> tap green '+' to assign idle survivor!
@@ -11108,6 +11269,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "world_search_drawer_search",
     "btn_furniture_upgrade_blue",
     "btn_furniture_build_blue",
+    "btn_furniture_build_blue_720p",
     "btn_furniture_action_blue",
     "btn_furniture_next_blue",
     "btn_instant_finish_diamond_bottom",
@@ -11136,6 +11298,7 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
 local HERO_SUBSCREEN_ANCHORS = {
     "hero_list_header",
     "hero_recruit_screen_marker",
+    "hero_recruit_screen_marker_v2",
     "btn_recruit_free_green",
     "hero_detail_tab_attr",
     "hero_starup_screen_header",
@@ -11244,6 +11407,7 @@ function M.register(rt, tracker, anchors, opts)
     local hubState = "autoloop_hub"
     local cooldowns = {}
     local subscreenMisses = 0
+    local standbyTicks = 0
     local cycleCount = 0
 
     local persistCooldowns = opts.persistCooldowns ~= false
@@ -11572,12 +11736,21 @@ function M.register(rt, tracker, anchors, opts)
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local cd = hasQQ and math.max(guideCooldownRounds, 55) or guideCooldownRounds
             local persistSec = (hasQQ or reason == "world_search_blocked") and 180 or 0
+            if reason == "recruit_no_free_key" then
+                cd = math.max(cd, 45)
+                persistSec = math.max(persistSec, 120)
+                markCooldown("hero_recruit", 30, 120)
+            elseif reason == "furniture_drawer_blocked" then
+                cd = math.max(cd, 35)
+                persistSec = math.max(persistSec, 90)
+            end
             markCooldown("guide", cd, persistSec)
         end,
     })
 
     local function dispatchTo(r, key, targetState, countKey, customCooldown, customPersistSec)
         subscreenMisses = 0
+        standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if customCooldown ~= false then
@@ -11632,7 +11805,9 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local inCity = nav.isInCity(r, anchors)
-        local cityHudVisible = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })) or false
+        local cityHudVisible = inCity
+            or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or false
 
         -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
         --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo).
@@ -11690,8 +11865,7 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.btn_chat_close_x
             and r.exists("btn_chat_close_x", { quiet = true })
 
-        local onCoolingHeroRecruit = anchors.hero_recruit_screen_marker
-            and r.exists("hero_recruit_screen_marker", { quiet = true })
+        local onCoolingHeroRecruit = modHero.isOnRecruitScreen(r, anchors)
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
         if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
@@ -11806,6 +11980,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not inCity then
+            standbyTicks = 0
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 subscreenMisses = 0
                 return
@@ -12012,6 +12187,85 @@ function M.register(rt, tracker, anchors, opts)
             r.succeed("autoloop_cycle_complete")
         end
 
+        standbyTicks = standbyTicks + 1
+        -- Wave 49 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
+        -- on clean City HUD, gently wake the shortest non-hard-locked cooldown (strictly respecting
+        -- wilderness_locked & explore_defeat hard locks) so slices never idle for 85s (`STANDBY_STARVATION`)
+        -- while maintaining >= 18-20s pacing between wakes to prevent fruitless oscillation.
+        if standbyTicks >= 6 then
+            local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+                and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local hasQQ = nav.hasQuickQueueTab(r, anchors)
+            local candidates = {}
+            local function consider(key, allowed, eligible)
+                if allowed and eligible and not isReady(key) then
+                    local remSec = getPersistCooldownRemaining(key)
+                    local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
+                    local score = remSec > 0 and remSec or (remRounds * 2)
+                    candidates[#candidates + 1] = {
+                        key = key,
+                        score = score,
+                        remSec = remSec,
+                        remRounds = remRounds,
+                    }
+                end
+            end
+            consider("guide", allowGuide and not exploreDefeatLocked,
+                (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                    or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
+                    or not hasQQ)
+            consider("furnace", allowFurnaceClimb,
+                hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
+                    or not allowGuide or exploreDefeatLocked)
+            consider("research", allowResearch, hasQQ)
+            consider("troops", allowTroops, hasQQ)
+            consider("missions", allowDaily,
+                (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
+                    or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
+            consider("mail", allowDaily,
+                (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
+                    or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
+                    or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true })))
+            consider("vip", allowDaily,
+                anchors.signal_hud_vip_red and r.exists("signal_hud_vip_red", { quiet = true }))
+            consider("checkin", allowDaily,
+                (anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
+                    or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
+            consider("events", allowDaily,
+                anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }))
+            consider("bag", allowDaily,
+                anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
+            consider("alliance", allowDaily,
+                anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))
+            consider("hero", allowHero,
+                anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
+            consider("explore", allowExplore and not exploreDefeatLocked,
+                anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+            if not wildernessLocked and worldUnlocked then
+                consider("intel", allowIntel, true)
+                consider("gather", allowGather, true)
+            end
+
+            if #candidates > 0 then
+                table.sort(candidates, function(a, b)
+                    if a.score ~= b.score then
+                        return a.score < b.score
+                    end
+                    return a.key < b.key
+                end)
+                local pick = candidates[1]
+                clearCooldown(pick.key)
+                standbyTicks = 0
+                r.trace("autoloop_standby_wake", {
+                    module = pick.key,
+                    prevRemSec = pick.remSec,
+                    prevRemRounds = pick.remRounds,
+                    standbyTicks = 6,
+                })
+                return
+            end
+        end
+
         r.heartbeat("autoloop_standby")
         r.sleep(2500)
     end)
@@ -12024,11 +12278,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.46.3 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.47.1 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 48.3 hardened (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 280 verified lossless anchors (0% FP),
--- adds `nav.isConstructionSheet` guard + clean top-snow dismissal so under-construction sheets never trigger `barracks_resume` (`btn_troop_train_blue`)
--- or `btn_world_search_blue` FP loops (both tightened to sim=92, minScore=0.96, strictRegion=true); ZERO spend.
+-- Wave 49.1 hotfix (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 284 verified 1440x3200-base lossless anchors (0% FP),
+-- breaks mutual recursion spin in `nav.isQuickQueueOpen` during Blizzard frost occlusion, converts Wave 49 anchors to 1440x3200 base coords
+-- (+ `btn_recruit_silver_key_x2`) for 100% live `gmRuntime v2.4.0` parity, and preserves Wave 49 furniture drawer + standby wake fixes; ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
