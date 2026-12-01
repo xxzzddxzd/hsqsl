@@ -97,6 +97,7 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
 local HERO_SUBSCREEN_ANCHORS = {
     "hero_list_header",
     "hero_recruit_screen_marker",
+    "btn_recruit_free_green",
     "hero_detail_tab_attr",
     "hero_starup_screen_header",
     "hero_detail_tab_skill_active_red",

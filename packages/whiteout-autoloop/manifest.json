@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.43.0（gmRuntime v2.4.0 + 277 无损 projection 锚点，覆盖 1440x3200 / 1440x2560 / 720x1280）：修复 prompt_tap_to_exit 在熔炉/建筑灰态升级按钮与 720p 战败阵亡头像上的跨分辨率误触（ISS-00039397，strictRegion + 亮态界面双重护栏，0/109 FP）；升级 explore_battle_defeat_banner 为深蓝底框平区返回城镇锚点（12/12 100% 命中，0/99 FP），新增跨切片战败冷却持久化（_G.GM_EXPLORE_DEFEAT_UNTIL_TS）与战败后英雄/熔炉成长调度（ISS-MUMU2-10 / ISS-e1b41c5c），严格零耗钻零消费。",
-  "version": "1.43.0",
+  "description": "寒霜启示录屏幕感知自循环 v1.44.0（gmRuntime v2.4.0 + 277 无损 projection 锚点，覆盖 1440x3200 / 1440x2560 / 720x1280）：修复 ISS-a4cef0e1 chapter_dialog_close 在 720p 英雄招募右上角天空标题上的误触（strictRegion + not hasTopBackArrow 双重护栏，4/4 命中 0/123 FP）；修复 hero_recruit_screen_marker 的 attach 由 left 改为 bottom_left（4/4 100% 命中 0/121 FP）并将 btn_recruit_free_green 纳入英雄子界面恢复；同步在早期任务弹窗自动领取已完成免费章节奖励，严格零耗钻零消费。",
+  "version": "1.44.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.43.0（gmRuntime v2.4.0 + 277 锚点 + ISS-00039397 退出提示防误触 + ISS-MUMU2-10 720p 探险战败识别与跨切片冷却，严格零耗钻）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.44.0（gmRuntime v2.4.0 + 277 锚点 + ISS-a4cef0e1 章节关闭防误触 + 720p 英雄招募 bottom_left 修复，严格零耗钻）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -868,8 +868,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796105537358,
-    "verifiedDevice": "1440x3200 / 1440x2560 (mumu1) / 720x1280 (mumu2) — gmRuntime v2.4.0 Wave 45 offline+live verified",
-    "traceSummary": "Wave 45: prompt_tap_to_exit 0/109 FP (ISS-00039397), explore_battle_defeat_banner 12/12 pos 0/99 neg (ISS-MUMU2-10/ISS-e1b41c5c), mumu1 live verified zero diamond spend"
+    "verifiedAt": 1796107044819,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 (mumu2) — gmRuntime v2.4.0 Wave 46 verified",
+    "traceSummary": "Wave 46: chapter_dialog_close 4/4 pos 0/123 neg (ISS-a4cef0e1), hero_recruit_screen_marker bottom_left 4/4 pos 0/121 neg, zero spend"
   }
 }

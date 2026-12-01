@@ -1,8 +1,8 @@
--- whiteout-auto-guide v2.45.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.46.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 45 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 verified lossless projection anchors (0% FP),
--- fixes `prompt_tap_to_exit` FP on Furnace/Building sheets & 720p dead-hero portraits (ISS-00039397), upgrades
--- `explore_battle_defeat_banner` to flat-interior navy-framed `返回城镇` (ISS-MUMU2-10), and prevents redundant quick-deploy taps; strictly ZERO diamonds/cash.
+-- Wave 46 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 verified lossless projection anchors (0% FP),
+-- hardens `chapter_dialog_close` (`strictRegion` + `not hasTopBackArrow`, fixes ISS-a4cef0e1), fixes `hero_recruit_screen_marker`
+-- `attach = "bottom_left"`, and preserves Wave 45 `prompt_tap_to_exit` + `explore_battle_defeat_banner` guards; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

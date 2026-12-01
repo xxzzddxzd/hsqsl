@@ -144,7 +144,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.listWait = 0
             return sList
         end
-        if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+        if r.exists("hero_recruit_screen_marker", { quiet = true })
+            or r.exists("btn_recruit_free_green", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
             local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)

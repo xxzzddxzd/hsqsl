@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.43.0 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.44.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 45 hardened (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 277 verified lossless anchors (0% FP),
--- eliminates `prompt_tap_to_exit` FP on Furnace/Building disabled gray `升级` buttons & 720p dead-hero combat portraits
--- (ISS-00039397), replaces `explore_battle_defeat_banner` with flat-interior navy-framed `返回城镇` (100% 0.5x/1x hit,
--- 0% FP) + cross-slice defeat cooldown & post-defeat Hero/Furnace growth (ISS-MUMU2-10 / ISS-e1b41c5c); strictly ZERO spend.
+-- Wave 46 hardened (`1440x3200` Phone + `1440x2560` MuMu + `720x1280` Low-Res): 277 verified lossless anchors (0% FP),
+-- hardens `chapter_dialog_close` (`strictRegion` + `not hasTopBackArrow` guard, 0/123 FP, fixes ISS-a4cef0e1 Hero Recruit sky FP),
+-- fixes `hero_recruit_screen_marker` `attach = "bottom_left"` (100% 0.5x/1x hit) + adds `btn_recruit_free_green` to Hero resume,
+-- and harvests free Chapter Task `领取` rewards inside early-game Missions check; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -1419,6 +1419,9 @@ M.NAV = {
         offsets = "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC",
         region = { 1311, 490, 1439, 709 },
         similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, -9 },
         attach = "center",
     },
@@ -2306,8 +2309,10 @@ M.HERO = {
         offsets = "132|-36|0xFFFFFF,-132|9|0x5FB0FD,66|-9|0xADD3FE,-66|36|0x679DE0,-66|-36|0x116ECD",
         region = { 42, 1834, 458, 1980 },
         similarity = 88,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { 0, -7 },
-        attach = "left",
+        attach = "bottom_left",
     },
     btn_recruit_free_green = {
         mainColor = "0x26B757",
@@ -3993,7 +3998,11 @@ function M.tryBackOrClose(r, tracker, opts)
         end
     end
 
-    if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
+    -- ISS-a4cef0e1 guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog and NEVER
+    -- coexists with a bright full-screen top-left `<` back arrow (e.g. Hero Recruitment sky/title FP).
+    local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true })
+    if not hasTopBackArrow and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4899,7 +4908,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.listWait = 0
             return sList
         end
-        if r.exists("hero_recruit_screen_marker", { quiet = true }) then
+        if r.exists("hero_recruit_screen_marker", { quiet = true })
+            or r.exists("btn_recruit_free_green", { quiet = true }) then
             st.enterMisses = 0
             st.recruitAnimTicks = 0
             local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
@@ -6814,6 +6824,18 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         end
 
         if r.exists("chapter_dialog_close", { quiet = true }) then
+            if st.claimed < maxMissionClaims
+                and anchors.btn_claim_green
+                and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                r.resetStagnation()
+                st.claimed = st.claimed + 1
+                st.waitTicks = 0
+                if summary then
+                    summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
+                end
+                r.trace("chapter_task_claimed_in_missions", { count = st.claimed })
+                return
+            end
             recordSkip(r, summary, "daily_missions", "locked_or_absent")
             st.exitTicks = 0
             return sExit
@@ -7553,11 +7575,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.42.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.43.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 45 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
--- hardens `prompt_tap_to_exit` against Furnace/Building sheets & 720p dead-hero FPs (ISS-00039397), upgrades
--- `explore_battle_defeat_banner` for 0.5x/1x accuracy (ISS-MUMU2-10), and preserves P0 Cash Shop escape; strictly ZERO diamonds/cash.
+-- Wave 46 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
+-- hardens `chapter_dialog_close` (`strictRegion` + `not hasTopBackArrow`, ISS-a4cef0e1), fixes `hero_recruit_screen_marker`
+-- `attach = "bottom_left"`, and harvests free Chapter Task rewards in early-game Missions check; strictly ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

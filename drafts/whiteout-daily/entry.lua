@@ -1,8 +1,8 @@
--- whiteout-daily v1.42.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.43.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 45 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
--- hardens `prompt_tap_to_exit` against Furnace/Building sheets & 720p dead-hero FPs (ISS-00039397), upgrades
--- `explore_battle_defeat_banner` for 0.5x/1x accuracy (ISS-MUMU2-10), and preserves P0 Cash Shop escape; strictly ZERO diamonds/cash.
+-- Wave 46 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
+-- hardens `chapter_dialog_close` (`strictRegion` + `not hasTopBackArrow`, ISS-a4cef0e1), fixes `hero_recruit_screen_marker`
+-- `attach = "bottom_left"`, and harvests free Chapter Task rewards in early-game Missions check; strictly ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

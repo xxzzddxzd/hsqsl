@@ -1038,6 +1038,18 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         end
 
         if r.exists("chapter_dialog_close", { quiet = true }) then
+            if st.claimed < maxMissionClaims
+                and anchors.btn_claim_green
+                and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                r.resetStagnation()
+                st.claimed = st.claimed + 1
+                st.waitTicks = 0
+                if summary then
+                    summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
+                end
+                r.trace("chapter_task_claimed_in_missions", { count = st.claimed })
+                return
+            end
             recordSkip(r, summary, "daily_missions", "locked_or_absent")
             st.exitTicks = 0
             return sExit

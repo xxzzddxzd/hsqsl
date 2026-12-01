@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.5.0：升级至 gmRuntime v2.4.0 + Wave 45 共享库（平区深蓝框 explore_battle_defeat_banner 100% 命中 720p/1440p、防止延迟下重复点击一键上阵、prompt_tap_to_exit 防误触护栏与储值中心 P0 逃逸），支持全分辨率挂机收益领取、推关与战败安全退出。",
-  "version": "1.5.0",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.6.0：升级至 gmRuntime v2.4.0 + Wave 46 共享库（同步 ISS-a4cef0e1 chapter_dialog_close 防误触与 Wave 45 平区战败识别、延迟安全单次一键上阵），严格零耗钻。",
+  "version": "1.6.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录探险自动化 v1.5.0（gmRuntime v2.4.0 + 720p/1440p 战败识别 + 延迟安全单次一键上阵 + 零耗钻）",
+    "summary": "寒霜启示录探险自动化 v1.6.0（gmRuntime v2.4.0 + Wave 46 防误触 + 720p/1440p 战败识别与零耗钻）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall / defeat banner), and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -868,8 +868,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796105537775,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 45 verified",
-    "traceSummary": "Wave 45: prompt_tap_to_exit 0/109 FP (ISS-00039397), explore_battle_defeat_banner 12/12 pos 0/99 neg (ISS-MUMU2-10/ISS-e1b41c5c), mumu1 live verified zero diamond spend"
+    "verifiedAt": 1796107045559,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 (mumu2) — gmRuntime v2.4.0 Wave 46 verified",
+    "traceSummary": "Wave 46: chapter_dialog_close 4/4 pos 0/123 neg (ISS-a4cef0e1), hero_recruit_screen_marker bottom_left 4/4 pos 0/121 neg, zero spend"
   }
 }
