@@ -1,5 +1,6 @@
 .DS_Store
 *.png
+!docs/assets/flows/*.png
 *.log
 *.tmp
 monitor/
