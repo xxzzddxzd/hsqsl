@@ -78,6 +78,11 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Priority 0c: Recent Exploration defeat -> yield immediately to hub so Hero/Daily/Furnace can run before retry!
+        if tracker.exploreDefeated and returnState then
+            return maybeYield(r, "explore_defeat_yield")
+        end
+
         -- Yield back to autoloop hub when burst budget expires and no active tutorial hand or arena combat is mid-flight
         if returnState and guideRounds > budgetRounds and (tracker.arenaCombatWait or 0) <= 0 then
             local hasHand = r.exists("tutorial_hand_dl", { quiet = true })
@@ -126,8 +131,8 @@ function M.register(rt, tracker, anchors, opts)
             return "chapter_tasks"
         end
 
-        -- Priority 3b: Exploration combat / victory screen -> shared exploration module
-        if modExplore.isActive(r) then
+        -- Priority 3b: Exploration team setup / combat / victory / defeat -> shared exploration module
+        if modExplore.isActive(r, anchors, tracker) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return exploreState
@@ -151,28 +156,32 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- Priority 4: Building sheet bottom CTA (Build / Upgrade)
-        px, py, m = r.find("btn_build_bottom", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
-                return
+        -- Priority 4: Building sheet bottom CTA (Build / Upgrade) — strictly guarded against Team Setup (`小队设置`)!
+        local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        if not onTeamSetup then
+            px, py, m = r.find("btn_build_bottom", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
+                    tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
+                    return
+                end
             end
-        end
 
-        if anchors.btn_build_bottom_v2 then
-            px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
-                return
+            if anchors.btn_build_bottom_v2 then
+                px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
+                if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
+                    tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
+                    return
+                end
             end
-        end
 
-        px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
-                return
+            px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
+                    tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
+                    return
+                end
             end
         end
 
@@ -243,7 +252,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 5b: Building survivor tab unassigned (0/1) -> tap green '+' to assign idle survivor!
-        if anchors.btn_survivor_assign_plus_green
+        local hasWorldBtn = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+        if not hasWorldBtn and anchors.btn_survivor_assign_plus_green
             and r.exists("building_tab_furniture_inactive", { quiet = true }) then
             px, py, m = r.find("btn_survivor_assign_plus_green", { quiet = true })
             if px and not (tracker.isSameSpot("btn_survivor_assign_plus_green", px, py) and tracker.streak >= 3) then
@@ -255,7 +265,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 6: Building survivor tab already assigned (1/1) -> exit drawer to city
-        if r.exists("building_tab_furniture_inactive", { quiet = true })
+        if not hasWorldBtn and r.exists("building_tab_furniture_inactive", { quiet = true })
             and r.exists("btn_survivor_assigned_minus", { quiet = true }) then
             r.trace("recovery", { reason = "exit_assigned_survivor_drawer" })
             tracker.resetStreak()

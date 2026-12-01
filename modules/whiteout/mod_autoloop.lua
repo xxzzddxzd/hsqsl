@@ -102,10 +102,25 @@ local HERO_SUBSCREEN_ANCHORS = {
     "hero_detail_tab_skill_active_red",
 }
 
-local function anyExists(r, anchors, names)
+local RADIAL_ANCHORS = {
+    btn_building_radial_upgrade = true,
+    btn_building_radial_speedup = true,
+    btn_building_radial_train = true,
+}
+
+local WORLD_MAP_ONLY_ANCHORS = {
+    btn_world_march_deploy_blue = true,
+    btn_world_beast_attack_orange = true,
+    world_beast_card_cta = true,
+    world_search_drawer_search = true,
+}
+
+local function anyExists(r, anchors, names, skipRadial, skipWorldMap)
     for i = 1, #names do
         local name = names[i]
-        if anchors[name] and r.exists(name, { quiet = true }) then
+        if (not skipRadial or not RADIAL_ANCHORS[name])
+            and (not skipWorldMap or not WORLD_MAP_ONLY_ANCHORS[name])
+            and anchors[name] and r.exists(name, { quiet = true }) then
             return true
         end
     end
@@ -205,13 +220,17 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
+    local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 90)
     local function recordExploreDefeat(r, source)
         markCooldown("explore", exploreDefeatCooldownRounds)
+        markCooldown("guide", guideDefeatCooldownRounds)
+        cooldowns["hero"] = 0
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
         r.trace("explore_defeat_cooldown", {
             source = source or "unknown",
             cooldownRounds = exploreDefeatCooldownRounds,
+            guideCooldownRounds = guideDefeatCooldownRounds,
             defeats = summary.exploreDefeats,
             round = currentRound(),
         })
@@ -301,6 +320,7 @@ function M.register(rt, tracker, anchors, opts)
     modExplore.register(rt, tracker, anchors, {
         stateName = "exploration_battle",
         returnState = "follow_guide",
+        defeatReturnState = hubState,
         onDefeat = function(r)
             recordExploreDefeat(r, "guide_explore_hook")
         end,
@@ -428,21 +448,29 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
         end
 
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
         local onVipScreen = not cityHudVisible and anchors.vip_screen_header
             and r.exists("vip_screen_header", { quiet = true })
 
-        if not onVipScreen and allowFurnaceClimb and isReady("furnace") and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS) then
+        if not onVipScreen and allowFurnaceClimb and isReady("furnace")
+            and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
         end
 
-        local inBuildingDrawer = (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
-            or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        local inBuildingDrawer = not cityHudVisible
+            and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+                or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
+
+        local onChatScreen = not cityHudVisible
+            and anchors.btn_chat_close_x
+            and r.exists("btn_chat_close_x", { quiet = true })
 
         local onCoolingHeroRecruit = anchors.hero_recruit_screen_marker
             and r.exists("hero_recruit_screen_marker", { quiet = true })
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
-        if not cityHudVisible and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
+        if not cityHudVisible and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") and anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
         end
 
@@ -451,17 +479,20 @@ function M.register(rt, tracker, anchors, opts)
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
                         or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))))
-                or (anchors.btn_world_gather_deploy_blue and anchors.btn_top_left_back_arrow
-                    and r.exists("btn_top_left_back_arrow", { quiet = true })
+                or (anchors.btn_world_gather_deploy_blue and hasTopBackArrow
                     and r.exists("btn_world_gather_deploy_blue", { quiet = true }))) then
             return dispatchTo(r, "gather_resume", sWorldGatherEnter, "gather", 120)
         end
 
-        if allowGuide and isReady("guide") and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS) then
+        local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        if (not onTeamSetup or tracker.inArenaFlow) and allowGuide and isReady("guide")
+            and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end
 
-        if allowGuide and isReady("barracks") and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS) then
+        if allowGuide and isReady("barracks")
+            and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6)
         end
 
@@ -503,9 +534,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
         end
 
-        if not cityHudVisible and allowExplore and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
+        if not cityHudVisible and not onChatScreen and allowExplore and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
-        elseif not cityHudVisible and allowGuide and modExplore.isActive(r) then
+        elseif not cityHudVisible and not onChatScreen and allowGuide and isReady("guide") and modExplore.isActive(r, anchors, tracker) then
             return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
         end
 
@@ -524,8 +555,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "checkin_resume", sCheckinEnter, "checkin")
         end
 
-        if not cityHudVisible and allowDaily and isReady("missions") and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
-            or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+        -- ISS-MUMU2-02 guard: require `missions_header_daily` (and exclude Wilderness modal) so
+        -- monochrome blue buttons/cards on other modals can never hijack `missions_resume`.
+        local hasWildernessModal = anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        if not cityHudVisible and not hasWildernessModal and allowDaily and isReady("missions")
+            and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
@@ -710,11 +745,6 @@ function M.register(rt, tracker, anchors, opts)
         -- Main / Chapter / Building Quest progression (teleports directly to Embassy/Furnace/prereq buildings!)
         if allowGuide and isReady("guide") then
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds)
-        end
-
-        if allowHero and isReady("hero")
-            and anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }) then
-            return dispatchTo(r, "hero", sHeroEnter, "hero")
         end
 
         if allowExplore and isReady("explore")

@@ -1,7 +1,7 @@
--- whiteout-hero v1.0.0 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.3.0 + whiteout/* shared library.
+-- whiteout-hero v1.4.0 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 44 hardened, 1440x3200 + 1440x2560 + 720x1280).
 -- Self-orients to City HUD from any random screen, claims strictly FREE Hero Recruitment
--- (zero keys, zero diamonds), levels up red-dot-eligible heroes, and exits cleanly.
+-- (zero diamonds), upgrades red-dot-eligible heroes (level/star/skill), and exits cleanly.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -35,7 +35,7 @@ rt.init({
 local tracker = nav.createTracker({ actionDelayMs = ACTION_DELAY_MS })
 nav.installGlobalInterrupts(rt, tracker, { anchors = ANCHORS })
 
-local summary = { heroFreeRecruited = 0, heroLevelUps = 0, skippedFeatures = {} }
+local summary = { heroFreeRecruited = 0, heroLevelUps = 0, heroStarUps = 0, heroSkillUps = 0, skippedFeatures = {} }
 local entryState = modHero.registerFlow(rt, tracker, ANCHORS, {
     prefix = "hero",
     recruitOnly = RECRUIT_ONLY,

@@ -1,9 +1,9 @@
--- gmRuntime v2.3.4 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
+-- gmRuntime v2.4.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
 -- Designed for readability, deterministic local diffs, universal multi-resolution adaptation
--- via GameMateCore native findAnchor + 9-zone coordinate mapping (short-side Unity scale locked first + strict no-fallback default), framework-level app launch,
--- visual stagnation / A-B oscillation & action-less state ping-pong detection, structured [GM_TRACE] telemetry, and scheduler compatibility.
+-- via GameMateCore native findAnchor + 9-zone coordinate mapping (short-side Unity scale locked first + bounded margin + strict no-fallback default), framework-level app launch,
+-- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, structured [GM_TRACE] telemetry, and scheduler compatibility.
 
-local GM_RUNTIME_VERSION = "2.3.4"
+local GM_RUNTIME_VERSION = "2.4.0"
 
 local function buildGmRuntime()
     local rt = {
@@ -23,6 +23,8 @@ local function buildGmRuntime()
             maxIdleRounds = 12,
             stagnantWarnActions = 4, -- warn via [GM_TRACE] screen_stagnant after N visually ineffective/oscillating actions
             maxStagnantActions = 8,  -- abort with FAILED_EXIT after N stagnant/oscillating action ticks (0 = disable)
+            oscillationWindow = 8,   -- ring-buffer history size K for period-2..K visual oscillation detection
+            maxHeartbeatSec = 120,   -- fail deterministically after N seconds of continuous rt.heartbeat() without action (0 = disable)
             tickDelayMs = 250,
             tapDurationMs = 50,
             tapJitter = 3,
@@ -41,9 +43,9 @@ local function buildGmRuntime()
         _inInterrupt = false,
         _stagnantActions = 0,
         _oscillationActions = 0,
-        _prevActionFp = nil,
-        _prevPrevActionFp = nil,
+        _actionFpHistory = {},
         _heartbeatRound = -1,
+        _heartbeatStreakStart = nil,
     }
 
     local function logRaw(line)
@@ -118,6 +120,7 @@ local function buildGmRuntime()
         rt._idleRounds = 0
         rt._noActionRounds = 0
         rt._launchedAt = nil
+        rt._heartbeatStreakStart = nil
     end
 
     local function checkStop()
@@ -344,6 +347,11 @@ local function buildGmRuntime()
         rt._launchedAt = nil
         rt._learnedScale = nil
         rt._inInterrupt = false
+        rt._stagnantActions = 0
+        rt._oscillationActions = 0
+        rt._actionFpHistory = {}
+        rt._heartbeatRound = -1
+        rt._heartbeatStreakStart = nil
         _G.__BLIND_SINCE = 0
         _G.__BLIND_REPORTED = false
         -- gmRuntime manages cross-resolution mapping explicitly (via native findAnchor +
@@ -448,6 +456,18 @@ local function buildGmRuntime()
                 fallbackArg = false
             end
 
+            local marginArg
+            if opts.margin ~= nil then
+                marginArg = opts.margin
+            elseif spec.margin ~= nil then
+                marginArg = spec.margin
+            elseif opts.strictRegion == true or spec.strictRegion == true then
+                marginArg = 0
+            else
+                local s = rt._learnedScale or defaultScale
+                marginArg = math.max(12, math.min(28, math.floor(24 * s + 0.5)))
+            end
+
             local anchorSpec = {
                 capture = { bw, bh },
                 sim = sim,
@@ -455,6 +475,7 @@ local function buildGmRuntime()
                 scale = scaleArg,
                 attach = opts.attach or spec.attach or "auto",
                 fallback = fallbackArg,
+                margin = marginArg,
             }
             if spec.image then
                 anchorSpec.image = spec.image
@@ -800,27 +821,40 @@ local function buildGmRuntime()
     function rt.resetStagnation()
         rt._stagnantActions = 0
         rt._oscillationActions = 0
-        rt._prevActionFp = nil
-        rt._prevPrevActionFp = nil
+        rt._actionFpHistory = {}
     end
 
     -- Intentional non-action liveness signal (e.g. waiting on a verified construction/battle timer).
-    -- Keeps idleRounds reset & updates GM_LAST_PROGRESS_AT without incrementing tap/hit count or triggering stagnation.
+    -- Keeps idleRounds reset & updates GM_LAST_PROGRESS_AT without incrementing tap/hit count or triggering stagnation,
+    -- while enforcing maxHeartbeatSec so broken timer waits fail deterministically.
     function rt.heartbeat(reason)
+        local now = os.time()
+        if rt._heartbeatStreakStart == nil then
+            rt._heartbeatStreakStart = now
+        end
+        local maxHbSec = tonumber(rt._cfg.maxHeartbeatSec) or 0
+        if maxHbSec > 0 and (now - rt._heartbeatStreakStart) >= maxHbSec then
+            rt.fail("Heartbeat wait timeout (>" .. tostring(maxHbSec) .. "s without action) in state " .. tostring(rt._currentState))
+        end
         rt._idleRounds = 0
         rt._noActionRounds = 0
         rt._launchedAt = nil
         rt._heartbeatRound = rt._round
-        _G.GM_LAST_PROGRESS_AT = os.time()
+        _G.GM_LAST_PROGRESS_AT = now
         _G.GM_LAST_PROGRESS_REASON = tostring(reason or "heartbeat")
-        rt.trace("heartbeat", { reason = tostring(reason or "waiting") })
+        rt.trace("heartbeat", { reason = tostring(reason or "waiting"), elapsedSec = now - rt._heartbeatStreakStart })
     end
 
     local function trackActionVisualProgress(fp)
         if not fp then return end
         local warnAt = tonumber(rt._cfg.stagnantWarnActions) or 4
         local failAt = tonumber(rt._cfg.maxStagnantActions) or 8
-        if rt._prevActionFp and fingerprintsSimilar(fp, rt._prevActionFp) then
+        local winSize = math.max(2, math.floor(tonumber(rt._cfg.oscillationWindow) or 8))
+        local hist = rt._actionFpHistory
+        local n = #hist
+        local lastFp = n >= 1 and hist[n] or nil
+
+        if lastFp and fingerprintsSimilar(fp, lastFp) then
             rt._stagnantActions = rt._stagnantActions + 1
             rt._oscillationActions = 0
             if warnAt > 0 and rt._stagnantActions >= warnAt then
@@ -837,26 +871,40 @@ local function buildGmRuntime()
             if failAt > 0 and rt._stagnantActions >= failAt then
                 rt.fail("Screen stagnant (ineffective_tap x" .. tostring(rt._stagnantActions) .. ", last=" .. tostring(_G.GM_LAST_PROGRESS_REASON or "") .. ") in state " .. tostring(rt._currentState))
             end
-        elseif rt._prevPrevActionFp and fingerprintsSimilar(fp, rt._prevPrevActionFp) then
+            return
+        end
+
+        local matchedIdx = nil
+        for i = n - 1, 1, -1 do
+            if fingerprintsSimilar(fp, hist[i]) then
+                matchedIdx = i
+                break
+            end
+        end
+
+        hist[n + 1] = fp
+        if #hist > winSize then
+            table.remove(hist, 1)
+        end
+
+        if matchedIdx ~= nil then
+            local period = (n - matchedIdx) + 1
             rt._oscillationActions = rt._oscillationActions + 1
             rt._stagnantActions = 0
             if warnAt > 0 and rt._oscillationActions >= math.max(3, warnAt - 1) then
                 rt.trace("screen_stagnant", {
                     kind = "oscillation",
+                    period = period,
                     streak = rt._oscillationActions,
                     lastAction = tostring(_G.GM_LAST_PROGRESS_REASON or ""),
                 })
             end
             if failAt > 0 and rt._oscillationActions >= failAt then
-                rt.fail("Screen stagnant (A-B oscillation x" .. tostring(rt._oscillationActions) .. ", last=" .. tostring(_G.GM_LAST_PROGRESS_REASON or "") .. ") in state " .. tostring(rt._currentState))
+                rt.fail("Screen stagnant (period-" .. tostring(period) .. " oscillation x" .. tostring(rt._oscillationActions) .. ", last=" .. tostring(_G.GM_LAST_PROGRESS_REASON or "") .. ") in state " .. tostring(rt._currentState))
             end
-            rt._prevPrevActionFp = rt._prevActionFp
-            rt._prevActionFp = fp
         else
             rt._stagnantActions = 0
             rt._oscillationActions = 0
-            rt._prevPrevActionFp = rt._prevActionFp
-            rt._prevActionFp = fp
         end
     end
 
@@ -875,8 +923,9 @@ local function buildGmRuntime()
         rt._launchAttempts = 0
         rt._stagnantActions = 0
         rt._oscillationActions = 0
-        rt._prevActionFp = nil
-        rt._prevPrevActionFp = nil
+        rt._actionFpHistory = {}
+        rt._heartbeatRound = -1
+        rt._heartbeatStreakStart = nil
 
         local ok, err = pcall(function()
             while maxRounds <= 0 or rt._round < maxRounds do
@@ -1040,6 +1089,9 @@ M.POPUPS = {
         offsets = "46|-36|0xFFFFFF,39|-7|0xAEB9D2,0|-50|0x8697BA,31|0|0xD4DBE7,23|-50|0x9BA8C6",
         region = { 1251, 3031, 1369, 3144 },
         similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 23, -24 },
         attach = "bottom_right",
     },
@@ -1087,7 +1139,9 @@ M.POPUPS = {
         mainColor = "0x358BBF",
         offsets = "160|-19|0xA0E0FE,-96|25|0x66AED9,64|-25|0x4798C8,-32|25|0x7ADDFF,-96|-25|0x59A7D4",
         region = { 511, 961, 919, 1079 },
-        similarity = 85,
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { 37, 0 },
         attach = "center",
     },
@@ -1259,6 +1313,16 @@ M.POPUPS = {
         tapOffset = { -5, -22 },
         attach = "top_right",
     },
+    modal_cash_shop_header = {
+        mainColor = "0xC01E25",
+        offsets = "-64|62|0xECDAB0,-126|-38|0xC29E67,0|62|0x0B1B3F,126|36|0xC53A43,-64|0|0xDABD80",
+        region = { 520, 8, 920, 196 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { -620, -6 },
+        attach = "top",
+    },
 }
 
 M.NAV = {
@@ -1320,6 +1384,17 @@ M.NAV = {
         tapOffset = { -29, -27 },
         attach = "top_left",
     },
+    btn_chat_close_x = {
+        mainColor = "0x72A5DD",
+        offsets = "-36|-52|0x00325E,18|-43|0xD6F4F5,27|-26|0x456DA3,27|8|0x95C9ED,-18|-17|0x608BBF,36|-35|0x2C578A",
+        region = { 1300, 35, 1428, 275 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, -18 },
+        attach = "top_right",
+    },
     btn_panel_back = {
         mainColor = "0x4EA5FD",
         offsets = "-28|-42|0x0D0E10,83|-49|0xFBFBFB,-83|-28|0x676767,28|-42|0xBEBEBE,0|-49|0x336AA3,110|7|0x4FA5FC",
@@ -1344,11 +1419,23 @@ M.NAV = {
         tapOffset = { 0, -9 },
         attach = "center",
     },
+    modal_wilderness_explore_close_x = {
+        mainColor = "0x648ECC",
+        offsets = "-42|-20|0xC7DDFF,-21|15|0x9DB6DD,0|-20|0x88A3CF,-42|5|0x7598C5,-21|-20|0x6189C4,0|20|0xA8C0E5",
+        region = { 1220, 844, 1336, 944 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { -21, 0 },
+        attach = "center",
+    },
     modal_close_x_upper = {
         mainColor = "0x648DCE",
         offsets = "-42|-20|0xC8DDFF,-16|-20|0x9DB8DF,-32|20|0x7596C6,-26|-10|0xB0C9EE,0|20|0x91ABD5",
         region = { 1192, 912, 1332, 1048 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { -21, 0 },
         attach = "center",
     },
@@ -1366,7 +1453,9 @@ M.NAV = {
         mainColor = "0x44679B",
         offsets = "28|-19|0xB9D5EF,-43|-10|0x7B99BF,57|37|0x406398,43|9|0x9CB8D6,-14|-19|0x5E7DAA",
         region = { 294, 2999, 486, 3136 },
-        similarity = 90,
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { 0, 0 },
         attach = "bottom_left",
     },
@@ -1466,10 +1555,11 @@ M.GUIDE = {
     btn_build_bottom_v2 = {
         mainColor = "0x4FA5FC",
         offsets = "-199|-44|0x4FA5FC,199|-44|0x4FA5FC,0|-13|0x15181D,50|-31|0x31689F,-100|-25|0x4FA5FC,-50|-7|0x448FDC",
-        region = { 424, 2940, 1016, 3110 },
+        region = { 620, 2960, 820, 3090 },
         similarity = 90,
         minScore = 0.94,
         fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 11 },
         attach = "bottom",
     },
@@ -1499,9 +1589,11 @@ M.GUIDE = {
     },
     btn_building_header_upgrade = {
         mainColor = "0x4FA6FC",
-        offsets = "0|8|0x111D2B,50|38|0x2D6094,25|23|0xFCFCFC,-102|53|0x4EA4FC,101|-7|0x4FA5FC,-77|-7|0x4FA5FC",
+        offsets = "0|-32|0x6288C2,-106|64|0x0A48A3,25|23|0xFCFCFC,-102|53|0x4EA4FC,101|-7|0x4FA5FC,-77|-7|0x4FA5FC",
         region = { 1040, 1620, 1400, 1840 },
         similarity = 88,
+        minScore = 0.85,
+        fallback = false,
         tapOffset = { -1, 23 },
         attach = "bottom_right",
     },
@@ -1858,7 +1950,10 @@ M.DAILY = {
         mainColor = "0x5F84BC",
         offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
         region = { 1009, 2589, 1346, 2711 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 30, -24 },
         attach = "bottom_right",
     },
@@ -2093,7 +2188,10 @@ M.EXPLORATION = {
         mainColor = "0x164672",
         offsets = "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
         region = { 164, 40, 356, 270 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -14, -25 },
         attach = "top_left",
     },
@@ -2284,7 +2382,10 @@ M.HERO = {
         mainColor = "0x517091",
         offsets = "-120|-47|0xFFFFFF,-60|-28|0xC4CAD4,59|-28|0x8C9DB2,119|28|0xFFFFFF,-120|28|0xFFFFFF,29|-28|0x758EA8",
         region = { 795, 710, 1170, 855 },
-        similarity = 90,
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -3, -12 },
         attach = "center",
     },
@@ -2674,7 +2775,10 @@ M.CITY_OPS = {
         mainColor = "0x5379AE",
         offsets = "51|-81|0xFAF9F9,51|62|0x1B2E43,-51|-102|0x8499CF,-51|41|0x325785,51|-40|0x655E48",
         region = { 1185, 2895, 1415, 3165 },
-        similarity = 88,
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -563, 15 },
         attach = "bottom_right",
     },
@@ -2714,7 +2818,9 @@ M.CITY_OPS = {
         mainColor = "0x5E8DD7",
         offsets = "-53|-26|0xE3FFFF,-66|52|0x608FD8,14|26|0xB8D3DF,40|0|0x8FAFD2,27|-52|0x5F8FD9",
         region = { 560, 1980, 1020, 2260 },
-        similarity = 88,
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { -13, 2 },
         attach = "center",
     },
@@ -3394,6 +3500,20 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
+        -- ISS-MUMU2-04 P0 ZERO-SPEND SAFETY GUARD: Cash Shop (`储值中心`) detected -> IMMEDIATELY escape via `<` back arrow!
+        if opts.anchors and opts.anchors.modal_cash_shop_header
+            and r.exists("modal_cash_shop_header", { quiet = true }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
+                r.trace("recovery", { reason = "escape_cash_shop_back_arrow" })
+            else
+                r.key("back", { afterMs = delay + 450 })
+                r.trace("recovery", { reason = "escape_cash_shop_key_back" })
+            end
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         local inChapterTasks = opts.anchors and (
             (opts.anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
             or (opts.anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
@@ -3407,7 +3527,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if r.exists("dialogue_next_arrow", { quiet = true }) then
+        -- ISS-MUMU2-01 guard: story dialogue box always covers the entire bottom nav bar (mutually exclusive pixels);
+        -- never fire `dialogue_next_arrow` when clean City HUD or World/Explore/Hero bottom HUD buttons are visible.
+        local hasBottomNavHud = opts.anchors and (
+            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or (opts.anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            or (opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+            or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+        )
+        if not hasBottomNavHud and not M.isInCity(r, opts.anchors) and r.exists("dialogue_next_arrow", { quiet = true }) then
             if tracker.dialogueStreak < 2 then
                 tracker.dialogueStreak = tracker.dialogueStreak + 1
                 if r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = math.floor(delay * 0.7) }) then
@@ -3521,7 +3649,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 return true
             end
         end
-        if r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
+        -- ISS-MUMU2-02 guard: `banner_chapter_reward` is a centered full-screen celebration overlay and
+        -- must never false-hit inside subscreens or `野外探索` / high-X preview modals.
+        local hasHighModalX = opts.anchors and opts.anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        if not inSubscreen and not hasHighModalX and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -3656,6 +3788,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
             r.trace("recovery", { reason = "dismiss_arena_result_overlay" })
             tracker.arenaCombatWait = 0
+            tracker.inArenaFlow = false
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -3742,14 +3875,17 @@ function M.isInCity(r, anchors)
     if anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
         return false
     end
-    local bottomHud = r.exists("hud_world_btn", { quiet = true })
+    local hasWorldBtn = r.exists("hud_world_btn", { quiet = true })
+    local bottomHud = hasWorldBtn
         or (anchors and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
         or (anchors and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
     if not bottomHud then
         return false
     end
-    if r.exists("building_tab_furniture_inactive", { quiet = true })
-        or r.exists("building_tab_furniture_active", { quiet = true })
+    -- ISS-MUMU2-05 guard: a real building drawer (`家具`/`幸存者` bottom bar) ALWAYS occludes `hud_world_btn`;
+    -- never let a 0.5x false positive on `building_tab_furniture_*` override clean City HUD!
+    if (not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
+            or r.exists("building_tab_furniture_active", { quiet = true })))
         or r.exists("btn_panel_back", { quiet = true })
         or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
         or M.isQuickQueueOpen(r, anchors)
@@ -3833,6 +3969,13 @@ function M.tryBackOrClose(r, tracker, opts)
 
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if not onIntelMap and not onVipScreen and anchors and anchors.modal_wilderness_explore_close_x
+        and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_wilderness_explore_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
@@ -3955,6 +4098,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- ISS-MUMU2-08 fix: on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
+    if anchors and anchors.btn_chat_close_x
+        and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
+        r.trace("recovery", { reason = "exit_chat_close_x", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
     if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
         r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -3984,8 +4135,9 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if r.exists("building_tab_furniture_inactive", { quiet = true })
-        or r.exists("building_tab_furniture_active", { quiet = true }) then
+    local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+    if not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
+        or r.exists("building_tab_furniture_active", { quiet = true })) then
         r.trace("recovery", { reason = "exit_building_drawer_idle", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -3997,10 +4149,14 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
     -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap empty snow (never center Furnace!)
-    if (anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+    local onTeamSetup = anchors and (
+        (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+    )
+    if not onTeamSetup and ((anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
-        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors)) then
+        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors))) then
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4025,13 +4181,15 @@ function M.registerOrientState(rt, tracker, nextState, opts)
 
     rt.state(stateName, function(r)
         if opts.yieldOnGuideSignals and anchors then
+            local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+                or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
-                or (anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
-                or (anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+                or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
+                or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
                 or (anchors.btn_survivor_assign_plus_green and r.exists("btn_survivor_assign_plus_green", { quiet = true }))
-                or (anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true })) then
+                or (not onTeamSetup and anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true })) then
                 tracker.orientAttempts = 0
                 tracker.resetStreak()
                 r.trace("orient_ready", { mode = "guide_signal", target = nextState })
@@ -4041,6 +4199,7 @@ function M.registerOrientState(rt, tracker, nextState, opts)
 
         if M.isInCity(r, anchors) then
             tracker.orientAttempts = 0
+            tracker.inArenaFlow = false
             tracker.resetStreak()
             r.trace("orient_ready", { mode = "city_hud", target = nextState })
             return nextState
@@ -4078,19 +4237,50 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
-function M.isActive(r)
+function M.isActive(r, anchors, tracker)
+    if tracker and tracker.inArenaFlow then
+        return false
+    end
+    local hasFightStart = (not anchors or anchors.btn_explore_fight_start)
+        and r.exists("btn_explore_fight_start", { quiet = true })
+    local hasNextStage = (not anchors or anchors.btn_explore_next_stage)
+        and r.exists("btn_explore_next_stage", { quiet = true })
     return r.exists("explore_skill_tutorial_tip", { quiet = true })
         or r.exists("explore_battle_defeat_banner", { quiet = true })
         or r.exists("btn_explore_return_city", { quiet = true })
+        or hasFightStart
+        or hasNextStage
 end
 
 function M.register(rt, tracker, anchors, opts)
     opts = opts or {}
     local stateName = opts.stateName or "exploration_battle"
     local returnState = opts.returnState or "follow_guide"
+    local defeatReturnState = opts.defeatReturnState or returnState
     local delay = tracker.actionDelayMs
+    local st = {
+        quickDeployed = false,
+        inCombat = false,
+        combatTicks = 0,
+    }
+
+    local function resetHook()
+        st.quickDeployed = false
+        st.inCombat = false
+        st.combatTicks = 0
+    end
 
     rt.state(stateName, function(r)
+        -- 0. Defeat caught by global interrupt or directly visible -> return to City & yield to defeatReturnState!
+        if tracker.exploreDefeated then
+            r.trace("explore_battle_defeat", { source = "guide_explore_hook_post_interrupt" })
+            if type(opts.onDefeat) == "function" then
+                opts.onDefeat(r)
+            end
+            resetHook()
+            tracker.resetStreak()
+            return defeatReturnState
+        end
         if anchors and anchors.explore_battle_defeat_banner
             and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
             r.trace("explore_battle_defeat", { source = "guide_explore_hook" })
@@ -4099,23 +4289,82 @@ function M.register(rt, tracker, anchors, opts)
             if type(opts.onDefeat) == "function" then
                 opts.onDefeat(r)
             end
+            resetHook()
             tracker.resetStreak()
-            return returnState
+            return defeatReturnState
         end
 
+        -- 1. Exploration Team Setup (`小队设置`): tap `一键上阵` at most once, then tap green `战斗`!
+        if (not anchors or anchors.btn_explore_fight_start)
+            and r.exists("btn_explore_fight_start", { quiet = true }) then
+            if not st.quickDeployed
+                and (not anchors or anchors.btn_explore_quick_deploy)
+                and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 350 }) then
+                st.quickDeployed = true
+                tracker.resetStreak()
+                r.trace("explore_guide_quick_deploy", {})
+                return
+            end
+            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+                st.quickDeployed = false
+                st.inCombat = true
+                st.combatTicks = 0
+                tracker.resetStreak()
+                r.trace("explore_guide_battle_start", {})
+                return
+            end
+        end
+
+        -- 2. In-combat tutorial skill prompt
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
+            st.combatTicks = 0
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 600)
             return
         end
 
+        -- 3. Victory screen -> return cleanly to City (or follow_guide)
         px, py, m = r.find("btn_explore_return_city", { quiet = true })
         if px then
-            tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 450)
+            tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 550)
+            resetHook()
             tracker.resetStreak()
             return returnState
         end
 
+        if (not anchors or anchors.btn_explore_next_stage)
+            and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            st.quickDeployed = false
+            st.inCombat = false
+            st.combatTicks = 0
+            tracker.resetStreak()
+            r.trace("explore_guide_next_stage", {})
+            return
+        end
+
+        -- 4. Wait cleanly while battle is in progress (heartbeat prevents idle timeout)
+        if st.inCombat then
+            if nav.isInCity(r, anchors) then
+                resetHook()
+                tracker.resetStreak()
+                return returnState
+            end
+            if st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
+                resetHook()
+                tracker.resetStreak()
+                return returnState
+            end
+            if st.combatTicks < 45 then
+                st.combatTicks = st.combatTicks + 1
+                r.heartbeat("exploration_combat")
+                r.sleep(1000)
+                return
+            end
+            r.trace("explore_guide_combat_timeout", { combatTicks = st.combatTicks })
+        end
+
+        resetHook()
         tracker.resetStreak()
         return returnState
     end)
@@ -4151,6 +4400,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         combatTicks = 0,
         battlesWon = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetFlow()
@@ -4163,6 +4413,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.combatTicks = 0
         st.battlesWon = 0
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -4220,6 +4471,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         st.enterMisses = st.enterMisses + 1
         if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+            r.heartbeat("skip_exploration")
             r.trace("feature_skipped", { feature = "exploration", reason = "locked_or_absent" })
             if summary and type(summary.skippedFeatures) == "table" then
                 summary.skippedFeatures[#summary.skippedFeatures + 1] = "exploration"
@@ -4418,6 +4670,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "exploration_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "exploration_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -4533,6 +4794,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         totalSkillUps = 0,
         detailWait = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetHeroDetailState()
@@ -4563,6 +4825,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.totalSkillUps = 0
         resetHeroDetailState()
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -4613,6 +4876,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         st.enterMisses = st.enterMisses + 1
         if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+            r.heartbeat("skip_hero")
             r.trace("feature_skipped", { feature = "hero", reason = "locked_or_absent" })
             if summary and type(summary.skippedFeatures) == "table" then
                 summary.skippedFeatures[#summary.skippedFeatures + 1] = "hero"
@@ -4922,6 +5186,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "hero_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "hero_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -5023,12 +5296,14 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if battles < 2 and anchors.btn_arena_fight_swords then
             local px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
             if px and not (tracker.isSameSpot("btn_arena_fight_swords", px, py) and tracker.streak >= 2) then
+                tracker.inArenaFlow = true
                 tracker.tapMatch(r, anchors, "btn_arena_fight_swords", px, py, m, delay + 750)
                 r.trace("city_ops_arena_pick_opponent", { battle = battles + 1 })
                 return true
             end
         end
         if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
+            tracker.inArenaFlow = false
             r.trace("city_ops_arena_list_close", { battles = battles })
             tracker.resetStreak()
             return true
@@ -5064,12 +5339,14 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if battles < 2 and anchors.btn_arena_challenge_blue then
             local px, py, m = r.find("btn_arena_challenge_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_arena_challenge_blue", px, py) and tracker.streak >= 2) then
+                tracker.inArenaFlow = true
                 tracker.tapMatch(r, anchors, "btn_arena_challenge_blue", px, py, m, delay + 650)
                 r.trace("city_ops_arena_challenge_open", { battle = battles + 1 })
                 return true
             end
         end
         if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
+            tracker.inArenaFlow = false
             r.trace("city_ops_arena_exit", { battles = battles })
             tracker.resetStreak()
             return true
@@ -5079,6 +5356,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     if (tracker.arenaCombatWait or 0) > 0 then
         if nav.isInCity(r, anchors) then
             tracker.arenaCombatWait = 0
+            tracker.inArenaFlow = false
         else
             tracker.arenaCombatWait = tracker.arenaCombatWait - 1
             r.heartbeat("arena_combat_wait")
@@ -5112,31 +5390,35 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 1c. World Map Beast / Target Card (`攻击` orange button OR `前往` blue CTA) BEFORE Search drawer
-    if anchors.btn_world_beast_attack_orange then
-        local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
-            r.trace("city_ops_world_beast_attack", {})
-            return true
+    -- ISS-MUMU2-07 guard: World-Map-only anchors NEVER fire when City HUD (`hud_world_btn`) is visible!
+    local inCityHud = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+    if not inCityHud then
+        if anchors.btn_world_beast_attack_orange then
+            local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
+                r.trace("city_ops_world_beast_attack", {})
+                return true
+            end
         end
-    end
 
-    if anchors.world_beast_card_cta then
-        local px, py, m = r.find("world_beast_card_cta", { quiet = true })
-        if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
-            r.trace("city_ops_world_beast_cta", {})
-            return true
+        if anchors.world_beast_card_cta then
+            local px, py, m = r.find("world_beast_card_cta", { quiet = true })
+            if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
+                r.trace("city_ops_world_beast_cta", {})
+                return true
+            end
         end
-    end
 
-    -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests)
-    if anchors.world_search_drawer_search then
-        local px, py, m = r.find("world_search_drawer_search", { quiet = true })
-        if px and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
-            r.trace("city_ops_world_search", {})
-            return true
+        -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests)
+        if anchors.world_search_drawer_search then
+            local px, py, m = r.find("world_search_drawer_search", { quiet = true })
+            if px and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
+                r.trace("city_ops_world_search", {})
+                return true
+            end
         end
     end
 
@@ -5154,7 +5436,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 2a. World Map March Deploy screen (`出征` blue button ONLY, zero diamond stamina buy; checked after City upgrade sheet)
-    if anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
+    if not inCityHud and anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true }) then
         local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
@@ -5205,32 +5487,37 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 5. Selected building radial menu: prefer `升级`, then FREE `加速` (when speedups remain), else `训练`
-    if anchors.btn_building_radial_upgrade then
-        local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
-            r.trace("city_ops_radial_upgrade", {})
-            return true
+    -- ISS-MUMU2-04 guard: city-map radial bubbles NEVER coexist with a full-screen subscreen back arrow (`btn_top_left_back_arrow`).
+    local hasTopBackArrow = anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true })
+    if not hasTopBackArrow then
+        if anchors.btn_building_radial_upgrade then
+            local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
+                r.trace("city_ops_radial_upgrade", {})
+                return true
+            end
         end
-    end
 
-    local isBarracksTrainingRadial = skipTrain and anchors.btn_building_radial_train
-        and r.exists("btn_building_radial_train", { quiet = true })
-    if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
-        local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
-            r.trace("city_ops_radial_speedup", {})
-            return true
+        local isBarracksTrainingRadial = skipTrain and anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true })
+        if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
+            local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
+                r.trace("city_ops_radial_speedup", {})
+                return true
+            end
         end
-    end
 
-    if not skipTrain and anchors.btn_building_radial_train then
-        local px, py, m = r.find("btn_building_radial_train", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
-            r.trace("city_ops_radial_train", {})
-            return true
+        if not skipTrain and anchors.btn_building_radial_train then
+            local px, py, m = r.find("btn_building_radial_train", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
+                r.trace("city_ops_radial_train", {})
+                return true
+            end
         end
     end
 
@@ -5267,7 +5554,10 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if anchors.btn_building_radial_train and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and anchors.btn_building_radial_train
+            and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
             st.ticks = 0
             return
         end
@@ -5564,8 +5854,10 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
         if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or (anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
+            or (not hasTopBackArrow and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
             st.ticks = 0
             return sTrain
         end
@@ -5648,7 +5940,10 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if anchors.btn_building_radial_train and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and anchors.btn_building_radial_train
+            and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
             st.ticks = 0
             return
         end
@@ -5827,17 +6122,21 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     local function hasAnyBuildUi(r)
         if hasFurnaceUi(r) then return true end
         if findBuildTutorialHand(r) then return true end
-        local isBarracksTraining = anchors.btn_building_radial_train
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local isBarracksTraining = not hasTopBackArrow and anchors.btn_building_radial_train
             and r.exists("btn_building_radial_train", { quiet = true })
         local keys = {
             "btn_modal_upgrade_blue",
-            "btn_building_radial_upgrade",
             "btn_build_bottom",
             "btn_upgrade_bottom",
             "btn_building_header_upgrade",
         }
-        if not isBarracksTraining then
-            keys[#keys + 1] = "btn_building_radial_speedup"
+        if not hasTopBackArrow then
+            keys[#keys + 1] = "btn_building_radial_upgrade"
+            if not isBarracksTraining then
+                keys[#keys + 1] = "btn_building_radial_speedup"
+            end
         end
         for i = 1, #keys do
             local k = keys[i]
@@ -5849,7 +6148,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     end
 
     local function tryTapGuideHandOrRadialUpgrade(r, traceReason)
-        if anchors.btn_building_radial_upgrade then
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and anchors.btn_building_radial_upgrade then
             local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
                 st.missTicks = 0
@@ -6191,7 +6492,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 0. Resource Shortage modal (`资源不足`) -> close & trigger safe Bag Coal/Iron crate refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
-                st.ticks = 0
+                st.missTicks = 0
                 return
             end
         end
@@ -6249,9 +6550,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
         -- 2. Active construction timer visible (`立即完成` yellow, red cancel X, or radial speedup when out of items):
         --    Try FREE speedup button (`建造加速`) first (both full & hand-immune left-half anchor); NEVER tap yellow `立即完成`!
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
         local inProgress = (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
-            or (tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+            or (not hasTopBackArrow and tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
         if inProgress then
             if not tracker.speedupsExhausted and not st.speedupOpened
                 and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
@@ -6975,6 +7278,11 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Priority 0c: Recent Exploration defeat -> yield immediately to hub so Hero/Daily/Furnace can run before retry!
+        if tracker.exploreDefeated and returnState then
+            return maybeYield(r, "explore_defeat_yield")
+        end
+
         -- Yield back to autoloop hub when burst budget expires and no active tutorial hand or arena combat is mid-flight
         if returnState and guideRounds > budgetRounds and (tracker.arenaCombatWait or 0) <= 0 then
             local hasHand = r.exists("tutorial_hand_dl", { quiet = true })
@@ -7023,8 +7331,8 @@ function M.register(rt, tracker, anchors, opts)
             return "chapter_tasks"
         end
 
-        -- Priority 3b: Exploration combat / victory screen -> shared exploration module
-        if modExplore.isActive(r) then
+        -- Priority 3b: Exploration team setup / combat / victory / defeat -> shared exploration module
+        if modExplore.isActive(r, anchors, tracker) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return exploreState
@@ -7048,28 +7356,32 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- Priority 4: Building sheet bottom CTA (Build / Upgrade)
-        px, py, m = r.find("btn_build_bottom", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
-                return
+        -- Priority 4: Building sheet bottom CTA (Build / Upgrade) — strictly guarded against Team Setup (`小队设置`)!
+        local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        if not onTeamSetup then
+            px, py, m = r.find("btn_build_bottom", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
+                    tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
+                    return
+                end
             end
-        end
 
-        if anchors.btn_build_bottom_v2 then
-            px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
-                return
+            if anchors.btn_build_bottom_v2 then
+                px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
+                if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
+                    tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
+                    return
+                end
             end
-        end
 
-        px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
-                return
+            px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
+                    tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
+                    return
+                end
             end
         end
 
@@ -7140,7 +7452,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 5b: Building survivor tab unassigned (0/1) -> tap green '+' to assign idle survivor!
-        if anchors.btn_survivor_assign_plus_green
+        local hasWorldBtn = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+        if not hasWorldBtn and anchors.btn_survivor_assign_plus_green
             and r.exists("building_tab_furniture_inactive", { quiet = true }) then
             px, py, m = r.find("btn_survivor_assign_plus_green", { quiet = true })
             if px and not (tracker.isSameSpot("btn_survivor_assign_plus_green", px, py) and tracker.streak >= 3) then
@@ -7152,7 +7465,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 6: Building survivor tab already assigned (1/1) -> exit drawer to city
-        if r.exists("building_tab_furniture_inactive", { quiet = true })
+        if not hasWorldBtn and r.exists("building_tab_furniture_inactive", { quiet = true })
             and r.exists("btn_survivor_assigned_minus", { quiet = true }) then
             r.trace("recovery", { reason = "exit_assigned_survivor_drawer" })
             tracker.resetStreak()
@@ -7335,10 +7648,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.41.0 (com.gof.global — 寒霜启示录-主线推进)
--- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 41 hardened (`1440x3200` + `1440x2560`): synced 274 verified lossless projection anchors (0% FP),
--- adding `explore_battle_defeat_banner` (`失败` -> `返回城镇`) in `common_nav` + `mod_exploration`, strictly ZERO diamonds.
+-- whiteout-auto-guide v2.44.0 (com.gof.global — 寒霜启示录-主线推进)
+-- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
+-- Wave 44 (4A) hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 verified lossless projection anchors (0% FP),
+-- guards World-Map-only actions off City HUD, adds `btn_chat_close_x` Chat exit, enables `strictRegion`, P0 Cash Shop escape,
+-- 720p `isInCity()` & solid `btn_building_header_upgrade`, and Exploration Team Setup routing; strictly ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

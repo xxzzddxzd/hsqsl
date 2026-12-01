@@ -2,23 +2,23 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录（Whiteout Survival）屏幕感知自循环技能 v1.39.0：Wave 41 手机+MuMu 双端实机强化（嵌入 gmRuntime v2.3.4，274 枚零误报无损 projection 锚点）——针对 MuMu #0 探险战败循环工单（mumu_20261130_210339_6f22），新增居中锚定探险战败锚点 explore_battle_defeat_banner（1/1 正样本 + 0/8 负样本误报，精准点击居中『返回城镇』），接入 common_nav 全局中断/退出、mod_exploration 战斗与休整态以及 mod_autoloop 200 轮战败冷却，战败后立即返回城镇转投大熔炉/英雄/科研成长；严格零耗钻。",
-  "version": "1.39.0",
+  "description": "寒霜启示录屏幕感知自循环 v1.42.0（gmRuntime v2.4.0 + 277 无损 projection 锚点，覆盖 1440x3200 / 1440x2560 / 720x1280）：全面升级 gmRuntime v2.4.0（K=8 环形防抖 + 120s 心跳 + 缩放感知 margin/strictRegion），野外专属锚点与城镇主界面严格隔离，新增聊天右上角 X 退出锚点（btn_chat_close_x）及探险/升星标题防误触，叠存储值中心 P0 逃逸与严格零耗钻守护。",
+  "version": "1.42.0",
   "platform": "android",
-  "runtimeVersion": "2.3.1",
+  "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
   "app": {
     "packageName": "com.gof.global"
   },
   "baseResolution": {
-    "height": 3200,
-    "width": 1440
+    "width": 1440,
+    "height": 3200
   },
   "entryScript": "script.lua",
   "goal": {
-    "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), noActionPingPong, or visual stagnation watchdog.",
-    "successCondition": "Dynamically dispatches Day-0 forced tutorial hands, Blizzard/VIP login popup dismiss, Exploration defeat/victory exit with 200-round defeat cooldown, FREE Chief Orders (Rush Build / Instant Production / Festivities / Efficient Work), Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Reset Claims, VIP, Alliance (Chests -> Tech -> Help -> Weekly-First Coin Shop), Hero Hall, Regular Events, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 with strictly zero diamond/cash spending until maxRounds/stopWhenIdle completes (SUCC_EXIT).",
-    "summary": "寒霜启示录屏幕感知自循环 v1.39.0（gmRuntime v2.3.4 + 274 锚点 + 探险战败退出与 200 轮冷却，严格零耗钻）"
+    "summary": "寒霜启示录屏幕感知自循环 v1.42.0（gmRuntime v2.4.0 + 277 锚点 + 野外/聊天/储值中心跨分辨率防误触闭环，严格零耗钻）",
+    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -124,6 +124,9 @@
     "modal_blizzard_close_x": {
       "bundled": true
     },
+    "modal_cash_shop_header": {
+      "bundled": true
+    },
     "hud_world_btn": {
       "bundled": true
     },
@@ -145,6 +148,9 @@
     "btn_top_left_back_arrow": {
       "bundled": true
     },
+    "btn_chat_close_x": {
+      "bundled": true
+    },
     "btn_panel_back": {
       "bundled": true
     },
@@ -152,6 +158,9 @@
       "bundled": true
     },
     "chapter_dialog_close": {
+      "bundled": true
+    },
+    "modal_wilderness_explore_close_x": {
       "bundled": true
     },
     "modal_close_x_upper": {
@@ -857,10 +866,10 @@
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": false,
+    "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796045363975,
-    "verifiedDevice": "",
+    "verifiedAt": 1796101031739,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 (gmRuntime v2.4.0 Wave 4A offline verified, ready for Phase 4B live QA)",
     "traceSummary": ""
   }
 }

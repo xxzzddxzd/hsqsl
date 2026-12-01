@@ -80,12 +80,14 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if battles < 2 and anchors.btn_arena_fight_swords then
             local px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
             if px and not (tracker.isSameSpot("btn_arena_fight_swords", px, py) and tracker.streak >= 2) then
+                tracker.inArenaFlow = true
                 tracker.tapMatch(r, anchors, "btn_arena_fight_swords", px, py, m, delay + 750)
                 r.trace("city_ops_arena_pick_opponent", { battle = battles + 1 })
                 return true
             end
         end
         if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
+            tracker.inArenaFlow = false
             r.trace("city_ops_arena_list_close", { battles = battles })
             tracker.resetStreak()
             return true
@@ -121,12 +123,14 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if battles < 2 and anchors.btn_arena_challenge_blue then
             local px, py, m = r.find("btn_arena_challenge_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_arena_challenge_blue", px, py) and tracker.streak >= 2) then
+                tracker.inArenaFlow = true
                 tracker.tapMatch(r, anchors, "btn_arena_challenge_blue", px, py, m, delay + 650)
                 r.trace("city_ops_arena_challenge_open", { battle = battles + 1 })
                 return true
             end
         end
         if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
+            tracker.inArenaFlow = false
             r.trace("city_ops_arena_exit", { battles = battles })
             tracker.resetStreak()
             return true
@@ -136,6 +140,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     if (tracker.arenaCombatWait or 0) > 0 then
         if nav.isInCity(r, anchors) then
             tracker.arenaCombatWait = 0
+            tracker.inArenaFlow = false
         else
             tracker.arenaCombatWait = tracker.arenaCombatWait - 1
             r.heartbeat("arena_combat_wait")
@@ -169,31 +174,35 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 1c. World Map Beast / Target Card (`攻击` orange button OR `前往` blue CTA) BEFORE Search drawer
-    if anchors.btn_world_beast_attack_orange then
-        local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
-            r.trace("city_ops_world_beast_attack", {})
-            return true
+    -- ISS-MUMU2-07 guard: World-Map-only anchors NEVER fire when City HUD (`hud_world_btn`) is visible!
+    local inCityHud = anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+    if not inCityHud then
+        if anchors.btn_world_beast_attack_orange then
+            local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
+                r.trace("city_ops_world_beast_attack", {})
+                return true
+            end
         end
-    end
 
-    if anchors.world_beast_card_cta then
-        local px, py, m = r.find("world_beast_card_cta", { quiet = true })
-        if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
-            r.trace("city_ops_world_beast_cta", {})
-            return true
+        if anchors.world_beast_card_cta then
+            local px, py, m = r.find("world_beast_card_cta", { quiet = true })
+            if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
+                r.trace("city_ops_world_beast_cta", {})
+                return true
+            end
         end
-    end
 
-    -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests)
-    if anchors.world_search_drawer_search then
-        local px, py, m = r.find("world_search_drawer_search", { quiet = true })
-        if px and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
-            r.trace("city_ops_world_search", {})
-            return true
+        -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests)
+        if anchors.world_search_drawer_search then
+            local px, py, m = r.find("world_search_drawer_search", { quiet = true })
+            if px and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
+                r.trace("city_ops_world_search", {})
+                return true
+            end
         end
     end
 
@@ -211,7 +220,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 2a. World Map March Deploy screen (`出征` blue button ONLY, zero diamond stamina buy; checked after City upgrade sheet)
-    if anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
+    if not inCityHud and anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true }) then
         local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
@@ -262,32 +271,37 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 5. Selected building radial menu: prefer `升级`, then FREE `加速` (when speedups remain), else `训练`
-    if anchors.btn_building_radial_upgrade then
-        local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
-            r.trace("city_ops_radial_upgrade", {})
-            return true
+    -- ISS-MUMU2-04 guard: city-map radial bubbles NEVER coexist with a full-screen subscreen back arrow (`btn_top_left_back_arrow`).
+    local hasTopBackArrow = anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true })
+    if not hasTopBackArrow then
+        if anchors.btn_building_radial_upgrade then
+            local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
+                r.trace("city_ops_radial_upgrade", {})
+                return true
+            end
         end
-    end
 
-    local isBarracksTrainingRadial = skipTrain and anchors.btn_building_radial_train
-        and r.exists("btn_building_radial_train", { quiet = true })
-    if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
-        local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
-            r.trace("city_ops_radial_speedup", {})
-            return true
+        local isBarracksTrainingRadial = skipTrain and anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true })
+        if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
+            local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
+                r.trace("city_ops_radial_speedup", {})
+                return true
+            end
         end
-    end
 
-    if not skipTrain and anchors.btn_building_radial_train then
-        local px, py, m = r.find("btn_building_radial_train", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
-            r.trace("city_ops_radial_train", {})
-            return true
+        if not skipTrain and anchors.btn_building_radial_train then
+            local px, py, m = r.find("btn_building_radial_train", { quiet = true })
+            if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
+                r.trace("city_ops_radial_train", {})
+                return true
+            end
         end
     end
 
@@ -324,7 +338,10 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if anchors.btn_building_radial_train and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and anchors.btn_building_radial_train
+            and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
             st.ticks = 0
             return
         end
@@ -621,8 +638,10 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
         if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or (anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
+            or (not hasTopBackArrow and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
             st.ticks = 0
             return sTrain
         end
@@ -705,7 +724,10 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if anchors.btn_building_radial_train and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and anchors.btn_building_radial_train
+            and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
             st.ticks = 0
             return
         end
@@ -884,17 +906,21 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     local function hasAnyBuildUi(r)
         if hasFurnaceUi(r) then return true end
         if findBuildTutorialHand(r) then return true end
-        local isBarracksTraining = anchors.btn_building_radial_train
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local isBarracksTraining = not hasTopBackArrow and anchors.btn_building_radial_train
             and r.exists("btn_building_radial_train", { quiet = true })
         local keys = {
             "btn_modal_upgrade_blue",
-            "btn_building_radial_upgrade",
             "btn_build_bottom",
             "btn_upgrade_bottom",
             "btn_building_header_upgrade",
         }
-        if not isBarracksTraining then
-            keys[#keys + 1] = "btn_building_radial_speedup"
+        if not hasTopBackArrow then
+            keys[#keys + 1] = "btn_building_radial_upgrade"
+            if not isBarracksTraining then
+                keys[#keys + 1] = "btn_building_radial_speedup"
+            end
         end
         for i = 1, #keys do
             local k = keys[i]
@@ -906,7 +932,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     end
 
     local function tryTapGuideHandOrRadialUpgrade(r, traceReason)
-        if anchors.btn_building_radial_upgrade then
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if not hasTopBackArrow and anchors.btn_building_radial_upgrade then
             local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
                 st.missTicks = 0
@@ -1248,7 +1276,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 0. Resource Shortage modal (`资源不足`) -> close & trigger safe Bag Coal/Iron crate refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
-                st.ticks = 0
+                st.missTicks = 0
                 return
             end
         end
@@ -1306,9 +1334,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
         -- 2. Active construction timer visible (`立即完成` yellow, red cancel X, or radial speedup when out of items):
         --    Try FREE speedup button (`建造加速`) first (both full & hand-immune left-half anchor); NEVER tap yellow `立即完成`!
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
         local inProgress = (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
-            or (tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+            or (not hasTopBackArrow and tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
         if inProgress then
             if not tracker.speedupsExhausted and not st.speedupOpened
                 and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))

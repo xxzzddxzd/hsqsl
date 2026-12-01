@@ -16,6 +16,7 @@ local modIntel = require("whiteout.mod_intel")
 local M = {}
 
 local function recordSkip(r, summary, featureName, reason)
+    r.heartbeat("skip_" .. tostring(featureName))
     r.trace("feature_skipped", { feature = featureName, reason = reason or "locked_or_absent" })
     if summary and type(summary.skippedFeatures) == "table" then
         summary.skippedFeatures[#summary.skippedFeatures + 1] = featureName
@@ -39,6 +40,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         claimTapped = false,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetFlow()
@@ -46,6 +48,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         st.claimTapped = false
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -121,6 +124,15 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "mail_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "mail_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -152,6 +164,7 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         claimTapped = false,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetFlow()
@@ -159,6 +172,7 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         st.claimTapped = false
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -260,6 +274,15 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "checkin_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "checkin_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -291,6 +314,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
         claimTapped = false,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetFlow()
@@ -298,6 +322,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
         st.claimTapped = false
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -384,6 +409,15 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "vip_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "vip_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if anchors.modal_vip_login_days_close_x
             and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 350 }) then
             st.exitTicks = 0
@@ -447,6 +481,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         enterMisses = 0,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
         joinTapped = false,
         chestOpened = false,
         chestGiftsChecked = false,
@@ -467,6 +502,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.enterMisses = 0
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
         st.joinTapped = false
         st.chestOpened = false
         st.chestGiftsChecked = false
@@ -836,6 +872,15 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "alliance_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 12 then
+            return finishFlow(r, "alliance_exit_cap")
+        end
+        if st.exitLoops == 10 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -870,6 +915,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         tabSwitchTries = 0,
         checkedGrowth = false,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetFlow()
@@ -879,6 +925,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.tabSwitchTries = 0
         st.checkedGrowth = false
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -891,9 +938,11 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if (anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+        local hasWildernessModal = anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        if not hasWildernessModal and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
             or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))
-            or (anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true })) then
+            or (anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -924,8 +973,11 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
-        local onDailyTab = (anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
-            or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))
+        local hasWildernessModal = anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        local onDailyTab = not hasWildernessModal
+            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
 
         if onDailyTab then
             if st.claimed < maxMissionClaims
@@ -1005,6 +1057,15 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "missions_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "missions_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -1038,6 +1099,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         enterMisses = 0,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
         claimed = 0,
         tabSwitches = 0,
         swipedTabs = false,
@@ -1048,6 +1110,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.enterMisses = 0
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
         st.claimed = 0
         st.tabSwitches = 0
         st.swipedTabs = false
@@ -1162,6 +1225,15 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "events_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "events_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -1196,6 +1268,7 @@ function M.registerHarvestFeastFlow(rt, tracker, anchors, opts)
         enterMisses = 0,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
         usedAll = false,
         checkedMenu = false,
         checkedPass = false,
@@ -1209,6 +1282,7 @@ function M.registerHarvestFeastFlow(rt, tracker, anchors, opts)
         st.enterMisses = 0
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
         st.usedAll = false
         st.checkedMenu = false
         st.checkedPass = false
@@ -1404,6 +1478,15 @@ function M.registerHarvestFeastFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "harvest_feast_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "harvest_feast_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -1435,6 +1518,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
         enterMisses = 0,
         waitTicks = 0,
         exitTicks = 0,
+        exitLoops = 0,
         openedCard = false,
         claimed = false,
     }
@@ -1443,6 +1527,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
         st.enterMisses = 0
         st.waitTicks = 0
         st.exitTicks = 0
+        st.exitLoops = 0
         st.openedCard = false
         st.claimed = false
     end
@@ -1475,6 +1560,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
 
         st.enterMisses = st.enterMisses + 1
         if st.enterMisses >= 2 then
+            recordSkip(r, summary, "red_packet", "absent")
             return finishFlow(r, "red_packet_absent")
         end
     end)
@@ -1526,6 +1612,15 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "red_packet_complete")
         end
 
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "red_packet_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
         if anchors.modal_red_packet_close_x
             and r.tapAnchor("modal_red_packet_close_x", { quiet = true, afterMs = delay + 450 }) then
             st.exitTicks = 0
@@ -1547,7 +1642,8 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
 end
 
 -- Full Daily Routine chain (100% backward-compatible with whiteout-daily entry.lua):
---   Mail -> Exploration (chestOnly) -> Hero (recruitOnly) -> 7-Day Check-in -> VIP -> Alliance -> Events -> Missions -> Done.
+--   Mail -> Exploration (chestOnly) -> Hero (recruitOnly) -> 7-Day Check-in -> VIP -> Alliance
+--   -> Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Missions -> Done.
 function M.register(rt, tracker, anchors, opts)
     opts = opts or {}
     local maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 2
@@ -1564,6 +1660,8 @@ function M.register(rt, tracker, anchors, opts)
         allianceShopBought = 0,
         allianceTechDonated = 0,
         eventsClaimed = 0,
+        harvestFeastClaimed = 0,
+        redPacketsClaimed = 0,
         intelClaimed = 0,
         intelDispatched = 0,
         missionsClaimed = 0,
@@ -1584,6 +1682,8 @@ function M.register(rt, tracker, anchors, opts)
                 allianceShopBought = summary.allianceShopBought,
                 allianceTechDonated = summary.allianceTechDonated,
                 eventsClaimed = summary.eventsClaimed,
+                harvestFeastClaimed = summary.harvestFeastClaimed,
+                redPacketsClaimed = summary.redPacketsClaimed,
                 intelClaimed = summary.intelClaimed,
                 intelDispatched = summary.intelDispatched,
                 missionsClaimed = summary.missionsClaimed,
@@ -1610,10 +1710,23 @@ function M.register(rt, tracker, anchors, opts)
         nextState = sMissionsEnter,
     })
 
+    local afterRedPacket = opts.skipIntel and sMissionsEnter or sIntelEnter
+    local sRedPacketEnter = M.registerRedPacketFlow(rt, tracker, anchors, {
+        prefix = "daily_red_packet",
+        summary = summary,
+        nextState = afterRedPacket,
+    })
+
+    local sHarvestFeastEnter = M.registerHarvestFeastFlow(rt, tracker, anchors, {
+        prefix = "daily_harvest_feast",
+        summary = summary,
+        nextState = sRedPacketEnter,
+    })
+
     local sEventsEnter = M.registerEventsFlow(rt, tracker, anchors, {
         prefix = "daily_events",
         summary = summary,
-        nextState = opts.skipIntel and sMissionsEnter or sIntelEnter,
+        nextState = sHarvestFeastEnter,
     })
 
     local sAllianceEnter = M.registerAllianceFlow(rt, tracker, anchors, {

@@ -1,7 +1,8 @@
--- whiteout-daily v1.38.0 (com.gof.global — 寒霜启示录-日常)
--- Modular functional skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 41 hardened (`1440x3200` + `1440x2560`): synced 274 shared library anchors (0% FP),
--- adds `explore_battle_defeat_banner` (`失败` -> `返回城镇`) global escape in `common_nav` + `mod_exploration`, strictly ZERO diamonds/cash.
+-- whiteout-daily v1.41.0 (com.gof.global — 寒霜启示录-日常)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
+-- Wave 44 (4A) hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
+-- adds `btn_chat_close_x` top-right `X` exit for Alliance/World Chat, `strictRegion` anchors, P0 Cash Shop escape,
+-- Harvest Feast & Alliance Red Packet wiring, and bounded sExit loops; strictly ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

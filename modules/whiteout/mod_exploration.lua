@@ -8,19 +8,50 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
-function M.isActive(r)
+function M.isActive(r, anchors, tracker)
+    if tracker and tracker.inArenaFlow then
+        return false
+    end
+    local hasFightStart = (not anchors or anchors.btn_explore_fight_start)
+        and r.exists("btn_explore_fight_start", { quiet = true })
+    local hasNextStage = (not anchors or anchors.btn_explore_next_stage)
+        and r.exists("btn_explore_next_stage", { quiet = true })
     return r.exists("explore_skill_tutorial_tip", { quiet = true })
         or r.exists("explore_battle_defeat_banner", { quiet = true })
         or r.exists("btn_explore_return_city", { quiet = true })
+        or hasFightStart
+        or hasNextStage
 end
 
 function M.register(rt, tracker, anchors, opts)
     opts = opts or {}
     local stateName = opts.stateName or "exploration_battle"
     local returnState = opts.returnState or "follow_guide"
+    local defeatReturnState = opts.defeatReturnState or returnState
     local delay = tracker.actionDelayMs
+    local st = {
+        quickDeployed = false,
+        inCombat = false,
+        combatTicks = 0,
+    }
+
+    local function resetHook()
+        st.quickDeployed = false
+        st.inCombat = false
+        st.combatTicks = 0
+    end
 
     rt.state(stateName, function(r)
+        -- 0. Defeat caught by global interrupt or directly visible -> return to City & yield to defeatReturnState!
+        if tracker.exploreDefeated then
+            r.trace("explore_battle_defeat", { source = "guide_explore_hook_post_interrupt" })
+            if type(opts.onDefeat) == "function" then
+                opts.onDefeat(r)
+            end
+            resetHook()
+            tracker.resetStreak()
+            return defeatReturnState
+        end
         if anchors and anchors.explore_battle_defeat_banner
             and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
             r.trace("explore_battle_defeat", { source = "guide_explore_hook" })
@@ -29,23 +60,82 @@ function M.register(rt, tracker, anchors, opts)
             if type(opts.onDefeat) == "function" then
                 opts.onDefeat(r)
             end
+            resetHook()
             tracker.resetStreak()
-            return returnState
+            return defeatReturnState
         end
 
+        -- 1. Exploration Team Setup (`小队设置`): tap `一键上阵` at most once, then tap green `战斗`!
+        if (not anchors or anchors.btn_explore_fight_start)
+            and r.exists("btn_explore_fight_start", { quiet = true }) then
+            if not st.quickDeployed
+                and (not anchors or anchors.btn_explore_quick_deploy)
+                and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 350 }) then
+                st.quickDeployed = true
+                tracker.resetStreak()
+                r.trace("explore_guide_quick_deploy", {})
+                return
+            end
+            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+                st.quickDeployed = false
+                st.inCombat = true
+                st.combatTicks = 0
+                tracker.resetStreak()
+                r.trace("explore_guide_battle_start", {})
+                return
+            end
+        end
+
+        -- 2. In-combat tutorial skill prompt
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
+            st.combatTicks = 0
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 600)
             return
         end
 
+        -- 3. Victory screen -> return cleanly to City (or follow_guide)
         px, py, m = r.find("btn_explore_return_city", { quiet = true })
         if px then
-            tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 450)
+            tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 550)
+            resetHook()
             tracker.resetStreak()
             return returnState
         end
 
+        if (not anchors or anchors.btn_explore_next_stage)
+            and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            st.quickDeployed = false
+            st.inCombat = false
+            st.combatTicks = 0
+            tracker.resetStreak()
+            r.trace("explore_guide_next_stage", {})
+            return
+        end
+
+        -- 4. Wait cleanly while battle is in progress (heartbeat prevents idle timeout)
+        if st.inCombat then
+            if nav.isInCity(r, anchors) then
+                resetHook()
+                tracker.resetStreak()
+                return returnState
+            end
+            if st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
+                resetHook()
+                tracker.resetStreak()
+                return returnState
+            end
+            if st.combatTicks < 45 then
+                st.combatTicks = st.combatTicks + 1
+                r.heartbeat("exploration_combat")
+                r.sleep(1000)
+                return
+            end
+            r.trace("explore_guide_combat_timeout", { combatTicks = st.combatTicks })
+        end
+
+        resetHook()
         tracker.resetStreak()
         return returnState
     end)
@@ -81,6 +171,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         combatTicks = 0,
         battlesWon = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetFlow()
@@ -93,6 +184,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.combatTicks = 0
         st.battlesWon = 0
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -150,6 +242,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         st.enterMisses = st.enterMisses + 1
         if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+            r.heartbeat("skip_exploration")
             r.trace("feature_skipped", { feature = "exploration", reason = "locked_or_absent" })
             if summary and type(summary.skippedFeatures) == "table" then
                 summary.skippedFeatures[#summary.skippedFeatures + 1] = "exploration"
@@ -346,6 +439,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "exploration_complete")
+        end
+
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "exploration_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then

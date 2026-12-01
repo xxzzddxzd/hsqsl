@@ -1,7 +1,7 @@
--- whiteout-exploration v1.0.0 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.3.0 + whiteout/* shared library.
+-- whiteout-exploration v1.4.0 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 44 hardened, 1440x3200 + 1440x2560 + 720x1280).
 -- Self-orients to City HUD from any random screen, claims Exploration idle chest,
--- pushes up to maxBattles stages with auto-deploy & combat heartbeat, and exits cleanly.
+-- pushes up to maxBattles stages with auto-deploy, defeat banner escape, combat heartbeat, and exits cleanly.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -34,7 +34,7 @@ rt.init({
 local tracker = nav.createTracker({ actionDelayMs = ACTION_DELAY_MS })
 nav.installGlobalInterrupts(rt, tracker, { anchors = ANCHORS })
 
-local summary = { exploreChestClaimed = false, exploreBattlesWon = 0, skippedFeatures = {} }
+local summary = { exploreChestClaimed = false, exploreBattlesWon = 0, exploreDefeats = 0, skippedFeatures = {} }
 local entryState = modExplore.registerFlow(rt, tracker, ANCHORS, {
     prefix = "exp",
     chestOnly = CHEST_ONLY,

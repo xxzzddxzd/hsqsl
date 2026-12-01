@@ -1,7 +1,8 @@
--- whiteout-auto-guide v2.41.0 (com.gof.global — 寒霜启示录-主线推进)
--- Modular AI-native continuous progression skill built on gmRuntime v2.3.4 + whiteout/* shared library.
--- Wave 41 hardened (`1440x3200` + `1440x2560`): synced 274 verified lossless projection anchors (0% FP),
--- adding `explore_battle_defeat_banner` (`失败` -> `返回城镇`) in `common_nav` + `mod_exploration`, strictly ZERO diamonds.
+-- whiteout-auto-guide v2.44.0 (com.gof.global — 寒霜启示录-主线推进)
+-- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
+-- Wave 44 (4A) hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 verified lossless projection anchors (0% FP),
+-- guards World-Map-only actions off City HUD, adds `btn_chat_close_x` Chat exit, enables `strictRegion`, P0 Cash Shop escape,
+-- 720p `isInCity()` & solid `btn_building_header_upgrade`, and Exploration Team Setup routing; strictly ZERO diamonds/cash.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

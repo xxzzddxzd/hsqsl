@@ -94,6 +94,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         totalSkillUps = 0,
         detailWait = 0,
         exitTicks = 0,
+        exitLoops = 0,
     }
 
     local function resetHeroDetailState()
@@ -124,6 +125,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.totalSkillUps = 0
         resetHeroDetailState()
         st.exitTicks = 0
+        st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
@@ -174,6 +176,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         st.enterMisses = st.enterMisses + 1
         if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+            r.heartbeat("skip_hero")
             r.trace("feature_skipped", { feature = "hero", reason = "locked_or_absent" })
             if summary and type(summary.skippedFeatures) == "table" then
                 summary.skippedFeatures[#summary.skippedFeatures + 1] = "hero"
@@ -481,6 +484,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "hero_complete")
+        end
+
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 10 then
+            return finishFlow(r, "hero_exit_cap")
+        end
+        if st.exitLoops == 8 then
+            r.key("back", { afterMs = delay + 450 })
+            return
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then

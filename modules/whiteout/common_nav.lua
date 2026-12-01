@@ -101,6 +101,20 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
+        -- ISS-MUMU2-04 P0 ZERO-SPEND SAFETY GUARD: Cash Shop (`储值中心`) detected -> IMMEDIATELY escape via `<` back arrow!
+        if opts.anchors and opts.anchors.modal_cash_shop_header
+            and r.exists("modal_cash_shop_header", { quiet = true }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
+                r.trace("recovery", { reason = "escape_cash_shop_back_arrow" })
+            else
+                r.key("back", { afterMs = delay + 450 })
+                r.trace("recovery", { reason = "escape_cash_shop_key_back" })
+            end
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         local inChapterTasks = opts.anchors and (
             (opts.anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
             or (opts.anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
@@ -114,7 +128,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if r.exists("dialogue_next_arrow", { quiet = true }) then
+        -- ISS-MUMU2-01 guard: story dialogue box always covers the entire bottom nav bar (mutually exclusive pixels);
+        -- never fire `dialogue_next_arrow` when clean City HUD or World/Explore/Hero bottom HUD buttons are visible.
+        local hasBottomNavHud = opts.anchors and (
+            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            or (opts.anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            or (opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+            or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+        )
+        if not hasBottomNavHud and not M.isInCity(r, opts.anchors) and r.exists("dialogue_next_arrow", { quiet = true }) then
             if tracker.dialogueStreak < 2 then
                 tracker.dialogueStreak = tracker.dialogueStreak + 1
                 if r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = math.floor(delay * 0.7) }) then
@@ -228,7 +250,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 return true
             end
         end
-        if r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
+        -- ISS-MUMU2-02 guard: `banner_chapter_reward` is a centered full-screen celebration overlay and
+        -- must never false-hit inside subscreens or `野外探索` / high-X preview modals.
+        local hasHighModalX = opts.anchors and opts.anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        if not inSubscreen and not hasHighModalX and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -363,6 +389,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
             r.trace("recovery", { reason = "dismiss_arena_result_overlay" })
             tracker.arenaCombatWait = 0
+            tracker.inArenaFlow = false
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -449,14 +476,17 @@ function M.isInCity(r, anchors)
     if anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
         return false
     end
-    local bottomHud = r.exists("hud_world_btn", { quiet = true })
+    local hasWorldBtn = r.exists("hud_world_btn", { quiet = true })
+    local bottomHud = hasWorldBtn
         or (anchors and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
         or (anchors and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
     if not bottomHud then
         return false
     end
-    if r.exists("building_tab_furniture_inactive", { quiet = true })
-        or r.exists("building_tab_furniture_active", { quiet = true })
+    -- ISS-MUMU2-05 guard: a real building drawer (`家具`/`幸存者` bottom bar) ALWAYS occludes `hud_world_btn`;
+    -- never let a 0.5x false positive on `building_tab_furniture_*` override clean City HUD!
+    if (not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
+            or r.exists("building_tab_furniture_active", { quiet = true })))
         or r.exists("btn_panel_back", { quiet = true })
         or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
         or M.isQuickQueueOpen(r, anchors)
@@ -540,6 +570,13 @@ function M.tryBackOrClose(r, tracker, opts)
 
     if r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if not onIntelMap and not onVipScreen and anchors and anchors.modal_wilderness_explore_close_x
+        and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
+        r.trace("recovery", { reason = "close_wilderness_explore_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
@@ -662,6 +699,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- ISS-MUMU2-08 fix: on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
+    if anchors and anchors.btn_chat_close_x
+        and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
+        r.trace("recovery", { reason = "exit_chat_close_x", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
     if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
         r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -691,8 +736,9 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if r.exists("building_tab_furniture_inactive", { quiet = true })
-        or r.exists("building_tab_furniture_active", { quiet = true }) then
+    local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+    if not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
+        or r.exists("building_tab_furniture_active", { quiet = true })) then
         r.trace("recovery", { reason = "exit_building_drawer_idle", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -704,10 +750,14 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
     -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap empty snow (never center Furnace!)
-    if (anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+    local onTeamSetup = anchors and (
+        (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+    )
+    if not onTeamSetup and ((anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
-        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors)) then
+        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors))) then
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -732,13 +782,15 @@ function M.registerOrientState(rt, tracker, nextState, opts)
 
     rt.state(stateName, function(r)
         if opts.yieldOnGuideSignals and anchors then
+            local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+                or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
-                or (anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
-                or (anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+                or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
+                or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
                 or (anchors.btn_survivor_assign_plus_green and r.exists("btn_survivor_assign_plus_green", { quiet = true }))
-                or (anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true })) then
+                or (not onTeamSetup and anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true })) then
                 tracker.orientAttempts = 0
                 tracker.resetStreak()
                 r.trace("orient_ready", { mode = "guide_signal", target = nextState })
@@ -748,6 +800,7 @@ function M.registerOrientState(rt, tracker, nextState, opts)
 
         if M.isInCity(r, anchors) then
             tracker.orientAttempts = 0
+            tracker.inArenaFlow = false
             tracker.resetStreak()
             r.trace("orient_ready", { mode = "city_hud", target = nextState })
             return nextState
