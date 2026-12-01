@@ -77,7 +77,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
-                st.quickDeployed = false
+                st.quickDeployed = true
                 st.inCombat = true
                 st.combatTicks = 0
                 tracker.resetStreak()
@@ -97,6 +97,9 @@ function M.register(rt, tracker, anchors, opts)
         -- 3. Victory screen -> return cleanly to City (or follow_guide)
         px, py, m = r.find("btn_explore_return_city", { quiet = true })
         if px then
+            if type(opts.onVictory) == "function" then
+                opts.onVictory(r)
+            end
             tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 550)
             resetHook()
             tracker.resetStreak()
@@ -105,6 +108,9 @@ function M.register(rt, tracker, anchors, opts)
 
         if (not anchors or anchors.btn_explore_next_stage)
             and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            if type(opts.onVictory) == "function" then
+                opts.onVictory(r)
+            end
             st.quickDeployed = false
             st.inCombat = false
             st.combatTicks = 0
@@ -226,6 +232,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return handleDefeat(r, "enter_defeat_banner", false)
         end
 
+        if r.exists("btn_explore_fight_start", { quiet = true })
+            or r.exists("btn_explore_quick_deploy", { quiet = true }) then
+            st.enterMisses = 0
+            st.deployWait = 0
+            return sDeploy
+        end
+
         if r.exists("explore_hub_header", { quiet = true })
             or r.exists("btn_explore_battle", { quiet = true })
             or r.exists("explore_idle_chest", { quiet = true }) then
@@ -337,14 +350,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDeploy, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "exploration_deploy_returned_city")
+        end
+
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
                 st.quickDeployed = true
                 return
             end
-            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1200 }) then
+            st.deployWait = st.deployWait + 1
+            if st.deployWait > 4 then
+                r.trace("explore_deploy_unresponsive", { attempts = st.deployWait })
+                st.exitTicks = 0
+                return sExit
+            end
+            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
                 st.combatTicks = 0
-                st.deployWait = 0
                 r.trace("explore_battle_start", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
                 return sCombat
             end
@@ -392,6 +414,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if summary then
                 summary.exploreBattlesWon = st.battlesWon
             end
+            if type(opts.onVictory) == "function" then
+                opts.onVictory(r)
+            end
             r.trace("explore_battle_win", { battlesWon = st.battlesWon, maxBattles = maxBattles })
 
             if st.battlesWon < maxBattles and hasNext
@@ -411,6 +436,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        if nav.isInCity(r, anchors) then
+            r.trace("explore_stopped", { reason = "returned_to_city", battlesWon = st.battlesWon })
+            return finishFlow(r, "exploration_returned_city")
+        end
+
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
         if st.combatTicks >= 2 and (r.exists("explore_hub_header", { quiet = true })
             or r.exists("btn_explore_battle", { quiet = true })) then
@@ -420,7 +450,6 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if r.exists("btn_explore_fight_start", { quiet = true }) then
-            st.deployWait = 0
             return sDeploy
         end
 

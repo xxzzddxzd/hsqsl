@@ -260,11 +260,34 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if not inSubscreen and r.tapAnchor("prompt_tap_to_exit", { afterMs = delay + 250 }) then
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+        -- ISS-00039397 guard: a real dimmed `点击任意位置退出` overlay dims the entire screen and
+        -- NEVER coexists with bright City/World HUD, `<` back arrow, or active Furnace/Building sheets
+        -- (whose disabled gray `升级 00:01:00` button sits at bottom center).
+        if not inSubscreen and not hasBottomNavHud and not hasTopBackArrow then
+            local ptx, pty, ptm = r.find("prompt_tap_to_exit", { quiet = true })
+            if ptx then
+                local onBuildingSheet = opts.anchors and (
+                    (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+                    or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true }))
+                    or (opts.anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
+                    or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+                    or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+                    or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
+                    or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
+                    or (opts.anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+                    or (opts.anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true }))
+                    or (opts.anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
+                    or (opts.anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+                    or (opts.anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+                )
+                if not onBuildingSheet then
+                    tracker.tapMatch(r, opts.anchors, "prompt_tap_to_exit", ptx, pty, ptm, delay + 250)
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.dialogueStreak = 0
+                    return true
+                end
+            end
         end
         if r.tapAnchor("prompt_hero_continue_purple", { afterMs = delay + 350 })
             or r.tapAnchor("prompt_hero_continue_blue", { afterMs = delay + 350 })

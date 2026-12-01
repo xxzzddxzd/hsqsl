@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-hero",
   "name": "寒霜启示录-英雄",
-  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.4.0：升级至 gmRuntime v2.4.0 + Wave 44 共享库（新增聊天 X 退出 btn_chat_close_x、strictRegion 防误触与储值中心 P0 逃逸），支持 1440x3200 / 1440x2560 / 720x1280 随机界面及野外地图自定位回城，严格零钻石执行免费招募与红点英雄升级/升星/技能点升级。",
-  "version": "1.4.0",
+  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.5.0：升级至 gmRuntime v2.4.0 + Wave 45 共享库（同步 ISS-00039397 prompt_tap_to_exit 防误触护栏与储值中心 P0 逃逸），支持 1440x3200 / 1440x2560 / 720x1280 随机界面及野外地图自定位回城，严格零钻石执行免费招募与红点英雄升级/升星/技能点升级。",
+  "version": "1.5.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录英雄养成自动化 v1.4.0（gmRuntime v2.4.0 + 储值中心 P0 逃逸 + 聊天 X 退出 + 零钻免费招募与红点养成）",
+    "summary": "寒霜启示录英雄养成自动化 v1.5.0（gmRuntime v2.4.0 + Wave 45 防误触 + 零钻免费招募与红点养成）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), executes zero-diamond free hero recruitment, upgrades red-dot-eligible heroes (level/star/skills) across hero roster, and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -868,8 +868,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796101031739,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280",
-    "traceSummary": ""
+    "verifiedAt": 1796105538150,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 45 verified",
+    "traceSummary": "Wave 45: prompt_tap_to_exit 0/109 FP (ISS-00039397), explore_battle_defeat_banner 12/12 pos 0/99 neg (ISS-MUMU2-10/ISS-e1b41c5c), mumu1 live verified zero diamond spend"
   }
 }

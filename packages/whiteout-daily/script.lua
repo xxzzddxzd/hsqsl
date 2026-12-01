@@ -1148,8 +1148,11 @@ M.POPUPS = {
     prompt_tap_to_exit = {
         mainColor = "0x222D40",
         offsets = "-149|11|0xD0D0CD,112|-24|0x7B7B7A,-75|-18|0x4A4A4A,37|-18|0xA2A2A1,75|5|0x626261",
-        region = { 486, 2951, 954, 3064 },
-        similarity = 88,
+        region = { 640, 2960, 800, 3055 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
         attach = "bottom",
     },
@@ -2261,12 +2264,12 @@ M.EXPLORATION = {
     },
     explore_battle_defeat_banner = {
         mainColor = "0x4FA5FC",
-        offsets = "-128|43|0x111C2B,128|54|0xF5F5F5,64|75|0x2F639A,-32|75|0x3977B7,32|32|0xA7A7A7,-64|11|0x23466B,96|11|0x3F85CC",
-        region = { 520, 2130, 920, 2290 },
-        similarity = 95,
+        offsets = "-320|178|0x162647,320|178|0x162647,80|30|0xFEFEFE,-240|0|0x4FA5FC,320|-60|0x162647,-80|118|0x4FA5FC,240|60|0x4FA5FC",
+        region = { 540, 2070, 900, 2242 },
+        similarity = 90,
         minScore = 0.95,
         fallback = false,
-        tapOffset = { 0, 43 },
+        tapOffset = { 0, 54 },
         attach = "center",
     },
 }
@@ -3659,11 +3662,34 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if not inSubscreen and r.tapAnchor("prompt_tap_to_exit", { afterMs = delay + 250 }) then
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+        -- ISS-00039397 guard: a real dimmed `点击任意位置退出` overlay dims the entire screen and
+        -- NEVER coexists with bright City/World HUD, `<` back arrow, or active Furnace/Building sheets
+        -- (whose disabled gray `升级 00:01:00` button sits at bottom center).
+        if not inSubscreen and not hasBottomNavHud and not hasTopBackArrow then
+            local ptx, pty, ptm = r.find("prompt_tap_to_exit", { quiet = true })
+            if ptx then
+                local onBuildingSheet = opts.anchors and (
+                    (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+                    or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true }))
+                    or (opts.anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
+                    or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+                    or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+                    or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
+                    or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
+                    or (opts.anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+                    or (opts.anchors.btn_upgrade_bottom and r.exists("btn_upgrade_bottom", { quiet = true }))
+                    or (opts.anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
+                    or (opts.anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+                    or (opts.anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+                )
+                if not onBuildingSheet then
+                    tracker.tapMatch(r, opts.anchors, "prompt_tap_to_exit", ptx, pty, ptm, delay + 250)
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.dialogueStreak = 0
+                    return true
+                end
+            end
         end
         if r.tapAnchor("prompt_hero_continue_purple", { afterMs = delay + 350 })
             or r.tapAnchor("prompt_hero_continue_blue", { afterMs = delay + 350 })
@@ -4306,7 +4332,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
-                st.quickDeployed = false
+                st.quickDeployed = true
                 st.inCombat = true
                 st.combatTicks = 0
                 tracker.resetStreak()
@@ -4326,6 +4352,9 @@ function M.register(rt, tracker, anchors, opts)
         -- 3. Victory screen -> return cleanly to City (or follow_guide)
         px, py, m = r.find("btn_explore_return_city", { quiet = true })
         if px then
+            if type(opts.onVictory) == "function" then
+                opts.onVictory(r)
+            end
             tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 550)
             resetHook()
             tracker.resetStreak()
@@ -4334,6 +4363,9 @@ function M.register(rt, tracker, anchors, opts)
 
         if (not anchors or anchors.btn_explore_next_stage)
             and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            if type(opts.onVictory) == "function" then
+                opts.onVictory(r)
+            end
             st.quickDeployed = false
             st.inCombat = false
             st.combatTicks = 0
@@ -4455,6 +4487,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return handleDefeat(r, "enter_defeat_banner", false)
         end
 
+        if r.exists("btn_explore_fight_start", { quiet = true })
+            or r.exists("btn_explore_quick_deploy", { quiet = true }) then
+            st.enterMisses = 0
+            st.deployWait = 0
+            return sDeploy
+        end
+
         if r.exists("explore_hub_header", { quiet = true })
             or r.exists("btn_explore_battle", { quiet = true })
             or r.exists("explore_idle_chest", { quiet = true }) then
@@ -4566,14 +4605,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDeploy, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "exploration_deploy_returned_city")
+        end
+
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
                 st.quickDeployed = true
                 return
             end
-            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1200 }) then
+            st.deployWait = st.deployWait + 1
+            if st.deployWait > 4 then
+                r.trace("explore_deploy_unresponsive", { attempts = st.deployWait })
+                st.exitTicks = 0
+                return sExit
+            end
+            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
                 st.combatTicks = 0
-                st.deployWait = 0
                 r.trace("explore_battle_start", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
                 return sCombat
             end
@@ -4621,6 +4669,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if summary then
                 summary.exploreBattlesWon = st.battlesWon
             end
+            if type(opts.onVictory) == "function" then
+                opts.onVictory(r)
+            end
             r.trace("explore_battle_win", { battlesWon = st.battlesWon, maxBattles = maxBattles })
 
             if st.battlesWon < maxBattles and hasNext
@@ -4640,6 +4691,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        if nav.isInCity(r, anchors) then
+            r.trace("explore_stopped", { reason = "returned_to_city", battlesWon = st.battlesWon })
+            return finishFlow(r, "exploration_returned_city")
+        end
+
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
         if st.combatTicks >= 2 and (r.exists("explore_hub_header", { quiet = true })
             or r.exists("btn_explore_battle", { quiet = true })) then
@@ -4649,7 +4705,6 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if r.exists("btn_explore_fight_start", { quiet = true }) then
-            st.deployWait = 0
             return sDeploy
         end
 
@@ -7498,11 +7553,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.41.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.42.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 44 (4A) hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
--- adds `btn_chat_close_x` top-right `X` exit for Alliance/World Chat, `strictRegion` anchors, P0 Cash Shop escape,
--- Harvest Feast & Alliance Red Packet wiring, and bounded sExit loops; strictly ZERO diamonds/cash.
+-- Wave 45 hardened (`1440x3200` + `1440x2560` + `720x1280`): synced 277 shared library anchors (0% FP),
+-- hardens `prompt_tap_to_exit` against Furnace/Building sheets & 720p dead-hero FPs (ISS-00039397), upgrades
+-- `explore_battle_defeat_banner` for 0.5x/1x accuracy (ISS-MUMU2-10), and preserves P0 Cash Shop escape; strictly ZERO diamonds/cash.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -221,16 +221,38 @@ function M.register(rt, tracker, anchors, opts)
 
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
     local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 90)
+    local exploreDefeatCooldownSec = opts.exploreDefeatCooldownSec ~= nil
+        and tonumber(opts.exploreDefeatCooldownSec)
+        or 300
+    local restoredDefeatCooldown = false
+    if exploreDefeatCooldownSec > 0
+        and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+        and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS then
+        cooldowns["explore"] = exploreDefeatCooldownRounds
+        cooldowns["guide"] = guideDefeatCooldownRounds
+        cooldowns["hero"] = 0
+        tracker.postDefeatHeroCheck = true
+        restoredDefeatCooldown = true
+    end
+    local function clearExploreDefeatCooldown()
+        _G.GM_EXPLORE_DEFEAT_UNTIL_TS = nil
+        tracker.postDefeatHeroCheck = false
+    end
     local function recordExploreDefeat(r, source)
         markCooldown("explore", exploreDefeatCooldownRounds)
         markCooldown("guide", guideDefeatCooldownRounds)
         cooldowns["hero"] = 0
+        tracker.postDefeatHeroCheck = true
+        if exploreDefeatCooldownSec > 0 then
+            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = os.time() + exploreDefeatCooldownSec
+        end
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
         r.trace("explore_defeat_cooldown", {
             source = source or "unknown",
             cooldownRounds = exploreDefeatCooldownRounds,
             guideCooldownRounds = guideDefeatCooldownRounds,
+            cooldownSec = exploreDefeatCooldownSec,
             defeats = summary.exploreDefeats,
             round = currentRound(),
         })
@@ -313,6 +335,9 @@ function M.register(rt, tracker, anchors, opts)
         onDefeat = function(r)
             recordExploreDefeat(r, "exploration_flow")
         end,
+        onVictory = function()
+            clearExploreDefeatCooldown()
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -323,6 +348,9 @@ function M.register(rt, tracker, anchors, opts)
         defeatReturnState = hubState,
         onDefeat = function(r)
             recordExploreDefeat(r, "guide_explore_hook")
+        end,
+        onVictory = function()
+            clearExploreDefeatCooldown()
         end,
     })
 
@@ -412,8 +440,26 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     rt.state(hubState, function(r)
+        if restoredDefeatCooldown then
+            restoredDefeatCooldown = false
+            local remSec = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
+                and math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+                or 0
+            r.trace("explore_defeat_cooldown_restored", {
+                remainingSec = remSec,
+                cooldownRounds = exploreDefeatCooldownRounds,
+                guideCooldownRounds = guideDefeatCooldownRounds,
+            })
+        end
         if tracker.exploreDefeated then
             recordExploreDefeat(r, "global_interrupt")
+        end
+        if ((summary.heroLevelUps or 0) > 0
+            or (summary.heroStarUps or 0) > 0
+            or (summary.heroSkillUps or 0) > 0)
+            and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+            clearExploreDefeatCooldown()
+            r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded" })
         end
 
         if maxCycles > 0 and cycleCount >= maxCycles then
@@ -619,9 +665,10 @@ function M.register(rt, tracker, anchors, opts)
             cooldowns["troops"] = 0
         end
 
-        if allowGuide and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
-            or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
-            or (anchors.modal_survivor_arrival_goto and r.exists("modal_survivor_arrival_goto", { quiet = true }))) then
+        if allowGuide and ((anchors.modal_survivor_arrival_goto and r.exists("modal_survivor_arrival_goto", { quiet = true }))
+            or (isReady("guide")
+                and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+                    or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))))) then
             return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2)
         end
 
@@ -711,8 +758,11 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (anti-bounce cooldown on empty recruit!)
+        -- After an Exploration defeat, also allow a one-shot Hero Hall check via `hud_btn_hero` to grow squad power.
         if allowHero and isReady("hero")
-            and anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }) then
+            and ((anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
+                or (tracker.postDefeatHeroCheck and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))) then
+            tracker.postDefeatHeroCheck = false
             return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
         end
 
@@ -755,6 +805,12 @@ function M.register(rt, tracker, anchors, opts)
         if allowExplore and isReady("explore")
             and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) then
             return dispatchTo(r, "explore", sExpEnter, "explore")
+        end
+
+        -- When Guide & Exploration are on defeat cooldown on low-level accounts without Quick-Queue,
+        -- productively climb the Great Furnace / City buildings instead of idling!
+        if allowFurnaceClimb and isReady("furnace") and not isReady("guide") and not isReady("explore") then
+            return dispatchTo(r, "furnace_post_defeat_growth", sFurnaceClimb, "furnace", 25)
         end
 
         -- 3. Idle / Cycle Watch

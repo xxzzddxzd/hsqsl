@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.41.0：升级至 gmRuntime v2.4.0 + Wave 44 共享库（277 枚无损 projection 锚点，新增聊天右上角 X 退出 btn_chat_close_x、strictRegion 防跨界与储值中心 P0 逃逸），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/联盟红包/灯塔情报/每日与成长任务，严格零耗钻零消费。",
-  "version": "1.41.0",
+  "description": "寒霜启示录日常扫荡技能 v1.42.0：升级至 gmRuntime v2.4.0 + Wave 45 共享库（277 枚无损 projection 锚点，同步 ISS-00039397 prompt_tap_to_exit 防误触护栏与 ISS-MUMU2-10 720p explore_battle_defeat_banner），覆盖邮件/探险/英雄/登录好礼/VIP/联盟全套/常规活动/丰收与欢宴/联盟红包/灯塔情报/每日与成长任务，严格零耗钻零消费。",
+  "version": "1.42.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.41.0（gmRuntime v2.4.0 + 277 锚点 + 聊天 X 退出 + 储值中心 P0 逃逸 + 丰收与欢宴/红包完整接入，严格零耗钻）",
+    "summary": "寒霜启示录日常扫荡 v1.42.0（gmRuntime v2.4.0 + 277 锚点 + Wave 45 防误触与全日常闭环，严格零耗钻）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -868,8 +868,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796101031739,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280",
-    "traceSummary": ""
+    "verifiedAt": 1796105537943,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 45 verified",
+    "traceSummary": "Wave 45: prompt_tap_to_exit 0/109 FP (ISS-00039397), explore_battle_defeat_banner 12/12 pos 0/99 neg (ISS-MUMU2-10/ISS-e1b41c5c), mumu1 live verified zero diamond spend"
   }
 }

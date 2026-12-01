@@ -1,7 +1,7 @@
--- whiteout-hero v1.4.0 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 44 hardened, 1440x3200 + 1440x2560 + 720x1280).
--- Self-orients to City HUD from any random screen, claims strictly FREE Hero Recruitment
--- (zero diamonds), upgrades red-dot-eligible heroes (level/star/skill), and exits cleanly.
+-- whiteout-hero v1.5.0 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 45 hardened, 1440x3200 + 1440x2560 + 720x1280).
+-- Self-orients to City HUD from any random screen, claims strictly FREE Hero Recruitment (zero diamonds),
+-- upgrades red-dot-eligible heroes (level/star/skill), hardens `prompt_tap_to_exit` (ISS-00039397), and exits cleanly.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

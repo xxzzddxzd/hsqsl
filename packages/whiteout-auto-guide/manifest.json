@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.44.0：升级至 gmRuntime v2.4.0 + Wave 44 共享库（277 枚无损 projection 锚点，野外专属锚点与城镇隔离、聊天右上角 X 退出 btn_chat_close_x、strictRegion 防跨界、储值中心 P0 逃逸、720p isInCity 与稳健建筑升级锚点），严格零耗钻。",
-  "version": "2.44.0",
+  "description": "寒霜启示录主线推进技能 v2.45.0：升级至 gmRuntime v2.4.0 + Wave 45 共享库（277 枚无损 projection 锚点，修复 ISS-00039397 prompt_tap_to_exit 建筑升级页误触、升级 ISS-MUMU2-10 explore_battle_defeat_banner 720p/1440p 平区锚点、防止延迟下重复点击一键上阵），严格零耗钻。",
+  "version": "2.45.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录主线推进 v2.44.0（gmRuntime v2.4.0 + 277 锚点 + 野外/聊天/储值中心防误触与 720p 建筑升级，严格零耗钻）",
+    "summary": "寒霜启示录主线推进 v2.45.0（gmRuntime v2.4.0 + 277 锚点 + ISS-00039397 / ISS-MUMU2-10 跨分辨率防误触与战败识别，严格零耗钻）",
     "successCondition": "Continuously follows quest tracker, tutorial hands, Cash Shop P0 escape, Chat X exit, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat/victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog."
   },
@@ -868,8 +868,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796101031739,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280",
-    "traceSummary": ""
+    "verifiedAt": 1796105537585,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 45 verified",
+    "traceSummary": "Wave 45: prompt_tap_to_exit 0/109 FP (ISS-00039397), explore_battle_defeat_banner 12/12 pos 0/99 neg (ISS-MUMU2-10/ISS-e1b41c5c), mumu1 live verified zero diamond spend"
   }
 }
