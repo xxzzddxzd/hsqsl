@@ -2465,11 +2465,14 @@ M.HERO = {
         attach = "bottom_right",
     },
     btn_hero_key_confirm_yellow = {
-        mainColor = "0xFFB80E",
-        offsets = "113|-72|0x4B6695,-152|-48|0xDBE7F7,151|96|0xFFB80F,-114|96|0xFFB80F,0|72|0x32250D,-76|-24|0xAA835C",
-        region = { 489, 1754, 946, 2056 },
+        mainColor = "0xFFB80F",
+        offsets = "198|-106|0xDAE6F6,-198|-106|0x94B2C4,-198|106|0xFFB80F,198|106|0xFDA922,-98|-26|0xFFCF5D,-50|106|0xFFB80F,148|0|0xFFB80F",
+        region = { 396, 1652, 1044, 2048 },
         similarity = 92,
-        tapOffset = { 2, 65 },
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 50 },
         attach = "center",
     },
     hero_detail_tab_attr = {
@@ -4741,25 +4744,58 @@ function M.tryFreeRecruit(r, tracker, anchors)
     return false
 end
 
+-- Double-gated ZERO-DIAMOND helper: taps yellow `确定` ONLY when strictly inside a pending owned-key recruit
+-- AND confirmed NOT on a diamond/cash-shop/first-topup dialog.
+local function tryTapKeyConfirm(r, anchors, afterMs)
+    if not (anchors and anchors.btn_hero_key_confirm_yellow) then
+        return false
+    end
+    if (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        or (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+        or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
+        or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true })) then
+        return false
+    end
+    return r.tapAnchor("btn_hero_key_confirm_yellow", { quiet = true, afterMs = afterMs }) == true
+end
+
 -- Attempts a free hero recruit first, or strictly OWNED Silver/Gold Key recruit when on `英雄招募`
 -- (sim=92 locked to metallic Key icon + WHITE count; NEVER matches diamond icons or red 0-key counts).
--- Also confirms `使用确认 -> 确定` when gated by tracker.guidePendingKeyConfirm.
+-- Also confirms `使用确认 -> 确定` when gated by tracker.guidePendingKeyConfirm (capped at 2 tries).
 function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
     local cap = tonumber(maxKeyRecruits) or 2
-    if tracker.guidePendingKeyConfirm and anchors.btn_hero_key_confirm_yellow
-        and r.tapAnchor("btn_hero_key_confirm_yellow", { quiet = true, afterMs = tracker.actionDelayMs + 2000 }) then
-        tracker.guidePendingKeyConfirm = false
-        r.resetStagnation()
-        r.trace("guide_hero_key_confirm", {})
-        return true
+    if tracker.guidePendingKeyConfirm then
+        local hasConfirmUi = (anchors.btn_hero_key_confirm_yellow and r.exists("btn_hero_key_confirm_yellow", { quiet = true }))
+            or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
+        if hasConfirmUi then
+            if (tracker.guideKeyConfirmTries or 0) >= 2 then
+                tracker.guidePendingKeyConfirm = false
+                tracker.guideKeyConfirmTries = 0
+                if not r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = tracker.actionDelayMs + 350 }) then
+                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = tracker.actionDelayMs + 350 })
+                end
+                r.trace("guide_hero_key_confirm_breaker", {})
+                return false
+            end
+            if tryTapKeyConfirm(r, anchors, tracker.actionDelayMs + 2000) then
+                tracker.guideKeyConfirmTries = (tracker.guideKeyConfirmTries or 0) + 1
+                r.resetStagnation()
+                r.trace("guide_hero_key_confirm", { attempt = tracker.guideKeyConfirmTries })
+                return true
+            end
+            tracker.guideKeyConfirmTries = (tracker.guideKeyConfirmTries or 0) + 1
+            return false
+        end
     end
 
     if M.tryFreeRecruit(r, tracker, anchors) then
+        tracker.guideKeyConfirmTries = 0
         return true
     end
 
     if M.isOnRecruitScreen(r, anchors) then
         tracker.guidePendingKeyConfirm = false
+        tracker.guideKeyConfirmTries = 0
         if (tracker.guideKeyRecruits or 0) < cap then
             for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
                 if anchors[keyAnchor] then
@@ -4767,6 +4803,7 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
                     if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
                         tracker.guideKeyRecruits = (tracker.guideKeyRecruits or 0) + 1
                         tracker.guidePendingKeyConfirm = true
+                        tracker.guideKeyConfirmTries = 0
                         r.resetStagnation()
                         tracker.tapMatch(r, anchors, keyAnchor, px, py, m, tracker.actionDelayMs + 1500)
                         r.trace("guide_hero_key_recruit", { anchor = keyAnchor, count = tracker.guideKeyRecruits })
@@ -4836,6 +4873,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         freeRecruits = 0,
         keyRecruits = 0,
         pendingKeyConfirm = false,
+        keyConfirmTries = 0,
         recruitAnimTicks = 0,
         levelUpDone = false,
         heroBrowseCount = 0,
@@ -4876,6 +4914,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.freeRecruits = 0
         st.keyRecruits = 0
         st.pendingKeyConfirm = false
+        st.keyConfirmTries = 0
         st.recruitAnimTicks = 0
         st.levelUpDone = false
         st.heroBrowseCount = 0
@@ -5001,14 +5040,38 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sRecruit, function(r)
-        -- 0. Owned-Key multi-recruit confirmation modal (`使用确认 -> 确定`), strictly gated on pendingKeyConfirm!
-        if st.pendingKeyConfirm and anchors.btn_hero_key_confirm_yellow
-            and r.tapAnchor("btn_hero_key_confirm_yellow", { quiet = true, afterMs = delay + 2000 }) then
-            st.pendingKeyConfirm = false
-            st.recruitAnimTicks = 0
-            r.resetStagnation()
-            r.trace("hero_key_recruit_confirmed", { count = st.keyRecruits })
-            return
+        -- 0. Owned-Key multi-recruit confirmation modal (`使用确认 -> 确定`), strictly double-gated on pendingKeyConfirm
+        --    + zero-diamond guard + 2-attempt loop breaker (ISS-7d76ab50: never fall through to skip_recruit_reveal loop!).
+        if st.pendingKeyConfirm then
+            local hasConfirmUi = (anchors.btn_hero_key_confirm_yellow and r.exists("btn_hero_key_confirm_yellow", { quiet = true }))
+                or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
+            if hasConfirmUi then
+                if st.keyConfirmTries >= 2 then
+                    if not r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 350 }) then
+                        r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 })
+                    end
+                    st.pendingKeyConfirm = false
+                    st.keyConfirmTries = 0
+                    st.recruitDone = true
+                    tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
+                    r.trace("hero_key_confirm_breaker", { attempts = 2, untilRound = tracker.heroRecruitSkipUntil })
+                    if type(onRecruitEmpty) == "function" then
+                        onRecruitEmpty(r)
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
+                if tryTapKeyConfirm(r, anchors, delay + 2000) then
+                    st.keyConfirmTries = st.keyConfirmTries + 1
+                    st.recruitAnimTicks = 0
+                    r.resetStagnation()
+                    r.trace("hero_key_recruit_confirmed", { count = st.keyRecruits, attempt = st.keyConfirmTries })
+                    return
+                end
+                st.keyConfirmTries = st.keyConfirmTries + 1
+                r.heartbeat("hero_key_confirm_wait")
+                return
+            end
         end
 
         -- 1. Strictly green Free recruit button first (zero keys, zero diamonds!)
@@ -5016,6 +5079,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if r.tapAnchor("btn_recruit_free_green", { quiet = true, afterMs = delay + 1500 }) then
                 st.freeRecruits = st.freeRecruits + 1
                 st.pendingKeyConfirm = false
+                st.keyConfirmTries = 0
                 st.recruitAnimTicks = 0
                 r.resetStagnation()
                 if summary then
@@ -5029,11 +5093,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
         if st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
             st.pendingKeyConfirm = false
+            st.keyConfirmTries = 0
             for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
                     if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
                         st.keyRecruits = st.keyRecruits + 1
                         st.pendingKeyConfirm = true
+                        st.keyConfirmTries = 0
                         st.recruitAnimTicks = 0
                         r.resetStagnation()
                         if summary then
@@ -5276,10 +5342,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.9.2 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 50 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 50 shared library (720p `explore_battle_defeat_banner` + cross-slice defeat lock + latest gmRuntime v2.4.0,
--- pure 1440x3200-base `hero_recruit_screen_marker_v2` & `btn_recruit_silver_key_x1/x2`); strictly ZERO spend.
+-- whiteout-hero v1.9.3 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 51 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Fixes ISS-7d76ab50: recalibrates `btn_hero_key_confirm_yellow` across 720x1280 & 1440x2560 + double-gated zero-diamond confirm &
+-- 2-attempt loop breaker in `loop_hero_recruit`; strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

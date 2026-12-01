@@ -1380,11 +1380,14 @@ M.HERO = {
         attach = "bottom_right",
     },
     btn_hero_key_confirm_yellow = {
-        mainColor = "0xFFB80E",
-        offsets = "113|-72|0x4B6695,-152|-48|0xDBE7F7,151|96|0xFFB80F,-114|96|0xFFB80F,0|72|0x32250D,-76|-24|0xAA835C",
-        region = { 489, 1754, 946, 2056 },
+        mainColor = "0xFFB80F",
+        offsets = "198|-106|0xDAE6F6,-198|-106|0x94B2C4,-198|106|0xFFB80F,198|106|0xFDA922,-98|-26|0xFFCF5D,-50|106|0xFFB80F,148|0|0xFFB80F",
+        region = { 396, 1652, 1044, 2048 },
         similarity = 92,
-        tapOffset = { 2, 65 },
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 50 },
         attach = "center",
     },
     hero_detail_tab_attr = {

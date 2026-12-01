@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.9.2：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 50 共享库（修复 ISS-94249dc2：720p explore_battle_defeat_banner y2=2360 + btn_confirm_blue 战斗战败兜底与未胜利返城自动触发战败冷却），严格零耗钻。",
-  "version": "1.9.2",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.9.3：升级至 Wave 5.9 gmRuntime v2.4.0 + Wave 51 共享库（同步 284 纯基准锚点与最新护栏），严格零耗钻。",
+  "version": "1.9.3",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录探险技能 v1.9.2（Wave 50：修复 720p 战败识别与跨切片战败冷却持久化）",
+    "summary": "寒霜启示录探险技能 v1.9.3（Wave 51：同步共享库与 Wave 5.9 gmRuntime）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall / defeat banner), and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -877,8 +877,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796126459026,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 50 offline verified (pending live mumu2 re-QA)",
-    "traceSummary": "Wave 50 (ISS-94249dc2): expanded 720p explore_battle_defeat_banner y2=2360 (1/1 pos 0/79 neg), persisted 300s _G.GM_EXPLORE_DEFEAT_UNTIL_TS across exploration_battle/btn_confirm_blue/follow_guide/autoloop_hub, enforced exploreDefeatLocked on guide/explore dispatches & standby wake so unwinnable stages rotate cleanly into Hero/Furnace/Daily/Bag; bundled latest Wave 5.9 gmRuntime v2.4.0, 284 anchors 0% FP, zero spend"
+    "verifiedAt": 1796128564506,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 51 offline verified (pending live mumu2 re-QA)",
+    "traceSummary": "Wave 51 (ISS-7d76ab50): recalibrated btn_hero_key_confirm_yellow with flat-gradient 1440x3200 base spec (6/6 pos across 720x1280 & 1440x2560, 0/74 neg FP), added double-gated zero-diamond tryTapKeyConfirm + 2-attempt loop breaker in mod_hero.lua; 284 anchors, zero diamond spend"
   }
 }

@@ -1,7 +1,7 @@
--- whiteout-daily v1.46.2 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.46.3 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 50 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base anchors (0% FP),
--- 720p `explore_battle_defeat_banner` y2=2360 + cross-slice defeat lock persistence + latest gmRuntime v2.4.0; ZERO spend.
+-- Wave 51 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): synced 284 pure 1440x3200-base anchors (0% FP),
+-- recalibrated `btn_hero_key_confirm_yellow` + double-gated zero-diamond confirm & loop breaker; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

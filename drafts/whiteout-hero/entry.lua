@@ -1,7 +1,7 @@
--- whiteout-hero v1.9.2 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 50 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 50 shared library (720p `explore_battle_defeat_banner` + cross-slice defeat lock + latest gmRuntime v2.4.0,
--- pure 1440x3200-base `hero_recruit_screen_marker_v2` & `btn_recruit_silver_key_x1/x2`); strictly ZERO spend.
+-- whiteout-hero v1.9.3 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 51 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Fixes ISS-7d76ab50: recalibrates `btn_hero_key_confirm_yellow` across 720x1280 & 1440x2560 + double-gated zero-diamond confirm &
+-- 2-attempt loop breaker in `loop_hero_recruit`; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

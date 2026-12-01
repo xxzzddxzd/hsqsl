@@ -2465,11 +2465,14 @@ M.HERO = {
         attach = "bottom_right",
     },
     btn_hero_key_confirm_yellow = {
-        mainColor = "0xFFB80E",
-        offsets = "113|-72|0x4B6695,-152|-48|0xDBE7F7,151|96|0xFFB80F,-114|96|0xFFB80F,0|72|0x32250D,-76|-24|0xAA835C",
-        region = { 489, 1754, 946, 2056 },
+        mainColor = "0xFFB80F",
+        offsets = "198|-106|0xDAE6F6,-198|-106|0x94B2C4,-198|106|0xFFB80F,198|106|0xFDA922,-98|-26|0xFFCF5D,-50|106|0xFFB80F,148|0|0xFFB80F",
+        region = { 396, 1652, 1044, 2048 },
         similarity = 92,
-        tapOffset = { 2, 65 },
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 50 },
         attach = "center",
     },
     hero_detail_tab_attr = {
@@ -5276,10 +5279,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.9.2 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 50 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
--- Fixes ISS-94249dc2: 720p `explore_battle_defeat_banner` y2=2360 + combat defeat persistence across `btn_confirm_blue` and unvictorious City return
--- + latest gmRuntime v2.4.0; strictly ZERO spend.
+-- whiteout-exploration v1.9.3 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 51 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
+-- Syncs Wave 51 shared library (`btn_hero_key_confirm_yellow` cross-res recalibration, 720p `explore_battle_defeat_banner` + defeat lock);
+-- strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

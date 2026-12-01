@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.47.2（Wave 5.9 gmRuntime v2.4.0 + 284 纯 1440x3200 基准无损 projection 锚点）：修复 ISS-94249dc2（探险战败跨切片循环）：修正 720p explore_battle_defeat_banner 区域下界至 y2=2360，在 exploration_battle / btn_confirm_blue / follow_guide / autoloop_hub 全链路持久化 300s _G.GM_EXPLORE_DEFEAT_UNTIL_TS 并优先轮转英雄/建筑/背包/日常；严格零耗钻零消费。",
-  "version": "1.47.2",
+  "description": "寒霜启示录屏幕感知自循环 v1.47.3（Wave 5.9 gmRuntime v2.4.0 + 284 纯 1440x3200 基准无损 projection 锚点）：修复 ISS-7d76ab50（loop_hero_recruit 多抽银钥匙使用确认弹窗漏检循环）：重校准 btn_hero_key_confirm_yellow（纯基准扁平像素，覆盖 720p 与 1440x2560，6/6 命中 0% FP），双层零耗钻确认护栏 + 2 次失败断路器；严格零耗钻零消费。",
+  "version": "1.47.3",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.47.2（Wave 50：修复探险战败跨切片循环 ISS-94249dc2 + 同步 Wave 5.9 gmRuntime）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.47.3（Wave 51：重校准英雄钥匙确认弹窗 + 2 次断路器修复 ISS-7d76ab50）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -889,8 +889,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796126458396,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 50 offline verified (pending live mumu2 re-QA)",
-    "traceSummary": "Wave 50 (ISS-94249dc2): expanded 720p explore_battle_defeat_banner y2=2360 (1/1 pos 0/79 neg), persisted 300s _G.GM_EXPLORE_DEFEAT_UNTIL_TS across exploration_battle/btn_confirm_blue/follow_guide/autoloop_hub, enforced exploreDefeatLocked on guide/explore dispatches & standby wake so unwinnable stages rotate cleanly into Hero/Furnace/Daily/Bag; bundled latest Wave 5.9 gmRuntime v2.4.0, 284 anchors 0% FP, zero spend"
+    "verifiedAt": 1796128563862,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 5.9 gmRuntime v2.4.0 Wave 51 offline verified (pending live mumu2 re-QA)",
+    "traceSummary": "Wave 51 (ISS-7d76ab50): recalibrated btn_hero_key_confirm_yellow with flat-gradient 1440x3200 base spec (6/6 pos across 720x1280 & 1440x2560, 0/74 neg FP), added double-gated zero-diamond tryTapKeyConfirm + 2-attempt loop breaker in mod_hero.lua; 284 anchors, zero diamond spend"
   }
 }
