@@ -16,12 +16,42 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     local delay = tracker.actionDelayMs
     local skipTrain = type(opts) == "table" and opts.skipTrain == true
 
-    -- 0. Resource Shortage (`获取更多`) modal: tap SAFE GREEN `使用` (inventory crates ONLY; prefer 10K large rows!).
-    -- STRICTLY NEVER taps yellow `购买并使用` or bottom `一键补齐所有`!
-    -- Cap per-visit inline taps to 6 so large shortages yield quickly to Bag `10K × MAX` refill instead of tapping tiny crates.
+    -- 0. Resource Shortage (`获取更多`) modal:
+    -- Wave 54 (Gap #03): Prioritize SAFE LEFT GREEN zero-diamond batch use button (`×54` / `×107`, exact shortage refill!)
+    -- BEFORE falling back to right-column single-crate green `使用` or Bag `10K × MAX` refill!
+    -- STRICTLY NEVER taps yellow `购买并使用` / yellow `×N [diamond]` or bottom `一键补齐所有`!
     if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
         local getMoreUses = tracker.getMoreUsesInVisit or 0
-        if getMoreUses < 6 and anchors.btn_get_more_use_green_large
+        local batchUses = tracker.getMoreBatchUsesInVisit or 0
+        local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
+            and r.exists("btn_diamond_instant_yellow", { quiet = true })
+        if not hasYellowDiamondOverlay and batchUses < 4 then
+            for _, batchSpec in ipairs({
+                { anchor = "btn_get_more_batch_green_large", tier = "large" },
+                { anchor = "btn_get_more_batch_green", tier = "all" },
+            }) do
+                if anchors[batchSpec.anchor] then
+                    local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
+                    if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 2) then
+                        tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
+                        r.resetStagnation()
+                        tracker.getMoreBatchUsesInVisit = batchUses + 1
+                        if summary then
+                            summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                        end
+                        r.trace("shortage_batch_refill", {
+                            source = "city_ops",
+                            anchor = batchSpec.anchor,
+                            tier = batchSpec.tier,
+                            batchUses = tracker.getMoreBatchUsesInVisit,
+                            count = summary and summary.bagItemsUsed or 1,
+                        })
+                        return true
+                    end
+                end
+            end
+        end
+        if not hasYellowDiamondOverlay and getMoreUses < 6 and anchors.btn_get_more_use_green_large
             and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
             r.resetStagnation()
             tracker.getMoreUsesInVisit = getMoreUses + 1
@@ -31,7 +61,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             r.trace("city_ops_get_more_use_green", { tier = "large", count = summary and summary.bagItemsUsed or 1 })
             return true
         end
-        if getMoreUses < 2 and anchors.btn_get_more_use_green
+        if not hasYellowDiamondOverlay and getMoreUses < 2 and anchors.btn_get_more_use_green
             and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
             r.resetStagnation()
             tracker.getMoreUsesInVisit = getMoreUses + 1
@@ -43,13 +73,17 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
         if anchors.modal_get_more_close_x
             and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
-            r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses })
+            r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
             tracker.getMoreUsesInVisit = 0
+            tracker.getMoreBatchUsesInVisit = 0
             tracker.getMoreExhausted = true
             tracker.needResourceRefill = true
             tracker.resetStreak()
             return true
         end
+    else
+        tracker.getMoreUsesInVisit = 0
+        tracker.getMoreBatchUsesInVisit = 0
     end
 
     -- 1. Inside Barracks training screen: start blue Training ONLY (zero diamond instant-finish)
@@ -1574,10 +1608,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            -- Dismiss lingering building radial (which hides Left Quick-Queue tab) via top snow strip (never Cookhouse at 1260,720!)
+            -- Dismiss lingering building radial (which hides Left Quick-Queue tab) via safe open snow (Gap #06: away from 4/16 Survivor HUD pill!)
             if not st.clearedExitRadial and not nav.hasQuickQueueTab(r, anchors) then
                 st.clearedExitRadial = true
-                r.tap(720, 340, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
+                r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
             return finish(r, "exited_to_city")

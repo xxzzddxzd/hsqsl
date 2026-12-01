@@ -432,13 +432,13 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Priority 6: Building survivor tab already assigned (1/1) -> exit drawer to city
+        -- Priority 6: Building survivor tab already assigned (1/1) -> exit drawer to city via safe snow (Gap #06)
         if not hasWorldBtn and r.exists("building_tab_furniture_inactive", { quiet = true })
             and r.exists("btn_survivor_assigned_minus", { quiet = true }) then
             r.trace("recovery", { reason = "exit_assigned_survivor_drawer" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
-            r.tap(720, 340, {
+            r.tap(640, 520, {
                 attach = "top",
                 label = "exit_building_drawer_top",
                 afterMs = delay + 300,

@@ -1,7 +1,7 @@
--- whiteout-daily v1.46.5 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.47.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 53 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 53 tightened Quick-Queue/back-arrow/`btn_panel_back_short`
--- anchors + `modal_get_more_close_x` priority guard (ISS-8a8f3bb5); ZERO spend.
+-- Wave 54 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 54 P0 Milestone Cash-Pack dismiss, live Exploration combat recognition,
+-- safe-snow drawer exit (Gap #06), 16:9 `跳过` (Gap #11), and tightened `modal_hire_builder_queue`/`btn_chat_close_x` (Gap #13); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.47.5 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.48.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 53 micro-heal (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-8a8f3bb5 (`STAGNATION_OSCILLATION` in `loop_quick_troops_queue`)
--- by tightening `hud_quick_queue_tab`/`_snow` (0 frost FPs), `btn_top_left_back_arrow` + aspect-aware `autoloop_themed_back_arrow_tap` (0 Stamina-bar FPs),
--- and prioritizing `modal_get_more_close_x` before tightened `btn_panel_back_short` (0 `礼包购买` 前往 FPs); 284 anchors, ZERO spend.
+-- Wave 54 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-83690de1 (live Exploration combat Pause/Auto recognition & direct `loop_exp_combat` routing),
+-- adds P0 universal Milestone Cash-Pack dismiss (`modal_milestone_pack_close_x`), Gap #03 zero-diamond `获取更多` left green batch refill (`×54`/`×107`),
+-- Gap #06 safe-snow drawer exit `(640,520)`, Gap #11 16:9 `跳过` (`btn_skip_day` + y1=110), and Gap #13 tightened `modal_hire_builder_queue` & `btn_chat_close_x`; 290 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

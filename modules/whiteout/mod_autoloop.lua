@@ -93,6 +93,8 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
     "btn_explore_return_city",
     "explore_battle_defeat_banner",
     "explore_skill_tutorial_tip",
+    "explore_combat_pause_btn",
+    "explore_combat_auto_btn",
 }
 
 local HERO_SUBSCREEN_ANCHORS = {
@@ -480,7 +482,7 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
     })
 
-    local sExpEnter = modExplore.registerFlow(rt, tracker, anchors, {
+    local sExpEnter, sExpCombat = modExplore.registerFlow(rt, tracker, anchors, {
         prefix = "loop_exp",
         chestOnly = false,
         maxBattles = tonumber(opts.maxExploreBattles) or 1,
@@ -688,7 +690,8 @@ function M.register(rt, tracker, anchors, opts)
         local onExploreDefeat = anchors.explore_battle_defeat_banner
             and r.exists("explore_battle_defeat_banner", { quiet = true })
         local onExploreUiQuick = not cityHudVisible and (
-            (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            modExplore.isInLiveCombat(r, anchors)
+            or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -706,6 +709,14 @@ function M.register(rt, tracker, anchors, opts)
                 -- ISS-8e5eccc5: even when `guide` is on cooldown, immediately unblock forced tutorial on subscreens (e.g. `民意信箱`)!
                 return
             end
+        end
+
+        -- Wave 54 (ISS-83690de1): Active Exploration Combat (`explore_combat_pause_btn` / `explore_combat_auto_btn`)
+        -- MUST preempt ALL generic subscreen/dismiss branches (regardless of `explore` cooldown) and route directly
+        -- to `loop_exp_combat` so live battles emit clean `exploration_combat` heartbeats instead of looping `dismiss_themed_subscreen`!
+        if not cityHudVisible and not tracker.inArenaFlow and modExplore.isInLiveCombat(r, anchors) then
+            tracker.inExploreCombat = true
+            return dispatchTo(r, "explore_live_combat_resume", sExpCombat, "explore", false)
         end
 
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
@@ -743,6 +754,9 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local onChatScreen = not cityHudVisible
+            and not nav.isMailScreen(r, anchors)
+            and not (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+            and not (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
             and anchors.btn_chat_close_x
             and r.exists("btn_chat_close_x", { quiet = true })
 
@@ -900,7 +914,7 @@ function M.register(rt, tracker, anchors, opts)
             end
             if subscreenMisses == 3 then
                 r.trace("recovery", { reason = "autoloop_subscreen_fallback_tap" })
-                r.tap(1260, 720, { attach = "top_right", label = "dismiss_unknown_drawer", afterMs = tracker.actionDelayMs + 250 })
+                r.tap(640, 520, { attach = "top", label = "dismiss_unknown_drawer", afterMs = tracker.actionDelayMs + 250 })
                 return
             end
             if subscreenMisses >= 4 then

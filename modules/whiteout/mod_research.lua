@@ -67,6 +67,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         startPending = false,
         startAttempts = 0,
         getMoreUses = 0,
+        getMoreBatchUses = 0,
         noEligible = false,
     }
 
@@ -88,6 +89,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.startPending = false
         st.startAttempts = 0
         st.getMoreUses = 0
+        st.getMoreBatchUses = 0
         st.noEligible = false
     end
 
@@ -202,17 +204,42 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 1. Resource shortage (`获取更多` or `资源不足`) inside Research -> use safe green crates (up to 6) or flag Bag refill!
+        -- 1. Resource shortage (`获取更多` or `资源不足`) inside Research ->
+        -- Wave 54 (Gap #03): prioritize zero-diamond left green batch button (`×54` / `×107`) before single green `使用` or Bag refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             st.startPending = false
-            if st.getMoreUses < 6 and anchors.btn_get_more_use_green_large
+            local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
+                and r.exists("btn_diamond_instant_yellow", { quiet = true })
+            if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 4 then
+                for _, batchSpec in ipairs({
+                    { anchor = "btn_get_more_batch_green_large", tier = "large" },
+                    { anchor = "btn_get_more_batch_green", tier = "all" },
+                }) do
+                    if anchors[batchSpec.anchor] then
+                        local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
+                        if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 2) then
+                            tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
+                            st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
+                            r.resetStagnation()
+                            r.trace("shortage_batch_refill", {
+                                source = "research",
+                                anchor = batchSpec.anchor,
+                                tier = batchSpec.tier,
+                                batchUses = st.getMoreBatchUses,
+                            })
+                            return
+                        end
+                    end
+                end
+            end
+            if not hasYellowDiamondOverlay and st.getMoreUses < 6 and anchors.btn_get_more_use_green_large
                 and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
                 st.getMoreUses = st.getMoreUses + 1
                 r.resetStagnation()
                 r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
                 return
             end
-            if st.getMoreUses < 6 and anchors.btn_get_more_use_green
+            if not hasYellowDiamondOverlay and st.getMoreUses < 6 and anchors.btn_get_more_use_green
                 and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
                 st.getMoreUses = st.getMoreUses + 1
                 r.resetStagnation()
@@ -222,7 +249,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if anchors.modal_get_more_close_x
                 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
                 tracker.needResourceRefill = true
-                r.trace("research_resource_shortage", { usedInVisit = st.getMoreUses })
+                r.trace("research_resource_shortage", { usedInVisit = st.getMoreUses, batchUses = st.getMoreBatchUses or 0 })
                 st.exitTicks = 0
                 return sExit
             end

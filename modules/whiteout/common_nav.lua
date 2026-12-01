@@ -117,6 +117,20 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
+        -- Wave 54 P0 ZERO-SPEND SAFETY GUARD: Universal Milestone Cash-Pack Promo (`13级不灭曙光礼包` / `超越传说礼包` / F10->F25 `US$...` popups) ->
+        -- IMMEDIATELY dismiss by tapping ONLY the matched top-right white `X` (`tapMatch` with tapOffset={0,0}),
+        -- NEVER touching the card body or bottom yellow `US$...` purchase button!
+        if opts.anchors and opts.anchors.modal_milestone_pack_close_x then
+            local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
+            if mpx then
+                tracker.tapMatch(r, opts.anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, delay + 400)
+                r.trace("recovery", { reason = "dismiss_milestone_cash_pack", x = mpx, y = mpy })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
+        end
         -- ISS-MUMU2-04 P0 ZERO-SPEND SAFETY GUARD: Cash Shop (`储值中心`) detected -> IMMEDIATELY escape via `<` back arrow!
         if opts.anchors and opts.anchors.modal_cash_shop_header
             and r.exists("modal_cash_shop_header", { quiet = true }) then
@@ -137,8 +151,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
             or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
         )
-        if not inChapterTasks and (r.tapAnchor("btn_skip", { afterMs = delay })
-            or r.tapAnchor("btn_skip_snow", { afterMs = delay })) then
+        -- Wave 54 (Gap #11): Story dialogue skip (`跳过 ⏭`) never coexists with a bright `<` back arrow;
+        -- check `btn_skip`, `btn_skip_snow`, and 16:9 daylight `btn_skip_day` across widened y1=110.
+        if not inChapterTasks and not hasTopBackArrow and (r.tapAnchor("btn_skip", { afterMs = delay })
+            or r.tapAnchor("btn_skip_snow", { afterMs = delay })
+            or (opts.anchors and opts.anchors.btn_skip_day and r.tapAnchor("btn_skip_day", { quiet = true, afterMs = delay }))) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -168,7 +185,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
         end
         -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
-        if opts.anchors and opts.anchors.modal_hire_builder_queue
+        -- Wave 54 (Gap #13): Real `雇佣队列` is a dimmed overlay modal and NEVER coexists with `<` back arrow or Regular Events (`常规活动`).
+        local onRegularEvents = opts.anchors and opts.anchors.events_regular_screen_header
+            and r.exists("events_regular_screen_header", { quiet = true })
+        if not hasTopBackArrow and not onRegularEvents and opts.anchors and opts.anchors.modal_hire_builder_queue
             and r.tapAnchor("modal_hire_builder_queue", { quiet = true, afterMs = delay + 300 }) then
             r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal" })
             tracker.builderQueueFull = true
@@ -643,6 +663,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
+        or (anchors.modal_milestone_pack_close_x and r.exists("modal_milestone_pack_close_x", { quiet = true }))
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
@@ -946,6 +967,16 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    if anchors and anchors.modal_milestone_pack_close_x then
+        local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
+        if mpx then
+            tracker.tapMatch(r, anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, delay + 350)
+            r.trace("recovery", { reason = "dismiss_milestone_cash_pack", x = mpx, y = mpy, streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+    end
     if not M.isOnCityOrWorldHud(r, anchors) and r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_shortage_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -975,8 +1006,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- ISS-MUMU2-08 fix: on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
-    if anchors and anchors.btn_chat_close_x
+    -- ISS-MUMU2-08 + Wave 54 (Gap #13): on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
+    -- Strictly gated against Mail / Alliance Help / Alliance Chest (in addition to tightened Contacts+X anchor).
+    local onMailOrAllianceHeader = anchors and (
+        M.isMailScreen(r, anchors)
+        or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+        or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+    )
+    if not onMailOrAllianceHeader and anchors and anchors.btn_chat_close_x
         and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
         r.trace("recovery", { reason = "exit_chat_close_x", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -1014,8 +1051,9 @@ function M.tryBackOrClose(r, tracker, opts)
             r.trace("recovery", { reason = "dismiss_construction_sheet_key_back", attempt = attempt })
             r.key("back", { afterMs = delay + 450 })
         else
+            -- Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — well below top 4/16 Survivor HUD pill & temp badge across all 3 resolutions.
             r.trace("recovery", { reason = "dismiss_construction_sheet_top", attempt = attempt })
-            r.tap(720, 340, { attach = "top", label = "dismiss_construction_sheet_top", afterMs = delay + 300 })
+            r.tap(640, 520, { attach = "top", label = "dismiss_construction_sheet_top", afterMs = delay + 300 })
         end
         return true
     end
@@ -1063,21 +1101,22 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if attempt == 1 then
-            -- ISS-34729fc0: tap clear snow strip below top HUD (never (1220,720) which hits Cookhouse/adjacent buildings at 1440x2560!)
+            -- ISS-34729fc0 + Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — strictly below top 4/16 Survivor HUD pill
+            -- and temp badge on 720x1280/1440x2560/1440x3200, right of Blizzard banner, and away from right-rail paid icons!
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
-            r.tap(720, 340, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
+            r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
         elseif attempt == 2 then
             r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
             r.key("back", { afterMs = delay + 450 })
         else
             r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(1220, 720, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
+            r.tap(1080, 480, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
         end
         return true
     else
         tracker.buildingDrawerDismissTries = 0
     end
-    -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap empty snow (never center Furnace!)
+    -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap safe open snow (never top HUD or right-rail paid icons!)
     local onTeamSetup = anchors and (
         (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -1089,8 +1128,8 @@ function M.tryBackOrClose(r, tracker, opts)
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
-        r.tap(1260, 720, {
-            attach = "top_right",
+        r.tap(640, 520, {
+            attach = "top",
             label = "dismiss_building_drawer",
             afterMs = delay + 250,
         })

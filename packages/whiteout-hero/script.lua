@@ -1112,17 +1112,37 @@ M.POPUPS = {
     btn_skip = {
         mainColor = "0x143C83",
         offsets = "-98|21|0xF2F5F7,58|-14|0x8591B3,-59|0|0x4D6193,-20|28|0xBEC3D1,-98|-21|0x38528F",
-        region = { 1130, 270, 1390, 388 },
-        similarity = 86,
+        region = { 1120, 110, 1400, 395 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -20, 8 },
+        capture = { 1440, 3200 },
         attach = "top_right",
     },
     btn_skip_snow = {
         mainColor = "0x474C86",
         offsets = "67|-10|0xFAFAFC,-22|10|0xA2A5BC,-67|-20|0xD1D2DC,44|10|0x565B8F,89|29|0x454C86,89|-49|0x464C86,44|-30|0xECECF0",
-        region = { 1119, 259, 1401, 401 },
+        region = { 1115, 110, 1405, 405 },
         similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, -10 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    btn_skip_day = {
+        mainColor = "0x43548E",
+        offsets = "-74|11|0xFCFEFE,98|43|0x42548E,73|-32|0x43548E,73|11|0x6A749D,-25|54|0x43548E,24|43|0x42548E",
+        region = { 1109, 114, 1416, 401 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 11 },
+        capture = { 1440, 2560 },
         attach = "top_right",
     },
     dialogue_next_arrow = {
@@ -1299,12 +1319,16 @@ M.POPUPS = {
         attach = "center",
     },
     modal_hire_builder_queue = {
-        mainColor = "0x6DAEEE",
-        offsets = "-156|-37|0xFFFFFF,155|-12|0xAACDF5,-117|50|0x72B3EE,77|37|0x95C2F3,77|-50|0x6AA8F0",
-        region = { 19, 799, 486, 971 },
-        similarity = 90,
-        tapOffset = { 467, -465 },
-        attach = "top_left",
+        mainColor = "0xFFB80F",
+        offsets = "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
+        region = { 224, 2214, 1216, 2546 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -85, -1900 },
+        capture = { 1440, 3200 },
+        attach = "center",
     },
     modal_march_queue_full_header = {
         mainColor = "0x6189C1",
@@ -1392,6 +1416,18 @@ M.POPUPS = {
         tapOffset = { 0, 0 },
         attach = "center",
     },
+    modal_milestone_pack_close_x = {
+        mainColor = "0xFEFEFE",
+        offsets = "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+        region = { 1140, 520, 1300, 740 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
 }
 
 M.NAV = {
@@ -1455,14 +1491,15 @@ M.NAV = {
         attach = "top_left",
     },
     btn_chat_close_x = {
-        mainColor = "0x72A5DD",
-        offsets = "-36|-52|0x00325E,18|-43|0xD6F4F5,27|-26|0x456DA3,27|8|0x95C9ED,-18|-17|0x608BBF,36|-35|0x2C578A",
-        region = { 1300, 35, 1428, 275 },
-        similarity = 88,
+        mainColor = "0x2E87C6",
+        offsets = "55|-10|0xD4F4F5,33|20|0x00315F,-33|-20|0x1E6BA1,44|10|0x8CC6F6,-33|20|0x1E6BA1,-11|-20|0x1E6BA1,-11|20|0x1E6BA1,22|-20|0x00315F",
+        region = { 560, 4, 714, 150 },
+        similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -1, -18 },
+        tapOffset = { 50, 1 },
+        capture = { 720, 1280 },
         attach = "top_right",
     },
     btn_panel_back = {
@@ -2369,6 +2406,28 @@ M.EXPLORATION = {
         tapOffset = { 0, 54 },
         attach = "center",
     },
+    explore_combat_pause_btn = {
+        mainColor = "0x0C77EA",
+        offsets = "-37|-73|0xFFF4CF,24|-97|0x8FDBFD,-61|-12|0x4FA5FC,24|0|0x0A4DB3,0|-48|0x598FDA,-73|-48|0x4FA5FC",
+        region = { 35, 1800, 215, 2030 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { -24, -48 },
+        capture = { 1440, 2560 },
+        attach = "bottom_left",
+    },
+    explore_combat_auto_btn = {
+        mainColor = "0xFFB80F",
+        offsets = "-37|23|0xFFFFFF,50|69|0xD57547,-37|-23|0xFFF17F,-12|69|0xEF923C,50|-23|0xFDBF26,-50|58|0xF4A727",
+        region = { 1228, 1620, 1408, 1835 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { 0, 23 },
+        capture = { 1440, 2560 },
+        attach = "bottom_right",
+    },
 }
 
 M.HERO = {
@@ -3257,6 +3316,30 @@ M.CITY_OPS = {
         tapOffset = { 0, -21 },
         attach = "center",
     },
+    btn_get_more_batch_green_large = {
+        mainColor = "0x25B756",
+        offsets = "-56|-40|0x89FA4D,0|66|0x05831D,-89|66|0xF3FDFF,172|13|0x26B757,172|66|0x05831E,220|13|0x23B453,243|-40|0xF4FEFF",
+        region = { 559, 1780, 981, 2320 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 95, 16 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    btn_get_more_batch_green = {
+        mainColor = "0x25B756",
+        offsets = "-56|-40|0x89FA4D,0|66|0x05831D,-89|66|0xF3FDFF,172|13|0x26B757,172|66|0x05831E,220|13|0x23B453,243|-40|0xF4FEFF",
+        region = { 559, 1220, 981, 2320 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 95, 16 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
     btn_get_more_use_green_large = {
         mainColor = "0x26B756",
         offsets = "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3",
@@ -3705,6 +3788,20 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
+        -- Wave 54 P0 ZERO-SPEND SAFETY GUARD: Universal Milestone Cash-Pack Promo (`13级不灭曙光礼包` / `超越传说礼包` / F10->F25 `US$...` popups) ->
+        -- IMMEDIATELY dismiss by tapping ONLY the matched top-right white `X` (`tapMatch` with tapOffset={0,0}),
+        -- NEVER touching the card body or bottom yellow `US$...` purchase button!
+        if opts.anchors and opts.anchors.modal_milestone_pack_close_x then
+            local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
+            if mpx then
+                tracker.tapMatch(r, opts.anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, delay + 400)
+                r.trace("recovery", { reason = "dismiss_milestone_cash_pack", x = mpx, y = mpy })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
+        end
         -- ISS-MUMU2-04 P0 ZERO-SPEND SAFETY GUARD: Cash Shop (`储值中心`) detected -> IMMEDIATELY escape via `<` back arrow!
         if opts.anchors and opts.anchors.modal_cash_shop_header
             and r.exists("modal_cash_shop_header", { quiet = true }) then
@@ -3725,8 +3822,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
             or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
         )
-        if not inChapterTasks and (r.tapAnchor("btn_skip", { afterMs = delay })
-            or r.tapAnchor("btn_skip_snow", { afterMs = delay })) then
+        -- Wave 54 (Gap #11): Story dialogue skip (`跳过 ⏭`) never coexists with a bright `<` back arrow;
+        -- check `btn_skip`, `btn_skip_snow`, and 16:9 daylight `btn_skip_day` across widened y1=110.
+        if not inChapterTasks and not hasTopBackArrow and (r.tapAnchor("btn_skip", { afterMs = delay })
+            or r.tapAnchor("btn_skip_snow", { afterMs = delay })
+            or (opts.anchors and opts.anchors.btn_skip_day and r.tapAnchor("btn_skip_day", { quiet = true, afterMs = delay }))) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -3756,7 +3856,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
         end
         -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
-        if opts.anchors and opts.anchors.modal_hire_builder_queue
+        -- Wave 54 (Gap #13): Real `雇佣队列` is a dimmed overlay modal and NEVER coexists with `<` back arrow or Regular Events (`常规活动`).
+        local onRegularEvents = opts.anchors and opts.anchors.events_regular_screen_header
+            and r.exists("events_regular_screen_header", { quiet = true })
+        if not hasTopBackArrow and not onRegularEvents and opts.anchors and opts.anchors.modal_hire_builder_queue
             and r.tapAnchor("modal_hire_builder_queue", { quiet = true, afterMs = delay + 300 }) then
             r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal" })
             tracker.builderQueueFull = true
@@ -4231,6 +4334,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
+        or (anchors.modal_milestone_pack_close_x and r.exists("modal_milestone_pack_close_x", { quiet = true }))
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
@@ -4534,6 +4638,16 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    if anchors and anchors.modal_milestone_pack_close_x then
+        local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
+        if mpx then
+            tracker.tapMatch(r, anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, delay + 350)
+            r.trace("recovery", { reason = "dismiss_milestone_cash_pack", x = mpx, y = mpy, streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+    end
     if not M.isOnCityOrWorldHud(r, anchors) and r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay }) then
         r.trace("recovery", { reason = "close_shortage_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -4563,8 +4677,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- ISS-MUMU2-08 fix: on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
-    if anchors and anchors.btn_chat_close_x
+    -- ISS-MUMU2-08 + Wave 54 (Gap #13): on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
+    -- Strictly gated against Mail / Alliance Help / Alliance Chest (in addition to tightened Contacts+X anchor).
+    local onMailOrAllianceHeader = anchors and (
+        M.isMailScreen(r, anchors)
+        or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+        or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+    )
+    if not onMailOrAllianceHeader and anchors and anchors.btn_chat_close_x
         and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
         r.trace("recovery", { reason = "exit_chat_close_x", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -4602,8 +4722,9 @@ function M.tryBackOrClose(r, tracker, opts)
             r.trace("recovery", { reason = "dismiss_construction_sheet_key_back", attempt = attempt })
             r.key("back", { afterMs = delay + 450 })
         else
+            -- Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — well below top 4/16 Survivor HUD pill & temp badge across all 3 resolutions.
             r.trace("recovery", { reason = "dismiss_construction_sheet_top", attempt = attempt })
-            r.tap(720, 340, { attach = "top", label = "dismiss_construction_sheet_top", afterMs = delay + 300 })
+            r.tap(640, 520, { attach = "top", label = "dismiss_construction_sheet_top", afterMs = delay + 300 })
         end
         return true
     end
@@ -4651,21 +4772,22 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if attempt == 1 then
-            -- ISS-34729fc0: tap clear snow strip below top HUD (never (1220,720) which hits Cookhouse/adjacent buildings at 1440x2560!)
+            -- ISS-34729fc0 + Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — strictly below top 4/16 Survivor HUD pill
+            -- and temp badge on 720x1280/1440x2560/1440x3200, right of Blizzard banner, and away from right-rail paid icons!
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
-            r.tap(720, 340, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
+            r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
         elseif attempt == 2 then
             r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
             r.key("back", { afterMs = delay + 450 })
         else
             r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(1220, 720, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
+            r.tap(1080, 480, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
         end
         return true
     else
         tracker.buildingDrawerDismissTries = 0
     end
-    -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap empty snow (never center Furnace!)
+    -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap safe open snow (never top HUD or right-rail paid icons!)
     local onTeamSetup = anchors and (
         (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -4677,8 +4799,8 @@ function M.tryBackOrClose(r, tracker, opts)
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
-        r.tap(1260, 720, {
-            attach = "top_right",
+        r.tap(640, 520, {
+            attach = "top",
             label = "dismiss_building_drawer",
             afterMs = delay + 250,
         })
@@ -5374,10 +5496,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.9.5 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 53 micro-heal, 1440x3200 + 1440x2560 + 720x1280).
--- Syncs Wave 53 shared library (`btn_top_left_back_arrow` Stamina-safe guard + `modal_get_more_close_x` priority before `btn_panel_back_short`);
--- strictly ZERO spend.
+-- whiteout-hero v1.10.0 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 54, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 54: synced P0 Milestone Cash-Pack dismiss, safe-snow drawer exit (Gap #06), 16:9 `跳过` (Gap #11),
+-- and tightened `modal_hire_builder_queue`/`btn_chat_close_x` (Gap #13); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
