@@ -83,7 +83,7 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
         tracker.guidePendingKeyConfirm = false
         tracker.guideKeyConfirmTries = 0
         if (tracker.guideKeyRecruits or 0) < cap then
-            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] then
                     local px, py, m = r.find(keyAnchor, { quiet = true })
                     if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
@@ -155,15 +155,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         listWait = 0,
+        recruitEntryMisses = 0,
         recruitDone = false,
         freeRecruits = 0,
         keyRecruits = 0,
+        shardUnlocks = 0,
+        pendingShardUnlock = false,
+        shardUnlockRecorded = false,
+        shardUnlockTicks = 0,
         pendingKeyConfirm = false,
         keyConfirmTries = 0,
         recruitAnimTicks = 0,
         levelUpDone = false,
         heroBrowseCount = 0,
         heroLevelTaps = 0,
+        heroLevelShortage = false,
         totalLevelUps = 0,
         starUpChecked = false,
         heroStarUps = 0,
@@ -182,6 +188,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function resetHeroDetailState()
         st.heroLevelTaps = 0
+        st.heroLevelShortage = false
         st.starUpChecked = false
         st.heroStarUps = 0
         st.skillChecked = false
@@ -196,9 +203,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.listWait = 0
+        st.recruitEntryMisses = 0
         st.recruitDone = false
         st.freeRecruits = 0
         st.keyRecruits = 0
+        st.shardUnlocks = 0
+        st.pendingShardUnlock = false
+        st.shardUnlockRecorded = false
+        st.shardUnlockTicks = 0
         st.pendingKeyConfirm = false
         st.keyConfirmTries = 0
         st.recruitAnimTicks = 0
@@ -212,8 +224,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.exitLoops = 0
     end
 
+    local function hasRecruitEntry(r)
+        return (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or false
+    end
+
+    local function tapRecruitEntry(r, afterMs)
+        if anchors.btn_hero_recruit_entry_right
+            and r.tapAnchor("btn_hero_recruit_entry_right", { quiet = true, afterMs = afterMs }) then
+            return true
+        end
+        if anchors.btn_hero_recruit_entry
+            and r.tapAnchor("btn_hero_recruit_entry", { quiet = true, afterMs = afterMs }) then
+            return true
+        end
+        return false
+    end
+
     local function finishFlow(r, reason)
         resetFlow()
+        tracker.inHeroDetail = false
         tracker.resetStreak()
         if nextState then
             return nextState
@@ -223,7 +254,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sEnter, function(r)
         if r.exists("hero_list_header", { quiet = true })
-            or r.exists("btn_hero_recruit_entry", { quiet = true }) then
+            or hasRecruitEntry(r)
+            or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true })) then
             st.enterMisses = 0
             st.listWait = 0
             return sList
@@ -281,19 +313,108 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sList, function(r)
+        -- 0. Pending hero shard unlock celebration/confirm (`可招募 12/10`) -> dismiss celebration cleanly (0 diamonds!)
+        --    Wave 55.2/55.3: if `hero_detail_tab_attr` opens directly (already-unlocked hero), fast-route straight to `sDetail`
+        --    WITHOUT overcounting `hero_shard_unlock` / `hero_free_recruit`; emit ONLY when unlock modal/reveal actually occurs!
+        if st.pendingShardUnlock then
+            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }) then
+                st.pendingShardUnlock = false
+                st.shardUnlockRecorded = false
+                st.shardUnlockTicks = 0
+                st.heroBrowseCount = 0
+                resetHeroDetailState()
+                return sDetail
+            end
+            if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
+                st.pendingShardUnlock = false
+                st.shardUnlockRecorded = false
+                st.shardUnlockTicks = 0
+            else
+                if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
+                    or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.prompt_hero_continue_blue and r.tapAnchor("prompt_hero_continue_blue", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.prompt_tap_to_exit and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 600 })) then
+                    if not st.shardUnlockRecorded then
+                        st.shardUnlockRecorded = true
+                        st.shardUnlocks = st.shardUnlocks + 1
+                        if summary then
+                            summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                        end
+                        r.trace("hero_shard_unlock", { count = st.shardUnlocks })
+                        r.trace("hero_free_recruit", { count = st.shardUnlocks, source = "shard_unlock" })
+                    end
+                    st.shardUnlockTicks = 0
+                    r.resetStagnation()
+                    return
+                end
+                st.shardUnlockTicks = st.shardUnlockTicks + 1
+                r.heartbeat("hero_shard_unlock_anim")
+                if st.shardUnlockTicks == 2 or st.shardUnlockTicks == 4 then
+                    if not st.shardUnlockRecorded then
+                        st.shardUnlockRecorded = true
+                        st.shardUnlocks = st.shardUnlocks + 1
+                        if summary then
+                            summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                        end
+                        r.trace("hero_shard_unlock", { count = st.shardUnlocks })
+                        r.trace("hero_free_recruit", { count = st.shardUnlocks, source = "shard_unlock" })
+                    end
+                    r.tap(720, 3110, { attach = "bottom", label = "dismiss_hero_unlock_reveal", afterMs = delay + 500 })
+                    return
+                end
+                if st.shardUnlockTicks >= 6 then
+                    st.pendingShardUnlock = false
+                    st.shardUnlockRecorded = false
+                    st.shardUnlockTicks = 0
+                else
+                    return
+                end
+            end
+        end
+
+        -- 0b. Wave 55/55.3: Unlockable hero shard card (`可招募 12/10`, `hero_card_recruitable_green`) -> tap card & confirm unlock (ZERO diamonds!)
+        if not recruitOnly and st.shardUnlocks < 3 and anchors.hero_card_recruitable_green then
+            local rx, ry, rm = r.find("hero_card_recruitable_green", { quiet = true })
+            if rx and not (tracker.isSameSpot("hero_card_recruitable_green", rx, ry) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "hero_card_recruitable_green", rx, ry, rm, delay + 1100)
+                st.pendingShardUnlock = true
+                st.shardUnlockRecorded = false
+                st.shardUnlockTicks = 0
+                st.listWait = 0
+                r.resetStagnation()
+                r.trace("hero_shard_card_tapped", { x = rx, y = ry })
+                return
+            end
+        end
+
         local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
         if not st.recruitDone and not recruitCooling then
             if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.recruitEntryMisses = 0
                 st.recruitAnimTicks = 0
                 return sRecruit
             end
-            if r.tapAnchor("btn_hero_recruit_entry", { quiet = true, afterMs = delay + 650 }) then
+            -- Wave 55 / 55.1 (Gap #01): Supports BOTH late-game shifted-right `英雄招募` (locked/unlocked `特训营`) AND centered `英雄招募`!
+            if tapRecruitEntry(r, delay + 650) then
                 st.listWait = 0
+                st.recruitEntryMisses = 0
                 st.recruitAnimTicks = 0
                 return sRecruit
             end
-        else
+            -- Wave 55.1 fallback: if `英雄招募` button misses >= 2 ticks on confirmed `hero_list_header`,
+            -- do NOT starve red-dot heroes — mark recruitDone and fall straight through to hero upgrades!
+            if r.exists("hero_list_header", { quiet = true }) then
+                st.recruitEntryMisses = st.recruitEntryMisses + 1
+                if st.recruitEntryMisses >= 2 then
+                    st.recruitDone = true
+                    st.listWait = 0
+                    r.trace("hero_recruit_entry_miss_fallback", { misses = st.recruitEntryMisses })
+                end
+            end
+        end
+
+        if st.recruitDone or recruitCooling then
             st.recruitDone = true
             if recruitOnly or st.levelUpDone then
                 st.exitTicks = 0
@@ -308,8 +429,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sDetail
             end
 
-            if r.exists("hero_list_header", { quiet = true })
-                or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true })) then
+            if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
                 st.levelUpDone = true
                 r.trace("hero_levelup_none", {})
                 st.exitTicks = 0
@@ -376,11 +496,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
-        if st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
+        -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds or red 0-key!)
+        --    Wave 55 (Gap #04): includes Gold Key single-draw `btn_recruit_gold_key_x1` alongside multi & Silver Key `x1`/`x2`!
+        local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
+            and r.exists("btn_diamond_instant_yellow", { quiet = true })
+        if not hasDiamondOverlay and st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
             st.pendingKeyConfirm = false
             st.keyConfirmTries = 0
-            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1" }) do
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
                     if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
                         st.keyRecruits = st.keyRecruits + 1
@@ -446,15 +569,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDetail, function(r)
-        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage skill or shard, close immediately!
+        tracker.inHeroDetail = true
+        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage Hero EXP, skill, or shard, close immediately!
+        --    Wave 55.1 Hero EXP shortage breaker: when `not st.inSkillTab`, terminate further level-up taps on this hero
+        --    (`st.heroLevelShortage = true`, `st.heroLevelTaps = maxLevelUpsPerHero`) so a still-lit `hero_levelup_red_dot`
+        --    (caused by unconsumed Bag EXP crates) NEVER loops `升级 -> 获取更多 -> 关X`!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if anchors.modal_get_more_close_x
                 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
-                st.skillSlotIdx = st.skillSlotIdx + 1
-                st.skillSlotTapped = false
-                st.skillSlotTaps = 0
                 st.detailWait = 0
-                r.trace("hero_detail_shortage_close", { slot = st.skillSlotIdx })
+                if not st.inSkillTab then
+                    st.heroLevelShortage = true
+                    st.heroLevelTaps = maxLevelUpsPerHero
+                    r.trace("hero_detail_shortage_close", { reason = "hero_exp_shortage", heroTaps = st.heroLevelTaps })
+                else
+                    st.skillSlotIdx = st.skillSlotIdx + 1
+                    st.skillSlotTapped = false
+                    st.skillSlotTaps = 0
+                    r.trace("hero_detail_shortage_close", { reason = "skill_manual_shortage", slot = st.skillSlotIdx })
+                end
                 return
             end
         end
@@ -521,9 +654,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Level up ONLY when red-dot proves XP is sufficient & below Furnace cap
-        if r.exists("hero_levelup_red_dot", { quiet = true }) and st.heroLevelTaps < maxLevelUpsPerHero then
-            if r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }) then
+        -- 3. Level up ONLY when red-dot proves XP is sufficient, below Furnace cap, AND no liquid EXP shortage hit!
+        --    Wave 55 / 55.1 (Gap #10 + EXP shortage breaker): stops immediately once `st.heroLevelShortage` is tripped.
+        local hasLevelUpRedDot = anchors.hero_levelup_red_dot
+            and r.exists("hero_levelup_red_dot", { quiet = true })
+        if hasLevelUpRedDot and not st.heroLevelShortage and st.heroLevelTaps < maxLevelUpsPerHero then
+            if (anchors.btn_hero_levelup_blue and r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }))
+                or r.tapAnchor("hero_levelup_red_dot", { quiet = true, afterMs = delay }) then
                 r.resetStagnation()
                 st.heroLevelTaps = st.heroLevelTaps + 1
                 st.totalLevelUps = st.totalLevelUps + 1
@@ -537,13 +674,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
+        --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
+        --    (`hero_starup_btn_red_dot`) is actually present! Never blindly jump via `hero_detail_tab_attr_red`!
         if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
-            if not st.starUpChecked and anchors.hero_detail_tab_attr_red
-                and r.tapAnchor("hero_detail_tab_attr_red", { quiet = true, afterMs = delay + 600 }) then
+            if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage) and anchors.hero_starup_btn_red_dot
+                and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }) then
                 st.starUpChecked = true
                 st.detailWait = 0
                 r.resetStagnation()
-                r.trace("hero_open_star_up", {})
+                r.trace("hero_open_star_up", { source = "starup_btn_red_dot" })
                 return
             end
 

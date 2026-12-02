@@ -1,40 +1,40 @@
 -- whiteout/mod_research.lua
 -- Composable Academy / Research Center (`科研所` -> `科技研究`) module for Whiteout Survival (com.gof.global).
--- Uses Left Quick-Queue Drawer (`城镇 -> 科技研究 空闲中`) for 100% deterministic navigation,
--- opens Research Tree (`发展` / `经济`), and starts FREE resource-only tech research (`研究` blue button).
+-- Wave 55 (Gap #02): Visual non-MAX tech node scanner (`research_node_unmaxed`) across Growth (`发展`),
+-- Economy (`经济`), and Battle (`战斗`) tabs with bounded vertical scroll (1-2 swipes/tab), skipping MAX
+-- and grey locked nodes automatically. Handles zero-diamond green batch shortage refill, Alliance Help,
+-- and FREE research speedups, emitting progressionMetrics-aligned `research_started` / `research_busy` / `research_done`.
 -- Strictly ZERO diamond spending (never touches yellow `立即完成`!).
 
 local nav = require("whiteout.common_nav")
 
 local M = {}
 
-local CANDIDATE_NODES = {
-    -- Tab 1: 发展 (Development: prioritize `工具改良II` construction speed at (720,1800) + visible frontier rows!)
-    { tab = 1, x = 720, y = 1800, name = "dev_mid_tools2" },
-    { tab = 1, x = 280, y = 740, name = "dev_top_left_bandage" },
-    { tab = 1, x = 1160, y = 740, name = "dev_top_right_train" },
-    { tab = 1, x = 720, y = 1280, name = "dev_r3_command_art" },
-    { tab = 1, x = 280, y = 2340, name = "dev_bot_left_ward2" },
-    { tab = 1, x = 1160, y = 2340, name = "dev_bot_right_camp2" },
-    -- Tab 2: 经济 (Economy: Gathering / Production Speed frontier rows)
-    { tab = 2, x = 720, y = 720, name = "eco_r1_top" },
-    { tab = 2, x = 720, y = 1180, name = "eco_r2_mid" },
-    { tab = 2, x = 280, y = 1740, name = "eco_r3_left" },
-    { tab = 2, x = 1160, y = 1740, name = "eco_r3_right" },
-    { tab = 2, x = 720, y = 2320, name = "eco_r4_mid" },
-    -- Tab 3: 战斗 (Battle: Combat / March stats frontier rows)
-    { tab = 3, x = 720, y = 720, name = "battle_r1_top" },
-    { tab = 3, x = 280, y = 1180, name = "battle_r2_left" },
-    { tab = 3, x = 720, y = 1180, name = "battle_r2_mid" },
-    { tab = 3, x = 1160, y = 1180, name = "battle_r2_right" },
-    { tab = 3, x = 720, y = 1740, name = "battle_r3_mid" },
+-- 3 columns x 4 vertical bands in 1440x3200 base coordinates (attach="center") for enumerating ALL visible
+-- unmaxed research nodes in a viewport (even when top/left unmaxed nodes are Academy-prereq-locked).
+local VISUAL_SCAN_BANDS = {
+    { 100, 620, 520, 1260 },
+    { 520, 620, 920, 1260 },
+    { 920, 620, 1340, 1260 },
+    { 100, 1220, 520, 1880 },
+    { 520, 1220, 920, 1880 },
+    { 920, 1220, 1340, 1880 },
+    { 100, 1840, 520, 2500 },
+    { 520, 1840, 920, 2500 },
+    { 920, 1840, 1340, 2500 },
+    { 100, 2460, 520, 2940 },
+    { 520, 2460, 920, 2940 },
+    { 920, 2460, 1340, 2940 },
 }
 
 local TAB_TAPS = {
-    [1] = { x = 265, y = 365, label = "research_tab_dev" },
-    [2] = { x = 720, y = 365, label = "research_tab_eco" },
-    [3] = { x = 1175, y = 365, label = "research_tab_battle" },
+    [1] = { x = 265, y = 365, label = "research_tab_dev", name = "growth" },
+    [2] = { x = 720, y = 365, label = "research_tab_eco", name = "economy" },
+    [3] = { x = 1175, y = 365, label = "research_tab_battle", name = "battle" },
 }
+
+local MAX_SCROLLS_PER_TAB = 2
+local MAX_FREE_RESEARCH_SPEEDUPS = 8
 
 function M.registerFlow(rt, tracker, anchors, opts)
     opts = opts or {}
@@ -51,8 +51,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local st = {
         phase = 0,
-        nodeIdx = 1,
         currentTab = 0,
+        scrollIdx = 0,
+        triedNodes = {},
+        triedCount = 0,
+        lastNode = nil,
         modalTicks = 0,
         exitTicks = 0,
         jumpedToBuilding = false,
@@ -66,15 +69,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
         startedAny = false,
         startPending = false,
         startAttempts = 0,
+        wasBusy = false,
         getMoreUses = 0,
         getMoreBatchUses = 0,
+        speedupsUsed = 0,
         noEligible = false,
     }
 
     local function resetLocal()
         st.phase = 0
-        st.nodeIdx = 1
         st.currentTab = 0
+        st.scrollIdx = 0
+        st.triedNodes = {}
+        st.triedCount = 0
+        st.lastNode = nil
         st.modalTicks = 0
         st.exitTicks = 0
         st.jumpedToBuilding = false
@@ -88,14 +96,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.startedAny = false
         st.startPending = false
         st.startAttempts = 0
+        st.wasBusy = false
         st.getMoreUses = 0
         st.getMoreBatchUses = 0
+        st.speedupsUsed = 0
         st.noEligible = false
     end
 
     local function finish(r, reason)
-        local triggeredCooldown = st.noEligible and not st.startedAny
+        local triggeredCooldown = st.noEligible and not st.startedAny and not st.wasBusy
         local jumpedAcademy = st.jumpingToAcademy
+        local started = st.startedAny
+        local busy = st.wasBusy
+        local finalReason = jumpedAcademy and "academy_prereq_jump"
+            or (started and "started")
+            or (busy and "busy")
+            or (triggeredCooldown and "no_eligible_tech")
+            or reason
         resetLocal()
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -104,9 +121,48 @@ function M.registerFlow(rt, tracker, anchors, opts)
         elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
             onNoEligibleTech(r)
         end
-        r.trace("research_done", { reason = jumpedAcademy and "academy_prereq_jump" or (triggeredCooldown and "no_eligible_tech" or reason) })
+        r.trace("research_done", { reason = finalReason })
         if nextState then return nextState end
         r.succeed("research_complete")
+    end
+
+    local function markResearchStarted(r, source)
+        if not st.startedAny then
+            st.startedAny = true
+            if summary then
+                summary.researchStarted = (summary.researchStarted or 0) + 1
+            end
+            r.trace("research_started", {
+                count = summary and summary.researchStarted or 1,
+                source = source or "tree",
+                tab = st.currentTab,
+                scroll = st.scrollIdx,
+                tried = st.triedCount,
+            })
+        end
+    end
+
+    -- Visual banded scanner for non-MAX unlocked tech nodes (`research_node_unmaxed`).
+    -- Returns first untried (px, py, match, bandIdx, nodeKey) in current viewport, or nil.
+    local function findNextVisualUnmaxedNode(r)
+        if not (anchors and anchors.research_node_unmaxed) then
+            return nil
+        end
+        for bandIdx = 1, #VISUAL_SCAN_BANDS do
+            local px, py, m = r.find("research_node_unmaxed", {
+                quiet = true,
+                region = VISUAL_SCAN_BANDS[bandIdx],
+            })
+            if px then
+                local qx = math.floor(px / 90)
+                local qy = math.floor(py / 90)
+                local nodeKey = tostring(st.currentTab) .. ":" .. tostring(st.scrollIdx) .. ":" .. tostring(qx) .. ":" .. tostring(qy)
+                if not st.triedNodes[nodeKey] then
+                    return px, py, m, bandIdx, nodeKey
+                end
+            end
+        end
+        return nil
     end
 
     rt.state(sEnter, function(r)
@@ -156,9 +212,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.trace("research_qq_jump_idle", { builder1Idle = st.builder1Idle })
                     return
                 end
-                -- Research queue is already active / locked -> close drawer cleanly!
+                -- Research queue is already active / locked -> emit `research_busy` & close drawer cleanly!
+                st.wasBusy = true
+                r.trace("research_busy", { source = "quick_queue" })
                 nav.closeQuickQueue(r, anchors, delay + 300)
-                return finish(r, "research_busy_or_locked")
+                return finish(r, "busy")
             end
             st.phase = st.phase + 1
             if st.phase >= 4 then
@@ -188,24 +246,47 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sTree, function(r)
-        -- 0. FREE Alliance Help button on active research bottom bar (`联盟互助`) -> request help immediately & exit!
+        -- 0a. FREE Research Speedup modal (`加速`) -> tap ONLY safe blue `使用` (ZERO diamonds, never `立即完成` or `获取更多`!)
+        if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
+            local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
+                and r.exists("btn_diamond_instant_yellow", { quiet = true })
+            if not hasYellowDiamondOverlay and st.speedupsUsed < MAX_FREE_RESEARCH_SPEEDUPS
+                and anchors.btn_speedup_use_blue
+                and r.tapAnchor("btn_speedup_use_blue", { quiet = true, afterMs = math.min(delay, 420) }) then
+                st.speedupsUsed = st.speedupsUsed + 1
+                r.resetStagnation()
+                if summary then
+                    summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
+                end
+                r.trace("speedup_item_used", { source = "research", count = st.speedupsUsed })
+                return
+            end
+            if anchors.modal_upgrade_close_x
+                and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
+                r.trace("research_speedup_close", { used = st.speedupsUsed })
+                st.exitTicks = 0
+                return sExit
+            end
+        end
+
+        -- 0b. FREE Alliance Help button on active research bottom bar (`联盟互助`) -> request help immediately!
         if anchors.btn_research_alliance_help_blue
             and r.tapAnchor("btn_research_alliance_help_blue", { quiet = true, afterMs = delay + 550 }) then
             r.resetStagnation()
-            if not st.startedAny then
-                st.startedAny = true
-                if summary then
-                    summary.researchStarted = (summary.researchStarted or 0) + 1
-                end
+            if st.startPending then
+                markResearchStarted(r, "alliance_help_confirm")
+                st.startPending = false
+            elseif not st.startedAny then
+                st.wasBusy = true
+                r.trace("research_busy", { source = "tree_alliance_help_bar" })
             end
-            st.startPending = false
             r.trace("research_alliance_help_requested", { count = summary and summary.researchStarted or 1 })
             st.exitTicks = 0
             return sExit
         end
 
         -- 1. Resource shortage (`获取更多` or `资源不足`) inside Research ->
-        -- Wave 54 (Gap #03): prioritize zero-diamond left green batch button (`×54` / `×107`) before single green `使用` or Bag refill!
+        -- Wave 54/55 (Gap #03): prioritize zero-diamond left green batch button (`×54` / `×107`) before single green `使用` or Bag refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             st.startPending = false
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -221,12 +302,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
                             st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
                             r.resetStagnation()
+                            if summary then
+                                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                            end
                             r.trace("shortage_batch_refill", {
                                 source = "research",
                                 anchor = batchSpec.anchor,
                                 tier = batchSpec.tier,
                                 batchUses = st.getMoreBatchUses,
                             })
+                            r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, uses = st.getMoreBatchUses })
                             return
                         end
                     end
@@ -265,16 +350,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 2. Tech detail modal has safe blue `研究` button -> START RESEARCH (ZERO diamonds!),
-        --    then stay in sTree for 1 tick to catch either `获取更多` (shortage refill) OR `联盟互助` (free alliance help)!
-        if anchors.btn_research_start_blue then
+        -- 2. Tech detail modal has safe blue `研究` button (strictly gated against diamond instant-finish) ->
+        --    START RESEARCH (ZERO diamonds!), then stay in sTree 1 tick to catch `获取更多` / `联盟互助` / free speedup!
+        local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
+            and r.exists("btn_diamond_instant_yellow", { quiet = true })
+        if not hasDiamondOverlay and anchors.btn_research_start_blue then
             local px, py, m = r.find("btn_research_start_blue", { quiet = true })
             if px and st.startAttempts < 3 and not (tracker.isSameSpot("btn_research_start_blue", px, py) and tracker.streak >= 3) then
                 tracker.tapMatch(r, anchors, "btn_research_start_blue", px, py, m, delay + 750)
                 st.startPending = true
                 st.startAttempts = st.startAttempts + 1
                 r.resetStagnation()
-                r.trace("research_start_tapped", { attempt = st.startAttempts, nodeIdx = st.nodeIdx })
+                r.trace("research_start_tapped", {
+                    attempt = st.startAttempts,
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                })
                 return
             end
         end
@@ -282,11 +373,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 2b. Previous `研究` tap succeeded (modal closed, no shortage popup, and no `联盟互助` button needed/visible)!
         if st.startPending and anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
             st.startPending = false
-            st.startedAny = true
-            if summary then
-                summary.researchStarted = (summary.researchStarted or 0) + 1
-            end
-            r.trace("research_started", { count = summary and summary.researchStarted or 1, nodeIdx = st.nodeIdx })
+            markResearchStarted(r, "modal_closed")
             st.exitTicks = 0
             return sExit
         end
@@ -294,10 +381,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 3. Tech detail modal open WITHOUT start button (prereq locked / already researching / maxed)
         local hasPrereqGoto = anchors.btn_research_prereq_goto_blue
             and r.exists("btn_research_prereq_goto_blue", { quiet = true })
-        -- Direct zero-switch jump: if we are on the final node (or already jumping) and Builder 1 is IDLE,
-        -- tap `前往` immediately on the already-open prereq modal to upgrade `科研所`!
-        if hasPrereqGoto and st.builder1Idle
-            and (st.jumpingToAcademy or (st.nodeIdx > #CANDIDATE_NODES and st.prereqLockedCount >= 1))
+        -- Direct zero-switch jump if already jumping to Academy upgrade
+        if hasPrereqGoto and st.builder1Idle and st.jumpingToAcademy
             and r.tapAnchor("btn_research_prereq_goto_blue", { quiet = true, afterMs = delay + 800 }) then
             st.jumpingToAcademy = true
             r.resetStagnation()
@@ -310,16 +395,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
             if hasPrereqGoto then
                 st.prereqLockedCount = st.prereqLockedCount + 1
-                local prevCand = CANDIDATE_NODES[st.nodeIdx - 1]
-                -- Remember the MOST RECENT prereq-locked node (on the current tab/scroll!) so re-open needs 0 tab switches
-                if prevCand and not prevCand.scroll then
-                    st.prereqJumpTab = prevCand.tab
-                    st.prereqJumpX = prevCand.x
-                    st.prereqJumpY = prevCand.y
+                if st.lastNode and st.lastNode.scroll == 0 then
+                    st.prereqJumpTab = st.lastNode.tab
+                    st.prereqJumpX = st.lastNode.x
+                    st.prereqJumpY = st.lastNode.y
                 end
                 r.trace("research_node_prereq_locked", {
                     count = st.prereqLockedCount,
-                    node = prevCand and prevCand.name or "unknown",
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
                 })
             end
             if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
@@ -330,11 +414,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.startPending = false
                 st.startAttempts = 0
                 st.getMoreUses = 0
+                st.getMoreBatchUses = 0
                 return
             end
         end
 
-        -- 4. On Research Tree canvas: select next candidate tech node (switching to 经济/战斗 tab when needed)
+        -- 4. On Research Tree canvas: visually locate next UNMAXED unlocked node (`research_node_unmaxed`)
+        --    across Growth (1) -> Economy (2) -> Battle (3) with up to 2 vertical swipes per tab!
         if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
             st.modalTicks = 0
             if st.jumpingToAcademy then
@@ -348,6 +434,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
                     local tabTap = TAB_TAPS[st.prereqJumpTab]
                     st.currentTab = st.prereqJumpTab
+                    st.scrollIdx = 0
                     r.resetStagnation()
                     r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
                     return
@@ -357,56 +444,96 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
                 return
             end
-            if st.nodeIdx > #CANDIDATE_NODES then
-                if st.builder1Idle and st.prereqLockedCount >= 2 and st.prereqJumpTab > 0 then
-                    st.jumpingToAcademy = true
-                    r.resetStagnation()
-                    r.trace("research_trigger_academy_upgrade", {
-                        prereqLocked = st.prereqLockedCount,
-                        tab = st.prereqJumpTab,
-                    })
-                    if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
-                        local tabTap = TAB_TAPS[st.prereqJumpTab]
-                        st.currentTab = st.prereqJumpTab
-                        r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
-                        return
-                    end
-                    r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
-                    return
-                end
-                st.noEligible = true
-                r.trace("research_no_eligible_tech", { tried = #CANDIDATE_NODES, prereqLocked = st.prereqLockedCount })
-                st.exitTicks = 0
-                return sExit
-            end
-            local cand = CANDIDATE_NODES[st.nodeIdx]
-            if cand.tab ~= st.currentTab then
-                local tabTap = TAB_TAPS[cand.tab]
-                st.currentTab = cand.tab
+
+            -- Start on Tab 1 (发展 / Growth — Tool Enhancement & Construction Speed!)
+            if st.currentTab == 0 then
+                st.currentTab = 1
+                st.scrollIdx = 0
+                local tabTap = TAB_TAPS[1]
                 r.resetStagnation()
-                r.trace("research_switch_tab", { tab = cand.tab })
+                r.trace("research_switch_tab", { tab = 1, name = tabTap.name })
                 r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
                 return
             end
-            r.resetStagnation()
-            st.startPending = false
-            st.startAttempts = 0
-            st.getMoreUses = 0
-            if cand.scroll then
-                r.trace("research_scroll_tree", { idx = st.nodeIdx, name = cand.name })
-                r.swipe(720, 2250, 720, 950, 450, { attach = "center", label = cand.name, afterMs = delay + 550 })
-            else
-                r.trace("research_probe_node", { idx = st.nodeIdx, name = cand.name })
-                r.tap(cand.x, cand.y, { attach = "center", label = cand.name, afterMs = delay + 600 })
+
+            -- Visual scan of current viewport across all 12 grid bands (never taps MAX or grey locked nodes!)
+            local nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
+            if nx then
+                st.triedNodes[nodeKey] = true
+                st.triedCount = st.triedCount + 1
+                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, x = nx, y = ny, key = nodeKey }
+                st.startPending = false
+                st.startAttempts = 0
+                st.getMoreUses = 0
+                st.getMoreBatchUses = 0
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "research_node_unmaxed", nx, ny, nm, delay + 600)
+                r.trace("research_visual_node_tap", {
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                    band = bandIdx,
+                    x = nx,
+                    y = ny,
+                    tried = st.triedCount,
+                })
+                return
             end
-            st.nodeIdx = st.nodeIdx + 1
-            return
+
+            -- No untried unmaxed node in visible viewport -> bounded vertical scroll (1-2 swipes/tab)
+            if st.scrollIdx < MAX_SCROLLS_PER_TAB then
+                st.scrollIdx = st.scrollIdx + 1
+                r.resetStagnation()
+                r.trace("research_scroll_tree", { tab = st.currentTab, scroll = st.scrollIdx })
+                r.swipe(720, 2250, 720, 1050, 450, {
+                    attach = "center",
+                    label = "research_scroll_down_" .. tostring(st.currentTab) .. "_" .. tostring(st.scrollIdx),
+                    afterMs = delay + 550,
+                })
+                return
+            end
+
+            -- Exhausted scrolls on current tab -> advance to next tab (Growth -> Economy -> Battle)
+            if st.currentTab < #TAB_TAPS then
+                st.currentTab = st.currentTab + 1
+                st.scrollIdx = 0
+                local tabTap = TAB_TAPS[st.currentTab]
+                r.resetStagnation()
+                r.trace("research_switch_tab", { tab = st.currentTab, name = tabTap.name })
+                r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                return
+            end
+
+            -- All 3 tabs scanned with bounded scrolling: trigger Academy upgrade if Builder 1 idle & prereq-locked
+            if st.builder1Idle and st.prereqLockedCount >= 1 and st.prereqJumpTab > 0 then
+                st.jumpingToAcademy = true
+                r.resetStagnation()
+                r.trace("research_trigger_academy_upgrade", {
+                    prereqLocked = st.prereqLockedCount,
+                    tab = st.prereqJumpTab,
+                })
+                if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
+                    local tabTap = TAB_TAPS[st.prereqJumpTab]
+                    st.currentTab = st.prereqJumpTab
+                    st.scrollIdx = 0
+                    r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                    return
+                end
+                r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                return
+            end
+
+            st.noEligible = true
+            r.trace("research_no_eligible_tech", { tried = st.triedCount, prereqLocked = st.prereqLockedCount })
+            st.exitTicks = 0
+            return sExit
         end
 
         -- Grace wait / dismiss transient tech modal before abandoning research tree
         st.modalTicks = st.modalTicks + 1
         if st.modalTicks == 2 then
-            r.tap(1260, 720, { attach = "top_right", label = "research_dismiss_modal", afterMs = delay + 400 })
+            if not (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 })) then
+                r.tap(640, 520, { attach = "top", label = "research_dismiss_modal", afterMs = delay + 400 })
+            end
             return
         end
         if st.modalTicks >= 4 then

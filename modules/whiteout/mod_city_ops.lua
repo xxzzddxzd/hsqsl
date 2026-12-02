@@ -206,8 +206,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
         -- Out of free speedup items or capped -> close speedup modal cleanly (never touch yellow `立即完成`!)
         tracker.speedupsExhausted = true
+        tracker.speedupClosedEmpty = true
         if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
             r.trace("city_ops_speedup_close_empty", {})
+            tracker.inSpeedupModal = false
             tracker.resetStreak()
             return true
         end
@@ -345,6 +347,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
             local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+                tracker.inSpeedupModal = true
+                tracker.radialSpeedupJustTapped = true
                 tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
                 r.trace("city_ops_radial_speedup", {})
                 return true
@@ -905,6 +909,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnitureDrawerTaps = 0,
         recoveryTries = 0,
         speedupOpened = false,
+        radialSpeedupTried = false,
         justStartedPrereqBuild = false,
         justFinishedSpeedup = false,
         jumpedViaQuickQueue = false,
@@ -913,6 +918,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceCenterStage = 0,
         furnaceCenterTicks = 0,
         triedFurnaceFirst = false,
+        triedTempBadge = false,
+        awaitingTempBadge = false,
+        triedPreQqCenter = false,
         clearedExitRadial = false,
     }
 
@@ -925,6 +933,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnitureDrawerTaps = 0
         st.recoveryTries = 0
         st.speedupOpened = false
+        st.radialSpeedupTried = false
         st.justStartedPrereqBuild = false
         st.justFinishedSpeedup = false
         st.jumpedViaQuickQueue = false
@@ -933,6 +942,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceCenterStage = 0
         st.furnaceCenterTicks = 0
         st.triedFurnaceFirst = false
+        st.triedTempBadge = false
+        st.awaitingTempBadge = false
+        st.triedPreQqCenter = false
         st.clearedExitRadial = false
     end
 
@@ -1175,7 +1187,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("furnace_climb_direct_fallback", {})
                 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
-                    r.tap(1260, 720, { attach = "top_right", label = "clear_non_furnace_radial", afterMs = delay + 350 })
+                    r.tap(640, 520, { attach = "top", label = "clear_non_furnace_radial", afterMs = delay + 350 })
                 end
                 return
             end
@@ -1272,6 +1284,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         if not nav.isInCity(r, anchors) then
+            if st.awaitingTempBadge then
+                -- Wave 55.3 (ISS-e7cd9104): If `hud_temp_badge` opened `温度说明` with a forced tutorial hand (`>>`),
+                -- advance the tutorial hand FIRST (jumps straight to Great Furnace!) before dismissing via `tryBackOrClose`!
+                st.awaitingTempBadge = false
+                if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                    r.trace("furnace_climb_temp_badge_tutorial_jump", {})
+                    return
+                end
+                r.trace("furnace_climb_temp_badge_dismiss_modal", {})
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                return
+            end
             local openedWrongScreen = st.openPhase >= 1
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 if openedWrongScreen then
@@ -1321,6 +1345,41 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 55 Pre-Quick-Queue Furnace Climb Unblock (accounts below Furnace Lv.7 where Quick-Queue tab is locked):
+        -- Step 1 (bounded 1 attempt per visit, strictly on confirmed City HUD): tap `hud_temp_badge` (or frost variant)
+        -- to jump to / open the Great Furnace control panel -> `sAct` taps ONLY `btn_furnace_drawer_upgrade` (0 diamonds,
+        -- NEVER toggles `开关` or `最大功率` switches!).
+        if not st.triedTempBadge and not nav.hasQuickQueueTab(r, anchors) then
+            local tempAnchor = nil
+            if anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }) then
+                tempAnchor = "hud_temp_badge"
+            elseif anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }) then
+                tempAnchor = "hud_temp_badge_frost"
+            end
+            if tempAnchor and r.tapAnchor(tempAnchor, { quiet = true, afterMs = delay + 650 }) then
+                st.triedTempBadge = true
+                st.awaitingTempBadge = true
+                st.openPhase = 0
+                r.resetStagnation()
+                r.trace("furnace_climb_tap_temp_badge", { anchor = tempAnchor })
+                return
+            end
+            st.triedTempBadge = true
+        end
+
+        -- Step 2 (bounded 1 attempt per visit): if temp badge didn't open the Great Furnace drawer directly,
+        -- run deterministic center probe + SSE/SW Furnace recenter BEFORE ever yielding `furnace_not_centered_yield`!
+        if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+            st.triedPreQqCenter = true
+            st.awaitingTempBadge = false
+            st.centeringFurnace = true
+            st.furnaceCenterStage = 2
+            st.furnaceCenterTicks = 0
+            st.openPhase = 0
+            r.trace("furnace_climb_pre_qq_recenter", {})
+            return
+        end
+
         tracker.cameraCenteredOnFurnace = false
         tracker.cameraCenteredOnBuilding = false
         if type(onBusy) == "function" then
@@ -1343,6 +1402,25 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if tracker.builderQueueFull then
             tracker.builderQueueFull = false
             r.trace("furnace_climb_builder_queue_full", {})
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 0a2. Wave 55.3 (ISS-5a842a5b): Radial speedup / speedup modal closed with 0 free speedups available ->
+        --      immediately record construction_busy & yield cleanly (NEVER loop tap_furnace -> radial_speedup -> close_speedup_modal)!
+        if tracker.radialSpeedupJustTapped then
+            tracker.radialSpeedupJustTapped = false
+            st.radialSpeedupTried = true
+        end
+        if tracker.speedupClosedEmpty then
+            tracker.speedupClosedEmpty = false
+            tracker.speedupsExhausted = true
+            st.radialSpeedupTried = true
+            tracker.furnaceBusyWaitingSpeedup = true
+            r.trace("furnace_climb_queue_busy", { exhausted = true, source = "speedup_closed_empty" })
             if type(onBusy) == "function" then
                 onBusy()
             end
@@ -1428,7 +1506,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             and r.exists("btn_top_left_back_arrow", { quiet = true })
         local inProgress = (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
-            or (not hasTopBackArrow and tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+            or (not hasTopBackArrow and (tracker.speedupsExhausted or st.radialSpeedupTried)
+                and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
         if inProgress then
             if not tracker.speedupsExhausted and not st.speedupOpened
                 and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))

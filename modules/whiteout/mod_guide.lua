@@ -128,7 +128,11 @@ function M.register(rt, tracker, anchors, opts)
             end
             return "wait_construction"
         end
-        local onHeroList = anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true })
+        local onHeroList = (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
         local hasSpeedupOnlySheet = not onHeroList and not nav.isOnCityOrWorldHud(r, anchors)
             and ((anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
                 or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true })))
@@ -343,13 +347,16 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4b: Building drawer header Upgrade CTA (furniture 100%)
-        -- Wave 48.1 guard: cap repeated taps to <= 2 per burst so an already-upgrading speedup-only sheet never oscillates!
+        -- Wave 55.4 (ISS-14d80017): cap at 1 tap per burst & reset stagnation before yielding `header_upgrade_busy_yield`
+        -- so exiting the 2-layer Furnace drawer back to City HUD starts cleanly with streak = 0!
         px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         if px then
-            if headerUpgradeTries >= 2 then
+            if headerUpgradeTries >= 1 then
+                headerUpgradeTries = 0
                 if type(onConstructionBusy) == "function" then
                     onConstructionBusy(r)
                 end
+                r.resetStagnation()
                 if returnState then
                     return maybeYield(r, "header_upgrade_busy_yield")
                 end

@@ -1440,11 +1440,27 @@ M.NAV = {
         attach = "bottom_right",
     },
     hud_temp_badge = {
-        mainColor = "0xF3C674",
-        offsets = "-62|30|0x4E6996,62|-5|0x92DAF8,-31|-5|0xBF9173,47|20|0x6A87BD,-62|5|0x85B4D6",
-        region = { 626, 105, 814, 314 },
-        similarity = 88,
-        tapOffset = { 0, -8 },
+        mainColor = "0xECB561",
+        offsets = "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6",
+        region = { 290, 38, 430, 190 },
+        similarity = 86,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -14 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    hud_temp_badge_frost = {
+        mainColor = "0x7CB2FE",
+        offsets = "-75|-56|0xCAFFFF,-43|-7|0xE0D0AF,-64|-21|0x93EBFF,-21|0|0x739DD8,11|-56|0xD8FFFF,-64|0|0x96C4FF",
+        region = { 290, 38, 430, 190 },
+        similarity = 86,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -32, -28 },
+        capture = { 720, 1280 },
         attach = "top",
     },
     hud_btn_explore = {
@@ -2374,10 +2390,14 @@ M.EXPLORATION = {
     },
     btn_explore_next_stage = {
         mainColor = "0x4FA5FC",
-        offsets = "121|12|0x101010,-82|35|0xFEFEFE,40|58|0x2D5E92,162|35|0xB8BBBF,-163|-11|0x4EA5FD",
-        region = { 766, 2326, 1269, 2504 },
-        similarity = 88,
-        tapOffset = { 2, 35 },
+        offsets = "-107|52|0x4DA4FB,107|41|0x4FA5FC,-27|21|0xFEFEFE,-107|-10|0x4FA5FC,80|-10|0x4FA5FC,53|41|0x4FA5FC,0|-60|0x3B221C,-80|-60|0x3B221C",
+        region = { 366, 920, 690, 1110 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 25 },
+        capture = { 720, 1280 },
         attach = "center",
     },
     explore_skill_tutorial_tip = {
@@ -2389,11 +2409,15 @@ M.EXPLORATION = {
         attach = "bottom",
     },
     btn_explore_return_city = {
-        mainColor = "0x4A9FF6",
-        offsets = "129|33|0x162A40,-130|22|0xD9DADC,86|-34|0x346EAA,172|-45|0x4FA5FC,43|-23|0xA4A4A4,-87|-45|0x4FA5FC",
-        region = { 120, 2330, 645, 2495 },
-        similarity = 88,
-        tapOffset = { -1, 2 },
+        mainColor = "0x4FA5FC",
+        offsets = "53|21|0xFEFEFE,-80|-10|0x4FA5FC,107|-10|0x4FA5FC,-53|41|0x4FA5FC,0|52|0x4EA4FC,0|-60|0x3B221C,-80|-60|0x3B221C,80|-60|0x3B221C",
+        region = { 30, 920, 354, 1110 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 46, 25 },
+        capture = { 720, 1280 },
         attach = "center",
     },
     explore_battle_defeat_banner = {
@@ -2447,7 +2471,32 @@ M.HERO = {
         minScore = 0.95,
         fallback = false,
         tapOffset = { 6, 32 },
+        capture = { 1440, 3200 },
         attach = "bottom",
+    },
+    btn_hero_recruit_entry_right = {
+        mainColor = "0x4FA5FC",
+        offsets = "-241|-63|0x003563,240|105|0x0674E8,-121|42|0xFEFEFE,180|-42|0x9AE5FF,-241|105|0x47A0FA,60|105|0x479FFB,-61|105|0x479FFB,-121|-63|0x003563",
+        region = { 719, 2914, 1426, 3181 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 31 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    hero_card_recruitable_green = {
+        mainColor = "0x55C40B",
+        offsets = "89|7|0x48A70A,76|-7|0x55C40B,-13|-4|0x55C40B,89|-7|0x54C40A,76|4|0x55C40B,-13|7|0x48A70A",
+        region = { 24, 180, 696, 1120 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 37, -98 },
+        capture = { 720, 1280 },
+        attach = "top",
     },
     hero_list_red_dot = {
         mainColor = "0xFF1E1F",
@@ -2527,6 +2576,18 @@ M.HERO = {
         tapOffset = { 8, -35 },
         attach = "bottom_right",
     },
+    btn_recruit_gold_key_x1 = {
+        mainColor = "0xFFB80F",
+        offsets = "17|-5|0xEFEFE8,26|0|0x835D0E,-26|10|0xEA783A,-9|-11|0xF0D56B,43|-26|0xFFB80F,-26|-26|0xFFB80F,9|-26|0xFFB80F,43|5|0xFAA919",
+        region = { 125, 1175, 260, 1265 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 6, -24 },
+        capture = { 720, 1280 },
+        attach = "bottom_left",
+    },
     btn_hero_key_confirm_yellow = {
         mainColor = "0xFFB80F",
         offsets = "198|-106|0xDAE6F6,-198|-106|0x94B2C4,-198|106|0xFFB80F,198|106|0xFDA922,-98|-26|0xFFCF5D,-50|106|0xFFB80F,148|0|0xFFB80F",
@@ -2540,13 +2601,14 @@ M.HERO = {
     },
     hero_detail_tab_attr = {
         mainColor = "0x4572A4",
-        offsets = "-78|-36|0xE0F0F3,59|18|0x93B0CA,-39|18|0x7797B9,39|-18|0xB1C5D5,20|18|0x6689B0",
-        region = { 290, 3060, 450, 3155 },
-        similarity = 92,
+        offsets = "-70|58|0xE1EFF2,69|58|0xE1EFF2,-70|-34|0xE1EFF2,69|-34|0xE1EFF2,-18|24|0x5D82AD,460|10|0x6B9FD8,520|-30|0x6B9FD8",
+        region = { 263, 2388, 482, 2542 },
+        similarity = 90,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, 0 },
+        tapOffset = { 0, 12 },
+        capture = { 1440, 2560 },
         attach = "bottom_left",
     },
     hero_detail_next_arrow = {
@@ -2567,11 +2629,27 @@ M.HERO = {
     },
     hero_levelup_red_dot = {
         mainColor = "0xFF1E1F",
-        offsets = "-15|-4|0x84CAEB,-11|-7|0x0E3B85,-15|14|0xA05D84,12|14|0xD1170C,-7|-7|0x8C284C",
-        region = { 975, 2748, 1052, 2826 },
+        offsets = "-16|17|0x4FA5FC,11|17|0x173A71,-16|-5|0x94CDFD,0|-5|0xFF1E1F,3|0|0xFF1E1F,-4|0|0xFF1E1F",
+        region = { 475, 1045, 538, 1112 },
         similarity = 88,
-        tapOffset = { -295, 73 },
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -147, 31 },
+        capture = { 720, 1280 },
         attach = "bottom",
+    },
+    hero_starup_btn_red_dot = {
+        mainColor = "0xFF1E1F",
+        offsets = "-106|100|0x4FA5FC,0|100|0x193F78,-66|38|0xFFFFFF,-106|0|0x9BE3FE,-80|75|0x3578C0,0|50|0x0B4AAA,-13|100|0x2A8BF1",
+        region = { 1154, 1654, 1336, 1826 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -63, 50 },
+        capture = { 1440, 2560 },
+        attach = "bottom_right",
     },
     hero_detail_tab_attr_red = {
         mainColor = "0xFF1E1F",
@@ -2582,22 +2660,27 @@ M.HERO = {
         attach = "bottom_left",
     },
     hero_starup_screen_header = {
-        mainColor = "0x517091",
-        offsets = "-120|-47|0xFFFFFF,-60|-28|0xC4CAD4,59|-28|0x8C9DB2,119|28|0xFFFFFF,-120|28|0xFFFFFF,29|-28|0x758EA8",
-        region = { 795, 710, 1170, 855 },
-        similarity = 92,
+        mainColor = "0x496A8E",
+        offsets = "-160|-47|0xFFFFFF,96|-47|0xFFFFFF,-96|9|0x496A8E,96|28|0xFFFFFF,-160|28|0xFFFFFF,-64|-47|0xFFFFFF",
+        region = { 804, 300, 1196, 560 },
+        similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -3, -12 },
+        tapOffset = { -32, -9 },
+        capture = { 1440, 2560 },
         attach = "center",
     },
     hero_starup_bar_full_green = {
-        mainColor = "0x4CBD66",
-        offsets = "34|23|0x1F3F60,34|-24|0x3FA15E,-35|23|0x49B665,-35|-24|0x4BBE66,-9|-24|0x4CBE67,25|23|0x276554",
-        region = { 936, 2726, 1059, 2819 },
-        similarity = 92,
-        tapOffset = { -278, 217 },
+        mainColor = "0x4BBE66",
+        offsets = "62|24|0x153150,-63|32|0x224267,-63|-24|0x4BBE66,47|-24|0x4BBE66,-32|16|0x4BBE66,31|8|0x4BBE66",
+        region = { 864, 2069, 1071, 2191 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -248, 215 },
+        capture = { 1440, 2560 },
         attach = "bottom",
     },
     hero_detail_tab_skill_red = {
@@ -2882,13 +2965,14 @@ M.CITY_OPS = {
     },
     btn_furnace_speedup_bottom_right = {
         mainColor = "0x4EA5FC",
-        offsets = "-110|28|0x3F4042,219|-57|0x4FA5FC,109|-28|0xFEFEFE,-220|-57|0x4FA5FC,219|57|0x4FA5FC",
+        offsets = "-110|28|0x3F4042,219|-57|0x4FA5FC,109|-28|0xFEFEFE,-220|-57|0x4FA5FC,219|57|0x4FA5FC,0|-120|0xDAE5F4",
         region = { 860, 2951, 1399, 3159 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
         attach = "bottom_right",
     },
     btn_furnace_speedup_left_half = {
@@ -3526,6 +3610,18 @@ M.RESEARCH = {
         tapOffset = { 111, -36 },
         attach = "center",
     },
+    research_node_unmaxed = {
+        mainColor = "0xF7F6E9",
+        offsets = "-44|0|0x12365B,44|0|0x12395F,-70|0|0x0D467E,70|0|0x0D457D,68|-42|0x037DC3,-68|-42|0x0083CF,-72|-220|0x0D457D,72|-220|0x0D457D,0|-228|0x03A5FF",
+        region = { 100, 620, 1340, 2900 },
+        similarity = 86,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -110 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
 }
 
 M.INTEL = {
@@ -3639,11 +3735,15 @@ M.INTEL = {
         attach = "center",
     },
     intel_battle_victory_banner = {
-        mainColor = "0xCB833D",
-        offsets = "-146|71|0xEDE2D7,88|71|0xDD9F4F,-117|-43|0xBE6E2E,88|-43|0xBF753A,-58|-43|0xD4BFA9",
-        region = { 539, 1199, 901, 1391 },
+        mainColor = "0xCA833D",
+        offsets = "-75|40|0xEEE6DA,-60|-24|0xD3BFA9,45|32|0xDC9C4E,45|-16|0xC17432,-60|16|0xD39046,30|8|0xCF8942,-30|8|0xE0D2C2",
+        region = { 240, 340, 480, 560 },
         similarity = 88,
-        tapOffset = { -29, 1600 },
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -15, 798 },
+        capture = { 720, 1280 },
         attach = "center",
     },
 }
@@ -3915,6 +4015,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
             or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (opts.anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
             or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
@@ -3940,6 +4042,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
         local onHeroDetail = opts.anchors and opts.anchors.hero_detail_tab_attr
             and r.exists("hero_detail_tab_attr", { quiet = true })
+        if onHeroDetail then
+            inSubscreen = true
+        end
         local onBuildingSheet = not hasBottomNavHud and not onHeroDetail and opts.anchors and (
             (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
             or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true }))
@@ -3959,13 +4064,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
-        if not inCheckin and not inSubscreen and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
+        if not inCheckin and not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
             return true
         end
-        if not inSubscreen and not onBuildingSheet and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
             if tracker.inExploreCombat then
                 tracker.inExploreCombat = false
                 tracker.exploreDefeated = true
@@ -3981,7 +4088,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+        -- Wave 55.1 (ISS-825a96b7 / ISS-9df3e7c5): `btn_welcome_survivors_blue` is strictly a City-HUD welcome popup
+        -- and MUST NEVER fire inside Hero Detail (where it false-hit blue `升级` on 720p), subscreens, or Building Sheets!
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -3997,10 +4107,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
         end
         -- ISS-MUMU2-02 guard: `banner_chapter_reward` is a centered full-screen celebration overlay and
-        -- must never false-hit inside subscreens or `野外探索` / high-X preview modals.
+        -- must never false-hit inside subscreens, Hero Detail, Building Sheets, or `野外探索` / high-X preview modals.
         local hasHighModalX = opts.anchors and opts.anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-        if not inSubscreen and not hasHighModalX and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet and not hasHighModalX
+            and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -4121,10 +4232,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.intel_battle_victory_banner
+        -- Wave 55.3: do NOT intercept `intel_battle_victory_banner` while `tracker.inExploreCombat == true`
+        -- so `mod_exploration.lua` handles victory cleanly (`explore_battle_win` + `btn_explore_next_stage`/`btn_explore_return_city`)
+        -- and never misclassifies a win as `combat_returned_city_no_victory`!
+        if not tracker.inExploreCombat and opts.anchors and opts.anchors.intel_battle_victory_banner
             and r.exists("intel_battle_victory_banner", { quiet = true }) then
+            tracker.lastExploreVictoryAt = os.time()
             if opts.anchors.btn_explore_return_city
                 and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 550 }) then
+                r.trace("explore_battle_win", { source = "global_interrupt_victory" })
                 r.trace("recovery", { reason = "dismiss_intel_victory_return_city" })
             else
                 -- ISS-27e563b0: attach="bottom" lands y=2400..2432 on 1440x2560 and y=3040 on 1440x3200
@@ -4285,12 +4401,16 @@ function M.isMailScreen(r, anchors)
     return r.exists("mail_screen_header", { quiet = true })
 end
 
--- Wave 48.3 guard helper: true when an under-construction building bottom sheet is open
--- (`btn_furnace_speedup_left_half`, `icon_upgrade_cancel_red`, or `btn_furnace_speedup_bottom_right` off Hero screen).
+-- Wave 48.3 / Wave 55 guard helper: true when an under-construction building bottom sheet is open
+-- (`btn_furnace_speedup_left_half`, `icon_upgrade_cancel_red`, or `btn_furnace_speedup_bottom_right` strictly off Hero List/Detail).
 function M.isConstructionSheet(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
-    if anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }) then
+    if (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true })) then
         return false
     end
     return (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
@@ -4366,8 +4486,17 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                 local ty = py + oy * safeSy
                 local bx = tx / safeSx
                 local byTop = ty / safeSy
-                -- Guard against bottom-right paid shop rail & top-right cash promo/diamond `+` rail
-                local inBottomRightPaidZone = (bx > 1050 and byTop > 1800)
+                local devW, devH = 0, 0
+                if type(getScreenSize) == "function" then
+                    devW, devH = getScreenSize()
+                end
+                local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
+                local onCenteredModal = anchors.modal_upgrade_close_x
+                    and r.exists("modal_upgrade_close_x", { quiet = true })
+                -- Wave 55.3 (ISS-e7cd9104): Use bottom-relative `byBottom < 520` (not `byTop > 1800`) so 720p/16:9
+                -- centered modals like `温度说明` (`>>` at ty=944 -> byBottom=672) are NEVER blocked, while real
+                -- City HUD bottom-right paid rail (`byBottom < 520`) & top-right cash promo rail stay strictly blocked!
+                local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not onCenteredModal)
                 local inTopRightCashZone = (bx > 1140 and byTop < 220)
                 if not inBottomRightPaidZone and not inTopRightCashZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
@@ -4381,6 +4510,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                         anchor = handName,
                         bx = math.floor(bx + 0.5),
                         by = math.floor(byTop + 0.5),
+                        byBottom = math.floor(byBottom + 0.5),
                     })
                     return true
                 end
@@ -4497,7 +4627,13 @@ function M.tryBackOrClose(r, tracker, opts)
     if isSpeedupUi and anchors and (
         (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
         or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
-        r.trace("recovery", { reason = "close_speedup_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        local hasFreeSpeedupBtn = anchors.btn_speedup_use_blue
+            and r.exists("btn_speedup_use_blue", { quiet = true })
+        if not hasFreeSpeedupBtn then
+            tracker.speedupsExhausted = true
+            tracker.speedupClosedEmpty = true
+        end
+        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.inSpeedupModal = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4555,12 +4691,18 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_upgrade_close_x
-        and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
-        r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 55.3 (ISS-e7cd9104): On forced-tutorial modals like `温度说明` (where spotlight masks the screen and
+    -- disables top-right `X`), advance the active tutorial hand (`>>`) FIRST BEFORE tapping inert `modal_upgrade_close_x`!
+    if anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+        if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            return true
+        end
+        if r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+            r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
     end
     if anchors and anchors.modal_overview_close_x
         and r.tapAnchor("modal_overview_close_x", { quiet = true, afterMs = delay }) then
@@ -4795,7 +4937,7 @@ function M.tryBackOrClose(r, tracker, opts)
     if not onTeamSetup and ((anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
-        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors))) then
+        or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4920,20 +5062,26 @@ function M.register(rt, tracker, anchors, opts)
         tracker.inExploreCombat = false
     end
 
-    local function triggerHookDefeat(r, source)
+    local function triggerHookDefeat(r, source, alreadyEmittedDefeat)
         local targetUntil = os.time() + 300
         if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
             _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
         end
-        tracker.exploreDefeated = true
+        if not alreadyEmittedDefeat then
+            r.trace("explore_battle_defeat", { source = source or "guide_explore_hook" })
+        end
+        tracker.exploreDefeated = false
         tracker.exploreDefeatRound = tracker.totalRounds or 0
-        r.trace("guide_explore_defeat_cooldown", {
-            source = source or "guide_explore_hook",
-            cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()),
-            combatTicks = st.combatTicks,
-        })
+        -- Wave 55 dedup: when `opts.onDefeat` (autoloop `recordExploreDefeat`) is registered, let it be the SOLE
+        -- emitter of `explore_defeat_cooldown` so ONE defeat NEVER double-increments `exploreDefeats`!
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
+        else
+            r.trace("guide_explore_defeat_cooldown", {
+                source = source or "guide_explore_hook",
+                cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()),
+                combatTicks = st.combatTicks,
+            })
         end
         resetHook()
         tracker.resetStreak()
@@ -4941,15 +5089,14 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     rt.state(stateName, function(r)
-        -- 0. Defeat caught by global interrupt or directly visible -> persist 300s lock & yield directly to defeatReturnState!
+        -- 0. Defeat caught by global interrupt (which already emitted `explore_battle_defeat`) or directly visible ->
+        --    persist 300s lock & emit exactly ONE cooldown trace before yielding to defeatReturnState!
         if tracker.exploreDefeated then
-            r.trace("explore_battle_defeat", { source = "guide_explore_hook_post_interrupt" })
-            return triggerHookDefeat(r, "guide_explore_hook_post_interrupt")
+            return triggerHookDefeat(r, "guide_explore_hook_post_interrupt", true)
         end
         if anchors and anchors.explore_battle_defeat_banner
             and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
-            r.trace("explore_battle_defeat", { source = "guide_explore_hook" })
-            return triggerHookDefeat(r, "guide_explore_hook")
+            return triggerHookDefeat(r, "guide_explore_hook", false)
         end
 
         -- 1. Exploration Team Setup (`小队设置`): tap `一键上阵` at most once, then tap green `战斗`!
@@ -4982,9 +5129,11 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Victory screen -> return cleanly to City (or follow_guide)
+        -- 3. Victory screen -> emit `explore_battle_win` & return cleanly to City (or follow_guide)
         px, py, m = r.find("btn_explore_return_city", { quiet = true })
         if px then
+            tracker.lastExploreVictoryAt = os.time()
+            r.trace("explore_battle_win", { source = "guide_explore_hook_return" })
             if type(opts.onVictory) == "function" then
                 opts.onVictory(r)
             end
@@ -4996,6 +5145,8 @@ function M.register(rt, tracker, anchors, opts)
 
         if (not anchors or anchors.btn_explore_next_stage)
             and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            tracker.lastExploreVictoryAt = os.time()
+            r.trace("explore_battle_win", { source = "guide_explore_hook_next" })
             if type(opts.onVictory) == "function" then
                 opts.onVictory(r)
             end
@@ -5018,11 +5169,19 @@ function M.register(rt, tracker, anchors, opts)
         end
         if st.inCombat or liveCombat then
             if not liveCombat and nav.isInCity(r, anchors) then
+                -- Wave 55.3: if global interrupt dismissed a Victory screen moments ago, treat as WIN (never false defeat!).
+                local recentVictory = (tonumber(tracker.lastExploreVictoryAt) or 0) > 0
+                    and (os.time() - tracker.lastExploreVictoryAt) <= 15
+                if recentVictory then
+                    tracker.lastExploreVictoryAt = 0
+                    resetHook()
+                    tracker.resetStreak()
+                    return returnState
+                end
                 -- ISS-94249dc2: Combat returned straight to City HUD without hitting Victory (`btn_explore_return_city`/`btn_explore_next_stage`),
                 -- e.g. Defeat `返回城镇` dismissed by `btn_confirm_blue` -> treat as Defeat so we NEVER suicide-loop!
                 if st.combatTicks >= 1 then
-                    r.trace("explore_battle_defeat", { source = "guide_combat_returned_city_no_victory", combatTicks = st.combatTicks })
-                    return triggerHookDefeat(r, "combat_returned_city_no_victory")
+                    return triggerHookDefeat(r, "combat_returned_city_no_victory", false)
                 end
                 resetHook()
                 tracker.resetStreak()
@@ -5120,11 +5279,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
             _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
         end
-        r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
+        -- Wave 55 dedup: when `alreadyTapped` is true from `global_interrupt` (`*_post_interrupt`),
+        -- `global_interrupt` already emitted `explore_battle_defeat`; avoid double-emitting!
+        if not (alreadyTapped and type(source) == "string" and source:find("post_interrupt", 1, true)) then
+            r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
+        end
+        tracker.exploreDefeated = false
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
         else
-            tracker.exploreDefeated = true
             tracker.exploreDefeatRound = tracker.totalRounds or 0
             if summary then
                 summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
@@ -5416,6 +5579,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) then
+            local recentVictory = (tonumber(tracker.lastExploreVictoryAt) or 0) > 0
+                and (os.time() - tracker.lastExploreVictoryAt) <= 15
+            if recentVictory then
+                tracker.lastExploreVictoryAt = 0
+                st.battlesWon = math.max(st.battlesWon, 1)
+                r.trace("explore_stopped", { reason = "returned_to_city_after_victory", battlesWon = st.battlesWon })
+                return finishFlow(r, "exploration_returned_city")
+            end
             if st.battlesWon == 0 and st.combatTicks >= 1 then
                 return handleDefeat(r, "combat_returned_city_no_victory", true)
             end
@@ -5565,7 +5736,7 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
         tracker.guidePendingKeyConfirm = false
         tracker.guideKeyConfirmTries = 0
         if (tracker.guideKeyRecruits or 0) < cap then
-            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi" }) do
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] then
                     local px, py, m = r.find(keyAnchor, { quiet = true })
                     if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
@@ -5637,15 +5808,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         listWait = 0,
+        recruitEntryMisses = 0,
         recruitDone = false,
         freeRecruits = 0,
         keyRecruits = 0,
+        shardUnlocks = 0,
+        pendingShardUnlock = false,
+        shardUnlockRecorded = false,
+        shardUnlockTicks = 0,
         pendingKeyConfirm = false,
         keyConfirmTries = 0,
         recruitAnimTicks = 0,
         levelUpDone = false,
         heroBrowseCount = 0,
         heroLevelTaps = 0,
+        heroLevelShortage = false,
         totalLevelUps = 0,
         starUpChecked = false,
         heroStarUps = 0,
@@ -5664,6 +5841,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function resetHeroDetailState()
         st.heroLevelTaps = 0
+        st.heroLevelShortage = false
         st.starUpChecked = false
         st.heroStarUps = 0
         st.skillChecked = false
@@ -5678,9 +5856,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.listWait = 0
+        st.recruitEntryMisses = 0
         st.recruitDone = false
         st.freeRecruits = 0
         st.keyRecruits = 0
+        st.shardUnlocks = 0
+        st.pendingShardUnlock = false
+        st.shardUnlockRecorded = false
+        st.shardUnlockTicks = 0
         st.pendingKeyConfirm = false
         st.keyConfirmTries = 0
         st.recruitAnimTicks = 0
@@ -5694,8 +5877,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.exitLoops = 0
     end
 
+    local function hasRecruitEntry(r)
+        return (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or false
+    end
+
+    local function tapRecruitEntry(r, afterMs)
+        if anchors.btn_hero_recruit_entry_right
+            and r.tapAnchor("btn_hero_recruit_entry_right", { quiet = true, afterMs = afterMs }) then
+            return true
+        end
+        if anchors.btn_hero_recruit_entry
+            and r.tapAnchor("btn_hero_recruit_entry", { quiet = true, afterMs = afterMs }) then
+            return true
+        end
+        return false
+    end
+
     local function finishFlow(r, reason)
         resetFlow()
+        tracker.inHeroDetail = false
         tracker.resetStreak()
         if nextState then
             return nextState
@@ -5705,7 +5907,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sEnter, function(r)
         if r.exists("hero_list_header", { quiet = true })
-            or r.exists("btn_hero_recruit_entry", { quiet = true }) then
+            or hasRecruitEntry(r)
+            or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true })) then
             st.enterMisses = 0
             st.listWait = 0
             return sList
@@ -5763,19 +5966,108 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sList, function(r)
+        -- 0. Pending hero shard unlock celebration/confirm (`可招募 12/10`) -> dismiss celebration cleanly (0 diamonds!)
+        --    Wave 55.2/55.3: if `hero_detail_tab_attr` opens directly (already-unlocked hero), fast-route straight to `sDetail`
+        --    WITHOUT overcounting `hero_shard_unlock` / `hero_free_recruit`; emit ONLY when unlock modal/reveal actually occurs!
+        if st.pendingShardUnlock then
+            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }) then
+                st.pendingShardUnlock = false
+                st.shardUnlockRecorded = false
+                st.shardUnlockTicks = 0
+                st.heroBrowseCount = 0
+                resetHeroDetailState()
+                return sDetail
+            end
+            if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
+                st.pendingShardUnlock = false
+                st.shardUnlockRecorded = false
+                st.shardUnlockTicks = 0
+            else
+                if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
+                    or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.prompt_hero_continue_blue and r.tapAnchor("prompt_hero_continue_blue", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.prompt_tap_to_exit and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 600 })) then
+                    if not st.shardUnlockRecorded then
+                        st.shardUnlockRecorded = true
+                        st.shardUnlocks = st.shardUnlocks + 1
+                        if summary then
+                            summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                        end
+                        r.trace("hero_shard_unlock", { count = st.shardUnlocks })
+                        r.trace("hero_free_recruit", { count = st.shardUnlocks, source = "shard_unlock" })
+                    end
+                    st.shardUnlockTicks = 0
+                    r.resetStagnation()
+                    return
+                end
+                st.shardUnlockTicks = st.shardUnlockTicks + 1
+                r.heartbeat("hero_shard_unlock_anim")
+                if st.shardUnlockTicks == 2 or st.shardUnlockTicks == 4 then
+                    if not st.shardUnlockRecorded then
+                        st.shardUnlockRecorded = true
+                        st.shardUnlocks = st.shardUnlocks + 1
+                        if summary then
+                            summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                        end
+                        r.trace("hero_shard_unlock", { count = st.shardUnlocks })
+                        r.trace("hero_free_recruit", { count = st.shardUnlocks, source = "shard_unlock" })
+                    end
+                    r.tap(720, 3110, { attach = "bottom", label = "dismiss_hero_unlock_reveal", afterMs = delay + 500 })
+                    return
+                end
+                if st.shardUnlockTicks >= 6 then
+                    st.pendingShardUnlock = false
+                    st.shardUnlockRecorded = false
+                    st.shardUnlockTicks = 0
+                else
+                    return
+                end
+            end
+        end
+
+        -- 0b. Wave 55/55.3: Unlockable hero shard card (`可招募 12/10`, `hero_card_recruitable_green`) -> tap card & confirm unlock (ZERO diamonds!)
+        if not recruitOnly and st.shardUnlocks < 3 and anchors.hero_card_recruitable_green then
+            local rx, ry, rm = r.find("hero_card_recruitable_green", { quiet = true })
+            if rx and not (tracker.isSameSpot("hero_card_recruitable_green", rx, ry) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "hero_card_recruitable_green", rx, ry, rm, delay + 1100)
+                st.pendingShardUnlock = true
+                st.shardUnlockRecorded = false
+                st.shardUnlockTicks = 0
+                st.listWait = 0
+                r.resetStagnation()
+                r.trace("hero_shard_card_tapped", { x = rx, y = ry })
+                return
+            end
+        end
+
         local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
         if not st.recruitDone and not recruitCooling then
             if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
+                st.recruitEntryMisses = 0
                 st.recruitAnimTicks = 0
                 return sRecruit
             end
-            if r.tapAnchor("btn_hero_recruit_entry", { quiet = true, afterMs = delay + 650 }) then
+            -- Wave 55 / 55.1 (Gap #01): Supports BOTH late-game shifted-right `英雄招募` (locked/unlocked `特训营`) AND centered `英雄招募`!
+            if tapRecruitEntry(r, delay + 650) then
                 st.listWait = 0
+                st.recruitEntryMisses = 0
                 st.recruitAnimTicks = 0
                 return sRecruit
             end
-        else
+            -- Wave 55.1 fallback: if `英雄招募` button misses >= 2 ticks on confirmed `hero_list_header`,
+            -- do NOT starve red-dot heroes — mark recruitDone and fall straight through to hero upgrades!
+            if r.exists("hero_list_header", { quiet = true }) then
+                st.recruitEntryMisses = st.recruitEntryMisses + 1
+                if st.recruitEntryMisses >= 2 then
+                    st.recruitDone = true
+                    st.listWait = 0
+                    r.trace("hero_recruit_entry_miss_fallback", { misses = st.recruitEntryMisses })
+                end
+            end
+        end
+
+        if st.recruitDone or recruitCooling then
             st.recruitDone = true
             if recruitOnly or st.levelUpDone then
                 st.exitTicks = 0
@@ -5790,8 +6082,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sDetail
             end
 
-            if r.exists("hero_list_header", { quiet = true })
-                or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true })) then
+            if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
                 st.levelUpDone = true
                 r.trace("hero_levelup_none", {})
                 st.exitTicks = 0
@@ -5858,11 +6149,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds!)
-        if st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
+        -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds or red 0-key!)
+        --    Wave 55 (Gap #04): includes Gold Key single-draw `btn_recruit_gold_key_x1` alongside multi & Silver Key `x1`/`x2`!
+        local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
+            and r.exists("btn_diamond_instant_yellow", { quiet = true })
+        if not hasDiamondOverlay and st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
             st.pendingKeyConfirm = false
             st.keyConfirmTries = 0
-            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1" }) do
+            for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
                     if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
                         st.keyRecruits = st.keyRecruits + 1
@@ -5928,15 +6222,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDetail, function(r)
-        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage skill or shard, close immediately!
+        tracker.inHeroDetail = true
+        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage Hero EXP, skill, or shard, close immediately!
+        --    Wave 55.1 Hero EXP shortage breaker: when `not st.inSkillTab`, terminate further level-up taps on this hero
+        --    (`st.heroLevelShortage = true`, `st.heroLevelTaps = maxLevelUpsPerHero`) so a still-lit `hero_levelup_red_dot`
+        --    (caused by unconsumed Bag EXP crates) NEVER loops `升级 -> 获取更多 -> 关X`!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if anchors.modal_get_more_close_x
                 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
-                st.skillSlotIdx = st.skillSlotIdx + 1
-                st.skillSlotTapped = false
-                st.skillSlotTaps = 0
                 st.detailWait = 0
-                r.trace("hero_detail_shortage_close", { slot = st.skillSlotIdx })
+                if not st.inSkillTab then
+                    st.heroLevelShortage = true
+                    st.heroLevelTaps = maxLevelUpsPerHero
+                    r.trace("hero_detail_shortage_close", { reason = "hero_exp_shortage", heroTaps = st.heroLevelTaps })
+                else
+                    st.skillSlotIdx = st.skillSlotIdx + 1
+                    st.skillSlotTapped = false
+                    st.skillSlotTaps = 0
+                    r.trace("hero_detail_shortage_close", { reason = "skill_manual_shortage", slot = st.skillSlotIdx })
+                end
                 return
             end
         end
@@ -6003,9 +6307,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Level up ONLY when red-dot proves XP is sufficient & below Furnace cap
-        if r.exists("hero_levelup_red_dot", { quiet = true }) and st.heroLevelTaps < maxLevelUpsPerHero then
-            if r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }) then
+        -- 3. Level up ONLY when red-dot proves XP is sufficient, below Furnace cap, AND no liquid EXP shortage hit!
+        --    Wave 55 / 55.1 (Gap #10 + EXP shortage breaker): stops immediately once `st.heroLevelShortage` is tripped.
+        local hasLevelUpRedDot = anchors.hero_levelup_red_dot
+            and r.exists("hero_levelup_red_dot", { quiet = true })
+        if hasLevelUpRedDot and not st.heroLevelShortage and st.heroLevelTaps < maxLevelUpsPerHero then
+            if (anchors.btn_hero_levelup_blue and r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }))
+                or r.tapAnchor("hero_levelup_red_dot", { quiet = true, afterMs = delay }) then
                 r.resetStagnation()
                 st.heroLevelTaps = st.heroLevelTaps + 1
                 st.totalLevelUps = st.totalLevelUps + 1
@@ -6019,13 +6327,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
+        --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
+        --    (`hero_starup_btn_red_dot`) is actually present! Never blindly jump via `hero_detail_tab_attr_red`!
         if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
-            if not st.starUpChecked and anchors.hero_detail_tab_attr_red
-                and r.tapAnchor("hero_detail_tab_attr_red", { quiet = true, afterMs = delay + 600 }) then
+            if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage) and anchors.hero_starup_btn_red_dot
+                and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }) then
                 st.starUpChecked = true
                 st.detailWait = 0
                 r.resetStagnation()
-                r.trace("hero_open_star_up", {})
+                r.trace("hero_open_star_up", { source = "starup_btn_red_dot" })
                 return
             end
 
@@ -6318,8 +6628,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
         -- Out of free speedup items or capped -> close speedup modal cleanly (never touch yellow `立即完成`!)
         tracker.speedupsExhausted = true
+        tracker.speedupClosedEmpty = true
         if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
             r.trace("city_ops_speedup_close_empty", {})
+            tracker.inSpeedupModal = false
             tracker.resetStreak()
             return true
         end
@@ -6457,6 +6769,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
             local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+                tracker.inSpeedupModal = true
+                tracker.radialSpeedupJustTapped = true
                 tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
                 r.trace("city_ops_radial_speedup", {})
                 return true
@@ -7017,6 +7331,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnitureDrawerTaps = 0,
         recoveryTries = 0,
         speedupOpened = false,
+        radialSpeedupTried = false,
         justStartedPrereqBuild = false,
         justFinishedSpeedup = false,
         jumpedViaQuickQueue = false,
@@ -7025,6 +7340,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceCenterStage = 0,
         furnaceCenterTicks = 0,
         triedFurnaceFirst = false,
+        triedTempBadge = false,
+        awaitingTempBadge = false,
+        triedPreQqCenter = false,
         clearedExitRadial = false,
     }
 
@@ -7037,6 +7355,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnitureDrawerTaps = 0
         st.recoveryTries = 0
         st.speedupOpened = false
+        st.radialSpeedupTried = false
         st.justStartedPrereqBuild = false
         st.justFinishedSpeedup = false
         st.jumpedViaQuickQueue = false
@@ -7045,6 +7364,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceCenterStage = 0
         st.furnaceCenterTicks = 0
         st.triedFurnaceFirst = false
+        st.triedTempBadge = false
+        st.awaitingTempBadge = false
+        st.triedPreQqCenter = false
         st.clearedExitRadial = false
     end
 
@@ -7287,7 +7609,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("furnace_climb_direct_fallback", {})
                 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
-                    r.tap(1260, 720, { attach = "top_right", label = "clear_non_furnace_radial", afterMs = delay + 350 })
+                    r.tap(640, 520, { attach = "top", label = "clear_non_furnace_radial", afterMs = delay + 350 })
                 end
                 return
             end
@@ -7384,6 +7706,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         if not nav.isInCity(r, anchors) then
+            if st.awaitingTempBadge then
+                -- Wave 55.3 (ISS-e7cd9104): If `hud_temp_badge` opened `温度说明` with a forced tutorial hand (`>>`),
+                -- advance the tutorial hand FIRST (jumps straight to Great Furnace!) before dismissing via `tryBackOrClose`!
+                st.awaitingTempBadge = false
+                if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                    r.trace("furnace_climb_temp_badge_tutorial_jump", {})
+                    return
+                end
+                r.trace("furnace_climb_temp_badge_dismiss_modal", {})
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                return
+            end
             local openedWrongScreen = st.openPhase >= 1
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 if openedWrongScreen then
@@ -7433,6 +7767,41 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 55 Pre-Quick-Queue Furnace Climb Unblock (accounts below Furnace Lv.7 where Quick-Queue tab is locked):
+        -- Step 1 (bounded 1 attempt per visit, strictly on confirmed City HUD): tap `hud_temp_badge` (or frost variant)
+        -- to jump to / open the Great Furnace control panel -> `sAct` taps ONLY `btn_furnace_drawer_upgrade` (0 diamonds,
+        -- NEVER toggles `开关` or `最大功率` switches!).
+        if not st.triedTempBadge and not nav.hasQuickQueueTab(r, anchors) then
+            local tempAnchor = nil
+            if anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }) then
+                tempAnchor = "hud_temp_badge"
+            elseif anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }) then
+                tempAnchor = "hud_temp_badge_frost"
+            end
+            if tempAnchor and r.tapAnchor(tempAnchor, { quiet = true, afterMs = delay + 650 }) then
+                st.triedTempBadge = true
+                st.awaitingTempBadge = true
+                st.openPhase = 0
+                r.resetStagnation()
+                r.trace("furnace_climb_tap_temp_badge", { anchor = tempAnchor })
+                return
+            end
+            st.triedTempBadge = true
+        end
+
+        -- Step 2 (bounded 1 attempt per visit): if temp badge didn't open the Great Furnace drawer directly,
+        -- run deterministic center probe + SSE/SW Furnace recenter BEFORE ever yielding `furnace_not_centered_yield`!
+        if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+            st.triedPreQqCenter = true
+            st.awaitingTempBadge = false
+            st.centeringFurnace = true
+            st.furnaceCenterStage = 2
+            st.furnaceCenterTicks = 0
+            st.openPhase = 0
+            r.trace("furnace_climb_pre_qq_recenter", {})
+            return
+        end
+
         tracker.cameraCenteredOnFurnace = false
         tracker.cameraCenteredOnBuilding = false
         if type(onBusy) == "function" then
@@ -7455,6 +7824,25 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if tracker.builderQueueFull then
             tracker.builderQueueFull = false
             r.trace("furnace_climb_builder_queue_full", {})
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 0a2. Wave 55.3 (ISS-5a842a5b): Radial speedup / speedup modal closed with 0 free speedups available ->
+        --      immediately record construction_busy & yield cleanly (NEVER loop tap_furnace -> radial_speedup -> close_speedup_modal)!
+        if tracker.radialSpeedupJustTapped then
+            tracker.radialSpeedupJustTapped = false
+            st.radialSpeedupTried = true
+        end
+        if tracker.speedupClosedEmpty then
+            tracker.speedupClosedEmpty = false
+            tracker.speedupsExhausted = true
+            st.radialSpeedupTried = true
+            tracker.furnaceBusyWaitingSpeedup = true
+            r.trace("furnace_climb_queue_busy", { exhausted = true, source = "speedup_closed_empty" })
             if type(onBusy) == "function" then
                 onBusy()
             end
@@ -7540,7 +7928,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             and r.exists("btn_top_left_back_arrow", { quiet = true })
         local inProgress = (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
-            or (not hasTopBackArrow and tracker.speedupsExhausted and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+            or (not hasTopBackArrow and (tracker.speedupsExhausted or st.radialSpeedupTried)
+                and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
         if inProgress then
             if not tracker.speedupsExhausted and not st.speedupOpened
                 and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
@@ -8403,7 +8792,11 @@ function M.register(rt, tracker, anchors, opts)
             end
             return "wait_construction"
         end
-        local onHeroList = anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true })
+        local onHeroList = (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
         local hasSpeedupOnlySheet = not onHeroList and not nav.isOnCityOrWorldHud(r, anchors)
             and ((anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
                 or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true })))
@@ -8618,13 +9011,16 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4b: Building drawer header Upgrade CTA (furniture 100%)
-        -- Wave 48.1 guard: cap repeated taps to <= 2 per burst so an already-upgrading speedup-only sheet never oscillates!
+        -- Wave 55.4 (ISS-14d80017): cap at 1 tap per burst & reset stagnation before yielding `header_upgrade_busy_yield`
+        -- so exiting the 2-layer Furnace drawer back to City HUD starts cleanly with streak = 0!
         px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         if px then
-            if headerUpgradeTries >= 2 then
+            if headerUpgradeTries >= 1 then
+                headerUpgradeTries = 0
                 if type(onConstructionBusy) == "function" then
                     onConstructionBusy(r)
                 end
+                r.resetStagnation()
                 if returnState then
                     return maybeYield(r, "header_upgrade_busy_yield")
                 end
@@ -8933,10 +9329,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.50.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.51.4 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 54 (`1440x3200` + `1440x2560` + `720x1280`): live Exploration combat recognition (ISS-83690de1), P0 Milestone Cash-Pack dismiss,
--- zero-diamond `获取更多` left green batch refill (Gap #03), safe-snow drawer exit `(640,520)` (Gap #06), 16:9 `跳过` (Gap #11), and tightened `modal_hire_builder_queue`/`btn_chat_close_x` (Gap #13); ZERO spend.
+-- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout/Gold Key x1/720p/star-up guards,
+-- Academy Research visual non-MAX node scanner, pre-Quick-Queue `hud_temp_badge` Furnace climb & deduplicated defeat cooldown; ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

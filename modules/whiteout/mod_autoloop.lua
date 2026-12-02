@@ -99,10 +99,15 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
 
 local HERO_SUBSCREEN_ANCHORS = {
     "hero_list_header",
+    "btn_hero_recruit_entry",
+    "btn_hero_recruit_entry_right",
+    "hero_card_recruitable_green",
     "hero_recruit_screen_marker",
     "hero_recruit_screen_marker_v2",
     "btn_recruit_free_green",
+    "btn_recruit_gold_key_x1",
     "hero_detail_tab_attr",
+    "hero_starup_btn_red_dot",
     "hero_starup_screen_header",
     "hero_detail_tab_skill_active_red",
 }
@@ -747,8 +752,13 @@ function M.register(rt, tracker, anchors, opts)
         local onConstructionSheet = not cityHudVisible and not onHeroScreen
             and nav.isConstructionSheet(r, anchors)
 
-        -- ISS-34729fc0 / v1.46.1 guard: never hijack Hero List/Detail (`英雄招募` vs `btn_furnace_speedup_bottom_right`), Bag, VIP, or furniture drawer into `furnace_resume`!
-        if not onVipScreen and not onBagScreen and not onHeroScreen and not inBuildingDrawer and allowFurnaceClimb and isReady("furnace")
+        -- ISS-34729fc0 / v1.46.1 / Wave 55.2 guard: never hijack Hero List/Detail (`英雄招募` vs `btn_furnace_speedup_bottom_right`
+        -- or Hero EXP `获取更多` over `hero_detail_tab_attr`), Bag, VIP, or furniture drawer into `furnace_resume`!
+        local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            and (tracker.inHeroDetail == true
+                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })))
+        if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
+            and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
         end
@@ -886,7 +896,8 @@ function M.register(rt, tracker, anchors, opts)
             -- Day-0 early intro / pre-world-button HUD: enter follow_guide when HUD markers appear (respect cooldown & defeat lock)
             if allowGuide and not exploreDefeatLocked and isReady("guide") and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
-                or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))) then
+                or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) then
                 return dispatchTo(r, "guide_day0_intro", "follow_guide", "guide", false)
             end
             if subscreenMisses == 2 then
@@ -894,6 +905,7 @@ function M.register(rt, tracker, anchors, opts)
                 -- and use aspect-aware back-arrow Y (~80px on 16:9 1440x2560/720x1280 vs ~205px on 20:9 Phone — NEVER y=210 on 16:9!).
                 local anyHudMarker = nav.isOnCityOrWorldHud(r, anchors)
                     or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                    or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
                     or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
                     or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
                     or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))

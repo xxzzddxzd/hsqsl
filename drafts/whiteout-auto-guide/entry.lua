@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.50.0 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.51.4 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 54 (`1440x3200` + `1440x2560` + `720x1280`): live Exploration combat recognition (ISS-83690de1), P0 Milestone Cash-Pack dismiss,
--- zero-diamond `获取更多` left green batch refill (Gap #03), safe-snow drawer exit `(640,520)` (Gap #06), 16:9 `跳过` (Gap #11), and tightened `modal_hire_builder_queue`/`btn_chat_close_x` (Gap #13); ZERO spend.
+-- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout/Gold Key x1/720p/star-up guards,
+-- Academy Research visual non-MAX node scanner, pre-Quick-Queue `hud_temp_badge` Furnace climb & deduplicated defeat cooldown; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

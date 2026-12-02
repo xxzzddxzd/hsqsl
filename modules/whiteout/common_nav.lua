@@ -244,6 +244,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
             or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (opts.anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
             or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
@@ -269,6 +271,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
         local onHeroDetail = opts.anchors and opts.anchors.hero_detail_tab_attr
             and r.exists("hero_detail_tab_attr", { quiet = true })
+        if onHeroDetail then
+            inSubscreen = true
+        end
         local onBuildingSheet = not hasBottomNavHud and not onHeroDetail and opts.anchors and (
             (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
             or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true }))
@@ -288,13 +293,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
-        if not inCheckin and not inSubscreen and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
+        if not inCheckin and not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
             return true
         end
-        if not inSubscreen and not onBuildingSheet and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
             if tracker.inExploreCombat then
                 tracker.inExploreCombat = false
                 tracker.exploreDefeated = true
@@ -310,7 +317,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+        -- Wave 55.1 (ISS-825a96b7 / ISS-9df3e7c5): `btn_welcome_survivors_blue` is strictly a City-HUD welcome popup
+        -- and MUST NEVER fire inside Hero Detail (where it false-hit blue `升级` on 720p), subscreens, or Building Sheets!
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -326,10 +336,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
         end
         -- ISS-MUMU2-02 guard: `banner_chapter_reward` is a centered full-screen celebration overlay and
-        -- must never false-hit inside subscreens or `野外探索` / high-X preview modals.
+        -- must never false-hit inside subscreens, Hero Detail, Building Sheets, or `野外探索` / high-X preview modals.
         local hasHighModalX = opts.anchors and opts.anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-        if not inSubscreen and not hasHighModalX and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet and not hasHighModalX
+            and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -450,10 +461,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.intel_battle_victory_banner
+        -- Wave 55.3: do NOT intercept `intel_battle_victory_banner` while `tracker.inExploreCombat == true`
+        -- so `mod_exploration.lua` handles victory cleanly (`explore_battle_win` + `btn_explore_next_stage`/`btn_explore_return_city`)
+        -- and never misclassifies a win as `combat_returned_city_no_victory`!
+        if not tracker.inExploreCombat and opts.anchors and opts.anchors.intel_battle_victory_banner
             and r.exists("intel_battle_victory_banner", { quiet = true }) then
+            tracker.lastExploreVictoryAt = os.time()
             if opts.anchors.btn_explore_return_city
                 and r.tapAnchor("btn_explore_return_city", { quiet = true, afterMs = delay + 550 }) then
+                r.trace("explore_battle_win", { source = "global_interrupt_victory" })
                 r.trace("recovery", { reason = "dismiss_intel_victory_return_city" })
             else
                 -- ISS-27e563b0: attach="bottom" lands y=2400..2432 on 1440x2560 and y=3040 on 1440x3200
@@ -614,12 +630,16 @@ function M.isMailScreen(r, anchors)
     return r.exists("mail_screen_header", { quiet = true })
 end
 
--- Wave 48.3 guard helper: true when an under-construction building bottom sheet is open
--- (`btn_furnace_speedup_left_half`, `icon_upgrade_cancel_red`, or `btn_furnace_speedup_bottom_right` off Hero screen).
+-- Wave 48.3 / Wave 55 guard helper: true when an under-construction building bottom sheet is open
+-- (`btn_furnace_speedup_left_half`, `icon_upgrade_cancel_red`, or `btn_furnace_speedup_bottom_right` strictly off Hero List/Detail).
 function M.isConstructionSheet(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
-    if anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }) then
+    if (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true })) then
         return false
     end
     return (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
@@ -695,8 +715,17 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                 local ty = py + oy * safeSy
                 local bx = tx / safeSx
                 local byTop = ty / safeSy
-                -- Guard against bottom-right paid shop rail & top-right cash promo/diamond `+` rail
-                local inBottomRightPaidZone = (bx > 1050 and byTop > 1800)
+                local devW, devH = 0, 0
+                if type(getScreenSize) == "function" then
+                    devW, devH = getScreenSize()
+                end
+                local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
+                local onCenteredModal = anchors.modal_upgrade_close_x
+                    and r.exists("modal_upgrade_close_x", { quiet = true })
+                -- Wave 55.3 (ISS-e7cd9104): Use bottom-relative `byBottom < 520` (not `byTop > 1800`) so 720p/16:9
+                -- centered modals like `温度说明` (`>>` at ty=944 -> byBottom=672) are NEVER blocked, while real
+                -- City HUD bottom-right paid rail (`byBottom < 520`) & top-right cash promo rail stay strictly blocked!
+                local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not onCenteredModal)
                 local inTopRightCashZone = (bx > 1140 and byTop < 220)
                 if not inBottomRightPaidZone and not inTopRightCashZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
@@ -710,6 +739,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                         anchor = handName,
                         bx = math.floor(bx + 0.5),
                         by = math.floor(byTop + 0.5),
+                        byBottom = math.floor(byBottom + 0.5),
                     })
                     return true
                 end
@@ -826,7 +856,13 @@ function M.tryBackOrClose(r, tracker, opts)
     if isSpeedupUi and anchors and (
         (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
         or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
-        r.trace("recovery", { reason = "close_speedup_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        local hasFreeSpeedupBtn = anchors.btn_speedup_use_blue
+            and r.exists("btn_speedup_use_blue", { quiet = true })
+        if not hasFreeSpeedupBtn then
+            tracker.speedupsExhausted = true
+            tracker.speedupClosedEmpty = true
+        end
+        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.inSpeedupModal = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -884,12 +920,18 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_upgrade_close_x
-        and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
-        r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 55.3 (ISS-e7cd9104): On forced-tutorial modals like `温度说明` (where spotlight masks the screen and
+    -- disables top-right `X`), advance the active tutorial hand (`>>`) FIRST BEFORE tapping inert `modal_upgrade_close_x`!
+    if anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+        if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            return true
+        end
+        if r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+            r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
     end
     if anchors and anchors.modal_overview_close_x
         and r.tapAnchor("modal_overview_close_x", { quiet = true, afterMs = delay }) then
@@ -1124,7 +1166,7 @@ function M.tryBackOrClose(r, tracker, opts)
     if not onTeamSetup and ((anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
-        or (r.exists("hud_temp_badge", { quiet = true }) and not M.isInCity(r, anchors))) then
+        or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0

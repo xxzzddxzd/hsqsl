@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.48.0（Wave 54 + gmRuntime v2.4.0 + 290 无损 projection 锚点）：修复 ISS-83690de1（实时探险战斗 Pause/Auto 识别直连 loop_exp_combat）、新增 P0 通用里程碑现金礼包关 X 拦截（modal_milestone_pack_close_x，覆盖 1440x3200 与 720x1280）、Gap #03 获取更多左侧零钻绿色批量补货（×54/×107）、Gap #06 安全雪地退抽屉 (640,520)、Gap #11 16:9 剧情跳过（btn_skip_day + y1=110）及 Gap #13 收紧雇佣队列与聊天关闭 X 锚点；严格零耗钻零消费。",
-  "version": "1.48.0",
+  "description": "寒霜启示录屏幕感知自循环 v1.49.4（Wave 55.4 热修 + gmRuntime v2.4.0 + 296 锚点）：修复 ISS-14d80017（mod_guide.lua 将 headerUpgradeTries 上限收紧至 1 并在 header_upgrade_busy_yield 前重置 stagnation，彻底消除双层熔炉抽屉退出时的瞬态停滞告警）；严格零耗钻零消费。",
+  "version": "1.49.4",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.48.0（Wave 54：实时探险战斗识别 + P0 里程碑礼包拦截 + 零钻批量补货 + 安全退抽屉与误触收紧）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.49.4（Wave 55.4：header_upgrade_busy_yield 1 拍让出与停滞清零）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -304,6 +304,9 @@
     "btn_hero_recruit_entry": {
       "bundled": true
     },
+    "btn_hero_recruit_entry_right": {
+      "bundled": true
+    },
     "btn_hero_skill_upgrade_blue": {
       "bundled": true
     },
@@ -353,6 +356,9 @@
       "bundled": true
     },
     "btn_recruit_gold_key_multi": {
+      "bundled": true
+    },
+    "btn_recruit_gold_key_x1": {
       "bundled": true
     },
     "btn_recruit_silver_key_multi": {
@@ -517,6 +523,9 @@
     "harvest_feast_tab_pass_red": {
       "bundled": true
     },
+    "hero_card_recruitable_green": {
+      "bundled": true
+    },
     "hero_detail_next_arrow": {
       "bundled": true
     },
@@ -548,6 +557,9 @@
       "bundled": true
     },
     "hero_starup_bar_full_green": {
+      "bundled": true
+    },
+    "hero_starup_btn_red_dot": {
       "bundled": true
     },
     "hero_starup_screen_header": {
@@ -614,6 +626,9 @@
       "bundled": true
     },
     "hud_temp_badge": {
+      "bundled": true
+    },
+    "hud_temp_badge_frost": {
       "bundled": true
     },
     "hud_world_btn": {
@@ -820,6 +835,9 @@
     "quick_queue_troop_idle_go": {
       "bundled": true
     },
+    "research_node_unmaxed": {
+      "bundled": true
+    },
     "research_screen_marker": {
       "bundled": true
     },
@@ -907,8 +925,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796167804920,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 54 offline verified (711-PNG anchor_batch_verify + lua_lint_52 + lua_dry_run)",
-    "traceSummary": "Wave 54 (ISS-83690de1 + P0 Milestone Pack + Gaps #03/#06/#11/#13): live Exploration combat Pause/Auto recognition & direct loop_exp_combat routing (16/16 TP, 0/695 FP), P0 universal Milestone Cash-Pack dismiss tapping white X only (7/7 TP across 1440x3200+720x1280, 0/704 FP), Gap #03 zero-diamond 获取更多 left green batch refill (×54/×107, 2/2 TP, 0/709 FP), Gap #06 safe-snow drawer exit (640,520), Gap #11 16:9 跳过 btn_skip_day + y1=110 (4/4 TP, 0/707 FP), Gap #13 tightened modal_hire_builder_queue (2/2 TP, 0/14 Events FP) & btn_chat_close_x (4/4 TP, 0 Mail/Alliance FP); 290 anchors, strictly zero spend"
+    "verifiedAt": 1796173442868,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 55.4 offline verified (pending live mumu2 re-QA)",
+    "traceSummary": "Wave 55.4 micro-fix (ISS-14d80017): mod_guide.lua caps headerUpgradeTries >= 1 and calls r.resetStagnation() before yielding header_upgrade_busy_yield so 2-layer Furnace drawer exit lands on City HUD with streak = 0; 296 anchors, strictly zero spend"
   }
 }

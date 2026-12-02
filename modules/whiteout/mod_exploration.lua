@@ -52,20 +52,26 @@ function M.register(rt, tracker, anchors, opts)
         tracker.inExploreCombat = false
     end
 
-    local function triggerHookDefeat(r, source)
+    local function triggerHookDefeat(r, source, alreadyEmittedDefeat)
         local targetUntil = os.time() + 300
         if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
             _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
         end
-        tracker.exploreDefeated = true
+        if not alreadyEmittedDefeat then
+            r.trace("explore_battle_defeat", { source = source or "guide_explore_hook" })
+        end
+        tracker.exploreDefeated = false
         tracker.exploreDefeatRound = tracker.totalRounds or 0
-        r.trace("guide_explore_defeat_cooldown", {
-            source = source or "guide_explore_hook",
-            cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()),
-            combatTicks = st.combatTicks,
-        })
+        -- Wave 55 dedup: when `opts.onDefeat` (autoloop `recordExploreDefeat`) is registered, let it be the SOLE
+        -- emitter of `explore_defeat_cooldown` so ONE defeat NEVER double-increments `exploreDefeats`!
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
+        else
+            r.trace("guide_explore_defeat_cooldown", {
+                source = source or "guide_explore_hook",
+                cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()),
+                combatTicks = st.combatTicks,
+            })
         end
         resetHook()
         tracker.resetStreak()
@@ -73,15 +79,14 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     rt.state(stateName, function(r)
-        -- 0. Defeat caught by global interrupt or directly visible -> persist 300s lock & yield directly to defeatReturnState!
+        -- 0. Defeat caught by global interrupt (which already emitted `explore_battle_defeat`) or directly visible ->
+        --    persist 300s lock & emit exactly ONE cooldown trace before yielding to defeatReturnState!
         if tracker.exploreDefeated then
-            r.trace("explore_battle_defeat", { source = "guide_explore_hook_post_interrupt" })
-            return triggerHookDefeat(r, "guide_explore_hook_post_interrupt")
+            return triggerHookDefeat(r, "guide_explore_hook_post_interrupt", true)
         end
         if anchors and anchors.explore_battle_defeat_banner
             and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
-            r.trace("explore_battle_defeat", { source = "guide_explore_hook" })
-            return triggerHookDefeat(r, "guide_explore_hook")
+            return triggerHookDefeat(r, "guide_explore_hook", false)
         end
 
         -- 1. Exploration Team Setup (`小队设置`): tap `一键上阵` at most once, then tap green `战斗`!
@@ -114,9 +119,11 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Victory screen -> return cleanly to City (or follow_guide)
+        -- 3. Victory screen -> emit `explore_battle_win` & return cleanly to City (or follow_guide)
         px, py, m = r.find("btn_explore_return_city", { quiet = true })
         if px then
+            tracker.lastExploreVictoryAt = os.time()
+            r.trace("explore_battle_win", { source = "guide_explore_hook_return" })
             if type(opts.onVictory) == "function" then
                 opts.onVictory(r)
             end
@@ -128,6 +135,8 @@ function M.register(rt, tracker, anchors, opts)
 
         if (not anchors or anchors.btn_explore_next_stage)
             and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            tracker.lastExploreVictoryAt = os.time()
+            r.trace("explore_battle_win", { source = "guide_explore_hook_next" })
             if type(opts.onVictory) == "function" then
                 opts.onVictory(r)
             end
@@ -150,11 +159,19 @@ function M.register(rt, tracker, anchors, opts)
         end
         if st.inCombat or liveCombat then
             if not liveCombat and nav.isInCity(r, anchors) then
+                -- Wave 55.3: if global interrupt dismissed a Victory screen moments ago, treat as WIN (never false defeat!).
+                local recentVictory = (tonumber(tracker.lastExploreVictoryAt) or 0) > 0
+                    and (os.time() - tracker.lastExploreVictoryAt) <= 15
+                if recentVictory then
+                    tracker.lastExploreVictoryAt = 0
+                    resetHook()
+                    tracker.resetStreak()
+                    return returnState
+                end
                 -- ISS-94249dc2: Combat returned straight to City HUD without hitting Victory (`btn_explore_return_city`/`btn_explore_next_stage`),
                 -- e.g. Defeat `返回城镇` dismissed by `btn_confirm_blue` -> treat as Defeat so we NEVER suicide-loop!
                 if st.combatTicks >= 1 then
-                    r.trace("explore_battle_defeat", { source = "guide_combat_returned_city_no_victory", combatTicks = st.combatTicks })
-                    return triggerHookDefeat(r, "combat_returned_city_no_victory")
+                    return triggerHookDefeat(r, "combat_returned_city_no_victory", false)
                 end
                 resetHook()
                 tracker.resetStreak()
@@ -252,11 +269,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
             _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
         end
-        r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
+        -- Wave 55 dedup: when `alreadyTapped` is true from `global_interrupt` (`*_post_interrupt`),
+        -- `global_interrupt` already emitted `explore_battle_defeat`; avoid double-emitting!
+        if not (alreadyTapped and type(source) == "string" and source:find("post_interrupt", 1, true)) then
+            r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
+        end
+        tracker.exploreDefeated = false
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
         else
-            tracker.exploreDefeated = true
             tracker.exploreDefeatRound = tracker.totalRounds or 0
             if summary then
                 summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
@@ -548,6 +569,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) then
+            local recentVictory = (tonumber(tracker.lastExploreVictoryAt) or 0) > 0
+                and (os.time() - tracker.lastExploreVictoryAt) <= 15
+            if recentVictory then
+                tracker.lastExploreVictoryAt = 0
+                st.battlesWon = math.max(st.battlesWon, 1)
+                r.trace("explore_stopped", { reason = "returned_to_city_after_victory", battlesWon = st.battlesWon })
+                return finishFlow(r, "exploration_returned_city")
+            end
             if st.battlesWon == 0 and st.combatTicks >= 1 then
                 return handleDefeat(r, "combat_returned_city_no_victory", true)
             end
