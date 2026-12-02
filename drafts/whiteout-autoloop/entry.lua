@@ -1,8 +1,9 @@
--- whiteout-autoloop v1.50.13 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.16 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-3f873082 (open Daily Missions modal routes directly to `missions_resume`
--- before `guide_resume`, and both `chapter_tasks` & `loop_missions_claim` dismiss `banner_chapter_reward`/`prompt_tap_to_exit` FIRST with
--- `r.resetStagnation()` before matching `btn_claim_green`); preserves all v1.50.12 fixes; 306 anchors, ZERO spend.
+-- Wave 56.16 (`1440x3200` + `1440x2560` + `720x1280`): post-tap 1-round `dismiss_settle` guard + deterministic `r.key("back")` escalation
+-- across all hazardous modal close-X anchors (`M.dismissModalCloseX`: `modal_first_topup_close_x`, `modal_milestone_pack_close_x`,
+-- `modal_close_x_mid`, `modal_wilderness_explore_close_x`, etc.) and `M.tapBackArrowOrKey` (eliminating 1-round 720p lag over-taps onto
+-- `首充`/Cash Shop/Chief Avatar); preserves all v1.50.15/v1.50.14 fixes (`ISS-4fab3401`, `ISS-fe8b5b28`, `ISS-8488809a`); 307 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

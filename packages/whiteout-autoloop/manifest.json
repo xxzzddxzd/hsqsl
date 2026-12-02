@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.13（Wave 56.13 candidate + 306 锚点）：修复 ISS-3f873082（已打开的每日任务弹窗优先直转 missions_resume 不再被 guide_resume 劫持进 chapter_tasks，且 chapter_tasks 与 loop_missions_claim 优先关闭 banner_chapter_reward/prompt_tap_to_exit 获得奖励遮罩并重置 stagnation 后再领取）；完整保留 v1.50.12 全部修复；严格零耗钻零消费。",
-  "version": "1.50.13",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.16（Wave 56.16 candidate + 307 锚点）：新增高危关窗 X（modal_first_topup_close_x/modal_milestone_pack_close_x/modal_close_x_mid/modal_wilderness_explore_close_x 等）与返回箭头单拍后 1 拍 dismiss_settle 静默等待 + 确定性 r.key(\"back\") 升级逃逸，根治 720p 1 拍延迟连点误触首充/储值中心/领主档案隐患；完整保留 v1.50.15/v1.50.14 全部修复；严格零耗钻零消费。",
+  "version": "1.50.16",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.13（Wave 56.13 candidate：每日任务直达与获得奖励遮罩优先关闭）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.16（Wave 56.16 candidate：关窗 X/返回箭头 1 拍静默防连点与硬件 Back 升级逃逸）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -500,6 +500,9 @@
     "explore_battle_defeat_banner": {
       "bundled": true
     },
+    "explore_battle_defeat_return_city": {
+      "bundled": true
+    },
     "explore_combat_pause_btn": {
       "bundled": true
     },
@@ -956,12 +959,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796193023535,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.13 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.13 candidate (ISS-3f873082 + all v1.50.12 fixes): routed open Daily Missions modal (missions_header_daily/missions_tab_daily_active) directly to missions_resume BEFORE guide_resume in autoloop_hub, added banner_chapter_reward & prompt_tap_to_exit dismissal with r.resetStagnation() at the top of both chapter_tasks and loop_missions_claim BEFORE matching green claim buttons, and added Daily Missions handoff from chapter_tasks; preserves all v1.50.12 ISS-1ebd8930 Explore Stage 36 & Missions fixes; 306 anchors, strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_063515_ed0f",
-    "promotedAt": "2026-12-02T06:41:31.336Z",
-    "promotedBy": "l2-qa-watcher",
-    "qaNotes": "Wave 56.12+56.13 v1.50.13 candidate verified on mumu1 1440x2560 (mumu1_20261202_063515_ed0f): 0 issues, C2 100% effective visits, 4 explore wins (Stages 36->40), 0 spend, ISS-1ebd8930 + ISS-3f873082 resolved"
+    "verifiedAt": 1796198201156,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.16 candidate offline verified (pending live candidate QA on mumu2)",
+    "traceSummary": "Wave 56.16 candidate (P0-adjacent Safety Hardening): added post-tap 1-round dismiss_settle guard (heartbeat dismiss_settle + sleep 850ms, 0 taps) + deterministic r.key(back) escalation (dismiss_modal_key_back / exit_subscreen_key_back) via common_nav.dismissModalCloseX across all hazardous modal close-X anchors (modal_first_topup_close_x, modal_milestone_pack_close_x, modal_close_x_mid, modal_close_x_upper, modal_wilderness_explore_close_x, modal_upgrade_close_x, modal_overview_close_x, modal_shortage_close_x, modal_get_more_close_x, modal_red_packet_close_x, promo/VIP/survey/blizzard close-X) and inside common_nav.tapBackArrowOrKey (including Cash Shop P0 escape); eliminates 720p 1-round lag over-taps onto 首充/Cash Shop/Chief Avatar with zero delay penalty on fast devices; preserves all v1.50.15/v1.50.14 fixes (ISS-4fab3401, ISS-fe8b5b28, ISS-8488809a); 307 anchors, strictly zero spend",
+    "verifiedRunId": "phone_20261202_075930_86e1,mumu2_20261202_075936_9791",
+    "promotedAt": "2026-12-02T08:13:00.964Z",
+    "promotedBy": "gmide-qa-watcher (phone+mumu2)",
+    "qaNotes": "Wave 8 v1.50.16 verified on phone (1440x3200, phone_20261202_075930_86e1) and mumu2 (720x1280, mumu2_20261202_075936_9791): 0 issues, 0 ineffective loops, strictly 0 diamond/cash spend, ISS-fe8b5b28 + ISS-8488809a + ISS-4fab3401 resolved."
   }
 }

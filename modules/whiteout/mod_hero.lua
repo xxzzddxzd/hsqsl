@@ -58,7 +58,7 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
                 tracker.guidePendingKeyConfirm = false
                 tracker.guideKeyConfirmTries = 0
                 if not r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = tracker.actionDelayMs + 350 }) then
-                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = tracker.actionDelayMs + 350 })
+                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = tracker.actionDelayMs + 750 })
                 end
                 r.trace("guide_hero_key_confirm_breaker", {})
                 return false
@@ -277,7 +277,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
             if recruitCooling and not r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitDone = true
-                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                     st.listWait = 0
                     return sList
                 end
@@ -479,7 +479,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if hasConfirmUi then
                 if st.keyConfirmTries >= 2 then
                     if not r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 350 }) then
-                        r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 })
+                        r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
                     end
                     st.pendingKeyConfirm = false
                     st.keyConfirmTries = 0
@@ -560,7 +560,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.recruitDone = true
             st.pendingKeyConfirm = false
             st.recruitAnimTicks = 0
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 st.listWait = 0
                 return sList
             end
@@ -632,7 +632,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.trace("hero_star_up", { heroTaps = st.heroStarUps, total = st.totalStarUps })
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("hero_star_up_exit", { heroTaps = st.heroStarUps })
                 return
             end

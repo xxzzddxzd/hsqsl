@@ -92,6 +92,7 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
     "btn_explore_next_stage",
     "btn_explore_return_city",
     "explore_battle_defeat_banner",
+    "explore_battle_defeat_return_city",
     "explore_skill_tutorial_tip",
     "explore_combat_pause_btn",
     "explore_combat_auto_btn",
@@ -909,12 +910,20 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevExploreYield = curExploreYield
             clearEmptyLock("explore", true)
         end
-        local curGuideProgress = (summary.exploreBattlesWon or 0) + (summary.missionsClaimed or 0)
+        -- Wave 56.14 (ISS-8488809a): Do NOT clear `guide` empty lock/streak on `exploreBattlesWon`!
+        -- Winning exploration stages while a Chapter Quest waits on Furnace Lv.7 resources caused `mumu2`
+        -- to reset `guide`'s escalating `300s->600s->1200s` lock on every win (6 consecutive empty guide visits).
+        -- Only clear `guide` empty lock on actual city/quest progress (`missionsClaimed`, `cityUpgradesStarted`,
+        -- `speedupsUsed`, `resourcesRefilled`, `newSpeedupsHarvested`, or `intelClaimed`).
+        local curGuideProgress = (summary.missionsClaimed or 0)
         if curGuideProgress > (tracker._prevGuideProgress or 0) then
             tracker._prevGuideProgress = curGuideProgress
             if not isEmptyLocked("intel") then
                 clearEmptyLock("guide", true)
             end
+        end
+        if tracker.newSpeedupsHarvested and not isEmptyLocked("intel") then
+            clearEmptyLock("guide", true)
         end
         local curHeroYield = (summary.heroFreeRecruited or 0) + (summary.heroLevelUps or 0)
             + (summary.heroStarUps or 0) + (summary.heroSkillUps or 0)
@@ -953,8 +962,10 @@ function M.register(rt, tracker, anchors, opts)
         -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
         --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo), when exploreDefeatLocked
         --    on Explore screens, and on Regular Events (`常规活动` -> `联盟争霸赛` optional rules-book hint hand, ISS-f7188aa2)!
-        local onExploreDefeat = anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true })
+        local onExploreDefeat = (anchors.explore_battle_defeat_banner
+                and r.exists("explore_battle_defeat_banner", { quiet = true }))
+            or (anchors.explore_battle_defeat_return_city
+                and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         local onRegularEventsQuick = not cityHudVisible
             and anchors.events_regular_screen_header
             and r.exists("events_regular_screen_header", { quiet = true })

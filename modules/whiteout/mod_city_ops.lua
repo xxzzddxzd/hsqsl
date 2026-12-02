@@ -1785,11 +1785,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.8 (ISS-ae02827f): On `大熔炉` Upgrade Requirements sheet with no actionable upgrade/prereq/speedup CTA
-        -- after 2 ticks, exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
+        -- Wave 56.8 (ISS-ae02827f) + Wave 56.15 (ISS-4fab3401): On `大熔炉` Upgrade Requirements sheet with no
+        -- actionable zero-spend upgrade/prereq/speedup CTA after 4 ticks (~3s render headroom on 720p `mumu2`),
+        -- exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
         if st.onFurnaceUpgradeSheet and not inFurnDrawer then
             st.furnaceUpgradeSheetWait = st.furnaceUpgradeSheetWait + 1
-            if st.furnaceUpgradeSheetWait >= 2 then
+            if st.furnaceUpgradeSheetWait >= 4 then
                 r.trace("furnace_climb_upgrade_sheet_no_action_break", {
                     opens = st.furnaceUpgradeOpenCount,
                     waitTicks = st.furnaceUpgradeSheetWait,
@@ -1805,7 +1806,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.exitLoops = 0
                 return sExit
             end
-            r.sleep(350)
+            r.heartbeat("furnace_upgrade_sheet_wait")
+            r.sleep(450)
             return
         end
 
@@ -2565,8 +2567,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return
         end
-        if anchors.btn_top_left_back_arrow
-            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 550 }) then
+        if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "chief_order_exit_back_arrow" }) then
             st.exitTicks = 0
             return
         end

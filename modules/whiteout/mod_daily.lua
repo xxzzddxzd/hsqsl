@@ -268,7 +268,7 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
                 r.trace("daily_checkin_claimed", { mode = "login_gifts_free" })
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 st.exitTicks = 0
                 return sExit
             end
@@ -471,13 +471,12 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
             r.trace("daily_vip_exit_dismiss_login", {})
             return
         end
-        -- Wave 39 (ISS-d7824a3c): on VIP screen, tap top-left back arrow directly on tick 1
-        -- so `modal_get_more_*` / `quick_queue_drawer_marker` can never preempt exit!
+        -- Wave 39 (ISS-d7824a3c) + Wave 56.15 (ISS-4fab3401): on VIP screen, use paced back arrow with
+        -- deterministic `key("back")` escalation (`tries >= 2`) so slow 720p never over-taps Chief Avatar!
         if nav.isVipScreen(r, anchors)
             and not nav.tryTapSubscreenTutorialHand(r, tracker, anchors)
-            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
+            and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_vip_exit_back_arrow" }) then
             st.exitTicks = 0
-            r.trace("daily_vip_exit_back_arrow", {})
             return
         end
 
@@ -679,7 +678,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 r.trace("daily_alliance_chest_switch_gifts", {})
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })
                 return
             end
@@ -763,7 +762,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 r.trace("daily_alliance_shop_switch_weekly", { boughtSoFar = st.shopBought })
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 st.waitTicks = 0
                 r.trace("daily_alliance_shop_done", { bought = st.shopBought, weeklyChecked = st.shopWeeklyChecked })
                 return
@@ -788,7 +787,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 end
             end
             st.waitTicks = 0
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("daily_alliance_tech_done", { donated = st.techDonated })
                 return
             end
@@ -817,7 +816,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 summary.allianceStatus = "visited"
             end
             r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
-            if not st.shopOpened and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if not st.shopOpened and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 st.waitTicks = 0
                 return
             end
@@ -1321,7 +1320,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("daily_events_done", { claimed = st.claimed, tabSwitches = st.tabSwitches })
                 st.exitTicks = 0
                 return sExit
@@ -1695,7 +1694,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
         end
 
         if st.claimed and anchors.modal_red_packet_close_x
-            and r.tapAnchor("modal_red_packet_close_x", { quiet = true, afterMs = delay + 500 }) then
+            and nav.dismissModalCloseX(r, tracker, anchors, "modal_red_packet_close_x", { reason = "close_red_packet_modal", afterMs = delay + 900 }) then
             st.exitTicks = 0
             return sExit
         end
@@ -1710,7 +1709,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.modal_red_packet_close_x
-            and r.tapAnchor("modal_red_packet_close_x", { quiet = true, afterMs = delay + 500 }) then
+            and nav.dismissModalCloseX(r, tracker, anchors, "modal_red_packet_close_x", { reason = "close_red_packet_modal", afterMs = delay + 900 }) then
             st.exitTicks = 0
             return sExit
         end
@@ -1738,7 +1737,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.modal_red_packet_close_x
-            and r.tapAnchor("modal_red_packet_close_x", { quiet = true, afterMs = delay + 450 }) then
+            and nav.dismissModalCloseX(r, tracker, anchors, "modal_red_packet_close_x", { reason = "close_red_packet_modal", afterMs = delay + 900 }) then
             st.exitTicks = 0
             return
         end

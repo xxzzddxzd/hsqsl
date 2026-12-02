@@ -526,7 +526,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isIntelScreen(r, anchors)
-            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 }) then
+            and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
             st.exitTicks = 0
             return
         end

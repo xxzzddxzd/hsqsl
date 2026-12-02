@@ -1690,7 +1690,8 @@ M.NAV = {
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -29, -27 },
+        tapOffset = { -29, -14 },
+        capture = { 1440, 3200 },
         attach = "top_left",
     },
     btn_chat_close_x = {
@@ -2667,6 +2668,18 @@ M.EXPLORATION = {
         minScore = 0.95,
         fallback = false,
         tapOffset = { 0, 54 },
+        attach = "center",
+    },
+    explore_battle_defeat_return_city = {
+        mainColor = "0x3493F5",
+        offsets = "-202|-168|0x162747,201|-144|0x8BC3FD,-151|-24|0x4FA5FC,151|0|0x3593F6,50|-96|0xFDFDFD,-101|-120|0x4FA5FC,201|-72|0x4EA6FD,-202|-96|0x4FA5FC",
+        region = { 94, 2129, 691, 2431 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 60, -70 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     explore_combat_pause_btn = {
@@ -4093,6 +4106,12 @@ function M.createTracker(opts)
         waitTicks = 0,
         orientAttempts = 0,
         totalRounds = 0,
+        subscreenBackArrowTries = 0,
+        subscreenHandUnblockTries = 0,
+        _dismissSettleAnchor = nil,
+        _dismissSettleRound = -1,
+        _dismissAnchorTries = {},
+        _dismissLastRound = {},
         actionDelayMs = tonumber(opts.actionDelayMs) or 650,
     }
 
@@ -4140,6 +4159,154 @@ function M.createTracker(opts)
     return tracker
 end
 
+local function currentRound(r, tracker)
+    return (r and tonumber(r._round)) or (tracker and tracker.totalRounds) or 0
+end
+
+local function clearDismissGuards(tracker)
+    if not tracker then return end
+    tracker.subscreenBackArrowTries = 0
+    tracker.subscreenHandUnblockTries = 0
+    tracker._dismissSettleAnchor = nil
+    tracker._dismissSettleRound = -1
+    tracker._dismissAnchorTries = {}
+    tracker._dismissLastRound = {}
+end
+
+-- Wave 56.16: Post-tap 1-round settle guard + deterministic Android hardware `r.key("back")` escalation for modal close-X anchors.
+-- Prevents 1-round tap-to-frame lag on 720p (`mumu2`) from double-tapping hazardous right-rail coordinates
+-- (`modal_first_topup_close_x` over Cash Shop `(635,74)`, `modal_close_x_mid` over `首充` `(635,449)`,
+-- `modal_wilderness_explore_close_x`, etc.):
+--   Try 1: tap once (`afterMs = delay + 900`) and arm `_dismissSettleAnchor`.
+--   Immediate next round while same anchor still visible: emit `r.heartbeat("dismiss_settle")` + `r.sleep(850)` (0 taps!).
+--   If still visible after settle (`tries >= 1`): escalate to `r.key("back", { afterMs = delay + 900 })` (`reason = "dismiss_modal_key_back"`).
+-- Returns "tap" | "settle" | "key_back" (all truthy) when handled, or false when anchor is absent.
+function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
+    opts = opts or {}
+    local key = opts.key or anchorName
+    local verified = opts.verified == true
+    if not verified then
+        if anchors and anchorName and not anchors[anchorName] then
+            return false
+        end
+        if not anchorName or not r.exists(anchorName, { quiet = true }) then
+            return false
+        end
+    end
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local reason = opts.reason or ("close_" .. tostring(key))
+    local curRound = currentRound(r, tracker)
+    local triesMap = tracker and tracker._dismissAnchorTries
+    local lastMap = tracker and tracker._dismissLastRound
+    if tracker then
+        if type(triesMap) ~= "table" then
+            triesMap = {}
+            tracker._dismissAnchorTries = triesMap
+        end
+        if type(lastMap) ~= "table" then
+            lastMap = {}
+            tracker._dismissLastRound = lastMap
+        end
+    end
+    local lastRound = lastMap and lastMap[key] or -99
+    if curRound - lastRound > 2 then
+        if triesMap then triesMap[key] = 0 end
+        if tracker and tracker._dismissSettleAnchor == key then
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
+        end
+    end
+
+    -- 1. Post-tap 1-round settle guard: NEVER tap the same close-X on the immediate next round!
+    if tracker and tracker._dismissSettleAnchor == key
+        and curRound <= ((tracker._dismissSettleRound or -99) + 1) then
+        tracker._dismissSettleAnchor = nil
+        tracker._dismissSettleRound = -1
+        lastMap[key] = curRound
+        tracker.lastBackOrCloseReason = "dismiss_settle"
+        r.heartbeat("dismiss_settle")
+        r.sleep(opts.settleSleepMs or 850)
+        return "settle"
+    end
+
+    local tries = (triesMap and triesMap[key]) or 0
+    -- 2. Still visible after Try 1 + 1 settle round -> escalate directly to Android hardware `r.key("back")`!
+    if tries >= 1 and opts.escalateKeyBack ~= false then
+        local nextTries = tries + 1
+        if triesMap then triesMap[key] = nextTries end
+        if lastMap then lastMap[key] = curRound end
+        if tracker then
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
+            tracker.lastBackOrCloseReason = "dismiss_modal_key_back"
+        end
+        r.key("back", { afterMs = opts.keyAfterMs or (delay + 900) })
+        local fields = {
+            reason = "dismiss_modal_key_back",
+            source = reason,
+            anchor = key,
+            tries = nextTries,
+            streak = tracker and tracker.streak or 0,
+            noAction = tracker and tracker.noActionRounds or 0,
+        }
+        if type(opts.traceFields) == "table" then
+            for k, v in pairs(opts.traceFields) do
+                if fields[k] == nil then fields[k] = v end
+            end
+        end
+        r.trace("recovery", fields)
+        if tracker then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            if opts.resetDialogue then
+                tracker.dialogueStreak = 0
+            end
+        end
+        return "key_back"
+    end
+
+    -- 3. Try 1: tap once with generous settle delay and arm 1-round settle guard.
+    local tapAfterMs = opts.afterMs or (delay + 900)
+    local tapped
+    if type(opts.tapFn) == "function" then
+        tapped = opts.tapFn(tapAfterMs)
+    else
+        tapped = r.tapAnchor(anchorName, { quiet = true, afterMs = tapAfterMs })
+    end
+    if not tapped then
+        return false
+    end
+    local nextTries = tries + 1
+    if triesMap then triesMap[key] = nextTries end
+    if lastMap then lastMap[key] = curRound end
+    if tracker then
+        tracker._dismissSettleAnchor = key
+        tracker._dismissSettleRound = curRound
+        tracker.lastBackOrCloseReason = reason
+    end
+    local fields = {
+        reason = reason,
+        anchor = key,
+        tries = nextTries,
+        streak = tracker and tracker.streak or 0,
+        noAction = tracker and tracker.noActionRounds or 0,
+    }
+    if type(opts.traceFields) == "table" then
+        for k, v in pairs(opts.traceFields) do
+            if fields[k] == nil then fields[k] = v end
+        end
+    end
+    r.trace("recovery", fields)
+    if tracker then
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        if opts.resetDialogue then
+            tracker.dialogueStreak = 0
+        end
+    end
+    return "tap"
+end
+
 -- Install lightweight fixed-zone global interrupts shared by every functional skill.
 -- Strictly zero-diamond-spend: automatically closes diamond instant-finish confirmation modals.
 function M.installGlobalInterrupts(rt, tracker, opts)
@@ -4178,45 +4345,67 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- ISS-dac5d40c P0 ZERO-SPEND SAFETY GUARD: First Top-Up Cash Promo (`首次充值赠送 / 立即充值`) ->
-        -- IMMEDIATELY dismiss via top-right white `X` (`modal_first_topup_close_x` or top-right fallback), NEVER touching bottom `立即充值`!
-        if opts.anchors and ((opts.anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
-            or (opts.anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))) then
-            if opts.anchors.modal_first_topup_close_x
-                and r.tapAnchor("modal_first_topup_close_x", { quiet = true, afterMs = delay + 400 }) then
-                r.trace("recovery", { reason = "dismiss_first_topup_modal_x" })
-            else
-                r.tap(1268, 146, { attach = "top_right", label = "modal_first_topup_close_x_fallback", afterMs = delay + 400 })
-                r.trace("recovery", { reason = "dismiss_first_topup_modal_fallback_x" })
-            end
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+        -- ISS-dac5d40c + Wave 56.16 P0 ZERO-SPEND SAFETY GUARD: First Top-Up Cash Promo (`首次充值赠送 / 立即充值`) ->
+        -- Tap top-right white `X` AT MOST ONCE (`afterMs = delay + 900`) -> 1-round `dismiss_settle` -> `r.key("back")`,
+        -- NEVER spamming `(635,74)` onto the underlying City HUD Cash Shop banner!
+        if opts.anchors and opts.anchors.modal_first_topup_close_x
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_first_topup_close_x", {
+                reason = "dismiss_first_topup_modal_x",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
-        -- Wave 54 P0 ZERO-SPEND SAFETY GUARD: Universal Milestone Cash-Pack Promo (`13级不灭曙光礼包` / `超越传说礼包` / F10->F25 `US$...` popups) ->
-        -- IMMEDIATELY dismiss by tapping ONLY the matched top-right white `X` (`tapMatch` with tapOffset={0,0}),
-        -- NEVER touching the card body or bottom yellow `US$...` purchase button!
-        if opts.anchors and opts.anchors.modal_milestone_pack_close_x then
-            local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
-            if mpx then
-                tracker.tapMatch(r, opts.anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, delay + 400)
-                r.trace("recovery", { reason = "dismiss_milestone_cash_pack", x = mpx, y = mpy })
-                tracker.resetStreak()
-                tracker.noActionRounds = 0
-                tracker.dialogueStreak = 0
+        if opts.anchors and opts.anchors.modal_first_topup_banner
+            and r.exists("modal_first_topup_banner", { quiet = true }) then
+            if M.dismissModalCloseX(r, tracker, opts.anchors, "modal_first_topup_banner", {
+                key = "modal_first_topup_close_x",
+                reason = "dismiss_first_topup_modal_fallback_x",
+                afterMs = delay + 900,
+                verified = true,
+                resetDialogue = true,
+                tapFn = function(afterMs)
+                    r.tap(1268, 146, { attach = "top_right", label = "modal_first_topup_close_x_fallback", afterMs = afterMs })
+                    return true
+                end,
+            }) then
                 return true
             end
         end
-        -- ISS-MUMU2-04 P0 ZERO-SPEND SAFETY GUARD: Cash Shop (`储值中心`) detected -> IMMEDIATELY escape via `<` back arrow!
+        -- Wave 54 + Wave 56.16 P0 ZERO-SPEND SAFETY GUARD: Universal Milestone Cash-Pack Promo (`13级不灭曙光礼包` / `超越传说礼包` / F10->F25 `US$...` popups) ->
+        -- Tap matched top-right white `X` (`tapMatch`) AT MOST ONCE -> 1-round `dismiss_settle` -> `r.key("back")`,
+        -- NEVER touching the card body, bottom yellow `US$...` button, or underlying Cash Shop rail!
+        if opts.anchors and opts.anchors.modal_milestone_pack_close_x then
+            local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
+            if mpx then
+                if M.dismissModalCloseX(r, tracker, opts.anchors, "modal_milestone_pack_close_x", {
+                    reason = "dismiss_milestone_cash_pack",
+                    afterMs = delay + 900,
+                    verified = true,
+                    resetDialogue = true,
+                    traceFields = { x = mpx, y = mpy },
+                    tapFn = function(afterMs)
+                        tracker.tapMatch(r, opts.anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, afterMs)
+                        return true
+                    end,
+                }) then
+                    return true
+                end
+            end
+        end
+        -- ISS-MUMU2-04 + Wave 56.16 P0 ZERO-SPEND SAFETY GUARD: Cash Shop (`储值中心`) detected ->
+        -- IMMEDIATELY escape via paced `tapBackArrowOrKey` (1 tap -> 1-round settle -> `r.key("back")`)!
         if opts.anchors and opts.anchors.modal_cash_shop_header
             and r.exists("modal_cash_shop_header", { quiet = true }) then
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 }) then
-                r.trace("recovery", { reason = "escape_cash_shop_back_arrow" })
-            else
-                r.key("back", { afterMs = delay + 450 })
-                r.trace("recovery", { reason = "escape_cash_shop_key_back" })
+            if hasTopBackArrow and M.tapBackArrowOrKey(r, tracker, opts.anchors, {
+                reason = "escape_cash_shop_back_arrow",
+                verifiedBackArrow = true,
+            }) then
+                tracker.dialogueStreak = 0
+                return true
             end
+            r.key("back", { afterMs = delay + 800 })
+            r.trace("recovery", { reason = "escape_cash_shop_key_back" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -4236,6 +4425,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
             or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
         )
+        local onCityOrWorldHud = hasBottomNavHud and M.isOnCityOrWorldHud(r, opts.anchors)
+        if onCityOrWorldHud then
+            clearDismissGuards(tracker)
+        end
         local hasTempOrFurnaceUi = opts.anchors and (
             (opts.anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
             or (opts.anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
@@ -4300,10 +4493,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- Wave 41 (mumu_20261130_210339_6f22): Exploration Defeat (`失败`) modal -> ALWAYS tap centered `返回城镇`
-        -- BEFORE tutorial-hand preemption / `prompt_tap_to_exit` and signal long exploration cooldown!
-        if opts.anchors and opts.anchors.explore_battle_defeat_banner
-            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        -- Wave 41 + Wave 56.14 (ISS-fe8b5b28): Exploration Defeat (`失败`) modal (both 1-button early `explore_battle_defeat_banner`
+        -- and 2-button mid-game `explore_battle_defeat_return_city`) -> ALWAYS tap `返回城镇` BEFORE tutorial-hand preemption
+        -- / `prompt_tap_to_exit` and signal 300s exploration defeat cooldown!
+        if opts.anchors and (
+            (opts.anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
+            or (opts.anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 }))) then
             r.trace("explore_battle_defeat", { source = "global_interrupt" })
             r.trace("recovery", { reason = "dismiss_explore_defeat_return_city" })
             tracker.exploreDefeated = true
@@ -4313,6 +4508,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
                 _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
             end
+            r.resetStagnation()
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -4414,11 +4610,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if r.exists("btn_diamond_instant_yellow", { quiet = true }) then
-            if r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay }) then
-                r.trace("recovery", { reason = "dismiss_diamond_confirm_modal" })
-                tracker.resetStreak()
-                tracker.noActionRounds = 0
-                tracker.dialogueStreak = 0
+            if M.dismissModalCloseX(r, tracker, opts.anchors, "modal_close_x_mid", {
+                reason = "dismiss_diamond_confirm_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
                 return true
             end
         end
@@ -4477,86 +4673,86 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if opts.anchors and opts.anchors.modal_vip_login_days_close_x
-            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_vip_login_days_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_vip_login_days_close_x", {
+                reason = "dismiss_vip_login_days_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_vip_login_close_x
-            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_vip_login_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_vip_login_close_x", {
+                reason = "dismiss_vip_login_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         -- Wave 56 (ISS-ed804dbc): Dismiss `问卷调查` survey parchment popup via its red-ribbon white `X` FIRST!
         if opts.anchors and opts.anchors.modal_survey_close_x
-            and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_survey_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_survey_close_x", {
+                reason = "dismiss_survey_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         -- Wave 56 (ISS-ed804dbc): `modal_return_welcome_x` NEVER coexists with clean City/World HUD or `问卷调查`!
-        if not M.isOnCityOrWorldHud(r, opts.anchors)
+        if not onCityOrWorldHud
             and opts.anchors and opts.anchors.modal_return_welcome_x
-            and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_return_welcome_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_return_welcome_x", {
+                reason = "dismiss_return_welcome_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_promo_bundle_close_x
-            and r.tapAnchor("modal_promo_bundle_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_promo_bundle_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_bundle_close_x", {
+                reason = "dismiss_promo_bundle_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_promo_harvest_close_x
-            and r.tapAnchor("modal_promo_harvest_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_promo_harvest_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_harvest_close_x", {
+                reason = "dismiss_promo_harvest_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_promo_carnival_close_x
-            and r.tapAnchor("modal_promo_carnival_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_promo_carnival_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_carnival_close_x", {
+                reason = "dismiss_promo_carnival_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_promo_harvest_blessing_x
-            and r.tapAnchor("modal_promo_harvest_blessing_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_promo_harvest_blessing_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_harvest_blessing_x", {
+                reason = "dismiss_promo_harvest_blessing_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_promo_icefire_close_x
-            and r.tapAnchor("modal_promo_icefire_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_promo_icefire_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_icefire_close_x", {
+                reason = "dismiss_promo_icefire_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         if opts.anchors and opts.anchors.modal_blizzard_close_x
-            and r.tapAnchor("modal_blizzard_close_x", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "dismiss_blizzard_modal" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_blizzard_close_x", {
+                reason = "dismiss_blizzard_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
             return true
         end
         -- Wave 55.3: do NOT intercept `intel_battle_victory_banner` while `tracker.inExploreCombat == true`
@@ -4800,6 +4996,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
         or (anchors.modal_milestone_pack_close_x and r.exists("modal_milestone_pack_close_x", { quiet = true }))
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+        or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
@@ -4864,6 +5061,103 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     return false
 end
 
+-- Wave 56.15/56.16 (ISS-4fab3401): Paced top-left back-arrow exit with 1-round `dismiss_settle` guard
+-- and deterministic Android hardware `r.key("back")` escalation.
+-- On slow 720p transitions (`mumu2`), `btn_top_left_back_arrow` overlaps City HUD Chief Avatar (`领主档案`).
+-- Try 1 taps once (`afterMs = delay + 750`); immediate next round yields `dismiss_settle` (`sleep(850)`, 0 taps);
+-- if STILL on subscreen afterwards (`tries >= 1`), escalates directly to `r.key("back", { afterMs = delay + 800 })`
+-- so we NEVER double-tap Chief Avatar coordinates!
+function M.tapBackArrowOrKey(r, tracker, anchors, opts)
+    opts = opts or {}
+    if anchors and M.isOnCityOrWorldHud(r, anchors) then
+        clearDismissGuards(tracker)
+        return false
+    end
+    local backArrowOk = (opts.verifiedBackArrow == true)
+        or ((not anchors or anchors.btn_top_left_back_arrow)
+            and r.exists("btn_top_left_back_arrow", { quiet = true }))
+    if not backArrowOk then
+        return false
+    end
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local reason = opts.reason or "exit_subscreen_back_arrow"
+    local curRound = currentRound(r, tracker)
+    local key = "btn_top_left_back_arrow"
+    local lastMap = tracker and tracker._dismissLastRound
+    if tracker and type(lastMap) ~= "table" then
+        lastMap = {}
+        tracker._dismissLastRound = lastMap
+    end
+    local lastRound = lastMap and lastMap[key] or -99
+    if curRound - lastRound > 2 then
+        if tracker then
+            tracker.subscreenBackArrowTries = 0
+            if tracker._dismissSettleAnchor == key then
+                tracker._dismissSettleAnchor = nil
+                tracker._dismissSettleRound = -1
+            end
+        end
+    end
+
+    if tracker and tracker._dismissSettleAnchor == key
+        and curRound <= ((tracker._dismissSettleRound or -99) + 1) then
+        tracker._dismissSettleAnchor = nil
+        tracker._dismissSettleRound = -1
+        lastMap[key] = curRound
+        tracker.lastBackOrCloseReason = "dismiss_settle"
+        r.heartbeat("dismiss_settle")
+        r.sleep(opts.settleSleepMs or 850)
+        return true
+    end
+
+    local tries = (tracker and tracker.subscreenBackArrowTries) or 0
+    if tries >= 1 then
+        local nextTries = tries + 1
+        if tracker then
+            tracker.subscreenBackArrowTries = nextTries
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
+            tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
+        end
+        if lastMap then lastMap[key] = curRound end
+        r.key("back", { afterMs = opts.keyAfterMs or (delay + 800) })
+        r.trace("recovery", {
+            reason = "exit_subscreen_key_back",
+            source = reason,
+            tries = nextTries,
+            streak = tracker and tracker.streak or 0,
+            noAction = tracker and tracker.noActionRounds or 0,
+        })
+        if tracker then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+        end
+        return true
+    end
+    if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = opts.tapAfterMs or (delay + 750) }) then
+        local nextTries = tries + 1
+        if tracker then
+            tracker.subscreenBackArrowTries = nextTries
+            tracker._dismissSettleAnchor = key
+            tracker._dismissSettleRound = curRound
+            tracker.lastBackOrCloseReason = reason
+        end
+        if lastMap then lastMap[key] = curRound end
+        r.trace("recovery", {
+            reason = reason,
+            tries = nextTries,
+            streak = tracker and tracker.streak or 0,
+            noAction = tracker and tracker.noActionRounds or 0,
+        })
+        if tracker then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+        end
+        return true
+    end
+    return false
+end
+
 -- Universal safe escape cascade from modals, building drawers, hero/exploration sub-screens, or World Map.
 function M.tryBackOrClose(r, tracker, opts)
     opts = opts or {}
@@ -4871,8 +5165,7 @@ function M.tryBackOrClose(r, tracker, opts)
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
     if M.isOnCityOrWorldHud(r, anchors) then
-        tracker.subscreenBackArrowTries = 0
-        tracker.subscreenHandUnblockTries = 0
+        clearDismissGuards(tracker)
     end
 
     if M.isQuickQueueOpen(r, anchors) then
@@ -4889,11 +5182,10 @@ function M.tryBackOrClose(r, tracker, opts)
     local hasGetMoreHeader = anchors and anchors.modal_get_more_header
         and r.exists("modal_get_more_header", { quiet = true })
     if hasGetMoreHeader and anchors and anchors.modal_get_more_close_x
-        and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "close_get_more_modal"
-        r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_get_more_close_x", {
+            reason = "close_get_more_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
 
@@ -4921,14 +5213,12 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true })
     -- Wave 34 / Wave 56.5 guard: on Lighthouse Intel map (`isIntelScreen`), prefer `btn_top_left_back_arrow`
     -- BEFORE `modal_close_x_upper` / `modal_upgrade_close_x` so background pixels never false-close Intel map!
-    local onIntelMap = M.isIntelScreen(r, anchors)
-    if onIntelMap and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-        tracker.lastBackOrCloseReason = "exit_intel_back_arrow"
-        r.trace("recovery", { reason = "exit_intel_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    local onIntelMap = hasTopBackArrow and M.isIntelScreen(r, anchors)
+    if onIntelMap and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
         return true
     end
 
@@ -4937,23 +5227,20 @@ function M.tryBackOrClose(r, tracker, opts)
     local onVipScreen = M.isVipScreen(r, anchors)
     if onVipScreen then
         if anchors.modal_vip_login_days_close_x
-            and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 200 }) then
-            r.trace("recovery", { reason = "close_vip_login_days_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
+            and M.dismissModalCloseX(r, tracker, anchors, "modal_vip_login_days_close_x", {
+                reason = "close_vip_login_days_modal",
+                afterMs = delay + 900,
+            }) then
             return true
         end
         if anchors.modal_vip_login_close_x
-            and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 200 }) then
-            r.trace("recovery", { reason = "close_vip_login_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
+            and M.dismissModalCloseX(r, tracker, anchors, "modal_vip_login_close_x", {
+                reason = "close_vip_login_modal",
+                afterMs = delay + 900,
+            }) then
             return true
         end
-        if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-            r.trace("recovery", { reason = "exit_vip_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
+        if hasTopBackArrow and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_vip_back_arrow", verifiedBackArrow = true }) then
             return true
         end
     end
@@ -4965,19 +5252,13 @@ function M.tryBackOrClose(r, tracker, opts)
         (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
     )
-    if onExploreDeploy and not hasGetMoreHeader
-        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-        tracker.lastBackOrCloseReason = "exit_explore_deploy_back_arrow"
-        r.trace("recovery", { reason = "exit_explore_deploy_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    if onExploreDeploy and not hasGetMoreHeader and hasTopBackArrow
+        and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_explore_deploy_back_arrow", verifiedBackArrow = true }) then
         return true
     end
 
     -- ISS-a4cef0e1 guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog and NEVER
     -- coexists with a bright full-screen top-left `<` back arrow (e.g. Hero Recruitment sky/title FP).
-    local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
-        and r.exists("btn_top_left_back_arrow", { quiet = true })
     if not hasTopBackArrow and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
         tracker.lastBackOrCloseReason = "close_modal"
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
@@ -4998,64 +5279,70 @@ function M.tryBackOrClose(r, tracker, opts)
             or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
             or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
         ))
-    if isSpeedupUi and anchors and (
-        (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
-        or (isEmptySpeedupPrompt and r.tapAnchor("modal_speedup_empty_prompt", { quiet = true, afterMs = delay }))
-        or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
+    if isSpeedupUi and anchors then
         local hasFreeSpeedupBtn = (not isEmptySpeedupPrompt) and anchors.btn_speedup_use_blue
             and r.exists("btn_speedup_use_blue", { quiet = true })
-        if not hasFreeSpeedupBtn then
-            tracker.speedupsExhausted = true
-            tracker.speedupClosedEmpty = true
+        local speedupTrace = { empty = not hasFreeSpeedupBtn, emptyPrompt = isEmptySpeedupPrompt == true }
+        local speedupOutcome = (anchors.modal_upgrade_close_x
+                and M.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", { reason = "close_speedup_modal", afterMs = delay + 900, traceFields = speedupTrace }))
+            or (isEmptySpeedupPrompt
+                and M.dismissModalCloseX(r, tracker, anchors, "modal_speedup_empty_prompt", { reason = "close_speedup_modal", afterMs = delay + 900, verified = true, traceFields = speedupTrace }))
+            or (anchors.modal_wilderness_explore_close_x
+                and M.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", { reason = "close_speedup_modal", afterMs = delay + 900, traceFields = speedupTrace }))
+        if speedupOutcome then
+            if speedupOutcome ~= "settle" then
+                if not hasFreeSpeedupBtn then
+                    tracker.speedupsExhausted = true
+                    tracker.speedupClosedEmpty = true
+                end
+                if isEmptySpeedupPrompt then
+                    tracker.troopTrainingBusy = true
+                end
+                tracker.inSpeedupModal = false
+            end
+            return true
         end
-        if isEmptySpeedupPrompt then
-            tracker.troopTrainingBusy = true
-        end
-        tracker.lastBackOrCloseReason = "close_speedup_modal"
-        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, emptyPrompt = isEmptySpeedupPrompt == true, streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.inSpeedupModal = false
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
     end
     local onBarracksScreen = anchors and anchors.barracks_screen_marker
         and r.exists("barracks_screen_marker", { quiet = true })
     if not onIntelMap and not onVipScreen and not isSpeedupUi and not hasTopBackArrow
         and not hasGetMoreHeader and not onBarracksScreen
-        and anchors and anchors.modal_wilderness_explore_close_x
-        and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
-        tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
-        tracker.wildernessModalJustClosed = true
-        -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
-        -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
-        if opts.inWorldEntry or tracker.inWildernessEntry then
-            local lockSec = tonumber(opts.wildernessLockSec) or 300
-            _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
-            tracker.wildernessLocked = true
-            r.trace("wilderness_locked_cooldown", {
-                cooldownSec = lockSec,
-                count = tracker.wildernessModalCount,
-                inWorldEntry = true,
-            })
+        and anchors and anchors.modal_wilderness_explore_close_x then
+        local wildOutcome = M.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", {
+            reason = "close_wilderness_explore_modal",
+            afterMs = delay + 900,
+        })
+        if wildOutcome then
+            if wildOutcome ~= "settle" then
+                tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
+                tracker.wildernessModalJustClosed = true
+                -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
+                -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
+                if opts.inWorldEntry or tracker.inWildernessEntry then
+                    local lockSec = tonumber(opts.wildernessLockSec) or 300
+                    _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
+                    tracker.wildernessLocked = true
+                    r.trace("wilderness_locked_cooldown", {
+                        cooldownSec = lockSec,
+                        count = tracker.wildernessModalCount,
+                        inWorldEntry = true,
+                    })
+                end
+            end
+            return true
         end
-        tracker.lastBackOrCloseReason = "close_wilderness_explore_modal"
-        r.trace("recovery", { reason = "close_wilderness_explore_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    end
+    if not onIntelMap and not onVipScreen
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", {
+            reason = "close_upper_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
-    if not onIntelMap and not onVipScreen and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "close_upper_modal"
-        r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
-    end
-    if r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "close_mid_modal"
-        r.trace("recovery", { reason = "close_mid_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    if M.dismissModalCloseX(r, tracker, anchors, "modal_close_x_mid", {
+        reason = "close_mid_modal",
+        afterMs = delay + 900,
+    }) then
         return true
     end
     -- ISS-3071348f guard: on Bag screen (without an open `获取更多` / `警示` overlay), exit cleanly via `<` back arrow
@@ -5063,22 +5350,18 @@ function M.tryBackOrClose(r, tracker, opts)
     if M.isBagScreen(r, anchors) and not hasGetMoreHeader
         and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
         if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
-            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-            tracker.lastBackOrCloseReason = "exit_bag_back_arrow"
-            r.trace("recovery", { reason = "exit_bag_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
+            and hasTopBackArrow
+            and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_bag_back_arrow", verifiedBackArrow = true }) then
             return true
         end
     end
     -- ISS-3071348f / Wave 56.10 guard: `modal_get_more_close_x` sits at y~142 on 720p / y~290 on 1440x2560 (same row as Bag/Mail blue tabs)
     -- and can FP on Explore Deploy sky; never fire it on VIP/Explore Deploy or when `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
     if not onVipScreen and not onExploreDeploy and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
-        and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "close_get_more_modal"
-        r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_get_more_close_x", {
+            reason = "close_get_more_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905): Never tap `modal_upgrade_close_x` on Explore Deploy sky!
@@ -5088,111 +5371,135 @@ function M.tryBackOrClose(r, tracker, opts)
             tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
         end
-        if r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
-            tracker.lastBackOrCloseReason = "close_upgrade_modal"
-            r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
+        if M.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+            reason = "close_upgrade_modal",
+            afterMs = delay + 900,
+            verified = true,
+        }) then
             return true
         end
     end
     if anchors and anchors.modal_overview_close_x
-        and r.tapAnchor("modal_overview_close_x", { quiet = true, afterMs = delay }) then
-        r.trace("recovery", { reason = "close_overview_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_overview_close_x", {
+            reason = "close_overview_modal",
+            afterMs = delay + 900,
+        }) then
+        return true
+    end
+    if anchors and anchors.modal_red_packet_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_red_packet_close_x", {
+            reason = "close_red_packet_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_vip_login_days_close_x
-        and r.tapAnchor("modal_vip_login_days_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_vip_login_days_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_vip_login_days_close_x", {
+            reason = "close_vip_login_days_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_vip_login_close_x
-        and r.tapAnchor("modal_vip_login_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_vip_login_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_vip_login_close_x", {
+            reason = "close_vip_login_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_survey_close_x
-        and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_survey_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_survey_close_x", {
+            reason = "close_survey_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if not M.isOnCityOrWorldHud(r, anchors) and anchors and anchors.modal_return_welcome_x
-        and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_return_welcome_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_return_welcome_x", {
+            reason = "close_return_welcome_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_promo_bundle_close_x
-        and r.tapAnchor("modal_promo_bundle_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_promo_bundle_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_bundle_close_x", {
+            reason = "close_promo_bundle_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_promo_harvest_close_x
-        and r.tapAnchor("modal_promo_harvest_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_promo_harvest_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_harvest_close_x", {
+            reason = "close_promo_harvest_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_blizzard_close_x
-        and r.tapAnchor("modal_blizzard_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_blizzard_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_blizzard_close_x", {
+            reason = "close_blizzard_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_promo_carnival_close_x
-        and r.tapAnchor("modal_promo_carnival_close_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_promo_carnival_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_carnival_close_x", {
+            reason = "close_promo_carnival_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.modal_promo_harvest_blessing_x
-        and r.tapAnchor("modal_promo_harvest_blessing_x", { quiet = true, afterMs = delay + 200 }) then
-        r.trace("recovery", { reason = "close_promo_harvest_blessing_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_harvest_blessing_x", {
+            reason = "close_promo_harvest_blessing_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
-    if anchors and ((anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
-        or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))) then
-        if anchors.modal_first_topup_close_x
-            and r.tapAnchor("modal_first_topup_close_x", { quiet = true, afterMs = delay + 350 }) then
-            r.trace("recovery", { reason = "close_first_topup_modal_x", streak = tracker.streak, noAction = tracker.noActionRounds })
-        else
-            r.tap(1268, 146, { attach = "top_right", label = "modal_first_topup_close_x_fallback", afterMs = delay + 350 })
-            r.trace("recovery", { reason = "close_first_topup_modal_fallback_x", streak = tracker.streak, noAction = tracker.noActionRounds })
-        end
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    if anchors and anchors.modal_first_topup_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_first_topup_close_x", {
+            reason = "close_first_topup_modal_x",
+            afterMs = delay + 900,
+        }) then
         return true
+    end
+    if anchors and anchors.modal_first_topup_banner
+        and r.exists("modal_first_topup_banner", { quiet = true }) then
+        if M.dismissModalCloseX(r, tracker, anchors, "modal_first_topup_banner", {
+            key = "modal_first_topup_close_x",
+            reason = "close_first_topup_modal_fallback_x",
+            afterMs = delay + 900,
+            verified = true,
+            tapFn = function(afterMs)
+                r.tap(1268, 146, { attach = "top_right", label = "modal_first_topup_close_x_fallback", afterMs = afterMs })
+                return true
+            end,
+        }) then
+            return true
+        end
     end
     if anchors and anchors.modal_milestone_pack_close_x then
         local mpx, mpy, mpm = r.find("modal_milestone_pack_close_x", { quiet = true })
         if mpx then
-            tracker.tapMatch(r, anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, delay + 350)
-            r.trace("recovery", { reason = "dismiss_milestone_cash_pack", x = mpx, y = mpy, streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            return true
+            if M.dismissModalCloseX(r, tracker, anchors, "modal_milestone_pack_close_x", {
+                reason = "dismiss_milestone_cash_pack",
+                afterMs = delay + 900,
+                verified = true,
+                traceFields = { x = mpx, y = mpy },
+                tapFn = function(afterMs)
+                    tracker.tapMatch(r, anchors, "modal_milestone_pack_close_x", mpx, mpy, mpm, afterMs)
+                    return true
+                end,
+            }) then
+                return true
+            end
         end
     end
-    if not M.isOnCityOrWorldHud(r, anchors) and r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay }) then
-        r.trace("recovery", { reason = "close_shortage_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    if not M.isOnCityOrWorldHud(r, anchors)
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_shortage_close_x", {
+            reason = "close_shortage_modal",
+            afterMs = delay + 900,
+        }) then
         return true
     end
     if anchors and anchors.checkin_7day_banner
@@ -5202,12 +5509,18 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.explore_battle_defeat_banner
-        and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+    if anchors and (
+        (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
+        or (anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 }))) then
         r.trace("explore_battle_defeat", { source = "try_back_or_close" })
         r.trace("recovery", { reason = "exit_explore_defeat", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.exploreDefeated = true
         tracker.exploreDefeatRound = tracker.totalRounds or 0
+        local targetUntil = os.time() + 300
+        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
+            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        end
+        r.resetStagnation()
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
@@ -5240,23 +5553,19 @@ function M.tryBackOrClose(r, tracker, opts)
     local onRegularEventsSubscreen = anchors and anchors.events_regular_screen_header
         and r.exists("events_regular_screen_header", { quiet = true })
     if not M.isOnCityOrWorldHud(r, anchors) then
-        local backArrowExists = anchors and anchors.btn_top_left_back_arrow
-            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local backArrowExists = hasTopBackArrow
         local shouldUnblockHand = (not onRegularEventsSubscreen)
             and ((tracker.subscreenHandUnblockTries or 0) < 2)
             and ((not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
         if shouldUnblockHand and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
             tracker.subscreenBackArrowTries = 0
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
             tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
         end
-        if backArrowExists and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-            tracker.subscreenBackArrowTries = (tracker.subscreenBackArrowTries or 0) + 1
-            tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
-            r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
+        if backArrowExists and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_subscreen_back_arrow", verifiedBackArrow = true }) then
             return true
         end
     end
@@ -5400,6 +5709,7 @@ function M.registerOrientState(rt, tracker, nextState, opts)
         if M.isInCity(r, anchors) then
             tracker.orientAttempts = 0
             tracker.inArenaFlow = false
+            clearDismissGuards(tracker)
             tracker.resetStreak()
             r.trace("orient_ready", { mode = "city_hud", target = nextState })
             return nextState
@@ -5457,6 +5767,7 @@ function M.isActive(r, anchors, tracker)
     return M.isInLiveCombat(r, anchors)
         or r.exists("explore_skill_tutorial_tip", { quiet = true })
         or r.exists("explore_battle_defeat_banner", { quiet = true })
+        or (anchors and anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         or r.exists("btn_explore_return_city", { quiet = true })
         or hasFightStart
         or hasNextStage
@@ -5513,8 +5824,10 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return triggerHookDefeat(r, "guide_explore_hook_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        if anchors and (
+            (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
+            or (anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 }))) then
+            r.resetStagnation()
             return triggerHookDefeat(r, "guide_explore_hook", false)
         end
 
@@ -5691,10 +6004,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.succeed(reason or "exploration_complete")
     end
 
+    local function hasDefeatModal(r)
+        return anchors and (
+            (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+            or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
+        )
+    end
+
     local function handleDefeat(r, source, alreadyTapped)
         tracker.inExploreCombat = false
-        if not alreadyTapped and anchors and anchors.explore_battle_defeat_banner then
-            r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })
+        if not alreadyTapped and anchors then
+            if not (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })) then
+                if anchors.explore_battle_defeat_return_city then
+                    r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 })
+                end
+            end
+            r.resetStagnation()
         end
         local targetUntil = os.time() + 300
         if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
@@ -5725,8 +6050,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return handleDefeat(r, "enter_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+        if hasDefeatModal(r) then
             return handleDefeat(r, "enter_defeat_banner", false)
         end
 
@@ -5753,7 +6077,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sHub
         end
 
-        if r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 550 }) then
+        if r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 750 }) then
             st.enterMisses = 0
             st.hubWait = 0
             return sHub
@@ -5783,8 +6107,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return handleDefeat(r, "hub_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+        if hasDefeatModal(r) then
             return handleDefeat(r, "hub_defeat_banner", false)
         end
 
@@ -5799,8 +6122,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 2. Upper modal still open (e.g. chest already empty) -> dismiss cleanly
-        if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay + 300 }) then
+        -- 2. Upper modal still open (e.g. chest already empty) -> dismiss cleanly with 1-round settle guard
+        if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 900 }) then
             st.chestDone = true
             st.hubWait = 0
             return
@@ -5863,15 +6186,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
+        -- Wave 56.15 (ISS-4fab3401): Give slow 720p (`mumu2`) transitions >= 8 ticks (~8s) to load Explore Hub
+        -- before declaring `hub_wait_timeout` and falling into `sExit`.
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
-        if st.hubWait >= 5 then
+        if st.hubWait >= 9 then
             if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
                 onBlocked(r, "hub_wait_timeout")
             end
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sDeploy, function(r)
@@ -5950,8 +6276,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return handleDefeat(r, "combat_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+        if hasDefeatModal(r) then
             return handleDefeat(r, "combat_defeat_banner", false)
         end
 
@@ -6139,7 +6464,7 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
                 tracker.guidePendingKeyConfirm = false
                 tracker.guideKeyConfirmTries = 0
                 if not r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = tracker.actionDelayMs + 350 }) then
-                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = tracker.actionDelayMs + 350 })
+                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = tracker.actionDelayMs + 750 })
                 end
                 r.trace("guide_hero_key_confirm_breaker", {})
                 return false
@@ -6358,7 +6683,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
             if recruitCooling and not r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitDone = true
-                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                     st.listWait = 0
                     return sList
                 end
@@ -6560,7 +6885,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if hasConfirmUi then
                 if st.keyConfirmTries >= 2 then
                     if not r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 350 }) then
-                        r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 })
+                        r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
                     end
                     st.pendingKeyConfirm = false
                     st.keyConfirmTries = 0
@@ -6641,7 +6966,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.recruitDone = true
             st.pendingKeyConfirm = false
             st.recruitAnimTicks = 0
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 st.listWait = 0
                 return sList
             end
@@ -6713,7 +7038,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.trace("hero_star_up", { heroTaps = st.heroStarUps, total = st.totalStarUps })
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("hero_star_up_exit", { heroTaps = st.heroStarUps })
                 return
             end
@@ -8721,11 +9046,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.8 (ISS-ae02827f): On `大熔炉` Upgrade Requirements sheet with no actionable upgrade/prereq/speedup CTA
-        -- after 2 ticks, exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
+        -- Wave 56.8 (ISS-ae02827f) + Wave 56.15 (ISS-4fab3401): On `大熔炉` Upgrade Requirements sheet with no
+        -- actionable zero-spend upgrade/prereq/speedup CTA after 4 ticks (~3s render headroom on 720p `mumu2`),
+        -- exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
         if st.onFurnaceUpgradeSheet and not inFurnDrawer then
             st.furnaceUpgradeSheetWait = st.furnaceUpgradeSheetWait + 1
-            if st.furnaceUpgradeSheetWait >= 2 then
+            if st.furnaceUpgradeSheetWait >= 4 then
                 r.trace("furnace_climb_upgrade_sheet_no_action_break", {
                     opens = st.furnaceUpgradeOpenCount,
                     waitTicks = st.furnaceUpgradeSheetWait,
@@ -8741,7 +9067,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.exitLoops = 0
                 return sExit
             end
-            r.sleep(350)
+            r.heartbeat("furnace_upgrade_sheet_wait")
+            r.sleep(450)
             return
         end
 
@@ -9501,8 +9828,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return
         end
-        if anchors.btn_top_left_back_arrow
-            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 550 }) then
+        if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "chief_order_exit_back_arrow" }) then
             st.exitTicks = 0
             return
         end
@@ -9696,10 +10022,13 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 0c (ISS-94249dc2): Exploration Defeat screen or active cross-slice defeat lock (`_G.GM_EXPLORE_DEFEAT_UNTIL_TS`) ->
         -- dismiss defeat screen (if visible), exit Explore Hub/Deploy cleanly via `<` (NEVER tapping battle or tutorial hands!),
         -- persist 300s lock, and yield `explore_defeat_cooldown` to autoloop_hub so Hero/Bag/Building/Daily can run first!
-        if anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }) then
-            if not r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        if (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+            or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true })) then
+            if not (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
+                and not (anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 })) then
                 r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 750 })
             end
+            r.resetStagnation()
             local targetUntil = os.time() + 300
             if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
                 _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
@@ -9720,7 +10049,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
-                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 })
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
                 r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (_G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) or 300 })
                 if returnState then
                     return maybeYield(r, "explore_defeat_cooldown")
@@ -9751,7 +10080,7 @@ function M.register(rt, tracker, anchors, opts)
                     and not (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true })))) then
             tracker.troopTrainingBusy = false
             if anchors.btn_top_left_back_arrow then
-                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 400 })
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             end
             r.resetStagnation()
             if returnState then
@@ -9894,7 +10223,7 @@ function M.register(rt, tracker, anchors, opts)
             if returnState then
                 r.resetStagnation()
                 if intelWaitingRefresh then
-                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
                     return maybeYield(r, "intel_waiting_refresh")
                 end
                 return maybeYield(r, "intel_handoff")
@@ -9908,7 +10237,7 @@ function M.register(rt, tracker, anchors, opts)
                     return
                 end
             end
-            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             return
         end
 
@@ -9932,7 +10261,7 @@ function M.register(rt, tracker, anchors, opts)
         end
         if modHero.isOnRecruitScreen(r, anchors) then
             tracker.guidePendingKeyConfirm = false
-            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             r.trace("guide_recruit_no_free_key", { keyRecruits = tracker.guideKeyRecruits or 0 })
             if returnState then
                 return maybeYield(r, "recruit_no_free_key")
@@ -10030,7 +10359,7 @@ function M.register(rt, tracker, anchors, opts)
         if onBusyBarracks then
             tracker.troopTrainingBusy = false
             if anchors.btn_top_left_back_arrow then
-                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 400 })
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             end
             r.resetStagnation()
             if returnState then
@@ -10376,10 +10705,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.13 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.16 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.13 (ISS-3f873082 `chapter_tasks` dismisses `banner_chapter_reward` /
--- `prompt_tap_to_exit` BEFORE `btn_claim_green` + Daily Missions handoff); 306 anchors, ZERO spend.
+-- Wave 56.16 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.16 post-tap 1-round `dismiss_settle` guard + deterministic
+-- `r.key("back")` escalation across hazardous modal close-X anchors and `btn_top_left_back_arrow`; 307 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

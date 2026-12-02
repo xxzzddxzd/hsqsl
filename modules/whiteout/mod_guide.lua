@@ -170,10 +170,13 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 0c (ISS-94249dc2): Exploration Defeat screen or active cross-slice defeat lock (`_G.GM_EXPLORE_DEFEAT_UNTIL_TS`) ->
         -- dismiss defeat screen (if visible), exit Explore Hub/Deploy cleanly via `<` (NEVER tapping battle or tutorial hands!),
         -- persist 300s lock, and yield `explore_defeat_cooldown` to autoloop_hub so Hero/Bag/Building/Daily can run first!
-        if anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }) then
-            if not r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        if (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+            or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true })) then
+            if not (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
+                and not (anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 })) then
                 r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 750 })
             end
+            r.resetStagnation()
             local targetUntil = os.time() + 300
             if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
                 _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
@@ -194,7 +197,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
-                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 })
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
                 r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (_G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) or 300 })
                 if returnState then
                     return maybeYield(r, "explore_defeat_cooldown")
@@ -225,7 +228,7 @@ function M.register(rt, tracker, anchors, opts)
                     and not (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true })))) then
             tracker.troopTrainingBusy = false
             if anchors.btn_top_left_back_arrow then
-                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 400 })
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             end
             r.resetStagnation()
             if returnState then
@@ -368,7 +371,7 @@ function M.register(rt, tracker, anchors, opts)
             if returnState then
                 r.resetStagnation()
                 if intelWaitingRefresh then
-                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
                     return maybeYield(r, "intel_waiting_refresh")
                 end
                 return maybeYield(r, "intel_handoff")
@@ -382,7 +385,7 @@ function M.register(rt, tracker, anchors, opts)
                     return
                 end
             end
-            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             return
         end
 
@@ -406,7 +409,7 @@ function M.register(rt, tracker, anchors, opts)
         end
         if modHero.isOnRecruitScreen(r, anchors) then
             tracker.guidePendingKeyConfirm = false
-            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             r.trace("guide_recruit_no_free_key", { keyRecruits = tracker.guideKeyRecruits or 0 })
             if returnState then
                 return maybeYield(r, "recruit_no_free_key")
@@ -504,7 +507,7 @@ function M.register(rt, tracker, anchors, opts)
         if onBusyBarracks then
             tracker.troopTrainingBusy = false
             if anchors.btn_top_left_back_arrow then
-                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 400 })
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
             end
             r.resetStagnation()
             if returnState then

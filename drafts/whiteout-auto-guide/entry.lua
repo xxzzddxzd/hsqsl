@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.52.13 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.16 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.13 (ISS-3f873082 `chapter_tasks` dismisses `banner_chapter_reward` /
--- `prompt_tap_to_exit` BEFORE `btn_claim_green` + Daily Missions handoff); 306 anchors, ZERO spend.
+-- Wave 56.16 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.16 post-tap 1-round `dismiss_settle` guard + deterministic
+-- `r.key("back")` escalation across hazardous modal close-X anchors and `btn_top_left_back_arrow`; 307 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -458,7 +458,8 @@ M.NAV = {
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -29, -27 },
+        tapOffset = { -29, -14 },
+        capture = { 1440, 3200 },
         attach = "top_left",
     },
     btn_chat_close_x = {
@@ -1435,6 +1436,18 @@ M.EXPLORATION = {
         minScore = 0.95,
         fallback = false,
         tapOffset = { 0, 54 },
+        attach = "center",
+    },
+    explore_battle_defeat_return_city = {
+        mainColor = "0x3493F5",
+        offsets = "-202|-168|0x162747,201|-144|0x8BC3FD,-151|-24|0x4FA5FC,151|0|0x3593F6,50|-96|0xFDFDFD,-101|-120|0x4FA5FC,201|-72|0x4EA6FD,-202|-96|0x4FA5FC",
+        region = { 94, 2129, 691, 2431 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 60, -70 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     explore_combat_pause_btn = {

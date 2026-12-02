@@ -28,6 +28,7 @@ function M.isActive(r, anchors, tracker)
     return M.isInLiveCombat(r, anchors)
         or r.exists("explore_skill_tutorial_tip", { quiet = true })
         or r.exists("explore_battle_defeat_banner", { quiet = true })
+        or (anchors and anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         or r.exists("btn_explore_return_city", { quiet = true })
         or hasFightStart
         or hasNextStage
@@ -84,8 +85,10 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return triggerHookDefeat(r, "guide_explore_hook_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }) then
+        if anchors and (
+            (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
+            or (anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 }))) then
+            r.resetStagnation()
             return triggerHookDefeat(r, "guide_explore_hook", false)
         end
 
@@ -262,10 +265,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.succeed(reason or "exploration_complete")
     end
 
+    local function hasDefeatModal(r)
+        return anchors and (
+            (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
+            or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
+        )
+    end
+
     local function handleDefeat(r, source, alreadyTapped)
         tracker.inExploreCombat = false
-        if not alreadyTapped and anchors and anchors.explore_battle_defeat_banner then
-            r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })
+        if not alreadyTapped and anchors then
+            if not (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })) then
+                if anchors.explore_battle_defeat_return_city then
+                    r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 })
+                end
+            end
+            r.resetStagnation()
         end
         local targetUntil = os.time() + 300
         if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
@@ -296,8 +311,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return handleDefeat(r, "enter_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+        if hasDefeatModal(r) then
             return handleDefeat(r, "enter_defeat_banner", false)
         end
 
@@ -324,7 +338,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sHub
         end
 
-        if r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 550 }) then
+        if r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 750 }) then
             st.enterMisses = 0
             st.hubWait = 0
             return sHub
@@ -354,8 +368,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return handleDefeat(r, "hub_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+        if hasDefeatModal(r) then
             return handleDefeat(r, "hub_defeat_banner", false)
         end
 
@@ -370,8 +383,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 2. Upper modal still open (e.g. chest already empty) -> dismiss cleanly
-        if r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay + 300 }) then
+        -- 2. Upper modal still open (e.g. chest already empty) -> dismiss cleanly with 1-round settle guard
+        if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 900 }) then
             st.chestDone = true
             st.hubWait = 0
             return
@@ -434,15 +447,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
+        -- Wave 56.15 (ISS-4fab3401): Give slow 720p (`mumu2`) transitions >= 8 ticks (~8s) to load Explore Hub
+        -- before declaring `hub_wait_timeout` and falling into `sExit`.
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
-        if st.hubWait >= 5 then
+        if st.hubWait >= 9 then
             if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
                 onBlocked(r, "hub_wait_timeout")
             end
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sDeploy, function(r)
@@ -521,8 +537,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             return handleDefeat(r, "combat_post_interrupt", true)
         end
-        if anchors and anchors.explore_battle_defeat_banner
-            and r.exists("explore_battle_defeat_banner", { quiet = true }) then
+        if hasDefeatModal(r) then
             return handleDefeat(r, "combat_defeat_banner", false)
         end
 
