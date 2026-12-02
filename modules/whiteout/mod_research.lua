@@ -341,6 +341,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Wave 54/55 (Gap #03): prioritize zero-diamond left green batch button (`×54` / `×107`) before single green `使用` or Bag refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             st.startPending = false
+            local detectedRes = (anchors.get_more_res_iron and r.exists("get_more_res_iron", { quiet = true }) and "iron")
+                or (anchors.get_more_res_coal and r.exists("get_more_res_coal", { quiet = true }) and "coal")
+                or nil
+            if detectedRes then
+                tracker.lastShortageResource = detectedRes
+                _G.GM_LAST_SHORTAGE_RESOURCE = detectedRes
+                _G.GM_LAST_SHORTAGE_TS = os.time()
+                r.trace("shortage_resource_detected", { resource = detectedRes, source = "research" })
+            end
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
                 and r.exists("btn_diamond_instant_yellow", { quiet = true })
             if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 4 then

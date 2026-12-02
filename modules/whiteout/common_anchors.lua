@@ -2585,6 +2585,32 @@ M.CITY_OPS = {
         tapOffset = { 0, -21 },
         attach = "center",
     },
+    -- Wave 56.29 (ISS-cb46ce65): Shortage-resource icon anchors inside `获取更多` (`modal_get_more_header`) to drive
+    -- shortage-targeted World Gather (`_G.GM_LAST_SHORTAGE_RESOURCE`). Verified 1/1 (score=1.00), 0/249 FPs across all 3 res!
+    get_more_res_iron = {
+        mainColor = "0x3D4C62",
+        offsets = "54|-72|0xDDDED7,-53|-54|0x888E92,71|0|0xB6BABC,-18|-89|0x6C7378,-35|-54|0x1F2121,-53|35|0xCFD2D3,54|-36|0x4B5E6E",
+        region = { 94, 369, 326, 601 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    get_more_res_coal = {
+        mainColor = "0xAE9E85",
+        offsets = "-18|53|0x141209,71|-71|0x60686D,71|71|0xCFD2D3,-36|-53|0x393B48,53|18|0x8E7D67,0|-36|0xC8B9A1,-53|18|0x2A292C",
+        region = { 94, 369, 326, 601 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_get_more_batch_green_large = {
         mainColor = "0x25B756",
         offsets = "-56|-40|0x89FA4D,0|66|0x05831D,-89|66|0xF3FDFF,172|13|0x26B757,172|66|0x05831E,220|13|0x23B453,243|-40|0xF4FEFF",

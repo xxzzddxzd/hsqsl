@@ -1,6 +1,6 @@
--- whiteout-exploration v1.12.28 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.28, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.28: slow-720p idle-chest settle + late chest popup handling + `deployHubLagTicks<4` + post-`key("back")` settle (`ISS-cfa309af`); strictly ZERO spend.
+-- whiteout-exploration v1.12.29 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.29, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.29: synced shared library version (`ISS-cb46ce65`); strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

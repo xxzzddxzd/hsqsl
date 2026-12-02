@@ -788,6 +788,14 @@ function M.register(rt, tracker, anchors, opts)
                 else
                     local sec, streak = markEmptyBackoff("furnace", 120, 300)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = sec, streak = streak })
+                    if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
+                        clearEmptyLock("gather", true)
+                        clearCooldown("gather")
+                        r.trace("shortage_wake_gather", {
+                            source = "furnace_resources_exhausted",
+                            resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                        })
+                    end
                 end
             else
                 markCooldown("furnace", 25, 180)
@@ -877,6 +885,14 @@ function M.register(rt, tracker, anchors, opts)
                     local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                     markCooldown("furnace", 90, math.min(gSec, 300))
                     r.trace("guide_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = gSec, streak = gStreak })
+                    if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
+                        clearEmptyLock("gather", true)
+                        clearCooldown("gather")
+                        r.trace("shortage_wake_gather", {
+                            source = "guide_resource_shortage",
+                            resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                        })
+                    end
                 end
                 return
             end

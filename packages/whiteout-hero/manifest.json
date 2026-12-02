@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-hero",
   "name": "寒霜启示录-英雄",
-  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.12.28（Wave 56.28 candidate）：hero_starup_screen_header 绑定 btn_top_left_back_arrow 并排除建筑家具抽屉防白气泡误报，同步硬件返回 1 轮 dismiss_settle（ISS-2ef953d6），严格零耗钻。",
-  "version": "1.12.28",
+  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.12.29（Wave 56.29 candidate）：同步 Wave 56.29 共享库版本（ISS-cb46ce65），严格零耗钻。",
+  "version": "1.12.29",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录英雄养成 v1.12.28（Wave 56.28 candidate，ISS-2ef953d6）",
+    "summary": "寒霜启示录英雄养成 v1.12.29（Wave 56.29 candidate，ISS-cb46ce65）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), executes zero-diamond free hero recruitment, upgrades red-dot-eligible heroes (level/star/skills) across hero roster, and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -860,6 +860,12 @@
     "modal_get_more_close_x": {
       "bundled": true
     },
+    "get_more_res_iron": {
+      "bundled": true
+    },
+    "get_more_res_coal": {
+      "bundled": true
+    },
     "btn_get_more_batch_green_large": {
       "bundled": true
     },
@@ -983,12 +989,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796240813424,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.28 candidate refined offline verified (pending live re-QA on mumu2)",
-    "traceSummary": "Wave 56.28 candidate (ISS-2ef953d6): gated hero_starup_screen_header on btn_top_left_back_arrow & non-building-drawer; strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_194857_a81f",
-    "promotedAt": "2026-12-02T19:58:18.844Z",
-    "promotedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
-    "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved."
+    "verifiedAt": 1796244428702,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.29 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.29 candidate (ISS-cb46ce65): synced shared library version; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_205109_20a7",
+    "promotedAt": "2026-12-02T20:57:51.120Z",
+    "promotedBy": "gmide-qa-watcher (mumu1)",
+    "qaNotes": "Wave 10 v1.50.29 verified on mumu1 (1440x2560, mumu1_20261202_205109_20a7): 2/2 CHECKPOINT_SLICE_DONE (136r, 62a), 0 issues, live get_more_res_iron detection (0 FPs outside modal_get_more_header) -> shortage_resource_detected(iron) -> shortage_wake_gather(iron) -> prioritized Iron gather march deployed (world_gather_dispatched tab=world_search_tab_iron prioritized=true rotation=1, gatherDispatched=1, gather verdict [S]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-cb46ce65 resolved."
   }
 }

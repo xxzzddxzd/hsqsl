@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.28",
-  "previousVersion": "1.12.27",
-  "verifiedRunId": "mumu2_20261202_194857_a81f",
-  "verifiedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
-  "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved.",
-  "promotedAt": "2026-12-02T19:58:18.559Z",
+  "promotedVersion": "1.12.29",
+  "previousVersion": "1.12.28",
+  "verifiedRunId": "mumu1_20261202_205109_20a7",
+  "verifiedBy": "gmide-qa-watcher (mumu1)",
+  "qaNotes": "Wave 10 v1.50.29 verified on mumu1 (1440x2560, mumu1_20261202_205109_20a7): 2/2 CHECKPOINT_SLICE_DONE (136r, 62a), 0 issues, live get_more_res_iron detection (0 FPs outside modal_get_more_header) -> shortage_resource_detected(iron) -> shortage_wake_gather(iron) -> prioritized Iron gather march deployed (world_gather_dispatched tab=world_search_tab_iron prioritized=true rotation=1, gatherDispatched=1, gather verdict [S]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-cb46ce65 resolved.",
+  "promotedAt": "2026-12-02T20:57:50.841Z",
   "history": [
     {
       "action": "promote",
@@ -151,6 +151,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
       "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved.",
       "promotedAt": "2026-12-02T19:58:18.559Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.29",
+      "previousVersion": "1.12.28",
+      "verifiedRunId": "mumu1_20261202_205109_20a7",
+      "verifiedBy": "gmide-qa-watcher (mumu1)",
+      "qaNotes": "Wave 10 v1.50.29 verified on mumu1 (1440x2560, mumu1_20261202_205109_20a7): 2/2 CHECKPOINT_SLICE_DONE (136r, 62a), 0 issues, live get_more_res_iron detection (0 FPs outside modal_get_more_header) -> shortage_resource_detected(iron) -> shortage_wake_gather(iron) -> prioritized Iron gather march deployed (world_gather_dispatched tab=world_search_tab_iron prioritized=true rotation=1, gatherDispatched=1, gather verdict [S]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-cb46ce65 resolved.",
+      "promotedAt": "2026-12-02T20:57:50.841Z"
     }
   ]
 }

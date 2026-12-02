@@ -3818,6 +3818,32 @@ M.CITY_OPS = {
         tapOffset = { 0, -21 },
         attach = "center",
     },
+    -- Wave 56.29 (ISS-cb46ce65): Shortage-resource icon anchors inside `获取更多` (`modal_get_more_header`) to drive
+    -- shortage-targeted World Gather (`_G.GM_LAST_SHORTAGE_RESOURCE`). Verified 1/1 (score=1.00), 0/249 FPs across all 3 res!
+    get_more_res_iron = {
+        mainColor = "0x3D4C62",
+        offsets = "54|-72|0xDDDED7,-53|-54|0x888E92,71|0|0xB6BABC,-18|-89|0x6C7378,-35|-54|0x1F2121,-53|35|0xCFD2D3,54|-36|0x4B5E6E",
+        region = { 94, 369, 326, 601 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    get_more_res_coal = {
+        mainColor = "0xAE9E85",
+        offsets = "-18|53|0x141209,71|-71|0x60686D,71|71|0xCFD2D3,-36|-53|0x393B48,53|18|0x8E7D67,0|-36|0xC8B9A1,-53|18|0x2A292C",
+        region = { 94, 369, 326, 601 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_get_more_batch_green_large = {
         mainColor = "0x25B756",
         offsets = "-56|-40|0x89FA4D,0|66|0x05831D,-89|66|0xF3FDFF,172|13|0x26B757,172|66|0x05831E,220|13|0x23B453,243|-40|0xF4FEFF",
@@ -7780,6 +7806,24 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
             end
         end
+        -- Wave 56.29 (ISS-cb46ce65): Identify exact missing resource inside `获取更多` (`铁矿`/`煤矿`) and persist
+        -- across slices in `_G.GM_LAST_SHORTAGE_RESOURCE` so World Gather immediately targets the bottleneck resource!
+        local detectedShortage = nil
+        if anchors.get_more_res_iron and r.exists("get_more_res_iron", { quiet = true }) then
+            detectedShortage = "iron"
+        elseif anchors.get_more_res_coal and r.exists("get_more_res_coal", { quiet = true }) then
+            detectedShortage = "coal"
+        end
+        if detectedShortage then
+            local changed = tracker.lastShortageResource ~= detectedShortage
+                or _G.GM_LAST_SHORTAGE_RESOURCE ~= detectedShortage
+            tracker.lastShortageResource = detectedShortage
+            _G.GM_LAST_SHORTAGE_RESOURCE = detectedShortage
+            _G.GM_LAST_SHORTAGE_TS = os.time()
+            if changed then
+                r.trace("shortage_resource_detected", { resource = detectedShortage, source = "city_ops" })
+            end
+        end
         local getMoreUses = tracker.getMoreUsesInVisit or 0
         local batchUses = tracker.getMoreBatchUsesInVisit or 0
         local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -9915,6 +9959,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         magnifierFallbackTapped = false,
         swipedTabs = false,
         resourceSelected = false,
+        selectedTab = nil,
+        selectedPrioritized = false,
         searched = false,
         searchTicks = 0,
         gatherTapped = false,
@@ -9929,6 +9975,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local function resetPerMarch()
         st.swipedTabs = false
         st.resourceSelected = false
+        st.selectedTab = nil
+        st.selectedPrioritized = false
         st.searched = false
         st.searchTicks = 0
         st.gatherTapped = false
@@ -10097,11 +10145,20 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
+            -- Wave 56.29 (ISS-cb46ce65): Persist BOTH 4-way rotation (`_G.GM_GATHER_ROTATION`) AND detected shortage
+            -- priority (`_G.GM_LAST_SHORTAGE_RESOURCE`, valid 30m) across slices so 1-march accounts rotate evenly
+            -- across coal/wood/meat/iron AND immediately target bottleneck resources (e.g. Iron for Furnace Lv.8->9)!
+            local persistedShortage = (type(_G.GM_LAST_SHORTAGE_RESOURCE) == "string"
+                and type(_G.GM_LAST_SHORTAGE_TS) == "number"
+                and (os.time() - _G.GM_LAST_SHORTAGE_TS) <= 1800) and _G.GM_LAST_SHORTAGE_RESOURCE or nil
+            local shortageRes = tracker.lastShortageResource or persistedShortage
             local preferredTab = nil
-            if st.dispatchedInVisit == 0 and type(tracker.lastShortageResource) == "string" then
-                preferredTab = SHORTAGE_TAB_MAP[tracker.lastShortageResource]
+            if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
+                preferredTab = SHORTAGE_TAB_MAP[shortageRes]
             end
-            local rot = (tracker.gatherRotation or 0) % #RESOURCE_TABS
+            local curRot = tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0
+            tracker.gatherRotation = curRot
+            local rot = curRot % #RESOURCE_TABS
             local orderedTabs = {}
             if preferredTab then
                 orderedTabs[#orderedTabs + 1] = preferredTab
@@ -10132,10 +10189,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     local tabKey = orderedTabs[i]
                     if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 500 }) then
                         st.resourceSelected = true
-                        if tabKey == preferredTab then
-                            tracker.lastShortageResource = nil
-                        end
-                        r.trace("world_gather_select_resource", { tab = tabKey, prioritized = (tabKey == preferredTab) })
+                        st.selectedTab = tabKey
+                        st.selectedPrioritized = (tabKey == preferredTab)
+                        r.trace("world_gather_select_resource", {
+                            tab = tabKey,
+                            prioritized = st.selectedPrioritized,
+                            rotation = curRot,
+                        })
                         return
                     end
                 end
@@ -10191,7 +10251,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     if px and not (tracker.isSameSpot(deployAnchor, px, py) and tracker.streak >= 2) then
                         r.resetStagnation()
                         tracker.tapMatch(r, anchors, deployAnchor, px, py, m, delay + 1100)
-                        tracker.gatherRotation = (tracker.gatherRotation or 0) + 1
+                        local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
+                        tracker.gatherRotation = nextRot
+                        _G.GM_GATHER_ROTATION = nextRot
+                        if st.selectedPrioritized then
+                            tracker.lastShortageResource = nil
+                            _G.GM_LAST_SHORTAGE_RESOURCE = nil
+                            _G.GM_LAST_SHORTAGE_TS = nil
+                        end
                         st.dispatchedInVisit = st.dispatchedInVisit + 1
                         if summary then
                             summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
@@ -10199,9 +10266,11 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                         end
                         r.trace("world_gather_dispatched", {
                             anchor = deployAnchor,
+                            tab = st.selectedTab or "",
+                            prioritized = st.selectedPrioritized == true,
                             count = summary and summary.gatherDispatched or st.dispatchedInVisit,
                             visitMarch = st.dispatchedInVisit,
-                            rotation = tracker.gatherRotation,
+                            rotation = nextRot,
                         })
                         if st.dispatchedInVisit < maxMarches then
                             resetPerMarch()
@@ -11606,10 +11675,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.28 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.29 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.28 (`1440x3200` + `1440x2560` + `720x1280`): 720p split-upgrade CTA + `headerUpgradeSettleTicks` +
--- post-`key("back")` `dismiss_settle` (`ISS-cfa309af`); 315 anchors, ZERO spend.
+-- Wave 56.29 (`1440x3200` + `1440x2560` + `720x1280`): cross-slice `_G.GM_GATHER_ROTATION` & `get_more_res_iron`/
+-- `get_more_res_coal` shortage-targeted gather (`ISS-cb46ce65`); 317 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

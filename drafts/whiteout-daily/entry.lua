@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.28 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.29 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.28 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.28 slow-720p settle & post-`key("back")` guard (`ISS-cfa309af`); ZERO spend.
+-- Wave 56.29 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.29 persistent gather rotation & shortage detection (`ISS-cb46ce65`); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
