@@ -7722,6 +7722,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- BEFORE falling back to right-column single-crate green `使用` or Bag `10K × MAX` refill!
     -- STRICTLY NEVER taps yellow `购买并使用` / yellow `×N [diamond]` or bottom `一键补齐所有`!
     if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+        -- Wave 56.25 (ISS-36872110): If tapping `升级` immediately popped `获取更多` (resource shortage),
+        -- roll back the optimistic `summary.cityUpgradesStarted` increment so failed shortage taps never
+        -- falsely report upgrade progress or reset resource-shortage cooldowns!
+        if tracker._pendingUpgradeConfirm then
+            tracker._pendingUpgradeConfirm = false
+            if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+            end
+        end
         local getMoreUses = tracker.getMoreUsesInVisit or 0
         local batchUses = tracker.getMoreBatchUsesInVisit or 0
         local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -7787,6 +7796,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             return true
         end
     else
+        tracker._pendingUpgradeConfirm = false
         tracker.getMoreUsesInVisit = 0
         tracker.getMoreBatchUsesInVisit = 0
     end
@@ -8006,10 +8016,12 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 2. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
-    if anchors.btn_upgrade_bottom_right_blue then
+    -- Wave 56.25 (ISS-36872110): Never re-tap `升级` when `tracker.getMoreExhausted` is already set (breaks shortage loop!).
+    if not tracker.getMoreExhausted and anchors.btn_upgrade_bottom_right_blue then
         local px, py, m = r.find("btn_upgrade_bottom_right_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_upgrade_bottom_right_blue", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_upgrade_bottom_right_blue", px, py, m, delay + 750)
+            tracker._pendingUpgradeConfirm = true
             if summary then
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
@@ -8045,10 +8057,11 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- 2b. Building Upgrade Modal (`盾兵营` / `大使馆` / `城墙` etc.): tap blue `升级` on right side ONLY
     local onResearchStartModal = anchors.btn_research_start_blue
         and r.exists("btn_research_start_blue", { quiet = true })
-    if not onResearchStartModal and anchors.btn_modal_upgrade_blue then
+    if not tracker.getMoreExhausted and not onResearchStartModal and anchors.btn_modal_upgrade_blue then
         local px, py, m = r.find("btn_modal_upgrade_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_modal_upgrade_blue", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_modal_upgrade_blue", px, py, m, delay + 650)
+            tracker._pendingUpgradeConfirm = true
             if summary then
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
@@ -8268,6 +8281,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         if st.refillUsed > 0 then
             tracker.resourcesRefilled = true
         end
+        tracker.getMoreExhausted = false
         tracker.needResourceRefill = false
         if wasEmpty and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, "bag_empty")
@@ -8607,6 +8621,11 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
 
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                if tracker.lastCityOpsAction == "get_more_close_empty" then
+                    tracker.getMoreExhausted = false
+                    st.exitTicks = 0
+                    return sExit
+                end
                 st.ticks = 0
                 return
             end
@@ -9349,6 +9368,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if tracker.getMoreExhausted then
             tracker.getMoreExhausted = false
             tracker.furnaceBusyWaitingSpeedup = false
+            tracker.furnaceResourcesExhausted = true
             r.trace("furnace_climb_resources_exhausted", {})
             if type(onBusy) == "function" then
                 onBusy()
@@ -9360,6 +9380,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 0. Resource Shortage modal (`资源不足`) -> close & trigger safe Bag Coal/Iron crate refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                if tracker.lastCityOpsAction == "get_more_close_empty" then
+                    tracker.getMoreExhausted = false
+                    tracker.furnaceBusyWaitingSpeedup = false
+                    tracker.furnaceResourcesExhausted = true
+                    r.trace("furnace_climb_resources_exhausted", { source = "get_more_close_empty" })
+                    if type(onBusy) == "function" then
+                        onBusy()
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
                 st.missTicks = 0
                 return
             end
@@ -9710,7 +9741,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
-            return finish(r, tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
+            local doneReason = tracker.furnaceResourcesExhausted and "resources_exhausted"
+                or (tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
+            tracker.furnaceResourcesExhausted = false
+            return finish(r, doneReason)
         end
         st.exitLoops = st.exitLoops + 1
         if st.exitLoops >= 10 then
@@ -10452,6 +10486,8 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
         tracker._furnaceSheetSettleRound = nil
+        tracker.getMoreExhausted = false
+        tracker._pendingUpgradeConfirm = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -10606,6 +10642,27 @@ function M.register(rt, tracker, anchors, opts)
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
             r.trace("guide_resource_shortage", {})
+            if returnState then
+                return maybeYield(r, "resource_shortage_refill")
+            end
+            return
+        end
+        -- Priority 0b2 (Wave 56.25 / ISS-36872110): `获取更多` already closed empty/capped (`tracker.getMoreExhausted`) ->
+        -- close the underlying upgrade modal/sheet ONCE and yield `resource_shortage_refill` (NEVER re-tap `升级`!).
+        if tracker.getMoreExhausted then
+            tracker.getMoreExhausted = false
+            tracker.needResourceRefill = true
+            if not nav.isOnCityOrWorldHud(r, anchors) then
+                if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
+                    r.trace("recovery", { reason = "guide_shortage_close_upgrade_modal" })
+                elseif anchors.btn_furnace_sheet_back and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay + 450 }) then
+                    r.trace("recovery", { reason = "guide_shortage_close_furnace_sheet" })
+                elseif anchors.btn_furnace_sheet_back_720p and r.tapAnchor("btn_furnace_sheet_back_720p", { quiet = true, afterMs = delay + 450 }) then
+                    r.trace("recovery", { reason = "guide_shortage_close_furnace_sheet_720p" })
+                end
+            end
+            r.resetStagnation()
+            r.trace("guide_resource_shortage", { source = "get_more_exhausted" })
             if returnState then
                 return maybeYield(r, "resource_shortage_refill")
             end
@@ -10972,6 +11029,14 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            if tracker.lastCityOpsAction == "get_more_close_empty" then
+                r.resetStagnation()
+                r.trace("guide_resource_shortage", { source = "get_more_close_empty" })
+                if returnState then
+                    return maybeYield(r, "resource_shortage_refill")
+                end
+                return
+            end
             if tracker.lastCityOpsAction == "progress" then
                 consecutiveRecoveryBounces = 0
                 tracker._furnaceSheetSettleRound = nil
@@ -11343,10 +11408,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.24 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.25 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.24 (`1440x3200` + `1440x2560` + `720x1280`): 16:9 Arena header `arena_screen_header_16x9` & forced Arena
--- Defense tutorial unblock (`防守`/`保存`, `ISS-da9fb8f7`); 314 anchors, ZERO spend.
+-- Wave 56.25 (`1440x3200` + `1440x2560` + `720x1280`): `follow_guide` / `mod_city_ops` `获取更多` empty-close
+-- immediate modal close & yield + optimistic `cityUpgradesStarted` rollback (`ISS-36872110`); 314 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

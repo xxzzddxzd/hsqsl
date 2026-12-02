@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.24 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.25 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.24 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.24 `common_nav` `isArenaScreen` & forced Arena Defense tutorial unblock (`ISS-da9fb8f7`); ZERO spend.
+-- Wave 56.25 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.25 `mod_city_ops` resource-shortage (`获取更多`) zero-loop closure (`ISS-36872110`); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

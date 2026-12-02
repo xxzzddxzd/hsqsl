@@ -777,6 +777,14 @@ function M.register(rt, tracker, anchors, opts)
                 or reason == "furnace_upgrade_sheet_no_action" then
                 local sec, streak = markEmptyBackoff("furnace", 120, 300)
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = sec, streak = streak })
+            elseif reason == "resources_exhausted" then
+                if isReady("bag_refill") and not isEmptyLocked("bag") then
+                    markCooldown("furnace", 35, 90)
+                    r.trace("furnace_resource_shortage_cooldown", { mode = "await_bag_refill", cooldownSec = 90 })
+                else
+                    local sec, streak = markEmptyBackoff("furnace", 120, 300)
+                    r.trace("furnace_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = sec, streak = streak })
+                end
             else
                 markCooldown("furnace", 25, 180)
             end
@@ -852,6 +860,20 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "construction_background_yield" or reason == "builder_queue_full"
                 or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
                 markConstructionBusy(r, reason)
+                return
+            end
+            if reason == "resource_shortage_refill" then
+                if isReady("bag_refill") and not isEmptyLocked("bag") then
+                    tracker.needResourceRefill = true
+                    markCooldown("guide", 35, 90)
+                    markCooldown("furnace", 35, 90)
+                    r.trace("guide_resource_shortage_cooldown", { mode = "await_bag_refill", cooldownSec = 90 })
+                else
+                    tracker.needResourceRefill = false
+                    local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                    markCooldown("furnace", 90, math.min(gSec, 300))
+                    r.trace("guide_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = gSec, streak = gStreak })
+                end
                 return
             end
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
@@ -971,10 +993,11 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevBagYield = curBagYield
             clearEmptyLock("bag", true)
         end
-        if tracker.needResourceRefill then
+        if tracker.needResourceRefill and isReady("bag_refill") then
             clearEmptyLock("bag", false)
         end
         if tracker.resourcesRefilled then
+            tracker.getMoreExhausted = false
             clearEmptyLock("guide", true)
             clearEmptyLock("furnace", true)
         end
@@ -1148,7 +1171,7 @@ function M.register(rt, tracker, anchors, opts)
         local onResearchModal = anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
         if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
-            and not onResearchModal
+            and not onResearchModal and not tracker.needResourceRefill
             and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
@@ -1245,6 +1268,7 @@ function M.register(rt, tracker, anchors, opts)
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
+            and not tracker.needResourceRefill
             and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")
             and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)

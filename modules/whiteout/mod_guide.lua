@@ -46,6 +46,8 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
         tracker._furnaceSheetSettleRound = nil
+        tracker.getMoreExhausted = false
+        tracker._pendingUpgradeConfirm = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -200,6 +202,27 @@ function M.register(rt, tracker, anchors, opts)
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
             r.trace("guide_resource_shortage", {})
+            if returnState then
+                return maybeYield(r, "resource_shortage_refill")
+            end
+            return
+        end
+        -- Priority 0b2 (Wave 56.25 / ISS-36872110): `获取更多` already closed empty/capped (`tracker.getMoreExhausted`) ->
+        -- close the underlying upgrade modal/sheet ONCE and yield `resource_shortage_refill` (NEVER re-tap `升级`!).
+        if tracker.getMoreExhausted then
+            tracker.getMoreExhausted = false
+            tracker.needResourceRefill = true
+            if not nav.isOnCityOrWorldHud(r, anchors) then
+                if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
+                    r.trace("recovery", { reason = "guide_shortage_close_upgrade_modal" })
+                elseif anchors.btn_furnace_sheet_back and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay + 450 }) then
+                    r.trace("recovery", { reason = "guide_shortage_close_furnace_sheet" })
+                elseif anchors.btn_furnace_sheet_back_720p and r.tapAnchor("btn_furnace_sheet_back_720p", { quiet = true, afterMs = delay + 450 }) then
+                    r.trace("recovery", { reason = "guide_shortage_close_furnace_sheet_720p" })
+                end
+            end
+            r.resetStagnation()
+            r.trace("guide_resource_shortage", { source = "get_more_exhausted" })
             if returnState then
                 return maybeYield(r, "resource_shortage_refill")
             end
@@ -566,6 +589,14 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            if tracker.lastCityOpsAction == "get_more_close_empty" then
+                r.resetStagnation()
+                r.trace("guide_resource_shortage", { source = "get_more_close_empty" })
+                if returnState then
+                    return maybeYield(r, "resource_shortage_refill")
+                end
+                return
+            end
             if tracker.lastCityOpsAction == "progress" then
                 consecutiveRecoveryBounces = 0
                 tracker._furnaceSheetSettleRound = nil

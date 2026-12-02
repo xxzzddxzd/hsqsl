@@ -6865,9 +6865,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.12.24 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.24, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.24: synced `common_nav` `isArenaScreen` & forced Arena Defense tutorial unblock (`ISS-da9fb8f7`); strictly ZERO spend.
+-- whiteout-hero v1.12.25 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.25, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.25: synced shared library version (`ISS-36872110`); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

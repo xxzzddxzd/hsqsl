@@ -22,6 +22,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- BEFORE falling back to right-column single-crate green `使用` or Bag `10K × MAX` refill!
     -- STRICTLY NEVER taps yellow `购买并使用` / yellow `×N [diamond]` or bottom `一键补齐所有`!
     if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+        -- Wave 56.25 (ISS-36872110): If tapping `升级` immediately popped `获取更多` (resource shortage),
+        -- roll back the optimistic `summary.cityUpgradesStarted` increment so failed shortage taps never
+        -- falsely report upgrade progress or reset resource-shortage cooldowns!
+        if tracker._pendingUpgradeConfirm then
+            tracker._pendingUpgradeConfirm = false
+            if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+            end
+        end
         local getMoreUses = tracker.getMoreUsesInVisit or 0
         local batchUses = tracker.getMoreBatchUsesInVisit or 0
         local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -87,6 +96,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             return true
         end
     else
+        tracker._pendingUpgradeConfirm = false
         tracker.getMoreUsesInVisit = 0
         tracker.getMoreBatchUsesInVisit = 0
     end
@@ -306,10 +316,12 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 2. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
-    if anchors.btn_upgrade_bottom_right_blue then
+    -- Wave 56.25 (ISS-36872110): Never re-tap `升级` when `tracker.getMoreExhausted` is already set (breaks shortage loop!).
+    if not tracker.getMoreExhausted and anchors.btn_upgrade_bottom_right_blue then
         local px, py, m = r.find("btn_upgrade_bottom_right_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_upgrade_bottom_right_blue", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_upgrade_bottom_right_blue", px, py, m, delay + 750)
+            tracker._pendingUpgradeConfirm = true
             if summary then
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
@@ -345,10 +357,11 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- 2b. Building Upgrade Modal (`盾兵营` / `大使馆` / `城墙` etc.): tap blue `升级` on right side ONLY
     local onResearchStartModal = anchors.btn_research_start_blue
         and r.exists("btn_research_start_blue", { quiet = true })
-    if not onResearchStartModal and anchors.btn_modal_upgrade_blue then
+    if not tracker.getMoreExhausted and not onResearchStartModal and anchors.btn_modal_upgrade_blue then
         local px, py, m = r.find("btn_modal_upgrade_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_modal_upgrade_blue", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_modal_upgrade_blue", px, py, m, delay + 650)
+            tracker._pendingUpgradeConfirm = true
             if summary then
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
@@ -568,6 +581,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         if st.refillUsed > 0 then
             tracker.resourcesRefilled = true
         end
+        tracker.getMoreExhausted = false
         tracker.needResourceRefill = false
         if wasEmpty and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, "bag_empty")
@@ -907,6 +921,11 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
 
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                if tracker.lastCityOpsAction == "get_more_close_empty" then
+                    tracker.getMoreExhausted = false
+                    st.exitTicks = 0
+                    return sExit
+                end
                 st.ticks = 0
                 return
             end
@@ -1649,6 +1668,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if tracker.getMoreExhausted then
             tracker.getMoreExhausted = false
             tracker.furnaceBusyWaitingSpeedup = false
+            tracker.furnaceResourcesExhausted = true
             r.trace("furnace_climb_resources_exhausted", {})
             if type(onBusy) == "function" then
                 onBusy()
@@ -1660,6 +1680,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 0. Resource Shortage modal (`资源不足`) -> close & trigger safe Bag Coal/Iron crate refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                if tracker.lastCityOpsAction == "get_more_close_empty" then
+                    tracker.getMoreExhausted = false
+                    tracker.furnaceBusyWaitingSpeedup = false
+                    tracker.furnaceResourcesExhausted = true
+                    r.trace("furnace_climb_resources_exhausted", { source = "get_more_close_empty" })
+                    if type(onBusy) == "function" then
+                        onBusy()
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
                 st.missTicks = 0
                 return
             end
@@ -2010,7 +2041,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
-            return finish(r, tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
+            local doneReason = tracker.furnaceResourcesExhausted and "resources_exhausted"
+                or (tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
+            tracker.furnaceResourcesExhausted = false
+            return finish(r, doneReason)
         end
         st.exitLoops = st.exitLoops + 1
         if st.exitLoops >= 10 then

@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.24 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.25 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.24 (`1440x3200` + `1440x2560` + `720x1280`): 16:9 Arena header `arena_screen_header_16x9`, forced Arena
--- Defense tutorial unblock (`防守` -> `一键上阵` -> `保存`, exempt from `inBottomRightPaidZone` & `exploreDefeatLocked`
--- on verified zero-spend Arena panels, `ISS-da9fb8f7`), plus Wave 56.23 loading-splash & cutscene guards; 314 anchors, ZERO spend.
+-- Wave 56.25 (`1440x3200` + `1440x2560` + `720x1280`): Resource-shortage (`获取更多`) zero-loop closure across
+-- `follow_guide`, `furnace_climb`, and `quick_troops` (`get_more_close_empty` immediate yield + optimistic
+-- `cityUpgradesStarted` rollback + `await_bag_refill` / `bag_exhausted_backoff` `300->600->1200s`, `ISS-36872110`); 314 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

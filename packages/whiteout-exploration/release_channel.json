@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.24",
-  "previousVersion": "1.12.23",
-  "verifiedRunId": "mumu1_20261202_145807_1482",
+  "promotedVersion": "1.12.25",
+  "previousVersion": "1.12.24",
+  "verifiedRunId": "mumu1_20261202_174400_9f7e",
   "verifiedBy": "gmide-qa-watcher (mumu1)",
-  "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved.",
-  "promotedAt": "2026-12-02T15:04:53.757Z",
+  "qaNotes": "Wave 10 v1.50.25 verified on mumu1 (1440x2560, mumu1_20261202_174400_9f7e): 2/2 cycles (114r, 41a), 0 issues, 0 REPEATING_ACTION_LOOP, started directly on live Embassy Coal shortage modal (4.98K/12K) and cleanly exited via guide_resource_shortage/furnace_climb_resources_exhausted + bag_exhausted_backoff (300s) + cityUpgradesStarted rollback (furnaceUpgrades=0), strictly 0 diamond spend (5232->5232 across all lossless PNGs), ISS-36872110 resolved.",
+  "promotedAt": "2026-12-02T17:51:07.278Z",
   "history": [
     {
       "action": "promote",
@@ -115,6 +115,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1)",
       "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved.",
       "promotedAt": "2026-12-02T15:04:53.757Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.25",
+      "previousVersion": "1.12.24",
+      "verifiedRunId": "mumu1_20261202_174400_9f7e",
+      "verifiedBy": "gmide-qa-watcher (mumu1)",
+      "qaNotes": "Wave 10 v1.50.25 verified on mumu1 (1440x2560, mumu1_20261202_174400_9f7e): 2/2 cycles (114r, 41a), 0 issues, 0 REPEATING_ACTION_LOOP, started directly on live Embassy Coal shortage modal (4.98K/12K) and cleanly exited via guide_resource_shortage/furnace_climb_resources_exhausted + bag_exhausted_backoff (300s) + cityUpgradesStarted rollback (furnaceUpgrades=0), strictly 0 diamond spend (5232->5232 across all lossless PNGs), ISS-36872110 resolved.",
+      "promotedAt": "2026-12-02T17:51:07.278Z"
     }
   ]
 }

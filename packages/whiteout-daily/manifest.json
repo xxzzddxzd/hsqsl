@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.24（Wave 56.24 candidate）：同步 Wave 56.24 common_nav isArenaScreen 与强制竞技场教程直通（ISS-da9fb8f7），严格零耗钻零消费。",
-  "version": "1.49.24",
+  "description": "寒霜启示录日常扫荡技能 v1.49.25（Wave 56.25 candidate）：同步 Wave 56.25 mod_city_ops 资源不足获取更多零循环闭环（ISS-36872110），严格零耗钻零消费。",
+  "version": "1.49.25",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.49.24（Wave 56.24 candidate，ISS-da9fb8f7）",
+    "summary": "寒霜启示录日常扫荡 v1.49.25（Wave 56.25 candidate，ISS-36872110）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -980,12 +980,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796223295449,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.24 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.24 candidate (ISS-da9fb8f7): synced common_nav Wave 56.24 shared library; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_145807_1482",
-    "promotedAt": "2026-12-02T15:04:53.466Z",
+    "verifiedAt": 1796233255640,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.25 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.25 candidate (ISS-36872110): synced mod_city_ops Wave 56.25 shortage guards; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_174400_9f7e",
+    "promotedAt": "2026-12-02T17:51:07.005Z",
     "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved."
+    "qaNotes": "Wave 10 v1.50.25 verified on mumu1 (1440x2560, mumu1_20261202_174400_9f7e): 2/2 cycles (114r, 41a), 0 issues, 0 REPEATING_ACTION_LOOP, started directly on live Embassy Coal shortage modal (4.98K/12K) and cleanly exited via guide_resource_shortage/furnace_climb_resources_exhausted + bag_exhausted_backoff (300s) + cityUpgradesStarted rollback (furnaceUpgrades=0), strictly 0 diamond spend (5232->5232 across all lossless PNGs), ISS-36872110 resolved."
   }
 }
