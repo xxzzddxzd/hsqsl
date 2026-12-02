@@ -5366,8 +5366,11 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         local nextTries = tries + 1
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
-            tracker._dismissSettleAnchor = nil
-            tracker._dismissSettleRound = -1
+            -- Wave 56.28 (ISS-cfa309af): Arm 1-round `dismiss_settle` after `key("back")` too (just like after tap!)
+            -- so slow 720p (`mumu2`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
+            -- `确认退出游戏` (`modal_exit_game_cancel_orange`)!
+            tracker._dismissSettleAnchor = key
+            tracker._dismissSettleRound = curRound
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
         end
@@ -6299,6 +6302,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         cityReentryTries = 0,
         wrongSubscreenExits = 0,
         chestOpenTries = 0,
+        chestSettleTicks = 0,
         chestDone = false,
         quickDeployed = false,
         deployWait = 0,
@@ -6349,6 +6353,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.cityReentryTries = 0
         st.wrongSubscreenExits = 0
         st.chestOpenTries = 0
+        st.chestSettleTicks = 0
         st.chestDone = false
         st.quickDeployed = false
         st.deployWait = 0
@@ -6513,12 +6518,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 3. Open idle chest if green claim pill is visible (1440p or 720p variant)
+        -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), wait 1 settle tick after tapping `explore_idle_chest*`
+        -- before marking `chestDone = true` and tapping `btn_explore_battle`, so the idle chest popup never arrives
+        -- late over `sDeploy`!
         local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
         if chestAnchor then
+            if st.chestOpenTries >= 1 and st.chestSettleTicks < 1 then
+                st.chestSettleTicks = st.chestSettleTicks + 1
+                r.heartbeat("explore_chest_settle")
+                r.sleep(550)
+                return
+            end
             if st.chestOpenTries < 2 then
                 st.chestOpenTries = st.chestOpenTries + 1
+                st.chestSettleTicks = 0
                 st.hubWait = 0
-                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 550 })
+                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 850 })
                 return
             else
                 st.chestDone = true
@@ -6613,6 +6628,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "exploration_deploy_returned_city")
         end
 
+        -- Wave 56.28 (ISS-cfa309af): If a delayed Idle Chest popup rendered right as we entered `sDeploy`,
+        -- claim or dismiss it cleanly instead of stalling 3 ticks and bouncing back to Explore Hub!
+        if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
+            st.chestDone = true
+            if summary then
+                summary.exploreChestClaimed = true
+            end
+            r.trace("explore_chest_claimed", { source = "deploy_late_popup" })
+            return sHub
+        end
+        if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 750 })
+            or nav.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", { reason = "close_explore_chest_popup", afterMs = delay + 750 }) then
+            st.chestDone = true
+            return sHub
+        end
+
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             st.deployHubLagTicks = 0
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
@@ -6648,12 +6679,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
-        -- Absorb 1 settle tick if Hub header briefly lingers during 0.5x transition; abort cleanly once bounce cap hit!
+        -- Wave 56.28 (ISS-cfa309af): Give slow 720p (`mumu2`) up to 4 settle ticks (~2.5s) for Deploy screen
+        -- (`btn_explore_fight_start`) to finish rendering before declaring `deploy_hub_bounce`!
         if hasExploreHubHeader(r) then
             st.deployHubLagTicks = st.deployHubLagTicks + 1
-            if st.deployHubLagTicks < 2 then
+            if st.deployHubLagTicks < 4 then
                 r.heartbeat("explore_deploy_transition")
-                r.sleep(450)
+                r.sleep(500)
                 return
             end
             if st.battleEntryTries >= maxBattleEntryTries then
@@ -6857,9 +6889,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.12.27 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.27, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.27: synced shared library version (`ISS-c4e4141e`); strictly ZERO spend.
+-- whiteout-exploration v1.12.28 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.28, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.28: slow-720p idle-chest settle + late chest popup handling + `deployHubLagTicks<4` + post-`key("back")` settle (`ISS-cfa309af`); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

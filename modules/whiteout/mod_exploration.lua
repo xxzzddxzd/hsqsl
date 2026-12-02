@@ -273,6 +273,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         cityReentryTries = 0,
         wrongSubscreenExits = 0,
         chestOpenTries = 0,
+        chestSettleTicks = 0,
         chestDone = false,
         quickDeployed = false,
         deployWait = 0,
@@ -323,6 +324,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.cityReentryTries = 0
         st.wrongSubscreenExits = 0
         st.chestOpenTries = 0
+        st.chestSettleTicks = 0
         st.chestDone = false
         st.quickDeployed = false
         st.deployWait = 0
@@ -487,12 +489,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 3. Open idle chest if green claim pill is visible (1440p or 720p variant)
+        -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), wait 1 settle tick after tapping `explore_idle_chest*`
+        -- before marking `chestDone = true` and tapping `btn_explore_battle`, so the idle chest popup never arrives
+        -- late over `sDeploy`!
         local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
         if chestAnchor then
+            if st.chestOpenTries >= 1 and st.chestSettleTicks < 1 then
+                st.chestSettleTicks = st.chestSettleTicks + 1
+                r.heartbeat("explore_chest_settle")
+                r.sleep(550)
+                return
+            end
             if st.chestOpenTries < 2 then
                 st.chestOpenTries = st.chestOpenTries + 1
+                st.chestSettleTicks = 0
                 st.hubWait = 0
-                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 550 })
+                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 850 })
                 return
             else
                 st.chestDone = true
@@ -587,6 +599,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "exploration_deploy_returned_city")
         end
 
+        -- Wave 56.28 (ISS-cfa309af): If a delayed Idle Chest popup rendered right as we entered `sDeploy`,
+        -- claim or dismiss it cleanly instead of stalling 3 ticks and bouncing back to Explore Hub!
+        if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
+            st.chestDone = true
+            if summary then
+                summary.exploreChestClaimed = true
+            end
+            r.trace("explore_chest_claimed", { source = "deploy_late_popup" })
+            return sHub
+        end
+        if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 750 })
+            or nav.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", { reason = "close_explore_chest_popup", afterMs = delay + 750 }) then
+            st.chestDone = true
+            return sHub
+        end
+
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             st.deployHubLagTicks = 0
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
@@ -622,12 +650,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
-        -- Absorb 1 settle tick if Hub header briefly lingers during 0.5x transition; abort cleanly once bounce cap hit!
+        -- Wave 56.28 (ISS-cfa309af): Give slow 720p (`mumu2`) up to 4 settle ticks (~2.5s) for Deploy screen
+        -- (`btn_explore_fight_start`) to finish rendering before declaring `deploy_hub_bounce`!
         if hasExploreHubHeader(r) then
             st.deployHubLagTicks = st.deployHubLagTicks + 1
-            if st.deployHubLagTicks < 2 then
+            if st.deployHubLagTicks < 4 then
                 r.heartbeat("explore_deploy_transition")
-                r.sleep(450)
+                r.sleep(500)
                 return
             end
             if st.battleEntryTries >= maxBattleEntryTries then

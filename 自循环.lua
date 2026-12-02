@@ -1,8 +1,9 @@
--- whiteout-autoloop v1.50.27 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.28 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.27 (`1440x3200` + `1440x2560` + `720x1280`): Safe top-center `(720,620,top)` World Gather overlay dismiss
--- (never hitting left `+ 增加行军队列` HUD!) + `key("back")` escalation + immediate `onQueueFull` 180s cooldown &
--- `marchQueueFullLocked` standby/dispatch guard (`ISS-c4e4141e`); 315 anchors, ZERO spend.
+-- Wave 56.28 (`1440x3200` + `1440x2560` + `720x1280`): Unblock 720p Furnace Lv.6->7 prereq building upgrades
+-- (`headerUpgradeSettleTicks` 2-tick settle + guarded 720p split-upgrade CTA via `btn_furnace_speedup_left_half`
+-- without false `wait_construction`) + slow-720p Explore chest settle / `deployHubLagTicks<4` / post-`key("back")`
+-- `dismiss_settle` eliminating `modal_exit_game_cancel_orange` (`ISS-cfa309af`); 315 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

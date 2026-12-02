@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.27（Wave 56.27 candidate + 315 锚点）：修复野外采集满队退场时 world_gather_dismiss_overlay 误触左侧 + 增加行军队列 HUD (180,720) 触发 modal_march_queue_full_header 周期 2 震荡的缺陷——改用上中安全雪地 (720,620,top) 关抽屉 + 第 2 拍硬件 key('back') 升级，并在 queue_full/queue_busy 即时回调 onQueueFull 写 180s 持久化冷却，全链路（gather_resume / Priority 2e / 待机唤醒）严守 not marchQueueFullLocked（ISS-c4e4141e）；严格零耗钻零消费。",
-  "version": "1.50.27",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.28（Wave 56.28 candidate + 315 锚点）：打通 mumu2 720p 大熔炉 Lv.6->7 前置建筑升级并根除跨切片宏循环与白气泡误报——mod_guide 与 furnace_climb 增加顶栏升级 2 拍等待并严门控直点 720p 分栏蓝升级钮 btn_furnace_speedup_left_half；mod_guide chapter_tasks 严禁在建筑家具抽屉内进入、要求真章节弹窗互证并增补 4 拍无响应秒退防 maxIdleRounds；mod_autoloop/mod_hero 先判 inBuildingDrawer 且 hero_starup_screen_header 绑定 btn_top_left_back_arrow 封堵白气泡误路由 hero_resume；同步加固慢速 720p 探险挂机箱与硬件返回 1 轮 dismiss_settle（ISS-cfa309af + ISS-2ef953d6）；严格零耗钻零消费。",
+  "version": "1.50.28",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.27（Wave 56.27 candidate：野外采集安全退场与满队冷却锁，ISS-c4e4141e）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.28（Wave 56.28 candidate：720p 建筑升级/探险加固 + 白气泡误报护栏，ISS-cfa309af & ISS-2ef953d6）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -983,12 +983,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796237625445,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.27 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.27 candidate (ISS-c4e4141e): moved world_gather_dismiss_overlay from left-edge (180,720) to safe upper-center (720,620,top) + key('back') try 2, wired immediate 180s onQueueFull cooldown, and gated gather_resume/dispatch/standby_wake with not marchQueueFullLocked; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_185617_170a",
-    "promotedAt": "2026-12-02T19:05:24.186Z",
-    "promotedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
-    "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved."
+    "verifiedAt": 1796240810599,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.28 candidate refined offline verified (pending live re-QA on mumu2)",
+    "traceSummary": "Wave 56.28 candidate (ISS-cfa309af + ISS-2ef953d6): 720p headerUpgradeSettleTicks + split-upgrade blue CTA + slow-720p explore/key-back settle + speech-bubble FP guards blocking chapter_tasks & hero_resume on building drawers with 4-tick chapter_tasks escape; strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_194857_a81f",
+    "promotedAt": "2026-12-02T19:58:17.556Z",
+    "promotedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
+    "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved."
   }
 }

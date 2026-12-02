@@ -286,8 +286,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             return sRecruit
         end
-        if not nav.isOnCityOrWorldHud(r, anchors)
-            and ((anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+        local inBuildingDrawerHero = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        if not nav.isOnCityOrWorldHud(r, anchors) and not inBuildingDrawerHero
+            and (((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+                    and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
                 or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
             st.enterMisses = 0

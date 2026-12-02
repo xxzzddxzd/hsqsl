@@ -1172,8 +1172,11 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         local nextTries = tries + 1
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
-            tracker._dismissSettleAnchor = nil
-            tracker._dismissSettleRound = -1
+            -- Wave 56.28 (ISS-cfa309af): Arm 1-round `dismiss_settle` after `key("back")` too (just like after tap!)
+            -- so slow 720p (`mumu2`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
+            -- `确认退出游戏` (`modal_exit_game_cancel_orange`)!
+            tracker._dismissSettleAnchor = key
+            tracker._dismissSettleRound = curRound
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
         end

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.27（Wave 56.27 candidate）：同步 Wave 56.27 共享库版本（ISS-c4e4141e），严格零耗钻。",
-  "version": "1.12.27",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.28（Wave 56.28 candidate）：新增慢速 720p 挂机箱 1 拍等待与迟到弹窗接管、deployHubLagTicks<4 防抢退及硬件返回 1 轮 dismiss_settle（ISS-cfa309af），严格零耗钻。",
+  "version": "1.12.28",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录探险技能 v1.12.27（Wave 56.27 candidate，ISS-c4e4141e）",
+    "summary": "寒霜启示录探险技能 v1.12.28（Wave 56.28 candidate，ISS-cfa309af）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall / defeat banner), and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -983,12 +983,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796237627618,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.27 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.27 candidate (ISS-c4e4141e): synced shared library version; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_185617_170a",
-    "promotedAt": "2026-12-02T19:05:25.314Z",
-    "promotedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
-    "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved."
+    "verifiedAt": 1796240812845,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.28 candidate refined offline verified (pending live re-QA on mumu2)",
+    "traceSummary": "Wave 56.28 candidate (ISS-cfa309af): slow-720p chest settle, late chest popup handling, deployHubLagTicks<4, post-key('back') dismiss_settle; strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_194857_a81f",
+    "promotedAt": "2026-12-02T19:58:18.559Z",
+    "promotedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
+    "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved."
   }
 }

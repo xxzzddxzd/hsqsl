@@ -114,7 +114,6 @@ local HERO_SUBSCREEN_ANCHORS = {
     "btn_recruit_gold_key_x1",
     "hero_detail_tab_attr",
     "hero_starup_btn_red_dot",
-    "hero_starup_screen_header",
     "hero_detail_tab_skill_active_red",
 }
 
@@ -1158,13 +1157,17 @@ function M.register(rt, tracker, anchors, opts)
 
         local onVipScreen = not cityHudVisible and nav.isVipScreen(r, anchors)
         local onBagScreen = not cityHudVisible and nav.isBagScreen(r, anchors)
-        local onHeroScreen = not cityHudVisible and not inCity and (
-            (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
-            or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
-        )
-        local inBuildingDrawer = not cityHudVisible and not onHeroScreen
+        -- Wave 56.28 (ISS-2ef953d6): Compute `inBuildingDrawer` BEFORE `onHeroScreen` (building furniture tabs NEVER
+        -- coexist with Hero screens!) and require `hasTopBackArrow` for `hero_starup_screen_header` so a white survivor
+        -- speech bubble above a building drawer can NEVER falsely dispatch `hero_resume`!
+        local inBuildingDrawer = not cityHudVisible
             and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
                 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
+        local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer and (
+            (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (hasTopBackArrow and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
+        )
         local onConstructionSheet = not cityHudVisible and not onHeroScreen
             and nav.isConstructionSheet(r, anchors)
 

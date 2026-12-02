@@ -216,6 +216,12 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     local isEmptySpeedupPrompt = anchors.modal_speedup_empty_prompt
         and r.exists("modal_speedup_empty_prompt", { quiet = true })
     if isEmptySpeedupPrompt or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true })) then
+        if tracker._pendingUpgradeConfirm then
+            tracker._pendingUpgradeConfirm = false
+            if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+            end
+        end
         if not isEmptySpeedupPrompt and anchors.btn_speedup_use_blue then
             local px, py, m = r.find("btn_speedup_use_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_speedup_use_blue", px, py) and tracker.streak >= 80) then
@@ -317,6 +323,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
 
     -- 2. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
     -- Wave 56.25 (ISS-36872110): Never re-tap `升级` when `tracker.getMoreExhausted` is already set (breaks shortage loop!).
+    -- Wave 56.28 (ISS-cfa309af): On 720p (`0.5x`), `btn_upgrade_bottom_right_blue` misses due to 1px timer-digit anti-aliasing
+    -- while `btn_furnace_speedup_left_half` (0/80 FPs across all non-upgrade screens) cleanly hits the bright-blue bottom-right
+    -- `升级 00:xx:xx` button at `(379,1238) -> tap(532,1202)`! Strictly guarded off City/World HUD, Hero, Barracks, Furniture
+    -- Drawer, full-screen `<` subscreens, and real under-construction markers (`icon_upgrade_cancel_red` / `btn_instant_finish_diamond_bottom`).
     if not tracker.getMoreExhausted and anchors.btn_upgrade_bottom_right_blue then
         local px, py, m = r.find("btn_upgrade_bottom_right_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_upgrade_bottom_right_blue", px, py) and tracker.streak >= 2) then
@@ -326,6 +336,36 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
             r.trace("city_ops_furnace_or_building_upgrade", { count = summary and summary.cityUpgradesStarted or 1 })
+            tracker.lastCityOpsAction = "progress"
+            return true
+        end
+    end
+    local onHeroOrBarracksSplit = (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    local hasActiveConstructionMarker = (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
+    local hasSplitSubscreenBack = anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+    if not tracker.getMoreExhausted and not inCityHud and not hasSplitSubscreenBack
+        and not onHeroOrBarracksSplit and not hasActiveConstructionMarker
+        and anchors.btn_furnace_speedup_left_half then
+        local px, py, m = r.find("btn_furnace_speedup_left_half", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_furnace_speedup_left_half", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_furnace_speedup_left_half", px, py, m, delay + 750)
+            tracker._pendingUpgradeConfirm = true
+            if summary then
+                summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
+            end
+            r.trace("city_ops_furnace_or_building_upgrade", {
+                count = summary and summary.cityUpgradesStarted or 1,
+                anchor = "btn_furnace_speedup_left_half_720p",
+            })
             tracker.lastCityOpsAction = "progress"
             return true
         end
@@ -1035,6 +1075,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceUpgradeOpenCount = 0,
         onFurnaceUpgradeSheet = false,
         furnaceUpgradeSheetWait = 0,
+        headerUpgradeSettleTicks = 0,
     }
 
     local PRE_QQ_PANS = {
@@ -1074,6 +1115,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceUpgradeOpenCount = 0
         st.onFurnaceUpgradeSheet = false
         st.furnaceUpgradeSheetWait = 0
+        st.headerUpgradeSettleTicks = 0
     end
 
     local function finish(r, reason)
@@ -1796,6 +1838,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 4. Core upgrade / prerequisite chain step (F1->F25 audit: capture `wasPrereqGoto` so `前往` smoothly opens target building!)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
+            or (not inProgress and anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
         local wasPrereqGoto = (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
         -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
@@ -1861,6 +1904,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if inFurnDrawer and not onFurnaceBackSheet then
             ctaList[#ctaList + 1] = "btn_building_header_upgrade"
         end
+        if not inFurnDrawer then
+            st.headerUpgradeSettleTicks = 0
+        elseif (st.headerUpgradeSettleTicks or 0) > 0 and (st.headerUpgradeSettleTicks or 0) < 3 then
+            -- Wave 56.28 (ISS-cfa309af): Give slow 720p (`mumu2`) up to 2 settle ticks (~1.3s) after tapping
+            -- `btn_building_header_upgrade` before re-tapping or bailing out of `loop_furnace_act`!
+            st.headerUpgradeSettleTicks = st.headerUpgradeSettleTicks + 1
+            r.heartbeat("furnace_header_upgrade_settle")
+            r.sleep(650)
+            return
+        end
         for _, ctaName in ipairs(ctaList) do
             if anchors[ctaName] then
                 local px, py, m = r.find(ctaName, { quiet = true })
@@ -1875,8 +1928,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.jumpedViaQuickQueue = false
                     st.onFurnaceUpgradeSheet = false
                     st.furnaceUpgradeSheetWait = 0
+                    if ctaName == "btn_building_header_upgrade" then
+                        st.headerUpgradeSettleTicks = 1
+                    else
+                        st.headerUpgradeSettleTicks = 0
+                    end
                     tracker.cameraCenteredOnBuilding = true
-                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + 550)
+                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + (ctaName == "btn_building_header_upgrade" and 950 or 550))
                     r.trace("furnace_climb_cta", { anchor = ctaName })
                     return
                 end

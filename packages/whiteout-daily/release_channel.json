@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.49.27",
-  "previousVersion": "1.49.26",
-  "verifiedRunId": "mumu1_20261202_185617_170a",
-  "verifiedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
-  "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved.",
-  "promotedAt": "2026-12-02T19:05:25.018Z",
+  "promotedVersion": "1.49.28",
+  "previousVersion": "1.49.27",
+  "verifiedRunId": "mumu2_20261202_194857_a81f",
+  "verifiedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
+  "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved.",
+  "promotedAt": "2026-12-02T19:58:18.261Z",
   "history": [
     {
       "action": "promote",
@@ -142,6 +142,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
       "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved.",
       "promotedAt": "2026-12-02T19:05:25.018Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.49.28",
+      "previousVersion": "1.49.27",
+      "verifiedRunId": "mumu2_20261202_194857_a81f",
+      "verifiedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
+      "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved.",
+      "promotedAt": "2026-12-02T19:58:18.261Z"
     }
   ]
 }

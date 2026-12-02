@@ -5366,8 +5366,11 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         local nextTries = tries + 1
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
-            tracker._dismissSettleAnchor = nil
-            tracker._dismissSettleRound = -1
+            -- Wave 56.28 (ISS-cfa309af): Arm 1-round `dismiss_settle` after `key("back")` too (just like after tap!)
+            -- so slow 720p (`mumu2`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
+            -- `确认退出游戏` (`modal_exit_game_cancel_orange`)!
+            tracker._dismissSettleAnchor = key
+            tracker._dismissSettleRound = curRound
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
         end
@@ -6299,6 +6302,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         cityReentryTries = 0,
         wrongSubscreenExits = 0,
         chestOpenTries = 0,
+        chestSettleTicks = 0,
         chestDone = false,
         quickDeployed = false,
         deployWait = 0,
@@ -6349,6 +6353,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.cityReentryTries = 0
         st.wrongSubscreenExits = 0
         st.chestOpenTries = 0
+        st.chestSettleTicks = 0
         st.chestDone = false
         st.quickDeployed = false
         st.deployWait = 0
@@ -6513,12 +6518,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 3. Open idle chest if green claim pill is visible (1440p or 720p variant)
+        -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), wait 1 settle tick after tapping `explore_idle_chest*`
+        -- before marking `chestDone = true` and tapping `btn_explore_battle`, so the idle chest popup never arrives
+        -- late over `sDeploy`!
         local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
         if chestAnchor then
+            if st.chestOpenTries >= 1 and st.chestSettleTicks < 1 then
+                st.chestSettleTicks = st.chestSettleTicks + 1
+                r.heartbeat("explore_chest_settle")
+                r.sleep(550)
+                return
+            end
             if st.chestOpenTries < 2 then
                 st.chestOpenTries = st.chestOpenTries + 1
+                st.chestSettleTicks = 0
                 st.hubWait = 0
-                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 550 })
+                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 850 })
                 return
             else
                 st.chestDone = true
@@ -6613,6 +6628,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "exploration_deploy_returned_city")
         end
 
+        -- Wave 56.28 (ISS-cfa309af): If a delayed Idle Chest popup rendered right as we entered `sDeploy`,
+        -- claim or dismiss it cleanly instead of stalling 3 ticks and bouncing back to Explore Hub!
+        if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
+            st.chestDone = true
+            if summary then
+                summary.exploreChestClaimed = true
+            end
+            r.trace("explore_chest_claimed", { source = "deploy_late_popup" })
+            return sHub
+        end
+        if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 750 })
+            or nav.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", { reason = "close_explore_chest_popup", afterMs = delay + 750 }) then
+            st.chestDone = true
+            return sHub
+        end
+
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             st.deployHubLagTicks = 0
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
@@ -6648,12 +6679,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
-        -- Absorb 1 settle tick if Hub header briefly lingers during 0.5x transition; abort cleanly once bounce cap hit!
+        -- Wave 56.28 (ISS-cfa309af): Give slow 720p (`mumu2`) up to 4 settle ticks (~2.5s) for Deploy screen
+        -- (`btn_explore_fight_start`) to finish rendering before declaring `deploy_hub_bounce`!
         if hasExploreHubHeader(r) then
             st.deployHubLagTicks = st.deployHubLagTicks + 1
-            if st.deployHubLagTicks < 2 then
+            if st.deployHubLagTicks < 4 then
                 r.heartbeat("explore_deploy_transition")
-                r.sleep(450)
+                r.sleep(500)
                 return
             end
             if st.battleEntryTries >= maxBattleEntryTries then
@@ -7145,8 +7177,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             return sRecruit
         end
-        if not nav.isOnCityOrWorldHud(r, anchors)
-            and ((anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+        local inBuildingDrawerHero = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        if not nav.isOnCityOrWorldHud(r, anchors) and not inBuildingDrawerHero
+            and (((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+                    and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
                 or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
             st.enterMisses = 0
@@ -7930,6 +7965,12 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     local isEmptySpeedupPrompt = anchors.modal_speedup_empty_prompt
         and r.exists("modal_speedup_empty_prompt", { quiet = true })
     if isEmptySpeedupPrompt or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true })) then
+        if tracker._pendingUpgradeConfirm then
+            tracker._pendingUpgradeConfirm = false
+            if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+            end
+        end
         if not isEmptySpeedupPrompt and anchors.btn_speedup_use_blue then
             local px, py, m = r.find("btn_speedup_use_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_speedup_use_blue", px, py) and tracker.streak >= 80) then
@@ -8031,6 +8072,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
 
     -- 2. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
     -- Wave 56.25 (ISS-36872110): Never re-tap `升级` when `tracker.getMoreExhausted` is already set (breaks shortage loop!).
+    -- Wave 56.28 (ISS-cfa309af): On 720p (`0.5x`), `btn_upgrade_bottom_right_blue` misses due to 1px timer-digit anti-aliasing
+    -- while `btn_furnace_speedup_left_half` (0/80 FPs across all non-upgrade screens) cleanly hits the bright-blue bottom-right
+    -- `升级 00:xx:xx` button at `(379,1238) -> tap(532,1202)`! Strictly guarded off City/World HUD, Hero, Barracks, Furniture
+    -- Drawer, full-screen `<` subscreens, and real under-construction markers (`icon_upgrade_cancel_red` / `btn_instant_finish_diamond_bottom`).
     if not tracker.getMoreExhausted and anchors.btn_upgrade_bottom_right_blue then
         local px, py, m = r.find("btn_upgrade_bottom_right_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_upgrade_bottom_right_blue", px, py) and tracker.streak >= 2) then
@@ -8040,6 +8085,36 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
             r.trace("city_ops_furnace_or_building_upgrade", { count = summary and summary.cityUpgradesStarted or 1 })
+            tracker.lastCityOpsAction = "progress"
+            return true
+        end
+    end
+    local onHeroOrBarracksSplit = (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    local hasActiveConstructionMarker = (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
+    local hasSplitSubscreenBack = anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+    if not tracker.getMoreExhausted and not inCityHud and not hasSplitSubscreenBack
+        and not onHeroOrBarracksSplit and not hasActiveConstructionMarker
+        and anchors.btn_furnace_speedup_left_half then
+        local px, py, m = r.find("btn_furnace_speedup_left_half", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_furnace_speedup_left_half", px, py) and tracker.streak >= 2) then
+            tracker.tapMatch(r, anchors, "btn_furnace_speedup_left_half", px, py, m, delay + 750)
+            tracker._pendingUpgradeConfirm = true
+            if summary then
+                summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
+            end
+            r.trace("city_ops_furnace_or_building_upgrade", {
+                count = summary and summary.cityUpgradesStarted or 1,
+                anchor = "btn_furnace_speedup_left_half_720p",
+            })
             tracker.lastCityOpsAction = "progress"
             return true
         end
@@ -8749,6 +8824,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceUpgradeOpenCount = 0,
         onFurnaceUpgradeSheet = false,
         furnaceUpgradeSheetWait = 0,
+        headerUpgradeSettleTicks = 0,
     }
 
     local PRE_QQ_PANS = {
@@ -8788,6 +8864,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceUpgradeOpenCount = 0
         st.onFurnaceUpgradeSheet = false
         st.furnaceUpgradeSheetWait = 0
+        st.headerUpgradeSettleTicks = 0
     end
 
     local function finish(r, reason)
@@ -9510,6 +9587,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 4. Core upgrade / prerequisite chain step (F1->F25 audit: capture `wasPrereqGoto` so `前往` smoothly opens target building!)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
+            or (not inProgress and anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
         local wasPrereqGoto = (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
         -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
@@ -9575,6 +9653,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if inFurnDrawer and not onFurnaceBackSheet then
             ctaList[#ctaList + 1] = "btn_building_header_upgrade"
         end
+        if not inFurnDrawer then
+            st.headerUpgradeSettleTicks = 0
+        elseif (st.headerUpgradeSettleTicks or 0) > 0 and (st.headerUpgradeSettleTicks or 0) < 3 then
+            -- Wave 56.28 (ISS-cfa309af): Give slow 720p (`mumu2`) up to 2 settle ticks (~1.3s) after tapping
+            -- `btn_building_header_upgrade` before re-tapping or bailing out of `loop_furnace_act`!
+            st.headerUpgradeSettleTicks = st.headerUpgradeSettleTicks + 1
+            r.heartbeat("furnace_header_upgrade_settle")
+            r.sleep(650)
+            return
+        end
         for _, ctaName in ipairs(ctaList) do
             if anchors[ctaName] then
                 local px, py, m = r.find(ctaName, { quiet = true })
@@ -9589,8 +9677,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.jumpedViaQuickQueue = false
                     st.onFurnaceUpgradeSheet = false
                     st.furnaceUpgradeSheetWait = 0
+                    if ctaName == "btn_building_header_upgrade" then
+                        st.headerUpgradeSettleTicks = 1
+                    else
+                        st.headerUpgradeSettleTicks = 0
+                    end
                     tracker.cameraCenteredOnBuilding = true
-                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + 550)
+                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + (ctaName == "btn_building_header_upgrade" and 950 or 550))
                     r.trace("furnace_climb_cta", { anchor = ctaName })
                     return
                 end
@@ -10504,6 +10597,8 @@ function M.register(rt, tracker, anchors, opts)
     local guideRounds = 0
     local centerTapTries = 0
     local headerUpgradeTries = 0
+    local headerUpgradeSettleTicks = 0
+    local chapterMissTicks = 0
     local consecutiveRecoveryBounces = 0
     local drawerHandTapped = false
     local waitExiting = false
@@ -10517,6 +10612,8 @@ function M.register(rt, tracker, anchors, opts)
         guideRounds = 0
         centerTapTries = 0
         headerUpgradeTries = 0
+        headerUpgradeSettleTicks = 0
+        chapterMissTicks = 0
         consecutiveRecoveryBounces = 0
         drawerHandTapped = false
         waitExiting = false
@@ -10624,9 +10721,12 @@ function M.register(rt, tracker, anchors, opts)
         local onBarracksScreen = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
             or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
             or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+        -- Wave 56.28 (ISS-cfa309af): Do NOT include bare `btn_furnace_speedup_left_half` here! On 720p (`mumu2`),
+        -- `btn_furnace_speedup_left_half` also matches the bright-blue bottom-right `升级` button on Ready-to-Upgrade
+        -- split sheets (`伐木场 Lv.4 -> Lv.5`, `大熔炉 Lv.6 -> Lv.7`) when `icon_upgrade_cancel_red` & `btn_instant_finish_diamond_bottom`
+        -- are absent; letting it reach Priority 4c (`tryCityUpgradeStep`) starts the upgrade (or safely opens free `建造加速` if busy)!
         local hasSpeedupOnlySheet = not onHeroList and not onBarracksScreen and not nav.isOnCityOrWorldHud(r, anchors)
-            and ((anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
-                or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true })))
+            and (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
         if not onBarracksScreen and (r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
             or r.exists("icon_upgrade_cancel_red", { quiet = true })
             or hasSpeedupOnlySheet) then
@@ -10888,9 +10988,20 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 3: Chapter Tasks modal already open -> dedicated handler
-        if r.exists("chapter_header_title", { quiet = true })
-            or r.exists("btn_claim_green", { quiet = true })
-            or r.exists("btn_claim_all_green", { quiet = true }) then
+        -- Wave 56.28 (ISS-2ef953d6): NEVER enter `chapter_tasks` on a building furniture drawer (where white
+        -- survivor speech bubbles can FP `chapter_header_title` on 720p!), and require real Chapter dialog
+        -- corroboration (`chapter_dialog_close` / `btn_goto_blue` / `btn_chapter_claim_blue` / `btn_claim*`).
+        local onChapterBlockedDrawer = inFurnitureDrawer
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        local hasCorroboratedChapter = not onChapterBlockedDrawer and (
+            r.exists("btn_claim_green", { quiet = true })
+            or r.exists("btn_claim_all_green", { quiet = true })
+            or (r.exists("chapter_header_title", { quiet = true })
+                and (r.exists("chapter_dialog_close", { quiet = true })
+                    or r.exists("btn_goto_blue", { quiet = true })))
+        )
+        if hasCorroboratedChapter then
+            chapterMissTicks = 0
             consecutiveRecoveryBounces = 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -10975,7 +11086,8 @@ function M.register(rt, tracker, anchors, opts)
         local onExploreOrHero = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
-            or (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+                and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
         if not onTeamSetup and not onExploreOrHero then
@@ -11025,8 +11137,18 @@ function M.register(rt, tracker, anchors, opts)
             px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         end
         if px then
-            if headerUpgradeTries >= 1 then
+            -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), tapping `btn_building_header_upgrade` on `伐木场 Lv.4`
+            -- takes ~1.5-2.2s to animate open the split upgrade sheet. Absorb up to 2 settle ticks per tap AND allow
+            -- 2 actual taps before declaring `header_upgrade_busy_yield` (eliminates 50-run false constructionBusy stall!).
+            if headerUpgradeTries >= 1 and headerUpgradeSettleTicks < 2 then
+                headerUpgradeSettleTicks = headerUpgradeSettleTicks + 1
+                r.heartbeat("building_header_upgrade_settle")
+                r.sleep(650)
+                return
+            end
+            if headerUpgradeTries >= 2 then
                 headerUpgradeTries = 0
+                headerUpgradeSettleTicks = 0
                 if type(onConstructionBusy) == "function" then
                     onConstructionBusy(r)
                 end
@@ -11040,12 +11162,15 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.inSpeedupModal = false
                 return "wait_construction"
             end
-            if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 2) then
+            if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 3) then
                 centerTapTries = 0
                 headerUpgradeTries = headerUpgradeTries + 1
-                tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 350)
+                headerUpgradeSettleTicks = 0
+                tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 950)
                 return
             end
+        elseif not onAnyFurnitureDrawer then
+            headerUpgradeSettleTicks = 0
         end
 
         -- Priority 4b2: Wave 56.1/56.2 (ISS-5467389f / ISS-38f358e9) — Busy Barracks training-in-progress exit!
@@ -11275,10 +11400,20 @@ function M.register(rt, tracker, anchors, opts)
     -- Chapter Tasks modal handler: dismiss any reward celebration overlay FIRST, hand off Daily Missions modals cleanly,
     -- then claim completed Chapter Task rewards and dispatch next Go-To task.
     rt.state("chapter_tasks", function(r)
+        -- Wave 56.28 (ISS-2ef953d6): Immediately escape if we are on a building furniture drawer (720p speech-bubble FP!)
+        if (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true })) then
+            chapterMissTicks = 0
+            tracker.resetStreak()
+            r.trace("chapter_tasks_escape", { reason = "building_furniture_drawer_detected" })
+            return "follow_guide"
+        end
+
         -- Wave 56.13 (ISS-3f873082): ALWAYS check & dismiss `获得奖励` (`banner_chapter_reward`) or
         -- `点击任意位置退出` (`prompt_tap_to_exit`) BEFORE matching `btn_claim_green` / `btn_claim_all_green`!
         if anchors.banner_chapter_reward
             and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 300 }) then
+            chapterMissTicks = 0
             r.resetStagnation()
             tracker.resetStreak()
             r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks" })
@@ -11288,6 +11423,7 @@ function M.register(rt, tracker, anchors, opts)
             and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
             and anchors.prompt_tap_to_exit
             and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 300 }) then
+            chapterMissTicks = 0
             r.resetStagnation()
             tracker.resetStreak()
             r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks_tap_exit" })
@@ -11297,6 +11433,7 @@ function M.register(rt, tracker, anchors, opts)
         if returnState and not (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
             and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
                 or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+            chapterMissTicks = 0
             tracker.resetStreak()
             return maybeYield(r, "missions_modal_handoff")
         end
@@ -11304,6 +11441,7 @@ function M.register(rt, tracker, anchors, opts)
         local px, py, m = r.find("btn_claim_all_green", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then
+                chapterMissTicks = 0
                 tracker.tapMatch(r, anchors, "btn_claim_all_green", px, py, m, delay + 350)
                 return
             end
@@ -11312,6 +11450,7 @@ function M.register(rt, tracker, anchors, opts)
         px, py, m = r.find("btn_claim_green", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_claim_green", px, py) and tracker.streak >= 4) then
+                chapterMissTicks = 0
                 tracker.tapMatch(r, anchors, "btn_claim_green", px, py, m, delay)
                 return
             end
@@ -11319,6 +11458,7 @@ function M.register(rt, tracker, anchors, opts)
 
         px, py, m = r.find("btn_goto_blue", { quiet = true })
         if px then
+            chapterMissTicks = 0
             tracker.tapMatch(r, anchors, "btn_goto_blue", px, py, m, delay + 450)
             tracker.resetStreak()
             return "follow_guide"
@@ -11326,15 +11466,30 @@ function M.register(rt, tracker, anchors, opts)
 
         if r.exists("chapter_header_title", { quiet = true }) then
             if r.tapAnchor("chapter_dialog_close", { afterMs = delay }) then
+                chapterMissTicks = 0
                 tracker.resetStreak()
                 if returnState then
                     return maybeYield(r, "chapter_closed")
                 end
                 return "follow_guide"
             end
+            -- Wave 56.28 (ISS-2ef953d6): Bounded escape if `chapter_dialog_close` and all CTAs miss for >= 4 ticks
+            -- (NEVER idle to `maxIdleRounds (18)` on a false-matched `chapter_header_title`!).
+            chapterMissTicks = chapterMissTicks + 1
+            if chapterMissTicks >= 4 then
+                local ticks = chapterMissTicks
+                chapterMissTicks = 0
+                tracker.resetStreak()
+                r.trace("chapter_tasks_escape", { reason = "no_close_or_cta", ticks = ticks })
+                if returnState then
+                    return maybeYield(r, "chapter_unresponsive")
+                end
+                return "follow_guide"
+            end
             return
         end
 
+        chapterMissTicks = 0
         tracker.resetStreak()
         return "follow_guide"
     end)
@@ -11451,10 +11606,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.27 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.28 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.27 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.27 safe top-center `(720,620,top)` World
--- Gather overlay dismiss & immediate `onQueueFull` cooldown (`ISS-c4e4141e`); 315 anchors, ZERO spend.
+-- Wave 56.28 (`1440x3200` + `1440x2560` + `720x1280`): 720p split-upgrade CTA + `headerUpgradeSettleTicks` +
+-- post-`key("back")` `dismiss_settle` (`ISS-cfa309af`); 315 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

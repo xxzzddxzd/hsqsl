@@ -5366,8 +5366,11 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         local nextTries = tries + 1
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
-            tracker._dismissSettleAnchor = nil
-            tracker._dismissSettleRound = -1
+            -- Wave 56.28 (ISS-cfa309af): Arm 1-round `dismiss_settle` after `key("back")` too (just like after tap!)
+            -- so slow 720p (`mumu2`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
+            -- `确认退出游戏` (`modal_exit_game_cancel_orange`)!
+            tracker._dismissSettleAnchor = key
+            tracker._dismissSettleRound = curRound
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
         end
@@ -6312,8 +6315,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             return sRecruit
         end
-        if not nav.isOnCityOrWorldHud(r, anchors)
-            and ((anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+        local inBuildingDrawerHero = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        if not nav.isOnCityOrWorldHud(r, anchors) and not inBuildingDrawerHero
+            and (((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+                    and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
                 or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
             st.enterMisses = 0
@@ -6879,9 +6885,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.12.27 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.27, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.27: synced shared library version (`ISS-c4e4141e`); strictly ZERO spend.
+-- whiteout-hero v1.12.28 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.28, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.28: synced Wave 56.28 post-`key("back")` `dismiss_settle` guard (`ISS-cfa309af`); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
