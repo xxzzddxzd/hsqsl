@@ -1432,6 +1432,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 if openedWrongScreen then
                     tracker.cameraCenteredOnFurnace = false
                     tracker.cameraCenteredOnBuilding = false
+                    -- Wave 56.7: If a stale center tap opened a non-build screen (e.g. Lighthouse Intel on mumu1 where
+                    -- Great Furnace sits just NE of Lighthouse!), dismiss it and stay in `sOpen` to run our cycling
+                    -- Pre-QQ NE recovery pan ONCE instead of immediately yielding `non_build_screen_yield`!
+                    if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+                        st.openPhase = 0
+                        r.trace("furnace_climb_wrong_screen_recenter", {
+                            closeReason = tracker.lastBackOrCloseReason or "unknown",
+                        })
+                        return
+                    end
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -1882,6 +1892,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "world_gather"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxMarches = tonumber(opts.maxMarches) or 4
     local delay = tracker.actionDelayMs
 
@@ -1906,6 +1917,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTicks = 0,
+        worldNoBtnTicks = 0,
         worldSwitches = 0,
         swipedTabs = false,
         resourceSelected = false,
@@ -1927,6 +1939,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.gatherTapped = false
         st.actTicks = 0
         st.enterTicks = 0
+        st.worldNoBtnTicks = 0
     end
 
     local function resetFlow()
@@ -1941,7 +1954,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.dispatchedInVisit == 0
+            and reason ~= "wilderness_locked"
+            and not tracker.wildernessLocked)
         r.trace("world_gather_done", { reason = reason or "complete", dispatched = st.dispatchedInVisit })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
@@ -2006,7 +2025,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
-            if st.enterTicks >= 2 then
+            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
+            if st.worldNoBtnTicks >= 2 then
                 st.exitTicks = 0
                 return sExit
             end
@@ -2204,7 +2224,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            tracker.cameraCenteredOnFurnace = true
+            -- Wave 56.7: World->City preserves prior City camera pan; do NOT falsely claim Great Furnace is centered!
             st.exitTicks = 0
             return
         end

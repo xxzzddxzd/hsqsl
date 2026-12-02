@@ -328,9 +328,11 @@ function M.register(rt, tracker, anchors, opts)
         if nav.isIntelScreen(r, anchors) then
             local hasCompletedIntel = anchors.intel_pin_completed_check
                 and r.exists("intel_pin_completed_check", { quiet = true })
-            local intelWaitingRefresh = (not hasCompletedIntel)
-                and type(tracker.intelEmptyUntilTs) == "number"
-                and os.time() < tracker.intelEmptyUntilTs
+            local intelEmptyTs = math.max(
+                tonumber(tracker.intelEmptyUntilTs) or 0,
+                tonumber(_G.GM_INTEL_EMPTY_UNTIL_TS) or 0
+            )
+            local intelWaitingRefresh = (not hasCompletedIntel) and os.time() < intelEmptyTs
             if returnState then
                 r.resetStagnation()
                 if intelWaitingRefresh then

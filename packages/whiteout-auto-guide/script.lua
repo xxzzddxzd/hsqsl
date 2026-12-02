@@ -1,9 +1,9 @@
--- gmRuntime v2.4.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
+-- gmRuntime v2.5.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
 -- Designed for readability, deterministic local diffs, universal multi-resolution adaptation
 -- via GameMateCore native findAnchor + 9-zone coordinate mapping (short-side Unity scale locked first + bounded margin + strict no-fallback default), framework-level app launch,
--- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, structured [GM_TRACE] telemetry, and scheduler compatibility.
+-- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, dynamic-aware soft checkpoints, structured [GM_TRACE] telemetry, and scheduler compatibility.
 
-local GM_RUNTIME_VERSION = "2.4.0"
+local GM_RUNTIME_VERSION = "2.5.0"
 
 local function buildGmRuntime()
     local rt = {
@@ -30,6 +30,9 @@ local function buildGmRuntime()
             tapJitter = 3,
             blindThresholdSec = 10,
             traceMisses = true,
+            autoCheckpoint = true,
+            checkpointIntervalSec = 15,
+            safeCheckpointStates = nil,
         },
         _states = {},
         _interrupts = {},
@@ -46,6 +49,10 @@ local function buildGmRuntime()
         _actionFpHistory = {},
         _heartbeatRound = -1,
         _heartbeatStreakStart = nil,
+        _criticalDepth = 0,
+        _criticalName = nil,
+        _lastCheckpointAt = 0,
+        _entryState = nil,
     }
 
     local function logRaw(line)
@@ -376,6 +383,10 @@ local function buildGmRuntime()
         rt._actionFpHistory = {}
         rt._heartbeatRound = -1
         rt._heartbeatStreakStart = nil
+        rt._criticalDepth = 0
+        rt._criticalName = nil
+        rt._lastCheckpointAt = 0
+        rt._entryState = nil
         _G.__BLIND_SINCE = 0
         _G.__BLIND_REPORTED = false
         -- gmRuntime manages cross-resolution mapping explicitly (via native findAnchor +
@@ -886,6 +897,77 @@ local function buildGmRuntime()
         rt.trace("heartbeat", { reason = tostring(reason or "waiting"), elapsedSec = now - rt._heartbeatStreakStart })
     end
 
+    local function isSafeCheckpointState(stateName, overrideStates)
+        if type(stateName) ~= "string" or stateName == "" then
+            return false
+        end
+        local cfgStates = overrideStates ~= nil and overrideStates or rt._cfg.safeCheckpointStates
+        if type(cfgStates) == "table" then
+            if cfgStates[stateName] == true then
+                return true
+            end
+            for i = 1, #cfgStates do
+                if cfgStates[i] == stateName then
+                    return true
+                end
+            end
+            return false
+        end
+        if rt._entryState and stateName == rt._entryState then
+            return true
+        end
+        if stateName == "hub" or stateName == "autoloop_hub" or stateName == "city_hub" or stateName == "orient_to_city" then
+            return true
+        end
+        if stateName:sub(-4) == "_hub" then
+            return true
+        end
+        return false
+    end
+
+    function rt.beginCritical(name)
+        rt._criticalDepth = (rt._criticalDepth or 0) + 1
+        rt._criticalName = tostring(name or "critical")
+        rt.trace("critical_enter", { name = rt._criticalName, depth = rt._criticalDepth })
+    end
+
+    function rt.endCritical(name)
+        local exitName = tostring(name or rt._criticalName or "critical")
+        rt._criticalDepth = math.max(0, (rt._criticalDepth or 0) - 1)
+        rt.trace("critical_exit", { name = exitName, depth = rt._criticalDepth })
+        if rt._criticalDepth == 0 then
+            rt._criticalName = nil
+        end
+    end
+
+    function rt.isInCritical()
+        return (rt._criticalDepth or 0) > 0
+    end
+
+    function rt.checkpoint(tag, fields)
+        local force = type(fields) == "table" and fields.force == true
+        if (rt._criticalDepth or 0) > 0 and not force then
+            return false
+        end
+        local payload = {
+            safe = true,
+            tag = tostring(tag or "manual"),
+            inCritical = (rt._criticalDepth or 0) > 0,
+            hits = _G.GM_HIT_COUNT or 0,
+            idle = rt._idleRounds,
+        }
+        if type(fields) == "table" then
+            for k, v in pairs(fields) do
+                if payload[k] == nil then
+                    payload[k] = v
+                end
+            end
+        end
+        rt.trace("checkpoint", payload)
+        rt._lastCheckpointAt = os.time()
+        return true
+    end
+
     local function trackActionVisualProgress(fp)
         if not fp then return end
         local warnAt = tonumber(rt._cfg.stagnantWarnActions) or 4
@@ -957,6 +1039,14 @@ local function buildGmRuntime()
         local tickDelay = tonumber(opts.tickDelayMs) or rt._cfg.tickDelayMs
         local autoLaunch = opts.autoLaunch
         if autoLaunch == nil then autoLaunch = rt._cfg.autoLaunch end
+        local autoCheckpoint = opts.autoCheckpoint
+        if autoCheckpoint == nil then autoCheckpoint = rt._cfg.autoCheckpoint end
+        local checkpointInterval = opts.checkpointIntervalSec ~= nil
+            and tonumber(opts.checkpointIntervalSec)
+            or tonumber(rt._cfg.checkpointIntervalSec)
+        if checkpointInterval == nil then checkpointInterval = 15 end
+        local safeCheckpointStates = opts.safeCheckpointStates
+        rt._entryState = entryState
         rt._currentState = entryState
         rt._round = 0
         rt._idleRounds = 0
@@ -967,6 +1057,10 @@ local function buildGmRuntime()
         rt._actionFpHistory = {}
         rt._heartbeatRound = -1
         rt._heartbeatStreakStart = nil
+        rt._criticalDepth = 0
+        rt._criticalName = nil
+        rt._lastCheckpointAt = os.time()
+        local nonSafeHadAction = false
 
         local ok, err = pcall(function()
             while maxRounds <= 0 or rt._round < maxRounds do
@@ -1001,13 +1095,18 @@ local function buildGmRuntime()
                     rt._inInterrupt = false
 
                     if not interrupted then
-                        local handler = rt._states[rt._currentState]
+                        local prevState = rt._currentState
+                        local prevWasSafe = isSafeCheckpointState(prevState, safeCheckpointStates)
+                        local handler = rt._states[prevState]
                         if not handler then
-                            rt.fail("Undefined state: " .. tostring(rt._currentState))
+                            rt.fail("Undefined state: " .. tostring(prevState))
                         end
                         local nextState = handler(rt)
                         local hitsAfter = _G.GM_HIT_COUNT or 0
                         local didActionOrHeartbeat = (hitsAfter > hitsBefore) or (rt._heartbeatRound == rt._round)
+                        if not prevWasSafe and hitsAfter > hitsBefore then
+                            nonSafeHadAction = true
+                        end
                         if nextState and nextState ~= rt._currentState then
                             rt.trace("state_transition", { from = rt._currentState, to = nextState })
                             rt._currentState = nextState
@@ -1039,6 +1138,28 @@ local function buildGmRuntime()
                         else
                             rt._noActionRounds = 0
                             rt._launchedAt = nil
+                        end
+
+                        local currIsSafe = isSafeCheckpointState(rt._currentState, safeCheckpointStates)
+                        local justReturnedToSafeState = (prevState ~= rt._currentState) and (not prevWasSafe) and currIsSafe
+                        if autoCheckpoint ~= false and (rt._criticalDepth or 0) == 0 and currIsSafe then
+                            local nowTs = os.time()
+                            local intervalElapsed = (checkpointInterval > 0) and ((nowTs - rt._lastCheckpointAt) >= checkpointInterval)
+                            local returnedAfterAction = justReturnedToSafeState and (hitsAfter > hitsBefore or nonSafeHadAction)
+                            if intervalElapsed or returnedAfterAction then
+                                rt.trace("checkpoint", {
+                                    safe = true,
+                                    auto = true,
+                                    tag = returnedAfterAction and "state_return" or "interval",
+                                    inCritical = false,
+                                    hits = _G.GM_HIT_COUNT or 0,
+                                    idle = rt._idleRounds,
+                                })
+                                rt._lastCheckpointAt = nowTs
+                            end
+                        end
+                        if currIsSafe then
+                            nonSafeHadAction = false
                         end
                     end
                     local totalHitsAfter = _G.GM_HIT_COUNT or 0
@@ -8165,6 +8286,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 if openedWrongScreen then
                     tracker.cameraCenteredOnFurnace = false
                     tracker.cameraCenteredOnBuilding = false
+                    -- Wave 56.7: If a stale center tap opened a non-build screen (e.g. Lighthouse Intel on mumu1 where
+                    -- Great Furnace sits just NE of Lighthouse!), dismiss it and stay in `sOpen` to run our cycling
+                    -- Pre-QQ NE recovery pan ONCE instead of immediately yielding `non_build_screen_yield`!
+                    if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+                        st.openPhase = 0
+                        r.trace("furnace_climb_wrong_screen_recenter", {
+                            closeReason = tracker.lastBackOrCloseReason or "unknown",
+                        })
+                        return
+                    end
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -8615,6 +8746,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "world_gather"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxMarches = tonumber(opts.maxMarches) or 4
     local delay = tracker.actionDelayMs
 
@@ -8639,6 +8771,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTicks = 0,
+        worldNoBtnTicks = 0,
         worldSwitches = 0,
         swipedTabs = false,
         resourceSelected = false,
@@ -8660,6 +8793,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.gatherTapped = false
         st.actTicks = 0
         st.enterTicks = 0
+        st.worldNoBtnTicks = 0
     end
 
     local function resetFlow()
@@ -8674,7 +8808,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.dispatchedInVisit == 0
+            and reason ~= "wilderness_locked"
+            and not tracker.wildernessLocked)
         r.trace("world_gather_done", { reason = reason or "complete", dispatched = st.dispatchedInVisit })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
@@ -8739,7 +8879,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
-            if st.enterTicks >= 2 then
+            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
+            if st.worldNoBtnTicks >= 2 then
                 st.exitTicks = 0
                 return sExit
             end
@@ -8937,7 +9078,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            tracker.cameraCenteredOnFurnace = true
+            -- Wave 56.7: World->City preserves prior City camera pan; do NOT falsely claim Great Furnace is centered!
             st.exitTicks = 0
             return
         end
@@ -9559,9 +9700,11 @@ function M.register(rt, tracker, anchors, opts)
         if nav.isIntelScreen(r, anchors) then
             local hasCompletedIntel = anchors.intel_pin_completed_check
                 and r.exists("intel_pin_completed_check", { quiet = true })
-            local intelWaitingRefresh = (not hasCompletedIntel)
-                and type(tracker.intelEmptyUntilTs) == "number"
-                and os.time() < tracker.intelEmptyUntilTs
+            local intelEmptyTs = math.max(
+                tonumber(tracker.intelEmptyUntilTs) or 0,
+                tonumber(_G.GM_INTEL_EMPTY_UNTIL_TS) or 0
+            )
+            local intelWaitingRefresh = (not hasCompletedIntel) and os.time() < intelEmptyTs
             if returnState then
                 r.resetStagnation()
                 if intelWaitingRefresh then
@@ -10012,10 +10155,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.6 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.7 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.6 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.6 (`btn_hero_detail_recruit_blue` shard unlock, cross-res VIP anchors,
--- Regular Events tutorial-hand guard + back-arrow-first subscreen exit & cycling Pre-QQ Furnace recovery pan); 306 anchors, ZERO spend.
+-- Wave 56.7 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.7 (`_G.GM_INTEL_EMPTY_UNTIL_TS` cross-slice Intel guard,
+-- `furnace_climb` wrong-screen NE recenter, `worldNoBtnTicks` & Alliance/Gather empty backoff); 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

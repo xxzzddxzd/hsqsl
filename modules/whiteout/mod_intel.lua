@@ -23,6 +23,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "intel"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxTasks = tonumber(opts.maxTasks) or 6
     local delay = tracker.actionDelayMs
 
@@ -33,6 +34,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTicks = 0,
+        worldNoBtnTicks = 0,
         mapMissTicks = 0,
         actTicks = 0,
         combatWait = 0,
@@ -51,6 +53,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function resetFlow()
         st.enterTicks = 0
+        st.worldNoBtnTicks = 0
         st.mapMissTicks = 0
         st.actTicks = 0
         st.combatWait = 0
@@ -80,12 +83,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.claimed == 0 and st.dispatched == 0
+            and reason ~= "wilderness_locked"
+            and not tracker.wildernessLocked)
         r.trace("intel_done", {
             reason = reason or "intel_complete",
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
         })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "intel_complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
@@ -172,10 +181,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         st.enterTicks = st.enterTicks + 1
-        -- On World Map but Lighthouse Intel icon absent -> wait 1 tick, then skip cleanly without ping-ponging
+        -- On World Map but Lighthouse Intel icon absent -> wait 2 World Map ticks (separate from cloud-wipe enterTicks!)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
-            if st.enterTicks >= 2 then
+            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
+            if st.worldNoBtnTicks >= 2 then
                 if summary and type(summary.skippedFeatures) == "table" then
                     summary.skippedFeatures[#summary.skippedFeatures + 1] = "lighthouse_intel"
                 end
@@ -232,6 +242,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.mapMissTicks = 0
                     tracker.intelEmptyUntilTs = nil
+                    _G.GM_INTEL_EMPTY_UNTIL_TS = nil
                     tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
                     st.claimed = st.claimed + 1
                     st.tasksDone = st.tasksDone + 1
@@ -257,6 +268,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             r.resetStagnation()
                             st.mapMissTicks = 0
                             tracker.intelEmptyUntilTs = nil
+                            _G.GM_INTEL_EMPTY_UNTIL_TS = nil
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
@@ -273,7 +285,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
                 if st.claimed == 0 and st.dispatched == 0 then
-                    tracker.intelEmptyUntilTs = os.time() + 180
+                    local emptyUntil = os.time() + 300
+                    tracker.intelEmptyUntilTs = emptyUntil
+                    _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
                 end
                 st.exitTicks = 0
                 return sExit
@@ -517,7 +531,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            tracker.cameraCenteredOnFurnace = true
+            -- Wave 56.7: World->City preserves prior City camera pan (e.g. Lighthouse); do NOT falsely assert Furnace centered!
             st.exitTicks = 0
             return
         end

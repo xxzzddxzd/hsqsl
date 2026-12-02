@@ -1,9 +1,9 @@
--- gmRuntime v2.4.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
+-- gmRuntime v2.5.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
 -- Designed for readability, deterministic local diffs, universal multi-resolution adaptation
 -- via GameMateCore native findAnchor + 9-zone coordinate mapping (short-side Unity scale locked first + bounded margin + strict no-fallback default), framework-level app launch,
--- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, structured [GM_TRACE] telemetry, and scheduler compatibility.
+-- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, dynamic-aware soft checkpoints, structured [GM_TRACE] telemetry, and scheduler compatibility.
 
-local GM_RUNTIME_VERSION = "2.4.0"
+local GM_RUNTIME_VERSION = "2.5.0"
 
 local function buildGmRuntime()
     local rt = {
@@ -30,6 +30,9 @@ local function buildGmRuntime()
             tapJitter = 3,
             blindThresholdSec = 10,
             traceMisses = true,
+            autoCheckpoint = true,
+            checkpointIntervalSec = 15,
+            safeCheckpointStates = nil,
         },
         _states = {},
         _interrupts = {},
@@ -46,6 +49,10 @@ local function buildGmRuntime()
         _actionFpHistory = {},
         _heartbeatRound = -1,
         _heartbeatStreakStart = nil,
+        _criticalDepth = 0,
+        _criticalName = nil,
+        _lastCheckpointAt = 0,
+        _entryState = nil,
     }
 
     local function logRaw(line)
@@ -376,6 +383,10 @@ local function buildGmRuntime()
         rt._actionFpHistory = {}
         rt._heartbeatRound = -1
         rt._heartbeatStreakStart = nil
+        rt._criticalDepth = 0
+        rt._criticalName = nil
+        rt._lastCheckpointAt = 0
+        rt._entryState = nil
         _G.__BLIND_SINCE = 0
         _G.__BLIND_REPORTED = false
         -- gmRuntime manages cross-resolution mapping explicitly (via native findAnchor +
@@ -886,6 +897,77 @@ local function buildGmRuntime()
         rt.trace("heartbeat", { reason = tostring(reason or "waiting"), elapsedSec = now - rt._heartbeatStreakStart })
     end
 
+    local function isSafeCheckpointState(stateName, overrideStates)
+        if type(stateName) ~= "string" or stateName == "" then
+            return false
+        end
+        local cfgStates = overrideStates ~= nil and overrideStates or rt._cfg.safeCheckpointStates
+        if type(cfgStates) == "table" then
+            if cfgStates[stateName] == true then
+                return true
+            end
+            for i = 1, #cfgStates do
+                if cfgStates[i] == stateName then
+                    return true
+                end
+            end
+            return false
+        end
+        if rt._entryState and stateName == rt._entryState then
+            return true
+        end
+        if stateName == "hub" or stateName == "autoloop_hub" or stateName == "city_hub" or stateName == "orient_to_city" then
+            return true
+        end
+        if stateName:sub(-4) == "_hub" then
+            return true
+        end
+        return false
+    end
+
+    function rt.beginCritical(name)
+        rt._criticalDepth = (rt._criticalDepth or 0) + 1
+        rt._criticalName = tostring(name or "critical")
+        rt.trace("critical_enter", { name = rt._criticalName, depth = rt._criticalDepth })
+    end
+
+    function rt.endCritical(name)
+        local exitName = tostring(name or rt._criticalName or "critical")
+        rt._criticalDepth = math.max(0, (rt._criticalDepth or 0) - 1)
+        rt.trace("critical_exit", { name = exitName, depth = rt._criticalDepth })
+        if rt._criticalDepth == 0 then
+            rt._criticalName = nil
+        end
+    end
+
+    function rt.isInCritical()
+        return (rt._criticalDepth or 0) > 0
+    end
+
+    function rt.checkpoint(tag, fields)
+        local force = type(fields) == "table" and fields.force == true
+        if (rt._criticalDepth or 0) > 0 and not force then
+            return false
+        end
+        local payload = {
+            safe = true,
+            tag = tostring(tag or "manual"),
+            inCritical = (rt._criticalDepth or 0) > 0,
+            hits = _G.GM_HIT_COUNT or 0,
+            idle = rt._idleRounds,
+        }
+        if type(fields) == "table" then
+            for k, v in pairs(fields) do
+                if payload[k] == nil then
+                    payload[k] = v
+                end
+            end
+        end
+        rt.trace("checkpoint", payload)
+        rt._lastCheckpointAt = os.time()
+        return true
+    end
+
     local function trackActionVisualProgress(fp)
         if not fp then return end
         local warnAt = tonumber(rt._cfg.stagnantWarnActions) or 4
@@ -957,6 +1039,14 @@ local function buildGmRuntime()
         local tickDelay = tonumber(opts.tickDelayMs) or rt._cfg.tickDelayMs
         local autoLaunch = opts.autoLaunch
         if autoLaunch == nil then autoLaunch = rt._cfg.autoLaunch end
+        local autoCheckpoint = opts.autoCheckpoint
+        if autoCheckpoint == nil then autoCheckpoint = rt._cfg.autoCheckpoint end
+        local checkpointInterval = opts.checkpointIntervalSec ~= nil
+            and tonumber(opts.checkpointIntervalSec)
+            or tonumber(rt._cfg.checkpointIntervalSec)
+        if checkpointInterval == nil then checkpointInterval = 15 end
+        local safeCheckpointStates = opts.safeCheckpointStates
+        rt._entryState = entryState
         rt._currentState = entryState
         rt._round = 0
         rt._idleRounds = 0
@@ -967,6 +1057,10 @@ local function buildGmRuntime()
         rt._actionFpHistory = {}
         rt._heartbeatRound = -1
         rt._heartbeatStreakStart = nil
+        rt._criticalDepth = 0
+        rt._criticalName = nil
+        rt._lastCheckpointAt = os.time()
+        local nonSafeHadAction = false
 
         local ok, err = pcall(function()
             while maxRounds <= 0 or rt._round < maxRounds do
@@ -1001,13 +1095,18 @@ local function buildGmRuntime()
                     rt._inInterrupt = false
 
                     if not interrupted then
-                        local handler = rt._states[rt._currentState]
+                        local prevState = rt._currentState
+                        local prevWasSafe = isSafeCheckpointState(prevState, safeCheckpointStates)
+                        local handler = rt._states[prevState]
                         if not handler then
-                            rt.fail("Undefined state: " .. tostring(rt._currentState))
+                            rt.fail("Undefined state: " .. tostring(prevState))
                         end
                         local nextState = handler(rt)
                         local hitsAfter = _G.GM_HIT_COUNT or 0
                         local didActionOrHeartbeat = (hitsAfter > hitsBefore) or (rt._heartbeatRound == rt._round)
+                        if not prevWasSafe and hitsAfter > hitsBefore then
+                            nonSafeHadAction = true
+                        end
                         if nextState and nextState ~= rt._currentState then
                             rt.trace("state_transition", { from = rt._currentState, to = nextState })
                             rt._currentState = nextState
@@ -1039,6 +1138,28 @@ local function buildGmRuntime()
                         else
                             rt._noActionRounds = 0
                             rt._launchedAt = nil
+                        end
+
+                        local currIsSafe = isSafeCheckpointState(rt._currentState, safeCheckpointStates)
+                        local justReturnedToSafeState = (prevState ~= rt._currentState) and (not prevWasSafe) and currIsSafe
+                        if autoCheckpoint ~= false and (rt._criticalDepth or 0) == 0 and currIsSafe then
+                            local nowTs = os.time()
+                            local intervalElapsed = (checkpointInterval > 0) and ((nowTs - rt._lastCheckpointAt) >= checkpointInterval)
+                            local returnedAfterAction = justReturnedToSafeState and (hitsAfter > hitsBefore or nonSafeHadAction)
+                            if intervalElapsed or returnedAfterAction then
+                                rt.trace("checkpoint", {
+                                    safe = true,
+                                    auto = true,
+                                    tag = returnedAfterAction and "state_return" or "interval",
+                                    inCritical = false,
+                                    hits = _G.GM_HIT_COUNT or 0,
+                                    idle = rt._idleRounds,
+                                })
+                                rt._lastCheckpointAt = nowTs
+                            end
+                        end
+                        if currIsSafe then
+                            nonSafeHadAction = false
                         end
                     end
                     local totalHitsAfter = _G.GM_HIT_COUNT or 0
@@ -6756,6 +6877,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "intel"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxTasks = tonumber(opts.maxTasks) or 6
     local delay = tracker.actionDelayMs
 
@@ -6766,6 +6888,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTicks = 0,
+        worldNoBtnTicks = 0,
         mapMissTicks = 0,
         actTicks = 0,
         combatWait = 0,
@@ -6784,6 +6907,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function resetFlow()
         st.enterTicks = 0
+        st.worldNoBtnTicks = 0
         st.mapMissTicks = 0
         st.actTicks = 0
         st.combatWait = 0
@@ -6813,12 +6937,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.claimed == 0 and st.dispatched == 0
+            and reason ~= "wilderness_locked"
+            and not tracker.wildernessLocked)
         r.trace("intel_done", {
             reason = reason or "intel_complete",
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
         })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "intel_complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
@@ -6905,10 +7035,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         st.enterTicks = st.enterTicks + 1
-        -- On World Map but Lighthouse Intel icon absent -> wait 1 tick, then skip cleanly without ping-ponging
+        -- On World Map but Lighthouse Intel icon absent -> wait 2 World Map ticks (separate from cloud-wipe enterTicks!)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
-            if st.enterTicks >= 2 then
+            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
+            if st.worldNoBtnTicks >= 2 then
                 if summary and type(summary.skippedFeatures) == "table" then
                     summary.skippedFeatures[#summary.skippedFeatures + 1] = "lighthouse_intel"
                 end
@@ -6965,6 +7096,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.mapMissTicks = 0
                     tracker.intelEmptyUntilTs = nil
+                    _G.GM_INTEL_EMPTY_UNTIL_TS = nil
                     tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
                     st.claimed = st.claimed + 1
                     st.tasksDone = st.tasksDone + 1
@@ -6990,6 +7122,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             r.resetStagnation()
                             st.mapMissTicks = 0
                             tracker.intelEmptyUntilTs = nil
+                            _G.GM_INTEL_EMPTY_UNTIL_TS = nil
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
@@ -7006,7 +7139,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
                 if st.claimed == 0 and st.dispatched == 0 then
-                    tracker.intelEmptyUntilTs = os.time() + 180
+                    local emptyUntil = os.time() + 300
+                    tracker.intelEmptyUntilTs = emptyUntil
+                    _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
                 end
                 st.exitTicks = 0
                 return sExit
@@ -7250,7 +7385,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            tracker.cameraCenteredOnFurnace = true
+            -- Wave 56.7: World->City preserves prior City camera pan (e.g. Lighthouse); do NOT falsely assert Furnace centered!
             st.exitTicks = 0
             return
         end
@@ -7780,6 +7915,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_alliance"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local autoJoinOpen = opts.autoJoinOpen == true
     local maxTechDonations = tonumber(opts.maxTechDonations) or 25
     local maxChestClaims = tonumber(opts.maxChestClaims) or 10
@@ -7839,6 +7975,11 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (not st.joinTapped and st.chestClaims == 0 and st.shopBought == 0
+            and st.techDonated == 0 and not st.helpTapped)
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "alliance_complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
@@ -8206,7 +8347,12 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 8 then
+        if st.exitTicks == 3 then
+            r.trace("recovery", { reason = "alliance_exit_key_back", exitLoops = st.exitLoops })
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+        if st.exitTicks >= 6 then
             return finishFlow(r, "alliance_complete")
         end
     end)
@@ -10565,6 +10711,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 if openedWrongScreen then
                     tracker.cameraCenteredOnFurnace = false
                     tracker.cameraCenteredOnBuilding = false
+                    -- Wave 56.7: If a stale center tap opened a non-build screen (e.g. Lighthouse Intel on mumu1 where
+                    -- Great Furnace sits just NE of Lighthouse!), dismiss it and stay in `sOpen` to run our cycling
+                    -- Pre-QQ NE recovery pan ONCE instead of immediately yielding `non_build_screen_yield`!
+                    if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+                        st.openPhase = 0
+                        r.trace("furnace_climb_wrong_screen_recenter", {
+                            closeReason = tracker.lastBackOrCloseReason or "unknown",
+                        })
+                        return
+                    end
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -11015,6 +11171,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "world_gather"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxMarches = tonumber(opts.maxMarches) or 4
     local delay = tracker.actionDelayMs
 
@@ -11039,6 +11196,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTicks = 0,
+        worldNoBtnTicks = 0,
         worldSwitches = 0,
         swipedTabs = false,
         resourceSelected = false,
@@ -11060,6 +11218,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.gatherTapped = false
         st.actTicks = 0
         st.enterTicks = 0
+        st.worldNoBtnTicks = 0
     end
 
     local function resetFlow()
@@ -11074,7 +11233,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.dispatchedInVisit == 0
+            and reason ~= "wilderness_locked"
+            and not tracker.wildernessLocked)
         r.trace("world_gather_done", { reason = reason or "complete", dispatched = st.dispatchedInVisit })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
@@ -11139,7 +11304,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
-            if st.enterTicks >= 2 then
+            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
+            if st.worldNoBtnTicks >= 2 then
                 st.exitTicks = 0
                 return sExit
             end
@@ -11337,7 +11503,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            tracker.cameraCenteredOnFurnace = true
+            -- Wave 56.7: World->City preserves prior City camera pan; do NOT falsely claim Great Furnace is centered!
             st.exitTicks = 0
             return
         end
@@ -11959,9 +12125,11 @@ function M.register(rt, tracker, anchors, opts)
         if nav.isIntelScreen(r, anchors) then
             local hasCompletedIntel = anchors.intel_pin_completed_check
                 and r.exists("intel_pin_completed_check", { quiet = true })
-            local intelWaitingRefresh = (not hasCompletedIntel)
-                and type(tracker.intelEmptyUntilTs) == "number"
-                and os.time() < tracker.intelEmptyUntilTs
+            local intelEmptyTs = math.max(
+                tonumber(tracker.intelEmptyUntilTs) or 0,
+                tonumber(_G.GM_INTEL_EMPTY_UNTIL_TS) or 0
+            )
+            local intelWaitingRefresh = (not hasCompletedIntel) and os.time() < intelEmptyTs
             if returnState then
                 r.resetStagnation()
                 if intelWaitingRefresh then
@@ -13230,6 +13398,14 @@ function M.register(rt, tracker, anchors, opts)
             _G.GM_AUTOLOOP_EMPTY_UNTIL_TS = {}
         end
         emptyUntilTs = _G.GM_AUTOLOOP_EMPTY_UNTIL_TS
+        if type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" then
+            if os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS then
+                tracker.intelEmptyUntilTs = _G.GM_INTEL_EMPTY_UNTIL_TS
+                emptyUntilTs["intel"] = math.max(tonumber(emptyUntilTs["intel"]) or 0, _G.GM_INTEL_EMPTY_UNTIL_TS)
+            else
+                _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+            end
+        end
     end
 
     local function currentRound()
@@ -13452,6 +13628,10 @@ function M.register(rt, tracker, anchors, opts)
     local sAllianceEnter = modDaily.registerAllianceFlow(rt, tracker, anchors, {
         prefix = "loop_alliance",
         autoJoinOpen = opts.autoJoinAlliance ~= false,
+        onEmptyVisit = function(r, reason)
+            markEmptyBackoff("alliance", 180, 360)
+            r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 360 })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -13477,6 +13657,21 @@ function M.register(rt, tracker, anchors, opts)
     local sIntelEnter = modIntel.registerFlow(rt, tracker, anchors, {
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
+        onEmptyVisit = function(r, reason)
+            local emptyUntil = os.time() + 300
+            _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
+            tracker.intelEmptyUntilTs = emptyUntil
+            markEmptyBackoff("intel", 180, 300)
+            r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
+            -- Wave 56.7 (ISS-19123920): If Intel exited empty right after `follow_guide` handed off a Lighthouse quest
+            -- (e.g. `完成3项情报 (2/3)` waiting for refresh), lock `guide` with the same persisted empty backoff so
+            -- `autoloop_hub` / `autoloop_standby_wake` NEVER loops `guide -> intel_handoff -> intel empty` across slices!
+            if type(_G.GM_GUIDE_INTEL_HANDOFF_TS) == "number" and (os.time() - _G.GM_GUIDE_INTEL_HANDOFF_TS) <= 90 then
+                _G.GM_GUIDE_INTEL_HANDOFF_TS = nil
+                markEmptyBackoff("guide", 150, 300)
+                r.trace("guide_intel_empty_backoff", { reason = "intel_empty_after_handoff", cooldownSec = 300 })
+            end
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -13559,6 +13754,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sWorldGatherEnter = modCityOps.registerWorldGatherFlow(rt, tracker, anchors, {
         prefix = "loop_gather",
+        onEmptyVisit = function(r, reason)
+            markEmptyBackoff("gather", 120, 300)
+            r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -13597,7 +13796,7 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
         end,
         onDone = function(r, reason)
-            if reason == "furnace_not_centered_yield" then
+            if reason == "furnace_not_centered_yield" or reason == "non_build_screen_yield" then
                 markEmptyBackoff("furnace", 120, 300)
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = 300 })
             else
@@ -13635,6 +13834,14 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_handoff" then
+                local intelEmptyLocked = isEmptyLocked("intel")
+                    or (type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" and os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS)
+                if intelEmptyLocked then
+                    markEmptyBackoff("guide", 150, 300)
+                    r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_empty" })
+                    return
+                end
+                _G.GM_GUIDE_INTEL_HANDOFF_TS = os.time()
                 markCooldown("guide", 25, 75)
                 if allowIntel and not isWildernessLocked() then
                     clearCooldown("intel")
@@ -13643,8 +13850,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_waiting_refresh" then
-                markCooldown("guide", 35, 90)
-                r.trace("guide_intel_waiting_refresh_cooldown", {})
+                markEmptyBackoff("guide", 150, 300)
+                r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = 300 })
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
@@ -14027,7 +14234,8 @@ function M.register(rt, tracker, anchors, opts)
                 _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
                 r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
             end
-            if not isExploreDefeatLocked() then
+            if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
+                clearEmptyLock("guide")
                 clearCooldown("guide")
             end
             if tracker.furnaceBusyWaitingSpeedup then
@@ -14305,11 +14513,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.6 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.7 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.6 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-ed76130b/ISS-0229e229 (`btn_hero_detail_recruit_blue` 720p shard unlock,
--- cross-res `vip_screen_header`/`btn_vip_daily_points_red`, cycling NE->SE->NW->SW Pre-QQ Furnace recovery pan, & persisted empty-visit backoff)
--- and ISS-f7188aa2 (Regular Events `tutorial_hand_ul` guard + back-arrow-first subscreen exit); preserves v1.50.5 mumu1 fixes; 306 anchors, ZERO spend.
+-- Wave 56.7 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-19123920 (cross-slice `_G.GM_INTEL_EMPTY_UNTIL_TS` + coupled
+-- `guide`/`intel` empty-visit backoff, `alliance`/`gather` persisted empty-visit backoff & clean back-key exit, `worldNoBtnTicks`
+-- cloud-transition guard, and `furnace_climb` wrong-screen Pre-QQ `ne` recenter recovery); preserves all v1.50.6 fixes; 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

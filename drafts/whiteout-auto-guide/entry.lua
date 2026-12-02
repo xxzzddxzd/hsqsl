@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.52.6 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.7 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.6 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.6 (`btn_hero_detail_recruit_blue` shard unlock, cross-res VIP anchors,
--- Regular Events tutorial-hand guard + back-arrow-first subscreen exit & cycling Pre-QQ Furnace recovery pan); 306 anchors, ZERO spend.
+-- Wave 56.7 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.7 (`_G.GM_INTEL_EMPTY_UNTIL_TS` cross-slice Intel guard,
+-- `furnace_climb` wrong-screen NE recenter, `worldNoBtnTicks` & Alliance/Gather empty backoff); 306 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

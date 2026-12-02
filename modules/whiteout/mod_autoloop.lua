@@ -249,6 +249,14 @@ function M.register(rt, tracker, anchors, opts)
             _G.GM_AUTOLOOP_EMPTY_UNTIL_TS = {}
         end
         emptyUntilTs = _G.GM_AUTOLOOP_EMPTY_UNTIL_TS
+        if type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" then
+            if os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS then
+                tracker.intelEmptyUntilTs = _G.GM_INTEL_EMPTY_UNTIL_TS
+                emptyUntilTs["intel"] = math.max(tonumber(emptyUntilTs["intel"]) or 0, _G.GM_INTEL_EMPTY_UNTIL_TS)
+            else
+                _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+            end
+        end
     end
 
     local function currentRound()
@@ -471,6 +479,10 @@ function M.register(rt, tracker, anchors, opts)
     local sAllianceEnter = modDaily.registerAllianceFlow(rt, tracker, anchors, {
         prefix = "loop_alliance",
         autoJoinOpen = opts.autoJoinAlliance ~= false,
+        onEmptyVisit = function(r, reason)
+            markEmptyBackoff("alliance", 180, 360)
+            r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 360 })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -496,6 +508,21 @@ function M.register(rt, tracker, anchors, opts)
     local sIntelEnter = modIntel.registerFlow(rt, tracker, anchors, {
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
+        onEmptyVisit = function(r, reason)
+            local emptyUntil = os.time() + 300
+            _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
+            tracker.intelEmptyUntilTs = emptyUntil
+            markEmptyBackoff("intel", 180, 300)
+            r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
+            -- Wave 56.7 (ISS-19123920): If Intel exited empty right after `follow_guide` handed off a Lighthouse quest
+            -- (e.g. `完成3项情报 (2/3)` waiting for refresh), lock `guide` with the same persisted empty backoff so
+            -- `autoloop_hub` / `autoloop_standby_wake` NEVER loops `guide -> intel_handoff -> intel empty` across slices!
+            if type(_G.GM_GUIDE_INTEL_HANDOFF_TS) == "number" and (os.time() - _G.GM_GUIDE_INTEL_HANDOFF_TS) <= 90 then
+                _G.GM_GUIDE_INTEL_HANDOFF_TS = nil
+                markEmptyBackoff("guide", 150, 300)
+                r.trace("guide_intel_empty_backoff", { reason = "intel_empty_after_handoff", cooldownSec = 300 })
+            end
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -578,6 +605,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sWorldGatherEnter = modCityOps.registerWorldGatherFlow(rt, tracker, anchors, {
         prefix = "loop_gather",
+        onEmptyVisit = function(r, reason)
+            markEmptyBackoff("gather", 120, 300)
+            r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -616,7 +647,7 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
         end,
         onDone = function(r, reason)
-            if reason == "furnace_not_centered_yield" then
+            if reason == "furnace_not_centered_yield" or reason == "non_build_screen_yield" then
                 markEmptyBackoff("furnace", 120, 300)
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = 300 })
             else
@@ -654,6 +685,14 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_handoff" then
+                local intelEmptyLocked = isEmptyLocked("intel")
+                    or (type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" and os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS)
+                if intelEmptyLocked then
+                    markEmptyBackoff("guide", 150, 300)
+                    r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_empty" })
+                    return
+                end
+                _G.GM_GUIDE_INTEL_HANDOFF_TS = os.time()
                 markCooldown("guide", 25, 75)
                 if allowIntel and not isWildernessLocked() then
                     clearCooldown("intel")
@@ -662,8 +701,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_waiting_refresh" then
-                markCooldown("guide", 35, 90)
-                r.trace("guide_intel_waiting_refresh_cooldown", {})
+                markEmptyBackoff("guide", 150, 300)
+                r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = 300 })
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
@@ -1046,7 +1085,8 @@ function M.register(rt, tracker, anchors, opts)
                 _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
                 r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
             end
-            if not isExploreDefeatLocked() then
+            if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
+                clearEmptyLock("guide")
                 clearCooldown("guide")
             end
             if tracker.furnaceBusyWaitingSpeedup then

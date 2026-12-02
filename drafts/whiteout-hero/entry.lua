@@ -1,6 +1,6 @@
--- whiteout-hero v1.12.6 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.6, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.6: `btn_hero_detail_recruit_blue` shard unlock on Hero Detail (`15/10` + blue `招募`) + empty-visit callback + back-arrow-first nav; strictly ZERO spend.
+-- whiteout-hero v1.12.7 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.7, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.7: synced Wave 56.7 shared library + Hero Detail shard unlock & empty-visit backoff; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

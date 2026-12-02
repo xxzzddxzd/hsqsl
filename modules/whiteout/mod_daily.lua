@@ -503,6 +503,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_alliance"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local autoJoinOpen = opts.autoJoinOpen == true
     local maxTechDonations = tonumber(opts.maxTechDonations) or 25
     local maxChestClaims = tonumber(opts.maxChestClaims) or 10
@@ -562,6 +563,11 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (not st.joinTapped and st.chestClaims == 0 and st.shopBought == 0
+            and st.techDonated == 0 and not st.helpTapped)
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "alliance_complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
@@ -929,7 +935,12 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 8 then
+        if st.exitTicks == 3 then
+            r.trace("recovery", { reason = "alliance_exit_key_back", exitLoops = st.exitLoops })
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+        if st.exitTicks >= 6 then
             return finishFlow(r, "alliance_complete")
         end
     end)
