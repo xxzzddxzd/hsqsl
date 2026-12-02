@@ -1269,6 +1269,21 @@ M.POPUPS = {
         tapOffset = { 0, -8 },
         attach = "center",
     },
+    -- Wave 56.23 (ISS-cce2a497): Opaque sky-free `寒霜启示录 WHITE OUT SURVIVAL` loading splash logo
+    -- (orange thermometer bulb inside `示` + opaque white `示` strokes + yellow `WHITE OUT SURVIVAL` letters).
+    -- Verified 5/5 (score=1.00) across 1440x3200 Autumn & 720x1280 Winter splash PNGs, 0/245 FPs across 3 resolutions!
+    game_loading_splash_logo = {
+        mainColor = "0xF68D67",
+        offsets = "-43|-34|0xFFFFFF,37|-25|0xFFFFFF,-43|58|0xF6D766,-74|46|0xF6D766,16|64|0xF5D766,-251|62|0xF6D867,-347|62|0xF6D867",
+        region = { 780, 400, 1020, 620 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
     btn_skip = {
         mainColor = "0x143C83",
         offsets = "-98|21|0xF2F5F7,58|-14|0x8591B3,-59|0|0x4D6193,-20|28|0xBEC3D1,-98|-21|0x38528F",
@@ -4169,6 +4184,12 @@ function M.createTracker(opts)
         totalRounds = 0,
         subscreenBackArrowTries = 0,
         subscreenHandUnblockTries = 0,
+        loadingSplashTicks = 0,
+        loadingSplashStartTs = nil,
+        lastNetworkReconnectTs = nil,
+        reconnectTapsInSlice = 0,
+        lastInterruptActionRound = 0,
+        sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0,
         _dismissSettleAnchor = nil,
         _dismissSettleRound = -1,
         _exitDialogSettleRound = -99,
@@ -4432,11 +4453,82 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             and r.exists("btn_top_left_back_arrow", { quiet = true })
         if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
             and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
-            r.trace("recovery", { reason = "tap_network_reconnect_right" })
+            tracker.lastNetworkReconnectTs = os.time()
+            tracker.reconnectTapsInSlice = (tracker.reconnectTapsInSlice or 0) + 1
+            r.trace("recovery", {
+                reason = "tap_network_reconnect_right",
+                reconnectTaps = tracker.reconnectTapsInSlice,
+            })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
             return true
+        end
+        -- Wave 56.23 (ISS-cce2a497): Game Loading / Reconnect Splash Screen (`寒霜启示录 WHITE OUT SURVIVAL`) ->
+        -- NEVER let `autoloop_hub` or subscreen fallback tap `(92,205)` (near Customer Support headset!), `(640,520)`,
+        -- or spam `key("back")` in a period-3 `REPEATING_ACTION_LOOP`! Wait peacefully via pure heartbeat; if wedged
+        -- >=28 ticks (~70s, safely below gmRuntime's 120s maxHeartbeatSec), yield cleanly ONLY when real non-reconnect
+        -- gameplay actions (`gameplayHits > 0`) ran earlier in this slice; otherwise fail explicitly with
+        -- `game_loading_splash_stuck` so persistent network/VPN outages are NEVER silently masked!
+        if M.isLoadingSplash(r, opts.anchors) then
+            local nowTs = os.time()
+            tracker.loadingSplashTicks = (tracker.loadingSplashTicks or 0) + 1
+            if not tracker.loadingSplashStartTs then
+                tracker.loadingSplashStartTs = nowTs
+            end
+            local elapsed = math.max(0, nowTs - tracker.loadingSplashStartTs)
+            local afterReconnect = type(tracker.lastNetworkReconnectTs) == "number"
+                and (nowTs - tracker.lastNetworkReconnectTs) <= 180
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            if tracker.loadingSplashTicks == 1 or (tracker.loadingSplashTicks % 5 == 0) then
+                r.trace("game_loading_splash_wait", {
+                    ticks = tracker.loadingSplashTicks,
+                    elapsedSec = elapsed,
+                    afterReconnect = afterReconnect,
+                })
+            end
+            r.heartbeat("game_loading_splash")
+            if elapsed >= 15 and (tracker.loadingSplashTicks % 5 == 0) and type(r.checkpoint) == "function" then
+                r.checkpoint("loading_splash_wait", { safe = true })
+            end
+            if tracker.loadingSplashTicks >= 28 or elapsed >= 75 then
+                local sliceHits = math.max(0, (tonumber(_G.GM_HIT_COUNT) or 0) - (tonumber(tracker.sliceStartHits) or 0))
+                local reconnectTaps = tonumber(tracker.reconnectTapsInSlice) or 0
+                local gameplayHits = math.max(0, sliceHits - reconnectTaps)
+                if gameplayHits > 0 then
+                    if type(r.checkpoint) == "function" then
+                        r.checkpoint("loading_splash_wait", { safe = true })
+                    end
+                    r.trace("game_loading_splash_yield", {
+                        ticks = tracker.loadingSplashTicks,
+                        elapsedSec = elapsed,
+                        sliceHits = sliceHits,
+                        gameplayHits = gameplayHits,
+                        reconnectTaps = reconnectTaps,
+                        afterReconnect = afterReconnect,
+                    })
+                    if type(tracker.onSliceYield) == "function" then
+                        tracker.onSliceYield(r)
+                    end
+                    r.succeed("game_loading_splash_slice_yield")
+                else
+                    r.trace("game_loading_stuck", {
+                        ticks = tracker.loadingSplashTicks,
+                        elapsedSec = elapsed,
+                        sliceHits = sliceHits,
+                        gameplayHits = gameplayHits,
+                        reconnectTaps = reconnectTaps,
+                        afterReconnect = afterReconnect,
+                    })
+                    r.fail("game_loading_splash_stuck (" .. tostring(elapsed) .. "s)", { screenshot = true })
+                end
+            end
+            r.sleep(2500)
+            return true
+        else
+            tracker.loadingSplashTicks = 0
+            tracker.loadingSplashStartTs = nil
         end
         -- ISS-dac5d40c + Wave 56.16 P0 ZERO-SPEND SAFETY GUARD: First Top-Up Cash Promo (`首次充值赠送 / 立即充值`) ->
         -- Tap top-right white `X` AT MOST ONCE (`afterMs = delay + 900`) -> 1-round `dismiss_settle` -> `r.key("back")`,
@@ -4738,6 +4830,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             local ptx, pty, ptm = r.find("prompt_tap_to_exit", { quiet = true })
             if ptx then
                 tracker.tapMatch(r, opts.anchors, "prompt_tap_to_exit", ptx, pty, ptm, delay + 250)
+                tracker.lastInterruptActionRound = tracker.totalRounds or 0
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
                 tracker.dialogueStreak = 0
@@ -4748,6 +4841,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or r.tapAnchor("prompt_hero_continue_blue", { afterMs = delay + 350 })
             or (opts.anchors and opts.anchors.prompt_troop_unlock_continue
                 and r.tapAnchor("prompt_troop_unlock_continue", { quiet = true, afterMs = delay + 350 })) then
+            tracker.lastInterruptActionRound = tracker.totalRounds or 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -4755,6 +4849,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         end
         if r.tapAnchor("prompt_recruit_tap_exit", { afterMs = delay + 350 })
             or r.tapAnchor("banner_recruit_reward", { afterMs = delay + 350 }) then
+            tracker.lastInterruptActionRound = tracker.totalRounds or 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -4899,6 +4994,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         end
         return false
     end)
+end
+
+-- Wave 56.23 (ISS-cce2a497): Theme-independent Game Loading / Reconnect Splash Screen detector.
+function M.isLoadingSplash(r, anchors)
+    if not anchors or not anchors.game_loading_splash_logo then return false end
+    return r.exists("game_loading_splash_logo", { quiet = true })
 end
 
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
@@ -10046,9 +10147,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.22 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.23 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.22 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.22 `mod_intel` 2-tick `hud_world_btn` settle guard, `common_nav` 15s `lastWorldSwitchTs` wilderness-lock (600s), & safe snow `exit_building_drawer_idle` tap (`ISS-3baadf30`); ZERO spend.
+-- Wave 56.23 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.23 `common_nav` P0 `game_loading_splash_logo` pure-heartbeat wait & 70s yield/stuck guard (`ISS-cce2a497`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

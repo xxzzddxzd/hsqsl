@@ -36,6 +36,21 @@ M.POPUPS = {
         tapOffset = { 0, -8 },
         attach = "center",
     },
+    -- Wave 56.23 (ISS-cce2a497): Opaque sky-free `寒霜启示录 WHITE OUT SURVIVAL` loading splash logo
+    -- (orange thermometer bulb inside `示` + opaque white `示` strokes + yellow `WHITE OUT SURVIVAL` letters).
+    -- Verified 5/5 (score=1.00) across 1440x3200 Autumn & 720x1280 Winter splash PNGs, 0/245 FPs across 3 resolutions!
+    game_loading_splash_logo = {
+        mainColor = "0xF68D67",
+        offsets = "-43|-34|0xFFFFFF,37|-25|0xFFFFFF,-43|58|0xF6D766,-74|46|0xF6D766,16|64|0xF5D766,-251|62|0xF6D867,-347|62|0xF6D867",
+        region = { 780, 400, 1020, 620 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
     btn_skip = {
         mainColor = "0x143C83",
         offsets = "-98|21|0xF2F5F7,58|-14|0x8591B3,-59|0|0x4D6193,-20|28|0xBEC3D1,-98|-21|0x38528F",

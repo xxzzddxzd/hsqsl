@@ -219,10 +219,20 @@ function M.register(rt, tracker, anchors, opts)
     local hubState = "autoloop_hub"
     local cooldowns = {}
     local subscreenMisses = 0
+    local subscreenEscapeCycles = 0
+    local unknownScreenSettleTicks = 0
+    local unknownFinalBackSent = false
+    local lastSeenInterruptRound = 0
     local standbyTicks = 0
     local lastStandbyWakeKey = nil
     local cycleCount = 0
     local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
+    tracker.sliceStartHits = sliceStartHits
+    tracker.reconnectTapsInSlice = 0
+    tracker.onSliceYield = function(r)
+        summary.cycles = cycleCount
+        r.trace("autoloop_summary", summary)
+    end
 
     local persistCooldowns = opts.persistCooldowns ~= false
     local PERSIST_TTL_SEC = {
@@ -860,6 +870,9 @@ function M.register(rt, tracker, anchors, opts)
 
     local function dispatchTo(r, key, targetState, countKey, customCooldown, customPersistSec)
         subscreenMisses = 0
+        subscreenEscapeCycles = 0
+        unknownScreenSettleTicks = 0
+        unknownFinalBackSent = false
         standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -1198,7 +1211,17 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
         end
 
-        if not cityHudVisible and allowResearch and isReady("research") and anyExists(r, anchors, RESEARCH_SUBSCREEN_ANCHORS) then
+        -- Wave 56.23 (ISS-43ab05e1 / mumu2 d90d r40): On 720p Furnace Lv.6 Chapter Missions modals, `btn_research_start_blue`
+        -- can false-match a blue `前往` CTA beneath `btn_claim_green` and falsely hijack `research_resume` (also poisoning
+        -- `progressionMetrics` `dispatchTotals.research`!). Require either `research_screen_marker` OR `btn_research_start_blue`
+        -- strictly without Chapter/Missions markers and without active early-game `wildernessLocked`.
+        local hasClaimGreenOrChapter = (anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
+            or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
+            or (anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+        local onResearchTree = anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
+        local onResearchDetail = not hasClaimGreenOrChapter and not wildernessLocked
+            and anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true })
+        if not cityHudVisible and allowResearch and isReady("research") and (onResearchTree or onResearchDetail) then
             return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
         end
 
@@ -1284,6 +1307,47 @@ function M.register(rt, tracker, anchors, opts)
             standbyTicks = 0
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 subscreenMisses = 0
+                subscreenEscapeCycles = 0
+                unknownScreenSettleTicks = 0
+                unknownFinalBackSent = false
+                return
+            end
+
+            -- Wave 56.23 (ISS-cce2a497 + ISS-43ab05e1): Cap blind unknown-subscreen escape at 2 full 3-step cycles
+            -- (6 actions max, strictly below mumuMonitor's 9-action period-3 REPEATING_ACTION_LOOP threshold!).
+            -- After 2 failed cycles, settle via pure heartbeat for up to 14 ticks (~35s, surviving 30-35s animated
+            -- cutscenes / building-unlock transitions like mumu2 d90d r6-r32 without premature failure!), firing at
+            -- most ONE single zero-spend `key("back")` at tick 8 (7th action total, <9 and breaks period-3!) in case
+            -- the overlay became back-dismissible after animating. If a continue/celebration interrupt (`prompt_*`)
+            -- advances the screen mid-settle, refresh the settle counter without re-enabling blind 3-step loops.
+            if subscreenEscapeCycles >= 2 then
+                local curInterruptRound = tonumber(tracker.lastInterruptActionRound) or 0
+                if curInterruptRound > lastSeenInterruptRound then
+                    lastSeenInterruptRound = curInterruptRound
+                    unknownScreenSettleTicks = 0
+                end
+                unknownScreenSettleTicks = unknownScreenSettleTicks + 1
+                if unknownScreenSettleTicks == 1 or (unknownScreenSettleTicks % 5 == 0) then
+                    r.trace("autoloop_unknown_screen_wait", {
+                        escapeCycles = subscreenEscapeCycles,
+                        settleTicks = unknownScreenSettleTicks,
+                    })
+                end
+                if unknownScreenSettleTicks == 8 and not unknownFinalBackSent then
+                    unknownFinalBackSent = true
+                    r.trace("recovery", {
+                        reason = "autoloop_unknown_screen_final_back",
+                        escapeCycles = subscreenEscapeCycles,
+                    })
+                    r.key("back", { afterMs = tracker.actionDelayMs + 600 })
+                    return
+                end
+                if unknownScreenSettleTicks <= 14 then
+                    r.heartbeat("autoloop_unknown_screen_settle")
+                    r.sleep(2500)
+                    return
+                end
+                r.fail("autoloop_unknown_screen_stuck (after " .. tostring(subscreenEscapeCycles) .. " escape cycles)", { screenshot = true })
                 return
             end
 
@@ -1314,19 +1378,20 @@ function M.register(rt, tracker, anchors, opts)
                     local longSide = math.max(tonumber(devW) or 0, tonumber(devH) or 0)
                     local isTall20x9 = (shortSide > 0 and (longSide / shortSide) >= 1.9)
                     local backY = isTall20x9 and 205 or 80
-                    r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap", backY = backY })
+                    r.trace("recovery", { reason = "autoloop_themed_back_arrow_tap", backY = backY, cycle = subscreenEscapeCycles + 1 })
                     r.tap(92, backY, { attach = "top_left", label = "dismiss_themed_subscreen", afterMs = tracker.actionDelayMs + 450 })
                     return
                 end
             end
             if subscreenMisses == 3 then
-                r.trace("recovery", { reason = "autoloop_subscreen_fallback_tap" })
+                r.trace("recovery", { reason = "autoloop_subscreen_fallback_tap", cycle = subscreenEscapeCycles + 1 })
                 r.tap(640, 520, { attach = "top", label = "dismiss_unknown_drawer", afterMs = tracker.actionDelayMs + 250 })
                 return
             end
             if subscreenMisses >= 4 then
                 subscreenMisses = 0
-                r.trace("recovery", { reason = "autoloop_subscreen_key_back" })
+                subscreenEscapeCycles = subscreenEscapeCycles + 1
+                r.trace("recovery", { reason = "autoloop_subscreen_key_back", cycle = subscreenEscapeCycles })
                 r.key("back", { afterMs = tracker.actionDelayMs + 500 })
             end
             return
@@ -1334,6 +1399,10 @@ function M.register(rt, tracker, anchors, opts)
 
         -- 2. On Clean City HUD: Priority + Cooldown Dispatcher
         subscreenMisses = 0
+        subscreenEscapeCycles = 0
+        unknownScreenSettleTicks = 0
+        unknownFinalBackSent = false
+        lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenInterruptRound
         tracker.subscreenBackArrowTries = 0
         tracker.subscreenHandUnblockTries = 0
         tracker.buildingDrawerDismissTries = 0

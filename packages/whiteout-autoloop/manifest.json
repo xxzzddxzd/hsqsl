@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.22（Wave 56.22 candidate + 312 锚点）：学院研究新增队列1施工忙全前置锁遥测 prereq_locked_builder_busy + 1h 快捷队列零浪费秒退缓存 + 指数空访退避 600->1200->1800s（ISS-ef42af76 / ISS-f8f414bf）；野外采集/灯塔情报切野外增补 2 拍 650ms 静默等待 + 15s lastWorldSwitchTs 晚到未解锁弹窗捕锁 600s + 全出口保留 wilderness_locked/queue_full/queue_busy，修复 exit_building_drawer_idle 改点安全雪地 (520,460) 防 720p 误触生存者试炼（ISS-3baadf30）；严格零耗钻零消费。",
-  "version": "1.50.22",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.23（Wave 56.23 candidate + 313 锚点）：新增跨分辨率/跨季节加载启动页 P0 锚点 game_loading_splash_logo（纯心跳等待 + 28 拍/75s 有界让出或 game_loading_splash_stuck 显式告警），严禁在断网重连加载页盲点 (92,205)/(640,520)/key(\"back\")，并给未知子界面盲退增加 subscreenEscapeCycles<=2 封顶根除周期 3 REPEATING_ACTION_LOOP（ISS-cce2a497）；严格零耗钻零消费。",
+  "version": "1.50.23",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.22（Wave 56.22 candidate：学院全前置锁退避缓存 + 野外未解锁慢机捕锁与安全退抽屉，ISS-ef42af76 / ISS-f8f414bf / ISS-3baadf30）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.23（Wave 56.23 candidate：P0 加载启动页纯心跳等待 + 未知子界面盲退封顶，ISS-cce2a497）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -39,6 +39,9 @@
       "bundled": true
     },
     "modal_network_reconnect_right": {
+      "bundled": true
+    },
+    "game_loading_splash_logo": {
       "bundled": true
     },
     "btn_skip": {
@@ -974,12 +977,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796216134997,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.22 candidate offline verified (pending live candidate QA on phone & mumu2)",
-    "traceSummary": "Wave 56.22 candidate (ISS-ef42af76 / ISS-f8f414bf / ISS-3baadf30): research prereq_locked_builder_busy telemetry + 1h QQ fast-skip cache + 600->1200->1800s backoff; world gather/intel 2-tick world-tap settle + 15s lastWorldSwitchTs 600s lock + safe snow drawer exit; strictly zero spend",
-    "verifiedRunId": "phone_20261202_130040_8740,mumu2_20261202_131134_cfb4",
-    "promotedAt": "2026-12-02T13:17:27.169Z",
-    "promotedBy": "gmide-qa-watcher (phone+mumu2)",
-    "qaNotes": "Wave 8 v1.50.22 dual-verified on phone (1440x3200, phone_20261202_130040_8740: 0 issues, 0 spend 24347->24347, research_prereq_locked_builder_busy + 600s empty backoff, verdict B, ISS-ef42af76 + ISS-f8f414bf resolved) and mumu2 (720x1280, mumu2_20261202_130750_bf94 + mumu2_20261202_131134_cfb4: 0 issues, 0 spend 3250->3250, world_gather_world_tap_settle -> modal_wilderness_explore_close_x -> wilderness_locked_cooldown 600s + world_gather_done wilderness_locked verdict B, exit_building_drawer_idle safe tap verified, ISS-3baadf30 resolved)."
+    "verifiedAt": 1796221368494,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.23 candidate (ISS-cce2a497 + gameplayHits + ISS-43ab05e1)",
+    "traceSummary": "Wave 56.23 candidate (ISS-cce2a497 + ISS-43ab05e1): sky-free game_loading_splash_logo (5/5 TP, 0/245 FP) + gameplayHits-aware 28-tick/75s splash yield/stuck guard + subscreenEscapeCycles<=2 with 14-tick/35s cutscene settle & single final back + 720p Chapter Missions research_resume FP guard; strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_142529_792d,phone_20261202_140729_d6be",
+    "promotedAt": "2026-12-02T14:32:49.176Z",
+    "promotedBy": "gmide-qa-watcher (mumu2+phone)",
+    "qaNotes": "Wave 10 v1.50.23 verified on online mumu2 (720x1280, mumu2_20261202_142529_792d: 2/2 cycles, 110r, 55a, 0 issues, 0 REPEATING_ACTION_LOOP, 0 game_loading_splash_logo FPs across 1133 traces, 0 research_resume FPs, strictly 0 diamond spend 3250->3250 across 4 lossless PNGs, ISS-43ab05e1 resolved) + live offline-splash guard verified on phone (1440x3200, phone_20261202_140729_d6be: game_loading_splash_logo sim=88 + modal_network_reconnect_right sim=92 + gameplayHits=0 -> non-silent FAILED_EXIT game_loading_splash_stuck, 0 blind taps, 0 REPEATING_ACTION_LOOP; phone City HUD verification pending VPN restore)."
   }
 }

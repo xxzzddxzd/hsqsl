@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.22 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.23 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.22 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.22 `mod_intel` 2-tick `hud_world_btn` settle guard, `common_nav` 15s `lastWorldSwitchTs` wilderness-lock (600s), & safe snow `exit_building_drawer_idle` tap (`ISS-3baadf30`); ZERO spend.
+-- Wave 56.23 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.23 `common_nav` P0 `game_loading_splash_logo` pure-heartbeat wait & 70s yield/stuck guard (`ISS-cce2a497`); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
