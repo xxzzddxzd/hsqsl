@@ -15,6 +15,7 @@ local M = {}
 function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     local delay = tracker.actionDelayMs
     local skipTrain = type(opts) == "table" and opts.skipTrain == true
+    tracker.lastCityOpsAction = nil
 
     -- 0. Resource Shortage (`获取更多`) modal:
     -- Wave 54 (Gap #03): Prioritize SAFE LEFT GREEN zero-diamond batch use button (`×54` / `×107`, exact shortage refill!)
@@ -46,6 +47,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                             batchUses = tracker.getMoreBatchUsesInVisit,
                             count = summary and summary.bagItemsUsed or 1,
                         })
+                        tracker.lastCityOpsAction = "progress"
                         return true
                     end
                 end
@@ -59,6 +61,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
             end
             r.trace("city_ops_get_more_use_green", { tier = "large", count = summary and summary.bagItemsUsed or 1 })
+            tracker.lastCityOpsAction = "progress"
             return true
         end
         if not hasYellowDiamondOverlay and getMoreUses < 2 and anchors.btn_get_more_use_green
@@ -69,6 +72,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
             end
             r.trace("city_ops_get_more_use_green", { tier = "small", count = summary and summary.bagItemsUsed or 1 })
+            tracker.lastCityOpsAction = "progress"
             return true
         end
         if anchors.modal_get_more_close_x
@@ -79,6 +83,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             tracker.getMoreExhausted = true
             tracker.needResourceRefill = true
             tracker.resetStreak()
+            tracker.lastCityOpsAction = "get_more_close_empty"
             return true
         end
     else
@@ -86,9 +91,11 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.getMoreBatchUsesInVisit = 0
     end
 
-    -- 1. Inside Barracks training screen: start blue Training ONLY (zero diamond instant-finish)
-    if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
-        if anchors.btn_troop_train_blue then
+    -- 1. Inside Barracks training screen: start blue Training ONLY when idle (NEVER when `barracks_training_progress_bar` is visible!)
+    local isBarracksBusy = anchors.barracks_training_progress_bar
+        and r.exists("barracks_training_progress_bar", { quiet = true })
+    if isBarracksBusy or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
+        if not isBarracksBusy and anchors.btn_troop_train_blue then
             local px, py, m = r.find("btn_troop_train_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_troop_train_blue", px, py) and tracker.streak >= 2) then
                 tracker.tapMatch(r, anchors, "btn_troop_train_blue", px, py, m, delay + 550)
@@ -96,15 +103,19 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                     summary.troopsTrained = (summary.troopsTrained or 0) + 1
                 end
                 r.trace("city_ops_troop_train", { count = summary and summary.troopsTrained or 1 })
+                tracker.lastCityOpsAction = "progress"
                 return true
             end
         end
         if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.lastCityOpsAction = "tutorial_hand"
             return true
         end
         if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 350 }) then
-            r.trace("city_ops_barracks_busy_exit", {})
+            tracker.troopTrainingBusy = true
+            r.trace("city_ops_barracks_busy_exit", { trainingBar = isBarracksBusy == true })
             tracker.resetStreak()
+            tracker.lastCityOpsAction = "barracks_busy_exit"
             return true
         end
     end
@@ -189,10 +200,13 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    -- 1b. Construction Speedup Modal (`建造加速`): tap direct blue `使用` ONLY (applies free speedup items immediately,
-    -- zero confirmation popup, zero diamonds; NEVER touches yellow `立即完成`!).
-    if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
-        if anchors.btn_speedup_use_blue then
+    -- 1b. Construction / Troop Speedup Modal (`建造加速` / `士兵训练加速`): tap direct blue `使用` ONLY!
+    -- Wave 56.1 (ISS-5467389f): also recognize `modal_speedup_empty_prompt` ("背包中没有加速道具。"), closing cleanly
+    -- via top-right X without EVER touching blue `获取更多` or yellow `立即完成 💎`!
+    local isEmptySpeedupPrompt = anchors.modal_speedup_empty_prompt
+        and r.exists("modal_speedup_empty_prompt", { quiet = true })
+    if isEmptySpeedupPrompt or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true })) then
+        if not isEmptySpeedupPrompt and anchors.btn_speedup_use_blue then
             local px, py, m = r.find("btn_speedup_use_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_speedup_use_blue", px, py) and tracker.streak >= 80) then
                 r.resetStagnation()
@@ -201,16 +215,22 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                     summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
                 end
                 r.trace("city_ops_speedup_item_use", { count = summary and summary.speedupsUsed or 1 })
+                tracker.lastCityOpsAction = "progress"
                 return true
             end
         end
         -- Out of free speedup items or capped -> close speedup modal cleanly (never touch yellow `立即完成`!)
         tracker.speedupsExhausted = true
         tracker.speedupClosedEmpty = true
-        if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }) then
-            r.trace("city_ops_speedup_close_empty", {})
+        if isEmptySpeedupPrompt then
+            tracker.troopTrainingBusy = true
+        end
+        if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }))
+            or (isEmptySpeedupPrompt and r.tapAnchor("modal_speedup_empty_prompt", { quiet = true, afterMs = delay + 300 })) then
+            r.trace("city_ops_speedup_close_empty", { emptyPrompt = isEmptySpeedupPrompt == true })
             tracker.inSpeedupModal = false
             tracker.resetStreak()
+            tracker.lastCityOpsAction = "speedup_close_empty"
             return true
         end
     end
@@ -223,6 +243,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.worldSearchStuck = false
         tracker.worldBeastStepDowns = 0
         tracker.worldBeastSteppedDown = false
+        tracker.troopTrainingBusy = false
     else
         local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
@@ -293,12 +314,21 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
             r.trace("city_ops_furnace_or_building_upgrade", { count = summary and summary.cityUpgradesStarted or 1 })
+            tracker.lastCityOpsAction = "progress"
             return true
         end
     end
 
     -- 2a. World Map March Deploy screen (`出征` blue button ONLY, zero diamond stamina buy; checked after City upgrade sheet)
-    if not inCityHud and anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
+    -- Wave 56.1/56.2 (ISS-5467389f / ISS-38f358e9): NEVER false-hit Barracks bottom-right `训练`/`加速`!
+    local onBarracksOrTrainingInProgress = tracker.troopTrainingBusy == true
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+    if not inCityHud and not onBarracksOrTrainingInProgress
+        and anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true }) then
         local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
@@ -307,12 +337,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
             end
             r.trace("city_ops_world_march_deploy", { count = summary and summary.worldMarchesSent or 1 })
+            tracker.lastCityOpsAction = "progress"
             return true
         end
     end
 
     -- 2b. Building Upgrade Modal (`盾兵营` / `大使馆` / `城墙` etc.): tap blue `升级` on right side ONLY
-    if anchors.btn_modal_upgrade_blue then
+    local onResearchStartModal = anchors.btn_research_start_blue
+        and r.exists("btn_research_start_blue", { quiet = true })
+    if not onResearchStartModal and anchors.btn_modal_upgrade_blue then
         local px, py, m = r.find("btn_modal_upgrade_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_modal_upgrade_blue", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_modal_upgrade_blue", px, py, m, delay + 650)
@@ -320,6 +353,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
             end
             r.trace("city_ops_building_upgrade", { count = summary and summary.cityUpgradesStarted or 1 })
+            tracker.lastCityOpsAction = "progress"
             return true
         end
     end
@@ -332,6 +366,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             tracker.cameraCenteredOnBuilding = true
             tracker.tapMatch(r, anchors, "btn_prereq_goto_blue", px, py, m, delay + 650)
             r.trace("city_ops_prereq_goto", {})
+            tracker.lastCityOpsAction = "progress"
             return true
         end
     end
@@ -348,6 +383,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             tracker.cameraCenteredOnBuilding = false
             tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 500)
             r.trace("city_ops_furnace_upgrade_open", {})
+            tracker.lastCityOpsAction = "furnace_upgrade_open"
             return true
         end
     end
@@ -362,6 +398,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
                 tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
                 r.trace("city_ops_radial_upgrade", {})
+                tracker.lastCityOpsAction = "radial_upgrade"
                 return true
             end
         end
@@ -375,6 +412,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.radialSpeedupJustTapped = true
                 tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
                 r.trace("city_ops_radial_speedup", {})
+                tracker.lastCityOpsAction = "radial_speedup"
                 return true
             end
         end
@@ -384,6 +422,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
                 tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
                 r.trace("city_ops_radial_train", {})
+                tracker.lastCityOpsAction = "radial_train"
                 return true
             end
         end
@@ -414,6 +453,12 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
 
     rt.state(sAct, function(r)
         if nav.isConstructionSheet(r, anchors) then
+            st.exitTicks = 0
+            return sExit
+        end
+        if anchors.barracks_training_progress_bar
+            and r.exists("barracks_training_progress_bar", { quiet = true }) then
+            r.trace("barracks_already_training", { source = "training_progress_bar" })
             st.exitTicks = 0
             return sExit
         end
@@ -810,6 +855,13 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        if anchors.barracks_training_progress_bar
+            and r.exists("barracks_training_progress_bar", { quiet = true }) then
+            r.trace("quick_troops_barracks_already_training", { trained = st.trainedThisVisit })
+            st.exitTicks = 0
+            return sExit
+        end
+
         if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
             st.trainedThisVisit = st.trainedThisVisit + 1
             if summary then
@@ -932,6 +984,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         exitLoops = 0,
         furnitureDrawerTaps = 0,
         recoveryTries = 0,
+        consecutiveModalNoAction = 0,
         speedupOpened = false,
         radialSpeedupTried = false,
         justStartedPrereqBuild = false,
@@ -956,6 +1009,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.exitLoops = 0
         st.furnitureDrawerTaps = 0
         st.recoveryTries = 0
+        st.consecutiveModalNoAction = 0
         st.speedupOpened = false
         st.radialSpeedupTried = false
         st.justStartedPrereqBuild = false
@@ -1540,7 +1594,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         --    Try FREE speedup button (`建造加速`) first (both full & hand-immune left-half anchor); NEVER tap yellow `立即完成`!
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
-        local inProgress = (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        local onBarracksInFurnace = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        local inProgress = (not onBarracksInFurnace and anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
             or (not hasTopBackArrow and (tracker.speedupsExhausted or st.radialSpeedupTried)
                 and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
@@ -1585,6 +1641,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local wasPrereqGoto = anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true })
         if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
             st.missTicks = 0
+            if tracker.lastCityOpsAction == "progress" then
+                st.consecutiveModalNoAction = 0
+            end
             st.speedupOpened = false
             st.justFinishedSpeedup = false
             st.jumpedViaQuickQueue = false
@@ -1703,12 +1762,26 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 8. Unknown modal / drawer: bounded recovery (max 2 attempts in sAct before exiting cleanly via sExit!)
+        -- 8. Unknown modal / drawer: bounded recovery + Wave 56.4/56.5 (ISS-c77ef673 / ISS-2ffe93b8) 2-close circuit breaker!
         st.missTicks = st.missTicks + 1
         if st.missTicks >= 2 then
             st.recoveryTries = st.recoveryTries + 1
             if st.recoveryTries <= 2 and nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 st.missTicks = 0
+                local rsn = tracker.lastBackOrCloseReason
+                if rsn == "close_upgrade_modal" or rsn == "exit_subscreen_back_arrow" or rsn == "exit_intel_back_arrow" then
+                    st.consecutiveModalNoAction = st.consecutiveModalNoAction + 1
+                    if st.consecutiveModalNoAction >= 2 then
+                        st.consecutiveModalNoAction = 0
+                        r.resetStagnation()
+                        if type(onBusy) == "function" then
+                            onBusy()
+                        end
+                        r.trace("furnace_climb_done", { reason = "modal_no_action_yield", closeReason = rsn, steps = st.steps })
+                        st.exitTicks = 0
+                        return sExit
+                    end
+                end
                 return
             end
             if type(onBusy) == "function" then
@@ -1907,10 +1980,17 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if st.enterTicks >= 5 then
+        local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
+        if st.enterTicks >= maxEnterTicks then
             tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
+        end
+        if st.worldSwitches >= 1 then
+            if st.enterTicks == 3 or st.enterTicks == 6 then
+                r.heartbeat("world_gather_world_transition")
+            end
+            r.sleep(450)
         end
     end)
 
@@ -2091,9 +2171,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 6 then
+        if st.exitTicks >= 8 then
             return finishFlow(r, "world_gather_exit_timeout")
         end
+        r.sleep(400)
     end)
 
     return sEnter

@@ -1,7 +1,6 @@
--- whiteout-hero v1.12.0 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 55, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 55: late-game `特训营` shifted-right recruit entry, Gold Key `x1`, `可招募` shard unlock, 720p level-up red dot,
--- 1440x2560 star-up & strict no-blind-star-up gate (`hero_starup_btn_red_dot`); strictly ZERO spend.
+-- whiteout-hero v1.12.5 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.5, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.5: synced Wave 56.5 shared library (`common_nav` recovery tracking & cross-res guards) + Hero dual-layout/Gold Key x1/720p/star-up; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

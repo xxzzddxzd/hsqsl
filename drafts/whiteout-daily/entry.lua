@@ -1,7 +1,7 @@
--- whiteout-daily v1.49.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.5 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout `特训营`/Gold Key x1/720p/star-up guards,
--- `hud_temp_badge` cross-res calibration & deduplicated exploration defeat trace; ZERO spend.
+-- Wave 56.5 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.5 cross-res Intel marker/checkmark, cloud-wipe wait,
+-- Hero dual-layout/Gold Key x1/720p/star-up guards & zero-spend nav hardening; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

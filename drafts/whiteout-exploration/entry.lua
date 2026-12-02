@@ -1,6 +1,6 @@
--- whiteout-exploration v1.12.0 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 55, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 55: deduplicated single `explore_battle_defeat` & defeat cooldown trace, synced Wave 55 Hero/Temp guards; strictly ZERO spend.
+-- whiteout-exploration v1.12.5 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.5, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.5: synced Wave 56.5 shared library (`common_nav` recovery tracking & cross-res Intel/Barracks guards); strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

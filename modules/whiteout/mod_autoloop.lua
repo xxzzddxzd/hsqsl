@@ -16,7 +16,6 @@ local modIntel = require("whiteout.mod_intel")
 local M = {}
 
 local INTEL_SUBSCREEN_ANCHORS = {
-    "intel_screen_marker",
     "btn_intel_goto_view_blue",
     "btn_intel_rescue_green",
     "btn_intel_explore_blue",
@@ -607,6 +606,30 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.postDefeatHeroCheck = true
                 return
             end
+            if reason == "troop_training_busy" then
+                markCooldown("troops", 45, 180)
+                markCooldown("guide", 15, 60)
+                r.trace("guide_troop_training_busy_cooldown", {})
+                return
+            end
+            if reason == "intel_handoff" then
+                markCooldown("guide", 25, 75)
+                if allowIntel and not isWildernessLocked() then
+                    clearCooldown("intel")
+                end
+                r.trace("guide_intel_handoff_dispatch", { allowIntel = allowIntel, wildernessLocked = isWildernessLocked() })
+                return
+            end
+            if reason == "intel_waiting_refresh" then
+                markCooldown("guide", 35, 90)
+                r.trace("guide_intel_waiting_refresh_cooldown", {})
+                return
+            end
+            if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
+                markCooldown("guide", 25, 75)
+                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason })
+                return
+            end
             if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
                 markConstructionBusy(r, reason)
                 return
@@ -763,7 +786,10 @@ function M.register(rt, tracker, anchors, opts)
         local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             and (tracker.inHeroDetail == true
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })))
+        local onResearchModal = anchors.btn_research_start_blue
+            and r.exists("btn_research_start_blue", { quiet = true })
         if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
+            and not onResearchModal
             and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
@@ -848,8 +874,14 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "red_packet_resume", sRedPacketEnter, "red_packet", 90)
         end
 
-        if not cityHudVisible and not onBagScreen and not wildernessLocked and allowIntel and isReady("intel")
-            and (anyExists(r, anchors, INTEL_SUBSCREEN_ANCHORS)
+        local onIntelScreen = not cityHudVisible and nav.isIntelScreen(r, anchors)
+        local hasCompletedIntelPin = onIntelScreen
+            and anchors.intel_pin_completed_check
+            and r.exists("intel_pin_completed_check", { quiet = true })
+        if not cityHudVisible and not onBagScreen and not wildernessLocked and allowIntel
+            and (isReady("intel") or hasCompletedIntelPin)
+            and (onIntelScreen
+                or anyExists(r, anchors, INTEL_SUBSCREEN_ANCHORS)
                 or (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))) then
             return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
         end

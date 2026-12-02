@@ -1288,6 +1288,18 @@ M.POPUPS = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    modal_speedup_empty_prompt = {
+        mainColor = "0x4FA5FC",
+        offsets = "-206|-142|0x315189,206|-171|0xCEE0F0,206|57|0x2B89F1,-206|57|0x4FA5FC,155|-57|0x8EC6FD,0|-171|0xCEE0F0,-103|57|0x4FA5FC,103|57|0x4FA5FC,-150|460|0xFFB80F,150|460|0xFFB80F",
+        region = { 414, 1004, 1026, 1356 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 613, -699 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     modal_return_welcome_x = {
         mainColor = "0xCAAC70",
         offsets = "-60|-32|0xFFFFFF,-69|16|0xE7D8C6,0|24|0xA17C53,-26|-40|0xD8C08E,-34|16|0xB29864",
@@ -1745,12 +1757,16 @@ M.GUIDE = {
         attach = "bottom",
     },
     btn_instant_finish_diamond_bottom = {
-        mainColor = "0xFAB50E",
-        offsets = "92|-25|0x3A290D,-185|-50|0xFFB80E,-92|-6|0x858382,46|-13|0xFBFBFB,185|-50|0xFFB80F,0|-44|0xAB7C0E",
-        region = { 436, 2966, 1004, 3084 },
-        similarity = 88,
-        tapOffset = { 0, 5 },
-        attach = "bottom",
+        mainColor = "0xFFB80F",
+        offsets = "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
+        region = { 46, 2311, 714, 2514 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "bottom_left",
     },
     icon_upgrade_cancel_red = {
         mainColor = "0xFF6600",
@@ -2922,29 +2938,50 @@ M.CITY_OPS = {
     },
     btn_modal_upgrade_blue = {
         mainColor = "0x4FA5FC",
-        offsets = "23|19|0x121213,-46|44|0xFEFEFE,92|-6|0x89C2FD,-46|25|0x656565,69|44|0x4FA5FC",
-        region = { 904, 2374, 1196, 2476 },
-        similarity = 88,
-        tapOffset = { 0, 20 },
-        attach = "center",
-    },
-    barracks_screen_marker = {
-        mainColor = "0x6F99BF",
-        offsets = "44|-38|0xFFFFFF,-45|37|0xB4CBD5,74|37|0x91B1CB,-45|-38|0x77A6CE,29|37|0x668BB2",
-        region = { 1195, 1530, 1396, 1870 },
-        similarity = 88,
-        tapOffset = { 0, 0 },
-        attach = "right",
-    },
-    btn_troop_train_blue = {
-        mainColor = "0x4EA4FB",
-        offsets = "0|25|0x0F1521,28|44|0xFEFEFE,-114|-6|0x53A7FD,28|0|0x4F5D72,114|19|0x4FA5FC",
-        region = { 860, 2750, 1260, 3060 },
-        similarity = 92,
+        offsets = "-217|-32|0xDAE6F6,-318|9|0xDAE6F6,-352|41|0xFFB80F,217|54|0x4FA5FC,-108|54|0x4FA5FC,108|-10|0x64B0FC,54|54|0x4FA5FC,-217|43|0x4FA5FC",
+        region = { 680, 1860, 1370, 2240 },
+        similarity = 90,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, 18 },
+        tapOffset = { 5, 61 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    barracks_screen_marker = {
+        mainColor = "0x6FA5C9",
+        offsets = "-15|116|0x4B5562,-60|-116|0x80B3DD,60|-116|0x7CADD6,60|58|0x80858D,0|58|0xA9ADB3,-60|-29|0x74ABCD,60|-29|0x6DA1C5",
+        region = { 1199, 1020, 1401, 1480 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "right",
+    },
+    barracks_training_progress_bar = {
+        mainColor = "0x27598D",
+        offsets = "-340|-39|0xFFFFFF,340|-49|0x152E46,170|-59|0x0D0D0D,-170|-78|0x36637C,255|0|0x27598D,-255|0|0x27598D,-85|0|0x27598D,85|0|0x27598D",
+        region = { 331, 1950, 1314, 2120 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -39 },
+        capture = { 1440, 2560 },
+        attach = "bottom",
+    },
+    btn_troop_train_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
+        region = { 726, 2306, 1394, 2514 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
         attach = "bottom_right",
     },
     bag_screen_marker = {
@@ -3203,8 +3240,12 @@ M.CITY_OPS = {
         mainColor = "0x4EA5FC",
         offsets = "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A",
         region = { 840, 2975, 1330, 3090 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.98,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 57, 38 },
+        capture = { 1440, 3200 },
         attach = "bottom_right",
     },
     btn_world_gather_deploy_blue = {
@@ -3722,21 +3763,26 @@ M.INTEL = {
         attach = "bottom_right",
     },
     intel_screen_marker = {
-        mainColor = "0x98D1FE",
-        offsets = "181|11|0x5A697B,90|-45|0xFFFFFF,181|-67|0x94AAC0,-61|-67|0xBFD0DD,90|11|0x838C94,30|-67|0xB1C0D5,-61|22|0x8A97A3",
-        region = { 6, 136, 374, 289 },
-        similarity = 92,
-        minScore = 0.96,
+        mainColor = "0xFDA416",
+        offsets = "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+        region = { 1050, 20, 1420, 310 },
+        similarity = 90,
+        minScore = 0.95,
         fallback = false,
-        tapOffset = { 60, -22 },
-        attach = "top_left",
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
     },
     intel_pin_completed_check = {
         mainColor = "0x44C129",
-        offsets = "31|-10|0xFAF9F1,11|-10|0x9EDA94,26|-10|0x77CA64,31|-25|0xB5C0CF,16|0|0x5DBA49",
-        region = { 80, 580, 1360, 2750 },
-        similarity = 86,
-        tapOffset = { -38, 54 },
+        offsets = "27|-17|0xFBFEFB,18|-4|0x52BD3A,-4|0|0x35941F,9|0|0x49BD2F,27|17|0xEDE9E0,-4|-4|0x41B527",
+        region = { 80, 350, 1360, 2320 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        tapOffset = { -34, 57 },
+        capture = { 1440, 2560 },
         attach = "center",
     },
     intel_pin_green_tent = {
@@ -4120,7 +4166,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
             or (opts.anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
             or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
-            or (opts.anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }))
+            or M.isIntelScreen(r, opts.anchors)
             or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
@@ -4502,6 +4548,23 @@ function M.isMailScreen(r, anchors)
     return r.exists("mail_screen_header", { quiet = true })
 end
 
+-- Wave 56.5 (ISS-2ffe93b8): True ONLY on Lighthouse Intel map (`情报`), strictly excluding City/World HUD,
+-- March/Gather Deploy (`出征`), and Exploration Team Setup (`小队设置`).
+function M.isIntelScreen(r, anchors)
+    if not anchors or not anchors.intel_screen_marker then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+        return false
+    end
+    if (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true }))
+        or (anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true })) then
+        return false
+    end
+    return r.exists("intel_screen_marker", { quiet = true })
+end
+
 -- Wave 48.3 / Wave 55 guard helper: true when an under-construction building bottom sheet is open
 -- (`btn_furnace_speedup_left_half`, `icon_upgrade_cancel_red`, or `btn_furnace_speedup_bottom_right` strictly off Hero List/Detail).
 function M.isConstructionSheet(r, anchors)
@@ -4626,9 +4689,11 @@ function M.tryBackOrClose(r, tracker, opts)
     opts = opts or {}
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
+    tracker.lastBackOrCloseReason = nil
 
     if M.isQuickQueueOpen(r, anchors) then
         M.closeQuickQueue(r, anchors, delay)
+        tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
         r.trace("recovery", { reason = "close_quick_queue_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4641,6 +4706,7 @@ function M.tryBackOrClose(r, tracker, opts)
         and r.exists("modal_get_more_header", { quiet = true })
     if hasGetMoreHeader and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_get_more_modal"
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4648,6 +4714,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
 
     if not hasGetMoreHeader and r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "exit_building_panel"
         r.trace("recovery", { reason = "exit_building_panel", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4656,6 +4723,7 @@ function M.tryBackOrClose(r, tracker, opts)
     if not hasGetMoreHeader and anchors and anchors.btn_panel_back_short
         and not (anchors.modal_get_more_close_x and r.exists("modal_get_more_close_x", { quiet = true }))
         and r.tapAnchor("btn_panel_back_short", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "exit_building_panel_short"
         r.trace("recovery", { reason = "exit_building_panel_short", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4663,16 +4731,17 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     if anchors and anchors.btn_furnace_sheet_back
         and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "exit_furnace_sheet"
         r.trace("recovery", { reason = "exit_furnace_sheet", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    -- Wave 34 guard: on Lighthouse Intel map (`intel_screen_marker`), prefer `btn_top_left_back_arrow`
-    -- BEFORE `modal_close_x_upper` so background pixels at (1332,1006) never false-close Intel map!
-    local onIntelMap = anchors and anchors.intel_screen_marker
-        and r.exists("intel_screen_marker", { quiet = true })
+    -- Wave 34 / Wave 56.5 guard: on Lighthouse Intel map (`isIntelScreen`), prefer `btn_top_left_back_arrow`
+    -- BEFORE `modal_close_x_upper` / `modal_upgrade_close_x` so background pixels never false-close Intel map!
+    local onIntelMap = M.isIntelScreen(r, anchors)
     if onIntelMap and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_intel_back_arrow"
         r.trace("recovery", { reason = "exit_intel_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4710,15 +4779,19 @@ function M.tryBackOrClose(r, tracker, opts)
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true })
     if not hasTopBackArrow and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_modal"
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    -- Close Construction Speedup modal (`建造加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
-    -- so speedup modals are NEVER misclassified as locked Wilderness modals (ISS-f7f64254).
+    -- Close Construction / Troop Speedup modal (`建造加速` / `士兵训练加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
+    -- so speedup modals are NEVER misclassified as locked Wilderness modals (ISS-f7f64254 / ISS-5467389f).
+    local isEmptySpeedupPrompt = anchors and anchors.modal_speedup_empty_prompt
+        and r.exists("modal_speedup_empty_prompt", { quiet = true })
     local isSpeedupUi = opts.suppressWildernessLock == true
         or tracker.inSpeedupModal == true
+        or isEmptySpeedupPrompt == true
         or (anchors and (
             (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
             or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
@@ -4727,45 +4800,59 @@ function M.tryBackOrClose(r, tracker, opts)
         ))
     if isSpeedupUi and anchors and (
         (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
+        or (isEmptySpeedupPrompt and r.tapAnchor("modal_speedup_empty_prompt", { quiet = true, afterMs = delay }))
         or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
-        local hasFreeSpeedupBtn = anchors.btn_speedup_use_blue
+        local hasFreeSpeedupBtn = (not isEmptySpeedupPrompt) and anchors.btn_speedup_use_blue
             and r.exists("btn_speedup_use_blue", { quiet = true })
         if not hasFreeSpeedupBtn then
             tracker.speedupsExhausted = true
             tracker.speedupClosedEmpty = true
         end
-        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, streak = tracker.streak, noAction = tracker.noActionRounds })
+        if isEmptySpeedupPrompt then
+            tracker.troopTrainingBusy = true
+        end
+        tracker.lastBackOrCloseReason = "close_speedup_modal"
+        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, emptyPrompt = isEmptySpeedupPrompt == true, streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.inSpeedupModal = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if not onIntelMap and not onVipScreen and not isSpeedupUi and anchors and anchors.modal_wilderness_explore_close_x
+    local onBarracksScreen = anchors and anchors.barracks_screen_marker
+        and r.exists("barracks_screen_marker", { quiet = true })
+    if not onIntelMap and not onVipScreen and not isSpeedupUi and not hasTopBackArrow
+        and not hasGetMoreHeader and not onBarracksScreen
+        and anchors and anchors.modal_wilderness_explore_close_x
         and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
         tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
         tracker.wildernessModalJustClosed = true
-        if opts.inWorldEntry or tracker.inWildernessEntry or tracker.wildernessModalCount >= 2 then
+        -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
+        -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
+        if opts.inWorldEntry or tracker.inWildernessEntry then
             local lockSec = tonumber(opts.wildernessLockSec) or 300
             _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
             tracker.wildernessLocked = true
             r.trace("wilderness_locked_cooldown", {
                 cooldownSec = lockSec,
                 count = tracker.wildernessModalCount,
-                inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                inWorldEntry = true,
             })
         end
+        tracker.lastBackOrCloseReason = "close_wilderness_explore_modal"
         r.trace("recovery", { reason = "close_wilderness_explore_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
     if not onIntelMap and not onVipScreen and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_upper_modal"
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
     if r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_mid_modal"
         r.trace("recovery", { reason = "close_mid_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4777,6 +4864,7 @@ function M.tryBackOrClose(r, tracker, opts)
         and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
         if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            tracker.lastBackOrCloseReason = "exit_bag_back_arrow"
             r.trace("recovery", { reason = "exit_bag_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -4787,6 +4875,7 @@ function M.tryBackOrClose(r, tracker, opts)
     -- never fire it when bright top-left `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
     if not onVipScreen and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_get_more_modal"
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4796,9 +4885,11 @@ function M.tryBackOrClose(r, tracker, opts)
     -- disables top-right `X`), advance the active tutorial hand (`>>`) FIRST BEFORE tapping inert `modal_upgrade_close_x`!
     if anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
         if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
         end
         if r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+            tracker.lastBackOrCloseReason = "close_upgrade_modal"
             r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -4944,10 +5035,12 @@ function M.tryBackOrClose(r, tracker, opts)
     -- ISS-8e5eccc5 fix: on spotlight-masked forced-tutorial subscreens (e.g. `民意信箱`), `btn_top_left_back_arrow`
     -- is visible but inert; advance the active tutorial hand FIRST so subscreen exits never stagnate!
     if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+        tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
         return true
     end
     if not M.isOnCityOrWorldHud(r, anchors)
         and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
         r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -4955,6 +5048,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     if anchors and anchors.btn_harvest_feast_back
         and r.tapAnchor("btn_harvest_feast_back", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_harvest_feast_back"
         r.trace("recovery", { reason = "exit_harvest_feast_back", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -5046,6 +5140,7 @@ function M.tryBackOrClose(r, tracker, opts)
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
         or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then
+        tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer"
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -6664,7 +6759,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Already on Intel map
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+        if nav.isIntelScreen(r, anchors) then
             tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.mapMissTicks = 0
@@ -6729,10 +6824,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if st.enterTicks >= 5 then
+        local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
+        if st.enterTicks >= maxEnterTicks then
             tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
+        end
+        if st.worldSwitches >= 1 then
+            if st.enterTicks == 3 or st.enterTicks == 6 then
+                r.heartbeat("intel_world_transition")
+            end
+            r.sleep(450)
         end
     end)
 
@@ -6749,13 +6851,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+        if nav.isIntelScreen(r, anchors) then
             -- Priority 1: Claim any completed Intel pin (white circle + green checkmark)
             if anchors.intel_pin_completed_check then
                 local px, py, m = r.find("intel_pin_completed_check", { quiet = true })
                 if px and not (tracker.isSameSpot("intel_pin_completed_check", px, py) and tracker.streak >= 3) then
                     r.resetStagnation()
                     st.mapMissTicks = 0
+                    tracker.intelEmptyUntilTs = nil
                     tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
                     st.claimed = st.claimed + 1
                     st.tasksDone = st.tasksDone + 1
@@ -6780,6 +6883,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         else
                             r.resetStagnation()
                             st.mapMissTicks = 0
+                            tracker.intelEmptyUntilTs = nil
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
@@ -6795,6 +6899,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- No more claimable or dispatchable pins visible on Intel map
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
+                if st.claimed == 0 and st.dispatched == 0 then
+                    tracker.intelEmptyUntilTs = os.time() + 180
+                end
                 st.exitTicks = 0
                 return sExit
             end
@@ -6970,7 +7077,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 6. Returned to Intel Map or World Map
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+        if nav.isIntelScreen(r, anchors) then
             st.combatWait = 0
             if st.actTicks >= 1 and st.lastPinX > 0 then
                 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
@@ -7030,7 +7137,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "intel_complete")
         end
 
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true })
+        if nav.isIntelScreen(r, anchors)
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 }) then
             st.exitTicks = 0
             return
@@ -7051,6 +7158,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if st.exitTicks >= 8 then
             return finishFlow(r, "intel_exit_timeout")
         end
+        r.sleep(400)
     end)
 
     return sEnter
@@ -8913,10 +9021,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.0 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.5 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout `特训营`/Gold Key x1/720p/star-up guards,
--- `hud_temp_badge` cross-res calibration & deduplicated exploration defeat trace; ZERO spend.
+-- Wave 56.5 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.5 cross-res Intel marker/checkmark, cloud-wipe wait,
+-- Hero dual-layout/Gold Key x1/720p/star-up guards & zero-spend nav hardening; ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

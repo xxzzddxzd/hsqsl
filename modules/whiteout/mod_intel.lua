@@ -132,7 +132,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Already on Intel map
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+        if nav.isIntelScreen(r, anchors) then
             tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.mapMissTicks = 0
@@ -197,10 +197,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if st.enterTicks >= 5 then
+        local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
+        if st.enterTicks >= maxEnterTicks then
             tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
+        end
+        if st.worldSwitches >= 1 then
+            if st.enterTicks == 3 or st.enterTicks == 6 then
+                r.heartbeat("intel_world_transition")
+            end
+            r.sleep(450)
         end
     end)
 
@@ -217,13 +224,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+        if nav.isIntelScreen(r, anchors) then
             -- Priority 1: Claim any completed Intel pin (white circle + green checkmark)
             if anchors.intel_pin_completed_check then
                 local px, py, m = r.find("intel_pin_completed_check", { quiet = true })
                 if px and not (tracker.isSameSpot("intel_pin_completed_check", px, py) and tracker.streak >= 3) then
                     r.resetStagnation()
                     st.mapMissTicks = 0
+                    tracker.intelEmptyUntilTs = nil
                     tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
                     st.claimed = st.claimed + 1
                     st.tasksDone = st.tasksDone + 1
@@ -248,6 +256,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         else
                             r.resetStagnation()
                             st.mapMissTicks = 0
+                            tracker.intelEmptyUntilTs = nil
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
@@ -263,6 +272,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- No more claimable or dispatchable pins visible on Intel map
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
+                if st.claimed == 0 and st.dispatched == 0 then
+                    tracker.intelEmptyUntilTs = os.time() + 180
+                end
                 st.exitTicks = 0
                 return sExit
             end
@@ -438,7 +450,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 6. Returned to Intel Map or World Map
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }) then
+        if nav.isIntelScreen(r, anchors) then
             st.combatWait = 0
             if st.actTicks >= 1 and st.lastPinX > 0 then
                 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
@@ -498,7 +510,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "intel_complete")
         end
 
-        if anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true })
+        if nav.isIntelScreen(r, anchors)
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 }) then
             st.exitTicks = 0
             return
@@ -519,6 +531,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if st.exitTicks >= 8 then
             return finishFlow(r, "intel_exit_timeout")
         end
+        r.sleep(400)
     end)
 
     return sEnter

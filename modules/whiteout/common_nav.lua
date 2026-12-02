@@ -261,7 +261,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
             or (opts.anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
             or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
-            or (opts.anchors.intel_screen_marker and r.exists("intel_screen_marker", { quiet = true }))
+            or M.isIntelScreen(r, opts.anchors)
             or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
@@ -643,6 +643,23 @@ function M.isMailScreen(r, anchors)
     return r.exists("mail_screen_header", { quiet = true })
 end
 
+-- Wave 56.5 (ISS-2ffe93b8): True ONLY on Lighthouse Intel map (`情报`), strictly excluding City/World HUD,
+-- March/Gather Deploy (`出征`), and Exploration Team Setup (`小队设置`).
+function M.isIntelScreen(r, anchors)
+    if not anchors or not anchors.intel_screen_marker then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+        return false
+    end
+    if (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true }))
+        or (anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true })) then
+        return false
+    end
+    return r.exists("intel_screen_marker", { quiet = true })
+end
+
 -- Wave 48.3 / Wave 55 guard helper: true when an under-construction building bottom sheet is open
 -- (`btn_furnace_speedup_left_half`, `icon_upgrade_cancel_red`, or `btn_furnace_speedup_bottom_right` strictly off Hero List/Detail).
 function M.isConstructionSheet(r, anchors)
@@ -767,9 +784,11 @@ function M.tryBackOrClose(r, tracker, opts)
     opts = opts or {}
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
+    tracker.lastBackOrCloseReason = nil
 
     if M.isQuickQueueOpen(r, anchors) then
         M.closeQuickQueue(r, anchors, delay)
+        tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
         r.trace("recovery", { reason = "close_quick_queue_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -782,6 +801,7 @@ function M.tryBackOrClose(r, tracker, opts)
         and r.exists("modal_get_more_header", { quiet = true })
     if hasGetMoreHeader and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_get_more_modal"
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -789,6 +809,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
 
     if not hasGetMoreHeader and r.tapAnchor("btn_panel_back", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "exit_building_panel"
         r.trace("recovery", { reason = "exit_building_panel", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -797,6 +818,7 @@ function M.tryBackOrClose(r, tracker, opts)
     if not hasGetMoreHeader and anchors and anchors.btn_panel_back_short
         and not (anchors.modal_get_more_close_x and r.exists("modal_get_more_close_x", { quiet = true }))
         and r.tapAnchor("btn_panel_back_short", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "exit_building_panel_short"
         r.trace("recovery", { reason = "exit_building_panel_short", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -804,16 +826,17 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     if anchors and anchors.btn_furnace_sheet_back
         and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "exit_furnace_sheet"
         r.trace("recovery", { reason = "exit_furnace_sheet", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    -- Wave 34 guard: on Lighthouse Intel map (`intel_screen_marker`), prefer `btn_top_left_back_arrow`
-    -- BEFORE `modal_close_x_upper` so background pixels at (1332,1006) never false-close Intel map!
-    local onIntelMap = anchors and anchors.intel_screen_marker
-        and r.exists("intel_screen_marker", { quiet = true })
+    -- Wave 34 / Wave 56.5 guard: on Lighthouse Intel map (`isIntelScreen`), prefer `btn_top_left_back_arrow`
+    -- BEFORE `modal_close_x_upper` / `modal_upgrade_close_x` so background pixels never false-close Intel map!
+    local onIntelMap = M.isIntelScreen(r, anchors)
     if onIntelMap and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_intel_back_arrow"
         r.trace("recovery", { reason = "exit_intel_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -851,15 +874,19 @@ function M.tryBackOrClose(r, tracker, opts)
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true })
     if not hasTopBackArrow and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_modal"
         r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    -- Close Construction Speedup modal (`建造加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
-    -- so speedup modals are NEVER misclassified as locked Wilderness modals (ISS-f7f64254).
+    -- Close Construction / Troop Speedup modal (`建造加速` / `士兵训练加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
+    -- so speedup modals are NEVER misclassified as locked Wilderness modals (ISS-f7f64254 / ISS-5467389f).
+    local isEmptySpeedupPrompt = anchors and anchors.modal_speedup_empty_prompt
+        and r.exists("modal_speedup_empty_prompt", { quiet = true })
     local isSpeedupUi = opts.suppressWildernessLock == true
         or tracker.inSpeedupModal == true
+        or isEmptySpeedupPrompt == true
         or (anchors and (
             (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
             or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
@@ -868,45 +895,59 @@ function M.tryBackOrClose(r, tracker, opts)
         ))
     if isSpeedupUi and anchors and (
         (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }))
+        or (isEmptySpeedupPrompt and r.tapAnchor("modal_speedup_empty_prompt", { quiet = true, afterMs = delay }))
         or (anchors.modal_wilderness_explore_close_x and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }))) then
-        local hasFreeSpeedupBtn = anchors.btn_speedup_use_blue
+        local hasFreeSpeedupBtn = (not isEmptySpeedupPrompt) and anchors.btn_speedup_use_blue
             and r.exists("btn_speedup_use_blue", { quiet = true })
         if not hasFreeSpeedupBtn then
             tracker.speedupsExhausted = true
             tracker.speedupClosedEmpty = true
         end
-        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, streak = tracker.streak, noAction = tracker.noActionRounds })
+        if isEmptySpeedupPrompt then
+            tracker.troopTrainingBusy = true
+        end
+        tracker.lastBackOrCloseReason = "close_speedup_modal"
+        r.trace("recovery", { reason = "close_speedup_modal", empty = not hasFreeSpeedupBtn, emptyPrompt = isEmptySpeedupPrompt == true, streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.inSpeedupModal = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
-    if not onIntelMap and not onVipScreen and not isSpeedupUi and anchors and anchors.modal_wilderness_explore_close_x
+    local onBarracksScreen = anchors and anchors.barracks_screen_marker
+        and r.exists("barracks_screen_marker", { quiet = true })
+    if not onIntelMap and not onVipScreen and not isSpeedupUi and not hasTopBackArrow
+        and not hasGetMoreHeader and not onBarracksScreen
+        and anchors and anchors.modal_wilderness_explore_close_x
         and r.tapAnchor("modal_wilderness_explore_close_x", { quiet = true, afterMs = delay }) then
         tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
         tracker.wildernessModalJustClosed = true
-        if opts.inWorldEntry or tracker.inWildernessEntry or tracker.wildernessModalCount >= 2 then
+        -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
+        -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
+        if opts.inWorldEntry or tracker.inWildernessEntry then
             local lockSec = tonumber(opts.wildernessLockSec) or 300
             _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
             tracker.wildernessLocked = true
             r.trace("wilderness_locked_cooldown", {
                 cooldownSec = lockSec,
                 count = tracker.wildernessModalCount,
-                inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                inWorldEntry = true,
             })
         end
+        tracker.lastBackOrCloseReason = "close_wilderness_explore_modal"
         r.trace("recovery", { reason = "close_wilderness_explore_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
     if not onIntelMap and not onVipScreen and r.tapAnchor("modal_close_x_upper", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_upper_modal"
         r.trace("recovery", { reason = "close_upper_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
         return true
     end
     if r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_mid_modal"
         r.trace("recovery", { reason = "close_mid_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -918,6 +959,7 @@ function M.tryBackOrClose(r, tracker, opts)
         and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
         if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            tracker.lastBackOrCloseReason = "exit_bag_back_arrow"
             r.trace("recovery", { reason = "exit_bag_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -928,6 +970,7 @@ function M.tryBackOrClose(r, tracker, opts)
     -- never fire it when bright top-left `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
     if not onVipScreen and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
+        tracker.lastBackOrCloseReason = "close_get_more_modal"
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -937,9 +980,11 @@ function M.tryBackOrClose(r, tracker, opts)
     -- disables top-right `X`), advance the active tutorial hand (`>>`) FIRST BEFORE tapping inert `modal_upgrade_close_x`!
     if anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
         if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
         end
         if r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay }) then
+            tracker.lastBackOrCloseReason = "close_upgrade_modal"
             r.trace("recovery", { reason = "close_upgrade_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -1085,10 +1130,12 @@ function M.tryBackOrClose(r, tracker, opts)
     -- ISS-8e5eccc5 fix: on spotlight-masked forced-tutorial subscreens (e.g. `民意信箱`), `btn_top_left_back_arrow`
     -- is visible but inert; advance the active tutorial hand FIRST so subscreen exits never stagnate!
     if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+        tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
         return true
     end
     if not M.isOnCityOrWorldHud(r, anchors)
         and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
         r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -1096,6 +1143,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     if anchors and anchors.btn_harvest_feast_back
         and r.tapAnchor("btn_harvest_feast_back", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_harvest_feast_back"
         r.trace("recovery", { reason = "exit_harvest_feast_back", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -1187,6 +1235,7 @@ function M.tryBackOrClose(r, tracker, opts)
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
         or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then
+        tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer"
         r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
         tracker.noActionRounds = 0

@@ -21,6 +21,7 @@ function M.register(rt, tracker, anchors, opts)
     local guideRounds = 0
     local centerTapTries = 0
     local headerUpgradeTries = 0
+    local consecutiveRecoveryBounces = 0
     local drawerHandTapped = false
     local waitExiting = false
     local waitExitTicks = 0
@@ -33,6 +34,7 @@ function M.register(rt, tracker, anchors, opts)
         guideRounds = 0
         centerTapTries = 0
         headerUpgradeTries = 0
+        consecutiveRecoveryBounces = 0
         drawerHandTapped = false
         waitExiting = false
         waitExitTicks = 0
@@ -133,12 +135,15 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
             or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
-        local hasSpeedupOnlySheet = not onHeroList and not nav.isOnCityOrWorldHud(r, anchors)
+        local onBarracksScreen = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+            or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+        local hasSpeedupOnlySheet = not onHeroList and not onBarracksScreen and not nav.isOnCityOrWorldHud(r, anchors)
             and ((anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
                 or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true })))
-        if r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
+        if not onBarracksScreen and (r.exists("btn_instant_finish_diamond_bottom", { quiet = true })
             or r.exists("icon_upgrade_cancel_red", { quiet = true })
-            or hasSpeedupOnlySheet then
+            or hasSpeedupOnlySheet) then
             waitExiting = false
             waitExitTicks = 0
             speedupTried = false
@@ -212,6 +217,23 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
+        -- Priority 0d: Wave 56.5 (ISS-5467389f / ISS-38f358e9) — When free speedups are already known exhausted or
+        -- empty `士兵训练加速` was just closed, exit busy Barracks BEFORE Priority 1 tutorial hands can re-tap `加速`!
+        if (tracker.troopTrainingBusy == true or tracker.speedupsExhausted == true)
+            and ((anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+                or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })
+                    and not (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true })))) then
+            tracker.troopTrainingBusy = false
+            if anchors.btn_top_left_back_arrow then
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 400 })
+            end
+            r.resetStagnation()
+            if returnState then
+                return maybeYield(r, "troop_training_busy")
+            end
+            return
+        end
+
         -- ISS-587c2713 fix: On an active building furniture drawer (`building_tab_furniture_active`),
         -- ALWAYS prioritize the real furniture Build/Upgrade/Action CTA BEFORE `tutorial_hand_dr`
         -- (which often points at the non-interactive building completion % progress bar!).
@@ -219,6 +241,7 @@ function M.register(rt, tracker, anchors, opts)
             and r.exists("building_tab_furniture_active", { quiet = true })
         if inFurnitureDrawer then
             if tryFurnitureAction(r, true) then
+                consecutiveRecoveryBounces = 0
                 return
             end
         else
@@ -279,6 +302,7 @@ function M.register(rt, tracker, anchors, opts)
         if r.exists("chapter_header_title", { quiet = true })
             or r.exists("btn_claim_green", { quiet = true })
             or r.exists("btn_claim_all_green", { quiet = true }) then
+            consecutiveRecoveryBounces = 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return "chapter_tasks"
@@ -286,15 +310,47 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 3b: Exploration team setup / combat / victory / defeat -> shared exploration module
         if modExplore.isActive(r, anchors, tracker) then
+            consecutiveRecoveryBounces = 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return exploreState
+        end
+
+        -- Priority 3b2: Wave 56.5 (ISS-2ffe93b8) — Lighthouse Intel screen (`情报`) opened via quest scroll (`完成3项情报`)!
+        -- Hand off directly to autoloop's `intel` module (which claims completed `✓` pins and dispatches free missions)
+        -- instead of bouncing `quest_scroll_icon -> tutorial_hand_dl -> exit_subscreen_back_arrow`!
+        if nav.isIntelScreen(r, anchors) then
+            local hasCompletedIntel = anchors.intel_pin_completed_check
+                and r.exists("intel_pin_completed_check", { quiet = true })
+            local intelWaitingRefresh = (not hasCompletedIntel)
+                and type(tracker.intelEmptyUntilTs) == "number"
+                and os.time() < tracker.intelEmptyUntilTs
+            if returnState then
+                r.resetStagnation()
+                if intelWaitingRefresh then
+                    r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+                    return maybeYield(r, "intel_waiting_refresh")
+                end
+                return maybeYield(r, "intel_handoff")
+            end
+            if hasCompletedIntel then
+                local ix, iy, im = r.find("intel_pin_completed_check", { quiet = true })
+                if ix and not (tracker.isSameSpot("intel_pin_completed_check", ix, iy) and tracker.streak >= 3) then
+                    consecutiveRecoveryBounces = 0
+                    r.resetStagnation()
+                    tracker.tapMatch(r, anchors, "intel_pin_completed_check", ix, iy, im, delay + 750)
+                    return
+                end
+            end
+            r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 450 })
+            return
         end
 
         -- Priority 3c: Survivor shortage modal with waiting survivors outside gate -> Go-To welcome them
         px, py, m = r.find("modal_survivor_arrival_goto", { quiet = true })
         if px then
             if not (tracker.isSameSpot("modal_survivor_arrival_goto", px, py) and tracker.streak >= 2) then
+                consecutiveRecoveryBounces = 0
                 r.trace("recovery", { reason = "shortage_goto_survivor_arrival" })
                 tracker.tapMatch(r, anchors, "modal_survivor_arrival_goto", px, py, m, delay + 450)
                 return
@@ -305,6 +361,7 @@ function M.register(rt, tracker, anchors, opts)
         -- ISS-a49eeee5 fix: if `follow_guide` lands on `英雄招募` with no free/key recruit CTA available,
         -- cleanly back out via `<` AND yield with guide cooldown so `quest_scroll_icon` never loops period-2!
         if modHero.tryFreeOrKeyRecruit(r, tracker, anchors, 2) then
+            consecutiveRecoveryBounces = 0
             return
         end
         if modHero.isOnRecruitScreen(r, anchors) then
@@ -317,6 +374,7 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
         if modHero.tryLevelUpRedDot(r, tracker, anchors) then
+            consecutiveRecoveryBounces = 0
             return
         end
 
@@ -332,6 +390,7 @@ function M.register(rt, tracker, anchors, opts)
             px, py, m = r.find("btn_build_bottom", { quiet = true })
             if px then
                 if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
+                    consecutiveRecoveryBounces = 0
                     tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
                     return
                 end
@@ -340,6 +399,7 @@ function M.register(rt, tracker, anchors, opts)
             if anchors.btn_build_bottom_v2 then
                 px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
                 if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
+                    consecutiveRecoveryBounces = 0
                     tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
                     return
                 end
@@ -348,6 +408,7 @@ function M.register(rt, tracker, anchors, opts)
             px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
             if px then
                 if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
+                    consecutiveRecoveryBounces = 0
                     tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
                     return
                 end
@@ -382,8 +443,33 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
+        -- Priority 4b2: Wave 56.1/56.2 (ISS-5467389f / ISS-38f358e9) — Busy Barracks training-in-progress exit!
+        -- When Barracks is actively training (`barracks_training_progress_bar`, or `barracks_screen_marker` without
+        -- `btn_troop_train_blue`, or right after closing empty `士兵训练加速`), exit via `btn_top_left_back_arrow`
+        -- and yield `troop_training_busy`!
+        local onBusyBarracks = (anchors.barracks_training_progress_bar
+                and r.exists("barracks_training_progress_bar", { quiet = true }))
+            or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })
+                and not (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true })))
+            or (tracker.troopTrainingBusy == true and anchors.btn_top_left_back_arrow
+                and r.exists("btn_top_left_back_arrow", { quiet = true }))
+        if onBusyBarracks then
+            tracker.troopTrainingBusy = false
+            if anchors.btn_top_left_back_arrow then
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 400 })
+            end
+            r.resetStagnation()
+            if returnState then
+                return maybeYield(r, "troop_training_busy")
+            end
+            return
+        end
+
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            if tracker.lastCityOpsAction == "progress" then
+                consecutiveRecoveryBounces = 0
+            end
             return
         end
 
@@ -431,6 +517,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 5: Building interior furniture Upgrade / Build / Action / Next
         if tryFurnitureAction(r, inFurnitureDrawer) then
+            consecutiveRecoveryBounces = 0
             return
         end
 
@@ -440,6 +527,7 @@ function M.register(rt, tracker, anchors, opts)
             and r.exists("building_tab_furniture_inactive", { quiet = true }) then
             px, py, m = r.find("btn_survivor_assign_plus_green", { quiet = true })
             if px and not (tracker.isSameSpot("btn_survivor_assign_plus_green", px, py) and tracker.streak >= 3) then
+                consecutiveRecoveryBounces = 0
                 r.resetStagnation()
                 r.trace("guide_assign_survivor", {})
                 tracker.tapMatch(r, anchors, "btn_survivor_assign_plus_green", px, py, m, delay + 450)
@@ -501,6 +589,20 @@ function M.register(rt, tracker, anchors, opts)
         end
         if tracker.streak >= 3 or tracker.noActionRounds >= 2 then
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                local closeReason = tracker.lastBackOrCloseReason or "unknown"
+                consecutiveRecoveryBounces = consecutiveRecoveryBounces + 1
+                if returnState and consecutiveRecoveryBounces >= 2 then
+                    consecutiveRecoveryBounces = 0
+                    r.resetStagnation()
+                    local yieldReason = closeReason == "close_upgrade_modal"
+                        and "upgrade_modal_no_action_yield"
+                        or "guide_recovery_bounce_yield"
+                    r.trace("guide_recovery_bounce_break", {
+                        closeReason = closeReason,
+                        yieldReason = yieldReason,
+                    })
+                    return maybeYield(r, yieldReason)
+                end
                 return
             end
         end

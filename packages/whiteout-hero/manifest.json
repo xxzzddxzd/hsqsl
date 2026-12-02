@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-hero",
   "name": "寒霜启示录-英雄",
-  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.12.0：同步 Wave 56 共享库（英雄详情内页招募按钮钩子、问卷调查 X 关闭与四方向教学手势），严格零耗钻。",
-  "version": "1.12.0",
+  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.12.5：同步 Wave 56.5 共享库，严格零耗钻。",
+  "version": "1.12.5",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录英雄养成 v1.12.0（Wave 56 共享库同步）",
+    "summary": "寒霜启示录英雄养成 v1.12.5（Wave 56.5 同步）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), executes zero-diamond free hero recruitment, upgrades red-dot-eligible heroes (level/star/skills) across hero roster, and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -31,136 +31,130 @@
     ]
   },
   "anchors": {
-    "arena_result_vs_badge": {
+    "webview_customer_support_top": {
       "bundled": true
     },
-    "banner_chapter_reward": {
-      "bundled": true
-    },
-    "banner_recruit_reward": {
-      "bundled": true
-    },
-    "btn_chat_close_x": {
-      "bundled": true
-    },
-    "btn_confirm_blue": {
-      "bundled": true
-    },
-    "btn_confirm_green": {
-      "bundled": true
-    },
-    "btn_diamond_instant_yellow": {
-      "bundled": true
-    },
-    "btn_hero_key_confirm_yellow": {
-      "bundled": true
-    },
-    "btn_hero_levelup_blue": {
-      "bundled": true
-    },
-    "btn_hero_recruit_entry": {
-      "bundled": true
-    },
-    "btn_hero_recruit_entry_right": {
-      "bundled": true
-    },
-    "btn_hero_skill_upgrade_blue": {
-      "bundled": true
-    },
-    "btn_panel_back": {
-      "bundled": true
-    },
-    "btn_panel_back_short": {
-      "bundled": true
-    },
-    "btn_recruit_free_green": {
-      "bundled": true
-    },
-    "btn_recruit_gold_key_multi": {
-      "bundled": true
-    },
-    "btn_recruit_gold_key_x1": {
-      "bundled": true
-    },
-    "btn_recruit_silver_key_multi": {
-      "bundled": true
-    },
-    "btn_recruit_silver_key_x1": {
-      "bundled": true
-    },
-    "btn_recruit_silver_key_x2": {
+    "modal_network_reconnect_right": {
       "bundled": true
     },
     "btn_skip": {
       "bundled": true
     },
-    "btn_skip_day": {
-      "bundled": true
-    },
     "btn_skip_snow": {
       "bundled": true
     },
-    "btn_temp_info_goto_furnace": {
-      "bundled": true
-    },
-    "btn_top_left_back_arrow": {
-      "bundled": true
-    },
-    "btn_welcome_survivors_blue": {
-      "bundled": true
-    },
-    "building_tab_furniture_active": {
-      "bundled": true
-    },
-    "building_tab_furniture_inactive": {
-      "bundled": true
-    },
-    "chapter_dialog_close": {
+    "btn_skip_day": {
       "bundled": true
     },
     "dialogue_next_arrow": {
       "bundled": true
     },
-    "hero_card_recruitable_green": {
+    "btn_confirm_green": {
       "bundled": true
     },
-    "hero_detail_next_arrow": {
+    "btn_confirm_blue": {
       "bundled": true
     },
-    "hero_detail_tab_attr": {
+    "btn_welcome_survivors_blue": {
       "bundled": true
     },
-    "hero_detail_tab_attr_red": {
+    "btn_diamond_instant_yellow": {
       "bundled": true
     },
-    "hero_detail_tab_skill_active_red": {
+    "modal_close_x_mid": {
       "bundled": true
     },
-    "hero_detail_tab_skill_red": {
+    "banner_chapter_reward": {
       "bundled": true
     },
-    "hero_levelup_red_dot": {
+    "prompt_tap_to_exit": {
       "bundled": true
     },
-    "hero_list_header": {
+    "prompt_hero_continue_purple": {
       "bundled": true
     },
-    "hero_list_red_dot": {
+    "prompt_hero_continue_blue": {
       "bundled": true
     },
-    "hero_recruit_screen_marker": {
+    "prompt_troop_unlock_continue": {
       "bundled": true
     },
-    "hero_recruit_screen_marker_v2": {
+    "banner_recruit_reward": {
       "bundled": true
     },
-    "hero_starup_bar_full_green": {
+    "prompt_recruit_tap_exit": {
       "bundled": true
     },
-    "hero_starup_btn_red_dot": {
+    "popup_app_rating": {
       "bundled": true
     },
-    "hero_starup_screen_header": {
+    "toast_alliance_recruit_close_x": {
+      "bundled": true
+    },
+    "modal_survey_close_x": {
+      "bundled": true
+    },
+    "modal_speedup_empty_prompt": {
+      "bundled": true
+    },
+    "modal_return_welcome_x": {
+      "bundled": true
+    },
+    "modal_vip_login_close_x": {
+      "bundled": true
+    },
+    "modal_vip_login_days_close_x": {
+      "bundled": true
+    },
+    "modal_promo_bundle_close_x": {
+      "bundled": true
+    },
+    "arena_result_vs_badge": {
+      "bundled": true
+    },
+    "modal_hire_builder_queue": {
+      "bundled": true
+    },
+    "modal_march_queue_full_header": {
+      "bundled": true
+    },
+    "modal_promo_harvest_close_x": {
+      "bundled": true
+    },
+    "modal_promo_carnival_close_x": {
+      "bundled": true
+    },
+    "modal_promo_harvest_blessing_x": {
+      "bundled": true
+    },
+    "modal_promo_icefire_close_x": {
+      "bundled": true
+    },
+    "modal_blizzard_close_x": {
+      "bundled": true
+    },
+    "modal_cash_shop_header": {
+      "bundled": true
+    },
+    "modal_first_topup_close_x": {
+      "bundled": true
+    },
+    "modal_first_topup_banner": {
+      "bundled": true
+    },
+    "modal_milestone_pack_close_x": {
+      "bundled": true
+    },
+    "hud_world_btn": {
+      "bundled": true
+    },
+    "hud_temp_badge": {
+      "bundled": true
+    },
+    "hud_temp_badge_frost": {
+      "bundled": true
+    },
+    "btn_temp_info_goto_furnace": {
       "bundled": true
     },
     "hud_btn_explore": {
@@ -175,100 +169,781 @@
     "hud_city_btn": {
       "bundled": true
     },
-    "hud_temp_badge": {
+    "btn_top_left_back_arrow": {
       "bundled": true
     },
-    "hud_temp_badge_frost": {
+    "btn_chat_close_x": {
       "bundled": true
     },
-    "hud_world_btn": {
+    "btn_panel_back": {
       "bundled": true
     },
-    "modal_blizzard_close_x": {
+    "btn_panel_back_short": {
       "bundled": true
     },
-    "modal_cash_shop_header": {
-      "bundled": true
-    },
-    "modal_close_x_mid": {
-      "bundled": true
-    },
-    "modal_close_x_upper": {
-      "bundled": true
-    },
-    "modal_first_topup_banner": {
-      "bundled": true
-    },
-    "modal_first_topup_close_x": {
-      "bundled": true
-    },
-    "modal_hire_builder_queue": {
-      "bundled": true
-    },
-    "modal_march_queue_full_header": {
-      "bundled": true
-    },
-    "modal_milestone_pack_close_x": {
-      "bundled": true
-    },
-    "modal_network_reconnect_right": {
-      "bundled": true
-    },
-    "modal_promo_bundle_close_x": {
-      "bundled": true
-    },
-    "modal_promo_carnival_close_x": {
-      "bundled": true
-    },
-    "modal_promo_harvest_blessing_x": {
-      "bundled": true
-    },
-    "modal_promo_harvest_close_x": {
-      "bundled": true
-    },
-    "modal_promo_icefire_close_x": {
-      "bundled": true
-    },
-    "modal_return_welcome_x": {
-      "bundled": true
-    },
-    "modal_shortage_close_x": {
-      "bundled": true
-    },
-    "modal_survey_close_x": {
-      "bundled": true
-    },
-    "modal_vip_login_close_x": {
-      "bundled": true
-    },
-    "modal_vip_login_days_close_x": {
+    "chapter_dialog_close": {
       "bundled": true
     },
     "modal_wilderness_explore_close_x": {
       "bundled": true
     },
-    "popup_app_rating": {
+    "modal_close_x_upper": {
       "bundled": true
     },
-    "prompt_hero_continue_blue": {
+    "modal_shortage_close_x": {
       "bundled": true
     },
-    "prompt_hero_continue_purple": {
+    "building_tab_furniture_inactive": {
       "bundled": true
     },
-    "prompt_recruit_tap_exit": {
+    "building_tab_furniture_active": {
       "bundled": true
     },
-    "prompt_tap_to_exit": {
+    "tutorial_hand_dl": {
       "bundled": true
     },
-    "prompt_troop_unlock_continue": {
+    "tutorial_hand_dr": {
       "bundled": true
     },
-    "toast_alliance_recruit_close_x": {
+    "tutorial_hand_down": {
       "bundled": true
     },
-    "webview_customer_support_top": {
+    "tutorial_hand_ul": {
+      "bundled": true
+    },
+    "quest_scroll_icon": {
+      "bundled": true
+    },
+    "quest_tracker_banner": {
+      "bundled": true
+    },
+    "chapter_header_title": {
+      "bundled": true
+    },
+    "btn_claim_green": {
+      "bundled": true
+    },
+    "btn_claim_all_green": {
+      "bundled": true
+    },
+    "btn_goto_blue": {
+      "bundled": true
+    },
+    "btn_build_bottom": {
+      "bundled": true
+    },
+    "btn_build_bottom_v2": {
+      "bundled": true
+    },
+    "btn_upgrade_bottom": {
+      "bundled": true
+    },
+    "btn_instant_finish_diamond_bottom": {
+      "bundled": true
+    },
+    "icon_upgrade_cancel_red": {
+      "bundled": true
+    },
+    "btn_building_header_upgrade": {
+      "bundled": true
+    },
+    "btn_furniture_upgrade_blue": {
+      "bundled": true
+    },
+    "btn_furniture_build_blue": {
+      "bundled": true
+    },
+    "btn_furniture_build_blue_720p": {
+      "bundled": true
+    },
+    "btn_furniture_action_blue": {
+      "bundled": true
+    },
+    "btn_furniture_next_blue": {
+      "bundled": true
+    },
+    "btn_survivor_assign_plus_green": {
+      "bundled": true
+    },
+    "btn_survivor_assigned_minus": {
+      "bundled": true
+    },
+    "modal_survivor_arrival_goto": {
+      "bundled": true
+    },
+    "mail_screen_header": {
+      "bundled": true
+    },
+    "btn_mail_claim_all": {
+      "bundled": true
+    },
+    "mail_gift_icon": {
+      "bundled": true
+    },
+    "mail_empty_text": {
+      "bundled": true
+    },
+    "mail_tab_inactive_red_dot": {
+      "bundled": true
+    },
+    "hud_btn_7day_checkin": {
+      "bundled": true
+    },
+    "checkin_7day_banner": {
+      "bundled": true
+    },
+    "btn_7day_claim_green": {
+      "bundled": true
+    },
+    "hud_btn_alliance": {
+      "bundled": true
+    },
+    "alliance_join_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_join_green": {
+      "bundled": true
+    },
+    "btn_alliance_help_tile": {
+      "bundled": true
+    },
+    "btn_alliance_chest_tile": {
+      "bundled": true
+    },
+    "btn_alliance_tech_tile": {
+      "bundled": true
+    },
+    "alliance_help_screen_header": {
+      "bundled": true
+    },
+    "btn_alliance_help_all_green": {
+      "bundled": true
+    },
+    "alliance_chest_screen_header": {
+      "bundled": true
+    },
+    "btn_alliance_chest_claim_all_green": {
+      "bundled": true
+    },
+    "btn_alliance_chest_claim_green": {
+      "bundled": true
+    },
+    "alliance_chest_tab_gifts_inactive": {
+      "bundled": true
+    },
+    "alliance_tech_screen_header": {
+      "bundled": true
+    },
+    "alliance_tech_recommend_thumb": {
+      "bundled": true
+    },
+    "btn_alliance_shop_tile": {
+      "bundled": true
+    },
+    "alliance_shop_screen_header": {
+      "bundled": true
+    },
+    "alliance_shop_confirm_header": {
+      "bundled": true
+    },
+    "btn_alliance_shop_buy_coin": {
+      "bundled": true
+    },
+    "alliance_shop_item_1h_research": {
+      "bundled": true
+    },
+    "alliance_shop_item_5m_build": {
+      "bundled": true
+    },
+    "alliance_shop_item_1h_build": {
+      "bundled": true
+    },
+    "alliance_shop_tab_weekly_inactive": {
+      "bundled": true
+    },
+    "events_regular_screen_header": {
+      "bundled": true
+    },
+    "btn_event_claim_green": {
+      "bundled": true
+    },
+    "event_tab_inactive_red_dot": {
+      "bundled": true
+    },
+    "event_milestone_chest_glow": {
+      "bundled": true
+    },
+    "btn_alliance_tech_donate_blue": {
+      "bundled": true
+    },
+    "hud_btn_missions": {
+      "bundled": true
+    },
+    "missions_header_daily": {
+      "bundled": true
+    },
+    "missions_tab_daily_active": {
+      "bundled": true
+    },
+    "missions_tab_daily_inactive": {
+      "bundled": true
+    },
+    "btn_mission_claim_green": {
+      "bundled": true
+    },
+    "hud_btn_vip": {
+      "bundled": true
+    },
+    "vip_screen_header": {
+      "bundled": true
+    },
+    "btn_vip_daily_points_red": {
+      "bundled": true
+    },
+    "signal_hud_mail_badge_v2": {
+      "bundled": true
+    },
+    "signal_hud_mail_badge_v3": {
+      "bundled": true
+    },
+    "signal_hud_7day_calendar_red": {
+      "bundled": true
+    },
+    "login_gifts_free_header": {
+      "bundled": true
+    },
+    "btn_login_gift_free_glow": {
+      "bundled": true
+    },
+    "btn_login_gift_day1_free": {
+      "bundled": true
+    },
+    "missions_tab_growth_inactive_red": {
+      "bundled": true
+    },
+    "harvest_feast_screen_header": {
+      "bundled": true
+    },
+    "btn_harvest_feast_back": {
+      "bundled": true
+    },
+    "harvest_feast_tab_menu_inactive": {
+      "bundled": true
+    },
+    "btn_harvest_feast_use_all": {
+      "bundled": true
+    },
+    "harvest_feast_tab_pass_red": {
+      "bundled": true
+    },
+    "harvest_feast_pass_free_glow": {
+      "bundled": true
+    },
+    "hf_tab_wish_house_red": {
+      "bundled": true
+    },
+    "hf_subtab_commissions_red": {
+      "bundled": true
+    },
+    "btn_hf_commission_claim_green": {
+      "bundled": true
+    },
+    "hf_subtab_wish_red": {
+      "bundled": true
+    },
+    "btn_hf_wish_ticket_x1": {
+      "bundled": true
+    },
+    "hf_wish_milestone_10_ready": {
+      "bundled": true
+    },
+    "signal_hud_red_packet": {
+      "bundled": true
+    },
+    "chat_red_packet_card": {
+      "bundled": true
+    },
+    "btn_red_packet_open_orange": {
+      "bundled": true
+    },
+    "modal_red_packet_close_x": {
+      "bundled": true
+    },
+    "explore_hub_header": {
+      "bundled": true
+    },
+    "explore_idle_chest": {
+      "bundled": true
+    },
+    "btn_explore_claim_chest": {
+      "bundled": true
+    },
+    "btn_explore_battle": {
+      "bundled": true
+    },
+    "btn_explore_quick_deploy": {
+      "bundled": true
+    },
+    "btn_explore_fight_start": {
+      "bundled": true
+    },
+    "btn_explore_next_stage": {
+      "bundled": true
+    },
+    "explore_skill_tutorial_tip": {
+      "bundled": true
+    },
+    "btn_explore_return_city": {
+      "bundled": true
+    },
+    "explore_battle_defeat_banner": {
+      "bundled": true
+    },
+    "explore_combat_pause_btn": {
+      "bundled": true
+    },
+    "explore_combat_auto_btn": {
+      "bundled": true
+    },
+    "hero_list_header": {
+      "bundled": true
+    },
+    "btn_hero_recruit_entry": {
+      "bundled": true
+    },
+    "btn_hero_recruit_entry_right": {
+      "bundled": true
+    },
+    "hero_card_recruitable_green": {
+      "bundled": true
+    },
+    "hero_list_red_dot": {
+      "bundled": true
+    },
+    "hero_recruit_screen_marker": {
+      "bundled": true
+    },
+    "hero_recruit_screen_marker_v2": {
+      "bundled": true
+    },
+    "btn_recruit_free_green": {
+      "bundled": true
+    },
+    "btn_recruit_silver_key_multi": {
+      "bundled": true
+    },
+    "btn_recruit_gold_key_multi": {
+      "bundled": true
+    },
+    "btn_recruit_silver_key_x1": {
+      "bundled": true
+    },
+    "btn_recruit_silver_key_x2": {
+      "bundled": true
+    },
+    "btn_recruit_gold_key_x1": {
+      "bundled": true
+    },
+    "btn_hero_key_confirm_yellow": {
+      "bundled": true
+    },
+    "hero_detail_tab_attr": {
+      "bundled": true
+    },
+    "hero_detail_next_arrow": {
+      "bundled": true
+    },
+    "btn_hero_levelup_blue": {
+      "bundled": true
+    },
+    "hero_levelup_red_dot": {
+      "bundled": true
+    },
+    "hero_starup_btn_red_dot": {
+      "bundled": true
+    },
+    "hero_detail_tab_attr_red": {
+      "bundled": true
+    },
+    "hero_starup_screen_header": {
+      "bundled": true
+    },
+    "hero_starup_bar_full_green": {
+      "bundled": true
+    },
+    "hero_detail_tab_skill_red": {
+      "bundled": true
+    },
+    "hero_detail_tab_skill_active_red": {
+      "bundled": true
+    },
+    "btn_hero_skill_upgrade_blue": {
+      "bundled": true
+    },
+    "signal_hud_mail_badge": {
+      "bundled": true
+    },
+    "signal_hud_hero_red": {
+      "bundled": true
+    },
+    "signal_hud_vip_red": {
+      "bundled": true
+    },
+    "signal_hud_missions_badge": {
+      "bundled": true
+    },
+    "signal_hud_missions_badge_v2": {
+      "bundled": true
+    },
+    "signal_hud_7day_red": {
+      "bundled": true
+    },
+    "signal_hud_explore_red": {
+      "bundled": true
+    },
+    "signal_hud_bag_red": {
+      "bundled": true
+    },
+    "signal_hud_events_regular_red": {
+      "bundled": true
+    },
+    "signal_hud_harvest_feast_red": {
+      "bundled": true
+    },
+    "hud_btn_bag": {
+      "bundled": true
+    },
+    "modal_overview_close_x": {
+      "bundled": true
+    },
+    "modal_upgrade_close_x": {
+      "bundled": true
+    },
+    "btn_furnace_drawer_upgrade": {
+      "bundled": true
+    },
+    "btn_prereq_goto_blue": {
+      "bundled": true
+    },
+    "btn_building_radial_upgrade": {
+      "bundled": true
+    },
+    "btn_building_radial_train": {
+      "bundled": true
+    },
+    "btn_modal_upgrade_blue": {
+      "bundled": true
+    },
+    "barracks_screen_marker": {
+      "bundled": true
+    },
+    "barracks_training_progress_bar": {
+      "bundled": true
+    },
+    "btn_troop_train_blue": {
+      "bundled": true
+    },
+    "bag_screen_marker": {
+      "bundled": true
+    },
+    "bag_screen_stats_icon": {
+      "bundled": true
+    },
+    "bag_tab_other_red": {
+      "bundled": true
+    },
+    "btn_bag_use_blue": {
+      "bundled": true
+    },
+    "modal_speedup_header": {
+      "bundled": true
+    },
+    "btn_speedup_oneclick_blue": {
+      "bundled": true
+    },
+    "btn_speedup_use_blue": {
+      "bundled": true
+    },
+    "btn_upgrade_bottom_right_blue": {
+      "bundled": true
+    },
+    "btn_furnace_sheet_back": {
+      "bundled": true
+    },
+    "btn_furnace_speedup_bottom_right": {
+      "bundled": true
+    },
+    "btn_furnace_speedup_left_half": {
+      "bundled": true
+    },
+    "btn_building_alliance_help_bubble": {
+      "bundled": true
+    },
+    "btn_building_alliance_help_bubble_city": {
+      "bundled": true
+    },
+    "arena_screen_header": {
+      "bundled": true
+    },
+    "btn_arena_challenge_blue": {
+      "bundled": true
+    },
+    "modal_arena_list_header": {
+      "bundled": true
+    },
+    "btn_arena_fight_swords": {
+      "bundled": true
+    },
+    "world_btn_search_magnifier": {
+      "bundled": true
+    },
+    "world_search_tab_wood": {
+      "bundled": true
+    },
+    "world_search_tab_coal": {
+      "bundled": true
+    },
+    "world_search_tab_iron": {
+      "bundled": true
+    },
+    "world_search_tab_meat": {
+      "bundled": true
+    },
+    "btn_world_search_level_minus": {
+      "bundled": true
+    },
+    "btn_world_search_blue": {
+      "bundled": true
+    },
+    "btn_world_gather_blue": {
+      "bundled": true
+    },
+    "world_search_drawer_search": {
+      "bundled": true
+    },
+    "world_beast_card_cta": {
+      "bundled": true
+    },
+    "btn_world_beast_attack_orange": {
+      "bundled": true
+    },
+    "btn_world_march_deploy_blue": {
+      "bundled": true
+    },
+    "btn_world_gather_deploy_blue": {
+      "bundled": true
+    },
+    "btn_building_radial_speedup": {
+      "bundled": true
+    },
+    "hud_quick_queue_tab": {
+      "bundled": true
+    },
+    "hud_quick_queue_tab_snow": {
+      "bundled": true
+    },
+    "hud_quick_queue_tab_dark": {
+      "bundled": true
+    },
+    "hud_quick_queue_tab_dusk": {
+      "bundled": true
+    },
+    "hud_quick_queue_tab_red": {
+      "bundled": true
+    },
+    "quick_queue_close_arrow": {
+      "bundled": true
+    },
+    "quick_queue_drawer_marker": {
+      "bundled": true
+    },
+    "quick_queue_tab_city_active": {
+      "bundled": true
+    },
+    "quick_queue_tab_city_inactive": {
+      "bundled": true
+    },
+    "quick_queue_builder1_idle_go": {
+      "bundled": true
+    },
+    "quick_queue_builder1_busy_go": {
+      "bundled": true
+    },
+    "quick_queue_troop_done_check": {
+      "bundled": true
+    },
+    "quick_queue_troop_idle_go": {
+      "bundled": true
+    },
+    "quick_queue_marksman_idle_go": {
+      "bundled": true
+    },
+    "quick_queue_research_idle_go": {
+      "bundled": true
+    },
+    "btn_bag_inline_use_blue": {
+      "bundled": true
+    },
+    "btn_bag_inline_use_right_blue": {
+      "bundled": true
+    },
+    "btn_bag_inline_max_blue": {
+      "bundled": true
+    },
+    "modal_bag_res_limit_warn": {
+      "bundled": true
+    },
+    "btn_bag_warn_proceed_blue": {
+      "bundled": true
+    },
+    "bag_item_wood_10k": {
+      "bundled": true
+    },
+    "bag_item_meat_10k": {
+      "bundled": true
+    },
+    "bag_item_coal_10k": {
+      "bundled": true
+    },
+    "bag_item_iron_10k": {
+      "bundled": true
+    },
+    "bag_item_coal_1k": {
+      "bundled": true
+    },
+    "bag_item_iron_1k": {
+      "bundled": true
+    },
+    "bag_item_res_chest_10k": {
+      "bundled": true
+    },
+    "bag_item_coal_100": {
+      "bundled": true
+    },
+    "bag_item_iron_100": {
+      "bundled": true
+    },
+    "modal_get_more_header": {
+      "bundled": true
+    },
+    "modal_get_more_close_x": {
+      "bundled": true
+    },
+    "btn_get_more_batch_green_large": {
+      "bundled": true
+    },
+    "btn_get_more_batch_green": {
+      "bundled": true
+    },
+    "btn_get_more_use_green_large": {
+      "bundled": true
+    },
+    "btn_get_more_use_green": {
+      "bundled": true
+    },
+    "hud_btn_chief_orders": {
+      "bundled": true
+    },
+    "hud_btn_chief_orders_red": {
+      "bundled": true
+    },
+    "chief_orders_screen_marker": {
+      "bundled": true
+    },
+    "chief_order_rush_build_tile": {
+      "bundled": true
+    },
+    "chief_order_rush_build_ready": {
+      "bundled": true
+    },
+    "chief_order_rush_build_detail": {
+      "bundled": true
+    },
+    "btn_chief_order_enact_blue": {
+      "bundled": true
+    },
+    "chief_order_instant_prod_ready": {
+      "bundled": true
+    },
+    "chief_order_instant_prod_detail": {
+      "bundled": true
+    },
+    "btn_chief_order_enact_star_blue": {
+      "bundled": true
+    },
+    "chief_order_efficient_work_ready": {
+      "bundled": true
+    },
+    "chief_order_efficient_work_detail": {
+      "bundled": true
+    },
+    "btn_chief_order_enact_50k_star_blue": {
+      "bundled": true
+    },
+    "chief_order_festivities_ready": {
+      "bundled": true
+    },
+    "chief_order_festivities_detail": {
+      "bundled": true
+    },
+    "btn_chief_order_enact_festivities_blue": {
+      "bundled": true
+    },
+    "research_screen_marker": {
+      "bundled": true
+    },
+    "btn_research_start_blue": {
+      "bundled": true
+    },
+    "btn_research_alliance_help_blue": {
+      "bundled": true
+    },
+    "btn_research_prereq_goto_blue": {
+      "bundled": true
+    },
+    "research_node_unmaxed": {
+      "bundled": true
+    },
+    "hud_world_btn_intel": {
+      "bundled": true
+    },
+    "intel_screen_marker": {
+      "bundled": true
+    },
+    "intel_pin_completed_check": {
+      "bundled": true
+    },
+    "intel_pin_green_tent": {
+      "bundled": true
+    },
+    "intel_pin_grey_swords": {
+      "bundled": true
+    },
+    "btn_intel_goto_view_blue": {
+      "bundled": true
+    },
+    "btn_intel_rescue_green": {
+      "bundled": true
+    },
+    "btn_intel_explore_blue": {
+      "bundled": true
+    },
+    "intel_pin_green_skull": {
+      "bundled": true
+    },
+    "intel_pin_grey_skull": {
+      "bundled": true
+    },
+    "intel_pin_grey_tent": {
+      "bundled": true
+    },
+    "intel_pin_green_swords": {
+      "bundled": true
+    },
+    "intel_pin_blue_skull": {
+      "bundled": true
+    },
+    "intel_battle_victory_banner": {
       "bundled": true
     }
   },
@@ -277,8 +952,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796174907337,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56 Phase A staged offline verified (pending Phase B live QA)",
-    "traceSummary": "Wave 56 Phase A staged (v1.50.0, 303 anchors, 0/80 negative FPs): Gap #14d 4-march World Gather w/ 生肉 Meat (world_search_tab_meat 4/4 TP, 0/76 FP) + scarce priority; Gap #08 Beast level - auto step-down (btn_world_search_level_minus 4/4 TP, 0/76 FP, <=3 steps); 温度说明 >> direct Great Furnace jump (btn_temp_info_goto_furnace 2/2 TP, 0/78 FP); Chief Orders multi-enact (<=4, construction-busy aware); Mail multi-tab red-dot sweep (mail_tab_inactive_red_dot 1/1 TP, 0/79 FP) & Regular Events glowing milestone chests (event_milestone_chest_glow 1/1 TP, 0 unready/79 FP); ISS-ed804dbc modal_survey_close_x (2/2 TP, 0/78 FP) + tightened modal_return_welcome_x (0/80 FP); ISS-cda5a0e2 tutorial_hand_ul (4/4 TP, 0/76 FP); F1->F25 prereq goto seamless handoff; strictly zero spend"
+    "verifiedAt": 1796180590409,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.5 offline verified (pending live mumu1 re-QA)",
+    "traceSummary": "Wave 56.5 (ISS-2ffe93b8 / ISS-989b69ad / ISS-5467389f / ISS-38f358e9 / ISS-c77ef673): recalibrated background-immune cross-res intel_screen_marker (6/6 TP, 0/1141 FP) & intel_pin_completed_check (4/4 TP, gated behind nav.isIntelScreen), added follow_guide Lighthouse Intel handoff + general 2-bounce recovery circuit breaker, pre-hand busy-Barracks exit, Research modal guard for btn_modal_upgrade_blue, and 10-tick cloud-wipe wait in mod_intel & world_gather; 305 anchors, strictly zero spend"
   }
 }
