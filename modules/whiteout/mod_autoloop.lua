@@ -647,7 +647,10 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
         end,
         onDone = function(r, reason)
-            if reason == "furnace_not_centered_yield" or reason == "non_build_screen_yield" then
+            tracker.furnaceUpgradeSheetNoAction = false
+            if reason == "furnace_not_centered_yield"
+                or reason == "non_build_screen_yield"
+                or reason == "furnace_upgrade_sheet_no_action" then
                 markEmptyBackoff("furnace", 120, 300)
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = 300 })
             else

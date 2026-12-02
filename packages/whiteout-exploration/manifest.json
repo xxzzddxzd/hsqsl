@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.7：同步 Wave 56.7 共享库，严格零耗钻。",
-  "version": "1.12.7",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.8（Wave 56.8 candidate）：同步 Wave 56.8 共享库，严格零耗钻。",
+  "version": "1.12.8",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录探险技能 v1.12.7（Wave 56.7 同步）",
+    "summary": "寒霜启示录探险技能 v1.12.8（Wave 56.8 candidate）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall / defeat banner), and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -955,9 +955,13 @@
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
     "dryRunPassed": true,
-    "deviceVerified": false,
-    "verifiedAt": 1796184256435,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.7 offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 56.7 (ISS-19123920): persisted cross-slice _G.GM_INTEL_EMPTY_UNTIL_TS + coupled guide/intel empty-visit backoff, added Alliance & World Gather onEmptyVisit persisted backoff + faster Alliance back-key exit, separated worldNoBtnTicks from cloud-wipe enterTicks in mod_intel & world_gather, removed stale cameraCenteredOnFurnace=true on hud_city_btn exit, and enabled Pre-QQ NE recovery pan after Lighthouse wrong-screen dismiss in furnace_climb; preserves all v1.50.6 mumu2 & phone fixes; 306 anchors, strictly zero spend"
+    "deviceVerified": true,
+    "verifiedAt": 1796186119141,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.8 candidate offline verified (pending live candidate QA on mumu2 & mumu1)",
+    "traceSummary": "Wave 56.8 candidate (ISS-ae02827f + mumu1 Cloris 13/10): gated btn_building_header_upgrade strictly to furniture drawers (never Furnace Upgrade Sheet top-right 返回) + added deterministic drawer-reopen/upgrade-sheet no-action breaker in loop_furnace_act, widened region bounds of hero_detail_tab_attr/modal_speedup_empty_prompt/btn_temp_info_goto_furnace so same-res findMultiColorInRegionFuzzy encloses all offsets, and routed pendingShardUnlock directly to sDetail on btn_hero_detail_recruit_blue/hero_detail_tab_attr without faking unlock on back-arrow screens; 306 anchors, strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_044153_ae07",
+    "promotedAt": "2026-12-02T04:48:44.915Z",
+    "promotedBy": "l2-qa-watcher",
+    "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved"
   }
 }

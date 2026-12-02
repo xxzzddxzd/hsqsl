@@ -1,7 +1,7 @@
--- whiteout-daily v1.49.7 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.8 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.7 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.7 Alliance `onEmptyVisit` & back-key exit, cross-slice Intel empty guard,
--- cross-res VIP daily points & `btn_hero_detail_recruit_blue`; ZERO spend.
+-- Wave 56.8 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.8 (`hero_detail_tab_attr` same-res region fix,
+-- `pendingShardUnlock -> sDetail` direct routing & Furnace Upgrade Sheet anti-oscillation guard); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

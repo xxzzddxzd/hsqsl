@@ -1000,6 +1000,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         triedPreQqCenter = false,
         preQqPanSpec = nil,
         clearedExitRadial = false,
+        furnaceUpgradeOpenCount = 0,
+        onFurnaceUpgradeSheet = false,
+        furnaceUpgradeSheetWait = 0,
     }
 
     local PRE_QQ_PANS = {
@@ -1033,6 +1036,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.triedPreQqCenter = false
         st.preQqPanSpec = nil
         st.clearedExitRadial = false
+        st.furnaceUpgradeOpenCount = 0
+        st.onFurnaceUpgradeSheet = false
+        st.furnaceUpgradeSheetWait = 0
     end
 
     local function finish(r, reason)
@@ -1693,10 +1699,38 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
         local wasPrereqGoto = anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true })
+        -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
+        -- without any upgrade/prereq/speedup progress on the Furnace Upgrade Sheet!
+        local willReopenFurnaceDrawer = (not wasModalUpgrade) and (not wasPrereqGoto)
+            and (not isInFurnitureDrawer(r))
+            and anchors.btn_furnace_drawer_upgrade
+            and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
+        if willReopenFurnaceDrawer and st.furnaceUpgradeOpenCount >= 1 then
+            r.trace("furnace_climb_upgrade_sheet_no_action_break", {
+                opens = st.furnaceUpgradeOpenCount,
+                reason = "drawer_reopen_oscillation_guard",
+            })
+            st.onFurnaceUpgradeSheet = false
+            st.furnaceUpgradeSheetWait = 0
+            tracker.furnaceUpgradeSheetNoAction = true
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            st.exitLoops = 0
+            return sExit
+        end
         if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
             st.missTicks = 0
             if tracker.lastCityOpsAction == "progress" then
                 st.consecutiveModalNoAction = 0
+                st.furnaceUpgradeOpenCount = 0
+                st.onFurnaceUpgradeSheet = false
+                st.furnaceUpgradeSheetWait = 0
+            elseif tracker.lastCityOpsAction == "furnace_upgrade_open" then
+                st.furnaceUpgradeOpenCount = st.furnaceUpgradeOpenCount + 1
+                st.onFurnaceUpgradeSheet = true
+                st.furnaceUpgradeSheetWait = 0
             end
             st.speedupOpened = false
             st.justFinishedSpeedup = false
@@ -1713,12 +1747,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         -- 5. Empty-plot `建造` / bottom `升级` / building header `升级` / strictly bounded interior furniture CTAs
+        -- Wave 56.8 (ISS-ae02827f): Strictly gate `btn_building_header_upgrade` on `inFurnDrawer == true` AND
+        -- NOT `btn_furnace_sheet_back` AND NOT `st.onFurnaceUpgradeSheet`! On the `大熔炉` Upgrade Requirements sheet,
+        -- `inFurnDrawer` is false and the top-right blue button at `(582,496)` is `返回` (`btn_furnace_sheet_back`),
+        -- which previously false-matched `btn_building_header_upgrade` and caused period-2 oscillation!
         local inFurnDrawer = isInFurnitureDrawer(r)
-        for _, ctaName in ipairs({
-            "btn_build_bottom",
-            "btn_upgrade_bottom",
-            "btn_building_header_upgrade",
-        }) do
+        local onFurnaceBackSheet = (st.onFurnaceUpgradeSheet == true)
+            or (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+        local ctaList = { "btn_build_bottom", "btn_upgrade_bottom" }
+        if inFurnDrawer and not onFurnaceBackSheet then
+            ctaList[#ctaList + 1] = "btn_building_header_upgrade"
+        end
+        for _, ctaName in ipairs(ctaList) do
             if anchors[ctaName] then
                 local px, py, m = r.find(ctaName, { quiet = true })
                 if px and not (tracker.isSameSpot(ctaName, px, py) and tracker.streak >= 2) then
@@ -1730,12 +1770,38 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.justStartedPrereqBuild = true
                     st.triedFurnaceFirst = false
                     st.jumpedViaQuickQueue = false
+                    st.onFurnaceUpgradeSheet = false
+                    st.furnaceUpgradeSheetWait = 0
                     tracker.cameraCenteredOnBuilding = true
                     tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + 550)
                     r.trace("furnace_climb_cta", { anchor = ctaName })
                     return
                 end
             end
+        end
+
+        -- Wave 56.8 (ISS-ae02827f): On `大熔炉` Upgrade Requirements sheet with no actionable upgrade/prereq/speedup CTA
+        -- after 2 ticks, exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
+        if st.onFurnaceUpgradeSheet and not inFurnDrawer then
+            st.furnaceUpgradeSheetWait = st.furnaceUpgradeSheetWait + 1
+            if st.furnaceUpgradeSheetWait >= 2 then
+                r.trace("furnace_climb_upgrade_sheet_no_action_break", {
+                    opens = st.furnaceUpgradeOpenCount,
+                    waitTicks = st.furnaceUpgradeSheetWait,
+                    reason = "upgrade_sheet_no_actionable_cta",
+                })
+                st.onFurnaceUpgradeSheet = false
+                st.furnaceUpgradeSheetWait = 0
+                tracker.furnaceUpgradeSheetNoAction = true
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                st.exitTicks = 0
+                st.exitLoops = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
         end
 
         -- ISS-34729fc0 fix: on a building furniture drawer (`家具`/`幸存者`), strictly cap furniture CTA taps
@@ -1860,7 +1926,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
-            return finish(r, "exited_to_city")
+            return finish(r, tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
         end
         st.exitLoops = st.exitLoops + 1
         if st.exitLoops >= 10 then

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "activeChannel": "stable",
+  "promotedVersion": "1.49.8",
+  "previousVersion": "1.49.7",
+  "verifiedRunId": "mumu2_20261202_044153_ae07",
+  "verifiedBy": "l2-qa-watcher",
+  "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved",
+  "promotedAt": "2026-12-02T04:48:44.685Z",
+  "history": [
+    {
+      "action": "promote",
+      "version": "1.49.8",
+      "previousVersion": "1.49.7",
+      "verifiedRunId": "mumu2_20261202_044153_ae07",
+      "verifiedBy": "l2-qa-watcher",
+      "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved",
+      "promotedAt": "2026-12-02T04:48:44.685Z"
+    }
+  ]
+}

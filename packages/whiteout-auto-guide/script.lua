@@ -1412,7 +1412,7 @@ M.POPUPS = {
     modal_speedup_empty_prompt = {
         mainColor = "0x4FA5FC",
         offsets = "-206|-142|0x315189,206|-171|0xCEE0F0,206|57|0x2B89F1,-206|57|0x4FA5FC,155|-57|0x8EC6FD,0|-171|0xCEE0F0,-103|57|0x4FA5FC,103|57|0x4FA5FC,-150|460|0xFFB80F,150|460|0xFFB80F",
-        region = { 414, 1004, 1026, 1356 },
+        region = { 200, 820, 1240, 1850 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -1615,7 +1615,7 @@ M.NAV = {
     btn_temp_info_goto_furnace = {
         mainColor = "0x4184D5",
         offsets = "19|33|0xFEFFFF,-4|-20|0x4184D5,-14|-7|0x4184D5,5|-7|0x4184D5,-14|-13|0x4184D5,-135|0|0x0D3D7C,-135|25|0x0F3D7C",
-        region = { 575, 880, 680, 1020 },
+        region = { 430, 850, 690, 1040 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -2806,14 +2806,14 @@ M.HERO = {
         attach = "center",
     },
     hero_detail_tab_attr = {
-        mainColor = "0x4572A4",
-        offsets = "-70|58|0xE1EFF2,69|58|0xE1EFF2,-70|-34|0xE1EFF2,69|-34|0xE1EFF2,-18|24|0x5D82AD,460|10|0x6B9FD8,520|-30|0x6B9FD8",
-        region = { 263, 2388, 482, 2542 },
-        similarity = 90,
+        mainColor = "0x79B1EE",
+        offsets = "-46|52|0x224267,-185|-17|0xE1EFF2,0|52|0x6B9FD8,-93|-17|0xE1EFF2,-139|52|0xE1EFF2",
+        region = { 560, 2354, 856, 2481 },
+        similarity = 92,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, 12 },
+        tapOffset = { -402, 54 },
         capture = { 1440, 2560 },
         attach = "bottom_left",
     },
@@ -6339,10 +6339,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sList, function(r)
         -- 0. Pending hero shard unlock celebration/confirm (`可招募 12/10`) -> dismiss celebration cleanly (0 diamonds!)
-        --    Wave 55.2/55.3: if `hero_detail_tab_attr` opens directly (already-unlocked hero), fast-route straight to `sDetail`
-        --    WITHOUT overcounting `hero_shard_unlock` / `hero_free_recruit`; emit ONLY when unlock modal/reveal actually occurs!
+        --    Wave 55.2/55.3/56.8: if Hero Detail opens (`hero_detail_tab_attr` OR `btn_hero_detail_recruit_blue`),
+        --    fast-route straight to `sDetail` WITHOUT faking `hero_shard_unlock`! Also never fake `hero_shard_unlock`
+        --    on a screen showing `btn_top_left_back_arrow` (real unlock reveal animations hide the top-left back arrow).
         if st.pendingShardUnlock then
-            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }) then
+            if (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
@@ -6354,6 +6356,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
+            elseif anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                -- Still on a Hero subscreen (e.g. Hero Detail) with top-left back arrow visible — NEVER fake shard unlock!
+                st.shardUnlockTicks = st.shardUnlockTicks + 1
+                if st.shardUnlockTicks >= 2 then
+                    st.pendingShardUnlock = false
+                    st.shardUnlockRecorded = false
+                    st.shardUnlockTicks = 0
+                    st.heroBrowseCount = 0
+                    resetHeroDetailState()
+                    return sDetail
+                end
+                r.sleep(350)
+                return
             else
                 if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
                     or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
@@ -6719,7 +6734,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors)
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and st.shardUnlocks < 3
-            and anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            and ((anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })))
             and anchors.btn_hero_detail_recruit_blue then
             local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
             if rx and not (tracker.isSameSpot("btn_hero_detail_recruit_blue", rx, ry) and tracker.streak >= 2) then
@@ -7854,6 +7870,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         triedPreQqCenter = false,
         preQqPanSpec = nil,
         clearedExitRadial = false,
+        furnaceUpgradeOpenCount = 0,
+        onFurnaceUpgradeSheet = false,
+        furnaceUpgradeSheetWait = 0,
     }
 
     local PRE_QQ_PANS = {
@@ -7887,6 +7906,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.triedPreQqCenter = false
         st.preQqPanSpec = nil
         st.clearedExitRadial = false
+        st.furnaceUpgradeOpenCount = 0
+        st.onFurnaceUpgradeSheet = false
+        st.furnaceUpgradeSheetWait = 0
     end
 
     local function finish(r, reason)
@@ -8547,10 +8569,38 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
         local wasPrereqGoto = anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true })
+        -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
+        -- without any upgrade/prereq/speedup progress on the Furnace Upgrade Sheet!
+        local willReopenFurnaceDrawer = (not wasModalUpgrade) and (not wasPrereqGoto)
+            and (not isInFurnitureDrawer(r))
+            and anchors.btn_furnace_drawer_upgrade
+            and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
+        if willReopenFurnaceDrawer and st.furnaceUpgradeOpenCount >= 1 then
+            r.trace("furnace_climb_upgrade_sheet_no_action_break", {
+                opens = st.furnaceUpgradeOpenCount,
+                reason = "drawer_reopen_oscillation_guard",
+            })
+            st.onFurnaceUpgradeSheet = false
+            st.furnaceUpgradeSheetWait = 0
+            tracker.furnaceUpgradeSheetNoAction = true
+            if type(onBusy) == "function" then
+                onBusy()
+            end
+            st.exitTicks = 0
+            st.exitLoops = 0
+            return sExit
+        end
         if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
             st.missTicks = 0
             if tracker.lastCityOpsAction == "progress" then
                 st.consecutiveModalNoAction = 0
+                st.furnaceUpgradeOpenCount = 0
+                st.onFurnaceUpgradeSheet = false
+                st.furnaceUpgradeSheetWait = 0
+            elseif tracker.lastCityOpsAction == "furnace_upgrade_open" then
+                st.furnaceUpgradeOpenCount = st.furnaceUpgradeOpenCount + 1
+                st.onFurnaceUpgradeSheet = true
+                st.furnaceUpgradeSheetWait = 0
             end
             st.speedupOpened = false
             st.justFinishedSpeedup = false
@@ -8567,12 +8617,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         -- 5. Empty-plot `建造` / bottom `升级` / building header `升级` / strictly bounded interior furniture CTAs
+        -- Wave 56.8 (ISS-ae02827f): Strictly gate `btn_building_header_upgrade` on `inFurnDrawer == true` AND
+        -- NOT `btn_furnace_sheet_back` AND NOT `st.onFurnaceUpgradeSheet`! On the `大熔炉` Upgrade Requirements sheet,
+        -- `inFurnDrawer` is false and the top-right blue button at `(582,496)` is `返回` (`btn_furnace_sheet_back`),
+        -- which previously false-matched `btn_building_header_upgrade` and caused period-2 oscillation!
         local inFurnDrawer = isInFurnitureDrawer(r)
-        for _, ctaName in ipairs({
-            "btn_build_bottom",
-            "btn_upgrade_bottom",
-            "btn_building_header_upgrade",
-        }) do
+        local onFurnaceBackSheet = (st.onFurnaceUpgradeSheet == true)
+            or (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+        local ctaList = { "btn_build_bottom", "btn_upgrade_bottom" }
+        if inFurnDrawer and not onFurnaceBackSheet then
+            ctaList[#ctaList + 1] = "btn_building_header_upgrade"
+        end
+        for _, ctaName in ipairs(ctaList) do
             if anchors[ctaName] then
                 local px, py, m = r.find(ctaName, { quiet = true })
                 if px and not (tracker.isSameSpot(ctaName, px, py) and tracker.streak >= 2) then
@@ -8584,12 +8640,38 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.justStartedPrereqBuild = true
                     st.triedFurnaceFirst = false
                     st.jumpedViaQuickQueue = false
+                    st.onFurnaceUpgradeSheet = false
+                    st.furnaceUpgradeSheetWait = 0
                     tracker.cameraCenteredOnBuilding = true
                     tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + 550)
                     r.trace("furnace_climb_cta", { anchor = ctaName })
                     return
                 end
             end
+        end
+
+        -- Wave 56.8 (ISS-ae02827f): On `大熔炉` Upgrade Requirements sheet with no actionable upgrade/prereq/speedup CTA
+        -- after 2 ticks, exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
+        if st.onFurnaceUpgradeSheet and not inFurnDrawer then
+            st.furnaceUpgradeSheetWait = st.furnaceUpgradeSheetWait + 1
+            if st.furnaceUpgradeSheetWait >= 2 then
+                r.trace("furnace_climb_upgrade_sheet_no_action_break", {
+                    opens = st.furnaceUpgradeOpenCount,
+                    waitTicks = st.furnaceUpgradeSheetWait,
+                    reason = "upgrade_sheet_no_actionable_cta",
+                })
+                st.onFurnaceUpgradeSheet = false
+                st.furnaceUpgradeSheetWait = 0
+                tracker.furnaceUpgradeSheetNoAction = true
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                st.exitTicks = 0
+                st.exitLoops = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
         end
 
         -- ISS-34729fc0 fix: on a building furniture drawer (`家具`/`幸存者`), strictly cap furniture CTA taps
@@ -8714,7 +8796,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
-            return finish(r, "exited_to_city")
+            return finish(r, tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
         end
         st.exitLoops = st.exitLoops + 1
         if st.exitLoops >= 10 then
@@ -9796,9 +9878,17 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4b: Building drawer header Upgrade CTA (furniture 100%)
-        -- Wave 55.4 (ISS-14d80017): cap at 1 tap per burst & reset stagnation before yielding `header_upgrade_busy_yield`
-        -- so exiting the 2-layer Furnace drawer back to City HUD starts cleanly with streak = 0!
-        px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+        -- Wave 55.4 (ISS-14d80017) + Wave 56.8 (ISS-ae02827f): strictly gate on a Building Furniture Drawer
+        -- (`building_tab_furniture_active`/`inactive`) and NOT `btn_furnace_sheet_back` so `btn_building_header_upgrade`
+        -- NEVER false-matches the top-right `返回` button on the `大熔炉` Upgrade Requirements sheet!
+        local onAnyFurnitureDrawer = inFurnitureDrawer
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        local onFurnaceSheetBack = anchors.btn_furnace_sheet_back
+            and r.exists("btn_furnace_sheet_back", { quiet = true })
+        px, py, m = nil, nil, nil
+        if onAnyFurnitureDrawer and not onFurnaceSheetBack then
+            px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+        end
         if px then
             if headerUpgradeTries >= 1 then
                 headerUpgradeTries = 0
@@ -10155,10 +10245,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.7 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.8 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.7 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.7 (`_G.GM_INTEL_EMPTY_UNTIL_TS` cross-slice Intel guard,
--- `furnace_climb` wrong-screen NE recenter, `worldNoBtnTicks` & Alliance/Gather empty backoff); 306 anchors, ZERO spend.
+-- Wave 56.8 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.8 (ISS-ae02827f `btn_building_header_upgrade` furniture-drawer gate
+-- & Furnace Upgrade Sheet anti-oscillation guard + same-res `hero_detail_tab_attr` / `modal_speedup_empty_prompt` region fix); 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -7,3 +7,6 @@ monitor/
 explore/
 captures/
 recordings/
+packages/*/candidate/
+packages/*/.previous/
+

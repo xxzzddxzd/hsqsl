@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.7 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.8 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.7 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-19123920 (cross-slice `_G.GM_INTEL_EMPTY_UNTIL_TS` + coupled
--- `guide`/`intel` empty-visit backoff, `alliance`/`gather` persisted empty-visit backoff & clean back-key exit, `worldNoBtnTicks`
--- cloud-transition guard, and `furnace_climb` wrong-screen Pre-QQ `ne` recenter recovery); preserves all v1.50.6 fixes; 306 anchors, ZERO spend.
+-- Wave 56.8 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-ae02827f (`loop_furnace_act` / `follow_guide` `btn_building_header_upgrade`
+-- gated strictly to furniture drawers off Furnace Upgrade Sheet `返回` + deterministic reopen/no-action circuit breaker) and `mumu1` `1440x2560`
+-- Cloris `13/10` shard unlock (`hero_detail_tab_attr` region encloses all offsets + `pendingShardUnlock` routes directly to `sDetail`); 306 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

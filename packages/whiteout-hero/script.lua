@@ -1412,7 +1412,7 @@ M.POPUPS = {
     modal_speedup_empty_prompt = {
         mainColor = "0x4FA5FC",
         offsets = "-206|-142|0x315189,206|-171|0xCEE0F0,206|57|0x2B89F1,-206|57|0x4FA5FC,155|-57|0x8EC6FD,0|-171|0xCEE0F0,-103|57|0x4FA5FC,103|57|0x4FA5FC,-150|460|0xFFB80F,150|460|0xFFB80F",
-        region = { 414, 1004, 1026, 1356 },
+        region = { 200, 820, 1240, 1850 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -1615,7 +1615,7 @@ M.NAV = {
     btn_temp_info_goto_furnace = {
         mainColor = "0x4184D5",
         offsets = "19|33|0xFEFFFF,-4|-20|0x4184D5,-14|-7|0x4184D5,5|-7|0x4184D5,-14|-13|0x4184D5,-135|0|0x0D3D7C,-135|25|0x0F3D7C",
-        region = { 575, 880, 680, 1020 },
+        region = { 430, 850, 690, 1040 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -2806,14 +2806,14 @@ M.HERO = {
         attach = "center",
     },
     hero_detail_tab_attr = {
-        mainColor = "0x4572A4",
-        offsets = "-70|58|0xE1EFF2,69|58|0xE1EFF2,-70|-34|0xE1EFF2,69|-34|0xE1EFF2,-18|24|0x5D82AD,460|10|0x6B9FD8,520|-30|0x6B9FD8",
-        region = { 263, 2388, 482, 2542 },
-        similarity = 90,
+        mainColor = "0x79B1EE",
+        offsets = "-46|52|0x224267,-185|-17|0xE1EFF2,0|52|0x6B9FD8,-93|-17|0xE1EFF2,-139|52|0xE1EFF2",
+        region = { 560, 2354, 856, 2481 },
+        similarity = 92,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, 12 },
+        tapOffset = { -402, 54 },
         capture = { 1440, 2560 },
         attach = "bottom_left",
     },
@@ -5696,10 +5696,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sList, function(r)
         -- 0. Pending hero shard unlock celebration/confirm (`可招募 12/10`) -> dismiss celebration cleanly (0 diamonds!)
-        --    Wave 55.2/55.3: if `hero_detail_tab_attr` opens directly (already-unlocked hero), fast-route straight to `sDetail`
-        --    WITHOUT overcounting `hero_shard_unlock` / `hero_free_recruit`; emit ONLY when unlock modal/reveal actually occurs!
+        --    Wave 55.2/55.3/56.8: if Hero Detail opens (`hero_detail_tab_attr` OR `btn_hero_detail_recruit_blue`),
+        --    fast-route straight to `sDetail` WITHOUT faking `hero_shard_unlock`! Also never fake `hero_shard_unlock`
+        --    on a screen showing `btn_top_left_back_arrow` (real unlock reveal animations hide the top-left back arrow).
         if st.pendingShardUnlock then
-            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }) then
+            if (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
@@ -5711,6 +5713,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
+            elseif anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                -- Still on a Hero subscreen (e.g. Hero Detail) with top-left back arrow visible — NEVER fake shard unlock!
+                st.shardUnlockTicks = st.shardUnlockTicks + 1
+                if st.shardUnlockTicks >= 2 then
+                    st.pendingShardUnlock = false
+                    st.shardUnlockRecorded = false
+                    st.shardUnlockTicks = 0
+                    st.heroBrowseCount = 0
+                    resetHeroDetailState()
+                    return sDetail
+                end
+                r.sleep(350)
+                return
             else
                 if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
                     or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
@@ -6076,7 +6091,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors)
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and st.shardUnlocks < 3
-            and anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            and ((anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })))
             and anchors.btn_hero_detail_recruit_blue then
             local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
             if rx and not (tracker.isSameSpot("btn_hero_detail_recruit_blue", rx, ry) and tracker.streak >= 2) then
@@ -6209,9 +6225,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.12.7 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.7, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.7: synced Wave 56.7 shared library + Hero Detail shard unlock & empty-visit backoff; strictly ZERO spend.
+-- whiteout-hero v1.12.8 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.8, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.8: `hero_detail_tab_attr` same-res region fix + `pendingShardUnlock -> sDetail` direct routing (no fake unlock on back-arrow screens); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

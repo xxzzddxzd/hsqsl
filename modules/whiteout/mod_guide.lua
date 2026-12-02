@@ -424,9 +424,17 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4b: Building drawer header Upgrade CTA (furniture 100%)
-        -- Wave 55.4 (ISS-14d80017): cap at 1 tap per burst & reset stagnation before yielding `header_upgrade_busy_yield`
-        -- so exiting the 2-layer Furnace drawer back to City HUD starts cleanly with streak = 0!
-        px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+        -- Wave 55.4 (ISS-14d80017) + Wave 56.8 (ISS-ae02827f): strictly gate on a Building Furniture Drawer
+        -- (`building_tab_furniture_active`/`inactive`) and NOT `btn_furnace_sheet_back` so `btn_building_header_upgrade`
+        -- NEVER false-matches the top-right `返回` button on the `大熔炉` Upgrade Requirements sheet!
+        local onAnyFurnitureDrawer = inFurnitureDrawer
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        local onFurnaceSheetBack = anchors.btn_furnace_sheet_back
+            and r.exists("btn_furnace_sheet_back", { quiet = true })
+        px, py, m = nil, nil, nil
+        if onAnyFurnitureDrawer and not onFurnaceSheetBack then
+            px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+        end
         if px then
             if headerUpgradeTries >= 1 then
                 headerUpgradeTries = 0

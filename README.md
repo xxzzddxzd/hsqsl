@@ -25,11 +25,11 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.4.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.7 — 主力「自循环」自包含脚本（script.lua + manifest.json）
-    ├── whiteout-auto-guide/           # v2.52.7 — 引导/升炉自包含脚本
-    ├── whiteout-daily/                # v1.49.7 — 日常清扫自包含脚本
-    ├── whiteout-exploration/          # v1.12.7 — 探险自包含脚本
-    ├── whiteout-hero/                 # v1.12.7 — 英雄养成自包含脚本
+    ├── whiteout-autoloop/             # v1.50.8 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-auto-guide/           # v2.52.8 — 引导/升炉自包含脚本
+    ├── whiteout-daily/                # v1.49.8 — 日常清扫自包含脚本
+    ├── whiteout-exploration/          # v1.12.8 — 探险自包含脚本
+    ├── whiteout-hero/                 # v1.12.8 — 英雄养成自包含脚本
     └── whiteout-pet-treasure/         # v2.0.0  — 宠物寻宝自包含脚本
 ```
 
@@ -37,7 +37,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.7`，内嵌 `gmRuntime v2.4.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.8`，内嵌 `gmRuntime v2.4.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

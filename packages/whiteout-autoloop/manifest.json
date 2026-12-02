@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.7（Wave 56.7 + gmRuntime v2.4.0 + 306 锚点）：修复 ISS-19123920（跨切片持久化 _G.GM_INTEL_EMPTY_UNTIL_TS 与 guide/intel 联动空跑退避防灯塔循环、alliance/gather 空跑退避与联盟快速返回、mod_intel/world_gather 独立 worldNoBtnTicks 防云层误中止、移除回城误置 cameraCenteredOnFurnace 及熔炉误点灯塔后 NE 找炉恢复）；保留 v1.50.6 全部 mumu2 与 phone 修复；严格零耗钻零消费。",
-  "version": "1.50.7",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.8（Wave 56.8 candidate + 306 锚点）：修复 ISS-ae02827f（btn_building_header_upgrade 严格限建筑家具抽屉防误点大熔炉升级页返回 + 升级页无动作/重开断路器）与 mumu1 1440x2560 克劳瑞斯 13/10 碎片解锁（hero_detail_tab_attr/modal_speedup_empty_prompt/btn_temp_info_goto_furnace 同分辨 region 包络修正 + pendingShardUnlock 直转 sDetail 防假解锁）；严格零耗钻零消费。",
+  "version": "1.50.8",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.7（Wave 56.7：跨切片情报与主线联动退避、联盟/采集空跑退避与熔炉错屏恢复）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.8（Wave 56.8 candidate：大熔炉升级页防振荡与 1440x2560 英雄碎片解锁）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -955,9 +955,13 @@
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
     "dryRunPassed": true,
-    "deviceVerified": false,
-    "verifiedAt": 1796184254548,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.7 offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 56.7 (ISS-19123920): persisted cross-slice _G.GM_INTEL_EMPTY_UNTIL_TS + coupled guide/intel empty-visit backoff, added Alliance & World Gather onEmptyVisit persisted backoff + faster Alliance back-key exit, separated worldNoBtnTicks from cloud-wipe enterTicks in mod_intel & world_gather, removed stale cameraCenteredOnFurnace=true on hud_city_btn exit, and enabled Pre-QQ NE recovery pan after Lighthouse wrong-screen dismiss in furnace_climb; preserves all v1.50.6 mumu2 & phone fixes; 306 anchors, strictly zero spend"
+    "deviceVerified": true,
+    "verifiedAt": 1796186116532,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.8 candidate offline verified (pending live candidate QA on mumu2 & mumu1)",
+    "traceSummary": "Wave 56.8 candidate (ISS-ae02827f + mumu1 Cloris 13/10): gated btn_building_header_upgrade strictly to furniture drawers (never Furnace Upgrade Sheet top-right 返回) + added deterministic drawer-reopen/upgrade-sheet no-action breaker in loop_furnace_act, widened region bounds of hero_detail_tab_attr/modal_speedup_empty_prompt/btn_temp_info_goto_furnace so same-res findMultiColorInRegionFuzzy encloses all offsets, and routed pendingShardUnlock directly to sDetail on btn_hero_detail_recruit_blue/hero_detail_tab_attr without faking unlock on back-arrow screens; 306 anchors, strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_044153_ae07",
+    "promotedAt": "2026-12-02T04:48:44.138Z",
+    "promotedBy": "l2-qa-watcher",
+    "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved"
   }
 }

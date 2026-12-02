@@ -324,10 +324,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sList, function(r)
         -- 0. Pending hero shard unlock celebration/confirm (`可招募 12/10`) -> dismiss celebration cleanly (0 diamonds!)
-        --    Wave 55.2/55.3: if `hero_detail_tab_attr` opens directly (already-unlocked hero), fast-route straight to `sDetail`
-        --    WITHOUT overcounting `hero_shard_unlock` / `hero_free_recruit`; emit ONLY when unlock modal/reveal actually occurs!
+        --    Wave 55.2/55.3/56.8: if Hero Detail opens (`hero_detail_tab_attr` OR `btn_hero_detail_recruit_blue`),
+        --    fast-route straight to `sDetail` WITHOUT faking `hero_shard_unlock`! Also never fake `hero_shard_unlock`
+        --    on a screen showing `btn_top_left_back_arrow` (real unlock reveal animations hide the top-left back arrow).
         if st.pendingShardUnlock then
-            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }) then
+            if (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
@@ -339,6 +341,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
+            elseif anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                -- Still on a Hero subscreen (e.g. Hero Detail) with top-left back arrow visible — NEVER fake shard unlock!
+                st.shardUnlockTicks = st.shardUnlockTicks + 1
+                if st.shardUnlockTicks >= 2 then
+                    st.pendingShardUnlock = false
+                    st.shardUnlockRecorded = false
+                    st.shardUnlockTicks = 0
+                    st.heroBrowseCount = 0
+                    resetHeroDetailState()
+                    return sDetail
+                end
+                r.sleep(350)
+                return
             else
                 if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
                     or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
@@ -704,7 +719,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors)
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and st.shardUnlocks < 3
-            and anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            and ((anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })))
             and anchors.btn_hero_detail_recruit_blue then
             local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
             if rx and not (tracker.isSameSpot("btn_hero_detail_recruit_blue", rx, ry) and tracker.streak >= 2) then
