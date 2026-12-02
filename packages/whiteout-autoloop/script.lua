@@ -5443,16 +5443,22 @@ function M.tryBackOrClose(r, tracker, opts)
             if wildOutcome ~= "settle" then
                 tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
                 tracker.wildernessModalJustClosed = true
-                -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
-                -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
-                if opts.inWorldEntry or tracker.inWildernessEntry then
-                    local lockSec = tonumber(opts.wildernessLockSec) or 300
+                -- Wave 56.1 (ISS-5467389f) + Wave 56.22 (ISS-3baadf30): Set `wilderness_locked_cooldown` ONLY when
+                -- entering World Map (`inWorldEntry` / `inWildernessEntry`) OR within 15s of tapping `hud_world_btn`
+                -- (`tracker.lastWorldSwitchTs`, catching slow 720p `mumu2` modal animations that appear after leaving
+                -- `loop_gather_enter`), NEVER when closing an unrelated modal over City/Barracks!
+                local recentWorldSwitch = type(tracker.lastWorldSwitchTs) == "number"
+                    and (os.time() - tracker.lastWorldSwitchTs) <= 15
+                if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
+                    local lockSec = tonumber(opts.wildernessLockSec) or 600
                     _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
                     tracker.wildernessLocked = true
+                    tracker.lastWorldSwitchTs = nil
                     r.trace("wilderness_locked_cooldown", {
                         cooldownSec = lockSec,
                         count = tracker.wildernessModalCount,
-                        inWorldEntry = true,
+                        inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                        recentWorldSwitch = recentWorldSwitch == true,
                     })
                 end
             end
@@ -5771,11 +5777,15 @@ function M.tryBackOrClose(r, tracker, opts)
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
             r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
         elseif attempt == 2 then
+            -- Wave 56.22 (ISS-3baadf30): Give slow 720p emulators (`mumu2`) 900ms after `key("back")` so the
+            -- furniture drawer finishes closing before `attempt 3` can fire a fallback tap on City HUD!
             r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
-            r.key("back", { afterMs = delay + 450 })
+            r.key("back", { afterMs = delay + 900 })
         else
+            -- Wave 56.22 (ISS-3baadf30): NEVER tap `(1080, 480, attach="top_right")` — on 720x1280 (`540, 240`)
+            -- that lands directly on the right-rail `生存者试炼` event icon! Tap safe upper-center snow `(520, 460, attach="top")`.
             r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(1080, 480, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
+            r.tap(520, 460, { attach = "top", label = "exit_building_drawer", afterMs = delay + 300 })
         end
         return true
     else
@@ -7603,6 +7613,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         lastPinY = -1,
         attempts = 0,
         worldSwitches = 0,
+        worldTapWaitTicks = 0,
+        exitReason = nil,
     }
 
     local function resetFlow()
@@ -7622,6 +7634,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.lastPinY = -1
         st.attempts = 0
         st.worldSwitches = 0
+        st.worldTapWaitTicks = 0
+        st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -7637,24 +7651,32 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local isWildernessLocked = reason == "wilderness_locked"
+            or st.exitReason == "wilderness_locked"
+            or tracker.wildernessLocked == true
+            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+        local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
+            or st.exitReason
+            or reason
+            or "intel_complete"
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
-            and reason ~= "wilderness_locked"
-            and not tracker.wildernessLocked)
+            and not isWildernessLocked
+            and not st.staminaLow)
         r.trace("intel_done", {
-            reason = reason or "intel_complete",
+            reason = finalReason,
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
         })
         if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "intel_complete")
+            onEmptyVisit(r, finalReason)
         end
         resetFlow()
         tracker.resetStreak()
         if nextState then
             return nextState
         end
-        r.succeed(reason or "intel_complete")
+        r.succeed(finalReason or "intel_complete")
     end
 
     local function hasActiveTaskUi(r)
@@ -7697,6 +7719,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Already on Intel map
         if nav.isIntelScreen(r, anchors) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.mapMissTicks = 0
             return sMap
@@ -7705,6 +7728,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Already inside an Intel detail modal / rescue card / battle / march deploy
         if hasActiveTaskUi(r) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.actTicks = 0
             return sAct
@@ -7713,6 +7737,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
         if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.mapMissTicks = 0
             r.trace("intel_open_from_world", {})
@@ -7721,10 +7746,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- On City HUD -> switch to World Map first (at most 2 attempts per visit; aborts on 1st locked modal!)
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            -- Wave 56.22 (ISS-3baadf30): Wait up to 2 settle ticks on slow 720p emulators after tapping `hud_world_btn`
+            -- so late-rendering Wilderness Explore locked modals are caught inside `sEnter` with `inWildernessEntry=true`.
+            if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
+                st.worldTapWaitTicks = st.worldTapWaitTicks + 1
+                r.heartbeat("intel_world_tap_settle")
+                r.sleep(650)
+                return
+            end
             if st.worldSwitches < 2
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
                 tracker.inWildernessEntry = true
+                tracker.lastWorldSwitchTs = os.time()
                 st.worldSwitches = st.worldSwitches + 1
+                st.worldTapWaitTicks = 0
                 st.enterTicks = 0
                 r.trace("intel_switch_to_world", { attempt = st.worldSwitches })
                 return
@@ -7738,6 +7773,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- On World Map but Lighthouse Intel icon absent -> wait 2 World Map ticks (separate from cloud-wipe enterTicks!)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
             if st.worldNoBtnTicks >= 2 then
                 if summary and type(summary.skippedFeatures) == "table" then
@@ -7755,6 +7791,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
+                st.exitReason = "wilderness_locked"
                 st.exitTicks = 0
                 return sExit
             end
@@ -8076,7 +8113,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, "intel_complete")
+            return finishFlow(r, st.exitReason or "intel_complete")
         end
 
         if nav.isIntelScreen(r, anchors)
@@ -8091,14 +8128,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                st.exitReason = "wilderness_locked"
+            end
             st.exitTicks = 0
             return
         end
 
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 8 then
-            return finishFlow(r, "intel_exit_timeout")
+            return finishFlow(r, st.exitReason or "intel_exit_timeout")
         end
         r.sleep(400)
     end)
@@ -12076,6 +12117,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         enterTicks = 0,
         worldNoBtnTicks = 0,
         worldSwitches = 0,
+        worldTapWaitTicks = 0,
         swipedTabs = false,
         resourceSelected = false,
         searched = false,
@@ -12086,6 +12128,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         exitLoops = 0,
         dismissTries = 0,
+        exitReason = nil,
     }
 
     local function resetPerMarch()
@@ -12097,6 +12140,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.actTicks = 0
         st.enterTicks = 0
         st.worldNoBtnTicks = 0
+        st.worldTapWaitTicks = 0
     end
 
     local function resetFlow()
@@ -12106,22 +12150,30 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.exitLoops = 0
         st.dismissTries = 0
+        st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
 
     local function finishFlow(r, reason)
-        local wasEmpty = (st.dispatchedInVisit == 0
-            and reason ~= "wilderness_locked"
-            and not tracker.wildernessLocked)
-        r.trace("world_gather_done", { reason = reason or "complete", dispatched = st.dispatchedInVisit })
+        local isWildernessLocked = reason == "wilderness_locked"
+            or st.exitReason == "wilderness_locked"
+            or tracker.wildernessLocked == true
+            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+        local finalReason = (st.dispatchedInVisit == 0 and isWildernessLocked and "wilderness_locked")
+            or st.exitReason
+            or reason
+            or "complete"
+        local isLegitBusy = isWildernessLocked or finalReason == "queue_full" or finalReason == "queue_busy"
+        local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
+        r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
         if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "complete")
+            onEmptyVisit(r, finalReason)
         end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
-        r.succeed(reason or "world_gather_complete")
+        r.succeed(finalReason or "world_gather_complete")
     end
 
     rt.state(sEnter, function(r)
@@ -12146,12 +12198,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 and ((anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
                     or (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true })))) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.actTicks = 0
             return sAct
         end
 
         if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.searchTicks = 0
             return sSearch
         end
@@ -12159,6 +12213,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if anchors.world_btn_search_magnifier
             and r.tapAnchor("world_btn_search_magnifier", { quiet = true, afterMs = delay + 750 }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.searchTicks = 0
             r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1 })
@@ -12166,10 +12221,21 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            -- Wave 56.22 (ISS-3baadf30): On slow 720p emulators (`mumu2`), tapping `hud_world_btn` can take ~2-3s
+            -- before `modal_wilderness_explore_close_x` (or World Map transition) renders. Wait up to 2 settle ticks
+            -- BEFORE retrying or exiting while keeping `tracker.inWildernessEntry=true` so the lock modal is never missed!
+            if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
+                st.worldTapWaitTicks = st.worldTapWaitTicks + 1
+                r.heartbeat("world_gather_world_tap_settle")
+                r.sleep(650)
+                return
+            end
             if st.worldSwitches < 2
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
                 tracker.inWildernessEntry = true
+                tracker.lastWorldSwitchTs = os.time()
                 st.worldSwitches = st.worldSwitches + 1
+                st.worldTapWaitTicks = 0
                 st.enterTicks = 0
                 r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
                 return
@@ -12182,6 +12248,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
             if st.worldNoBtnTicks >= 2 then
                 st.exitTicks = 0
@@ -12195,6 +12262,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
+                st.exitReason = "wilderness_locked"
                 st.exitTicks = 0
                 return sExit
             end
@@ -12289,6 +12357,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
             _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            st.exitReason = "queue_full"
             r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 120 })
             st.exitTicks = 0
             return sExit
@@ -12350,6 +12419,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
+            st.exitReason = "queue_busy"
             r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit })
             st.exitTicks = 0
             return sExit
@@ -12363,12 +12433,12 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, "world_gather_complete")
+            return finishFlow(r, st.exitReason or "world_gather_complete")
         end
 
         st.exitLoops = st.exitLoops + 1
         if st.exitLoops >= 10 then
-            return finishFlow(r, "world_gather_exit_cap")
+            return finishFlow(r, st.exitReason or "world_gather_exit_cap")
         end
 
         if st.dismissTries < 2
@@ -12387,14 +12457,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                st.exitReason = "wilderness_locked"
+            end
             st.exitTicks = 0
             return
         end
 
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 8 then
-            return finishFlow(r, "world_gather_exit_timeout")
+            return finishFlow(r, st.exitReason or "world_gather_exit_timeout")
         end
         r.sleep(400)
     end)
@@ -13679,8 +13753,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         jumpedToBuilding = false,
         builder1Idle = false,
+        builder1Busy = false,
         prereqLockedCount = 0,
         prereqJumpTab = 0,
+        prereqJumpScroll = 0,
+        prereqJumpBand = 0,
         prereqJumpX = 0,
         prereqJumpY = 0,
         jumpingToAcademy = false,
@@ -13693,6 +13770,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         getMoreBatchUses = 0,
         speedupsUsed = 0,
         noEligible = false,
+        prereqLockedBuilderBusy = false,
     }
 
     local function resetLocal()
@@ -13706,8 +13784,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.jumpedToBuilding = false
         st.builder1Idle = false
+        st.builder1Busy = false
         st.prereqLockedCount = 0
         st.prereqJumpTab = 0
+        st.prereqJumpScroll = 0
+        st.prereqJumpBand = 0
         st.prereqJumpX = 0
         st.prereqJumpY = 0
         st.jumpingToAcademy = false
@@ -13720,6 +13801,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.getMoreBatchUses = 0
         st.speedupsUsed = 0
         st.noEligible = false
+        st.prereqLockedBuilderBusy = false
     end
 
     local function finish(r, reason)
@@ -13727,9 +13809,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local jumpedAcademy = st.jumpingToAcademy
         local started = st.startedAny
         local busy = st.wasBusy
+        local prereqLockedBusy = st.prereqLockedBuilderBusy
+        local prereqLocked = st.prereqLockedCount
+        local tried = st.triedCount
+        local builder1Idle = st.builder1Idle
+        local builder1Busy = st.builder1Busy
         local finalReason = jumpedAcademy and "academy_prereq_jump"
             or (started and "started")
             or (busy and "busy")
+            or (prereqLockedBusy and "prereq_locked_builder_busy")
             or (triggeredCooldown and "no_eligible_tech")
             or reason
         resetLocal()
@@ -13738,9 +13826,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if jumpedAcademy and type(onAcademyPrereqJump) == "function" then
             onAcademyPrereqJump(r)
         elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
-            onNoEligibleTech(r)
+            onNoEligibleTech(r, {
+                reason = finalReason,
+                prereqLocked = prereqLocked,
+                tried = tried,
+                builder1Idle = builder1Idle,
+                builder1Busy = builder1Busy,
+            })
         end
-        r.trace("research_done", { reason = finalReason })
+        r.trace("research_done", {
+            reason = finalReason,
+            tried = tried,
+            prereqLocked = prereqLocked,
+        })
         if nextState then return nextState end
         r.succeed("research_complete")
     end
@@ -13748,6 +13846,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function markResearchStarted(r, source)
         if not st.startedAny then
             st.startedAny = true
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
             if summary then
                 summary.researchStarted = (summary.researchStarted or 0) + 1
             end
@@ -13823,13 +13922,40 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
                 st.builder1Idle = (anchors.quick_queue_builder1_idle_go
                     and r.exists("quick_queue_builder1_idle_go", { quiet = true })) or false
+                st.builder1Busy = (not st.builder1Idle)
+                    and ((anchors.quick_queue_builder1_busy_go
+                        and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
+                if st.builder1Idle then
+                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+                end
+                local prereqCacheActive = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
+                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
                 if anchors.quick_queue_research_idle_go
-                    and r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
-                    st.jumpedToBuilding = true
-                    st.phase = 0
-                    tracker.cameraCenteredOnFurnace = false
-                    r.trace("research_qq_jump_idle", { builder1Idle = st.builder1Idle })
-                    return
+                    and r.exists("quick_queue_research_idle_go", { quiet = true }) then
+                    -- Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf): When Academy was recently confirmed 100% prereq-locked
+                    -- AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`), close Quick-Queue cleanly
+                    -- without wasting 30+ actions re-scanning locked tech nodes; auto-unlocks the instant Builder 1 is idle!
+                    if prereqCacheActive and st.builder1Busy then
+                        st.noEligible = true
+                        st.prereqLockedBuilderBusy = true
+                        r.trace("research_prereq_locked_builder_busy", {
+                            source = "quick_queue_cached",
+                            remainingSec = math.max(0, _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS - os.time()),
+                            builder1Busy = true,
+                        })
+                        nav.closeQuickQueue(r, anchors, delay + 300)
+                        return finish(r, "prereq_locked_builder_busy")
+                    end
+                    if r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                        st.jumpedToBuilding = true
+                        st.phase = 0
+                        tracker.cameraCenteredOnFurnace = false
+                        r.trace("research_qq_jump_idle", {
+                            builder1Idle = st.builder1Idle,
+                            builder1Busy = st.builder1Busy,
+                        })
+                        return
+                    end
                 end
                 -- Research queue is already active / locked -> emit `research_busy` & close drawer cleanly!
                 st.wasBusy = true
@@ -14014,8 +14140,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
             if hasPrereqGoto then
                 st.prereqLockedCount = st.prereqLockedCount + 1
-                if st.lastNode and st.lastNode.scroll == 0 then
+                if st.lastNode and (st.lastNode.scroll == 0 or st.prereqJumpTab == 0) then
                     st.prereqJumpTab = st.lastNode.tab
+                    st.prereqJumpScroll = st.lastNode.scroll or 0
+                    st.prereqJumpBand = st.lastNode.band or 0
                     st.prereqJumpX = st.lastNode.x
                     st.prereqJumpY = st.lastNode.y
                 end
@@ -14044,7 +14172,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.modalTicks = 0
             if st.jumpingToAcademy then
                 st.jumpRetries = st.jumpRetries + 1
-                if st.jumpRetries > 3 then
+                if st.jumpRetries > 5 then
                     st.jumpingToAcademy = false
                     st.noEligible = true
                     st.exitTicks = 0
@@ -14058,9 +14186,51 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
                     return
                 end
+                if st.scrollIdx < (st.prereqJumpScroll or 0) then
+                    st.scrollIdx = st.scrollIdx + 1
+                    r.resetStagnation()
+                    r.swipe(720, 2250, 720, 1050, 450, {
+                        attach = "center",
+                        label = "research_prereq_scroll_" .. tostring(st.scrollIdx),
+                        afterMs = delay + 550,
+                    })
+                    return
+                end
+                -- Re-find via `research_node_unmaxed` + `tracker.tapMatch` to honor cross-res scaling and `tapOffset`!
+                local jx, jy, jm = nil, nil, nil
+                if anchors.research_node_unmaxed then
+                    if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
+                        jx, jy, jm = r.find("research_node_unmaxed", {
+                            quiet = true,
+                            region = VISUAL_SCAN_BANDS[st.prereqJumpBand],
+                        })
+                    end
+                    if not jx then
+                        jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
+                    end
+                end
                 r.resetStagnation()
-                r.trace("research_reopen_prereq_for_jump", { x = st.prereqJumpX, y = st.prereqJumpY, retry = st.jumpRetries })
-                r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                if jx then
+                    r.trace("research_reopen_prereq_for_jump", {
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        band = st.prereqJumpBand,
+                        x = jx,
+                        y = jy,
+                        retry = st.jumpRetries,
+                    })
+                    tracker.tapMatch(r, anchors, "research_node_unmaxed", jx, jy, jm, delay + 600)
+                else
+                    r.trace("research_reopen_prereq_for_jump", {
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        x = st.prereqJumpX,
+                        y = st.prereqJumpY,
+                        retry = st.jumpRetries,
+                        fallback = true,
+                    })
+                    r.tap(st.prereqJumpX, st.prereqJumpY, { raw = true, label = "research_prereq_reopen", afterMs = delay + 600 })
+                end
                 return
             end
 
@@ -14080,7 +14250,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if nx then
                 st.triedNodes[nodeKey] = true
                 st.triedCount = st.triedCount + 1
-                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, x = nx, y = ny, key = nodeKey }
+                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, x = nx, y = ny, key = nodeKey }
                 st.startPending = false
                 st.startAttempts = 0
                 st.getMoreUses = 0
@@ -14125,10 +14295,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- All 3 tabs scanned with bounded scrolling: trigger Academy upgrade if Builder 1 idle & prereq-locked
             if st.builder1Idle and st.prereqLockedCount >= 1 and st.prereqJumpTab > 0 then
                 st.jumpingToAcademy = true
+                st.jumpRetries = 0
                 r.resetStagnation()
                 r.trace("research_trigger_academy_upgrade", {
                     prereqLocked = st.prereqLockedCount,
                     tab = st.prereqJumpTab,
+                    scroll = st.prereqJumpScroll,
                 })
                 if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
                     local tabTap = TAB_TAPS[st.prereqJumpTab]
@@ -14137,12 +14309,49 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
                     return
                 end
-                r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                if st.scrollIdx == (st.prereqJumpScroll or 0) and anchors.research_node_unmaxed then
+                    local jx, jy, jm = nil, nil, nil
+                    if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
+                        jx, jy, jm = r.find("research_node_unmaxed", {
+                            quiet = true,
+                            region = VISUAL_SCAN_BANDS[st.prereqJumpBand],
+                        })
+                    end
+                    if not jx then
+                        jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
+                    end
+                    if jx then
+                        tracker.tapMatch(r, anchors, "research_node_unmaxed", jx, jy, jm, delay + 600)
+                        return
+                    end
+                end
+                -- Otherwise let the next tick in `st.jumpingToAcademy` switch/scroll/reopen cleanly
                 return
             end
 
             st.noEligible = true
-            r.trace("research_no_eligible_tech", { tried = st.triedCount, prereqLocked = st.prereqLockedCount })
+            local allPrereqLocked = st.prereqLockedCount >= 1
+                and st.prereqLockedCount >= st.triedCount
+                and not st.builder1Idle
+            if allPrereqLocked then
+                st.prereqLockedBuilderBusy = true
+                if st.builder1Busy then
+                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + 3600
+                end
+                r.trace("research_prereq_locked_builder_busy", {
+                    source = "tree_scan",
+                    tried = st.triedCount,
+                    prereqLocked = st.prereqLockedCount,
+                    builder1Busy = st.builder1Busy,
+                })
+            else
+                r.trace("research_no_eligible_tech", {
+                    tried = st.triedCount,
+                    prereqLocked = st.prereqLockedCount,
+                    builder1Idle = st.builder1Idle,
+                    builder1Busy = st.builder1Busy,
+                })
+            end
             st.exitTicks = 0
             return sExit
         end
@@ -14440,6 +14649,7 @@ function M.register(rt, tracker, anchors, opts)
     local EMPTY_BACKOFF_SCHEDULE = {
         intel = { 300, 900, 1800 },
         guide = { 300, 900, 1800 },
+        research = { 600, 1200, 1800 },
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
@@ -14908,11 +15118,28 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_research",
         nextState = hubState,
         summary = summary,
-        onNoEligibleTech = function()
-            markCooldown("research", 90, 240)
+        onNoEligibleTech = function(r, info)
+            local reason = (type(info) == "table" and info.reason) or "no_eligible_tech"
+            local sec, streak = markEmptyBackoff("research", 150, 600)
+            if reason == "prereq_locked_builder_busy" then
+                tracker.researchPrereqLocked = true
+            end
+            if r then
+                r.trace("research_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = sec,
+                    streak = streak,
+                    prereqLocked = type(info) == "table" and info.prereqLocked or 0,
+                    tried = type(info) == "table" and info.tried or 0,
+                    builder1Busy = type(info) == "table" and info.builder1Busy == true or false,
+                })
+            end
         end,
         onAcademyPrereqJump = function()
             tracker.cameraCenteredOnBuilding = true
+            tracker.researchPrereqLocked = false
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            clearEmptyLock("research", true)
             clearCooldown("furnace")
             markCooldown("research", 15, 60)
         end,
@@ -15100,6 +15327,20 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
             clearEmptyLock("guide", true)
+        end
+        local curCityUpgrades = summary.cityUpgradesStarted or 0
+        if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
+            tracker._prevCityUpgradesStarted = curCityUpgrades
+            clearEmptyLock("research", true)
+            tracker.researchPrereqLocked = false
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+        end
+        local curResearchYield = summary.researchStarted or 0
+        if curResearchYield > (tracker._prevResearchYield or 0) then
+            tracker._prevResearchYield = curResearchYield
+            clearEmptyLock("research", true)
+            tracker.researchPrereqLocked = false
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
@@ -15516,7 +15757,12 @@ function M.register(rt, tracker, anchors, opts)
             tracker.resourcesRefilled = false
             clearEmptyLock("furnace")
             clearCooldown("furnace")
-            clearCooldown("research")
+            local researchPrereqCached = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
+                and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+            if not tracker.researchPrereqLocked and not researchPrereqCached then
+                clearEmptyLock("research")
+                clearCooldown("research")
+            end
             clearCooldown("troops")
         end
 
@@ -15802,11 +16048,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.21 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.22 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.21 (`1440x3200` + `1440x2560` + `720x1280`): Exploration `beginCritical`/`endCritical` + post-combat
--- Victory cascade anim-skip taps (`explore_victory_anim_skip`), open Victory modal cooldown-bypass resume (`loop_exp_combat`),
--- and 1-round `dismiss_settle` guard on `modal_exit_game_cancel_orange` (`ISS-5b2fb3fc`); 312 anchors, ZERO spend.
+-- Wave 56.22 (`1440x3200` + `1440x2560` + `720x1280`): Research Academy-prereq-locked builder-busy telemetry +
+-- Quick-Queue cached fast-exit + escalating empty/prereq backoff (`600->1200->1800s`, `ISS-ef42af76`/`ISS-f8f414bf`),
+-- plus World Gather/Intel 2-tick `hud_world_btn` settle guard, 15s `lastWorldSwitchTs` wilderness-lock capture (600s),
+-- and safe snow `exit_building_drawer_idle` tap `(520,460,attach="top")` (`ISS-3baadf30`); 312 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

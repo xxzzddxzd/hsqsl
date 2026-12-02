@@ -254,6 +254,7 @@ function M.register(rt, tracker, anchors, opts)
     local EMPTY_BACKOFF_SCHEDULE = {
         intel = { 300, 900, 1800 },
         guide = { 300, 900, 1800 },
+        research = { 600, 1200, 1800 },
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
@@ -722,11 +723,28 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_research",
         nextState = hubState,
         summary = summary,
-        onNoEligibleTech = function()
-            markCooldown("research", 90, 240)
+        onNoEligibleTech = function(r, info)
+            local reason = (type(info) == "table" and info.reason) or "no_eligible_tech"
+            local sec, streak = markEmptyBackoff("research", 150, 600)
+            if reason == "prereq_locked_builder_busy" then
+                tracker.researchPrereqLocked = true
+            end
+            if r then
+                r.trace("research_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = sec,
+                    streak = streak,
+                    prereqLocked = type(info) == "table" and info.prereqLocked or 0,
+                    tried = type(info) == "table" and info.tried or 0,
+                    builder1Busy = type(info) == "table" and info.builder1Busy == true or false,
+                })
+            end
         end,
         onAcademyPrereqJump = function()
             tracker.cameraCenteredOnBuilding = true
+            tracker.researchPrereqLocked = false
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            clearEmptyLock("research", true)
             clearCooldown("furnace")
             markCooldown("research", 15, 60)
         end,
@@ -914,6 +932,20 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
             clearEmptyLock("guide", true)
+        end
+        local curCityUpgrades = summary.cityUpgradesStarted or 0
+        if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
+            tracker._prevCityUpgradesStarted = curCityUpgrades
+            clearEmptyLock("research", true)
+            tracker.researchPrereqLocked = false
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+        end
+        local curResearchYield = summary.researchStarted or 0
+        if curResearchYield > (tracker._prevResearchYield or 0) then
+            tracker._prevResearchYield = curResearchYield
+            clearEmptyLock("research", true)
+            tracker.researchPrereqLocked = false
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
@@ -1330,7 +1362,12 @@ function M.register(rt, tracker, anchors, opts)
             tracker.resourcesRefilled = false
             clearEmptyLock("furnace")
             clearCooldown("furnace")
-            clearCooldown("research")
+            local researchPrereqCached = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
+                and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+            if not tracker.researchPrereqLocked and not researchPrereqCached then
+                clearEmptyLock("research")
+                clearCooldown("research")
+            end
             clearCooldown("troops")
         end
 

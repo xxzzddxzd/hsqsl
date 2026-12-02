@@ -60,8 +60,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         jumpedToBuilding = false,
         builder1Idle = false,
+        builder1Busy = false,
         prereqLockedCount = 0,
         prereqJumpTab = 0,
+        prereqJumpScroll = 0,
+        prereqJumpBand = 0,
         prereqJumpX = 0,
         prereqJumpY = 0,
         jumpingToAcademy = false,
@@ -74,6 +77,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         getMoreBatchUses = 0,
         speedupsUsed = 0,
         noEligible = false,
+        prereqLockedBuilderBusy = false,
     }
 
     local function resetLocal()
@@ -87,8 +91,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.jumpedToBuilding = false
         st.builder1Idle = false
+        st.builder1Busy = false
         st.prereqLockedCount = 0
         st.prereqJumpTab = 0
+        st.prereqJumpScroll = 0
+        st.prereqJumpBand = 0
         st.prereqJumpX = 0
         st.prereqJumpY = 0
         st.jumpingToAcademy = false
@@ -101,6 +108,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.getMoreBatchUses = 0
         st.speedupsUsed = 0
         st.noEligible = false
+        st.prereqLockedBuilderBusy = false
     end
 
     local function finish(r, reason)
@@ -108,9 +116,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local jumpedAcademy = st.jumpingToAcademy
         local started = st.startedAny
         local busy = st.wasBusy
+        local prereqLockedBusy = st.prereqLockedBuilderBusy
+        local prereqLocked = st.prereqLockedCount
+        local tried = st.triedCount
+        local builder1Idle = st.builder1Idle
+        local builder1Busy = st.builder1Busy
         local finalReason = jumpedAcademy and "academy_prereq_jump"
             or (started and "started")
             or (busy and "busy")
+            or (prereqLockedBusy and "prereq_locked_builder_busy")
             or (triggeredCooldown and "no_eligible_tech")
             or reason
         resetLocal()
@@ -119,9 +133,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if jumpedAcademy and type(onAcademyPrereqJump) == "function" then
             onAcademyPrereqJump(r)
         elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
-            onNoEligibleTech(r)
+            onNoEligibleTech(r, {
+                reason = finalReason,
+                prereqLocked = prereqLocked,
+                tried = tried,
+                builder1Idle = builder1Idle,
+                builder1Busy = builder1Busy,
+            })
         end
-        r.trace("research_done", { reason = finalReason })
+        r.trace("research_done", {
+            reason = finalReason,
+            tried = tried,
+            prereqLocked = prereqLocked,
+        })
         if nextState then return nextState end
         r.succeed("research_complete")
     end
@@ -129,6 +153,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function markResearchStarted(r, source)
         if not st.startedAny then
             st.startedAny = true
+            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
             if summary then
                 summary.researchStarted = (summary.researchStarted or 0) + 1
             end
@@ -204,13 +229,40 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
                 st.builder1Idle = (anchors.quick_queue_builder1_idle_go
                     and r.exists("quick_queue_builder1_idle_go", { quiet = true })) or false
+                st.builder1Busy = (not st.builder1Idle)
+                    and ((anchors.quick_queue_builder1_busy_go
+                        and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
+                if st.builder1Idle then
+                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+                end
+                local prereqCacheActive = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
+                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
                 if anchors.quick_queue_research_idle_go
-                    and r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
-                    st.jumpedToBuilding = true
-                    st.phase = 0
-                    tracker.cameraCenteredOnFurnace = false
-                    r.trace("research_qq_jump_idle", { builder1Idle = st.builder1Idle })
-                    return
+                    and r.exists("quick_queue_research_idle_go", { quiet = true }) then
+                    -- Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf): When Academy was recently confirmed 100% prereq-locked
+                    -- AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`), close Quick-Queue cleanly
+                    -- without wasting 30+ actions re-scanning locked tech nodes; auto-unlocks the instant Builder 1 is idle!
+                    if prereqCacheActive and st.builder1Busy then
+                        st.noEligible = true
+                        st.prereqLockedBuilderBusy = true
+                        r.trace("research_prereq_locked_builder_busy", {
+                            source = "quick_queue_cached",
+                            remainingSec = math.max(0, _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS - os.time()),
+                            builder1Busy = true,
+                        })
+                        nav.closeQuickQueue(r, anchors, delay + 300)
+                        return finish(r, "prereq_locked_builder_busy")
+                    end
+                    if r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                        st.jumpedToBuilding = true
+                        st.phase = 0
+                        tracker.cameraCenteredOnFurnace = false
+                        r.trace("research_qq_jump_idle", {
+                            builder1Idle = st.builder1Idle,
+                            builder1Busy = st.builder1Busy,
+                        })
+                        return
+                    end
                 end
                 -- Research queue is already active / locked -> emit `research_busy` & close drawer cleanly!
                 st.wasBusy = true
@@ -395,8 +447,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
             if hasPrereqGoto then
                 st.prereqLockedCount = st.prereqLockedCount + 1
-                if st.lastNode and st.lastNode.scroll == 0 then
+                if st.lastNode and (st.lastNode.scroll == 0 or st.prereqJumpTab == 0) then
                     st.prereqJumpTab = st.lastNode.tab
+                    st.prereqJumpScroll = st.lastNode.scroll or 0
+                    st.prereqJumpBand = st.lastNode.band or 0
                     st.prereqJumpX = st.lastNode.x
                     st.prereqJumpY = st.lastNode.y
                 end
@@ -425,7 +479,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.modalTicks = 0
             if st.jumpingToAcademy then
                 st.jumpRetries = st.jumpRetries + 1
-                if st.jumpRetries > 3 then
+                if st.jumpRetries > 5 then
                     st.jumpingToAcademy = false
                     st.noEligible = true
                     st.exitTicks = 0
@@ -439,9 +493,51 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
                     return
                 end
+                if st.scrollIdx < (st.prereqJumpScroll or 0) then
+                    st.scrollIdx = st.scrollIdx + 1
+                    r.resetStagnation()
+                    r.swipe(720, 2250, 720, 1050, 450, {
+                        attach = "center",
+                        label = "research_prereq_scroll_" .. tostring(st.scrollIdx),
+                        afterMs = delay + 550,
+                    })
+                    return
+                end
+                -- Re-find via `research_node_unmaxed` + `tracker.tapMatch` to honor cross-res scaling and `tapOffset`!
+                local jx, jy, jm = nil, nil, nil
+                if anchors.research_node_unmaxed then
+                    if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
+                        jx, jy, jm = r.find("research_node_unmaxed", {
+                            quiet = true,
+                            region = VISUAL_SCAN_BANDS[st.prereqJumpBand],
+                        })
+                    end
+                    if not jx then
+                        jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
+                    end
+                end
                 r.resetStagnation()
-                r.trace("research_reopen_prereq_for_jump", { x = st.prereqJumpX, y = st.prereqJumpY, retry = st.jumpRetries })
-                r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                if jx then
+                    r.trace("research_reopen_prereq_for_jump", {
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        band = st.prereqJumpBand,
+                        x = jx,
+                        y = jy,
+                        retry = st.jumpRetries,
+                    })
+                    tracker.tapMatch(r, anchors, "research_node_unmaxed", jx, jy, jm, delay + 600)
+                else
+                    r.trace("research_reopen_prereq_for_jump", {
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        x = st.prereqJumpX,
+                        y = st.prereqJumpY,
+                        retry = st.jumpRetries,
+                        fallback = true,
+                    })
+                    r.tap(st.prereqJumpX, st.prereqJumpY, { raw = true, label = "research_prereq_reopen", afterMs = delay + 600 })
+                end
                 return
             end
 
@@ -461,7 +557,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if nx then
                 st.triedNodes[nodeKey] = true
                 st.triedCount = st.triedCount + 1
-                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, x = nx, y = ny, key = nodeKey }
+                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, x = nx, y = ny, key = nodeKey }
                 st.startPending = false
                 st.startAttempts = 0
                 st.getMoreUses = 0
@@ -506,10 +602,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- All 3 tabs scanned with bounded scrolling: trigger Academy upgrade if Builder 1 idle & prereq-locked
             if st.builder1Idle and st.prereqLockedCount >= 1 and st.prereqJumpTab > 0 then
                 st.jumpingToAcademy = true
+                st.jumpRetries = 0
                 r.resetStagnation()
                 r.trace("research_trigger_academy_upgrade", {
                     prereqLocked = st.prereqLockedCount,
                     tab = st.prereqJumpTab,
+                    scroll = st.prereqJumpScroll,
                 })
                 if st.prereqJumpTab ~= st.currentTab and TAB_TAPS[st.prereqJumpTab] then
                     local tabTap = TAB_TAPS[st.prereqJumpTab]
@@ -518,12 +616,49 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
                     return
                 end
-                r.tap(st.prereqJumpX, st.prereqJumpY, { attach = "center", label = "research_prereq_reopen", afterMs = delay + 600 })
+                if st.scrollIdx == (st.prereqJumpScroll or 0) and anchors.research_node_unmaxed then
+                    local jx, jy, jm = nil, nil, nil
+                    if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
+                        jx, jy, jm = r.find("research_node_unmaxed", {
+                            quiet = true,
+                            region = VISUAL_SCAN_BANDS[st.prereqJumpBand],
+                        })
+                    end
+                    if not jx then
+                        jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
+                    end
+                    if jx then
+                        tracker.tapMatch(r, anchors, "research_node_unmaxed", jx, jy, jm, delay + 600)
+                        return
+                    end
+                end
+                -- Otherwise let the next tick in `st.jumpingToAcademy` switch/scroll/reopen cleanly
                 return
             end
 
             st.noEligible = true
-            r.trace("research_no_eligible_tech", { tried = st.triedCount, prereqLocked = st.prereqLockedCount })
+            local allPrereqLocked = st.prereqLockedCount >= 1
+                and st.prereqLockedCount >= st.triedCount
+                and not st.builder1Idle
+            if allPrereqLocked then
+                st.prereqLockedBuilderBusy = true
+                if st.builder1Busy then
+                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + 3600
+                end
+                r.trace("research_prereq_locked_builder_busy", {
+                    source = "tree_scan",
+                    tried = st.triedCount,
+                    prereqLocked = st.prereqLockedCount,
+                    builder1Busy = st.builder1Busy,
+                })
+            else
+                r.trace("research_no_eligible_tech", {
+                    tried = st.triedCount,
+                    prereqLocked = st.prereqLockedCount,
+                    builder1Idle = st.builder1Idle,
+                    builder1Busy = st.builder1Busy,
+                })
+            end
             st.exitTicks = 0
             return sExit
         end

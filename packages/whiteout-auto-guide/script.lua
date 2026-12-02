@@ -5443,16 +5443,22 @@ function M.tryBackOrClose(r, tracker, opts)
             if wildOutcome ~= "settle" then
                 tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
                 tracker.wildernessModalJustClosed = true
-                -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
-                -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
-                if opts.inWorldEntry or tracker.inWildernessEntry then
-                    local lockSec = tonumber(opts.wildernessLockSec) or 300
+                -- Wave 56.1 (ISS-5467389f) + Wave 56.22 (ISS-3baadf30): Set `wilderness_locked_cooldown` ONLY when
+                -- entering World Map (`inWorldEntry` / `inWildernessEntry`) OR within 15s of tapping `hud_world_btn`
+                -- (`tracker.lastWorldSwitchTs`, catching slow 720p `mumu2` modal animations that appear after leaving
+                -- `loop_gather_enter`), NEVER when closing an unrelated modal over City/Barracks!
+                local recentWorldSwitch = type(tracker.lastWorldSwitchTs) == "number"
+                    and (os.time() - tracker.lastWorldSwitchTs) <= 15
+                if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
+                    local lockSec = tonumber(opts.wildernessLockSec) or 600
                     _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
                     tracker.wildernessLocked = true
+                    tracker.lastWorldSwitchTs = nil
                     r.trace("wilderness_locked_cooldown", {
                         cooldownSec = lockSec,
                         count = tracker.wildernessModalCount,
-                        inWorldEntry = true,
+                        inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                        recentWorldSwitch = recentWorldSwitch == true,
                     })
                 end
             end
@@ -5771,11 +5777,15 @@ function M.tryBackOrClose(r, tracker, opts)
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
             r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
         elseif attempt == 2 then
+            -- Wave 56.22 (ISS-3baadf30): Give slow 720p emulators (`mumu2`) 900ms after `key("back")` so the
+            -- furniture drawer finishes closing before `attempt 3` can fire a fallback tap on City HUD!
             r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
-            r.key("back", { afterMs = delay + 450 })
+            r.key("back", { afterMs = delay + 900 })
         else
+            -- Wave 56.22 (ISS-3baadf30): NEVER tap `(1080, 480, attach="top_right")` — on 720x1280 (`540, 240`)
+            -- that lands directly on the right-rail `生存者试炼` event icon! Tap safe upper-center snow `(520, 460, attach="top")`.
             r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(1080, 480, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
+            r.tap(520, 460, { attach = "top", label = "exit_building_drawer", afterMs = delay + 300 })
         end
         return true
     else
@@ -9623,6 +9633,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         enterTicks = 0,
         worldNoBtnTicks = 0,
         worldSwitches = 0,
+        worldTapWaitTicks = 0,
         swipedTabs = false,
         resourceSelected = false,
         searched = false,
@@ -9633,6 +9644,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         exitLoops = 0,
         dismissTries = 0,
+        exitReason = nil,
     }
 
     local function resetPerMarch()
@@ -9644,6 +9656,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.actTicks = 0
         st.enterTicks = 0
         st.worldNoBtnTicks = 0
+        st.worldTapWaitTicks = 0
     end
 
     local function resetFlow()
@@ -9653,22 +9666,30 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.exitLoops = 0
         st.dismissTries = 0
+        st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
 
     local function finishFlow(r, reason)
-        local wasEmpty = (st.dispatchedInVisit == 0
-            and reason ~= "wilderness_locked"
-            and not tracker.wildernessLocked)
-        r.trace("world_gather_done", { reason = reason or "complete", dispatched = st.dispatchedInVisit })
+        local isWildernessLocked = reason == "wilderness_locked"
+            or st.exitReason == "wilderness_locked"
+            or tracker.wildernessLocked == true
+            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+        local finalReason = (st.dispatchedInVisit == 0 and isWildernessLocked and "wilderness_locked")
+            or st.exitReason
+            or reason
+            or "complete"
+        local isLegitBusy = isWildernessLocked or finalReason == "queue_full" or finalReason == "queue_busy"
+        local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
+        r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
         if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "complete")
+            onEmptyVisit(r, finalReason)
         end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
-        r.succeed(reason or "world_gather_complete")
+        r.succeed(finalReason or "world_gather_complete")
     end
 
     rt.state(sEnter, function(r)
@@ -9693,12 +9714,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 and ((anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
                     or (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true })))) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.actTicks = 0
             return sAct
         end
 
         if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.searchTicks = 0
             return sSearch
         end
@@ -9706,6 +9729,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if anchors.world_btn_search_magnifier
             and r.tapAnchor("world_btn_search_magnifier", { quiet = true, afterMs = delay + 750 }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.searchTicks = 0
             r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1 })
@@ -9713,10 +9737,21 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            -- Wave 56.22 (ISS-3baadf30): On slow 720p emulators (`mumu2`), tapping `hud_world_btn` can take ~2-3s
+            -- before `modal_wilderness_explore_close_x` (or World Map transition) renders. Wait up to 2 settle ticks
+            -- BEFORE retrying or exiting while keeping `tracker.inWildernessEntry=true` so the lock modal is never missed!
+            if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
+                st.worldTapWaitTicks = st.worldTapWaitTicks + 1
+                r.heartbeat("world_gather_world_tap_settle")
+                r.sleep(650)
+                return
+            end
             if st.worldSwitches < 2
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
                 tracker.inWildernessEntry = true
+                tracker.lastWorldSwitchTs = os.time()
                 st.worldSwitches = st.worldSwitches + 1
+                st.worldTapWaitTicks = 0
                 st.enterTicks = 0
                 r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
                 return
@@ -9729,6 +9764,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
             if st.worldNoBtnTicks >= 2 then
                 st.exitTicks = 0
@@ -9742,6 +9778,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
+                st.exitReason = "wilderness_locked"
                 st.exitTicks = 0
                 return sExit
             end
@@ -9836,6 +9873,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
             _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            st.exitReason = "queue_full"
             r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 120 })
             st.exitTicks = 0
             return sExit
@@ -9897,6 +9935,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
+            st.exitReason = "queue_busy"
             r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit })
             st.exitTicks = 0
             return sExit
@@ -9910,12 +9949,12 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, "world_gather_complete")
+            return finishFlow(r, st.exitReason or "world_gather_complete")
         end
 
         st.exitLoops = st.exitLoops + 1
         if st.exitLoops >= 10 then
-            return finishFlow(r, "world_gather_exit_cap")
+            return finishFlow(r, st.exitReason or "world_gather_exit_cap")
         end
 
         if st.dismissTries < 2
@@ -9934,14 +9973,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                st.exitReason = "wilderness_locked"
+            end
             st.exitTicks = 0
             return
         end
 
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 8 then
-            return finishFlow(r, "world_gather_exit_timeout")
+            return finishFlow(r, st.exitReason or "world_gather_exit_timeout")
         end
         r.sleep(400)
     end)
@@ -11164,10 +11207,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.21 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.22 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.21 (`1440x3200` + `1440x2560` + `720x1280`): Exploration hook `beginCritical`/`endCritical` + post-combat
--- Victory cascade anim-skip taps & 1-round `dismiss_settle` guard on `modal_exit_game_cancel_orange` (`ISS-5b2fb3fc`); 312 anchors, ZERO spend.
+-- Wave 56.22 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.22 `common_nav` 15s `lastWorldSwitchTs`
+-- wilderness-lock capture (600s) & safe snow `exit_building_drawer_idle` tap `(520,460)` (`ISS-3baadf30`); 312 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

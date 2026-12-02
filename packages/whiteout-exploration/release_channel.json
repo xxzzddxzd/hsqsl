@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.21",
-  "previousVersion": "1.12.20",
-  "verifiedRunId": "mumu2_20261202_115842_6b47",
-  "verifiedBy": "gmide-qa-watcher (mumu2)",
-  "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved.",
-  "promotedAt": "2026-12-02T12:06:56.369Z",
+  "promotedVersion": "1.12.22",
+  "previousVersion": "1.12.21",
+  "verifiedRunId": "phone_20261202_130040_8740,mumu2_20261202_131134_cfb4",
+  "verifiedBy": "gmide-qa-watcher (phone+mumu2)",
+  "qaNotes": "Wave 8 v1.50.22 dual-verified on phone (1440x3200, phone_20261202_130040_8740: 0 issues, 0 spend 24347->24347, research_prereq_locked_builder_busy + 600s empty backoff, verdict B, ISS-ef42af76 + ISS-f8f414bf resolved) and mumu2 (720x1280, mumu2_20261202_130750_bf94 + mumu2_20261202_131134_cfb4: 0 issues, 0 spend 3250->3250, world_gather_world_tap_settle -> modal_wilderness_explore_close_x -> wilderness_locked_cooldown 600s + world_gather_done wilderness_locked verdict B, exit_building_drawer_idle safe tap verified, ISS-3baadf30 resolved).",
+  "promotedAt": "2026-12-02T13:17:28.174Z",
   "history": [
     {
       "action": "promote",
@@ -88,6 +88,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu2)",
       "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved.",
       "promotedAt": "2026-12-02T12:06:56.369Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.22",
+      "previousVersion": "1.12.21",
+      "verifiedRunId": "phone_20261202_130040_8740,mumu2_20261202_131134_cfb4",
+      "verifiedBy": "gmide-qa-watcher (phone+mumu2)",
+      "qaNotes": "Wave 8 v1.50.22 dual-verified on phone (1440x3200, phone_20261202_130040_8740: 0 issues, 0 spend 24347->24347, research_prereq_locked_builder_busy + 600s empty backoff, verdict B, ISS-ef42af76 + ISS-f8f414bf resolved) and mumu2 (720x1280, mumu2_20261202_130750_bf94 + mumu2_20261202_131134_cfb4: 0 issues, 0 spend 3250->3250, world_gather_world_tap_settle -> modal_wilderness_explore_close_x -> wilderness_locked_cooldown 600s + world_gather_done wilderness_locked verdict B, exit_building_drawer_idle safe tap verified, ISS-3baadf30 resolved).",
+      "promotedAt": "2026-12-02T13:17:28.174Z"
     }
   ]
 }

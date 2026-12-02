@@ -1,6 +1,6 @@
--- whiteout-exploration v1.12.21 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.21, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.21: Exploration `beginCritical`/`endCritical` + post-combat Victory cascade anim-skip taps (`explore_victory_anim_skip`) & `modal_exit_game_cancel_orange` 1-round `dismiss_settle` guard (`ISS-5b2fb3fc`); strictly ZERO spend.
+-- whiteout-exploration v1.12.22 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.22, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.22: synced `common_nav` 15s `lastWorldSwitchTs` wilderness-lock capture (600s) & safe snow `exit_building_drawer_idle` tap (`ISS-3baadf30`); strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

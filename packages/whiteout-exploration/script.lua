@@ -5443,16 +5443,22 @@ function M.tryBackOrClose(r, tracker, opts)
             if wildOutcome ~= "settle" then
                 tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
                 tracker.wildernessModalJustClosed = true
-                -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
-                -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
-                if opts.inWorldEntry or tracker.inWildernessEntry then
-                    local lockSec = tonumber(opts.wildernessLockSec) or 300
+                -- Wave 56.1 (ISS-5467389f) + Wave 56.22 (ISS-3baadf30): Set `wilderness_locked_cooldown` ONLY when
+                -- entering World Map (`inWorldEntry` / `inWildernessEntry`) OR within 15s of tapping `hud_world_btn`
+                -- (`tracker.lastWorldSwitchTs`, catching slow 720p `mumu2` modal animations that appear after leaving
+                -- `loop_gather_enter`), NEVER when closing an unrelated modal over City/Barracks!
+                local recentWorldSwitch = type(tracker.lastWorldSwitchTs) == "number"
+                    and (os.time() - tracker.lastWorldSwitchTs) <= 15
+                if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
+                    local lockSec = tonumber(opts.wildernessLockSec) or 600
                     _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
                     tracker.wildernessLocked = true
+                    tracker.lastWorldSwitchTs = nil
                     r.trace("wilderness_locked_cooldown", {
                         cooldownSec = lockSec,
                         count = tracker.wildernessModalCount,
-                        inWorldEntry = true,
+                        inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                        recentWorldSwitch = recentWorldSwitch == true,
                     })
                 end
             end
@@ -5771,11 +5777,15 @@ function M.tryBackOrClose(r, tracker, opts)
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
             r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
         elseif attempt == 2 then
+            -- Wave 56.22 (ISS-3baadf30): Give slow 720p emulators (`mumu2`) 900ms after `key("back")` so the
+            -- furniture drawer finishes closing before `attempt 3` can fire a fallback tap on City HUD!
             r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
-            r.key("back", { afterMs = delay + 450 })
+            r.key("back", { afterMs = delay + 900 })
         else
+            -- Wave 56.22 (ISS-3baadf30): NEVER tap `(1080, 480, attach="top_right")` — on 720x1280 (`540, 240`)
+            -- that lands directly on the right-rail `生存者试炼` event icon! Tap safe upper-center snow `(520, 460, attach="top")`.
             r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(1080, 480, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
+            r.tap(520, 460, { attach = "top", label = "exit_building_drawer", afterMs = delay + 300 })
         end
         return true
     else
@@ -6697,9 +6707,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.12.21 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.21, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.21: Exploration `beginCritical`/`endCritical` + post-combat Victory cascade anim-skip taps (`explore_victory_anim_skip`) & `modal_exit_game_cancel_orange` 1-round `dismiss_settle` guard (`ISS-5b2fb3fc`); strictly ZERO spend.
+-- whiteout-exploration v1.12.22 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.22, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.22: synced `common_nav` 15s `lastWorldSwitchTs` wilderness-lock capture (600s) & safe snow `exit_building_drawer_idle` tap (`ISS-3baadf30`); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -5443,16 +5443,22 @@ function M.tryBackOrClose(r, tracker, opts)
             if wildOutcome ~= "settle" then
                 tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
                 tracker.wildernessModalJustClosed = true
-                -- Wave 56.1 (ISS-5467389f): ONLY set 300s `wilderness_locked_cooldown` when actually entering World Map
-                -- (`inWorldEntry`), NEVER when closing an unrelated modal over City/Barracks!
-                if opts.inWorldEntry or tracker.inWildernessEntry then
-                    local lockSec = tonumber(opts.wildernessLockSec) or 300
+                -- Wave 56.1 (ISS-5467389f) + Wave 56.22 (ISS-3baadf30): Set `wilderness_locked_cooldown` ONLY when
+                -- entering World Map (`inWorldEntry` / `inWildernessEntry`) OR within 15s of tapping `hud_world_btn`
+                -- (`tracker.lastWorldSwitchTs`, catching slow 720p `mumu2` modal animations that appear after leaving
+                -- `loop_gather_enter`), NEVER when closing an unrelated modal over City/Barracks!
+                local recentWorldSwitch = type(tracker.lastWorldSwitchTs) == "number"
+                    and (os.time() - tracker.lastWorldSwitchTs) <= 15
+                if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
+                    local lockSec = tonumber(opts.wildernessLockSec) or 600
                     _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
                     tracker.wildernessLocked = true
+                    tracker.lastWorldSwitchTs = nil
                     r.trace("wilderness_locked_cooldown", {
                         cooldownSec = lockSec,
                         count = tracker.wildernessModalCount,
-                        inWorldEntry = true,
+                        inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                        recentWorldSwitch = recentWorldSwitch == true,
                     })
                 end
             end
@@ -5771,11 +5777,15 @@ function M.tryBackOrClose(r, tracker, opts)
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
             r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
         elseif attempt == 2 then
+            -- Wave 56.22 (ISS-3baadf30): Give slow 720p emulators (`mumu2`) 900ms after `key("back")` so the
+            -- furniture drawer finishes closing before `attempt 3` can fire a fallback tap on City HUD!
             r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
-            r.key("back", { afterMs = delay + 450 })
+            r.key("back", { afterMs = delay + 900 })
         else
+            -- Wave 56.22 (ISS-3baadf30): NEVER tap `(1080, 480, attach="top_right")` — on 720x1280 (`540, 240`)
+            -- that lands directly on the right-rail `生存者试炼` event icon! Tap safe upper-center snow `(520, 460, attach="top")`.
             r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(1080, 480, { attach = "top_right", label = "exit_building_drawer", afterMs = delay + 300 })
+            r.tap(520, 460, { attach = "top", label = "exit_building_drawer", afterMs = delay + 300 })
         end
         return true
     else
@@ -7603,6 +7613,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         lastPinY = -1,
         attempts = 0,
         worldSwitches = 0,
+        worldTapWaitTicks = 0,
+        exitReason = nil,
     }
 
     local function resetFlow()
@@ -7622,6 +7634,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.lastPinY = -1
         st.attempts = 0
         st.worldSwitches = 0
+        st.worldTapWaitTicks = 0
+        st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -7637,24 +7651,32 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local isWildernessLocked = reason == "wilderness_locked"
+            or st.exitReason == "wilderness_locked"
+            or tracker.wildernessLocked == true
+            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+        local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
+            or st.exitReason
+            or reason
+            or "intel_complete"
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
-            and reason ~= "wilderness_locked"
-            and not tracker.wildernessLocked)
+            and not isWildernessLocked
+            and not st.staminaLow)
         r.trace("intel_done", {
-            reason = reason or "intel_complete",
+            reason = finalReason,
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
         })
         if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "intel_complete")
+            onEmptyVisit(r, finalReason)
         end
         resetFlow()
         tracker.resetStreak()
         if nextState then
             return nextState
         end
-        r.succeed(reason or "intel_complete")
+        r.succeed(finalReason or "intel_complete")
     end
 
     local function hasActiveTaskUi(r)
@@ -7697,6 +7719,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Already on Intel map
         if nav.isIntelScreen(r, anchors) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.mapMissTicks = 0
             return sMap
@@ -7705,6 +7728,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Already inside an Intel detail modal / rescue card / battle / march deploy
         if hasActiveTaskUi(r) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.actTicks = 0
             return sAct
@@ -7713,6 +7737,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
         if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.mapMissTicks = 0
             r.trace("intel_open_from_world", {})
@@ -7721,10 +7746,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- On City HUD -> switch to World Map first (at most 2 attempts per visit; aborts on 1st locked modal!)
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            -- Wave 56.22 (ISS-3baadf30): Wait up to 2 settle ticks on slow 720p emulators after tapping `hud_world_btn`
+            -- so late-rendering Wilderness Explore locked modals are caught inside `sEnter` with `inWildernessEntry=true`.
+            if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
+                st.worldTapWaitTicks = st.worldTapWaitTicks + 1
+                r.heartbeat("intel_world_tap_settle")
+                r.sleep(650)
+                return
+            end
             if st.worldSwitches < 2
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
                 tracker.inWildernessEntry = true
+                tracker.lastWorldSwitchTs = os.time()
                 st.worldSwitches = st.worldSwitches + 1
+                st.worldTapWaitTicks = 0
                 st.enterTicks = 0
                 r.trace("intel_switch_to_world", { attempt = st.worldSwitches })
                 return
@@ -7738,6 +7773,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- On World Map but Lighthouse Intel icon absent -> wait 2 World Map ticks (separate from cloud-wipe enterTicks!)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
             if st.worldNoBtnTicks >= 2 then
                 if summary and type(summary.skippedFeatures) == "table" then
@@ -7755,6 +7791,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
+                st.exitReason = "wilderness_locked"
                 st.exitTicks = 0
                 return sExit
             end
@@ -8076,7 +8113,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, "intel_complete")
+            return finishFlow(r, st.exitReason or "intel_complete")
         end
 
         if nav.isIntelScreen(r, anchors)
@@ -8091,14 +8128,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                st.exitReason = "wilderness_locked"
+            end
             st.exitTicks = 0
             return
         end
 
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 8 then
-            return finishFlow(r, "intel_exit_timeout")
+            return finishFlow(r, st.exitReason or "intel_exit_timeout")
         end
         r.sleep(400)
     end)
@@ -10005,9 +10046,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.21 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.22 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.21 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.21 `common_nav` `modal_exit_game_cancel_orange` 1-round `dismiss_settle` guard & `mod_exploration` critical/anim-skip (`ISS-5b2fb3fc`); ZERO spend.
+-- Wave 56.22 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.22 `mod_intel` 2-tick `hud_world_btn` settle guard, `common_nav` 15s `lastWorldSwitchTs` wilderness-lock (600s), & safe snow `exit_building_drawer_idle` tap (`ISS-3baadf30`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
