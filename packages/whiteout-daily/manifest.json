@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.16（Wave 56.16 candidate）：同步 Wave 56.16 关窗 X/红包关窗/返回箭头 1 拍 dismiss_settle 防连点与 r.key(\"back\") 升级逃逸，严格零耗钻零消费。",
-  "version": "1.49.16",
+  "description": "寒霜启示录日常扫荡技能 v1.49.17（Wave 56.17 candidate）：同步 Wave 56.17 共享模块与 Wave 56.16 关窗 X/返回箭头 dismiss_settle 防连点护栏（ISS-998ad7e7 / ISS-c53b2d75），严格零耗钻零消费。",
+  "version": "1.49.17",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.49.16（Wave 56.16 candidate）",
+    "summary": "寒霜启示录日常扫荡 v1.49.17（Wave 56.17 candidate）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -959,12 +959,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796198202000,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.16 candidate offline verified (pending live candidate QA on mumu2)",
-    "traceSummary": "Wave 56.16 candidate (P0-adjacent Safety Hardening): added post-tap 1-round dismiss_settle guard (heartbeat dismiss_settle + sleep 850ms, 0 taps) + deterministic r.key(back) escalation (dismiss_modal_key_back / exit_subscreen_key_back) via common_nav.dismissModalCloseX across all hazardous modal close-X anchors (modal_first_topup_close_x, modal_milestone_pack_close_x, modal_close_x_mid, modal_close_x_upper, modal_wilderness_explore_close_x, modal_upgrade_close_x, modal_overview_close_x, modal_shortage_close_x, modal_get_more_close_x, modal_red_packet_close_x, promo/VIP/survey/blizzard close-X) and inside common_nav.tapBackArrowOrKey (including Cash Shop P0 escape); eliminates 720p 1-round lag over-taps onto 首充/Cash Shop/Chief Avatar with zero delay penalty on fast devices; preserves all v1.50.15/v1.50.14 fixes (ISS-4fab3401, ISS-fe8b5b28, ISS-8488809a); 307 anchors, strictly zero spend",
-    "verifiedRunId": "phone_20261202_075930_86e1,mumu2_20261202_075936_9791",
-    "promotedAt": "2026-12-02T08:13:01.610Z",
-    "promotedBy": "gmide-qa-watcher (phone+mumu2)",
-    "qaNotes": "Wave 8 v1.50.16 verified on phone (1440x3200, phone_20261202_075930_86e1) and mumu2 (720x1280, mumu2_20261202_075936_9791): 0 issues, 0 ineffective loops, strictly 0 diamond/cash spend, ISS-fe8b5b28 + ISS-8488809a + ISS-4fab3401 resolved."
+    "verifiedAt": 1796203621621,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.17 candidate offline verified (pending live candidate QA on mumu1 + phone)",
+    "traceSummary": "Wave 56.17 candidate (synced shared library for ISS-998ad7e7 / ISS-c53b2d75); offline lint + dry-run PASS; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_092905_a530,phone_20261202_093938_3479",
+    "promotedAt": "2026-12-02T09:47:47.410Z",
+    "promotedBy": "gmide-qa-watcher (mumu1+phone)",
+    "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved."
   }
 }

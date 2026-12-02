@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "2.52.16",
-  "previousVersion": "2.52.13",
-  "verifiedRunId": "phone_20261202_075930_86e1,mumu2_20261202_075936_9791",
-  "verifiedBy": "gmide-qa-watcher (phone+mumu2)",
-  "qaNotes": "Wave 8 v1.50.16 verified on phone (1440x3200, phone_20261202_075930_86e1) and mumu2 (720x1280, mumu2_20261202_075936_9791): 0 issues, 0 ineffective loops, strictly 0 diamond/cash spend, ISS-fe8b5b28 + ISS-8488809a + ISS-4fab3401 resolved.",
-  "promotedAt": "2026-12-02T08:13:01.309Z",
+  "promotedVersion": "2.52.17",
+  "previousVersion": "2.52.16",
+  "verifiedRunId": "mumu1_20261202_092905_a530,phone_20261202_093938_3479",
+  "verifiedBy": "gmide-qa-watcher (mumu1+phone)",
+  "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved.",
+  "promotedAt": "2026-12-02T09:47:47.111Z",
   "history": [
     {
       "action": "promote",
@@ -52,6 +52,15 @@
       "verifiedBy": "gmide-qa-watcher (phone+mumu2)",
       "qaNotes": "Wave 8 v1.50.16 verified on phone (1440x3200, phone_20261202_075930_86e1) and mumu2 (720x1280, mumu2_20261202_075936_9791): 0 issues, 0 ineffective loops, strictly 0 diamond/cash spend, ISS-fe8b5b28 + ISS-8488809a + ISS-4fab3401 resolved.",
       "promotedAt": "2026-12-02T08:13:01.309Z"
+    },
+    {
+      "action": "promote",
+      "version": "2.52.17",
+      "previousVersion": "2.52.16",
+      "verifiedRunId": "mumu1_20261202_092905_a530,phone_20261202_093938_3479",
+      "verifiedBy": "gmide-qa-watcher (mumu1+phone)",
+      "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved.",
+      "promotedAt": "2026-12-02T09:47:47.111Z"
     }
   ]
 }

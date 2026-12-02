@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.16（Wave 56.16 candidate + 307 锚点）：新增高危关窗 X（modal_first_topup_close_x/modal_milestone_pack_close_x/modal_close_x_mid/modal_wilderness_explore_close_x 等）与返回箭头单拍后 1 拍 dismiss_settle 静默等待 + 确定性 r.key(\"back\") 升级逃逸，根治 720p 1 拍延迟连点误触首充/储值中心/领主档案隐患；完整保留 v1.50.15/v1.50.14 全部修复；严格零耗钻零消费。",
-  "version": "1.50.16",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.17（Wave 56.17 candidate + 307 锚点）：isReady(key) 严格门控 isEmptyLocked(key)，战败 postDefeatHeroCheck 按 _G.GM_POST_DEFEAT_HERO_CHECKED_TS 去重且严禁绕过空访锁，移除 newSpeedupsHarvested 对 hero 空访锁/连败计数的误清除（根治 mumu1 ISS-998ad7e7 与 phone ISS-c53b2d75）；新增 chief_orders 空访指数退避（300->600->1200s）；新增全冷却待机 standbyTicks>=24 且 sliceHits>0 优雅 SUCC_EXIT 收尾；严格零耗钻零消费。",
+  "version": "1.50.17",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.16（Wave 56.16 candidate：关窗 X/返回箭头 1 拍静默防连点与硬件 Back 升级逃逸）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.17（Wave 56.17 candidate：英雄/领主指令空访退避闭环 + 全冷却优雅收尾，修复 ISS-998ad7e7 / ISS-c53b2d75）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -959,12 +959,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796198201156,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.16 candidate offline verified (pending live candidate QA on mumu2)",
-    "traceSummary": "Wave 56.16 candidate (P0-adjacent Safety Hardening): added post-tap 1-round dismiss_settle guard (heartbeat dismiss_settle + sleep 850ms, 0 taps) + deterministic r.key(back) escalation (dismiss_modal_key_back / exit_subscreen_key_back) via common_nav.dismissModalCloseX across all hazardous modal close-X anchors (modal_first_topup_close_x, modal_milestone_pack_close_x, modal_close_x_mid, modal_close_x_upper, modal_wilderness_explore_close_x, modal_upgrade_close_x, modal_overview_close_x, modal_shortage_close_x, modal_get_more_close_x, modal_red_packet_close_x, promo/VIP/survey/blizzard close-X) and inside common_nav.tapBackArrowOrKey (including Cash Shop P0 escape); eliminates 720p 1-round lag over-taps onto 首充/Cash Shop/Chief Avatar with zero delay penalty on fast devices; preserves all v1.50.15/v1.50.14 fixes (ISS-4fab3401, ISS-fe8b5b28, ISS-8488809a); 307 anchors, strictly zero spend",
-    "verifiedRunId": "phone_20261202_075930_86e1,mumu2_20261202_075936_9791",
-    "promotedAt": "2026-12-02T08:13:00.964Z",
-    "promotedBy": "gmide-qa-watcher (phone+mumu2)",
-    "qaNotes": "Wave 8 v1.50.16 verified on phone (1440x3200, phone_20261202_075930_86e1) and mumu2 (720x1280, mumu2_20261202_075936_9791): 0 issues, 0 ineffective loops, strictly 0 diamond/cash spend, ISS-fe8b5b28 + ISS-8488809a + ISS-4fab3401 resolved."
+    "verifiedAt": 1796203620015,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.17 candidate offline verified (pending live candidate QA on mumu1 + phone)",
+    "traceSummary": "Wave 56.17 candidate (ISS-998ad7e7 mumu1 + ISS-c53b2d75 phone): strict isEmptyLocked(key) gate in isReady(key), armPostDefeatHeroCheck() with _G.GM_POST_DEFEAT_HERO_CHECKED_TS dedupe & never bypassing hero empty lock, removed clearEmptyLock(hero) from newSpeedupsHarvested, added chief_orders escalating empty backoff (300->600->1200s) via registerChiefOrderFlow onEmptyVisit, and graceful autoloop_standby SUCC_EXIT at standbyTicks>=24 when sliceHits>0; offline lua_lint_52 (strictZeroSpend=true) 5/5 PASS & behavioral lua_dry_run proofs 100% PASS; 307 anchors, strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_092905_a530,phone_20261202_093938_3479",
+    "promotedAt": "2026-12-02T09:47:46.747Z",
+    "promotedBy": "gmide-qa-watcher (mumu1+phone)",
+    "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved."
   }
 }

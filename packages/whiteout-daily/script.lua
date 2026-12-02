@@ -1189,7 +1189,8 @@ local function buildGmRuntime()
                         end
                     end
                     local totalHitsAfter = _G.GM_HIT_COUNT or 0
-                    if interrupted or totalHitsAfter > hitsBefore then
+                    local pureInterruptHeartbeat = interrupted and totalHitsAfter == hitsBefore and rt._heartbeatRound == rt._round
+                    if (interrupted or totalHitsAfter > hitsBefore) and not pureInterruptHeartbeat then
                         trackActionVisualProgress(frameFp, transitionedState)
                     end
                     releaseScreen()
@@ -9712,9 +9713,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.16 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.17 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.16 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.16 1-round `dismiss_settle` guard + `r.key("back")` escalation across close-X & back-arrow; ZERO spend.
+-- Wave 56.17 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.17 shared library release (`ISS-998ad7e7`, `ISS-c53b2d75`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

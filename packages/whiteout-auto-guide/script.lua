@@ -1189,7 +1189,8 @@ local function buildGmRuntime()
                         end
                     end
                     local totalHitsAfter = _G.GM_HIT_COUNT or 0
-                    if interrupted or totalHitsAfter > hitsBefore then
+                    local pureInterruptHeartbeat = interrupted and totalHitsAfter == hitsBefore and rt._heartbeatRound == rt._round
+                    if (interrupted or totalHitsAfter > hitsBefore) and not pureInterruptHeartbeat then
                         trackActionVisualProgress(frameFp, transitionedState)
                     end
                     releaseScreen()
@@ -9587,6 +9588,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "chief_order"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxEnacts = tonumber(opts.maxEnacts) or 4
     local isConstructionBusyFn = opts.isConstructionBusy
     local delay = tracker.actionDelayMs
@@ -9639,12 +9641,16 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.enactedCount == 0)
         r.trace("chief_order_done", {
             reason = reason or "complete",
             enacted = st.enactedCount > 0,
             enactedCount = st.enactedCount,
             order = st.activeOrder,
         })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
@@ -10705,10 +10711,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.16 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.17 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.16 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.16 post-tap 1-round `dismiss_settle` guard + deterministic
--- `r.key("back")` escalation across hazardous modal close-X anchors and `btn_top_left_back_arrow`; 307 anchors, ZERO spend.
+-- Wave 56.17 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.17 `mod_city_ops` `chief_orders` `onEmptyVisit` callback +
+-- Wave 56.16 `dismiss_settle` & `r.key("back")` safety guards (`ISS-998ad7e7`, `ISS-c53b2d75`); 307 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

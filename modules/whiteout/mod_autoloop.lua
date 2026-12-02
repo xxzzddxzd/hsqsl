@@ -218,6 +218,7 @@ function M.register(rt, tracker, anchors, opts)
     local standbyTicks = 0
     local lastStandbyWakeKey = nil
     local cycleCount = 0
+    local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
 
     local persistCooldowns = opts.persistCooldowns ~= false
     local PERSIST_TTL_SEC = {
@@ -254,6 +255,7 @@ function M.register(rt, tracker, anchors, opts)
         furnace = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
+        chief_orders = { 300, 600, 1200 },
         bag = { 300, 600, 1200 },
         missions = { 300, 600, 1200 },
         explore = { 300, 600, 1200 },
@@ -327,6 +329,9 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     local function isReady(key)
+        if isEmptyLocked(key) then
+            return false
+        end
         local untilRound = cooldowns[key]
         if untilRound and currentRound() < untilRound then
             return false
@@ -438,20 +443,35 @@ function M.register(rt, tracker, anchors, opts)
                 return true
             end
             _G.GM_EXPLORE_DEFEAT_UNTIL_TS = nil
+            _G.GM_POST_DEFEAT_HERO_CHECKED_TS = nil
         end
         return false
+    end
+    local function armPostDefeatHeroCheck()
+        -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): NEVER bypass an active `hero` empty-visit backoff lock,
+        -- and NEVER re-arm `postDefeatHeroCheck` across slice restarts for an explore defeat already checked!
+        if isEmptyLocked("hero") then
+            return false
+        end
+        local defeatTs = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+        if defeatTs ~= nil and _G.GM_POST_DEFEAT_HERO_CHECKED_TS == defeatTs then
+            return false
+        end
+        clearCooldown("hero")
+        tracker.postDefeatHeroCheck = true
+        return true
     end
     local restoredDefeatCooldown = false
     if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
         local remSec = math.max(1, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
         markCooldown("explore", exploreDefeatCooldownRounds, remSec)
         markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
-        clearCooldown("hero")
-        tracker.postDefeatHeroCheck = true
+        armPostDefeatHeroCheck()
         restoredDefeatCooldown = true
     end
     local function clearExploreDefeatCooldown()
         _G.GM_EXPLORE_DEFEAT_UNTIL_TS = nil
+        _G.GM_POST_DEFEAT_HERO_CHECKED_TS = nil
         tracker.postDefeatHeroCheck = false
     end
     local function recordExploreDefeat(r, source)
@@ -464,8 +484,7 @@ function M.register(rt, tracker, anchors, opts)
             or exploreDefeatCooldownSec
         markCooldown("explore", exploreDefeatCooldownRounds, remSec)
         markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
-        clearCooldown("hero")
-        tracker.postDefeatHeroCheck = true
+        armPostDefeatHeroCheck()
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
         tracker.inExploreCombat = false
@@ -592,6 +611,10 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("hero", 180, 300)
+            tracker.postDefeatHeroCheck = false
+            if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+                _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            end
             r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         nextState = hubState,
@@ -682,6 +705,10 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
         maxEnacts = 4,
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("chief_orders", 180, 300)
+            r.trace("chief_orders_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         isConstructionBusy = function()
             return tracker.furnaceBusyWaitingSpeedup == true or not isReady("furnace")
         end,
@@ -741,8 +768,7 @@ function M.register(rt, tracker, anchors, opts)
                     or exploreDefeatCooldownSec
                 markCooldown("explore", exploreDefeatCooldownRounds, remSec)
                 markCooldown("guide", guideDefeatCooldownRounds, remSec)
-                clearCooldown("hero")
-                tracker.postDefeatHeroCheck = true
+                armPostDefeatHeroCheck()
                 return
             end
             if reason == "troop_training_busy" then
@@ -846,6 +872,7 @@ function M.register(rt, tracker, anchors, opts)
                 remainingSec = remSec,
                 cooldownRounds = exploreDefeatCooldownRounds,
                 guideCooldownRounds = guideDefeatCooldownRounds,
+                postDefeatHeroCheck = tracker.postDefeatHeroCheck == true,
             })
         end
         if restoredConstructionBusy then
@@ -930,6 +957,11 @@ function M.register(rt, tracker, anchors, opts)
         if curHeroYield > (tracker._prevHeroYield or 0) then
             tracker._prevHeroYield = curHeroYield
             clearEmptyLock("hero", true)
+        end
+        local curChiefOrdersYield = summary.chiefOrdersEnacted or 0
+        if curChiefOrdersYield > (tracker._prevChiefOrdersYield or 0) then
+            tracker._prevChiefOrdersYield = curChiefOrdersYield
+            clearEmptyLock("chief_orders", true)
         end
 
         if ((summary.heroLevelUps or 0) > 0
@@ -1058,6 +1090,10 @@ function M.register(rt, tracker, anchors, opts)
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
         if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
+            if tracker.postDefeatHeroCheck and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+                _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            end
+            tracker.postDefeatHeroCheck = false
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
         end
 
@@ -1259,7 +1295,8 @@ function M.register(rt, tracker, anchors, opts)
             tracker.newSpeedupsHarvested = false
             tracker.speedupsExhausted = false
             clearEmptyLock("furnace")
-            clearEmptyLock("hero")
+            -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): Do NOT call `clearEmptyLock("hero")` on city speedup harvests!
+            -- Speedups never unlock hero EXP/stars/skills; wiping `hero` lock/streak caused repeat empty visits on phone & mumu1.
             if _G.GM_CONSTRUCTION_BUSY_UNTIL_TS ~= nil then
                 _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
                 r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
@@ -1380,6 +1417,9 @@ function M.register(rt, tracker, anchors, opts)
         if allowHero and isReady("hero")
             and ((anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
                 or (tracker.postDefeatHeroCheck and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))) then
+            if tracker.postDefeatHeroCheck and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+                _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            end
             tracker.postDefeatHeroCheck = false
             return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
         end
@@ -1528,6 +1568,24 @@ function M.register(rt, tracker, anchors, opts)
                     constructionBusy = constructionBusyLocked,
                 })
                 return
+            end
+
+            -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): When all modules are legitimately on empty-backoff / defeat locks
+            -- (#candidates == 0) for >= 24 standby ticks (~65-75s, safely below gmRuntime's 120s maxHeartbeatSec),
+            -- exit cleanly with SUCC_EXIT once >= 1 real action occurred in this slice (never exiting a 0-action slice early).
+            local sliceHits = math.max(0, (tonumber(_G.GM_HIT_COUNT) or 0) - sliceStartHits)
+            if #candidates == 0 and standbyTicks >= 24 and sliceHits > 0 then
+                summary.cycles = cycleCount
+                if type(r.checkpoint) == "function" then
+                    r.checkpoint("standby_idle", { safe = true })
+                end
+                r.trace("autoloop_standby_slice_complete", {
+                    standbyTicks = standbyTicks,
+                    sliceHits = sliceHits,
+                    cycles = cycleCount,
+                })
+                r.trace("autoloop_summary", summary)
+                r.succeed("autoloop_standby_all_cooldown")
             end
         end
 

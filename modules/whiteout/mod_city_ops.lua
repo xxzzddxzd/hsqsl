@@ -2326,6 +2326,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "chief_order"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxEnacts = tonumber(opts.maxEnacts) or 4
     local isConstructionBusyFn = opts.isConstructionBusy
     local delay = tracker.actionDelayMs
@@ -2378,12 +2379,16 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.enactedCount == 0)
         r.trace("chief_order_done", {
             reason = reason or "complete",
             enacted = st.enactedCount > 0,
             enactedCount = st.enactedCount,
             order = st.activeOrder,
         })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "complete")
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
