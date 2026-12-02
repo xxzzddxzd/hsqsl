@@ -30,6 +30,7 @@ local FURNACE_SUBSCREEN_ANCHORS = {
     "btn_building_alliance_help_bubble",
     "icon_upgrade_cancel_red",
     "btn_prereq_goto_blue",
+    "btn_prereq_goto_blue_720p",
     "modal_speedup_header",
     "btn_modal_upgrade_blue",
     "btn_building_radial_upgrade",
@@ -58,6 +59,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_furnace_drawer_upgrade",
     "btn_upgrade_bottom_right_blue",
     "btn_prereq_goto_blue",
+    "btn_prereq_goto_blue_720p",
     "btn_building_radial_upgrade",
     "btn_modal_upgrade_blue",
     "modal_speedup_header",
@@ -86,6 +88,8 @@ local BARRACKS_SUBSCREEN_ANCHORS = {
 
 local EXPLORE_SUBSCREEN_ANCHORS = {
     "explore_hub_header",
+    "explore_hub_header_720p",
+    "explore_idle_chest_720p",
     "btn_explore_battle",
     "btn_explore_quick_deploy",
     "btn_explore_fight_start",
@@ -1004,6 +1008,7 @@ function M.register(rt, tracker, anchors, opts)
         local onExploreUiQuick = not cityHudVisible and (
             modExplore.isInLiveCombat(r, anchors)
             or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))

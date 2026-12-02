@@ -45,6 +45,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldSearchTapCount = 0
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
+        tracker._furnaceSheetSettleRound = nil
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -193,6 +194,7 @@ function M.register(rt, tracker, anchors, opts)
             and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
         if tracker.exploreDefeated or exploreDefeatCooling then
             local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -275,6 +277,8 @@ function M.register(rt, tracker, anchors, opts)
         local inFurnitureDrawer = anchors.building_tab_furniture_active
             and r.exists("building_tab_furniture_active", { quiet = true })
         if inFurnitureDrawer then
+            tracker.cameraCenteredOnFurnace = false
+            tracker._furnaceSheetSettleRound = nil
             if tryFurnitureAction(r, true) then
                 consecutiveRecoveryBounces = 0
                 return
@@ -425,6 +429,7 @@ function M.register(rt, tracker, anchors, opts)
         local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         local onExploreOrHero = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
@@ -464,8 +469,13 @@ function M.register(rt, tracker, anchors, opts)
         -- NEVER false-matches the top-right `返回` button on the `大熔炉` Upgrade Requirements sheet!
         local onAnyFurnitureDrawer = inFurnitureDrawer
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
-        local onFurnaceSheetBack = anchors.btn_furnace_sheet_back
-            and r.exists("btn_furnace_sheet_back", { quiet = true })
+        if onAnyFurnitureDrawer then
+            tracker.cameraCenteredOnFurnace = false
+        end
+        local onFurnaceSheetBack = not onAnyFurnitureDrawer and (
+            (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
+        )
         px, py, m = nil, nil, nil
         if onAnyFurnitureDrawer and not onFurnaceSheetBack then
             px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
@@ -520,6 +530,7 @@ function M.register(rt, tracker, anchors, opts)
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
             if tracker.lastCityOpsAction == "progress" then
                 consecutiveRecoveryBounces = 0
+                tracker._furnaceSheetSettleRound = nil
             end
             return
         end
@@ -600,6 +611,18 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 56.19 (mumu2 QA 1ec9): Right after `btn_furnace_drawer_upgrade`, wait 1 quiet settle tick so
+        -- slow 720p (`mumu2`) finishes rendering the Lv.6->7 Furnace Upgrade Sheet (allowing `btn_prereq_goto_blue_720p`
+        -- to fire cleanly!) BEFORE falling through to `quest_scroll_icon`!
+        local settleRound = tonumber(tracker._furnaceSheetSettleRound)
+        if settleRound and (tracker.totalRounds or 0) <= settleRound + 1 then
+            tracker._furnaceSheetSettleRound = nil
+            r.heartbeat("furnace_sheet_settle")
+            r.sleep(600)
+            return
+        end
+        tracker._furnaceSheetSettleRound = nil
+
         -- Priority 7: Bottom-left quest tracker (scroll icon preferred; blue banner fallback)
         -- If tapping `quest_scroll_icon` 2+ times on City HUD centered a building without opening its drawer
         -- (e.g. `伐木场 Lv.2` on MuMu #0), tap the screen-center building to open its drawer!
@@ -609,6 +632,7 @@ function M.register(rt, tracker, anchors, opts)
                 and centerTapTries < 3
                 and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) then
                 centerTapTries = centerTapTries + 1
+                tracker.cameraCenteredOnFurnace = false
                 r.trace("guide_centered_building_tap", { streak = tracker.streak, attempt = centerTapTries })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -620,6 +644,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
+                tracker.cameraCenteredOnFurnace = false
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
                 return
             end
@@ -628,6 +653,7 @@ function M.register(rt, tracker, anchors, opts)
         px, py, m = r.find("quest_tracker_banner", { quiet = true })
         if px then
             if not (tracker.isSameSpot("quest_tracker_banner", px, py) and tracker.streak >= 3) then
+                tracker.cameraCenteredOnFurnace = false
                 tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 250)
                 return
             end

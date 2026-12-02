@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.49.17",
-  "previousVersion": "1.49.16",
-  "verifiedRunId": "mumu1_20261202_092905_a530,phone_20261202_093938_3479",
-  "verifiedBy": "gmide-qa-watcher (mumu1+phone)",
-  "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved.",
-  "promotedAt": "2026-12-02T09:47:47.410Z",
+  "promotedVersion": "1.49.19",
+  "previousVersion": "1.49.17",
+  "verifiedRunId": "mumu2_20261202_104841_46ac",
+  "verifiedBy": "gmide-qa-watcher (mumu2)",
+  "qaNotes": "Wave 8 v1.50.19 verified on mumu2 (720x1280, mumu2_20261202_104841_46ac): 0 issues, 0 ineffectiveLoops, 0 screen_stagnant, live modal_exit_game_cancel_orange + live btn_prereq_goto_blue_720p (prereqJumps=2, constructionBusyCount=3), strictly 0 diamond spend (3220->3220 across all 4 boundary PNGs), ISS-d1c7fb21 & ISS-f707faf9 resolved.",
+  "promotedAt": "2026-12-02T10:57:50.470Z",
   "history": [
     {
       "action": "promote",
@@ -61,6 +61,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1+phone)",
       "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved.",
       "promotedAt": "2026-12-02T09:47:47.410Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.49.19",
+      "previousVersion": "1.49.17",
+      "verifiedRunId": "mumu2_20261202_104841_46ac",
+      "verifiedBy": "gmide-qa-watcher (mumu2)",
+      "qaNotes": "Wave 8 v1.50.19 verified on mumu2 (720x1280, mumu2_20261202_104841_46ac): 0 issues, 0 ineffectiveLoops, 0 screen_stagnant, live modal_exit_game_cancel_orange + live btn_prereq_goto_blue_720p (prereqJumps=2, constructionBusyCount=3), strictly 0 diamond spend (3220->3220 across all 4 boundary PNGs), ISS-d1c7fb21 & ISS-f707faf9 resolved.",
+      "promotedAt": "2026-12-02T10:57:50.470Z"
     }
   ]
 }

@@ -1,6 +1,6 @@
--- whiteout-hero v1.12.17 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.17, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.17: synced Wave 56.17 shared library release (`ISS-998ad7e7`, `ISS-c53b2d75`) + Wave 56.16 `dismiss_settle` & `r.key("back")` escalation; strictly ZERO spend.
+-- whiteout-hero v1.12.19 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.19, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.19: synced P0 `modal_exit_game_cancel_orange` & Wave 56.19 shared library release (QA `1ec9`); strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

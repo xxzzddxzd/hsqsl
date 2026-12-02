@@ -225,6 +225,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
 
     rt.onInterrupt(function(r)
         tracker.totalRounds = (tracker.totalRounds or 0) + 1
+        -- Wave 56.19 (mumu2 QA 1ec9): Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT orange `取消`
+        -- (strictly NEVER right blue `确定`!) BEFORE `btn_confirm_blue` / `btn_world_beast_attack_orange` can fire!
+        if opts.anchors and opts.anchors.modal_exit_game_cancel_orange
+            and r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 450 }) then
+            r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         -- ISS-38a0d3b8: Customer Support WebView (`< 客服支持` + green `AI支持 ON` toggle) -> exit via Android Back (fallback `<` tap)!
         if opts.anchors and opts.anchors.webview_customer_support_top
             and r.exists("webview_customer_support_top", { quiet = true }) then
@@ -339,13 +349,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         if onCityOrWorldHud then
             clearDismissGuards(tracker)
         end
+        local hasFurnitureDrawerUi = opts.anchors and (
+            (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        )
         local hasTempOrFurnaceUi = opts.anchors and (
-            (opts.anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+            hasFurnitureDrawerUi
+            or (opts.anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
             or (opts.anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
             or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not hasFurnitureDrawerUi and opts.anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
-            or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         )
         -- Wave 54 (Gap #11) + Wave 56.11: Story dialogue skip (`跳过 ⏭`) never coexists with `<` back arrow, HUD, or Furnace/Building sheets.
         if not inChapterTasks and not hasTopBackArrow and not hasBottomNavHud and not hasTempOrFurnaceUi
@@ -441,6 +456,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
             or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
             or (opts.anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
@@ -468,10 +484,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             inSubscreen = true
         end
         local onBuildingSheet = not hasBottomNavHud and not onHeroDetail and opts.anchors and (
-            (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            hasFurnitureDrawerUi
+            or (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not hasFurnitureDrawerUi and opts.anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
             or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true }))
             or (opts.anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
             or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+            or (opts.anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
             or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
             or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
@@ -793,12 +812,14 @@ function M.isInCity(r, anchors)
     end
     -- ISS-MUMU2-05 guard: a real building drawer (`家具`/`幸存者` bottom bar) ALWAYS occludes `hud_world_btn`;
     -- never let a 0.5x false positive on `building_tab_furniture_*` override clean City HUD!
-    if (not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
-            or r.exists("building_tab_furniture_active", { quiet = true })))
+    local hasFurnDrawerTab = r.exists("building_tab_furniture_inactive", { quiet = true })
+        or r.exists("building_tab_furniture_active", { quiet = true })
+    if (not hasWorldBtn and hasFurnDrawerTab)
         or r.exists("btn_panel_back", { quiet = true })
         or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
         or M.isQuickQueueOpen(r, anchors)
-        or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true })) then
+        or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+        or (not hasFurnDrawerTab and anchors and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true })) then
         return false
     end
     return true
@@ -875,6 +896,7 @@ function M.isVipScreen(r, anchors)
     if M.isBagScreen(r, anchors)
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
         or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true })) then
         return false
     end
@@ -914,6 +936,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
     if exploreDefeatLocked and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
         or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))) then
@@ -1115,13 +1138,28 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.btn_furnace_sheet_back
-        and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "exit_furnace_sheet"
-        r.trace("recovery", { reason = "exit_furnace_sheet", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 56.19 (mumu2 QA 1ec9): Strictly gate `btn_furnace_sheet_back_720p` off building furniture drawers
+    -- (`building_tab_furniture_active/inactive`) AND route through `dismissModalCloseX` (1-round settle + key_back escalation)
+    -- so it NEVER loops 4x into `screen_stagnant`!
+    local inFurnitureDrawer = anchors and (
+        (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    )
+    if not inFurnitureDrawer and anchors then
+        local sheetBackAnchor = nil
+        if anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }) then
+            sheetBackAnchor = "btn_furnace_sheet_back"
+        elseif anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }) then
+            sheetBackAnchor = "btn_furnace_sheet_back_720p"
+        end
+        if sheetBackAnchor and M.dismissModalCloseX(r, tracker, anchors, sheetBackAnchor, {
+            key = "btn_furnace_sheet_back",
+            reason = "exit_furnace_sheet",
+            afterMs = delay + 750,
+            verified = true,
+        }) then
+            return true
+        end
     end
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true })

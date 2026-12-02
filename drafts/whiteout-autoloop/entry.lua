@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.17 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.19 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.17 (`1440x3200` + `1440x2560` + `720x1280`): strict `isEmptyLocked(key)` enforcement in `isReady(key)` + guarded
--- `postDefeatHeroCheck` (`_G.GM_POST_DEFEAT_HERO_CHECKED_TS`) & removal of `clearEmptyLock("hero")` on `newSpeedupsHarvested`
--- (eliminating persistent hero story-book empty-visit loops on mumu1 `ISS-998ad7e7` & phone `ISS-c53b2d75`), escalating `chief_orders`
--- empty-visit backoff (`300s->600s->1200s`), and graceful `autoloop_standby` slice exit (`standbyTicks>=24`, `sliceHits>0`); 307 anchors, ZERO spend.
+-- Wave 56.19 (`1440x3200` + `1440x2560` + `720x1280`): P0 `modal_exit_game_cancel_orange` (`确认退出游戏吗?` -> LEFT orange `取消`),
+-- tightened `btn_furnace_sheet_back_720p` (`y2=520` + furniture-drawer guard + `dismissModalCloseX` settle/escalation),
+-- `follow_guide` 1-round `furnace_sheet_settle` + `cameraCenteredOnFurnace` reset on non-Furnace taps, and immediate
+-- `furnace_climb_pre_qq_recenter` swipe (`ISS-d1c7fb21`, `ISS-f707faf9`, QA `1ec9`); 312 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

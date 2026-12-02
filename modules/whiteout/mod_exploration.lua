@@ -183,6 +183,7 @@ function M.register(rt, tracker, anchors, opts)
                 return returnState
             end
             if not liveCombat and st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
                 resetHook()
                 tracker.resetStreak()
@@ -228,6 +229,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         hubWait = 0,
+        cityReentryTries = 0,
+        wrongSubscreenExits = 0,
         chestOpenTries = 0,
         chestDone = false,
         quickDeployed = false,
@@ -240,9 +243,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
         exitLoops = 0,
     }
 
+    local function hasExploreHubHeader(r)
+        return r.exists("explore_hub_header", { quiet = true })
+            or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+    end
+
+    local function findExploreIdleChest(r)
+        if r.exists("explore_idle_chest", { quiet = true }) then
+            return "explore_idle_chest"
+        end
+        if anchors and anchors.explore_idle_chest_720p and r.exists("explore_idle_chest_720p", { quiet = true }) then
+            return "explore_idle_chest_720p"
+        end
+        return nil
+    end
+
     local function resetFlow()
         st.enterMisses = 0
         st.hubWait = 0
+        st.cityReentryTries = 0
+        st.wrongSubscreenExits = 0
         st.chestOpenTries = 0
         st.chestDone = false
         st.quickDeployed = false
@@ -330,9 +350,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sDeploy
         end
 
-        if r.exists("explore_hub_header", { quiet = true })
+        if hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })
-            or r.exists("explore_idle_chest", { quiet = true }) then
+            or findExploreIdleChest(r) ~= nil then
             st.enterMisses = 0
             st.hubWait = 0
             return sHub
@@ -390,17 +410,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Open idle chest if green claim pill is visible
-        if not st.chestDone and r.exists("explore_idle_chest", { quiet = true }) then
+        -- 3. Open idle chest if green claim pill is visible (1440p or 720p variant)
+        local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
+        if chestAnchor then
             if st.chestOpenTries < 2 then
                 st.chestOpenTries = st.chestOpenTries + 1
                 st.hubWait = 0
-                r.tapAnchor("explore_idle_chest", { quiet = true, afterMs = delay + 550 })
+                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 550 })
                 return
             else
                 st.chestDone = true
             end
-        elseif not st.chestDone and (r.exists("explore_hub_header", { quiet = true })
+        elseif not st.chestDone and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
             st.chestDone = true
             r.trace("explore_chest_empty", {})
@@ -445,6 +466,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.combatTicks = 0
             tracker.inExploreCombat = true
             return sCombat
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): If the `hud_btn_explore` tap in `sEnter` was swallowed by 720p lag (still on
+        -- City HUD after 2 wait ticks) OR a stale prior transition landed on Hero List, recover cleanly ONCE instead of
+        -- burning 9 wait ticks and triggering a 1200s `hub_wait_timeout`!
+        if st.hubWait >= 2 and st.cityReentryTries < 1 and nav.isInCity(r, anchors)
+            and r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 900 }) then
+            st.cityReentryTries = st.cityReentryTries + 1
+            st.hubWait = 0
+            r.trace("explore_hub_city_retap", { attempt = st.cityReentryTries })
+            return
+        end
+        if st.hubWait >= 2 and st.wrongSubscreenExits < 1
+            and anchors and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true })
+            and anchors.btn_top_left_back_arrow
+            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            st.wrongSubscreenExits = st.wrongSubscreenExits + 1
+            st.hubWait = 0
+            r.trace("explore_hub_exit_wrong_subscreen", { screen = "hero_list" })
+            return sEnter
         end
 
         -- Wave 56.15 (ISS-4fab3401): Give slow 720p (`mumu2`) transitions >= 8 ticks (~8s) to load Explore Hub
@@ -502,7 +543,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Absorb 1 settle tick if Hub header briefly lingers during 0.5x transition; abort cleanly once bounce cap hit!
-        if r.exists("explore_hub_header", { quiet = true }) then
+        if hasExploreHubHeader(r) then
             st.deployHubLagTicks = st.deployHubLagTicks + 1
             if st.deployHubLagTicks < 2 then
                 r.heartbeat("explore_deploy_transition")
@@ -609,7 +650,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
-        if st.combatTicks >= 2 and (r.exists("explore_hub_header", { quiet = true })
+        if st.combatTicks >= 2 and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
             r.trace("explore_stopped", { reason = "returned_to_hub", battlesWon = st.battlesWon })
             st.exitTicks = 0

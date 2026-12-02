@@ -1238,6 +1238,18 @@ package.preload["whiteout.common_anchors"] = function(...)
 local M = {}
 
 M.POPUPS = {
+    modal_exit_game_cancel_orange = {
+        mainColor = "0xFF6600",
+        offsets = "131|27|0x3593F5,98|-36|0xDAE6F6,-131|36|0xFC5E02,-98|-27|0xFF6600,65|27|0xFF6600,-65|27|0xFF6600,131|-27|0x62AEFB,-33|-27|0xFF6600",
+        region = { 58, 722, 456, 852 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -51, 1 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     webview_customer_support_top = {
         mainColor = "0x34C759",
         offsets = "62|-18|0xFFFFFF,-63|-31|0x000000,-32|-12|0xA2A9B0,-63|0|0x55595C,31|0|0x38C85C,15|-31|0x34C759",
@@ -2589,12 +2601,36 @@ M.EXPLORATION = {
         tapOffset = { -14, -25 },
         attach = "top_left",
     },
+    explore_hub_header_720p = {
+        mainColor = "0x174A78",
+        offsets = "-43|-38|0xFFFFFF,-43|28|0x8EADE5,43|37|0x9ABCF5,32|9|0x0C2F55,-11|-38|0xD2D2D2,43|-29|0x144471,0|37|0x96B4ED,-32|37|0xBBD1FF",
+        region = { 76, 4, 226, 141 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -18, -31 },
+        capture = { 720, 1280 },
+        attach = "top_left",
+    },
     explore_idle_chest = {
         mainColor = "0x26B757",
         offsets = "70|-16|0xFEFEFE,42|0|0x0E110E,42|-24|0xA3A8A4,56|16|0x424843,14|-24|0x1D8A42",
         region = { 1084, 2300, 1288, 2436 },
         similarity = 88,
         tapOffset = { 13, 0 },
+        attach = "bottom_right",
+    },
+    explore_idle_chest_720p = {
+        mainColor = "0x25B756",
+        offsets = "-48|15|0xFEFEFE,25|35|0x0B8C28,-12|35|0x23B351,-73|0|0x25B756,-73|30|0x25B756,25|5|0x25B756,-24|-5|0x26B757",
+        region = { 532, 822, 700, 908 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -24, 15 },
+        capture = { 720, 1280 },
         attach = "bottom_right",
     },
     btn_explore_claim_chest = {
@@ -3101,6 +3137,18 @@ M.CITY_OPS = {
         tapOffset = { -30, -30 },
         attach = "bottom_right",
     },
+    btn_prereq_goto_blue_720p = {
+        mainColor = "0x268AF0",
+        offsets = "-53|-28|0xF25050,71|-28|0xFDFDFD,18|-33|0x4FA5FC,0|-38|0x9AE7FF,-35|-5|0xC8D7ED,36|0|0x2C8EF2,89|-5|0x4FA5FC",
+        region = { 462, 620, 700, 1140 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 54, -19 },
+        capture = { 720, 1280 },
+        attach = "bottom_right",
+    },
     btn_building_radial_upgrade = {
         mainColor = "0x5F8EDA",
         offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",
@@ -3248,6 +3296,18 @@ M.CITY_OPS = {
         region = { 1016, 1576, 1409, 1780 },
         similarity = 88,
         tapOffset = { 0, 0 },
+        attach = "bottom_right",
+    },
+    btn_furnace_sheet_back_720p = {
+        mainColor = "0x4FA5FC",
+        offsets = "85|21|0x174696,43|0|0xFEFEFE,-85|-21|0x6288C2,85|-21|0x98EFFC,-43|16|0x459EF8,-43|-11|0x4FA5FC,64|-11|0x4FA5FC",
+        region = { 444, 475, 716, 520 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 28, 0 },
+        capture = { 720, 1280 },
         attach = "bottom_right",
     },
     btn_furnace_speedup_bottom_right = {
@@ -4316,6 +4376,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
 
     rt.onInterrupt(function(r)
         tracker.totalRounds = (tracker.totalRounds or 0) + 1
+        -- Wave 56.19 (mumu2 QA 1ec9): Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT orange `取消`
+        -- (strictly NEVER right blue `确定`!) BEFORE `btn_confirm_blue` / `btn_world_beast_attack_orange` can fire!
+        if opts.anchors and opts.anchors.modal_exit_game_cancel_orange
+            and r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 450 }) then
+            r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         -- ISS-38a0d3b8: Customer Support WebView (`< 客服支持` + green `AI支持 ON` toggle) -> exit via Android Back (fallback `<` tap)!
         if opts.anchors and opts.anchors.webview_customer_support_top
             and r.exists("webview_customer_support_top", { quiet = true }) then
@@ -4430,13 +4500,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         if onCityOrWorldHud then
             clearDismissGuards(tracker)
         end
+        local hasFurnitureDrawerUi = opts.anchors and (
+            (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        )
         local hasTempOrFurnaceUi = opts.anchors and (
-            (opts.anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+            hasFurnitureDrawerUi
+            or (opts.anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
             or (opts.anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
             or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not hasFurnitureDrawerUi and opts.anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
-            or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         )
         -- Wave 54 (Gap #11) + Wave 56.11: Story dialogue skip (`跳过 ⏭`) never coexists with `<` back arrow, HUD, or Furnace/Building sheets.
         if not inChapterTasks and not hasTopBackArrow and not hasBottomNavHud and not hasTempOrFurnaceUi
@@ -4532,6 +4607,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
             or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
             or (opts.anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
@@ -4559,10 +4635,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             inSubscreen = true
         end
         local onBuildingSheet = not hasBottomNavHud and not onHeroDetail and opts.anchors and (
-            (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            hasFurnitureDrawerUi
+            or (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not hasFurnitureDrawerUi and opts.anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
             or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true }))
             or (opts.anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
             or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+            or (opts.anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
             or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
             or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
@@ -4884,12 +4963,14 @@ function M.isInCity(r, anchors)
     end
     -- ISS-MUMU2-05 guard: a real building drawer (`家具`/`幸存者` bottom bar) ALWAYS occludes `hud_world_btn`;
     -- never let a 0.5x false positive on `building_tab_furniture_*` override clean City HUD!
-    if (not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
-            or r.exists("building_tab_furniture_active", { quiet = true })))
+    local hasFurnDrawerTab = r.exists("building_tab_furniture_inactive", { quiet = true })
+        or r.exists("building_tab_furniture_active", { quiet = true })
+    if (not hasWorldBtn and hasFurnDrawerTab)
         or r.exists("btn_panel_back", { quiet = true })
         or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
         or M.isQuickQueueOpen(r, anchors)
-        or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true })) then
+        or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+        or (not hasFurnDrawerTab and anchors and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true })) then
         return false
     end
     return true
@@ -4966,6 +5047,7 @@ function M.isVipScreen(r, anchors)
     if M.isBagScreen(r, anchors)
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
         or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true })) then
         return false
     end
@@ -5005,6 +5087,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
     if exploreDefeatLocked and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
         or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))) then
@@ -5206,13 +5289,28 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.btn_furnace_sheet_back
-        and r.tapAnchor("btn_furnace_sheet_back", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "exit_furnace_sheet"
-        r.trace("recovery", { reason = "exit_furnace_sheet", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 56.19 (mumu2 QA 1ec9): Strictly gate `btn_furnace_sheet_back_720p` off building furniture drawers
+    -- (`building_tab_furniture_active/inactive`) AND route through `dismissModalCloseX` (1-round settle + key_back escalation)
+    -- so it NEVER loops 4x into `screen_stagnant`!
+    local inFurnitureDrawer = anchors and (
+        (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    )
+    if not inFurnitureDrawer and anchors then
+        local sheetBackAnchor = nil
+        if anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }) then
+            sheetBackAnchor = "btn_furnace_sheet_back"
+        elseif anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }) then
+            sheetBackAnchor = "btn_furnace_sheet_back_720p"
+        end
+        if sheetBackAnchor and M.dismissModalCloseX(r, tracker, anchors, sheetBackAnchor, {
+            key = "btn_furnace_sheet_back",
+            reason = "exit_furnace_sheet",
+            afterMs = delay + 750,
+            verified = true,
+        }) then
+            return true
+        end
     end
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true })
@@ -5923,6 +6021,7 @@ function M.register(rt, tracker, anchors, opts)
                 return returnState
             end
             if not liveCombat and st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
                 resetHook()
                 tracker.resetStreak()
@@ -5968,6 +6067,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         hubWait = 0,
+        cityReentryTries = 0,
+        wrongSubscreenExits = 0,
         chestOpenTries = 0,
         chestDone = false,
         quickDeployed = false,
@@ -5980,9 +6081,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
         exitLoops = 0,
     }
 
+    local function hasExploreHubHeader(r)
+        return r.exists("explore_hub_header", { quiet = true })
+            or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+    end
+
+    local function findExploreIdleChest(r)
+        if r.exists("explore_idle_chest", { quiet = true }) then
+            return "explore_idle_chest"
+        end
+        if anchors and anchors.explore_idle_chest_720p and r.exists("explore_idle_chest_720p", { quiet = true }) then
+            return "explore_idle_chest_720p"
+        end
+        return nil
+    end
+
     local function resetFlow()
         st.enterMisses = 0
         st.hubWait = 0
+        st.cityReentryTries = 0
+        st.wrongSubscreenExits = 0
         st.chestOpenTries = 0
         st.chestDone = false
         st.quickDeployed = false
@@ -6070,9 +6188,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sDeploy
         end
 
-        if r.exists("explore_hub_header", { quiet = true })
+        if hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })
-            or r.exists("explore_idle_chest", { quiet = true }) then
+            or findExploreIdleChest(r) ~= nil then
             st.enterMisses = 0
             st.hubWait = 0
             return sHub
@@ -6130,17 +6248,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Open idle chest if green claim pill is visible
-        if not st.chestDone and r.exists("explore_idle_chest", { quiet = true }) then
+        -- 3. Open idle chest if green claim pill is visible (1440p or 720p variant)
+        local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
+        if chestAnchor then
             if st.chestOpenTries < 2 then
                 st.chestOpenTries = st.chestOpenTries + 1
                 st.hubWait = 0
-                r.tapAnchor("explore_idle_chest", { quiet = true, afterMs = delay + 550 })
+                r.tapAnchor(chestAnchor, { quiet = true, afterMs = delay + 550 })
                 return
             else
                 st.chestDone = true
             end
-        elseif not st.chestDone and (r.exists("explore_hub_header", { quiet = true })
+        elseif not st.chestDone and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
             st.chestDone = true
             r.trace("explore_chest_empty", {})
@@ -6185,6 +6304,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.combatTicks = 0
             tracker.inExploreCombat = true
             return sCombat
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): If the `hud_btn_explore` tap in `sEnter` was swallowed by 720p lag (still on
+        -- City HUD after 2 wait ticks) OR a stale prior transition landed on Hero List, recover cleanly ONCE instead of
+        -- burning 9 wait ticks and triggering a 1200s `hub_wait_timeout`!
+        if st.hubWait >= 2 and st.cityReentryTries < 1 and nav.isInCity(r, anchors)
+            and r.tapAnchor("hud_btn_explore", { quiet = true, afterMs = delay + 900 }) then
+            st.cityReentryTries = st.cityReentryTries + 1
+            st.hubWait = 0
+            r.trace("explore_hub_city_retap", { attempt = st.cityReentryTries })
+            return
+        end
+        if st.hubWait >= 2 and st.wrongSubscreenExits < 1
+            and anchors and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true })
+            and anchors.btn_top_left_back_arrow
+            and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            st.wrongSubscreenExits = st.wrongSubscreenExits + 1
+            st.hubWait = 0
+            r.trace("explore_hub_exit_wrong_subscreen", { screen = "hero_list" })
+            return sEnter
         end
 
         -- Wave 56.15 (ISS-4fab3401): Give slow 720p (`mumu2`) transitions >= 8 ticks (~8s) to load Explore Hub
@@ -6242,7 +6381,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Absorb 1 settle tick if Hub header briefly lingers during 0.5x transition; abort cleanly once bounce cap hit!
-        if r.exists("explore_hub_header", { quiet = true }) then
+        if hasExploreHubHeader(r) then
             st.deployHubLagTicks = st.deployHubLagTicks + 1
             if st.deployHubLagTicks < 2 then
                 r.heartbeat("explore_deploy_transition")
@@ -6349,7 +6488,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
-        if st.combatTicks >= 2 and (r.exists("explore_hub_header", { quiet = true })
+        if st.combatTicks >= 2 and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
             r.trace("explore_stopped", { reason = "returned_to_hub", battlesWon = st.battlesWon })
             st.exitTicks = 0
@@ -10074,15 +10213,17 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 3. Furnace / Building Prerequisite unmet (`需要条件 -> 前往`): jump straight to required building!
-    if anchors.btn_prereq_goto_blue then
-        local px, py, m = r.find("btn_prereq_goto_blue", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_prereq_goto_blue", px, py) and tracker.streak >= 3) then
-            tracker.cameraCenteredOnFurnace = false
-            tracker.cameraCenteredOnBuilding = true
-            tracker.tapMatch(r, anchors, "btn_prereq_goto_blue", px, py, m, delay + 650)
-            r.trace("city_ops_prereq_goto", {})
-            tracker.lastCityOpsAction = "progress"
-            return true
+    for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p" }) do
+        if anchors[prereqAnchor] then
+            local px, py, m = r.find(prereqAnchor, { quiet = true })
+            if px and not (tracker.isSameSpot(prereqAnchor, px, py) and tracker.streak >= 3) then
+                tracker.cameraCenteredOnFurnace = false
+                tracker.cameraCenteredOnBuilding = true
+                tracker.tapMatch(r, anchors, prereqAnchor, px, py, m, delay + 650)
+                r.trace("city_ops_prereq_goto", { anchor = prereqAnchor })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            end
         end
     end
 
@@ -10091,12 +10232,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- `btn_furnace_drawer_upgrade` false-hits the furniture upgrade button and causes stagnation bounce!
     local inFurnitureDrawer = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
-    if not inFurnitureDrawer and anchors.btn_furnace_drawer_upgrade then
+    local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
+        and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
+    if not inFurnitureDrawer and not furnaceSheetSettling and anchors.btn_furnace_drawer_upgrade then
         local px, py, m = r.find("btn_furnace_drawer_upgrade", { quiet = true })
         if px and not (tracker.isSameSpot("btn_furnace_drawer_upgrade", px, py) and tracker.streak >= 2) then
             tracker.cameraCenteredOnFurnace = true
             tracker.cameraCenteredOnBuilding = false
-            tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 500)
+            tracker._furnaceSheetSettleRound = tracker.totalRounds or 0
+            tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 1150)
             r.trace("city_ops_furnace_upgrade_open", {})
             tracker.lastCityOpsAction = "furnace_upgrade_open"
             return true
@@ -10715,8 +10859,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceCenterStage = 0,
         furnaceCenterTicks = 0,
         triedFurnaceFirst = false,
+        triedPreQqDirectTap = false,
         triedTempBadge = false,
         awaitingTempBadge = false,
+        tempBadgeWait = 0,
+        postFurnaceTapWait = 0,
         triedPreQqCenter = false,
         preQqPanSpec = nil,
         clearedExitRadial = false,
@@ -10751,8 +10898,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceCenterStage = 0
         st.furnaceCenterTicks = 0
         st.triedFurnaceFirst = false
+        st.triedPreQqDirectTap = false
         st.triedTempBadge = false
         st.awaitingTempBadge = false
+        st.tempBadgeWait = 0
+        st.postFurnaceTapWait = 0
         st.triedPreQqCenter = false
         st.preQqPanSpec = nil
         st.clearedExitRadial = false
@@ -10789,6 +10939,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             "btn_building_alliance_help_bubble_city",
             "btn_building_alliance_help_bubble",
             "btn_prereq_goto_blue",
+            "btn_prereq_goto_blue_720p",
             "btn_instant_finish_diamond_bottom",
             "icon_upgrade_cancel_red",
         }
@@ -10898,6 +11049,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.centeringFurnace = false
             st.furnaceCenterStage = 0
             st.furnaceCenterTicks = 0
+            st.postFurnaceTapWait = 0
+            st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
             st.openPhase = 0
             st.missTicks = 0
             return sAct
@@ -10907,9 +11061,58 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.centeringFurnace = false
             st.furnaceCenterStage = 0
             st.furnaceCenterTicks = 0
+            st.postFurnaceTapWait = 0
+            st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
             st.openPhase = 0
             st.missTicks = 0
             return sAct
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): Absorb 1 tap-to-frame render-lag tick after tapping Great Furnace on 720p (`mumu2`)
+        -- so `btn_furnace_drawer_upgrade` has time to slide up BEFORE running `clear_non_furnace_radial` or yielding!
+        if st.postFurnaceTapWait > 0 then
+            st.postFurnaceTapWait = st.postFurnaceTapWait - 1
+            r.heartbeat("furnace_drawer_settle")
+            r.sleep(550)
+            return
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): Handle `hud_temp_badge` -> `温度说明` modal BEFORE `centeringFurnace`/`isInCity`
+        -- so slow modal pop-in NEVER races into `pan_ne` while `温度说明` is opening over City HUD!
+        if st.awaitingTempBadge then
+            if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                st.awaitingTempBadge = false
+                st.tempBadgeWait = 0
+                tracker.cameraCenteredOnFurnace = true
+                r.trace("furnace_climb_temp_badge_tutorial_jump", {})
+                return
+            end
+            if anchors.btn_temp_info_goto_furnace
+                and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+                and r.tapAnchor("btn_temp_info_goto_furnace", { quiet = true, afterMs = delay + 750 }) then
+                st.awaitingTempBadge = false
+                st.tempBadgeWait = 0
+                tracker.cameraCenteredOnFurnace = true
+                tracker.cameraCenteredOnBuilding = false
+                st.openPhase = 0
+                r.resetStagnation()
+                r.trace("furnace_climb_temp_info_goto_furnace", {})
+                return
+            end
+            if nav.isInCity(r, anchors) and st.tempBadgeWait < 1 then
+                st.tempBadgeWait = st.tempBadgeWait + 1
+                r.heartbeat("temp_badge_modal_settle")
+                r.sleep(550)
+                return
+            end
+            st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
+            if not nav.isInCity(r, anchors) then
+                r.trace("furnace_climb_temp_badge_dismiss_modal", {})
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                return
+            end
         end
 
         -- Furnace-First deterministic camera locator (Wave 35 live-verified geometry):
@@ -10964,6 +11167,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     end
                     st.furnaceCenterStage = 3
                     st.furnaceCenterTicks = 0
+                    st.postFurnaceTapWait = 1
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
                     r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
                     return
@@ -10995,6 +11199,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     end
                     st.furnaceCenterStage = st.preQqPanSpec and 5 or 7
                     st.furnaceCenterTicks = 0
+                    st.postFurnaceTapWait = 1
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
                     r.tap(720, 1520, { attach = "center", label = "tap_great_furnace_sw_retry", afterMs = delay + 750 })
                     return
@@ -11019,6 +11224,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     end
                     st.furnaceCenterStage = 7
                     st.furnaceCenterTicks = 0
+                    st.postFurnaceTapWait = 1
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
                     r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_recovery_retry", afterMs = delay + 750 })
                     return
@@ -11129,30 +11335,6 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         if not nav.isInCity(r, anchors) then
-            if st.awaitingTempBadge then
-                -- Wave 55.3/56: If `hud_temp_badge` opened `温度说明`, advance forced tutorial hand (`>>`) FIRST,
-                -- else tap post-tutorial `btn_temp_info_goto_furnace` (`>>`) directly to jump & center on Great Furnace
-                -- (bounded 1 attempt, 0 diamonds, NEVER toggles furnace power!), before falling back to modal dismiss!
-                st.awaitingTempBadge = false
-                if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-                    tracker.cameraCenteredOnFurnace = true
-                    r.trace("furnace_climb_temp_badge_tutorial_jump", {})
-                    return
-                end
-                if anchors.btn_temp_info_goto_furnace
-                    and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
-                    and r.tapAnchor("btn_temp_info_goto_furnace", { quiet = true, afterMs = delay + 750 }) then
-                    tracker.cameraCenteredOnFurnace = true
-                    tracker.cameraCenteredOnBuilding = false
-                    st.openPhase = 0
-                    r.resetStagnation()
-                    r.trace("furnace_climb_temp_info_goto_furnace", {})
-                    return
-                end
-                r.trace("furnace_climb_temp_badge_dismiss_modal", {})
-                nav.tryBackOrClose(r, tracker, { anchors = anchors })
-                return
-            end
             local openedWrongScreen = st.openPhase >= 1
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 if openedWrongScreen then
@@ -11199,6 +11381,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
                 return sAct
             end
+            st.postFurnaceTapWait = 1
             r.trace("furnace_climb_tap_center", { cached = "furnace" })
             r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_center", afterMs = delay + 600 })
             return
@@ -11207,8 +11390,20 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
                 return sAct
             end
+            st.postFurnaceTapWait = 1
             r.trace("furnace_climb_tap_center", { cached = "building" })
             r.tap(720, 1560, { attach = "center", label = "tap_centered_building", afterMs = delay + 600 })
+            return
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): On Pre-QQ accounts (< Lv.7), probe Great Furnace directly at screen center FIRST
+        -- (`(720,1400)` center-attached -> `(360,540)` on 720p, right on Lv.6 Great Furnace!) with 1-tick render-lag settle
+        -- BEFORE tapping `hud_temp_badge` (which pops the `温度说明` modal over City HUD when Furnace is already centered!).
+        if not st.triedPreQqDirectTap and not nav.hasQuickQueueTab(r, anchors) then
+            st.triedPreQqDirectTap = true
+            st.postFurnaceTapWait = 1
+            r.trace("furnace_climb_pre_qq_direct_tap", {})
+            r.tap(720, 1400, { attach = "center", label = "tap_great_furnace_preqq_direct", afterMs = delay + 750 })
             return
         end
 
@@ -11226,6 +11421,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if tempAnchor and r.tapAnchor(tempAnchor, { quiet = true, afterMs = delay + 650 }) then
                 st.triedTempBadge = true
                 st.awaitingTempBadge = true
+                st.tempBadgeWait = 0
                 st.openPhase = 0
                 r.resetStagnation()
                 r.trace("furnace_climb_tap_temp_badge", { anchor = tempAnchor })
@@ -11234,19 +11430,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.triedTempBadge = true
         end
 
-        -- Step 2 (bounded 1 attempt per visit): if temp badge didn't open the Great Furnace drawer directly,
-        -- run deterministic center probe + cycling 2-step Pre-QQ recovery pan (NE -> SE -> NW -> SW) BEFORE yielding!
+        -- Step 2 (bounded 1 attempt per visit): if direct center tap + temp badge didn't open the Great Furnace drawer,
+        -- execute cycling Pre-QQ recovery pan (NE -> SE -> NW -> SW) IMMEDIATELY on this tick (0 idle ticks, advancing
+        -- straight to stage 4 to tap the newly centered Furnace instead of re-tapping the already-failed center!).
         if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
             local panIdx = (tonumber(_G.GM_PRE_QQ_PAN_IDX) or 0) % #PRE_QQ_PANS
             _G.GM_PRE_QQ_PAN_IDX = (panIdx + 1) % #PRE_QQ_PANS
-            st.preQqPanSpec = PRE_QQ_PANS[panIdx + 1]
+            local pan = PRE_QQ_PANS[panIdx + 1]
+            st.preQqPanSpec = pan
             st.triedPreQqCenter = true
             st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
             st.centeringFurnace = true
-            st.furnaceCenterStage = 2
+            st.furnaceCenterStage = 4
             st.furnaceCenterTicks = 0
             st.openPhase = 0
-            r.trace("furnace_climb_pre_qq_recenter", { pan = st.preQqPanSpec.name })
+            r.trace("furnace_climb_pre_qq_recenter", { pan = pan.name })
+            r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
+            r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 600 })
             return
         end
 
@@ -11418,11 +11619,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 4. Core upgrade / prerequisite chain step (F1->F25 audit: capture `wasPrereqGoto` so `前往` smoothly opens target building!)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
-        local wasPrereqGoto = anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true })
+        local wasPrereqGoto = (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
         -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
         -- without any upgrade/prereq/speedup progress on the Furnace Upgrade Sheet!
+        local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
+            and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
         local willReopenFurnaceDrawer = (not wasModalUpgrade) and (not wasPrereqGoto)
             and (not isInFurnitureDrawer(r))
+            and (not furnaceSheetSettling)
             and anchors.btn_furnace_drawer_upgrade
             and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
         if willReopenFurnaceDrawer and st.furnaceUpgradeOpenCount >= 1 then
@@ -11473,7 +11678,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- which previously false-matched `btn_building_header_upgrade` and caused period-2 oscillation!
         local inFurnDrawer = isInFurnitureDrawer(r)
         local onFurnaceBackSheet = (st.onFurnaceUpgradeSheet == true)
-            or (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not inFurnDrawer and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not inFurnDrawer and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
         local ctaList = { "btn_build_bottom", "btn_upgrade_bottom" }
         if inFurnDrawer and not onFurnaceBackSheet then
             ctaList[#ctaList + 1] = "btn_building_header_upgrade"
@@ -11504,6 +11710,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- actionable zero-spend upgrade/prereq/speedup CTA after 4 ticks (~3s render headroom on 720p `mumu2`),
         -- exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
         if st.onFurnaceUpgradeSheet and not inFurnDrawer then
+            -- Wave 56.18: If a stale pre-close drawer tap actually landed on clean City HUD, do NOT wait 4 ticks
+            -- and falsely emit `furnace_upgrade_sheet_no_action` — clear the flag and reopen cleanly via `sOpen`!
+            if st.furnaceUpgradeSheetWait >= 1 and nav.isInCity(r, anchors) then
+                st.onFurnaceUpgradeSheet = false
+                st.furnaceUpgradeSheetWait = 0
+                st.missTicks = 0
+                st.openPhase = 0
+                r.trace("furnace_climb_sheet_returned_city_reopen", {})
+                return sOpen
+            end
             st.furnaceUpgradeSheetWait = st.furnaceUpgradeSheetWait + 1
             if st.furnaceUpgradeSheetWait >= 4 then
                 r.trace("furnace_climb_upgrade_sheet_no_action_break", {
@@ -12356,6 +12572,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldSearchTapCount = 0
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
+        tracker._furnaceSheetSettleRound = nil
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -12504,6 +12721,7 @@ function M.register(rt, tracker, anchors, opts)
             and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
         if tracker.exploreDefeated or exploreDefeatCooling then
             local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -12586,6 +12804,8 @@ function M.register(rt, tracker, anchors, opts)
         local inFurnitureDrawer = anchors.building_tab_furniture_active
             and r.exists("building_tab_furniture_active", { quiet = true })
         if inFurnitureDrawer then
+            tracker.cameraCenteredOnFurnace = false
+            tracker._furnaceSheetSettleRound = nil
             if tryFurnitureAction(r, true) then
                 consecutiveRecoveryBounces = 0
                 return
@@ -12736,6 +12956,7 @@ function M.register(rt, tracker, anchors, opts)
         local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         local onExploreOrHero = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
@@ -12775,8 +12996,13 @@ function M.register(rt, tracker, anchors, opts)
         -- NEVER false-matches the top-right `返回` button on the `大熔炉` Upgrade Requirements sheet!
         local onAnyFurnitureDrawer = inFurnitureDrawer
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
-        local onFurnaceSheetBack = anchors.btn_furnace_sheet_back
-            and r.exists("btn_furnace_sheet_back", { quiet = true })
+        if onAnyFurnitureDrawer then
+            tracker.cameraCenteredOnFurnace = false
+        end
+        local onFurnaceSheetBack = not onAnyFurnitureDrawer and (
+            (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
+        )
         px, py, m = nil, nil, nil
         if onAnyFurnitureDrawer and not onFurnaceSheetBack then
             px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
@@ -12831,6 +13057,7 @@ function M.register(rt, tracker, anchors, opts)
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
             if tracker.lastCityOpsAction == "progress" then
                 consecutiveRecoveryBounces = 0
+                tracker._furnaceSheetSettleRound = nil
             end
             return
         end
@@ -12911,6 +13138,18 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 56.19 (mumu2 QA 1ec9): Right after `btn_furnace_drawer_upgrade`, wait 1 quiet settle tick so
+        -- slow 720p (`mumu2`) finishes rendering the Lv.6->7 Furnace Upgrade Sheet (allowing `btn_prereq_goto_blue_720p`
+        -- to fire cleanly!) BEFORE falling through to `quest_scroll_icon`!
+        local settleRound = tonumber(tracker._furnaceSheetSettleRound)
+        if settleRound and (tracker.totalRounds or 0) <= settleRound + 1 then
+            tracker._furnaceSheetSettleRound = nil
+            r.heartbeat("furnace_sheet_settle")
+            r.sleep(600)
+            return
+        end
+        tracker._furnaceSheetSettleRound = nil
+
         -- Priority 7: Bottom-left quest tracker (scroll icon preferred; blue banner fallback)
         -- If tapping `quest_scroll_icon` 2+ times on City HUD centered a building without opening its drawer
         -- (e.g. `伐木场 Lv.2` on MuMu #0), tap the screen-center building to open its drawer!
@@ -12920,6 +13159,7 @@ function M.register(rt, tracker, anchors, opts)
                 and centerTapTries < 3
                 and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) then
                 centerTapTries = centerTapTries + 1
+                tracker.cameraCenteredOnFurnace = false
                 r.trace("guide_centered_building_tap", { streak = tracker.streak, attempt = centerTapTries })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -12931,6 +13171,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
+                tracker.cameraCenteredOnFurnace = false
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
                 return
             end
@@ -12939,6 +13180,7 @@ function M.register(rt, tracker, anchors, opts)
         px, py, m = r.find("quest_tracker_banner", { quiet = true })
         if px then
             if not (tracker.isSameSpot("quest_tracker_banner", px, py) and tracker.streak >= 3) then
+                tracker.cameraCenteredOnFurnace = false
                 tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 250)
                 return
             end
@@ -13763,6 +14005,7 @@ local FURNACE_SUBSCREEN_ANCHORS = {
     "btn_building_alliance_help_bubble",
     "icon_upgrade_cancel_red",
     "btn_prereq_goto_blue",
+    "btn_prereq_goto_blue_720p",
     "modal_speedup_header",
     "btn_modal_upgrade_blue",
     "btn_building_radial_upgrade",
@@ -13791,6 +14034,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_furnace_drawer_upgrade",
     "btn_upgrade_bottom_right_blue",
     "btn_prereq_goto_blue",
+    "btn_prereq_goto_blue_720p",
     "btn_building_radial_upgrade",
     "btn_modal_upgrade_blue",
     "modal_speedup_header",
@@ -13819,6 +14063,8 @@ local BARRACKS_SUBSCREEN_ANCHORS = {
 
 local EXPLORE_SUBSCREEN_ANCHORS = {
     "explore_hub_header",
+    "explore_hub_header_720p",
+    "explore_idle_chest_720p",
     "btn_explore_battle",
     "btn_explore_quick_deploy",
     "btn_explore_fight_start",
@@ -14737,6 +14983,7 @@ function M.register(rt, tracker, anchors, opts)
         local onExploreUiQuick = not cityHudVisible and (
             modExplore.isInLiveCombat(r, anchors)
             or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -15334,12 +15581,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.17 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.19 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.17 (`1440x3200` + `1440x2560` + `720x1280`): strict `isEmptyLocked(key)` enforcement in `isReady(key)` + guarded
--- `postDefeatHeroCheck` (`_G.GM_POST_DEFEAT_HERO_CHECKED_TS`) & removal of `clearEmptyLock("hero")` on `newSpeedupsHarvested`
--- (eliminating persistent hero story-book empty-visit loops on mumu1 `ISS-998ad7e7` & phone `ISS-c53b2d75`), escalating `chief_orders`
--- empty-visit backoff (`300s->600s->1200s`), and graceful `autoloop_standby` slice exit (`standbyTicks>=24`, `sliceHits>0`); 307 anchors, ZERO spend.
+-- Wave 56.19 (`1440x3200` + `1440x2560` + `720x1280`): P0 `modal_exit_game_cancel_orange` (`确认退出游戏吗?` -> LEFT orange `取消`),
+-- tightened `btn_furnace_sheet_back_720p` (`y2=520` + furniture-drawer guard + `dismissModalCloseX` settle/escalation),
+-- `follow_guide` 1-round `furnace_sheet_settle` + `cameraCenteredOnFurnace` reset on non-Furnace taps, and immediate
+-- `furnace_climb_pre_qq_recenter` swipe (`ISS-d1c7fb21`, `ISS-f707faf9`, QA `1ec9`); 312 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

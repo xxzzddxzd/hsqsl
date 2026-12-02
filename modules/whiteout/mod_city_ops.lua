@@ -359,15 +359,17 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 3. Furnace / Building Prerequisite unmet (`需要条件 -> 前往`): jump straight to required building!
-    if anchors.btn_prereq_goto_blue then
-        local px, py, m = r.find("btn_prereq_goto_blue", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_prereq_goto_blue", px, py) and tracker.streak >= 3) then
-            tracker.cameraCenteredOnFurnace = false
-            tracker.cameraCenteredOnBuilding = true
-            tracker.tapMatch(r, anchors, "btn_prereq_goto_blue", px, py, m, delay + 650)
-            r.trace("city_ops_prereq_goto", {})
-            tracker.lastCityOpsAction = "progress"
-            return true
+    for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p" }) do
+        if anchors[prereqAnchor] then
+            local px, py, m = r.find(prereqAnchor, { quiet = true })
+            if px and not (tracker.isSameSpot(prereqAnchor, px, py) and tracker.streak >= 3) then
+                tracker.cameraCenteredOnFurnace = false
+                tracker.cameraCenteredOnBuilding = true
+                tracker.tapMatch(r, anchors, prereqAnchor, px, py, m, delay + 650)
+                r.trace("city_ops_prereq_goto", { anchor = prereqAnchor })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            end
         end
     end
 
@@ -376,12 +378,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- `btn_furnace_drawer_upgrade` false-hits the furniture upgrade button and causes stagnation bounce!
     local inFurnitureDrawer = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
-    if not inFurnitureDrawer and anchors.btn_furnace_drawer_upgrade then
+    local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
+        and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
+    if not inFurnitureDrawer and not furnaceSheetSettling and anchors.btn_furnace_drawer_upgrade then
         local px, py, m = r.find("btn_furnace_drawer_upgrade", { quiet = true })
         if px and not (tracker.isSameSpot("btn_furnace_drawer_upgrade", px, py) and tracker.streak >= 2) then
             tracker.cameraCenteredOnFurnace = true
             tracker.cameraCenteredOnBuilding = false
-            tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 500)
+            tracker._furnaceSheetSettleRound = tracker.totalRounds or 0
+            tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 1150)
             r.trace("city_ops_furnace_upgrade_open", {})
             tracker.lastCityOpsAction = "furnace_upgrade_open"
             return true
@@ -1000,8 +1005,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         furnaceCenterStage = 0,
         furnaceCenterTicks = 0,
         triedFurnaceFirst = false,
+        triedPreQqDirectTap = false,
         triedTempBadge = false,
         awaitingTempBadge = false,
+        tempBadgeWait = 0,
+        postFurnaceTapWait = 0,
         triedPreQqCenter = false,
         preQqPanSpec = nil,
         clearedExitRadial = false,
@@ -1036,8 +1044,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.furnaceCenterStage = 0
         st.furnaceCenterTicks = 0
         st.triedFurnaceFirst = false
+        st.triedPreQqDirectTap = false
         st.triedTempBadge = false
         st.awaitingTempBadge = false
+        st.tempBadgeWait = 0
+        st.postFurnaceTapWait = 0
         st.triedPreQqCenter = false
         st.preQqPanSpec = nil
         st.clearedExitRadial = false
@@ -1074,6 +1085,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             "btn_building_alliance_help_bubble_city",
             "btn_building_alliance_help_bubble",
             "btn_prereq_goto_blue",
+            "btn_prereq_goto_blue_720p",
             "btn_instant_finish_diamond_bottom",
             "icon_upgrade_cancel_red",
         }
@@ -1183,6 +1195,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.centeringFurnace = false
             st.furnaceCenterStage = 0
             st.furnaceCenterTicks = 0
+            st.postFurnaceTapWait = 0
+            st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
             st.openPhase = 0
             st.missTicks = 0
             return sAct
@@ -1192,9 +1207,58 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.centeringFurnace = false
             st.furnaceCenterStage = 0
             st.furnaceCenterTicks = 0
+            st.postFurnaceTapWait = 0
+            st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
             st.openPhase = 0
             st.missTicks = 0
             return sAct
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): Absorb 1 tap-to-frame render-lag tick after tapping Great Furnace on 720p (`mumu2`)
+        -- so `btn_furnace_drawer_upgrade` has time to slide up BEFORE running `clear_non_furnace_radial` or yielding!
+        if st.postFurnaceTapWait > 0 then
+            st.postFurnaceTapWait = st.postFurnaceTapWait - 1
+            r.heartbeat("furnace_drawer_settle")
+            r.sleep(550)
+            return
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): Handle `hud_temp_badge` -> `温度说明` modal BEFORE `centeringFurnace`/`isInCity`
+        -- so slow modal pop-in NEVER races into `pan_ne` while `温度说明` is opening over City HUD!
+        if st.awaitingTempBadge then
+            if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                st.awaitingTempBadge = false
+                st.tempBadgeWait = 0
+                tracker.cameraCenteredOnFurnace = true
+                r.trace("furnace_climb_temp_badge_tutorial_jump", {})
+                return
+            end
+            if anchors.btn_temp_info_goto_furnace
+                and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+                and r.tapAnchor("btn_temp_info_goto_furnace", { quiet = true, afterMs = delay + 750 }) then
+                st.awaitingTempBadge = false
+                st.tempBadgeWait = 0
+                tracker.cameraCenteredOnFurnace = true
+                tracker.cameraCenteredOnBuilding = false
+                st.openPhase = 0
+                r.resetStagnation()
+                r.trace("furnace_climb_temp_info_goto_furnace", {})
+                return
+            end
+            if nav.isInCity(r, anchors) and st.tempBadgeWait < 1 then
+                st.tempBadgeWait = st.tempBadgeWait + 1
+                r.heartbeat("temp_badge_modal_settle")
+                r.sleep(550)
+                return
+            end
+            st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
+            if not nav.isInCity(r, anchors) then
+                r.trace("furnace_climb_temp_badge_dismiss_modal", {})
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                return
+            end
         end
 
         -- Furnace-First deterministic camera locator (Wave 35 live-verified geometry):
@@ -1249,6 +1313,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     end
                     st.furnaceCenterStage = 3
                     st.furnaceCenterTicks = 0
+                    st.postFurnaceTapWait = 1
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 1 })
                     r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_hearth", afterMs = delay + 750 })
                     return
@@ -1280,6 +1345,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     end
                     st.furnaceCenterStage = st.preQqPanSpec and 5 or 7
                     st.furnaceCenterTicks = 0
+                    st.postFurnaceTapWait = 1
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
                     r.tap(720, 1520, { attach = "center", label = "tap_great_furnace_sw_retry", afterMs = delay + 750 })
                     return
@@ -1304,6 +1370,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     end
                     st.furnaceCenterStage = 7
                     st.furnaceCenterTicks = 0
+                    st.postFurnaceTapWait = 1
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
                     r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_recovery_retry", afterMs = delay + 750 })
                     return
@@ -1414,30 +1481,6 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         if not nav.isInCity(r, anchors) then
-            if st.awaitingTempBadge then
-                -- Wave 55.3/56: If `hud_temp_badge` opened `温度说明`, advance forced tutorial hand (`>>`) FIRST,
-                -- else tap post-tutorial `btn_temp_info_goto_furnace` (`>>`) directly to jump & center on Great Furnace
-                -- (bounded 1 attempt, 0 diamonds, NEVER toggles furnace power!), before falling back to modal dismiss!
-                st.awaitingTempBadge = false
-                if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-                    tracker.cameraCenteredOnFurnace = true
-                    r.trace("furnace_climb_temp_badge_tutorial_jump", {})
-                    return
-                end
-                if anchors.btn_temp_info_goto_furnace
-                    and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
-                    and r.tapAnchor("btn_temp_info_goto_furnace", { quiet = true, afterMs = delay + 750 }) then
-                    tracker.cameraCenteredOnFurnace = true
-                    tracker.cameraCenteredOnBuilding = false
-                    st.openPhase = 0
-                    r.resetStagnation()
-                    r.trace("furnace_climb_temp_info_goto_furnace", {})
-                    return
-                end
-                r.trace("furnace_climb_temp_badge_dismiss_modal", {})
-                nav.tryBackOrClose(r, tracker, { anchors = anchors })
-                return
-            end
             local openedWrongScreen = st.openPhase >= 1
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 if openedWrongScreen then
@@ -1484,6 +1527,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
                 return sAct
             end
+            st.postFurnaceTapWait = 1
             r.trace("furnace_climb_tap_center", { cached = "furnace" })
             r.tap(720, 1480, { attach = "center", label = "tap_great_furnace_center", afterMs = delay + 600 })
             return
@@ -1492,8 +1536,20 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
                 return sAct
             end
+            st.postFurnaceTapWait = 1
             r.trace("furnace_climb_tap_center", { cached = "building" })
             r.tap(720, 1560, { attach = "center", label = "tap_centered_building", afterMs = delay + 600 })
+            return
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): On Pre-QQ accounts (< Lv.7), probe Great Furnace directly at screen center FIRST
+        -- (`(720,1400)` center-attached -> `(360,540)` on 720p, right on Lv.6 Great Furnace!) with 1-tick render-lag settle
+        -- BEFORE tapping `hud_temp_badge` (which pops the `温度说明` modal over City HUD when Furnace is already centered!).
+        if not st.triedPreQqDirectTap and not nav.hasQuickQueueTab(r, anchors) then
+            st.triedPreQqDirectTap = true
+            st.postFurnaceTapWait = 1
+            r.trace("furnace_climb_pre_qq_direct_tap", {})
+            r.tap(720, 1400, { attach = "center", label = "tap_great_furnace_preqq_direct", afterMs = delay + 750 })
             return
         end
 
@@ -1511,6 +1567,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if tempAnchor and r.tapAnchor(tempAnchor, { quiet = true, afterMs = delay + 650 }) then
                 st.triedTempBadge = true
                 st.awaitingTempBadge = true
+                st.tempBadgeWait = 0
                 st.openPhase = 0
                 r.resetStagnation()
                 r.trace("furnace_climb_tap_temp_badge", { anchor = tempAnchor })
@@ -1519,19 +1576,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.triedTempBadge = true
         end
 
-        -- Step 2 (bounded 1 attempt per visit): if temp badge didn't open the Great Furnace drawer directly,
-        -- run deterministic center probe + cycling 2-step Pre-QQ recovery pan (NE -> SE -> NW -> SW) BEFORE yielding!
+        -- Step 2 (bounded 1 attempt per visit): if direct center tap + temp badge didn't open the Great Furnace drawer,
+        -- execute cycling Pre-QQ recovery pan (NE -> SE -> NW -> SW) IMMEDIATELY on this tick (0 idle ticks, advancing
+        -- straight to stage 4 to tap the newly centered Furnace instead of re-tapping the already-failed center!).
         if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
             local panIdx = (tonumber(_G.GM_PRE_QQ_PAN_IDX) or 0) % #PRE_QQ_PANS
             _G.GM_PRE_QQ_PAN_IDX = (panIdx + 1) % #PRE_QQ_PANS
-            st.preQqPanSpec = PRE_QQ_PANS[panIdx + 1]
+            local pan = PRE_QQ_PANS[panIdx + 1]
+            st.preQqPanSpec = pan
             st.triedPreQqCenter = true
             st.awaitingTempBadge = false
+            st.tempBadgeWait = 0
             st.centeringFurnace = true
-            st.furnaceCenterStage = 2
+            st.furnaceCenterStage = 4
             st.furnaceCenterTicks = 0
             st.openPhase = 0
-            r.trace("furnace_climb_pre_qq_recenter", { pan = st.preQqPanSpec.name })
+            r.trace("furnace_climb_pre_qq_recenter", { pan = pan.name })
+            r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
+            r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 600 })
             return
         end
 
@@ -1703,11 +1765,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- 4. Core upgrade / prerequisite chain step (F1->F25 audit: capture `wasPrereqGoto` so `前往` smoothly opens target building!)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
-        local wasPrereqGoto = anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true })
+        local wasPrereqGoto = (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
         -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
         -- without any upgrade/prereq/speedup progress on the Furnace Upgrade Sheet!
+        local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
+            and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
         local willReopenFurnaceDrawer = (not wasModalUpgrade) and (not wasPrereqGoto)
             and (not isInFurnitureDrawer(r))
+            and (not furnaceSheetSettling)
             and anchors.btn_furnace_drawer_upgrade
             and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
         if willReopenFurnaceDrawer and st.furnaceUpgradeOpenCount >= 1 then
@@ -1758,7 +1824,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- which previously false-matched `btn_building_header_upgrade` and caused period-2 oscillation!
         local inFurnDrawer = isInFurnitureDrawer(r)
         local onFurnaceBackSheet = (st.onFurnaceUpgradeSheet == true)
-            or (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not inFurnDrawer and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (not inFurnDrawer and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
         local ctaList = { "btn_build_bottom", "btn_upgrade_bottom" }
         if inFurnDrawer and not onFurnaceBackSheet then
             ctaList[#ctaList + 1] = "btn_building_header_upgrade"
@@ -1789,6 +1856,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- actionable zero-spend upgrade/prereq/speedup CTA after 4 ticks (~3s render headroom on 720p `mumu2`),
         -- exit cleanly back to City HUD + busy/empty backoff instead of toggling `升级` <-> `返回`!
         if st.onFurnaceUpgradeSheet and not inFurnDrawer then
+            -- Wave 56.18: If a stale pre-close drawer tap actually landed on clean City HUD, do NOT wait 4 ticks
+            -- and falsely emit `furnace_upgrade_sheet_no_action` — clear the flag and reopen cleanly via `sOpen`!
+            if st.furnaceUpgradeSheetWait >= 1 and nav.isInCity(r, anchors) then
+                st.onFurnaceUpgradeSheet = false
+                st.furnaceUpgradeSheetWait = 0
+                st.missTicks = 0
+                st.openPhase = 0
+                r.trace("furnace_climb_sheet_returned_city_reopen", {})
+                return sOpen
+            end
             st.furnaceUpgradeSheetWait = st.furnaceUpgradeSheetWait + 1
             if st.furnaceUpgradeSheetWait >= 4 then
                 r.trace("furnace_climb_upgrade_sheet_no_action_break", {
