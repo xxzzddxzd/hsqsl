@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.8（Wave 56.8 candidate + 306 锚点）：修复 ISS-ae02827f（btn_building_header_upgrade 严格限建筑家具抽屉防误点大熔炉升级页返回 + 升级页无动作/重开断路器）与 mumu1 1440x2560 克劳瑞斯 13/10 碎片解锁（hero_detail_tab_attr/modal_speedup_empty_prompt/btn_temp_info_goto_furnace 同分辨 region 包络修正 + pendingShardUnlock 直转 sDetail 防假解锁）；严格零耗钻零消费。",
-  "version": "1.50.8",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.10（Wave 56.10 candidate + 306 锚点）：修复 ISS-cf0a4905（探险布阵页严格排除 modal_upgrade_close_x/modal_get_more_close_x 误触、布阵页优先直转 explore_resume 并在进入布阵/一键布阵/开战时重置 stagnation 计数）；完整保留 v1.50.9 队列已满防打野循环与跨切片指数空跑退避；严格零耗钻零消费。",
+  "version": "1.50.10",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.8（Wave 56.8 candidate：大熔炉升级页防振荡与 1440x2560 英雄碎片解锁）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.10（Wave 56.10 candidate：探险布阵页防弹窗误触与开战停滞重置）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -956,12 +956,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796186116532,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.8 candidate offline verified (pending live candidate QA on mumu2 & mumu1)",
-    "traceSummary": "Wave 56.8 candidate (ISS-ae02827f + mumu1 Cloris 13/10): gated btn_building_header_upgrade strictly to furniture drawers (never Furnace Upgrade Sheet top-right 返回) + added deterministic drawer-reopen/upgrade-sheet no-action breaker in loop_furnace_act, widened region bounds of hero_detail_tab_attr/modal_speedup_empty_prompt/btn_temp_info_goto_furnace so same-res findMultiColorInRegionFuzzy encloses all offsets, and routed pendingShardUnlock directly to sDetail on btn_hero_detail_recruit_blue/hero_detail_tab_attr without faking unlock on back-arrow screens; 306 anchors, strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_044153_ae07",
-    "promotedAt": "2026-12-02T04:48:44.138Z",
+    "verifiedAt": 1796188708845,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.10 candidate offline verified (pending live candidate QA on phone)",
+    "traceSummary": "Wave 56.10 candidate (ISS-cf0a4905 + all v1.50.9 fixes): excluded Explore Deploy screens (btn_explore_fight_start/btn_explore_quick_deploy) from modal_upgrade_close_x/modal_get_more_close_x sky FPs in common_nav tryBackOrClose (exiting cleanly via btn_top_left_back_arrow when defeat-locked), prioritized immediate explore_resume on Explore Deploy in autoloop_hub before modal recovery, and added r.resetStagnation() on Explore Deploy entry, quick_deploy, and explore_battle_start in mod_exploration; preserves all v1.50.9 march_queue_full & escalating empty-visit backoff fixes; 306 anchors, strictly zero spend",
+    "verifiedRunId": "phone_20261202_052103_7ba8",
+    "promotedAt": "2026-12-02T05:27:20.509Z",
     "promotedBy": "l2-qa-watcher",
-    "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved"
+    "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)"
   }
 }

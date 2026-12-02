@@ -1,6 +1,6 @@
--- whiteout-exploration v1.12.8 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.8, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.8: synced Wave 56.8 shared library; strictly ZERO spend.
+-- whiteout-exploration v1.12.10 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.10, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.10 (ISS-cf0a4905): Explore Deploy modal-X guard + `r.resetStagnation()` on deploy entry & `explore_battle_start`; strictly ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

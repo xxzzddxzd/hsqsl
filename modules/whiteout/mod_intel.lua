@@ -318,8 +318,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
             st.staminaLow = true
-            r.trace("intel_march_queue_full_exit", {})
+            r.trace("intel_march_queue_full_exit", { cooldownSec = 120 })
             st.exitTicks = 0
             return sExit
         end

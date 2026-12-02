@@ -1006,10 +1006,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     }
 
     local PRE_QQ_PANS = {
-        { name = "ne", x1 = 960, y1 = 1280, x2 = 460, y2 = 2050 },
-        { name = "se", x1 = 860, y1 = 2050, x2 = 560, y2 = 1100 },
-        { name = "nw", x1 = 560, y1 = 1100, x2 = 860, y2 = 2050 },
-        { name = "sw", x1 = 460, y1 = 2050, x2 = 960, y2 = 1280 },
+        { name = "ne", x1 = 1100, y1 = 1040, x2 = 300, y2 = 2040 },
+        { name = "se", x1 = 960, y1 = 2040, x2 = 440, y2 = 1040 },
+        { name = "nw", x1 = 440, y1 = 1040, x2 = 960, y2 = 2040 },
+        { name = "sw", x1 = 340, y1 = 2040, x2 = 1060, y2 = 1140 },
     }
 
     local function resetLocal()
@@ -1257,7 +1257,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     local pan = st.preQqPanSpec
                     if pan then
                         r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
-                        r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 450 })
+                        r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 600 })
                     else
                         r.trace("furnace_climb_pan_sw", { attempt = 2 })
                         r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
@@ -1285,7 +1285,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.furnaceCenterStage = 6
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_pan_" .. pan.name, { attempt = 2, preQq = true })
-                    r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 450 })
+                    r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 600 })
                     return
                 end
             elseif st.furnaceCenterStage == 6 and st.preQqPanSpec then
@@ -2197,7 +2197,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit })
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 120 })
             st.exitTicks = 0
             return sExit
         end

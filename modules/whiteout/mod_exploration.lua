@@ -96,6 +96,7 @@ function M.register(rt, tracker, anchors, opts)
                 and (not anchors or anchors.btn_explore_quick_deploy)
                 and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 350 }) then
                 st.quickDeployed = true
+                r.resetStagnation()
                 tracker.resetStreak()
                 r.trace("explore_guide_quick_deploy", {})
                 return
@@ -105,6 +106,7 @@ function M.register(rt, tracker, anchors, opts)
                 st.inCombat = true
                 st.combatTicks = 0
                 tracker.inExploreCombat = true
+                r.resetStagnation()
                 tracker.resetStreak()
                 r.trace("explore_guide_battle_start", {})
                 return
@@ -310,6 +312,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or r.exists("btn_explore_quick_deploy", { quiet = true }) then
             st.enterMisses = 0
             st.deployWait = 0
+            r.resetStagnation()
             return sDeploy
         end
 
@@ -447,6 +450,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.deployHubLagTicks = 0
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
                 st.quickDeployed = true
+                r.resetStagnation()
                 return
             end
             st.deployWait = st.deployWait + 1
@@ -462,6 +466,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.battleEntryTries = 0
                 st.combatTicks = 0
                 tracker.inExploreCombat = true
+                r.resetStagnation()
                 r.trace("explore_battle_start", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
                 return sCombat
             end

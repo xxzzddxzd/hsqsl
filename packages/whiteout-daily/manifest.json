@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.8（Wave 56.8 candidate）：同步英雄碎片直转详情解锁与同分辨锚点包络修正，严格零耗钻零消费。",
-  "version": "1.49.8",
+  "description": "寒霜启示录日常扫荡技能 v1.49.10（Wave 56.10 candidate）：同步 Wave 56.10 共享库，严格零耗钻零消费。",
+  "version": "1.49.10",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.49.8（Wave 56.8 candidate）",
+    "summary": "寒霜启示录日常扫荡 v1.49.10（Wave 56.10 candidate）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -956,12 +956,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796186118574,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.8 candidate offline verified (pending live candidate QA on mumu2 & mumu1)",
-    "traceSummary": "Wave 56.8 candidate (ISS-ae02827f + mumu1 Cloris 13/10): gated btn_building_header_upgrade strictly to furniture drawers (never Furnace Upgrade Sheet top-right 返回) + added deterministic drawer-reopen/upgrade-sheet no-action breaker in loop_furnace_act, widened region bounds of hero_detail_tab_attr/modal_speedup_empty_prompt/btn_temp_info_goto_furnace so same-res findMultiColorInRegionFuzzy encloses all offsets, and routed pendingShardUnlock directly to sDetail on btn_hero_detail_recruit_blue/hero_detail_tab_attr without faking unlock on back-arrow screens; 306 anchors, strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_044153_ae07",
-    "promotedAt": "2026-12-02T04:48:44.685Z",
+    "verifiedAt": 1796188710447,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.10 candidate offline verified (pending live candidate QA on phone)",
+    "traceSummary": "Wave 56.10 candidate (ISS-cf0a4905 + all v1.50.9 fixes): excluded Explore Deploy screens (btn_explore_fight_start/btn_explore_quick_deploy) from modal_upgrade_close_x/modal_get_more_close_x sky FPs in common_nav tryBackOrClose (exiting cleanly via btn_top_left_back_arrow when defeat-locked), prioritized immediate explore_resume on Explore Deploy in autoloop_hub before modal recovery, and added r.resetStagnation() on Explore Deploy entry, quick_deploy, and explore_battle_start in mod_exploration; preserves all v1.50.9 march_queue_full & escalating empty-visit backoff fixes; 306 anchors, strictly zero spend",
+    "verifiedRunId": "phone_20261202_052103_7ba8",
+    "promotedAt": "2026-12-02T05:27:21.169Z",
     "promotedBy": "l2-qa-watcher",
-    "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved"
+    "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)"
   }
 }

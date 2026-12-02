@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "2.52.8",
-  "previousVersion": "2.52.7",
-  "verifiedRunId": "mumu2_20261202_044153_ae07",
+  "promotedVersion": "2.52.10",
+  "previousVersion": "2.52.8",
+  "verifiedRunId": "phone_20261202_052103_7ba8",
   "verifiedBy": "l2-qa-watcher",
-  "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved",
-  "promotedAt": "2026-12-02T04:48:44.427Z",
+  "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)",
+  "promotedAt": "2026-12-02T05:27:20.848Z",
   "history": [
     {
       "action": "promote",
@@ -16,6 +16,15 @@
       "verifiedBy": "l2-qa-watcher",
       "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved",
       "promotedAt": "2026-12-02T04:48:44.427Z"
+    },
+    {
+      "action": "promote",
+      "version": "2.52.10",
+      "previousVersion": "2.52.8",
+      "verifiedRunId": "phone_20261202_052103_7ba8",
+      "verifiedBy": "l2-qa-watcher",
+      "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)",
+      "promotedAt": "2026-12-02T05:27:20.848Z"
     }
   ]
 }

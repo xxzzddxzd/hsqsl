@@ -465,7 +465,7 @@ local function buildGmRuntime()
         local r = opts.region or spec.region or { 0, 0, bw, bh }
         local x1, y1, x2, y2 = r[1] or 0, r[2] or 0, r[3] or bw, r[4] or bh
 
-        if (crossRes or spec.image) and type(findAnchor) == "function" then
+        if type(findAnchor) == "function" and opts.useLegacyFuzzy ~= true then
             local areaRatio = (bw > 0 and bh > 0)
                 and (((math.abs(x2 - x1)) * (math.abs(y2 - y1))) / (bw * bh))
                 or 1.0
@@ -474,7 +474,10 @@ local function buildGmRuntime()
             local defaultScale = defaultUniformScale(devW, devH, bw, bh)
             local scaleArg = opts.scale or spec.scale
             if not scaleArg then
-                if usesGlobalBase and rt._learnedScale and rt._idleRounds < 2 then
+                if not crossRes then
+                    -- Native same-resolution capture: lock scale=1 (never sweep "auto" unless explicitly requested).
+                    scaleArg = 1
+                elseif usesGlobalBase and rt._learnedScale and rt._idleRounds < 2 then
                     scaleArg = rt._learnedScale
                 elseif rt._inInterrupt or rt._idleRounds < 2 then
                     -- Prefer exact short-side Unity Canvas scale (e.g. 1.0 on 1440x2560 vs 1440x3200)
@@ -498,7 +501,7 @@ local function buildGmRuntime()
                 marginArg = opts.margin
             elseif spec.margin ~= nil then
                 marginArg = spec.margin
-            elseif opts.strictRegion == true or spec.strictRegion == true then
+            elseif not crossRes or opts.strictRegion == true or spec.strictRegion == true then
                 marginArg = 0
             else
                 local s = (usesGlobalBase and rt._learnedScale) or defaultScale
@@ -530,7 +533,7 @@ local function buildGmRuntime()
 
             local res = findAnchor(anchorSpec)
             if type(res) == "table" and type(res.px) == "number" and type(res.py) == "number" then
-                if usesGlobalBase and not rt._inInterrupt and not rt._learnedScale and res.scaleX and res.scaleY
+                if crossRes and usesGlobalBase and not rt._inInterrupt and not rt._learnedScale and res.scaleX and res.scaleY
                    and math.abs(res.scaleX - res.scaleY) < 0.01
                    and math.abs(res.scaleX - defaultScale) <= defaultScale * 0.08 then
                     rt._learnedScale = res.scaleX
@@ -4917,6 +4920,22 @@ function M.tryBackOrClose(r, tracker, opts)
         end
     end
 
+    -- Wave 56.10 (ISS-cf0a4905): On Explore Deploy screen (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
+    -- NEVER let `modal_upgrade_close_x` or `modal_get_more_close_x` false-match the snowy battlefield sky at
+    -- `(1250,767)` / `(1320,722)`! Exit cleanly via `btn_top_left_back_arrow` instead.
+    local onExploreDeploy = anchors and (
+        (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+    )
+    if onExploreDeploy and not hasGetMoreHeader
+        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_explore_deploy_back_arrow"
+        r.trace("recovery", { reason = "exit_explore_deploy_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
     -- ISS-a4cef0e1 guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog and NEVER
     -- coexists with a bright full-screen top-left `<` back arrow (e.g. Hero Recruitment sky/title FP).
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
@@ -5014,9 +5033,9 @@ function M.tryBackOrClose(r, tracker, opts)
             return true
         end
     end
-    -- ISS-3071348f guard: `modal_get_more_close_x` sits at y~142 on 720p / y~290 on 1440x2560 (same row as Bag/Mail blue tabs);
-    -- never fire it when bright top-left `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
-    if not onVipScreen and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
+    -- ISS-3071348f / Wave 56.10 guard: `modal_get_more_close_x` sits at y~142 on 720p / y~290 on 1440x2560 (same row as Bag/Mail blue tabs)
+    -- and can FP on Explore Deploy sky; never fire it on VIP/Explore Deploy or when `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
+    if not onVipScreen and not onExploreDeploy and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
         tracker.lastBackOrCloseReason = "close_get_more_modal"
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
@@ -5024,9 +5043,9 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- Wave 55.3 (ISS-e7cd9104): On forced-tutorial modals like `温度说明` (where spotlight masks the screen and
-    -- disables top-right `X`), advance the active tutorial hand (`>>`) FIRST BEFORE tapping inert `modal_upgrade_close_x`!
-    if anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+    -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905): Never tap `modal_upgrade_close_x` on Explore Deploy sky!
+    -- On forced-tutorial modals like `温度说明` (where spotlight disables `X`), advance tutorial hand (`>>`) FIRST!
+    if not onExploreDeploy and anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
         if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
@@ -5468,6 +5487,7 @@ function M.register(rt, tracker, anchors, opts)
                 and (not anchors or anchors.btn_explore_quick_deploy)
                 and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 350 }) then
                 st.quickDeployed = true
+                r.resetStagnation()
                 tracker.resetStreak()
                 r.trace("explore_guide_quick_deploy", {})
                 return
@@ -5477,6 +5497,7 @@ function M.register(rt, tracker, anchors, opts)
                 st.inCombat = true
                 st.combatTicks = 0
                 tracker.inExploreCombat = true
+                r.resetStagnation()
                 tracker.resetStreak()
                 r.trace("explore_guide_battle_start", {})
                 return
@@ -5682,6 +5703,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or r.exists("btn_explore_quick_deploy", { quiet = true }) then
             st.enterMisses = 0
             st.deployWait = 0
+            r.resetStagnation()
             return sDeploy
         end
 
@@ -5819,6 +5841,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.deployHubLagTicks = 0
             if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
                 st.quickDeployed = true
+                r.resetStagnation()
                 return
             end
             st.deployWait = st.deployWait + 1
@@ -5834,6 +5857,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.battleEntryTries = 0
                 st.combatTicks = 0
                 tracker.inExploreCombat = true
+                r.resetStagnation()
                 r.trace("explore_battle_start", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
                 return sCombat
             end
@@ -7188,8 +7212,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
             st.staminaLow = true
-            r.trace("intel_march_queue_full_exit", {})
+            r.trace("intel_march_queue_full_exit", { cooldownSec = 120 })
             st.exitTicks = 0
             return sExit
         end
@@ -10301,10 +10326,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     }
 
     local PRE_QQ_PANS = {
-        { name = "ne", x1 = 960, y1 = 1280, x2 = 460, y2 = 2050 },
-        { name = "se", x1 = 860, y1 = 2050, x2 = 560, y2 = 1100 },
-        { name = "nw", x1 = 560, y1 = 1100, x2 = 860, y2 = 2050 },
-        { name = "sw", x1 = 460, y1 = 2050, x2 = 960, y2 = 1280 },
+        { name = "ne", x1 = 1100, y1 = 1040, x2 = 300, y2 = 2040 },
+        { name = "se", x1 = 960, y1 = 2040, x2 = 440, y2 = 1040 },
+        { name = "nw", x1 = 440, y1 = 1040, x2 = 960, y2 = 2040 },
+        { name = "sw", x1 = 340, y1 = 2040, x2 = 1060, y2 = 1140 },
     }
 
     local function resetLocal()
@@ -10552,7 +10577,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     local pan = st.preQqPanSpec
                     if pan then
                         r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
-                        r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 450 })
+                        r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 600 })
                     else
                         r.trace("furnace_climb_pan_sw", { attempt = 2 })
                         r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
@@ -10580,7 +10605,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.furnaceCenterStage = 6
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_pan_" .. pan.name, { attempt = 2, preQq = true })
-                    r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 450 })
+                    r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 600 })
                     return
                 end
             elseif st.furnaceCenterStage == 6 and st.preQqPanSpec then
@@ -11492,7 +11517,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit })
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 120 })
             st.exitTicks = 0
             return sExit
         end
@@ -12109,6 +12135,38 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             if returnState then
                 return maybeYield(r, "troop_training_busy")
+            end
+            return
+        end
+
+        -- Priority 0e: Wave 56.9 (ISS-71ba5bf4) — March Queue Full (`行军队列已满` dismissed by global interrupt) ->
+        -- NEVER loop `world_search_drawer_search -> btn_world_beast_attack_orange -> modal_march_queue_full_header`!
+        -- Immediately dismiss any World Search overlay or return to City (`hud_city_btn`) and yield `march_queue_full`!
+        local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
+            or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+        local marchFullCooling = type(_G.GM_MARCH_QUEUE_FULL_UNTIL_TS) == "number"
+            and os.time() < _G.GM_MARCH_QUEUE_FULL_UNTIL_TS
+        if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
+            tracker.marchQueueFull = false
+            tracker.worldSearchTapCount = 0
+            tracker.worldSearchStuck = false
+            tracker.worldOverlayDismissTries = 0
+            r.resetStagnation()
+            r.trace("guide_march_queue_full_yield", { onWorldSearch = onWorldBeastSearchUi })
+            if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                if returnState then
+                    return maybeYield(r, "march_queue_full")
+                end
+                return
+            end
+            if onWorldBeastSearchUi then
+                r.tap(720, 620, { attach = "top", label = "dismiss_world_overlay_march_full", afterMs = delay + 400 })
+            else
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            end
+            if returnState then
+                return maybeYield(r, "march_queue_full")
             end
             return
         end
@@ -13483,11 +13541,25 @@ function M.register(rt, tracker, anchors, opts)
         _G.GM_AUTOLOOP_COOLDOWNS = {}
     end
     local emptyUntilTs = {}
+    local emptyStreak = {}
+    local EMPTY_BACKOFF_SCHEDULE = {
+        intel = { 300, 900, 1800 },
+        guide = { 300, 900, 1800 },
+        alliance = { 360, 720, 1440 },
+        vip = { 360, 720, 1440 },
+        furnace = { 300, 600, 1200 },
+        gather = { 300, 600, 1200 },
+        hero = { 300, 600, 1200 },
+    }
     if persistCooldowns then
         if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
             _G.GM_AUTOLOOP_EMPTY_UNTIL_TS = {}
         end
         emptyUntilTs = _G.GM_AUTOLOOP_EMPTY_UNTIL_TS
+        if type(_G.GM_AUTOLOOP_EMPTY_STREAK) ~= "table" then
+            _G.GM_AUTOLOOP_EMPTY_STREAK = {}
+        end
+        emptyStreak = _G.GM_AUTOLOOP_EMPTY_STREAK
         if type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" then
             if os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS then
                 tracker.intelEmptyUntilTs = _G.GM_INTEL_EMPTY_UNTIL_TS
@@ -13530,8 +13602,21 @@ function M.register(rt, tracker, anchors, opts)
         return true
     end
 
-    local function clearEmptyLock(key)
+    local function clearEmptyLock(key, resetStreak)
         emptyUntilTs[key] = nil
+        if resetStreak ~= false then
+            emptyStreak[key] = 0
+        end
+    end
+
+    local function isMarchQueueFullLocked()
+        if type(_G.GM_MARCH_QUEUE_FULL_UNTIL_TS) == "number" then
+            if os.time() < _G.GM_MARCH_QUEUE_FULL_UNTIL_TS then
+                return true
+            end
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = nil
+        end
+        return false
     end
 
     local function isReady(key)
@@ -13687,9 +13772,26 @@ function M.register(rt, tracker, anchors, opts)
         })
     end
 
-    local function markEmptyBackoff(key, rounds, sec)
+    local function markEmptyBackoff(key, baseRounds, baseSec)
+        local streak = (tonumber(emptyStreak[key]) or 0) + 1
+        emptyStreak[key] = streak
+        local sched = EMPTY_BACKOFF_SCHEDULE[key]
+        local sec = tonumber(baseSec) or 300
+        if sched and #sched > 0 then
+            sec = sched[math.min(streak, #sched)]
+        elseif streak >= 3 then
+            sec = math.min(1800, sec * 4)
+        elseif streak == 2 then
+            sec = math.min(1800, sec * 2)
+        end
+        local rounds = math.max(tonumber(baseRounds) or 120, math.floor(sec / 2))
         markCooldown(key, rounds, sec)
         emptyUntilTs[key] = os.time() + sec
+        if key == "intel" then
+            _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntilTs[key]
+            tracker.intelEmptyUntilTs = emptyUntilTs[key]
+        end
+        return sec, streak
     end
 
     -- Register composable functional micro-flows all returning to autoloop_hub
@@ -13698,8 +13800,8 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
         onEmptyVisit = function(r, reason)
-            markEmptyBackoff("vip", 180, 360)
-            r.trace("vip_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 360 })
+            local sec, streak = markEmptyBackoff("vip", 180, 360)
+            r.trace("vip_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
     })
 
@@ -13719,8 +13821,8 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_alliance",
         autoJoinOpen = opts.autoJoinAlliance ~= false,
         onEmptyVisit = function(r, reason)
-            markEmptyBackoff("alliance", 180, 360)
-            r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 360 })
+            local sec, streak = markEmptyBackoff("alliance", 180, 360)
+            r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         nextState = hubState,
         summary = summary,
@@ -13748,18 +13850,14 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
         onEmptyVisit = function(r, reason)
-            local emptyUntil = os.time() + 300
-            _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
-            tracker.intelEmptyUntilTs = emptyUntil
-            markEmptyBackoff("intel", 180, 300)
-            r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
-            -- Wave 56.7 (ISS-19123920): If Intel exited empty right after `follow_guide` handed off a Lighthouse quest
-            -- (e.g. `完成3项情报 (2/3)` waiting for refresh), lock `guide` with the same persisted empty backoff so
-            -- `autoloop_hub` / `autoloop_standby_wake` NEVER loops `guide -> intel_handoff -> intel empty` across slices!
+            local sec, streak = markEmptyBackoff("intel", 180, 300)
+            r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+            -- Wave 56.7/56.9 (ISS-19123920 / ISS-33938588): Escalating cross-slice coupled backoff (300s -> 900s -> 1800s)
+            -- when Intel exits empty right after `follow_guide` handed off a Lighthouse quest (`完成3项情报 (2/3)`).
             if type(_G.GM_GUIDE_INTEL_HANDOFF_TS) == "number" and (os.time() - _G.GM_GUIDE_INTEL_HANDOFF_TS) <= 90 then
                 _G.GM_GUIDE_INTEL_HANDOFF_TS = nil
-                markEmptyBackoff("guide", 150, 300)
-                r.trace("guide_intel_empty_backoff", { reason = "intel_empty_after_handoff", cooldownSec = 300 })
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
+                r.trace("guide_intel_empty_backoff", { reason = "intel_empty_after_handoff", cooldownSec = gSec, streak = gStreak })
             end
         end,
         nextState = hubState,
@@ -13782,8 +13880,8 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
         end,
         onEmptyVisit = function(r, reason)
-            markEmptyBackoff("hero", 180, 300)
-            r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
+            local sec, streak = markEmptyBackoff("hero", 180, 300)
+            r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         nextState = hubState,
         summary = summary,
@@ -13845,8 +13943,8 @@ function M.register(rt, tracker, anchors, opts)
     local sWorldGatherEnter = modCityOps.registerWorldGatherFlow(rt, tracker, anchors, {
         prefix = "loop_gather",
         onEmptyVisit = function(r, reason)
-            markEmptyBackoff("gather", 120, 300)
-            r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
+            local sec, streak = markEmptyBackoff("gather", 120, 300)
+            r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         nextState = hubState,
         summary = summary,
@@ -13890,8 +13988,8 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "furnace_not_centered_yield"
                 or reason == "non_build_screen_yield"
                 or reason == "furnace_upgrade_sheet_no_action" then
-                markEmptyBackoff("furnace", 120, 300)
-                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = 300 })
+                local sec, streak = markEmptyBackoff("furnace", 120, 300)
+                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = sec, streak = streak })
             else
                 markCooldown("furnace", 25, 180)
             end
@@ -13926,12 +14024,20 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_troop_training_busy_cooldown", {})
                 return
             end
+            if reason == "march_queue_full" then
+                _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+                markCooldown("guide", 45, 120)
+                markCooldown("gather", 45, 120)
+                markCooldown("intel", 45, 120)
+                r.trace("march_queue_full_cooldown", { cooldownSec = 120 })
+                return
+            end
             if reason == "intel_handoff" then
                 local intelEmptyLocked = isEmptyLocked("intel")
                     or (type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" and os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS)
                 if intelEmptyLocked then
-                    markEmptyBackoff("guide", 150, 300)
-                    r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_empty" })
+                    local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
+                    r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_empty", cooldownSec = gSec, streak = gStreak })
                     return
                 end
                 _G.GM_GUIDE_INTEL_HANDOFF_TS = os.time()
@@ -13943,8 +14049,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_waiting_refresh" then
-                markEmptyBackoff("guide", 150, 300)
-                r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = 300 })
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
+                r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
@@ -14020,13 +14126,49 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             recordExploreDefeat(r, "global_interrupt")
         end
+        -- Wave 56.9 (ISS-33938588): Automatically reset escalating empty-visit streak whenever a module yields progress!
+        local curIntelYield = (summary.intelClaimed or 0) + (summary.intelDispatched or 0)
+        if curIntelYield > (tracker._prevIntelYield or 0) then
+            tracker._prevIntelYield = curIntelYield
+            clearEmptyLock("intel", true)
+            clearEmptyLock("guide", true)
+            _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+            tracker.intelEmptyUntilTs = nil
+        end
+        if summary.vipClaimed and not tracker._prevVipClaimed then
+            tracker._prevVipClaimed = true
+            clearEmptyLock("vip", true)
+        end
+        local curAllianceYield = (summary.allianceChestsClaimed or 0) + (summary.allianceShopBought or 0)
+            + (summary.allianceTechDonated or 0) + ((summary.allianceStatus == "helped" or summary.allianceStatus == "joined") and 1 or 0)
+        if curAllianceYield > (tracker._prevAllianceYield or 0) then
+            tracker._prevAllianceYield = curAllianceYield
+            clearEmptyLock("alliance", true)
+        end
+        local curFurnaceYield = (summary.cityUpgradesStarted or 0) + (summary.speedupsUsed or 0)
+        if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
+            tracker._prevFurnaceYield = curFurnaceYield
+            clearEmptyLock("furnace", true)
+        end
+        local curGatherYield = summary.gatherDispatched or 0
+        if curGatherYield > (tracker._prevGatherYield or 0) then
+            tracker._prevGatherYield = curGatherYield
+            clearEmptyLock("gather", true)
+        end
+        local curHeroYield = (summary.heroFreeRecruited or 0) + (summary.heroLevelUps or 0)
+            + (summary.heroStarUps or 0) + (summary.heroSkillUps or 0)
+        if curHeroYield > (tracker._prevHeroYield or 0) then
+            tracker._prevHeroYield = curHeroYield
+            clearEmptyLock("hero", true)
+        end
+
         if ((summary.heroLevelUps or 0) > 0
             or (summary.heroStarUps or 0) > 0
             or (summary.heroSkillUps or 0) > 0
             or tracker.heroShardUnlocked == true) then
             if tracker.heroShardUnlocked then
                 tracker.heroShardUnlocked = false
-                clearEmptyLock("hero")
+                clearEmptyLock("hero", true)
             end
             if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
                 clearExploreDefeatCooldown()
@@ -14041,6 +14183,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local exploreDefeatLocked = isExploreDefeatLocked()
+        local marchQueueFullLocked = isMarchQueueFullLocked()
         local inCity = nav.isInCity(r, anchors)
         local cityHudVisible = inCity
             or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
@@ -14161,6 +14304,14 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         local onExploreScreen = not cityHudVisible and not onChatScreen
             and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS)
+        -- Wave 56.10 (ISS-cf0a4905): When ALREADY on Explore Deploy (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
+        -- immediately resume exploration (unless `exploreDefeatLocked` or `inArenaFlow`) BEFORE generic modal-close recovery
+        -- (`modal_upgrade_close_x` FP on battlefield sky!), resetting stagnation cleanly!
+        if onTeamSetup and not cityHudVisible and not onChatScreen and not tracker.inArenaFlow
+            and allowExplore and not exploreDefeatLocked then
+            r.resetStagnation()
+            return dispatchTo(r, "explore_resume", sExpEnter, "explore")
+        end
         -- Wave 48.2/48.3 + Wave 50 guard: never let `btn_build_bottom_v2` hijack Exploration Hub/Battle, Hero, Bag, or busy construction sheet into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
@@ -14216,7 +14367,7 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.intel_pin_completed_check
             and r.exists("intel_pin_completed_check", { quiet = true })
         if not cityHudVisible and not onBagScreen and not wildernessLocked and allowIntel
-            and (isReady("intel") or hasCompletedIntelPin)
+            and (hasCompletedIntelPin or (not marchQueueFullLocked and isReady("intel")))
             and (onIntelScreen
                 or anyExists(r, anchors, INTEL_SUBSCREEN_ANCHORS)
                 or (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))) then
@@ -14224,6 +14375,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not cityHudVisible and not onChatScreen and allowExplore and not exploreDefeatLocked and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
+            r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
         elseif not cityHudVisible and not onChatScreen and allowGuide and not exploreDefeatLocked and isReady("guide") and modExplore.isActive(r, anchors, tracker) then
             return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
@@ -14606,11 +14758,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.8 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.10 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.8 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-ae02827f (`loop_furnace_act` / `follow_guide` `btn_building_header_upgrade`
--- gated strictly to furniture drawers off Furnace Upgrade Sheet `返回` + deterministic reopen/no-action circuit breaker) and `mumu1` `1440x2560`
--- Cloris `13/10` shard unlock (`hero_detail_tab_attr` region encloses all offsets + `pendingShardUnlock` routes directly to `sDetail`); 306 anchors, ZERO spend.
+-- Wave 56.10 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-cf0a4905 (excludes Explore Deploy screens from `modal_upgrade_close_x` /
+-- `modal_get_more_close_x` sky FPs, immediately dispatches `explore_resume` on Explore Deploy before modal-close recovery, and calls
+-- `r.resetStagnation()` on Explore Deploy entry & `explore_battle_start`); preserves all v1.50.9 fixes; 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

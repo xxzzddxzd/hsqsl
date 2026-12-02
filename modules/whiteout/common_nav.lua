@@ -873,6 +873,22 @@ function M.tryBackOrClose(r, tracker, opts)
         end
     end
 
+    -- Wave 56.10 (ISS-cf0a4905): On Explore Deploy screen (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
+    -- NEVER let `modal_upgrade_close_x` or `modal_get_more_close_x` false-match the snowy battlefield sky at
+    -- `(1250,767)` / `(1320,722)`! Exit cleanly via `btn_top_left_back_arrow` instead.
+    local onExploreDeploy = anchors and (
+        (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+    )
+    if onExploreDeploy and not hasGetMoreHeader
+        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+        tracker.lastBackOrCloseReason = "exit_explore_deploy_back_arrow"
+        r.trace("recovery", { reason = "exit_explore_deploy_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+
     -- ISS-a4cef0e1 guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog and NEVER
     -- coexists with a bright full-screen top-left `<` back arrow (e.g. Hero Recruitment sky/title FP).
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
@@ -970,9 +986,9 @@ function M.tryBackOrClose(r, tracker, opts)
             return true
         end
     end
-    -- ISS-3071348f guard: `modal_get_more_close_x` sits at y~142 on 720p / y~290 on 1440x2560 (same row as Bag/Mail blue tabs);
-    -- never fire it when bright top-left `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
-    if not onVipScreen and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
+    -- ISS-3071348f / Wave 56.10 guard: `modal_get_more_close_x` sits at y~142 on 720p / y~290 on 1440x2560 (same row as Bag/Mail blue tabs)
+    -- and can FP on Explore Deploy sky; never fire it on VIP/Explore Deploy or when `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
+    if not onVipScreen and not onExploreDeploy and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
         and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay }) then
         tracker.lastBackOrCloseReason = "close_get_more_modal"
         r.trace("recovery", { reason = "close_get_more_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
@@ -980,9 +996,9 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- Wave 55.3 (ISS-e7cd9104): On forced-tutorial modals like `温度说明` (where spotlight masks the screen and
-    -- disables top-right `X`), advance the active tutorial hand (`>>`) FIRST BEFORE tapping inert `modal_upgrade_close_x`!
-    if anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+    -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905): Never tap `modal_upgrade_close_x` on Explore Deploy sky!
+    -- On forced-tutorial modals like `温度说明` (where spotlight disables `X`), advance tutorial hand (`>>`) FIRST!
+    if not onExploreDeploy and anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
         if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true

@@ -234,6 +234,38 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Priority 0e: Wave 56.9 (ISS-71ba5bf4) — March Queue Full (`行军队列已满` dismissed by global interrupt) ->
+        -- NEVER loop `world_search_drawer_search -> btn_world_beast_attack_orange -> modal_march_queue_full_header`!
+        -- Immediately dismiss any World Search overlay or return to City (`hud_city_btn`) and yield `march_queue_full`!
+        local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
+            or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+        local marchFullCooling = type(_G.GM_MARCH_QUEUE_FULL_UNTIL_TS) == "number"
+            and os.time() < _G.GM_MARCH_QUEUE_FULL_UNTIL_TS
+        if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
+            tracker.marchQueueFull = false
+            tracker.worldSearchTapCount = 0
+            tracker.worldSearchStuck = false
+            tracker.worldOverlayDismissTries = 0
+            r.resetStagnation()
+            r.trace("guide_march_queue_full_yield", { onWorldSearch = onWorldBeastSearchUi })
+            if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                if returnState then
+                    return maybeYield(r, "march_queue_full")
+                end
+                return
+            end
+            if onWorldBeastSearchUi then
+                r.tap(720, 620, { attach = "top", label = "dismiss_world_overlay_march_full", afterMs = delay + 400 })
+            else
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            end
+            if returnState then
+                return maybeYield(r, "march_queue_full")
+            end
+            return
+        end
+
         -- ISS-587c2713 fix: On an active building furniture drawer (`building_tab_furniture_active`),
         -- ALWAYS prioritize the real furniture Build/Upgrade/Action CTA BEFORE `tutorial_hand_dr`
         -- (which often points at the non-interactive building completion % progress bar!).
