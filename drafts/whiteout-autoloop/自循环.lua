@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.29 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.30 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.29 (`1440x3200` + `1440x2560` + `720x1280`): Cross-slice persistent 4-way World Gather rotation
--- (`_G.GM_GATHER_ROTATION`: coal->wood->meat->iron) + verified shortage-resource detection (`get_more_res_iron` /
--- `get_more_res_coal` -> `_G.GM_LAST_SHORTAGE_RESOURCE`) + `shortage_wake_gather` unlocking Furnace Lv.8->9 Iron
--- gathering (`ISS-cb46ce65`); 317 anchors, ZERO spend.
+-- Wave 56.30 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Hero progression zero-yield (`ISS-95a27e01`):
+-- cross-slice persisted `hero_recruit` cooldown (`_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS` + `isRecruitCooling`),
+-- slow-720p `listWait>=8` / `detailWait>=9` headroom, and verified `hero_detail_next_arrow_720p` (`1/1`, `0/249` FP);
+-- 318 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

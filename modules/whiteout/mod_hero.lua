@@ -132,6 +132,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxStarUpsPerHero = tonumber(opts.maxStarUpsPerHero) or 6
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
     local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
+    local isRecruitCoolingFn = opts.isRecruitCooling
     local onRecruitEmpty = opts.onRecruitEmpty
     local onEmptyVisit = opts.onEmptyVisit
     local nextState = opts.nextState
@@ -185,6 +186,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         heroSkillUps = 0,
         totalSkillUps = 0,
         detailWait = 0,
+        detailFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
@@ -201,6 +203,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.skillSlotTaps = 0
         st.heroSkillUps = 0
         st.detailWait = 0
+        st.detailFadeSettleTicks = 0
     end
 
     local function resetFlow()
@@ -415,7 +418,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+        -- Wave 56.30 (ISS-95a27e01): Respect cross-slice persisted `hero_recruit` cooldown (`opts.isRecruitCooling`
+        -- and `_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS`) so slow 720p accounts do NOT waste 12 rounds re-entering empty `英雄招募`!
+        local persistedRecruitCooling = type(_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS) == "number"
+            and os.time() < _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS
+        local recruitCooling = ((tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0))
+            or persistedRecruitCooling
+            or (type(isRecruitCoolingFn) == "function" and isRecruitCoolingFn() == true)
         if not st.recruitDone and not recruitCooling then
             if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
@@ -465,12 +474,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.30 (ISS-95a27e01 / d846): Slow 720p (`mumu2`) takes ~5-7s to load Hero List; pace each wait tick
+        -- with 450ms sleep so 8 wait ticks give genuine ~7s render headroom instead of burning out in 4s!
         st.listWait = st.listWait + 1
         r.heartbeat("hero_list_wait")
-        if st.listWait >= 5 then
+        if st.listWait >= 8 then
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sRecruit, function(r)
@@ -555,7 +567,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
-                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })
+                _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS = os.time() + 180
+                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil, cooldownSec = 180 })
                 if type(onRecruitEmpty) == "function" then
                     onRecruitEmpty(r)
                 end
@@ -764,10 +777,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
         --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
-        --    (`hero_starup_btn_red_dot`) is actually present! Never blindly jump via `hero_detail_tab_attr_red`!
+        --    (`hero_starup_btn_red_dot` / `hero_starup_btn_red_dot_720p`) is actually present!
         if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
-            if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage) and anchors.hero_starup_btn_red_dot
-                and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }) then
+            -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): On slow 720p, `hero_detail_tab_attr` renders ~1s BEFORE
+            -- the 3D Hero model and `升级` (`btn_hero_levelup_blue`) button finish fading in! Absorb up to 2 fade-settle
+            -- ticks when `btn_hero_levelup_blue` has not appeared yet so Level-Up / Star-Up buttons never get skipped!
+            local hasLevelUpBtn = anchors.btn_hero_levelup_blue
+                and r.exists("btn_hero_levelup_blue", { quiet = true })
+            if not hasLevelUpRedDot and not hasLevelUpBtn and st.detailFadeSettleTicks < 2 then
+                st.detailFadeSettleTicks = st.detailFadeSettleTicks + 1
+                st.detailWait = 0
+                r.heartbeat("hero_detail_fade_settle")
+                r.sleep(600)
+                return
+            end
+
+            if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage)
+                and ((anchors.hero_starup_btn_red_dot and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.hero_starup_btn_red_dot_720p and r.tapAnchor("hero_starup_btn_red_dot_720p", { quiet = true, afterMs = delay + 600 }))) then
                 st.starUpChecked = true
                 st.detailWait = 0
                 r.resetStagnation()
@@ -789,7 +816,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             if st.heroBrowseCount < maxHeroBrowse
-                and r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 400 }) then
+                and (r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 })
+                    or (anchors.hero_detail_next_arrow_720p
+                        and r.tapAnchor("hero_detail_next_arrow_720p", { quiet = true, afterMs = delay + 450 }))) then
                 r.resetStagnation()
                 st.heroBrowseCount = st.heroBrowseCount + 1
                 resetHeroDetailState()
@@ -814,13 +843,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 56.30 (ISS-95a27e01): Slow 720p (`mumu2`) takes 5-7s to render 3D Hero Detail (`c12d` r37->r43!);
+        -- pace each wait tick with 450ms sleep and allow 9 ticks so Hero Detail always finishes loading!
         st.detailWait = st.detailWait + 1
         r.heartbeat("hero_detail_wait")
-        if st.detailWait >= 5 then
+        if st.detailWait >= 9 then
             st.levelUpDone = true
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sExit, function(r)

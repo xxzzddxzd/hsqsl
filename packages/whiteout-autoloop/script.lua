@@ -2121,6 +2121,20 @@ M.DAILY = {
         tapOffset = { -36, 13 },
         attach = "top",
     },
+    -- Wave 56.30 (ce54/cycle_2_after.png): Lv.7 first-time `加入联盟` (`首次入盟奖励: 200💎`) welcome modal (no X, ignores key back!).
+    -- Verified 1/1 (score=1.00, x=382, y=609), 0/249 FPs across 250 PNGs. tapOffset {130, 403} hits FREE right blue `加入联盟` (512, 1012), NEVER left yellow `建立联盟`!
+    modal_alliance_welcome_banner = {
+        mainColor = "0xFFDA56",
+        offsets = "-131|59|0x2689CD,130|78|0xFFFFFF,97|0|0xFFDA56,130|39|0x42AAE8,-98|0|0xFFDA56,65|49|0x2689CD,-33|78|0xFFFFFF,-33|0|0xFFDA56",
+        region = { 164, 579, 561, 721 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 130, 403 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     btn_alliance_join_green = {
         mainColor = "0x26B756",
         offsets = "29|-37|0xFFFFFF,-116|-73|0x25B756,116|24|0x25B555,0|-12|0x0F2414,-116|24|0x25B756",
@@ -2923,6 +2937,20 @@ M.HERO = {
         tapOffset = { -16, -9 },
         attach = "right",
     },
+    -- Wave 56.30 (ISS-95a27e01): 720p / 16:9 Hero Detail right-arrow `>` (1440x3200 base mapped 160px too low on 16:9/720p!).
+    -- Verified 1/1 (score=1.00, x=678, y=711), 0/249 FPs across 250 multi-res PNGs!
+    hero_detail_next_arrow_720p = {
+        mainColor = "0x5FB2F3",
+        offsets = "-30|13|0x3D6C8E,-24|-27|0xBDF0F5,18|-34|0x6699C0,-12|20|0x5180A4,12|20|0x5F8EB6,18|-7|0x6395BB",
+        region = { 624, 652, 719, 758 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -6, -7 },
+        capture = { 720, 1280 },
+        attach = "right",
+    },
     btn_hero_detail_recruit_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-110|-55|0x224267,110|-68|0x4BBE66,-107|-79|0x4BBE66,115|-79|0x4BBE66,-110|40|0x4FA5FC,110|40|0x4FA5FC,83|-14|0x6EB4FC,-55|13|0x4FA5FC,28|27|0xFEFEFE",
@@ -2965,6 +2993,20 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { -63, 50 },
         capture = { 1440, 2560 },
+        attach = "bottom_right",
+    },
+    -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): 720p Hero Detail Star-Up button red dot (`⬆️` + red dot at 0.5x).
+    -- Verified 1/1 (score=1.00, x=644, y=835 -> tap 621,865), 0/249 FPs across 250 PNGs (0 FPs on red-dot-less 4ee5)!
+    hero_starup_btn_red_dot_720p = {
+        mainColor = "0xFF1E1F",
+        offsets = "-55|52|0x2B5D96,-31|22|0x8390A3,0|59|0x26476E,-55|15|0x3E71A5,0|30|0x35689E,-31|59|0x245493,8|0|0xFF1E1F",
+        region = { 562, 809, 681, 924 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -23, 30 },
+        capture = { 720, 1280 },
         attach = "bottom_right",
     },
     hero_detail_tab_attr_red = {
@@ -5889,6 +5931,29 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- Wave 56.30 (ce54/cycle_2_after.png): Lv.7 `加入联盟` (`首次入盟奖励: 200💎`) welcome modal has no X and ignores
+    -- Android `key("back")`. Try 1 taps safe dark top backdrop `(720, 120, top)`; Try 2+ taps the FREE right blue
+    -- `加入联盟` button via `modal_alliance_welcome_banner` tapOffset (NEVER left yellow `建立联盟`!) to reach the
+    -- standard Alliance List (`alliance_join_screen_marker`) which has `<` back arrow!
+    if anchors and anchors.modal_alliance_welcome_banner
+        and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
+        tracker.allianceWelcomeDismissTries = (tracker.allianceWelcomeDismissTries or 0) + 1
+        local attempt = tracker.allianceWelcomeDismissTries
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        if attempt == 1 then
+            tracker.lastBackOrCloseReason = "dismiss_alliance_welcome_backdrop"
+            r.trace("recovery", { reason = "dismiss_alliance_welcome_backdrop", attempt = attempt })
+            r.tap(720, 120, { attach = "top", label = "dismiss_alliance_welcome_backdrop", afterMs = delay + 450 })
+        else
+            tracker.lastBackOrCloseReason = "dismiss_alliance_welcome_join_blue"
+            r.trace("recovery", { reason = "dismiss_alliance_welcome_join_blue", attempt = attempt })
+            r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 750 })
+        end
+        return true
+    else
+        tracker.allianceWelcomeDismissTries = 0
+    end
     -- Wave 48.3 fix: dismiss under-construction building sheet cleanly via top clear-snow strip BEFORE
     -- `btn_world_search_blue` can false-match the blue `加速` button on 720p!
     local onConstructionSheet = M.isConstructionSheet(r, anchors)
@@ -7049,6 +7114,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxStarUpsPerHero = tonumber(opts.maxStarUpsPerHero) or 6
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
     local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
+    local isRecruitCoolingFn = opts.isRecruitCooling
     local onRecruitEmpty = opts.onRecruitEmpty
     local onEmptyVisit = opts.onEmptyVisit
     local nextState = opts.nextState
@@ -7102,6 +7168,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         heroSkillUps = 0,
         totalSkillUps = 0,
         detailWait = 0,
+        detailFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
@@ -7118,6 +7185,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.skillSlotTaps = 0
         st.heroSkillUps = 0
         st.detailWait = 0
+        st.detailFadeSettleTicks = 0
     end
 
     local function resetFlow()
@@ -7332,7 +7400,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
+        -- Wave 56.30 (ISS-95a27e01): Respect cross-slice persisted `hero_recruit` cooldown (`opts.isRecruitCooling`
+        -- and `_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS`) so slow 720p accounts do NOT waste 12 rounds re-entering empty `英雄招募`!
+        local persistedRecruitCooling = type(_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS) == "number"
+            and os.time() < _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS
+        local recruitCooling = ((tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0))
+            or persistedRecruitCooling
+            or (type(isRecruitCoolingFn) == "function" and isRecruitCoolingFn() == true)
         if not st.recruitDone and not recruitCooling then
             if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
@@ -7382,12 +7456,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.30 (ISS-95a27e01 / d846): Slow 720p (`mumu2`) takes ~5-7s to load Hero List; pace each wait tick
+        -- with 450ms sleep so 8 wait ticks give genuine ~7s render headroom instead of burning out in 4s!
         st.listWait = st.listWait + 1
         r.heartbeat("hero_list_wait")
-        if st.listWait >= 5 then
+        if st.listWait >= 8 then
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sRecruit, function(r)
@@ -7472,7 +7549,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
-                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil })
+                _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS = os.time() + 180
+                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil, cooldownSec = 180 })
                 if type(onRecruitEmpty) == "function" then
                     onRecruitEmpty(r)
                 end
@@ -7681,10 +7759,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
         --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
-        --    (`hero_starup_btn_red_dot`) is actually present! Never blindly jump via `hero_detail_tab_attr_red`!
+        --    (`hero_starup_btn_red_dot` / `hero_starup_btn_red_dot_720p`) is actually present!
         if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
-            if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage) and anchors.hero_starup_btn_red_dot
-                and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }) then
+            -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): On slow 720p, `hero_detail_tab_attr` renders ~1s BEFORE
+            -- the 3D Hero model and `升级` (`btn_hero_levelup_blue`) button finish fading in! Absorb up to 2 fade-settle
+            -- ticks when `btn_hero_levelup_blue` has not appeared yet so Level-Up / Star-Up buttons never get skipped!
+            local hasLevelUpBtn = anchors.btn_hero_levelup_blue
+                and r.exists("btn_hero_levelup_blue", { quiet = true })
+            if not hasLevelUpRedDot and not hasLevelUpBtn and st.detailFadeSettleTicks < 2 then
+                st.detailFadeSettleTicks = st.detailFadeSettleTicks + 1
+                st.detailWait = 0
+                r.heartbeat("hero_detail_fade_settle")
+                r.sleep(600)
+                return
+            end
+
+            if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage)
+                and ((anchors.hero_starup_btn_red_dot and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.hero_starup_btn_red_dot_720p and r.tapAnchor("hero_starup_btn_red_dot_720p", { quiet = true, afterMs = delay + 600 }))) then
                 st.starUpChecked = true
                 st.detailWait = 0
                 r.resetStagnation()
@@ -7706,7 +7798,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             if st.heroBrowseCount < maxHeroBrowse
-                and r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 400 }) then
+                and (r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 })
+                    or (anchors.hero_detail_next_arrow_720p
+                        and r.tapAnchor("hero_detail_next_arrow_720p", { quiet = true, afterMs = delay + 450 }))) then
                 r.resetStagnation()
                 st.heroBrowseCount = st.heroBrowseCount + 1
                 resetHeroDetailState()
@@ -7731,13 +7825,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 56.30 (ISS-95a27e01): Slow 720p (`mumu2`) takes 5-7s to render 3D Hero Detail (`c12d` r37->r43!);
+        -- pace each wait tick with 450ms sleep and allow 9 ticks so Hero Detail always finishes loading!
         st.detailWait = st.detailWait + 1
         r.heartbeat("hero_detail_wait")
-        if st.detailWait >= 5 then
+        if st.detailWait >= 9 then
             st.levelUpDone = true
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sExit, function(r)
@@ -8889,6 +8986,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
+        welcomeJoinTapped = false,
         joinTapped = false,
         chestOpened = false,
         chestGiftsChecked = false,
@@ -8910,6 +9008,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
+        st.welcomeJoinTapped = false
         st.joinTapped = false
         st.chestOpened = false
         st.chestGiftsChecked = false
@@ -8942,6 +9041,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
     rt.state(sEnter, function(r)
         if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+            or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
             or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
             or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
             or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
@@ -9229,6 +9329,23 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- 5b. Wave 56.30 (ce54/cycle_2_after.png): Lv.7 first-time `加入联盟` (`首次入盟奖励: 200💎`) welcome modal ->
+        --     tap FREE right-side blue `加入联盟` (NEVER left yellow `建立联盟`!) to enter `alliance_join_screen_marker`
+        --     where `autoJoinOpen` joins a free open alliance or exits cleanly via `<`!
+        if anchors.modal_alliance_welcome_banner
+            and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
+            if not st.welcomeJoinTapped
+                and r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 900 }) then
+                st.welcomeJoinTapped = true
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("daily_alliance_welcome_open_list", {})
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
         -- 6. On Join Alliance screen (`加入联盟`): optionally join top open green `加入` Alliance (ZERO diamonds!)
         if anchors.alliance_join_screen_marker
             and r.exists("alliance_join_screen_marker", { quiet = true }) then
@@ -9267,9 +9384,11 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 56.30: Give slow 720p (`mumu2`) >= 7 ticks (~4-5s) after tapping `hud_btn_alliance` so a newly unlocked
+        -- `加入联盟` welcome modal renders cleanly inside `loop_alliance_action` instead of leaking onto the next module!
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_alliance_wait")
-        if st.waitTicks >= 3 then
+        if st.waitTicks >= 7 then
             if summary and summary.allianceStatus == "skipped" then
                 summary.allianceStatus = "visited"
             end
@@ -15493,6 +15612,9 @@ function M.register(rt, tracker, anchors, opts)
         recruitOnly = false,
         maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 3,
         heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15,
+        isRecruitCooling = function()
+            return not isReady("hero_recruit")
+        end,
         onRecruitEmpty = function()
             markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
         end,
@@ -16193,7 +16315,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not cityHudVisible and not inBuildingDrawer and allowDaily and isReady("alliance")
-            and ((anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+            and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
+                or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
                 or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
                 or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
                 or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
@@ -16692,12 +16815,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.29 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.30 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.29 (`1440x3200` + `1440x2560` + `720x1280`): Cross-slice persistent 4-way World Gather rotation
--- (`_G.GM_GATHER_ROTATION`: coal->wood->meat->iron) + verified shortage-resource detection (`get_more_res_iron` /
--- `get_more_res_coal` -> `_G.GM_LAST_SHORTAGE_RESOURCE`) + `shortage_wake_gather` unlocking Furnace Lv.8->9 Iron
--- gathering (`ISS-cb46ce65`); 317 anchors, ZERO spend.
+-- Wave 56.30 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Hero progression zero-yield (`ISS-95a27e01`):
+-- cross-slice persisted `hero_recruit` cooldown (`_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS` + `isRecruitCooling`),
+-- slow-720p `listWait>=8` / `detailWait>=9` headroom, and verified `hero_detail_next_arrow_720p` (`1/1`, `0/249` FP);
+-- 318 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

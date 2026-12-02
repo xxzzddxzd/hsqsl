@@ -1669,6 +1669,29 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
+    -- Wave 56.30 (ce54/cycle_2_after.png): Lv.7 `加入联盟` (`首次入盟奖励: 200💎`) welcome modal has no X and ignores
+    -- Android `key("back")`. Try 1 taps safe dark top backdrop `(720, 120, top)`; Try 2+ taps the FREE right blue
+    -- `加入联盟` button via `modal_alliance_welcome_banner` tapOffset (NEVER left yellow `建立联盟`!) to reach the
+    -- standard Alliance List (`alliance_join_screen_marker`) which has `<` back arrow!
+    if anchors and anchors.modal_alliance_welcome_banner
+        and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
+        tracker.allianceWelcomeDismissTries = (tracker.allianceWelcomeDismissTries or 0) + 1
+        local attempt = tracker.allianceWelcomeDismissTries
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        if attempt == 1 then
+            tracker.lastBackOrCloseReason = "dismiss_alliance_welcome_backdrop"
+            r.trace("recovery", { reason = "dismiss_alliance_welcome_backdrop", attempt = attempt })
+            r.tap(720, 120, { attach = "top", label = "dismiss_alliance_welcome_backdrop", afterMs = delay + 450 })
+        else
+            tracker.lastBackOrCloseReason = "dismiss_alliance_welcome_join_blue"
+            r.trace("recovery", { reason = "dismiss_alliance_welcome_join_blue", attempt = attempt })
+            r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 750 })
+        end
+        return true
+    else
+        tracker.allianceWelcomeDismissTries = 0
+    end
     -- Wave 48.3 fix: dismiss under-construction building sheet cleanly via top clear-snow strip BEFORE
     -- `btn_world_search_blue` can false-match the blue `加速` button on 720p!
     local onConstructionSheet = M.isConstructionSheet(r, anchors)

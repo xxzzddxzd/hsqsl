@@ -621,6 +621,9 @@ function M.register(rt, tracker, anchors, opts)
         recruitOnly = false,
         maxFreeRecruits = tonumber(opts.maxFreeRecruits) or 3,
         heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15,
+        isRecruitCooling = function()
+            return not isReady("hero_recruit")
+        end,
         onRecruitEmpty = function()
             markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
         end,
@@ -1321,7 +1324,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not cityHudVisible and not inBuildingDrawer and allowDaily and isReady("alliance")
-            and ((anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+            and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
+                or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
                 or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
                 or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
                 or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))

@@ -888,6 +888,20 @@ M.DAILY = {
         tapOffset = { -36, 13 },
         attach = "top",
     },
+    -- Wave 56.30 (ce54/cycle_2_after.png): Lv.7 first-time `加入联盟` (`首次入盟奖励: 200💎`) welcome modal (no X, ignores key back!).
+    -- Verified 1/1 (score=1.00, x=382, y=609), 0/249 FPs across 250 PNGs. tapOffset {130, 403} hits FREE right blue `加入联盟` (512, 1012), NEVER left yellow `建立联盟`!
+    modal_alliance_welcome_banner = {
+        mainColor = "0xFFDA56",
+        offsets = "-131|59|0x2689CD,130|78|0xFFFFFF,97|0|0xFFDA56,130|39|0x42AAE8,-98|0|0xFFDA56,65|49|0x2689CD,-33|78|0xFFFFFF,-33|0|0xFFDA56",
+        region = { 164, 579, 561, 721 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 130, 403 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     btn_alliance_join_green = {
         mainColor = "0x26B756",
         offsets = "29|-37|0xFFFFFF,-116|-73|0x25B756,116|24|0x25B555,0|-12|0x0F2414,-116|24|0x25B756",
@@ -1690,6 +1704,20 @@ M.HERO = {
         tapOffset = { -16, -9 },
         attach = "right",
     },
+    -- Wave 56.30 (ISS-95a27e01): 720p / 16:9 Hero Detail right-arrow `>` (1440x3200 base mapped 160px too low on 16:9/720p!).
+    -- Verified 1/1 (score=1.00, x=678, y=711), 0/249 FPs across 250 multi-res PNGs!
+    hero_detail_next_arrow_720p = {
+        mainColor = "0x5FB2F3",
+        offsets = "-30|13|0x3D6C8E,-24|-27|0xBDF0F5,18|-34|0x6699C0,-12|20|0x5180A4,12|20|0x5F8EB6,18|-7|0x6395BB",
+        region = { 624, 652, 719, 758 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -6, -7 },
+        capture = { 720, 1280 },
+        attach = "right",
+    },
     btn_hero_detail_recruit_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-110|-55|0x224267,110|-68|0x4BBE66,-107|-79|0x4BBE66,115|-79|0x4BBE66,-110|40|0x4FA5FC,110|40|0x4FA5FC,83|-14|0x6EB4FC,-55|13|0x4FA5FC,28|27|0xFEFEFE",
@@ -1732,6 +1760,20 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { -63, 50 },
         capture = { 1440, 2560 },
+        attach = "bottom_right",
+    },
+    -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): 720p Hero Detail Star-Up button red dot (`⬆️` + red dot at 0.5x).
+    -- Verified 1/1 (score=1.00, x=644, y=835 -> tap 621,865), 0/249 FPs across 250 PNGs (0 FPs on red-dot-less 4ee5)!
+    hero_starup_btn_red_dot_720p = {
+        mainColor = "0xFF1E1F",
+        offsets = "-55|52|0x2B5D96,-31|22|0x8390A3,0|59|0x26476E,-55|15|0x3E71A5,0|30|0x35689E,-31|59|0x245493,8|0|0xFF1E1F",
+        region = { 562, 809, 681, 924 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -23, 30 },
+        capture = { 720, 1280 },
         attach = "bottom_right",
     },
     hero_detail_tab_attr_red = {

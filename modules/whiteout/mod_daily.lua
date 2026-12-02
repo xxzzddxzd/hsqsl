@@ -524,6 +524,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
+        welcomeJoinTapped = false,
         joinTapped = false,
         chestOpened = false,
         chestGiftsChecked = false,
@@ -545,6 +546,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
+        st.welcomeJoinTapped = false
         st.joinTapped = false
         st.chestOpened = false
         st.chestGiftsChecked = false
@@ -577,6 +579,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
     rt.state(sEnter, function(r)
         if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+            or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
             or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
             or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
             or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
@@ -864,6 +867,23 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- 5b. Wave 56.30 (ce54/cycle_2_after.png): Lv.7 first-time `加入联盟` (`首次入盟奖励: 200💎`) welcome modal ->
+        --     tap FREE right-side blue `加入联盟` (NEVER left yellow `建立联盟`!) to enter `alliance_join_screen_marker`
+        --     where `autoJoinOpen` joins a free open alliance or exits cleanly via `<`!
+        if anchors.modal_alliance_welcome_banner
+            and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
+            if not st.welcomeJoinTapped
+                and r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 900 }) then
+                st.welcomeJoinTapped = true
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("daily_alliance_welcome_open_list", {})
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
         -- 6. On Join Alliance screen (`加入联盟`): optionally join top open green `加入` Alliance (ZERO diamonds!)
         if anchors.alliance_join_screen_marker
             and r.exists("alliance_join_screen_marker", { quiet = true }) then
@@ -902,9 +922,11 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 56.30: Give slow 720p (`mumu2`) >= 7 ticks (~4-5s) after tapping `hud_btn_alliance` so a newly unlocked
+        -- `加入联盟` welcome modal renders cleanly inside `loop_alliance_action` instead of leaking onto the next module!
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_alliance_wait")
-        if st.waitTicks >= 3 then
+        if st.waitTicks >= 7 then
             if summary and summary.allianceStatus == "skipped" then
                 summary.allianceStatus = "visited"
             end

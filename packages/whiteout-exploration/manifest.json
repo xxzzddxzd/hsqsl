@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.29（Wave 56.29 candidate）：同步 Wave 56.29 共享库版本（ISS-cb46ce65），严格零耗钻。",
-  "version": "1.12.29",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.30（Wave 56.30 candidate）：同步 Wave 56.30 公共逃逸与共享库（ISS-95a27e01），严格零耗钻。",
+  "version": "1.12.30",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -308,6 +308,9 @@
     "alliance_join_screen_marker": {
       "bundled": true
     },
+    "modal_alliance_welcome_banner": {
+      "bundled": true
+    },
     "btn_alliance_join_green": {
       "bundled": true
     },
@@ -569,6 +572,9 @@
     "hero_detail_next_arrow": {
       "bundled": true
     },
+    "hero_detail_next_arrow_720p": {
+      "bundled": true
+    },
     "btn_hero_detail_recruit_blue": {
       "bundled": true
     },
@@ -579,6 +585,9 @@
       "bundled": true
     },
     "hero_starup_btn_red_dot": {
+      "bundled": true
+    },
+    "hero_starup_btn_red_dot_720p": {
       "bundled": true
     },
     "hero_detail_tab_attr_red": {
@@ -989,12 +998,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796244428071,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.29 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.29 candidate (ISS-cb46ce65): synced shared library version; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_205109_20a7",
-    "promotedAt": "2026-12-02T20:57:50.841Z",
-    "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 v1.50.29 verified on mumu1 (1440x2560, mumu1_20261202_205109_20a7): 2/2 CHECKPOINT_SLICE_DONE (136r, 62a), 0 issues, live get_more_res_iron detection (0 FPs outside modal_get_more_header) -> shortage_resource_detected(iron) -> shortage_wake_gather(iron) -> prioritized Iron gather march deployed (world_gather_dispatched tab=world_search_tab_iron prioritized=true rotation=1, gatherDispatched=1, gather verdict [S]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-cb46ce65 resolved."
+    "verifiedAt": 1796250144064,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.30 candidate (320 anchors) offline verified",
+    "traceSummary": "Wave 56.30 candidate (ISS-95a27e01 + ce54 + d846): hero_starup_btn_red_dot_720p, hero_detail_next_arrow_720p, detailFadeSettleTicks<2, 450ms paced hero waits, persisted hero_recruit cooldown, modal_alliance_welcome_banner; strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_222744_9622",
+    "promotedAt": "2026-12-02T22:31:07.444Z",
+    "promotedBy": "gmide-qa-watcher (mumu2)",
+    "qaNotes": "Wave 10 v1.50.30 verified on mumu2 (720x1280, mumu2_20261202_222346_ccd5 + mumu2_20261202_222744_9622): 0 issues, bottlenecksCount=0, live hero_detail_fade_settle + hero_starup_btn_red_dot_720p + hero_detail_next_arrow_720p delivered 13 Hero Level-Ups + 4 browsed heroes + 2 free Gold-Key Hero Recruits (hero verdict [S], broke 6-visit D streak), 0 FPs on all 3 new anchors across 864 trace lines, strictly 0 diamond spend (3570->3570, +260 vs 3310 baseline), ISS-95a27e01 resolved."
   }
 }
