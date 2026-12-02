@@ -155,6 +155,44 @@ function M.register(rt, tracker, anchors, opts)
             return "wait_construction"
         end
 
+        -- Priority 0a2 (Wave 56.20 / ISS-6eada81a): Construction Speedup modal (`建造加速`) opened during `follow_guide`
+        -- (e.g. Furnace Lv.7->8 prerequisite already under construction -> `btn_prereq_goto_blue` -> `tutorial_hand_dl` on `加速`) ->
+        -- close immediately (0 wasted `noActionRounds`, 0 diamond/speedup taps!), mark construction busy & yield once close completes
+        -- (strictly honoring `dismiss_settle` 1-round lag guard without prematurely yielding!).
+        local isEmptySpeedupPrompt = anchors.modal_speedup_empty_prompt
+            and r.exists("modal_speedup_empty_prompt", { quiet = true })
+        local hasSpeedupModalOpen = not nav.isOnCityOrWorldHud(r, anchors)
+            and not onHeroList and not onBarracksScreen
+            and (isEmptySpeedupPrompt
+                or (((anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+                        or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+                        or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true })))
+                    and ((anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+                        or (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true })))))
+        if hasSpeedupModalOpen then
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true }) then
+                if tracker.lastBackOrCloseReason == "close_speedup_modal"
+                    and tracker.lastBackOrCloseOutcome ~= "settle" then
+                    if type(onConstructionBusy) == "function" then
+                        onConstructionBusy(r)
+                    end
+                    r.resetStagnation()
+                    if returnState then
+                        return maybeYield(r, "construction_busy_speedup_modal")
+                    end
+                    waitExiting = false
+                    waitExitTicks = 0
+                    speedupTried = false
+                    tracker.inSpeedupModal = false
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.waitTicks = 0
+                    return "wait_construction"
+                end
+                return
+            end
+        end
+
         -- Priority 0b: Resource shortage modal -> close & flag safe Bag Coal/Iron crate refill
         -- ISS-dac5d40c guard: shortage modal NEVER coexists with clean City/World HUD (prevents right-edge `首充` FP).
         if not nav.isOnCityOrWorldHud(r, anchors)
@@ -667,6 +705,26 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.streak >= 3 or tracker.noActionRounds >= 2 then
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 local closeReason = tracker.lastBackOrCloseReason or "unknown"
+                if closeReason == "close_speedup_modal" and tracker.lastBackOrCloseOutcome ~= "settle" then
+                    if type(onConstructionBusy) == "function" then
+                        onConstructionBusy(r)
+                    end
+                    r.resetStagnation()
+                    if returnState then
+                        return maybeYield(r, "construction_busy_speedup_modal")
+                    end
+                    waitExiting = false
+                    waitExitTicks = 0
+                    speedupTried = false
+                    tracker.inSpeedupModal = false
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.waitTicks = 0
+                    return "wait_construction"
+                end
+                if tracker.lastBackOrCloseOutcome == "settle" or closeReason == "dismiss_settle" then
+                    return
+                end
                 consecutiveRecoveryBounces = consecutiveRecoveryBounces + 1
                 if returnState and consecutiveRecoveryBounces >= 2 then
                     consecutiveRecoveryBounces = 0

@@ -820,7 +820,8 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
-            if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
+            if reason == "construction_background_yield" or reason == "builder_queue_full"
+                or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
                 markConstructionBusy(r, reason)
                 return
             end
@@ -1137,13 +1138,14 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
-        -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 guard: never let `btn_build_bottom_v2` / `btn_claim_green` hijack
-        -- Exploration Hub/Battle, Hero, Bag, open Daily Missions modal, or busy construction sheet into `guide_resume`,
+        -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
+        -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
+        -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
-            and allowGuide and not exploreDefeatLocked and isReady("guide")
+            and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")
             and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end

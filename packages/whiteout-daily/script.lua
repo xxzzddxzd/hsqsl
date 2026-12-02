@@ -4285,6 +4285,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         tracker._dismissSettleRound = -1
         lastMap[key] = curRound
         tracker.lastBackOrCloseReason = "dismiss_settle"
+        tracker.lastBackOrCloseOutcome = "settle"
         r.heartbeat("dismiss_settle")
         r.sleep(opts.settleSleepMs or 850)
         return "settle"
@@ -4300,6 +4301,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
             tracker._dismissSettleAnchor = nil
             tracker._dismissSettleRound = -1
             tracker.lastBackOrCloseReason = "dismiss_modal_key_back"
+            tracker.lastBackOrCloseOutcome = "key_back"
         end
         r.key("back", { afterMs = opts.keyAfterMs or (delay + 900) })
         local fields = {
@@ -4344,6 +4346,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         tracker._dismissSettleAnchor = key
         tracker._dismissSettleRound = curRound
         tracker.lastBackOrCloseReason = reason
+        tracker.lastBackOrCloseOutcome = "tap"
     end
     local fields = {
         reason = reason,
@@ -5189,6 +5192,7 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         tracker._dismissSettleRound = -1
         lastMap[key] = curRound
         tracker.lastBackOrCloseReason = "dismiss_settle"
+        tracker.lastBackOrCloseOutcome = "settle"
         r.heartbeat("dismiss_settle")
         r.sleep(opts.settleSleepMs or 850)
         return true
@@ -5202,6 +5206,7 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
             tracker._dismissSettleAnchor = nil
             tracker._dismissSettleRound = -1
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
+            tracker.lastBackOrCloseOutcome = "key_back"
         end
         if lastMap then lastMap[key] = curRound end
         r.key("back", { afterMs = opts.keyAfterMs or (delay + 800) })
@@ -5225,6 +5230,7 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
             tracker._dismissSettleAnchor = key
             tracker._dismissSettleRound = curRound
             tracker.lastBackOrCloseReason = reason
+            tracker.lastBackOrCloseOutcome = "tap"
         end
         if lastMap then lastMap[key] = curRound end
         r.trace("recovery", {
@@ -5248,6 +5254,7 @@ function M.tryBackOrClose(r, tracker, opts)
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
+    tracker.lastBackOrCloseOutcome = nil
     if M.isOnCityOrWorldHud(r, anchors) then
         clearDismissGuards(tracker)
     end
@@ -5389,6 +5396,8 @@ function M.tryBackOrClose(r, tracker, opts)
             or (anchors.modal_wilderness_explore_close_x
                 and M.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", { reason = "close_speedup_modal", afterMs = delay + 900, traceFields = speedupTrace }))
         if speedupOutcome then
+            tracker.lastBackOrCloseOutcome = speedupOutcome
+            tracker.lastBackOrCloseReason = "close_speedup_modal"
             if speedupOutcome ~= "settle" then
                 if not hasFreeSpeedupBtn then
                     tracker.speedupsExhausted = true
@@ -9852,9 +9861,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.19 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.20 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.19 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.19 P0 `modal_exit_game_cancel_orange` & tightened `btn_furnace_sheet_back_720p` (QA `1ec9`); ZERO spend.
+-- Wave 56.20 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.20 `common_nav` `lastBackOrCloseOutcome` & speedup-modal close tracking (`ISS-6eada81a`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

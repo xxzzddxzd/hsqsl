@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.52.19 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.20 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.19 (`1440x3200` + `1440x2560` + `720x1280`): P0 `modal_exit_game_cancel_orange`, tightened `btn_furnace_sheet_back_720p`
--- furniture-drawer guard, `furnace_sheet_settle` + `cameraCenteredOnFurnace` reset (QA `1ec9`); 312 anchors, ZERO spend.
+-- Wave 56.20 (`1440x3200` + `1440x2560` + `720x1280`): immediate `follow_guide` Construction Speedup modal close +
+-- `lastBackOrCloseOutcome` settle-safe construction-busy handoff & Priority 8 guard (`ISS-6eada81a`); 312 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

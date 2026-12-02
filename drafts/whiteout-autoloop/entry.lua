@@ -1,9 +1,8 @@
--- whiteout-autoloop v1.50.19 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.20 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.19 (`1440x3200` + `1440x2560` + `720x1280`): P0 `modal_exit_game_cancel_orange` (`确认退出游戏吗?` -> LEFT orange `取消`),
--- tightened `btn_furnace_sheet_back_720p` (`y2=520` + furniture-drawer guard + `dismissModalCloseX` settle/escalation),
--- `follow_guide` 1-round `furnace_sheet_settle` + `cameraCenteredOnFurnace` reset on non-Furnace taps, and immediate
--- `furnace_climb_pre_qq_recenter` swipe (`ISS-d1c7fb21`, `ISS-f707faf9`, QA `1ec9`); 312 anchors, ZERO spend.
+-- Wave 56.20 (`1440x3200` + `1440x2560` + `720x1280`): immediate `follow_guide` Construction Speedup modal close +
+-- `construction_busy_speedup_modal` yield (honoring `dismiss_settle` via `lastBackOrCloseOutcome`), Priority 8 fallback guard,
+-- and `guide_resume` `not isConstructionBusyLocked()` gate (`ISS-6eada81a`); 312 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

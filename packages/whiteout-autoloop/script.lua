@@ -4285,6 +4285,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         tracker._dismissSettleRound = -1
         lastMap[key] = curRound
         tracker.lastBackOrCloseReason = "dismiss_settle"
+        tracker.lastBackOrCloseOutcome = "settle"
         r.heartbeat("dismiss_settle")
         r.sleep(opts.settleSleepMs or 850)
         return "settle"
@@ -4300,6 +4301,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
             tracker._dismissSettleAnchor = nil
             tracker._dismissSettleRound = -1
             tracker.lastBackOrCloseReason = "dismiss_modal_key_back"
+            tracker.lastBackOrCloseOutcome = "key_back"
         end
         r.key("back", { afterMs = opts.keyAfterMs or (delay + 900) })
         local fields = {
@@ -4344,6 +4346,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         tracker._dismissSettleAnchor = key
         tracker._dismissSettleRound = curRound
         tracker.lastBackOrCloseReason = reason
+        tracker.lastBackOrCloseOutcome = "tap"
     end
     local fields = {
         reason = reason,
@@ -5189,6 +5192,7 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         tracker._dismissSettleRound = -1
         lastMap[key] = curRound
         tracker.lastBackOrCloseReason = "dismiss_settle"
+        tracker.lastBackOrCloseOutcome = "settle"
         r.heartbeat("dismiss_settle")
         r.sleep(opts.settleSleepMs or 850)
         return true
@@ -5202,6 +5206,7 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
             tracker._dismissSettleAnchor = nil
             tracker._dismissSettleRound = -1
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
+            tracker.lastBackOrCloseOutcome = "key_back"
         end
         if lastMap then lastMap[key] = curRound end
         r.key("back", { afterMs = opts.keyAfterMs or (delay + 800) })
@@ -5225,6 +5230,7 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
             tracker._dismissSettleAnchor = key
             tracker._dismissSettleRound = curRound
             tracker.lastBackOrCloseReason = reason
+            tracker.lastBackOrCloseOutcome = "tap"
         end
         if lastMap then lastMap[key] = curRound end
         r.trace("recovery", {
@@ -5248,6 +5254,7 @@ function M.tryBackOrClose(r, tracker, opts)
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
+    tracker.lastBackOrCloseOutcome = nil
     if M.isOnCityOrWorldHud(r, anchors) then
         clearDismissGuards(tracker)
     end
@@ -5389,6 +5396,8 @@ function M.tryBackOrClose(r, tracker, opts)
             or (anchors.modal_wilderness_explore_close_x
                 and M.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", { reason = "close_speedup_modal", afterMs = delay + 900, traceFields = speedupTrace }))
         if speedupOutcome then
+            tracker.lastBackOrCloseOutcome = speedupOutcome
+            tracker.lastBackOrCloseReason = "close_speedup_modal"
             if speedupOutcome ~= "settle" then
                 if not hasFreeSpeedupBtn then
                     tracker.speedupsExhausted = true
@@ -12682,6 +12691,44 @@ function M.register(rt, tracker, anchors, opts)
             return "wait_construction"
         end
 
+        -- Priority 0a2 (Wave 56.20 / ISS-6eada81a): Construction Speedup modal (`建造加速`) opened during `follow_guide`
+        -- (e.g. Furnace Lv.7->8 prerequisite already under construction -> `btn_prereq_goto_blue` -> `tutorial_hand_dl` on `加速`) ->
+        -- close immediately (0 wasted `noActionRounds`, 0 diamond/speedup taps!), mark construction busy & yield once close completes
+        -- (strictly honoring `dismiss_settle` 1-round lag guard without prematurely yielding!).
+        local isEmptySpeedupPrompt = anchors.modal_speedup_empty_prompt
+            and r.exists("modal_speedup_empty_prompt", { quiet = true })
+        local hasSpeedupModalOpen = not nav.isOnCityOrWorldHud(r, anchors)
+            and not onHeroList and not onBarracksScreen
+            and (isEmptySpeedupPrompt
+                or (((anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+                        or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+                        or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true })))
+                    and ((anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+                        or (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true })))))
+        if hasSpeedupModalOpen then
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true }) then
+                if tracker.lastBackOrCloseReason == "close_speedup_modal"
+                    and tracker.lastBackOrCloseOutcome ~= "settle" then
+                    if type(onConstructionBusy) == "function" then
+                        onConstructionBusy(r)
+                    end
+                    r.resetStagnation()
+                    if returnState then
+                        return maybeYield(r, "construction_busy_speedup_modal")
+                    end
+                    waitExiting = false
+                    waitExitTicks = 0
+                    speedupTried = false
+                    tracker.inSpeedupModal = false
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.waitTicks = 0
+                    return "wait_construction"
+                end
+                return
+            end
+        end
+
         -- Priority 0b: Resource shortage modal -> close & flag safe Bag Coal/Iron crate refill
         -- ISS-dac5d40c guard: shortage modal NEVER coexists with clean City/World HUD (prevents right-edge `首充` FP).
         if not nav.isOnCityOrWorldHud(r, anchors)
@@ -13194,6 +13241,26 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.streak >= 3 or tracker.noActionRounds >= 2 then
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 local closeReason = tracker.lastBackOrCloseReason or "unknown"
+                if closeReason == "close_speedup_modal" and tracker.lastBackOrCloseOutcome ~= "settle" then
+                    if type(onConstructionBusy) == "function" then
+                        onConstructionBusy(r)
+                    end
+                    r.resetStagnation()
+                    if returnState then
+                        return maybeYield(r, "construction_busy_speedup_modal")
+                    end
+                    waitExiting = false
+                    waitExitTicks = 0
+                    speedupTried = false
+                    tracker.inSpeedupModal = false
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.waitTicks = 0
+                    return "wait_construction"
+                end
+                if tracker.lastBackOrCloseOutcome == "settle" or closeReason == "dismiss_settle" then
+                    return
+                end
                 consecutiveRecoveryBounces = consecutiveRecoveryBounces + 1
                 if returnState and consecutiveRecoveryBounces >= 2 then
                     consecutiveRecoveryBounces = 0
@@ -14795,7 +14862,8 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
-            if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
+            if reason == "construction_background_yield" or reason == "builder_queue_full"
+                or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
                 markConstructionBusy(r, reason)
                 return
             end
@@ -15112,13 +15180,14 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
-        -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 guard: never let `btn_build_bottom_v2` / `btn_claim_green` hijack
-        -- Exploration Hub/Battle, Hero, Bag, open Daily Missions modal, or busy construction sheet into `guide_resume`,
+        -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
+        -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
+        -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
-            and allowGuide and not exploreDefeatLocked and isReady("guide")
+            and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")
             and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end
@@ -15581,12 +15650,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.19 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.20 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.19 (`1440x3200` + `1440x2560` + `720x1280`): P0 `modal_exit_game_cancel_orange` (`确认退出游戏吗?` -> LEFT orange `取消`),
--- tightened `btn_furnace_sheet_back_720p` (`y2=520` + furniture-drawer guard + `dismissModalCloseX` settle/escalation),
--- `follow_guide` 1-round `furnace_sheet_settle` + `cameraCenteredOnFurnace` reset on non-Furnace taps, and immediate
--- `furnace_climb_pre_qq_recenter` swipe (`ISS-d1c7fb21`, `ISS-f707faf9`, QA `1ec9`); 312 anchors, ZERO spend.
+-- Wave 56.20 (`1440x3200` + `1440x2560` + `720x1280`): immediate `follow_guide` Construction Speedup modal close +
+-- `construction_busy_speedup_modal` yield (honoring `dismiss_settle` via `lastBackOrCloseOutcome`), Priority 8 fallback guard,
+-- and `guide_resume` `not isConstructionBusyLocked()` gate (`ISS-6eada81a`); 312 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
