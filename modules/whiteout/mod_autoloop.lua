@@ -253,6 +253,7 @@ function M.register(rt, tracker, anchors, opts)
         furnace = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
+        bag = { 300, 600, 1200 },
     }
     if persistCooldowns then
         if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
@@ -475,10 +476,10 @@ function M.register(rt, tracker, anchors, opts)
         })
     end
 
-    local function markEmptyBackoff(key, baseRounds, baseSec)
+    local function markEmptyBackoff(key, baseRounds, baseSec, customSchedule)
         local streak = (tonumber(emptyStreak[key]) or 0) + 1
         emptyStreak[key] = streak
-        local sched = EMPTY_BACKOFF_SCHEDULE[key]
+        local sched = customSchedule or EMPTY_BACKOFF_SCHEDULE[key]
         local sec = tonumber(baseSec) or 300
         if sched and #sched > 0 then
             sec = sched[math.min(streak, #sched)]
@@ -633,6 +634,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sBagAct = modCityOps.registerBagFlow(rt, tracker, anchors, {
         prefix = "loop_bag",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("bag", 150, 300)
+            r.trace("bag_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -757,8 +762,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
-                markCooldown("guide", 25, 75)
-                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason })
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
@@ -852,11 +857,31 @@ function M.register(rt, tracker, anchors, opts)
         if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
+            clearEmptyLock("guide", true)
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
             tracker._prevGatherYield = curGatherYield
             clearEmptyLock("gather", true)
+        end
+        local curBagYield = summary.bagItemsUsed or 0
+        if curBagYield > (tracker._prevBagYield or 0) then
+            tracker._prevBagYield = curBagYield
+            clearEmptyLock("bag", true)
+        end
+        if tracker.needResourceRefill then
+            clearEmptyLock("bag", false)
+        end
+        if tracker.resourcesRefilled then
+            clearEmptyLock("guide", true)
+            clearEmptyLock("furnace", true)
+        end
+        local curGuideProgress = (summary.exploreBattlesWon or 0) + (summary.missionsClaimed or 0)
+        if curGuideProgress > (tracker._prevGuideProgress or 0) then
+            tracker._prevGuideProgress = curGuideProgress
+            if not isEmptyLocked("intel") then
+                clearEmptyLock("guide", true)
+            end
         end
         local curHeroYield = (summary.heroFreeRecruited or 0) + (summary.heroLevelUps or 0)
             + (summary.heroStarUps or 0) + (summary.heroSkillUps or 0)

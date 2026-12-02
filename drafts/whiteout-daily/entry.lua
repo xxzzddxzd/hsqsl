@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.10 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.11 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.10 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.10 shared library (Explore Deploy modal-X exclusion & stagnation reset); ZERO spend.
+-- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.11 shared library (`btn_skip` Furnace-sheet guard & `bag` `onEmptyVisit`); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

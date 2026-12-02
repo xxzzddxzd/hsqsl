@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.10 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.11 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.10 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-cf0a4905 (excludes Explore Deploy screens from `modal_upgrade_close_x` /
--- `modal_get_more_close_x` sky FPs, immediately dispatches `explore_resume` on Explore Deploy before modal-close recovery, and calls
--- `r.resetStagnation()` on Explore Deploy entry & `explore_battle_start`); preserves all v1.50.9 fixes; 306 anchors, ZERO spend.
+-- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-248ec952 (escalating `300s->600s->1200s` empty backoff on
+-- `guide_recovery_bounce_yield` / `upgrade_modal_no_action_yield` and `bag` empty visits with automatic reset on progress/refill,
+-- plus excludes City/World HUD & Furnace sheets from `btn_skip` global interrupt); preserves all v1.50.10 fixes; 306 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

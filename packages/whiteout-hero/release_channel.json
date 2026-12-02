@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.10",
-  "previousVersion": "1.12.8",
-  "verifiedRunId": "phone_20261202_052103_7ba8",
+  "promotedVersion": "1.12.11",
+  "previousVersion": "1.12.10",
+  "verifiedRunId": "mumu2_20261202_053731_a31e",
   "verifiedBy": "l2-qa-watcher",
-  "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)",
-  "promotedAt": "2026-12-02T05:27:21.682Z",
+  "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved",
+  "promotedAt": "2026-12-02T05:44:08.353Z",
   "history": [
     {
       "action": "promote",
@@ -25,6 +25,15 @@
       "verifiedBy": "l2-qa-watcher",
       "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)",
       "promotedAt": "2026-12-02T05:27:21.682Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.11",
+      "previousVersion": "1.12.10",
+      "verifiedRunId": "mumu2_20261202_053731_a31e",
+      "verifiedBy": "l2-qa-watcher",
+      "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved",
+      "promotedAt": "2026-12-02T05:44:08.353Z"
     }
   ]
 }

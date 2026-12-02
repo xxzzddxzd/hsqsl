@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.10（Wave 56.10 candidate）：修复 ISS-cf0a4905 布阵页弹窗防误触与开战 stagnation 重置，严格零耗钻。",
-  "version": "1.12.10",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.11（Wave 56.11 candidate）：同步 Wave 56.11 共享库，严格零耗钻。",
+  "version": "1.12.11",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录探险技能 v1.12.10（Wave 56.10 candidate）",
+    "summary": "寒霜启示录探险技能 v1.12.11（Wave 56.11 candidate）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall / defeat banner), and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -956,12 +956,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796188711077,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.10 candidate offline verified (pending live candidate QA on phone)",
-    "traceSummary": "Wave 56.10 candidate (ISS-cf0a4905 + all v1.50.9 fixes): excluded Explore Deploy screens (btn_explore_fight_start/btn_explore_quick_deploy) from modal_upgrade_close_x/modal_get_more_close_x sky FPs in common_nav tryBackOrClose (exiting cleanly via btn_top_left_back_arrow when defeat-locked), prioritized immediate explore_resume on Explore Deploy in autoloop_hub before modal recovery, and added r.resetStagnation() on Explore Deploy entry, quick_deploy, and explore_battle_start in mod_exploration; preserves all v1.50.9 march_queue_full & escalating empty-visit backoff fixes; 306 anchors, strictly zero spend",
-    "verifiedRunId": "phone_20261202_052103_7ba8",
-    "promotedAt": "2026-12-02T05:27:21.422Z",
+    "verifiedAt": 1796189653900,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.11 candidate offline verified (pending live candidate QA on mumu2)",
+    "traceSummary": "Wave 56.11 candidate (ISS-248ec952 + bag empty backoff + btn_skip Furnace-sheet guard): wired guide_recovery_bounce_yield and upgrade_modal_no_action_yield into persisted escalating markEmptyBackoff (300s->600s->1200s, reset on upgrades/refill/explore/missions progress), added registerBagFlow onEmptyVisit escalating backoff (300s->600s->1200s, reset on bag usage or needResourceRefill), and excluded City/World HUD, hud_temp_badge, and Furnace/Building sheets from btn_skip global interrupt (fixing ae07 C1 r4 FP); preserves all v1.50.10 phone & mumu1 fixes; 306 anchors, strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_053731_a31e",
+    "promotedAt": "2026-12-02T05:44:08.062Z",
     "promotedBy": "l2-qa-watcher",
-    "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)"
+    "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved"
   }
 }

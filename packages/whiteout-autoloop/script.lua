@@ -379,6 +379,7 @@ local function buildGmRuntime()
         rt._learnedScale = nil
         rt._inInterrupt = false
         rt._stagnantActions = 0
+        rt._stagnantState = nil
         rt._oscillationActions = 0
         rt._actionFpHistory = {}
         rt._heartbeatRound = -1
@@ -875,6 +876,7 @@ local function buildGmRuntime()
 
     function rt.resetStagnation()
         rt._stagnantActions = 0
+        rt._stagnantState = nil
         rt._oscillationActions = 0
         rt._actionFpHistory = {}
     end
@@ -971,7 +973,7 @@ local function buildGmRuntime()
         return true
     end
 
-    local function trackActionVisualProgress(fp)
+    local function trackActionVisualProgress(fp, transitioned)
         if not fp then return end
         local warnAt = tonumber(rt._cfg.stagnantWarnActions) or 4
         local failAt = tonumber(rt._cfg.maxStagnantActions) or 8
@@ -981,6 +983,18 @@ local function buildGmRuntime()
         local lastFp = n >= 1 and hist[n] or nil
 
         if lastFp and fingerprintsSimilar(fp, lastFp) then
+            if transitioned then
+                rt._stagnantActions = 0
+                rt._stagnantState = nil
+                return
+            end
+            if rt._stagnantState ~= nil and rt._stagnantState ~= rt._currentState then
+                rt._stagnantActions = 0
+                rt._stagnantState = nil
+            end
+            if rt._stagnantActions == 0 then
+                rt._stagnantState = rt._currentState
+            end
             rt._stagnantActions = rt._stagnantActions + 1
             rt._oscillationActions = 0
             if warnAt > 0 and rt._stagnantActions >= warnAt then
@@ -1017,6 +1031,7 @@ local function buildGmRuntime()
             local period = (n - matchedIdx) + 1
             rt._oscillationActions = rt._oscillationActions + 1
             rt._stagnantActions = 0
+            rt._stagnantState = nil
             if warnAt > 0 and rt._oscillationActions >= math.max(3, warnAt - 1) then
                 rt.trace("screen_stagnant", {
                     kind = "oscillation",
@@ -1030,6 +1045,7 @@ local function buildGmRuntime()
             end
         else
             rt._stagnantActions = 0
+            rt._stagnantState = nil
             rt._oscillationActions = 0
         end
     end
@@ -1056,6 +1072,7 @@ local function buildGmRuntime()
         rt._noActionRounds = 0
         rt._launchAttempts = 0
         rt._stagnantActions = 0
+        rt._stagnantState = nil
         rt._oscillationActions = 0
         rt._actionFpHistory = {}
         rt._heartbeatRound = -1
@@ -1097,6 +1114,7 @@ local function buildGmRuntime()
                     end
                     rt._inInterrupt = false
 
+                    local transitionedState = false
                     if not interrupted then
                         local prevState = rt._currentState
                         local prevWasSafe = isSafeCheckpointState(prevState, safeCheckpointStates)
@@ -1114,6 +1132,11 @@ local function buildGmRuntime()
                             rt.trace("state_transition", { from = rt._currentState, to = nextState })
                             rt._currentState = nextState
                             rt._idleRounds = 0
+                            transitionedState = true
+                            if rt._stagnantActions > 0 then
+                                rt._stagnantActions = 0
+                                rt._stagnantState = nil
+                            end
                             if not didActionOrHeartbeat then
                                 rt._noActionRounds = rt._noActionRounds + 1
                                 if rt._noActionRounds >= maxIdle then
@@ -1167,7 +1190,7 @@ local function buildGmRuntime()
                     end
                     local totalHitsAfter = _G.GM_HIT_COUNT or 0
                     if interrupted or totalHitsAfter > hitsBefore then
-                        trackActionVisualProgress(frameFp)
+                        trackActionVisualProgress(frameFp, transitionedState)
                     end
                     releaseScreen()
                     rt.sleep(tickDelay)
@@ -4198,24 +4221,32 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
             or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
         )
-        -- Wave 54 (Gap #11): Story dialogue skip (`跳过 ⏭`) never coexists with a bright `<` back arrow;
-        -- check `btn_skip`, `btn_skip_snow`, and 16:9 daylight `btn_skip_day` across widened y1=110.
-        if not inChapterTasks and not hasTopBackArrow and (r.tapAnchor("btn_skip", { afterMs = delay })
-            or r.tapAnchor("btn_skip_snow", { afterMs = delay })
-            or (opts.anchors and opts.anchors.btn_skip_day and r.tapAnchor("btn_skip_day", { quiet = true, afterMs = delay }))) then
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
-        end
-        -- ISS-MUMU2-01 guard: story dialogue box always covers the entire bottom nav bar (mutually exclusive pixels);
-        -- never fire `dialogue_next_arrow` when clean City HUD or World/Explore/Hero bottom HUD buttons are visible.
+        -- ISS-MUMU2-01 + Wave 56.11 guard: story cutscenes (`跳过 ⏭`) and dialogue boxes NEVER coexist with City/World HUD,
+        -- top `hud_temp_badge`, or Furnace/Building drawers (prevents `btn_skip` FP at `(581,102)` on 720p Furnace Upgrade Sheet!).
         local hasBottomNavHud = opts.anchors and (
             (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or (opts.anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
             or (opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
             or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
         )
+        local hasTempOrFurnaceUi = opts.anchors and (
+            (opts.anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+            or (opts.anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
+            or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+            or (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
+            or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
+            or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        )
+        -- Wave 54 (Gap #11) + Wave 56.11: Story dialogue skip (`跳过 ⏭`) never coexists with `<` back arrow, HUD, or Furnace/Building sheets.
+        if not inChapterTasks and not hasTopBackArrow and not hasBottomNavHud and not hasTempOrFurnaceUi
+            and (r.tapAnchor("btn_skip", { afterMs = delay })
+                or r.tapAnchor("btn_skip_snow", { afterMs = delay })
+                or (opts.anchors and opts.anchors.btn_skip_day and r.tapAnchor("btn_skip_day", { quiet = true, afterMs = delay }))) then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
         if not hasBottomNavHud and not M.isInCity(r, opts.anchors) and r.exists("dialogue_next_arrow", { quiet = true }) then
             if tracker.dialogueStreak < 2 then
                 tracker.dialogueStreak = tracker.dialogueStreak + 1
@@ -9844,6 +9875,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "bag"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxUses = tonumber(opts.maxUses) or 8
     local delay = tracker.actionDelayMs
 
@@ -9878,10 +9910,14 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
     }
 
     local function done(r)
+        local wasEmpty = (st.used == 0)
         if st.refillUsed > 0 then
             tracker.resourcesRefilled = true
         end
         tracker.needResourceRefill = false
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, "bag_empty")
+        end
         st.enterMisses = 0
         st.used = 0
         st.refillUsed = 0
@@ -13550,6 +13586,7 @@ function M.register(rt, tracker, anchors, opts)
         furnace = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
+        bag = { 300, 600, 1200 },
     }
     if persistCooldowns then
         if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
@@ -13772,10 +13809,10 @@ function M.register(rt, tracker, anchors, opts)
         })
     end
 
-    local function markEmptyBackoff(key, baseRounds, baseSec)
+    local function markEmptyBackoff(key, baseRounds, baseSec, customSchedule)
         local streak = (tonumber(emptyStreak[key]) or 0) + 1
         emptyStreak[key] = streak
-        local sched = EMPTY_BACKOFF_SCHEDULE[key]
+        local sched = customSchedule or EMPTY_BACKOFF_SCHEDULE[key]
         local sec = tonumber(baseSec) or 300
         if sched and #sched > 0 then
             sec = sched[math.min(streak, #sched)]
@@ -13930,6 +13967,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sBagAct = modCityOps.registerBagFlow(rt, tracker, anchors, {
         prefix = "loop_bag",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("bag", 150, 300)
+            r.trace("bag_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -14054,8 +14095,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
-                markCooldown("guide", 25, 75)
-                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason })
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full" or reason == "header_upgrade_busy_yield" then
@@ -14149,11 +14190,31 @@ function M.register(rt, tracker, anchors, opts)
         if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
+            clearEmptyLock("guide", true)
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
             tracker._prevGatherYield = curGatherYield
             clearEmptyLock("gather", true)
+        end
+        local curBagYield = summary.bagItemsUsed or 0
+        if curBagYield > (tracker._prevBagYield or 0) then
+            tracker._prevBagYield = curBagYield
+            clearEmptyLock("bag", true)
+        end
+        if tracker.needResourceRefill then
+            clearEmptyLock("bag", false)
+        end
+        if tracker.resourcesRefilled then
+            clearEmptyLock("guide", true)
+            clearEmptyLock("furnace", true)
+        end
+        local curGuideProgress = (summary.exploreBattlesWon or 0) + (summary.missionsClaimed or 0)
+        if curGuideProgress > (tracker._prevGuideProgress or 0) then
+            tracker._prevGuideProgress = curGuideProgress
+            if not isEmptyLocked("intel") then
+                clearEmptyLock("guide", true)
+            end
         end
         local curHeroYield = (summary.heroFreeRecruited or 0) + (summary.heroLevelUps or 0)
             + (summary.heroStarUps or 0) + (summary.heroSkillUps or 0)
@@ -14758,11 +14819,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.10 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.11 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.10 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-cf0a4905 (excludes Explore Deploy screens from `modal_upgrade_close_x` /
--- `modal_get_more_close_x` sky FPs, immediately dispatches `explore_resume` on Explore Deploy before modal-close recovery, and calls
--- `r.resetStagnation()` on Explore Deploy entry & `explore_battle_start`); preserves all v1.50.9 fixes; 306 anchors, ZERO spend.
+-- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-248ec952 (escalating `300s->600s->1200s` empty backoff on
+-- `guide_recovery_bounce_yield` / `upgrade_modal_no_action_yield` and `bag` empty visits with automatic reset on progress/refill,
+-- plus excludes City/World HUD & Furnace sheets from `btn_skip` global interrupt); preserves all v1.50.10 fixes; 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -524,6 +524,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "bag"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxUses = tonumber(opts.maxUses) or 8
     local delay = tracker.actionDelayMs
 
@@ -558,10 +559,14 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
     }
 
     local function done(r)
+        local wasEmpty = (st.used == 0)
         if st.refillUsed > 0 then
             tracker.resourcesRefilled = true
         end
         tracker.needResourceRefill = false
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, "bag_empty")
+        end
         st.enterMisses = 0
         st.used = 0
         st.refillUsed = 0
