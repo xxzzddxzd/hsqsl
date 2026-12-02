@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.49.4（Wave 55.4 热修 + gmRuntime v2.4.0 + 296 锚点）：修复 ISS-14d80017（mod_guide.lua 将 headerUpgradeTries 上限收紧至 1 并在 header_upgrade_busy_yield 前重置 stagnation，彻底消除双层熔炉抽屉退出时的瞬态停滞告警）；严格零耗钻零消费。",
-  "version": "1.49.4",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.0（Wave 56 + gmRuntime v2.4.0 + 303 无损 projection 锚点）：Gap #14d 四队连发野外采集（煤/木/生肉/铁 + 稀缺优先）；Gap #08 野兽前置 `-` 自动降级（<=3）；温度说明 `>>` 直跳大熔炉；领主指令单趟多发（<=4，建造忙碌智能跳过加速建造）；邮件多标签红点巡检与常规活动发光积分宝箱；ISS-ed804dbc 问卷调查红缎带 X 一键关闭与欢迎弹窗误触修复；ISS-cda5a0e2 补齐左上教学手势 tutorial_hand_ul；严格零耗钻零消费。",
+  "version": "1.50.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.49.4（Wave 55.4：header_upgrade_busy_yield 1 拍让出与停滞清零）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.0（Wave 56：全周期 Lv.1->Lv.25 资源/加速/前置/免费收益引擎）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -403,6 +403,9 @@
     "btn_survivor_assigned_minus": {
       "bundled": true
     },
+    "btn_temp_info_goto_furnace": {
+      "bundled": true
+    },
     "btn_top_left_back_arrow": {
       "bundled": true
     },
@@ -434,6 +437,9 @@
       "bundled": true
     },
     "btn_world_search_blue": {
+      "bundled": true
+    },
+    "btn_world_search_level_minus": {
       "bundled": true
     },
     "building_tab_furniture_active": {
@@ -485,6 +491,9 @@
       "bundled": true
     },
     "dialogue_next_arrow": {
+      "bundled": true
+    },
+    "event_milestone_chest_glow": {
       "bundled": true
     },
     "event_tab_inactive_red_dot": {
@@ -682,6 +691,9 @@
     "mail_screen_header": {
       "bundled": true
     },
+    "mail_tab_inactive_red_dot": {
+      "bundled": true
+    },
     "missions_header_daily": {
       "bundled": true
     },
@@ -764,6 +776,9 @@
       "bundled": true
     },
     "modal_speedup_header": {
+      "bundled": true
+    },
+    "modal_survey_close_x": {
       "bundled": true
     },
     "modal_survivor_arrival_goto": {
@@ -895,6 +910,9 @@
     "tutorial_hand_dr": {
       "bundled": true
     },
+    "tutorial_hand_ul": {
+      "bundled": true
+    },
     "vip_screen_header": {
       "bundled": true
     },
@@ -916,6 +934,9 @@
     "world_search_tab_iron": {
       "bundled": true
     },
+    "world_search_tab_meat": {
+      "bundled": true
+    },
     "world_search_tab_wood": {
       "bundled": true
     }
@@ -925,8 +946,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796173442868,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 55.4 offline verified (pending live mumu2 re-QA)",
-    "traceSummary": "Wave 55.4 micro-fix (ISS-14d80017): mod_guide.lua caps headerUpgradeTries >= 1 and calls r.resetStagnation() before yielding header_upgrade_busy_yield so 2-layer Furnace drawer exit lands on City HUD with streak = 0; 296 anchors, strictly zero spend"
+    "verifiedAt": 1796174906056,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56 Phase A staged offline verified (pending Phase B live QA)",
+    "traceSummary": "Wave 56 Phase A staged (v1.50.0, 303 anchors, 0/80 negative FPs): Gap #14d 4-march World Gather w/ 生肉 Meat (world_search_tab_meat 4/4 TP, 0/76 FP) + scarce priority; Gap #08 Beast level - auto step-down (btn_world_search_level_minus 4/4 TP, 0/76 FP, <=3 steps); 温度说明 >> direct Great Furnace jump (btn_temp_info_goto_furnace 2/2 TP, 0/78 FP); Chief Orders multi-enact (<=4, construction-busy aware); Mail multi-tab red-dot sweep (mail_tab_inactive_red_dot 1/1 TP, 0/79 FP) & Regular Events glowing milestone chests (event_milestone_chest_glow 1/1 TP, 0 unready/79 FP); ISS-ed804dbc modal_survey_close_x (2/2 TP, 0/78 FP) + tightened modal_return_welcome_x (0/80 FP); ISS-cda5a0e2 tutorial_hand_ul (4/4 TP, 0/76 FP); F1->F25 prereq goto seamless handoff; strictly zero spend"
   }
 }

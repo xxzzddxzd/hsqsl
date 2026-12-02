@@ -206,6 +206,7 @@ function M.register(rt, tracker, anchors, opts)
             local hasHand = r.exists("tutorial_hand_dl", { quiet = true })
                 or r.exists("tutorial_hand_dr", { quiet = true })
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
             if not hasHand or guideRounds >= budgetRounds + 6 then
                 return maybeYield(r, "budget_expired")
             end
@@ -224,11 +225,18 @@ function M.register(rt, tracker, anchors, opts)
             drawerHandTapped = false
         end
 
-        -- Priority 1: Forced tutorial pointer (down-left)
+        -- Priority 1: Forced tutorial pointers (`dl` / `ul` / `dr` / `down`)
         local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
         if px then
             if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
                 tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
+                return
+            end
+        end
+        if anchors.tutorial_hand_ul then
+            px, py, m = r.find("tutorial_hand_ul", { quiet = true })
+            if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
                 return
             end
         end

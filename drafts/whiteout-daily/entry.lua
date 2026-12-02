@@ -1,4 +1,4 @@
--- whiteout-daily v1.48.4 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.0 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
 -- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout `特训营`/Gold Key x1/720p/star-up guards,
 -- `hud_temp_badge` cross-res calibration & deduplicated exploration defeat trace; ZERO spend.

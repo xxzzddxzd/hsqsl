@@ -1276,13 +1276,29 @@ M.POPUPS = {
         tapOffset = { 0, 0 },
         attach = "bottom_right",
     },
+    modal_survey_close_x = {
+        mainColor = "0xDD4444",
+        offsets = "-25|-7|0xFEFEFE,-44|36|0xAE3030,6|22|0xB6855B,-19|36|0x876242,-44|-21|0xBA3636,6|-14|0xCD3D3D,-31|15|0xA92828",
+        region = { 540, 200, 650, 330 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -18, -1 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     modal_return_welcome_x = {
         mainColor = "0xCAAC70",
         offsets = "-60|-32|0xFFFFFF,-69|16|0xE7D8C6,0|24|0xA17C53,-26|-40|0xD8C08E,-34|16|0xB29864",
         region = { 1154, 679, 1281, 801 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
-        attach = "top_right",
+        capture = { 1440, 3200 },
+        attach = "center",
     },
     modal_vip_login_close_x = {
         mainColor = "0x45CEED",
@@ -1463,6 +1479,18 @@ M.NAV = {
         capture = { 720, 1280 },
         attach = "top",
     },
+    btn_temp_info_goto_furnace = {
+        mainColor = "0x4184D5",
+        offsets = "19|33|0xFEFFFF,-4|-20|0x4184D5,-14|-7|0x4184D5,5|-7|0x4184D5,-14|-13|0x4184D5,-135|0|0x0D3D7C,-135|25|0x0F3D7C",
+        region = { 575, 880, 680, 1020 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -2, 2 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     hud_btn_explore = {
         mainColor = "0x4E6FA7",
         offsets = "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
@@ -1626,6 +1654,18 @@ M.GUIDE = {
         similarity = 86,
         tapOffset = { 37, 210 },
         attach = "auto",
+    },
+    tutorial_hand_ul = {
+        mainColor = "0x9B6746",
+        offsets = "102|71|0xCEC3B6,162|14|0xDCD4C8,130|86|0xB6AA9F,162|77|0x000000,102|-36|0xB48E74,20|71|0x604034,-62|-71|0xBB9E8A,20|-71|0xB8957D,40|36|0x855135",
+        region = { 60, 140, 1380, 2400 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -130, -105 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     quest_scroll_icon = {
         mainColor = "0xDCBEA0",
@@ -1834,6 +1874,18 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { 0, -27 },
         attach = "center",
+    },
+    mail_tab_inactive_red_dot = {
+        mainColor = "0xFF3939",
+        offsets = "41|40|0x6B9FD9,41|-24|0x00315E,14|-8|0xFEFEFE,27|-16|0xB72F3F,-14|-16|0x79B1EF,27|8|0xEE2F2F",
+        region = { 80, 275, 1170, 410 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -84, 43 },
+        capture = { 1440, 3200 },
+        attach = "top",
     },
     hud_btn_7day_checkin = {
         mainColor = "0xE8955B",
@@ -2071,6 +2123,18 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -167, 54 },
         attach = "top",
+    },
+    event_milestone_chest_glow = {
+        mainColor = "0xECC833",
+        offsets = "60|-89|0x5E281D,60|53|0xAD8D39,-45|53|0xC0BB83,-15|-54|0x8D5629,60|-18|0xF5B645,15|-18|0xFFFF7C",
+        region = { 150, 2560, 1300, 2860 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 15, -8 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
     },
     btn_alliance_tech_donate_blue = {
         mainColor = "0x50A6FD",
@@ -3065,6 +3129,30 @@ M.CITY_OPS = {
         tapOffset = { 61, -19 },
         attach = "bottom_right",
     },
+    world_search_tab_meat = {
+        mainColor = "0x386193",
+        offsets = "-61|156|0xFFFFFF,-82|58|0x0B0914,41|98|0xA6A5B8,-123|117|0xBDE7FC,-21|78|0x342C48,0|117|0x8D7E78,-123|0|0x386193",
+        region = { 100, 2320, 1360, 2600 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -41, 78 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    btn_world_search_level_minus = {
+        mainColor = "0x0277EF",
+        offsets = "-44|-86|0x9EE9FE,44|-75|0x52A6FD,44|0|0x13397F,-44|-11|0x298AF4,-11|-43|0xFFFFFF,22|-32|0x2F80CC,0|-86|0x4EA5FC",
+        region = { 56, 2668, 224, 2834 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, -43 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
     btn_world_search_blue = {
         mainColor = "0x4DA5FC",
         offsets = "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC",
@@ -3974,6 +4062,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+            or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+            or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
         )
         if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
@@ -4176,7 +4266,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.modal_return_welcome_x
+        -- Wave 56 (ISS-ed804dbc): Dismiss `问卷调查` survey parchment popup via its red-ribbon white `X` FIRST!
+        if opts.anchors and opts.anchors.modal_survey_close_x
+            and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_survey_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        -- Wave 56 (ISS-ed804dbc): `modal_return_welcome_x` NEVER coexists with clean City/World HUD or `问卷调查`!
+        if not M.isOnCityOrWorldHud(r, opts.anchors)
+            and opts.anchors and opts.anchors.modal_return_welcome_x
             and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 250 }) then
             r.trace("recovery", { reason = "dismiss_return_welcome_modal" })
             tracker.resetStreak()
@@ -4469,7 +4570,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
         if anchors[handName] then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
@@ -4725,7 +4826,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_return_welcome_x
+    if anchors and anchors.modal_survey_close_x
+        and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_survey_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if not M.isOnCityOrWorldHud(r, anchors) and anchors and anchors.modal_return_welcome_x
         and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 200 }) then
         r.trace("recovery", { reason = "close_return_welcome_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -4966,6 +5074,8 @@ function M.registerOrientState(rt, tracker, nextState, opts)
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
@@ -6643,38 +6753,62 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     if inCityHud then
         tracker.worldSearchTapCount = 0
         tracker.worldSearchStuck = false
+        tracker.worldBeastStepDowns = 0
+        tracker.worldBeastSteppedDown = false
     else
+        local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+            or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
         if anchors.btn_world_beast_attack_orange then
             local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 tracker.worldSearchTapCount = 0
                 tracker.worldSearchStuck = false
+                tracker.worldBeastStepDowns = 0
+                tracker.worldBeastSteppedDown = false
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_attack", {})
                 return true
             end
         end
 
-        if anchors.world_beast_card_cta then
+        -- Wave 56 (Gap #08): When `world_beast_card_cta` (`前往`) AND `world_search_drawer_search` are BOTH visible
+        -- (e.g. prereq toast `必须先击败4级的野兽!`), skip re-tapping `前往` so step 1d can step down level via `-`!
+        if not hasSearchDrawer and anchors.world_beast_card_cta then
             local px, py, m = r.find("world_beast_card_cta", { quiet = true })
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
                 tracker.worldSearchTapCount = 0
                 tracker.worldSearchStuck = false
+                tracker.worldBeastStepDowns = 0
+                tracker.worldBeastSteppedDown = false
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_cta", {})
                 return true
             end
         end
 
-        -- 1d. World Map Search Drawer (`搜索` button, e.g. beast hunt quests) — strictly bounded across streak resets (ISS-849ae9cd)!
+        -- 1d. World Map Search Drawer (`搜索` button + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!)
         if anchors.world_search_drawer_search then
             local px, py, m = r.find("world_search_drawer_search", { quiet = true })
             if px then
                 local taps = tracker.worldSearchTapCount or 0
-                if taps < 2 and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 2) then
+                local stepDowns = tracker.worldBeastStepDowns or 0
+                -- If a previous `搜索` kept the drawer open (prereq beast locked!) and `-` is available, step down level (<= 3)!
+                if taps >= 1 and not tracker.worldBeastSteppedDown and stepDowns < 3
+                    and anchors.btn_world_search_level_minus
+                    and r.tapAnchor("btn_world_search_level_minus", { quiet = true, afterMs = delay + 350 }) then
+                    tracker.worldBeastStepDowns = stepDowns + 1
+                    tracker.worldBeastSteppedDown = true
+                    r.resetStagnation()
+                    r.trace("world_beast_level_step_down", { step = tracker.worldBeastStepDowns, searchAttempt = taps })
+                    return true
+                end
+                if (taps < 1 or tracker.worldBeastSteppedDown)
+                    and taps < 5
+                    and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 3) then
                     tracker.worldSearchTapCount = taps + 1
+                    tracker.worldBeastSteppedDown = false
                     tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
-                    r.trace("city_ops_world_search", { attempt = tracker.worldSearchTapCount })
+                    r.trace("city_ops_world_search", { attempt = tracker.worldSearchTapCount, stepDowns = tracker.worldBeastStepDowns or 0 })
                     return true
                 end
                 tracker.worldSearchStuck = true
@@ -7233,7 +7367,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
             if anchors[handName] and r.tapAnchor(handName, { quiet = true, afterMs = delay + 750 }) then
                 st.ticks = 0
                 r.trace("quick_troops_tutorial_hand", { anchor = handName })
@@ -7412,7 +7546,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     end
 
     local function findBuildTutorialHand(r)
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
             if anchors[handName] then
                 local px, py, m = r.find(handName, { quiet = true })
                 if px and not (px > 1050 and py > 2150) then
@@ -7466,7 +7600,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return true
             end
         end
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
             if anchors[handName] then
                 local px, py, m = r.find(handName, { quiet = true })
                 -- Ignore tutorial hands pointing at the bottom-right HUD rail (e.g. Chief Orders `颁布领主指令` at x>1050, y>2150)
@@ -7707,11 +7841,23 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
         if not nav.isInCity(r, anchors) then
             if st.awaitingTempBadge then
-                -- Wave 55.3 (ISS-e7cd9104): If `hud_temp_badge` opened `温度说明` with a forced tutorial hand (`>>`),
-                -- advance the tutorial hand FIRST (jumps straight to Great Furnace!) before dismissing via `tryBackOrClose`!
+                -- Wave 55.3/56: If `hud_temp_badge` opened `温度说明`, advance forced tutorial hand (`>>`) FIRST,
+                -- else tap post-tutorial `btn_temp_info_goto_furnace` (`>>`) directly to jump & center on Great Furnace
+                -- (bounded 1 attempt, 0 diamonds, NEVER toggles furnace power!), before falling back to modal dismiss!
                 st.awaitingTempBadge = false
                 if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                    tracker.cameraCenteredOnFurnace = true
                     r.trace("furnace_climb_temp_badge_tutorial_jump", {})
+                    return
+                end
+                if anchors.btn_temp_info_goto_furnace
+                    and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+                    and r.tapAnchor("btn_temp_info_goto_furnace", { quiet = true, afterMs = delay + 750 }) then
+                    tracker.cameraCenteredOnFurnace = true
+                    tracker.cameraCenteredOnBuilding = false
+                    st.openPhase = 0
+                    r.resetStagnation()
+                    r.trace("furnace_climb_temp_info_goto_furnace", {})
                     return
                 end
                 r.trace("furnace_climb_temp_badge_dismiss_modal", {})
@@ -7965,18 +8111,22 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 4. Core upgrade / prerequisite chain step
+        -- 4. Core upgrade / prerequisite chain step (F1->F25 audit: capture `wasPrereqGoto` so `前往` smoothly opens target building!)
         local wasModalUpgrade = (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
             or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right_blue", { quiet = true }))
+        local wasPrereqGoto = anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true })
         if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
             st.missTicks = 0
             st.speedupOpened = false
             st.justFinishedSpeedup = false
             st.jumpedViaQuickQueue = false
-            if wasModalUpgrade then
+            if wasModalUpgrade or wasPrereqGoto then
                 st.justStartedPrereqBuild = true
                 st.triedFurnaceFirst = false
                 tracker.cameraCenteredOnBuilding = true
+                if wasPrereqGoto then
+                    tracker.cameraCenteredOnFurnace = false
+                end
             end
             return
         end
@@ -8139,13 +8289,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 end
 
 -- Composable World Map Resource Gathering Flow (`野外` -> `🔍` -> `煤矿`/`铁矿`/`木材` -> `搜索` -> `采集` -> `出征`).
--- Dispatches idle march queues to gather Coal / Iron / Wood continuously during multi-hour Furnace upgrades.
--- Skips cleanly if all march queues are busy; strictly ZERO diamonds / cash spending.
+-- Composable World Map Multi-March Resource Gathering Flow (`野外 -> 搜索放大镜 -> 煤矿/木材/生肉/铁矿 -> 搜索 -> 采集 -> 出征`).
+-- Wave 56 (Gap #14d): 4-way rotation (`coal -> wood -> meat -> iron`) + scarce resource priority (`tracker.lastShortageResource`)
+-- + multi-march loop (dispatches up to `maxMarches = 4` idle queues in a single World Map visit!); strictly ZERO spend.
 function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "world_gather"
     local nextState = opts.nextState
     local summary = opts.summary
+    local maxMarches = tonumber(opts.maxMarches) or 4
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -8155,8 +8307,16 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     local RESOURCE_TABS = {
         "world_search_tab_coal",
-        "world_search_tab_iron",
         "world_search_tab_wood",
+        "world_search_tab_meat",
+        "world_search_tab_iron",
+    }
+
+    local SHORTAGE_TAB_MAP = {
+        coal = "world_search_tab_coal",
+        wood = "world_search_tab_wood",
+        meat = "world_search_tab_meat",
+        iron = "world_search_tab_iron",
     }
 
     local st = {
@@ -8168,20 +8328,26 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         searchTicks = 0,
         gatherTapped = false,
         actTicks = 0,
+        dispatchedInVisit = 0,
         exitTicks = 0,
         exitLoops = 0,
         dismissTries = 0,
     }
 
-    local function resetFlow()
-        st.enterTicks = 0
-        st.worldSwitches = 0
+    local function resetPerMarch()
         st.swipedTabs = false
         st.resourceSelected = false
         st.searched = false
         st.searchTicks = 0
         st.gatherTapped = false
         st.actTicks = 0
+        st.enterTicks = 0
+    end
+
+    local function resetFlow()
+        resetPerMarch()
+        st.worldSwitches = 0
+        st.dispatchedInVisit = 0
         st.exitTicks = 0
         st.exitLoops = 0
         st.dismissTries = 0
@@ -8190,7 +8356,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
-        r.trace("world_gather_done", { reason = reason or "complete" })
+        r.trace("world_gather_done", { reason = reason or "complete", dispatched = st.dispatchedInVisit })
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
@@ -8205,6 +8371,11 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             if nav.isInCity(r, anchors) then
                 return finishFlow(r, "wilderness_locked")
             end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if st.dispatchedInVisit >= maxMarches then
             st.exitTicks = 0
             return sExit
         end
@@ -8229,7 +8400,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             tracker.inWildernessEntry = false
             st.enterTicks = 0
             st.searchTicks = 0
-            r.trace("world_gather_open_search", {})
+            r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1 })
             return sSearch
         end
 
@@ -8282,30 +8453,49 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
-            local hasResTab = (anchors.world_search_tab_coal and r.exists("world_search_tab_coal", { quiet = true }))
+            local preferredTab = nil
+            if st.dispatchedInVisit == 0 and type(tracker.lastShortageResource) == "string" then
+                preferredTab = SHORTAGE_TAB_MAP[tracker.lastShortageResource]
+            end
+            local rot = (tracker.gatherRotation or 0) % #RESOURCE_TABS
+            local orderedTabs = {}
+            if preferredTab then
+                orderedTabs[#orderedTabs + 1] = preferredTab
+            end
+            for offset = 0, #RESOURCE_TABS - 1 do
+                local tabKey = RESOURCE_TABS[((rot + offset) % #RESOURCE_TABS) + 1]
+                if tabKey ~= preferredTab then
+                    orderedTabs[#orderedTabs + 1] = tabKey
+                end
+            end
+
+            local targetTab = orderedTabs[1]
+            local targetVisible = targetTab and anchors[targetTab] and r.exists(targetTab, { quiet = true })
+            local anyResVisible = (anchors.world_search_tab_coal and r.exists("world_search_tab_coal", { quiet = true }))
                 or (anchors.world_search_tab_iron and r.exists("world_search_tab_iron", { quiet = true }))
                 or (anchors.world_search_tab_wood and r.exists("world_search_tab_wood", { quiet = true }))
+                or (anchors.world_search_tab_meat and r.exists("world_search_tab_meat", { quiet = true }))
 
-            if not hasResTab and not st.swipedTabs then
+            if (not anyResVisible or (preferredTab and not targetVisible)) and not st.swipedTabs then
                 st.swipedTabs = true
                 r.swipe(1200, 2455, 200, 2455, 350)
                 r.sleep(650)
-                r.trace("world_gather_swipe_resources", {})
+                r.trace("world_gather_swipe_resources", { preferred = preferredTab or "" })
                 return
             end
 
             if not st.resourceSelected then
-                local rot = (tracker.gatherRotation or 0) % #RESOURCE_TABS
-                for offset = 0, #RESOURCE_TABS - 1 do
-                    local idx = ((rot + offset) % #RESOURCE_TABS) + 1
-                    local tabKey = RESOURCE_TABS[idx]
+                for i = 1, #orderedTabs do
+                    local tabKey = orderedTabs[i]
                     if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 500 }) then
                         st.resourceSelected = true
-                        r.trace("world_gather_select_resource", { tab = tabKey })
+                        if tabKey == preferredTab then
+                            tracker.lastShortageResource = nil
+                        end
+                        r.trace("world_gather_select_resource", { tab = tabKey, prioritized = (tabKey == preferredTab) })
                         return
                     end
                 end
-                -- If preferred tab already has selection brackets, proceed directly to Search
                 st.resourceSelected = true
             end
 
@@ -8313,7 +8503,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 and r.tapAnchor("btn_world_search_blue", { quiet = true, afterMs = delay + 1150 }) then
                 st.searched = true
                 st.actTicks = 0
-                r.trace("world_gather_search_submit", {})
+                r.trace("world_gather_search_submit", { marchIndex = st.dispatchedInVisit + 1 })
                 return sAct
             end
         end
@@ -8329,7 +8519,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            r.trace("world_gather_queue_full_dismissed", {})
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit })
             st.exitTicks = 0
             return sExit
         end
@@ -8339,12 +8529,12 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
             or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
             nav.tryBackOrClose(r, tracker, { anchors = anchors })
-            r.trace("world_gather_zero_diamond_abort", {})
+            r.trace("world_gather_zero_diamond_abort", { dispatched = st.dispatchedInVisit })
             st.exitTicks = 0
             return sExit
         end
 
-        -- 1. March Deploy screen (`出征` blue button ONLY — checks 1-line gather deploy first, then 2-line march deploy)
+        -- 1. March Deploy screen (`出征` blue button ONLY)
         if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
             for _, deployAnchor in ipairs({ "btn_world_gather_deploy_blue", "btn_world_march_deploy_blue" }) do
                 if anchors[deployAnchor] then
@@ -8353,15 +8543,21 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         tracker.tapMatch(r, anchors, deployAnchor, px, py, m, delay + 1100)
                         tracker.gatherRotation = (tracker.gatherRotation or 0) + 1
+                        st.dispatchedInVisit = st.dispatchedInVisit + 1
                         if summary then
                             summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
                             summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
                         end
                         r.trace("world_gather_dispatched", {
                             anchor = deployAnchor,
-                            count = summary and summary.gatherDispatched or 1,
+                            count = summary and summary.gatherDispatched or st.dispatchedInVisit,
+                            visitMarch = st.dispatchedInVisit,
                             rotation = tracker.gatherRotation,
                         })
+                        if st.dispatchedInVisit < maxMarches then
+                            resetPerMarch()
+                            return sEnter
+                        end
                         st.exitTicks = 0
                         return sExit
                     end
@@ -8377,15 +8573,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 st.gatherTapped = true
                 st.actTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_gather_blue", px, py, m, delay + 950)
-                r.trace("world_gather_tap_card", {})
+                r.trace("world_gather_tap_card", { marchIndex = st.dispatchedInVisit + 1 })
                 return
             end
         end
 
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
-            -- March queues already busy (tapping `采集` stayed on World Map) -> skip cleanly!
-            r.trace("world_gather_queue_busy", {})
+            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit })
             st.exitTicks = 0
             return sExit
         end
@@ -8436,13 +8631,16 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     return sEnter
 end
 
--- Composable FREE Chief Order Flow (`领主指令` -> `加速建造` -20% build time for 5m AND `立即生产` 5-day resource burst
--- using FREE `民意`). Strictly checks red-dot ready markers & gold `⭐ 民意` star buttons ONLY; ZERO diamonds / cash!
+-- Composable FREE Chief Order Multi-Enact Flow (`领主指令` -> up to 4 ready free orders in 1 visit!).
+-- Wave 56 (Gap #14a): Enacts `加速建造` ONLY when construction is NOT already busy, plus `立即生产`,
+-- `高效工作`, and `节日狂欢` using FREE `民意` ONLY; returns to shelf after each enact; strictly ZERO diamonds / cash!
 function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "chief_order"
     local nextState = opts.nextState
     local summary = opts.summary
+    local maxEnacts = tonumber(opts.maxEnacts) or 4
+    local isConstructionBusyFn = opts.isConstructionBusy
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -8460,7 +8658,8 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         triedFestivities = false,
         triedEfficientWork = false,
         activeOrder = "",
-        enacted = false,
+        enactedOnCurrent = false,
+        enactedCount = 0,
     }
 
     local function resetFlow()
@@ -8473,7 +8672,15 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         st.triedFestivities = false
         st.triedEfficientWork = false
         st.activeOrder = ""
-        st.enacted = false
+        st.enactedOnCurrent = false
+        st.enactedCount = 0
+    end
+
+    local function isConstructionBusy()
+        if type(isConstructionBusyFn) == "function" then
+            return isConstructionBusyFn() == true
+        end
+        return tracker.furnaceBusyWaitingSpeedup == true
     end
 
     local function hasOrderDetail(r)
@@ -8484,7 +8691,12 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
-        r.trace("chief_order_done", { reason = reason or "complete", enacted = st.enacted, order = st.activeOrder })
+        r.trace("chief_order_done", {
+            reason = reason or "complete",
+            enacted = st.enactedCount > 0,
+            enactedCount = st.enactedCount,
+            order = st.activeOrder,
+        })
         resetFlow()
         tracker.resetStreak()
         if nextState then return nextState end
@@ -8517,16 +8729,21 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sShelf, function(r)
+        if st.enactedCount >= maxEnacts then
+            st.exitTicks = 0
+            return sExit
+        end
         if hasOrderDetail(r) then
             st.detailTicks = 0
             return sDetail
         end
 
         if anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }) then
-            if not st.triedRush and anchors.chief_order_rush_build_ready
+            if not st.triedRush and not isConstructionBusy() and anchors.chief_order_rush_build_ready
                 and r.tapAnchor("chief_order_rush_build_ready", { quiet = true, afterMs = delay + 750 }) then
                 st.triedRush = true
                 st.activeOrder = "rush_build"
+                st.enactedOnCurrent = false
                 st.detailTicks = 0
                 r.resetStagnation()
                 r.trace("chief_order_select_rush_build", {})
@@ -8536,30 +8753,35 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
                 and r.tapAnchor("chief_order_instant_prod_ready", { quiet = true, afterMs = delay + 750 }) then
                 st.triedInstantProd = true
                 st.activeOrder = "instant_prod"
+                st.enactedOnCurrent = false
                 st.detailTicks = 0
                 r.resetStagnation()
                 r.trace("chief_order_select_instant_prod", {})
-                return sDetail
-            end
-            if not st.triedFestivities and anchors.chief_order_festivities_ready
-                and r.tapAnchor("chief_order_festivities_ready", { quiet = true, afterMs = delay + 750 }) then
-                st.triedFestivities = true
-                st.activeOrder = "festivities"
-                st.detailTicks = 0
-                r.resetStagnation()
-                r.trace("chief_order_select_festivities", {})
                 return sDetail
             end
             if not st.triedEfficientWork and anchors.chief_order_efficient_work_ready
                 and r.tapAnchor("chief_order_efficient_work_ready", { quiet = true, afterMs = delay + 750 }) then
                 st.triedEfficientWork = true
                 st.activeOrder = "efficient_work"
+                st.enactedOnCurrent = false
                 st.detailTicks = 0
                 r.resetStagnation()
                 r.trace("chief_order_select_efficient_work", {})
                 return sDetail
             end
+            if not st.triedFestivities and anchors.chief_order_festivities_ready
+                and r.tapAnchor("chief_order_festivities_ready", { quiet = true, afterMs = delay + 750 }) then
+                st.triedFestivities = true
+                st.activeOrder = "festivities"
+                st.enactedOnCurrent = false
+                st.detailTicks = 0
+                r.resetStagnation()
+                r.trace("chief_order_select_festivities", {})
+                return sDetail
+            end
             r.trace("chief_order_none_ready", {
+                enactedCount = st.enactedCount,
+                constructionBusy = isConstructionBusy(),
                 triedRush = st.triedRush,
                 triedInstantProd = st.triedInstantProd,
                 triedFestivities = st.triedFestivities,
@@ -8578,7 +8800,6 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDetail, function(r)
-        -- Strictly ZERO-DIAMOND guard
         if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             or (not nav.isOnCityOrWorldHud(r, anchors)
                 and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
@@ -8589,9 +8810,14 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        if anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }) then
+            st.shelfTicks = 0
+            return sShelf
+        end
+
         if hasOrderDetail(r) then
             local enactedNow = false
-            if not st.enacted then
+            if not st.enactedOnCurrent then
                 if anchors.btn_chief_order_enact_blue
                     and r.tapAnchor("btn_chief_order_enact_blue", { quiet = true, afterMs = delay + 1400 }) then
                     enactedNow = true
@@ -8607,33 +8833,48 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
                 end
             end
             if enactedNow then
-                st.enacted = true
+                st.enactedOnCurrent = true
+                st.enactedCount = st.enactedCount + 1
                 r.resetStagnation()
                 if summary then
                     summary.chiefOrdersEnacted = (summary.chiefOrdersEnacted or 0) + 1
                 end
                 local orderTag = st.activeOrder ~= "" and st.activeOrder or "chief_order"
-                r.trace("chief_order_enacted", { order = orderTag, count = summary and summary.chiefOrdersEnacted or 1 })
-                st.exitTicks = 0
-                return sExit
+                r.trace("chief_order_enacted", {
+                    order = orderTag,
+                    count = summary and summary.chiefOrdersEnacted or st.enactedCount,
+                    visitCount = st.enactedCount,
+                })
+                if st.enactedCount >= maxEnacts then
+                    st.exitTicks = 0
+                    return sExit
+                end
+                st.detailTicks = 0
+                return
             end
-            -- Already on cooldown or insufficient free Approval (`民意`)
-            r.trace("chief_order_enact_unavailable", { order = st.activeOrder, enacted = st.enacted })
+            if not st.enactedOnCurrent then
+                r.trace("chief_order_enact_unavailable", { order = st.activeOrder, enactedCount = st.enactedCount })
+            end
+            if anchors.btn_top_left_back_arrow
+                and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 500 }) then
+                st.shelfTicks = 0
+                return sShelf
+            end
             st.exitTicks = 0
             return sExit
         end
 
         st.detailTicks = st.detailTicks + 1
-        if st.detailTicks >= 4 then
-            st.exitTicks = 0
-            return sExit
+        if st.detailTicks >= 3 then
+            st.shelfTicks = 0
+            return sShelf
         end
         r.sleep(350)
     end)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, st.enacted and "chief_order_enacted" or "chief_order_checked")
+            return finishFlow(r, st.enactedCount > 0 and "chief_order_enacted" or "chief_order_checked")
         end
         if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             st.exitTicks = 0
@@ -8870,6 +9111,7 @@ function M.register(rt, tracker, anchors, opts)
             local hasHand = r.exists("tutorial_hand_dl", { quiet = true })
                 or r.exists("tutorial_hand_dr", { quiet = true })
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
             if not hasHand or guideRounds >= budgetRounds + 6 then
                 return maybeYield(r, "budget_expired")
             end
@@ -8888,11 +9130,18 @@ function M.register(rt, tracker, anchors, opts)
             drawerHandTapped = false
         end
 
-        -- Priority 1: Forced tutorial pointer (down-left)
+        -- Priority 1: Forced tutorial pointers (`dl` / `ul` / `dr` / `down`)
         local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
         if px then
             if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
                 tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
+                return
+            end
+        end
+        if anchors.tutorial_hand_ul then
+            px, py, m = r.find("tutorial_hand_ul", { quiet = true })
+            if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
                 return
             end
         end
@@ -9329,7 +9578,7 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.51.4 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
 -- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout/Gold Key x1/720p/star-up guards,
 -- Academy Research visual non-MAX node scanner, pre-Quick-Queue `hud_temp_badge` Furnace climb & deduplicated defeat cooldown; ZERO spend.

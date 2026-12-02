@@ -38,6 +38,8 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
+        tabSwitches = 0,
+        visitedTabXs = {},
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -46,9 +48,20 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
+        st.tabSwitches = 0
+        st.visitedTabXs = {}
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
+    end
+
+    local function hasVisitedMailTab(px)
+        for i = 1, #st.visitedTabXs do
+            if math.abs(st.visitedTabXs[i] - px) <= 85 then
+                return true
+            end
+        end
+        return false
     end
 
     local function finishFlow(r, reason)
@@ -106,8 +119,23 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
                 if summary then
                     summary.mailClaimed = true
                 end
-                r.trace("daily_mail_claimed", {})
+                r.trace("daily_mail_claimed", { tabSwitches = st.tabSwitches })
                 return
+            end
+
+            -- Wave 56: Sweep remaining unread Mail tabs (`战争`/`联盟`/`系统`/`报告`) via `mail_tab_inactive_red_dot` (max 4 tabs)!
+            if st.tabSwitches < 4 and anchors.mail_tab_inactive_red_dot then
+                local px, py, m = r.find("mail_tab_inactive_red_dot", { quiet = true })
+                if px and not hasVisitedMailTab(px) then
+                    st.visitedTabXs[#st.visitedTabXs + 1] = px
+                    st.tabSwitches = st.tabSwitches + 1
+                    st.claimTapped = false
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    tracker.tapMatch(r, anchors, "mail_tab_inactive_red_dot", px, py, m, delay + 600)
+                    r.trace("daily_mail_switch_tab", { tabSwitch = st.tabSwitches, x = px })
+                    return
+                end
             end
 
             if st.claimTapped
@@ -319,6 +347,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
+        chestClaimed = false,
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -327,6 +356,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
+        st.chestClaimed = false
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
@@ -920,6 +950,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         enterMisses = 0,
         waitTicks = 0,
         claimed = 0,
+        activityChestsClaimed = 0,
         tabSwitchTries = 0,
         checkedGrowth = false,
         exitTicks = 0,
@@ -930,6 +961,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.enterMisses = 0
         st.waitTicks = 0
         st.claimed = 0
+        st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
         st.exitTicks = 0
@@ -1121,6 +1153,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         exitLoops = 0,
         claimed = 0,
+        chestClaims = 0,
         tabSwitches = 0,
         swipedTabs = false,
         visitedTabXs = {},
@@ -1132,6 +1165,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.exitLoops = 0
         st.claimed = 0
+        st.chestClaims = 0
         st.tabSwitches = 0
         st.swipedTabs = false
         st.visitedTabXs = {}
@@ -1201,6 +1235,25 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
                 end
                 r.trace("daily_event_claimed", { count = st.claimed })
                 return
+            end
+
+            -- 1b. Wave 56 (Gap #05): Ready GLOWING golden milestone reward chests (`最强王国` alliance/stage chests)!
+            --     Strictly matched via golden sunburst halo `event_milestone_chest_glow` (0 hits on unready chests, 0 spend)!
+            if (st.chestClaims or 0) < 6 and st.claimed < maxEventClaims and anchors.event_milestone_chest_glow then
+                local cx, cy, cm = r.find("event_milestone_chest_glow", { quiet = true })
+                if cx and not (tracker.isSameSpot("event_milestone_chest_glow", cx, cy) and tracker.streak >= 2) then
+                    r.resetStagnation()
+                    st.chestClaims = (st.chestClaims or 0) + 1
+                    st.claimed = st.claimed + 1
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    if summary then
+                        summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
+                    end
+                    tracker.tapMatch(r, anchors, "event_milestone_chest_glow", cx, cy, cm, delay + 800)
+                    r.trace("daily_event_chest_claimed", { count = st.chestClaims, x = cx, y = cy })
+                    return
+                end
             end
 
             -- 2. Switch to next unvisited inactive tab showing a red dot

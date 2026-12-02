@@ -1,4 +1,4 @@
--- whiteout-auto-guide v2.51.4 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.0 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
 -- Wave 55 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 55 Hero dual-layout/Gold Key x1/720p/star-up guards,
 -- Academy Research visual non-MAX node scanner, pre-Quick-Queue `hud_temp_badge` Furnace climb & deduplicated defeat cooldown; ZERO spend.

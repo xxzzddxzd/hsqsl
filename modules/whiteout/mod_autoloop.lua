@@ -46,6 +46,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "tutorial_hand_dl",
     "tutorial_hand_dr",
     "tutorial_hand_down",
+    "tutorial_hand_ul",
     "chapter_header_title",
     "btn_claim_green",
     "btn_claim_all_green",
@@ -550,6 +551,10 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_chief_orders",
         nextState = hubState,
         summary = summary,
+        maxEnacts = 4,
+        isConstructionBusy = function()
+            return tracker.furnaceBusyWaitingSpeedup == true or not isReady("furnace")
+        end,
     })
 
     local sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
@@ -704,7 +709,8 @@ function M.register(rt, tracker, anchors, opts)
         local hasTutorialHand = not onExploreDefeat and not (exploreDefeatLocked and onExploreUiQuick)
             and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
-                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true })))
+                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true })))
         if hasTutorialHand then
             if allowGuide and not exploreDefeatLocked and isReady("guide") then
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
@@ -967,7 +973,8 @@ function M.register(rt, tracker, anchors, opts)
         if allowGuide and not exploreDefeatLocked and ((anchors.modal_survivor_arrival_goto and r.exists("modal_survivor_arrival_goto", { quiet = true }))
             or (isReady("guide")
                 and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
-                    or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))))) then
+                    or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                    or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))))) then
             return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2, 0)
         end
 

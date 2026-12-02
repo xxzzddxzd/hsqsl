@@ -1,7 +1,8 @@
--- whiteout-autoloop v1.49.4 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.0 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 55.4 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-14d80017 (`mod_guide.lua` caps `headerUpgradeTries >= 1` and resets
--- stagnation on `header_upgrade_busy_yield` for clean 2-layer Furnace drawer exit); 296 anchors, ZERO spend.
+-- Wave 56 (`1440x3200` + `1440x2560` + `720x1280`): Gap #14d 4-march World Gather (`生肉` Meat + scarce resource priority);
+-- Gap #08 Beast level `-` auto step-down (`<=3`); `温度说明` `>>` direct Great Furnace jump; Chief Orders multi-enact (`<=4`, construction-busy aware);
+-- Mail multi-tab red-dot sweep & Regular Events glowing milestone chests; ISS-ed804dbc `问卷调查` close & `modal_return_welcome_x` fix; ISS-cda5a0e2 `tutorial_hand_ul` (`↖`); 303 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

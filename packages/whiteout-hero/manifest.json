@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-hero",
   "name": "寒霜启示录-英雄",
-  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.11.4：同步 Wave 55.4 共享库，严格零耗钻。",
-  "version": "1.11.4",
+  "description": "寒霜启示录（Whiteout Survival）英雄养成功能技能 v1.12.0：同步 Wave 56 共享库（英雄详情内页招募按钮钩子、问卷调查 X 关闭与四方向教学手势），严格零耗钻。",
+  "version": "1.12.0",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录英雄养成 v1.11.4（Wave 55.4 同步）",
+    "summary": "寒霜启示录英雄养成 v1.12.0（Wave 56 共享库同步）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), executes zero-diamond free hero recruitment, upgrades red-dot-eligible heroes (level/star/skills) across hero roster, and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -98,6 +98,9 @@
       "bundled": true
     },
     "btn_skip_snow": {
+      "bundled": true
+    },
+    "btn_temp_info_goto_furnace": {
       "bundled": true
     },
     "btn_top_left_back_arrow": {
@@ -232,6 +235,9 @@
     "modal_shortage_close_x": {
       "bundled": true
     },
+    "modal_survey_close_x": {
+      "bundled": true
+    },
     "modal_vip_login_close_x": {
       "bundled": true
     },
@@ -271,8 +277,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796173443998,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 55.4 offline verified (pending live mumu2 re-QA)",
-    "traceSummary": "Wave 55.4 micro-fix (ISS-14d80017): mod_guide.lua caps headerUpgradeTries >= 1 and calls r.resetStagnation() before yielding header_upgrade_busy_yield so 2-layer Furnace drawer exit lands on City HUD with streak = 0; 296 anchors, strictly zero spend"
+    "verifiedAt": 1796174907337,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56 Phase A staged offline verified (pending Phase B live QA)",
+    "traceSummary": "Wave 56 Phase A staged (v1.50.0, 303 anchors, 0/80 negative FPs): Gap #14d 4-march World Gather w/ 生肉 Meat (world_search_tab_meat 4/4 TP, 0/76 FP) + scarce priority; Gap #08 Beast level - auto step-down (btn_world_search_level_minus 4/4 TP, 0/76 FP, <=3 steps); 温度说明 >> direct Great Furnace jump (btn_temp_info_goto_furnace 2/2 TP, 0/78 FP); Chief Orders multi-enact (<=4, construction-busy aware); Mail multi-tab red-dot sweep (mail_tab_inactive_red_dot 1/1 TP, 0/79 FP) & Regular Events glowing milestone chests (event_milestone_chest_glow 1/1 TP, 0 unready/79 FP); ISS-ed804dbc modal_survey_close_x (2/2 TP, 0/78 FP) + tightened modal_return_welcome_x (0/80 FP); ISS-cda5a0e2 tutorial_hand_ul (4/4 TP, 0/76 FP); F1->F25 prereq goto seamless handoff; strictly zero spend"
   }
 }

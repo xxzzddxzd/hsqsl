@@ -1,4 +1,4 @@
--- whiteout-hero v1.11.4 (com.gof.global — 寒霜启示录-英雄)
+-- whiteout-hero v1.12.0 (com.gof.global — 寒霜启示录-英雄)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 55, 1440x3200 + 1440x2560 + 720x1280).
 -- Wave 55: late-game `特训营` shifted-right recruit entry, Gold Key `x1`, `可招募` shard unlock, 720p level-up red dot,
 -- 1440x2560 star-up & strict no-blind-star-up gate (`hero_starup_btn_red_dot`); strictly ZERO spend.

@@ -1276,13 +1276,29 @@ M.POPUPS = {
         tapOffset = { 0, 0 },
         attach = "bottom_right",
     },
+    modal_survey_close_x = {
+        mainColor = "0xDD4444",
+        offsets = "-25|-7|0xFEFEFE,-44|36|0xAE3030,6|22|0xB6855B,-19|36|0x876242,-44|-21|0xBA3636,6|-14|0xCD3D3D,-31|15|0xA92828",
+        region = { 540, 200, 650, 330 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -18, -1 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     modal_return_welcome_x = {
         mainColor = "0xCAAC70",
         offsets = "-60|-32|0xFFFFFF,-69|16|0xE7D8C6,0|24|0xA17C53,-26|-40|0xD8C08E,-34|16|0xB29864",
         region = { 1154, 679, 1281, 801 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
-        attach = "top_right",
+        capture = { 1440, 3200 },
+        attach = "center",
     },
     modal_vip_login_close_x = {
         mainColor = "0x45CEED",
@@ -1463,6 +1479,18 @@ M.NAV = {
         capture = { 720, 1280 },
         attach = "top",
     },
+    btn_temp_info_goto_furnace = {
+        mainColor = "0x4184D5",
+        offsets = "19|33|0xFEFFFF,-4|-20|0x4184D5,-14|-7|0x4184D5,5|-7|0x4184D5,-14|-13|0x4184D5,-135|0|0x0D3D7C,-135|25|0x0F3D7C",
+        region = { 575, 880, 680, 1020 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -2, 2 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     hud_btn_explore = {
         mainColor = "0x4E6FA7",
         offsets = "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
@@ -1626,6 +1654,18 @@ M.GUIDE = {
         similarity = 86,
         tapOffset = { 37, 210 },
         attach = "auto",
+    },
+    tutorial_hand_ul = {
+        mainColor = "0x9B6746",
+        offsets = "102|71|0xCEC3B6,162|14|0xDCD4C8,130|86|0xB6AA9F,162|77|0x000000,102|-36|0xB48E74,20|71|0x604034,-62|-71|0xBB9E8A,20|-71|0xB8957D,40|36|0x855135",
+        region = { 60, 140, 1380, 2400 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -130, -105 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     quest_scroll_icon = {
         mainColor = "0xDCBEA0",
@@ -1834,6 +1874,18 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { 0, -27 },
         attach = "center",
+    },
+    mail_tab_inactive_red_dot = {
+        mainColor = "0xFF3939",
+        offsets = "41|40|0x6B9FD9,41|-24|0x00315E,14|-8|0xFEFEFE,27|-16|0xB72F3F,-14|-16|0x79B1EF,27|8|0xEE2F2F",
+        region = { 80, 275, 1170, 410 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -84, 43 },
+        capture = { 1440, 3200 },
+        attach = "top",
     },
     hud_btn_7day_checkin = {
         mainColor = "0xE8955B",
@@ -2071,6 +2123,18 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -167, 54 },
         attach = "top",
+    },
+    event_milestone_chest_glow = {
+        mainColor = "0xECC833",
+        offsets = "60|-89|0x5E281D,60|53|0xAD8D39,-45|53|0xC0BB83,-15|-54|0x8D5629,60|-18|0xF5B645,15|-18|0xFFFF7C",
+        region = { 150, 2560, 1300, 2860 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 15, -8 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
     },
     btn_alliance_tech_donate_blue = {
         mainColor = "0x50A6FD",
@@ -3065,6 +3129,30 @@ M.CITY_OPS = {
         tapOffset = { 61, -19 },
         attach = "bottom_right",
     },
+    world_search_tab_meat = {
+        mainColor = "0x386193",
+        offsets = "-61|156|0xFFFFFF,-82|58|0x0B0914,41|98|0xA6A5B8,-123|117|0xBDE7FC,-21|78|0x342C48,0|117|0x8D7E78,-123|0|0x386193",
+        region = { 100, 2320, 1360, 2600 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -41, 78 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    btn_world_search_level_minus = {
+        mainColor = "0x0277EF",
+        offsets = "-44|-86|0x9EE9FE,44|-75|0x52A6FD,44|0|0x13397F,-44|-11|0x298AF4,-11|-43|0xFFFFFF,22|-32|0x2F80CC,0|-86|0x4EA5FC",
+        region = { 56, 2668, 224, 2834 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, -43 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
     btn_world_search_blue = {
         mainColor = "0x4DA5FC",
         offsets = "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC",
@@ -3974,6 +4062,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+            or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+            or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
         )
         if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
@@ -4176,7 +4266,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.modal_return_welcome_x
+        -- Wave 56 (ISS-ed804dbc): Dismiss `问卷调查` survey parchment popup via its red-ribbon white `X` FIRST!
+        if opts.anchors and opts.anchors.modal_survey_close_x
+            and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_survey_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        -- Wave 56 (ISS-ed804dbc): `modal_return_welcome_x` NEVER coexists with clean City/World HUD or `问卷调查`!
+        if not M.isOnCityOrWorldHud(r, opts.anchors)
+            and opts.anchors and opts.anchors.modal_return_welcome_x
             and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 250 }) then
             r.trace("recovery", { reason = "dismiss_return_welcome_modal" })
             tracker.resetStreak()
@@ -4469,7 +4570,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
         if anchors[handName] then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
@@ -4725,7 +4826,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_return_welcome_x
+    if anchors and anchors.modal_survey_close_x
+        and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_survey_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if not M.isOnCityOrWorldHud(r, anchors) and anchors and anchors.modal_return_welcome_x
         and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 200 }) then
         r.trace("recovery", { reason = "close_return_welcome_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -4966,6 +5074,8 @@ function M.registerOrientState(rt, tracker, nextState, opts)
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
@@ -5651,7 +5761,7 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.11.4 (com.gof.global — 寒霜启示录-探险)
+-- whiteout-exploration v1.12.0 (com.gof.global — 寒霜启示录-探险)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 55, 1440x3200 + 1440x2560 + 720x1280).
 -- Wave 55: deduplicated single `explore_battle_defeat` & defeat cooldown trace, synced Wave 55 Hero/Temp guards; strictly ZERO spend.
 

@@ -203,6 +203,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+            or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+            or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
         )
         if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
@@ -405,7 +407,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.modal_return_welcome_x
+        -- Wave 56 (ISS-ed804dbc): Dismiss `问卷调查` survey parchment popup via its red-ribbon white `X` FIRST!
+        if opts.anchors and opts.anchors.modal_survey_close_x
+            and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 250 }) then
+            r.trace("recovery", { reason = "dismiss_survey_modal" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        -- Wave 56 (ISS-ed804dbc): `modal_return_welcome_x` NEVER coexists with clean City/World HUD or `问卷调查`!
+        if not M.isOnCityOrWorldHud(r, opts.anchors)
+            and opts.anchors and opts.anchors.modal_return_welcome_x
             and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 250 }) then
             r.trace("recovery", { reason = "dismiss_return_welcome_modal" })
             tracker.resetStreak()
@@ -698,7 +711,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down" }) do
+    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
         if anchors[handName] then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
@@ -954,7 +967,14 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    if anchors and anchors.modal_return_welcome_x
+    if anchors and anchors.modal_survey_close_x
+        and r.tapAnchor("modal_survey_close_x", { quiet = true, afterMs = delay + 200 }) then
+        r.trace("recovery", { reason = "close_survey_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        return true
+    end
+    if not M.isOnCityOrWorldHud(r, anchors) and anchors and anchors.modal_return_welcome_x
         and r.tapAnchor("modal_return_welcome_x", { quiet = true, afterMs = delay + 200 }) then
         r.trace("recovery", { reason = "close_return_welcome_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.resetStreak()
@@ -1195,6 +1215,8 @@ function M.registerOrientState(rt, tracker, nextState, opts)
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))

@@ -1,4 +1,4 @@
--- whiteout-exploration v1.11.4 (com.gof.global — 寒霜启示录-探险)
+-- whiteout-exploration v1.12.0 (com.gof.global — 寒霜启示录-探险)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 55, 1440x3200 + 1440x2560 + 720x1280).
 -- Wave 55: deduplicated single `explore_battle_defeat` & defeat cooldown trace, synced Wave 55 Hero/Temp guards; strictly ZERO spend.
 
