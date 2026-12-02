@@ -249,51 +249,57 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 1: Forced tutorial pointers (`dl` / `ul` / `dr` / `down`)
-        local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
-                tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
-                return
-            end
-        end
-        if anchors.tutorial_hand_ul then
-            px, py, m = r.find("tutorial_hand_ul", { quiet = true })
-            if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
-                tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        -- Priority 2: Forced tutorial pointer (down-right)
-        -- ISS-587c2713 guard: if `tutorial_hand_dr` inside a building furniture drawer was already tapped once
-        -- without leaving the drawer (e.g. pointing at 56% progress bar), never tap it again — exit & yield cleanly!
-        px, py, m = r.find("tutorial_hand_dr", { quiet = true })
-        if px then
-            if inFurnitureDrawer and drawerHandTapped then
-                drawerHandTapped = false
-                r.trace("recovery", { reason = "furniture_drawer_hand_no_effect" })
-                nav.tryBackOrClose(r, tracker, { anchors = anchors })
-                if returnState then
-                    return maybeYield(r, "furniture_drawer_blocked")
-                end
-                return
-            end
-            if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
-                if inFurnitureDrawer then
-                    drawerHandTapped = true
-                end
-                tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        -- Priority 2b: Forced tutorial pointer (straight down)
-        if anchors.tutorial_hand_down then
-            px, py, m = r.find("tutorial_hand_down", { quiet = true })
+        -- Wave 56.6 (ISS-f7188aa2): Never follow optional event hint hands (e.g. `联盟争霸赛` rules book on `常规活动`).
+        local onRegularEvents = anchors.events_regular_screen_header
+            and r.exists("events_regular_screen_header", { quiet = true })
+        local px, py, m = nil, nil, nil
+        if not onRegularEvents then
+            px, py, m = r.find("tutorial_hand_dl", { quiet = true })
             if px then
-                if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
-                    tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
+                if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
+                    tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
                     return
+                end
+            end
+            if anchors.tutorial_hand_ul then
+                px, py, m = r.find("tutorial_hand_ul", { quiet = true })
+                if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                    tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
+                    return
+                end
+            end
+
+            -- Priority 2: Forced tutorial pointer (down-right)
+            -- ISS-587c2713 guard: if `tutorial_hand_dr` inside a building furniture drawer was already tapped once
+            -- without leaving the drawer (e.g. pointing at 56% progress bar), never tap it again — exit & yield cleanly!
+            px, py, m = r.find("tutorial_hand_dr", { quiet = true })
+            if px then
+                if inFurnitureDrawer and drawerHandTapped then
+                    drawerHandTapped = false
+                    r.trace("recovery", { reason = "furniture_drawer_hand_no_effect" })
+                    nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                    if returnState then
+                        return maybeYield(r, "furniture_drawer_blocked")
+                    end
+                    return
+                end
+                if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
+                    if inFurnitureDrawer then
+                        drawerHandTapped = true
+                    end
+                    tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
+                    return
+                end
+            end
+
+            -- Priority 2b: Forced tutorial pointer (straight down)
+            if anchors.tutorial_hand_down then
+                px, py, m = r.find("tutorial_hand_down", { quiet = true })
+                if px then
+                    if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
+                        tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
+                        return
+                    end
                 end
             end
         end

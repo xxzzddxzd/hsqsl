@@ -338,6 +338,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_vip"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -363,6 +364,9 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        if not st.claimTapped and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason)
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then

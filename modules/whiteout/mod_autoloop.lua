@@ -243,6 +243,13 @@ function M.register(rt, tracker, anchors, opts)
     if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) ~= "table" then
         _G.GM_AUTOLOOP_COOLDOWNS = {}
     end
+    local emptyUntilTs = {}
+    if persistCooldowns then
+        if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
+            _G.GM_AUTOLOOP_EMPTY_UNTIL_TS = {}
+        end
+        emptyUntilTs = _G.GM_AUTOLOOP_EMPTY_UNTIL_TS
+    end
 
     local function currentRound()
         return tracker.totalRounds or 0
@@ -262,6 +269,22 @@ function M.register(rt, tracker, anchors, opts)
             return 0
         end
         return rem
+    end
+
+    local function isEmptyLocked(key)
+        local untilTs = tonumber(emptyUntilTs[key])
+        if not untilTs then
+            return false
+        end
+        if os.time() >= untilTs then
+            emptyUntilTs[key] = nil
+            return false
+        end
+        return true
+    end
+
+    local function clearEmptyLock(key)
+        emptyUntilTs[key] = nil
     end
 
     local function isReady(key)
@@ -417,11 +440,20 @@ function M.register(rt, tracker, anchors, opts)
         })
     end
 
+    local function markEmptyBackoff(key, rounds, sec)
+        markCooldown(key, rounds, sec)
+        emptyUntilTs[key] = os.time() + sec
+    end
+
     -- Register composable functional micro-flows all returning to autoloop_hub
     local sVipEnter = modDaily.registerVipFlow(rt, tracker, anchors, {
         prefix = "loop_vip",
         nextState = hubState,
         summary = summary,
+        onEmptyVisit = function(r, reason)
+            markEmptyBackoff("vip", 180, 360)
+            r.trace("vip_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 360 })
+        end,
     })
 
     local sMailEnter = modDaily.registerMailFlow(rt, tracker, anchors, {
@@ -482,6 +514,10 @@ function M.register(rt, tracker, anchors, opts)
         heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15,
         onRecruitEmpty = function()
             markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
+        end,
+        onEmptyVisit = function(r, reason)
+            markEmptyBackoff("hero", 180, 300)
+            r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = 300 })
         end,
         nextState = hubState,
         summary = summary,
@@ -579,8 +615,13 @@ function M.register(rt, tracker, anchors, opts)
         onBusy = function()
             markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
         end,
-        onDone = function()
-            markCooldown("furnace", 25, 180)
+        onDone = function(r, reason)
+            if reason == "furnace_not_centered_yield" then
+                markEmptyBackoff("furnace", 120, 300)
+                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = 300 })
+            else
+                markCooldown("furnace", 25, 180)
+            end
         end,
     })
 
@@ -700,10 +741,16 @@ function M.register(rt, tracker, anchors, opts)
         end
         if ((summary.heroLevelUps or 0) > 0
             or (summary.heroStarUps or 0) > 0
-            or (summary.heroSkillUps or 0) > 0)
-            and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
-            clearExploreDefeatCooldown()
-            r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded" })
+            or (summary.heroSkillUps or 0) > 0
+            or tracker.heroShardUnlocked == true) then
+            if tracker.heroShardUnlocked then
+                tracker.heroShardUnlocked = false
+                clearEmptyLock("hero")
+            end
+            if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+                clearExploreDefeatCooldown()
+                r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded" })
+            end
         end
 
         if maxCycles > 0 and cycleCount >= maxCycles then
@@ -719,9 +766,13 @@ function M.register(rt, tracker, anchors, opts)
             or false
 
         -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
-        --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo) and when exploreDefeatLocked on Explore screens.
+        --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo), when exploreDefeatLocked
+        --    on Explore screens, and on Regular Events (`常规活动` -> `联盟争霸赛` optional rules-book hint hand, ISS-f7188aa2)!
         local onExploreDefeat = anchors.explore_battle_defeat_banner
             and r.exists("explore_battle_defeat_banner", { quiet = true })
+        local onRegularEventsQuick = not cityHudVisible
+            and anchors.events_regular_screen_header
+            and r.exists("events_regular_screen_header", { quiet = true })
         local onExploreUiQuick = not cityHudVisible and (
             modExplore.isInLiveCombat(r, anchors)
             or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
@@ -729,7 +780,9 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         )
-        local hasTutorialHand = not onExploreDefeat and not (exploreDefeatLocked and onExploreUiQuick)
+        local hasTopBackArrow = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local hasTutorialHand = not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
             and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
@@ -739,8 +792,14 @@ function M.register(rt, tracker, anchors, opts)
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
             elseif not allowGuide and allowFurnaceClimb and isReady("furnace") then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
-            elseif not cityHudVisible and nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-                -- ISS-8e5eccc5: even when `guide` is on cooldown, immediately unblock forced tutorial on subscreens (e.g. `民意信箱`)!
+            elseif not cityHudVisible
+                and ((tracker.subscreenHandUnblockTries or 0) < 2)
+                and ((not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                -- ISS-8e5eccc5 + Wave 56.6 (ISS-f7188aa2): only unblock forced tutorial hand on subscreens AFTER
+                -- `btn_top_left_back_arrow` proves inert (bounded < 2), preventing period-2 oscillation on optional hands!
+                tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+                tracker.subscreenBackArrowTries = 0
                 return
             end
         end
@@ -752,9 +811,6 @@ function M.register(rt, tracker, anchors, opts)
             tracker.inExploreCombat = true
             return dispatchTo(r, "explore_live_combat_resume", sExpCombat, "explore", false)
         end
-
-        local hasTopBackArrow = anchors.btn_top_left_back_arrow
-            and r.exists("btn_top_left_back_arrow", { quiet = true })
 
         -- 1. Immediate Sub-Screen Recognition (resume whatever is right in front of us)
         --    Full-screen subscreen headers are strictly gated by `not cityHudVisible` so City HUD / Day-0 can NEVER be hijacked!
@@ -977,11 +1033,15 @@ function M.register(rt, tracker, anchors, opts)
 
         -- 2. On Clean City HUD: Priority + Cooldown Dispatcher
         subscreenMisses = 0
+        tracker.subscreenBackArrowTries = 0
+        tracker.subscreenHandUnblockTries = 0
         tracker.buildingDrawerDismissTries = 0
         tracker.worldOverlayDismissTries = 0
         if tracker.newSpeedupsHarvested then
             tracker.newSpeedupsHarvested = false
             tracker.speedupsExhausted = false
+            clearEmptyLock("furnace")
+            clearEmptyLock("hero")
             if _G.GM_CONSTRUCTION_BUSY_UNTIL_TS ~= nil then
                 _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
                 r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
@@ -997,6 +1057,7 @@ function M.register(rt, tracker, anchors, opts)
 
         if tracker.resourcesRefilled then
             tracker.resourcesRefilled = false
+            clearEmptyLock("furnace")
             clearCooldown("furnace")
             clearCooldown("research")
             clearCooldown("troops")
@@ -1169,7 +1230,7 @@ function M.register(rt, tracker, anchors, opts)
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local candidates = {}
             local function consider(key, allowed, eligible)
-                if allowed and eligible and not isReady(key) then
+                if allowed and eligible and not isReady(key) and not isEmptyLocked(key) then
                     local remSec = getPersistCooldownRemaining(key)
                     local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
                     local score = remSec > 0 and remSec or (remRounds * 2)

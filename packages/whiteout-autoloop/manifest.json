@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.5（Wave 56.5 + gmRuntime v2.4.0 + 305 锚点）：修复 ISS-2ffe93b8（背景免疫跨分辨率 intel_screen_marker 与 intel_pin_completed_check、follow_guide 灯塔情报直交与通用 2 次无进展回收断路器）、ISS-989b69ad（mod_intel/world_gather 城野云层过渡等待）、ISS-5467389f/ISS-38f358e9（手势前忙兵营退场与空加速窗断路）及 ISS-c77ef673（1440x2560 建筑升级弹窗校准与熔炉关窗断路）；严格零耗钻零消费。",
-  "version": "1.50.5",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.6（Wave 56.6 + gmRuntime v2.4.0 + 306 锚点）：修复 ISS-ed76130b/ISS-0229e229（720p 英雄详情蓝钮招募解锁 btn_hero_detail_recruit_blue、三分辨率 VIP 界面与每日点数红点重校准、Pre-QQ 四向循环找炉恢复滑动与持久化空跑退避防无效巡航）及 ISS-f7188aa2（常规活动联盟争霸赛规则手势豁免与子界面返回箭头优先防周期-2 振荡）；保留 v1.50.5 全部 mumu1 修复；严格零耗钻零消费。",
+  "version": "1.50.6",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.5（Wave 56.5：跨分辨率灯塔情报与完成打勾、follow_guide 通用 2 次回收断路器、忙兵营与城野云层过渡加固）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.6（Wave 56.6：720p 英雄碎片招募解锁、三分辨率 VIP、Pre-QQ 找炉恢复、空跑退避与常规活动防振荡）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -553,6 +553,9 @@
     "hero_detail_next_arrow": {
       "bundled": true
     },
+    "btn_hero_detail_recruit_blue": {
+      "bundled": true
+    },
     "btn_hero_levelup_blue": {
       "bundled": true
     },
@@ -952,8 +955,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796180588157,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.5 offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 56.5 (ISS-2ffe93b8 / ISS-989b69ad / ISS-5467389f / ISS-38f358e9 / ISS-c77ef673): recalibrated background-immune cross-res intel_screen_marker (6/6 TP, 0/1141 FP) & intel_pin_completed_check (4/4 TP, gated behind nav.isIntelScreen), added follow_guide Lighthouse Intel handoff + general 2-bounce recovery circuit breaker, pre-hand busy-Barracks exit, Research modal guard for btn_modal_upgrade_blue, and 10-tick cloud-wipe wait in mod_intel & world_gather; 305 anchors, strictly zero spend"
+    "verifiedAt": 1796182510051,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.6 offline verified (pending live mumu2 & phone re-QA)",
+    "traceSummary": "Wave 56.6 (ISS-ed76130b / ISS-0229e229 / ISS-f7188aa2): added btn_hero_detail_recruit_blue 720p shard unlock in loop_hero_detail, recalibrated cross-res vip_screen_header & btn_vip_daily_points_red (720p/1440x2560/1440x3200) + tightened signal_hud_vip_red, added cycling 2-step Pre-QQ Furnace recovery pan (NE->SE->NW->SW), added persisted empty-visit backoff & standby-wake lock for hero/vip/furnace, and fixed Regular Events tutorial_hand_ul period-2 oscillation via back-arrow-first subscreen exit; preserves all v1.50.5 mumu1 fixes; 306 anchors, strictly zero spend"
   }
 }

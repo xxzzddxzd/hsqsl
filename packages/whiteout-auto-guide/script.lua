@@ -2212,22 +2212,27 @@ M.DAILY = {
         attach = "top",
     },
     vip_screen_header = {
-        mainColor = "0x00325E",
-        offsets = "49|-21|0xFFFFFF,0|-21|0x9B9B9C,-36|-7|0x5B6069,-12|14|0xC4C4C5,37|7|0x232931",
-        region = { 200, 65, 260, 250 },
-        similarity = 92,
-        minScore = 0.96,
+        mainColor = "0x0673E8",
+        offsets = "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9",
+        region = { 1140, 260, 1380, 620 },
+        similarity = 88,
+        minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 10, -7 },
-        attach = "top_left",
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
     },
     btn_vip_daily_points_red = {
-        mainColor = "0xFF1E1F",
-        offsets = "-58|-14|0x1784C3,-39|42|0xFBF0D9,-9|42|0xDC9D35,-29|14|0x783D03,-29|-7|0xFFD467",
-        region = { 1226, 596, 1362, 704 },
-        similarity = 88,
-        tapOffset = { -68, 59 },
+        mainColor = "0xF1521E",
+        offsets = "-30|-16|0x1885C5,-60|48|0xFEF0D8,60|-8|0xFF1E1F,30|8|0x743405,-30|24|0xC7350A,0|8|0xCAA154,-60|-16|0x174798",
+        region = { 1140, 440, 1380, 740 },
+        similarity = 86,
+        minScore = 0.94,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, 61 },
+        capture = { 1440, 2560 },
         attach = "top_right",
     },
     signal_hud_mail_badge_v2 = {
@@ -2699,6 +2704,18 @@ M.HERO = {
         tapOffset = { -16, -9 },
         attach = "right",
     },
+    btn_hero_detail_recruit_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-110|-55|0x224267,110|-68|0x4BBE66,-107|-79|0x4BBE66,115|-79|0x4BBE66,-110|40|0x4FA5FC,110|40|0x4FA5FC,83|-14|0x6EB4FC,-55|13|0x4FA5FC,28|27|0xFEFEFE",
+        region = { 189, 984, 531, 1168 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 33, 21 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+    },
     btn_hero_levelup_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-103|28|0x162A40,137|-28|0x74B8FD,-138|-21|0x396EA4,-69|-14|0xF8F8F8,68|28|0x4FA5FC,-69|28|0xA0A2A4",
@@ -2809,8 +2826,9 @@ M.AUTOLOOP = {
     signal_hud_vip_red = {
         mainColor = "0xFF1E1F",
         offsets = "-31|-20|0x79A7ED,0|15|0xA75A7F,19|5|0xD2170D,-31|20|0x6289C1,13|-10|0xEA1815",
-        region = { 1069, 75, 1171, 291 },
+        region = { 1069, 75, 1148, 268 },
         similarity = 88,
+        strictRegion = true,
         tapOffset = { -146, 17 },
         attach = "top",
     },
@@ -4690,6 +4708,10 @@ function M.tryBackOrClose(r, tracker, opts)
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
+    if M.isOnCityOrWorldHud(r, anchors) then
+        tracker.subscreenBackArrowTries = 0
+        tracker.subscreenHandUnblockTries = 0
+    end
 
     if M.isQuickQueueOpen(r, anchors) then
         M.closeQuickQueue(r, anchors, delay)
@@ -5032,19 +5054,33 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- ISS-8e5eccc5 fix: on spotlight-masked forced-tutorial subscreens (e.g. `民意信箱`), `btn_top_left_back_arrow`
-    -- is visible but inert; advance the active tutorial hand FIRST so subscreen exits never stagnate!
-    if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-        tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
-        return true
-    end
-    if not M.isOnCityOrWorldHud(r, anchors)
-        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-        tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
-        r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 56.6 (ISS-f7188aa2 + ISS-8e5eccc5): Try `btn_top_left_back_arrow` FIRST on normal subscreens (and ALWAYS
+    -- on `常规活动` `events_regular_screen_header`, where `tutorial_hand_ul` points at the optional `联盟争霸赛` rules book
+    -- and previously caused period-2 oscillation between rules-book tap and back-arrow!).
+    -- ONLY fall back to `tryTapSubscreenTutorialHand` (bounded < 2 tries) AFTER `btn_top_left_back_arrow` proves inert
+    -- (e.g. spotlight-masked `民意信箱`), so both normal subscreen exit and forced-tutorial unblock work with zero oscillation!
+    local onRegularEventsSubscreen = anchors and anchors.events_regular_screen_header
+        and r.exists("events_regular_screen_header", { quiet = true })
+    if not M.isOnCityOrWorldHud(r, anchors) then
+        local backArrowExists = anchors and anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local shouldUnblockHand = (not onRegularEventsSubscreen)
+            and ((tracker.subscreenHandUnblockTries or 0) < 2)
+            and ((not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
+        if shouldUnblockHand and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+            tracker.subscreenBackArrowTries = 0
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
+            return true
+        end
+        if backArrowExists and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            tracker.subscreenBackArrowTries = (tracker.subscreenBackArrowTries or 0) + 1
+            tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
+            r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
     end
     if anchors and anchors.btn_harvest_feast_back
         and r.tapAnchor("btn_harvest_feast_back", { quiet = true, afterMs = delay + 250 }) then
@@ -5991,6 +6027,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
     local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
     local onRecruitEmpty = opts.onRecruitEmpty
+    local onEmptyVisit = opts.onEmptyVisit
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -6021,6 +6058,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         pendingShardUnlock = false,
         shardUnlockRecorded = false,
         shardUnlockTicks = 0,
+        pendingDetailShardReveal = false,
+        detailShardRevealTicks = 0,
         pendingKeyConfirm = false,
         keyConfirmTries = 0,
         recruitAnimTicks = 0,
@@ -6069,6 +6108,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.pendingShardUnlock = false
         st.shardUnlockRecorded = false
         st.shardUnlockTicks = 0
+        st.pendingDetailShardReveal = false
+        st.detailShardRevealTicks = 0
         st.pendingKeyConfirm = false
         st.keyConfirmTries = 0
         st.recruitAnimTicks = 0
@@ -6101,6 +6142,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.freeRecruits == 0 and st.keyRecruits == 0 and st.shardUnlocks == 0
+            and st.totalLevelUps == 0 and st.totalStarUps == 0 and st.totalSkillUps == 0)
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason)
+        end
         resetFlow()
         tracker.inHeroDetail = false
         tracker.resetStreak()
@@ -6510,6 +6556,66 @@ function M.registerFlow(rt, tracker, anchors, opts)
             r.resetStagnation()
             r.tap(360, 3110, { attach = "bottom_left", label = "hero_return_attr_tab", afterMs = delay + 450 })
             return
+        end
+
+        -- 2b. Wave 56.6 (ISS-ed76130b / ISS-0229e229): Shard-unlockable Hero Detail (`15/10` green bar + blue `招募` CTA)!
+        --     Dismiss any unlock reveal animation first, or tap `btn_hero_detail_recruit_blue` (strictly ZERO diamonds!).
+        if st.pendingDetailShardReveal then
+            if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
+                or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
+                or (anchors.prompt_hero_continue_blue and r.tapAnchor("prompt_hero_continue_blue", { quiet = true, afterMs = delay + 600 }))
+                or (anchors.prompt_tap_to_exit and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 600 })) then
+                st.detailShardRevealTicks = 0
+                r.resetStagnation()
+                return
+            end
+            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+                and not (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
+                st.pendingDetailShardReveal = false
+                st.detailShardRevealTicks = 0
+                resetHeroDetailState()
+            elseif r.exists("hero_list_header", { quiet = true }) then
+                st.pendingDetailShardReveal = false
+                st.detailShardRevealTicks = 0
+                st.listWait = 0
+                return sList
+            else
+                st.detailShardRevealTicks = st.detailShardRevealTicks + 1
+                r.heartbeat("hero_detail_shard_unlock_anim")
+                if st.detailShardRevealTicks == 2 or st.detailShardRevealTicks == 4 then
+                    r.tap(720, 3110, { attach = "bottom", label = "dismiss_hero_detail_unlock_reveal", afterMs = delay + 500 })
+                    return
+                end
+                if st.detailShardRevealTicks >= 6 then
+                    st.pendingDetailShardReveal = false
+                    st.detailShardRevealTicks = 0
+                else
+                    return
+                end
+            end
+        end
+
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            and st.shardUnlocks < 3
+            and anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            and anchors.btn_hero_detail_recruit_blue then
+            local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
+            if rx and not (tracker.isSameSpot("btn_hero_detail_recruit_blue", rx, ry) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_hero_detail_recruit_blue", rx, ry, rm, delay + 1200)
+                st.shardUnlocks = st.shardUnlocks + 1
+                st.pendingDetailShardReveal = true
+                st.detailShardRevealTicks = 0
+                st.detailWait = 0
+                tracker.heroShardUnlocked = true
+                r.resetStagnation()
+                if summary then
+                    summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                end
+                r.trace("hero_shard_unlock", { count = st.shardUnlocks, source = "detail_recruit_btn", x = rx, y = ry })
+                r.trace("hero_free_recruit", { count = st.shardUnlocks, source = "detail_recruit_btn" })
+                return
+            end
         end
 
         -- 3. Level up ONLY when red-dot proves XP is sufficient, below Furnace cap, AND no liquid EXP shortage hit!
@@ -7625,7 +7731,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         triedTempBadge = false,
         awaitingTempBadge = false,
         triedPreQqCenter = false,
+        preQqPanSpec = nil,
         clearedExitRadial = false,
+    }
+
+    local PRE_QQ_PANS = {
+        { name = "ne", x1 = 960, y1 = 1280, x2 = 460, y2 = 2050 },
+        { name = "se", x1 = 860, y1 = 2050, x2 = 560, y2 = 1100 },
+        { name = "nw", x1 = 560, y1 = 1100, x2 = 860, y2 = 2050 },
+        { name = "sw", x1 = 460, y1 = 2050, x2 = 960, y2 = 1280 },
     }
 
     local function resetLocal()
@@ -7650,6 +7764,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.triedTempBadge = false
         st.awaitingTempBadge = false
         st.triedPreQqCenter = false
+        st.preQqPanSpec = nil
         st.clearedExitRadial = false
     end
 
@@ -7862,11 +7977,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             elseif st.furnaceCenterStage == 3 then
                 if nav.isInCity(r, anchors) then
-                    -- Stage 3: SW correction (e.g. if camera overshot SE onto `竞技场` -> pull SW toward `公告牌`/Furnace)
+                    -- Stage 3: Wave 56.6 (ISS-0229e229) — In Pre-QQ mode, pan along cycling recovery vector (starting NE
+                    -- to pull SW-fog-trapped cameras back onto the city!); in QQ mode keep proven SW correction.
                     st.furnaceCenterStage = 4
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_pan_sw", { attempt = 2 })
-                    r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
+                    local pan = st.preQqPanSpec
+                    if pan then
+                        r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
+                        r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 450 })
+                    else
+                        r.trace("furnace_climb_pan_sw", { attempt = 2 })
+                        r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
+                    end
                     return
                 end
             elseif st.furnaceCenterStage == 4 then
@@ -7878,10 +8000,34 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         st.openPhase = 0
                         return sAct
                     end
-                    st.furnaceCenterStage = 5
+                    st.furnaceCenterStage = st.preQqPanSpec and 5 or 7
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
                     r.tap(720, 1520, { attach = "center", label = "tap_great_furnace_sw_retry", afterMs = delay + 750 })
+                    return
+                end
+            elseif st.furnaceCenterStage == 5 and st.preQqPanSpec then
+                if nav.isInCity(r, anchors) then
+                    local pan = st.preQqPanSpec
+                    st.furnaceCenterStage = 6
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_pan_" .. pan.name, { attempt = 2, preQq = true })
+                    r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 450 })
+                    return
+                end
+            elseif st.furnaceCenterStage == 6 and st.preQqPanSpec then
+                if nav.isInCity(r, anchors) then
+                    if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
+                        st.centeringFurnace = false
+                        st.furnaceCenterStage = 0
+                        st.furnaceCenterTicks = 0
+                        st.openPhase = 0
+                        return sAct
+                    end
+                    st.furnaceCenterStage = 7
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
+                    r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_recovery_retry", afterMs = delay + 750 })
                     return
                 end
             else
@@ -7889,6 +8035,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.centeringFurnace = false
                 st.furnaceCenterStage = 0
                 st.furnaceCenterTicks = 0
+                st.preQqPanSpec = nil
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("furnace_climb_direct_fallback", {})
                 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
@@ -8085,15 +8232,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         -- Step 2 (bounded 1 attempt per visit): if temp badge didn't open the Great Furnace drawer directly,
-        -- run deterministic center probe + SSE/SW Furnace recenter BEFORE ever yielding `furnace_not_centered_yield`!
+        -- run deterministic center probe + cycling 2-step Pre-QQ recovery pan (NE -> SE -> NW -> SW) BEFORE yielding!
         if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+            local panIdx = (tonumber(_G.GM_PRE_QQ_PAN_IDX) or 0) % #PRE_QQ_PANS
+            _G.GM_PRE_QQ_PAN_IDX = (panIdx + 1) % #PRE_QQ_PANS
+            st.preQqPanSpec = PRE_QQ_PANS[panIdx + 1]
             st.triedPreQqCenter = true
             st.awaitingTempBadge = false
             st.centeringFurnace = true
             st.furnaceCenterStage = 2
             st.furnaceCenterTicks = 0
             st.openPhase = 0
-            r.trace("furnace_climb_pre_qq_recenter", {})
+            r.trace("furnace_climb_pre_qq_recenter", { pan = st.preQqPanSpec.name })
             return
         end
 
@@ -9330,51 +9480,57 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 1: Forced tutorial pointers (`dl` / `ul` / `dr` / `down`)
-        local px, py, m = r.find("tutorial_hand_dl", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
-                tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
-                return
-            end
-        end
-        if anchors.tutorial_hand_ul then
-            px, py, m = r.find("tutorial_hand_ul", { quiet = true })
-            if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
-                tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        -- Priority 2: Forced tutorial pointer (down-right)
-        -- ISS-587c2713 guard: if `tutorial_hand_dr` inside a building furniture drawer was already tapped once
-        -- without leaving the drawer (e.g. pointing at 56% progress bar), never tap it again — exit & yield cleanly!
-        px, py, m = r.find("tutorial_hand_dr", { quiet = true })
-        if px then
-            if inFurnitureDrawer and drawerHandTapped then
-                drawerHandTapped = false
-                r.trace("recovery", { reason = "furniture_drawer_hand_no_effect" })
-                nav.tryBackOrClose(r, tracker, { anchors = anchors })
-                if returnState then
-                    return maybeYield(r, "furniture_drawer_blocked")
-                end
-                return
-            end
-            if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
-                if inFurnitureDrawer then
-                    drawerHandTapped = true
-                end
-                tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
-                return
-            end
-        end
-
-        -- Priority 2b: Forced tutorial pointer (straight down)
-        if anchors.tutorial_hand_down then
-            px, py, m = r.find("tutorial_hand_down", { quiet = true })
+        -- Wave 56.6 (ISS-f7188aa2): Never follow optional event hint hands (e.g. `联盟争霸赛` rules book on `常规活动`).
+        local onRegularEvents = anchors.events_regular_screen_header
+            and r.exists("events_regular_screen_header", { quiet = true })
+        local px, py, m = nil, nil, nil
+        if not onRegularEvents then
+            px, py, m = r.find("tutorial_hand_dl", { quiet = true })
             if px then
-                if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
-                    tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
+                if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
+                    tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
                     return
+                end
+            end
+            if anchors.tutorial_hand_ul then
+                px, py, m = r.find("tutorial_hand_ul", { quiet = true })
+                if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                    tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
+                    return
+                end
+            end
+
+            -- Priority 2: Forced tutorial pointer (down-right)
+            -- ISS-587c2713 guard: if `tutorial_hand_dr` inside a building furniture drawer was already tapped once
+            -- without leaving the drawer (e.g. pointing at 56% progress bar), never tap it again — exit & yield cleanly!
+            px, py, m = r.find("tutorial_hand_dr", { quiet = true })
+            if px then
+                if inFurnitureDrawer and drawerHandTapped then
+                    drawerHandTapped = false
+                    r.trace("recovery", { reason = "furniture_drawer_hand_no_effect" })
+                    nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                    if returnState then
+                        return maybeYield(r, "furniture_drawer_blocked")
+                    end
+                    return
+                end
+                if not (tracker.isSameSpot("tutorial_hand_dr", px, py) and tracker.streak >= 4) then
+                    if inFurnitureDrawer then
+                        drawerHandTapped = true
+                    end
+                    tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
+                    return
+                end
+            end
+
+            -- Priority 2b: Forced tutorial pointer (straight down)
+            if anchors.tutorial_hand_down then
+                px, py, m = r.find("tutorial_hand_down", { quiet = true })
+                if px then
+                    if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
+                        tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
+                        return
+                    end
                 end
             end
         end
@@ -9856,10 +10012,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.5 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.6 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.5 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.1–56.5 (cross-res Intel marker/checkmark, Lighthouse Intel handoff,
--- general 2-bounce recovery circuit breaker, busy-Barracks pre-hand exit, 1440x2560 `btn_modal_upgrade_blue` & cloud-wipe wait); ZERO spend.
+-- Wave 56.6 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.6 (`btn_hero_detail_recruit_blue` shard unlock, cross-res VIP anchors,
+-- Regular Events tutorial-hand guard + back-arrow-first subscreen exit & cycling Pre-QQ Furnace recovery pan); 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

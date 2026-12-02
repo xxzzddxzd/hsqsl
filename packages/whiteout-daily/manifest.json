@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.5：同步 Wave 56.5 共享库（背景免疫跨分辨率灯塔情报/打勾与城野云层等待），严格零耗钻零消费。",
-  "version": "1.49.5",
+  "description": "寒霜启示录日常扫荡技能 v1.49.6：同步 Wave 56.6 共享库（三分辨率 VIP 每日点数领取、空跑回调、英雄详情碎片招募与返回优先导航），严格零耗钻零消费。",
+  "version": "1.49.6",
   "platform": "android",
   "runtimeVersion": "2.4.0",
   "luaVersion": "5.2.4",
@@ -16,7 +16,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.49.5（Wave 56.5 同步）",
+    "summary": "寒霜启示录日常扫荡 v1.49.6（Wave 56.6 同步）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -553,6 +553,9 @@
     "hero_detail_next_arrow": {
       "bundled": true
     },
+    "btn_hero_detail_recruit_blue": {
+      "bundled": true
+    },
     "btn_hero_levelup_blue": {
       "bundled": true
     },
@@ -952,8 +955,8 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": false,
-    "verifiedAt": 1796180589425,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.5 offline verified (pending live mumu1 re-QA)",
-    "traceSummary": "Wave 56.5 (ISS-2ffe93b8 / ISS-989b69ad / ISS-5467389f / ISS-38f358e9 / ISS-c77ef673): recalibrated background-immune cross-res intel_screen_marker (6/6 TP, 0/1141 FP) & intel_pin_completed_check (4/4 TP, gated behind nav.isIntelScreen), added follow_guide Lighthouse Intel handoff + general 2-bounce recovery circuit breaker, pre-hand busy-Barracks exit, Research modal guard for btn_modal_upgrade_blue, and 10-tick cloud-wipe wait in mod_intel & world_gather; 305 anchors, strictly zero spend"
+    "verifiedAt": 1796182511312,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — gmRuntime v2.4.0 Wave 56.6 offline verified (pending live mumu2 & phone re-QA)",
+    "traceSummary": "Wave 56.6 (ISS-ed76130b / ISS-0229e229 / ISS-f7188aa2): added btn_hero_detail_recruit_blue 720p shard unlock in loop_hero_detail, recalibrated cross-res vip_screen_header & btn_vip_daily_points_red (720p/1440x2560/1440x3200) + tightened signal_hud_vip_red, added cycling 2-step Pre-QQ Furnace recovery pan (NE->SE->NW->SW), added persisted empty-visit backoff & standby-wake lock for hero/vip/furnace, and fixed Regular Events tutorial_hand_ul period-2 oscillation via back-arrow-first subscreen exit; preserves all v1.50.5 mumu1 fixes; 306 anchors, strictly zero spend"
   }
 }

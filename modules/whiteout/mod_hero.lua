@@ -133,6 +133,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxSkillUpsPerHero = tonumber(opts.maxSkillUpsPerHero) or 6
     local heroRecruitCooldownRounds = tonumber(opts.heroRecruitCooldownRounds) or 15
     local onRecruitEmpty = opts.onRecruitEmpty
+    local onEmptyVisit = opts.onEmptyVisit
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -163,6 +164,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         pendingShardUnlock = false,
         shardUnlockRecorded = false,
         shardUnlockTicks = 0,
+        pendingDetailShardReveal = false,
+        detailShardRevealTicks = 0,
         pendingKeyConfirm = false,
         keyConfirmTries = 0,
         recruitAnimTicks = 0,
@@ -211,6 +214,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.pendingShardUnlock = false
         st.shardUnlockRecorded = false
         st.shardUnlockTicks = 0
+        st.pendingDetailShardReveal = false
+        st.detailShardRevealTicks = 0
         st.pendingKeyConfirm = false
         st.keyConfirmTries = 0
         st.recruitAnimTicks = 0
@@ -243,6 +248,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.freeRecruits == 0 and st.keyRecruits == 0 and st.shardUnlocks == 0
+            and st.totalLevelUps == 0 and st.totalStarUps == 0 and st.totalSkillUps == 0)
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason)
+        end
         resetFlow()
         tracker.inHeroDetail = false
         tracker.resetStreak()
@@ -652,6 +662,66 @@ function M.registerFlow(rt, tracker, anchors, opts)
             r.resetStagnation()
             r.tap(360, 3110, { attach = "bottom_left", label = "hero_return_attr_tab", afterMs = delay + 450 })
             return
+        end
+
+        -- 2b. Wave 56.6 (ISS-ed76130b / ISS-0229e229): Shard-unlockable Hero Detail (`15/10` green bar + blue `招募` CTA)!
+        --     Dismiss any unlock reveal animation first, or tap `btn_hero_detail_recruit_blue` (strictly ZERO diamonds!).
+        if st.pendingDetailShardReveal then
+            if (anchors.btn_confirm_blue and r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 900 }))
+                or (anchors.prompt_hero_continue_purple and r.tapAnchor("prompt_hero_continue_purple", { quiet = true, afterMs = delay + 600 }))
+                or (anchors.prompt_hero_continue_blue and r.tapAnchor("prompt_hero_continue_blue", { quiet = true, afterMs = delay + 600 }))
+                or (anchors.prompt_tap_to_exit and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 600 })) then
+                st.detailShardRevealTicks = 0
+                r.resetStagnation()
+                return
+            end
+            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+                and not (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
+                st.pendingDetailShardReveal = false
+                st.detailShardRevealTicks = 0
+                resetHeroDetailState()
+            elseif r.exists("hero_list_header", { quiet = true }) then
+                st.pendingDetailShardReveal = false
+                st.detailShardRevealTicks = 0
+                st.listWait = 0
+                return sList
+            else
+                st.detailShardRevealTicks = st.detailShardRevealTicks + 1
+                r.heartbeat("hero_detail_shard_unlock_anim")
+                if st.detailShardRevealTicks == 2 or st.detailShardRevealTicks == 4 then
+                    r.tap(720, 3110, { attach = "bottom", label = "dismiss_hero_detail_unlock_reveal", afterMs = delay + 500 })
+                    return
+                end
+                if st.detailShardRevealTicks >= 6 then
+                    st.pendingDetailShardReveal = false
+                    st.detailShardRevealTicks = 0
+                else
+                    return
+                end
+            end
+        end
+
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            and st.shardUnlocks < 3
+            and anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            and anchors.btn_hero_detail_recruit_blue then
+            local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
+            if rx and not (tracker.isSameSpot("btn_hero_detail_recruit_blue", rx, ry) and tracker.streak >= 2) then
+                tracker.tapMatch(r, anchors, "btn_hero_detail_recruit_blue", rx, ry, rm, delay + 1200)
+                st.shardUnlocks = st.shardUnlocks + 1
+                st.pendingDetailShardReveal = true
+                st.detailShardRevealTicks = 0
+                st.detailWait = 0
+                tracker.heroShardUnlocked = true
+                r.resetStagnation()
+                if summary then
+                    summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                end
+                r.trace("hero_shard_unlock", { count = st.shardUnlocks, source = "detail_recruit_btn", x = rx, y = ry })
+                r.trace("hero_free_recruit", { count = st.shardUnlocks, source = "detail_recruit_btn" })
+                return
+            end
         end
 
         -- 3. Level up ONLY when red-dot proves XP is sufficient, below Furnace cap, AND no liquid EXP shortage hit!

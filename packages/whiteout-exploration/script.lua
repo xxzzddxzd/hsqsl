@@ -2212,22 +2212,27 @@ M.DAILY = {
         attach = "top",
     },
     vip_screen_header = {
-        mainColor = "0x00325E",
-        offsets = "49|-21|0xFFFFFF,0|-21|0x9B9B9C,-36|-7|0x5B6069,-12|14|0xC4C4C5,37|7|0x232931",
-        region = { 200, 65, 260, 250 },
-        similarity = 92,
-        minScore = 0.96,
+        mainColor = "0x0673E8",
+        offsets = "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9",
+        region = { 1140, 260, 1380, 620 },
+        similarity = 88,
+        minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 10, -7 },
-        attach = "top_left",
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
     },
     btn_vip_daily_points_red = {
-        mainColor = "0xFF1E1F",
-        offsets = "-58|-14|0x1784C3,-39|42|0xFBF0D9,-9|42|0xDC9D35,-29|14|0x783D03,-29|-7|0xFFD467",
-        region = { 1226, 596, 1362, 704 },
-        similarity = 88,
-        tapOffset = { -68, 59 },
+        mainColor = "0xF1521E",
+        offsets = "-30|-16|0x1885C5,-60|48|0xFEF0D8,60|-8|0xFF1E1F,30|8|0x743405,-30|24|0xC7350A,0|8|0xCAA154,-60|-16|0x174798",
+        region = { 1140, 440, 1380, 740 },
+        similarity = 86,
+        minScore = 0.94,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, 61 },
+        capture = { 1440, 2560 },
         attach = "top_right",
     },
     signal_hud_mail_badge_v2 = {
@@ -2699,6 +2704,18 @@ M.HERO = {
         tapOffset = { -16, -9 },
         attach = "right",
     },
+    btn_hero_detail_recruit_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-110|-55|0x224267,110|-68|0x4BBE66,-107|-79|0x4BBE66,115|-79|0x4BBE66,-110|40|0x4FA5FC,110|40|0x4FA5FC,83|-14|0x6EB4FC,-55|13|0x4FA5FC,28|27|0xFEFEFE",
+        region = { 189, 984, 531, 1168 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 33, 21 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+    },
     btn_hero_levelup_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-103|28|0x162A40,137|-28|0x74B8FD,-138|-21|0x396EA4,-69|-14|0xF8F8F8,68|28|0x4FA5FC,-69|28|0xA0A2A4",
@@ -2809,8 +2826,9 @@ M.AUTOLOOP = {
     signal_hud_vip_red = {
         mainColor = "0xFF1E1F",
         offsets = "-31|-20|0x79A7ED,0|15|0xA75A7F,19|5|0xD2170D,-31|20|0x6289C1,13|-10|0xEA1815",
-        region = { 1069, 75, 1171, 291 },
+        region = { 1069, 75, 1148, 268 },
         similarity = 88,
+        strictRegion = true,
         tapOffset = { -146, 17 },
         attach = "top",
     },
@@ -4690,6 +4708,10 @@ function M.tryBackOrClose(r, tracker, opts)
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
+    if M.isOnCityOrWorldHud(r, anchors) then
+        tracker.subscreenBackArrowTries = 0
+        tracker.subscreenHandUnblockTries = 0
+    end
 
     if M.isQuickQueueOpen(r, anchors) then
         M.closeQuickQueue(r, anchors, delay)
@@ -5032,19 +5054,33 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- ISS-8e5eccc5 fix: on spotlight-masked forced-tutorial subscreens (e.g. `民意信箱`), `btn_top_left_back_arrow`
-    -- is visible but inert; advance the active tutorial hand FIRST so subscreen exits never stagnate!
-    if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-        tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
-        return true
-    end
-    if not M.isOnCityOrWorldHud(r, anchors)
-        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-        tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
-        r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 56.6 (ISS-f7188aa2 + ISS-8e5eccc5): Try `btn_top_left_back_arrow` FIRST on normal subscreens (and ALWAYS
+    -- on `常规活动` `events_regular_screen_header`, where `tutorial_hand_ul` points at the optional `联盟争霸赛` rules book
+    -- and previously caused period-2 oscillation between rules-book tap and back-arrow!).
+    -- ONLY fall back to `tryTapSubscreenTutorialHand` (bounded < 2 tries) AFTER `btn_top_left_back_arrow` proves inert
+    -- (e.g. spotlight-masked `民意信箱`), so both normal subscreen exit and forced-tutorial unblock work with zero oscillation!
+    local onRegularEventsSubscreen = anchors and anchors.events_regular_screen_header
+        and r.exists("events_regular_screen_header", { quiet = true })
+    if not M.isOnCityOrWorldHud(r, anchors) then
+        local backArrowExists = anchors and anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local shouldUnblockHand = (not onRegularEventsSubscreen)
+            and ((tracker.subscreenHandUnblockTries or 0) < 2)
+            and ((not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
+        if shouldUnblockHand and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+            tracker.subscreenBackArrowTries = 0
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
+            return true
+        end
+        if backArrowExists and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            tracker.subscreenBackArrowTries = (tracker.subscreenBackArrowTries or 0) + 1
+            tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
+            r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
     end
     if anchors and anchors.btn_harvest_feast_back
         and r.tapAnchor("btn_harvest_feast_back", { quiet = true, afterMs = delay + 250 }) then
@@ -5856,9 +5892,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.12.5 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.5, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.5: synced Wave 56.5 shared library (`common_nav` recovery tracking & cross-res Intel/Barracks guards); strictly ZERO spend.
+-- whiteout-exploration v1.12.6 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.6, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.6: synced Wave 56.6 shared library (back-arrow-first subscreen exit & Regular Events hand guard); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

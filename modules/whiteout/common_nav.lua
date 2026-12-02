@@ -785,6 +785,10 @@ function M.tryBackOrClose(r, tracker, opts)
     local delay = tracker.actionDelayMs
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
+    if M.isOnCityOrWorldHud(r, anchors) then
+        tracker.subscreenBackArrowTries = 0
+        tracker.subscreenHandUnblockTries = 0
+    end
 
     if M.isQuickQueueOpen(r, anchors) then
         M.closeQuickQueue(r, anchors, delay)
@@ -1127,19 +1131,33 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- ISS-8e5eccc5 fix: on spotlight-masked forced-tutorial subscreens (e.g. `民意信箱`), `btn_top_left_back_arrow`
-    -- is visible but inert; advance the active tutorial hand FIRST so subscreen exits never stagnate!
-    if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-        tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
-        return true
-    end
-    if not M.isOnCityOrWorldHud(r, anchors)
-        and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
-        tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
-        r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    -- Wave 56.6 (ISS-f7188aa2 + ISS-8e5eccc5): Try `btn_top_left_back_arrow` FIRST on normal subscreens (and ALWAYS
+    -- on `常规活动` `events_regular_screen_header`, where `tutorial_hand_ul` points at the optional `联盟争霸赛` rules book
+    -- and previously caused period-2 oscillation between rules-book tap and back-arrow!).
+    -- ONLY fall back to `tryTapSubscreenTutorialHand` (bounded < 2 tries) AFTER `btn_top_left_back_arrow` proves inert
+    -- (e.g. spotlight-masked `民意信箱`), so both normal subscreen exit and forced-tutorial unblock work with zero oscillation!
+    local onRegularEventsSubscreen = anchors and anchors.events_regular_screen_header
+        and r.exists("events_regular_screen_header", { quiet = true })
+    if not M.isOnCityOrWorldHud(r, anchors) then
+        local backArrowExists = anchors and anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local shouldUnblockHand = (not onRegularEventsSubscreen)
+            and ((tracker.subscreenHandUnblockTries or 0) < 2)
+            and ((not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
+        if shouldUnblockHand and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+            tracker.subscreenBackArrowTries = 0
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
+            return true
+        end
+        if backArrowExists and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 250 }) then
+            tracker.subscreenBackArrowTries = (tracker.subscreenBackArrowTries or 0) + 1
+            tracker.lastBackOrCloseReason = "exit_subscreen_back_arrow"
+            r.trace("recovery", { reason = "exit_subscreen_back_arrow", streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
     end
     if anchors and anchors.btn_harvest_feast_back
         and r.tapAnchor("btn_harvest_feast_back", { quiet = true, afterMs = delay + 250 }) then

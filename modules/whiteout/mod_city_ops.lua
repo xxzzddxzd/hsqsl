@@ -998,7 +998,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         triedTempBadge = false,
         awaitingTempBadge = false,
         triedPreQqCenter = false,
+        preQqPanSpec = nil,
         clearedExitRadial = false,
+    }
+
+    local PRE_QQ_PANS = {
+        { name = "ne", x1 = 960, y1 = 1280, x2 = 460, y2 = 2050 },
+        { name = "se", x1 = 860, y1 = 2050, x2 = 560, y2 = 1100 },
+        { name = "nw", x1 = 560, y1 = 1100, x2 = 860, y2 = 2050 },
+        { name = "sw", x1 = 460, y1 = 2050, x2 = 960, y2 = 1280 },
     }
 
     local function resetLocal()
@@ -1023,6 +1031,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.triedTempBadge = false
         st.awaitingTempBadge = false
         st.triedPreQqCenter = false
+        st.preQqPanSpec = nil
         st.clearedExitRadial = false
     end
 
@@ -1235,11 +1244,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             elseif st.furnaceCenterStage == 3 then
                 if nav.isInCity(r, anchors) then
-                    -- Stage 3: SW correction (e.g. if camera overshot SE onto `竞技场` -> pull SW toward `公告牌`/Furnace)
+                    -- Stage 3: Wave 56.6 (ISS-0229e229) — In Pre-QQ mode, pan along cycling recovery vector (starting NE
+                    -- to pull SW-fog-trapped cameras back onto the city!); in QQ mode keep proven SW correction.
                     st.furnaceCenterStage = 4
                     st.furnaceCenterTicks = 0
-                    r.trace("furnace_climb_pan_sw", { attempt = 2 })
-                    r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
+                    local pan = st.preQqPanSpec
+                    if pan then
+                        r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
+                        r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace", afterMs = delay + 450 })
+                    else
+                        r.trace("furnace_climb_pan_sw", { attempt = 2 })
+                        r.swipe(460, 2050, 960, 1280, 450, { attach = "center", label = "pan_sw_to_furnace", afterMs = delay + 450 })
+                    end
                     return
                 end
             elseif st.furnaceCenterStage == 4 then
@@ -1251,10 +1267,34 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         st.openPhase = 0
                         return sAct
                     end
-                    st.furnaceCenterStage = 5
+                    st.furnaceCenterStage = st.preQqPanSpec and 5 or 7
                     st.furnaceCenterTicks = 0
                     r.trace("furnace_climb_tap_furnace_direct", { attempt = 2 })
                     r.tap(720, 1520, { attach = "center", label = "tap_great_furnace_sw_retry", afterMs = delay + 750 })
+                    return
+                end
+            elseif st.furnaceCenterStage == 5 and st.preQqPanSpec then
+                if nav.isInCity(r, anchors) then
+                    local pan = st.preQqPanSpec
+                    st.furnaceCenterStage = 6
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_pan_" .. pan.name, { attempt = 2, preQq = true })
+                    r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 450, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 450 })
+                    return
+                end
+            elseif st.furnaceCenterStage == 6 and st.preQqPanSpec then
+                if nav.isInCity(r, anchors) then
+                    if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
+                        st.centeringFurnace = false
+                        st.furnaceCenterStage = 0
+                        st.furnaceCenterTicks = 0
+                        st.openPhase = 0
+                        return sAct
+                    end
+                    st.furnaceCenterStage = 7
+                    st.furnaceCenterTicks = 0
+                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
+                    r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_recovery_retry", afterMs = delay + 750 })
                     return
                 end
             else
@@ -1262,6 +1302,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.centeringFurnace = false
                 st.furnaceCenterStage = 0
                 st.furnaceCenterTicks = 0
+                st.preQqPanSpec = nil
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("furnace_climb_direct_fallback", {})
                 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
@@ -1458,15 +1499,18 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         -- Step 2 (bounded 1 attempt per visit): if temp badge didn't open the Great Furnace drawer directly,
-        -- run deterministic center probe + SSE/SW Furnace recenter BEFORE ever yielding `furnace_not_centered_yield`!
+        -- run deterministic center probe + cycling 2-step Pre-QQ recovery pan (NE -> SE -> NW -> SW) BEFORE yielding!
         if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
+            local panIdx = (tonumber(_G.GM_PRE_QQ_PAN_IDX) or 0) % #PRE_QQ_PANS
+            _G.GM_PRE_QQ_PAN_IDX = (panIdx + 1) % #PRE_QQ_PANS
+            st.preQqPanSpec = PRE_QQ_PANS[panIdx + 1]
             st.triedPreQqCenter = true
             st.awaitingTempBadge = false
             st.centeringFurnace = true
             st.furnaceCenterStage = 2
             st.furnaceCenterTicks = 0
             st.openPhase = 0
-            r.trace("furnace_climb_pre_qq_recenter", {})
+            r.trace("furnace_climb_pre_qq_recenter", { pan = st.preQqPanSpec.name })
             return
         end
 
