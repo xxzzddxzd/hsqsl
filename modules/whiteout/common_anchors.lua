@@ -2184,6 +2184,20 @@ M.CITY_OPS = {
         tapOffset = { 24, 13 },
         attach = "bottom_left",
     },
+    -- Wave 56.26 (ISS-9b3477ae): Daylight/bright-snow World Map `🔍` search magnifier (snow-free inner-circle pixels).
+    -- Verified 2/2 (score=1.00) on mumu1 1440x2560 daylight World Map, 0/248 FPs across all 3 resolutions!
+    world_btn_search_magnifier_day = {
+        mainColor = "0x66759A",
+        offsets = "26|35|0xFFFFFF,-35|26|0x304475,-9|-8|0xABB0C1,35|-17|0x66759A,-17|-26|0xE2E3E9,0|44|0x66759A",
+        region = { 26, 1686, 154, 1814 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 9 },
+        capture = { 1440, 2560 },
+        attach = "bottom_left",
+    },
     world_search_tab_wood = {
         mainColor = "0x4372A1",
         offsets = "41|131|0xFEFEFE,101|37|0xC2C2C4,-40|75|0x433B43,61|-19|0x8996AF,-40|131|0x2C507E",

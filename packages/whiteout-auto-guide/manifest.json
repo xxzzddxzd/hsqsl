@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.52.25（Wave 56.25 candidate + 314 锚点）：同步 Wave 56.25 follow_guide 与 mod_city_ops 获取更多空退即时关窗让出与乐观升级计数回滚（ISS-36872110），严格零耗钻。",
-  "version": "2.52.25",
+  "description": "寒霜启示录主线推进技能 v2.52.26（Wave 56.26 candidate + 315 锚点）：同步 Wave 56.26 world_btn_search_magnifier_day 与 16:9 野外采集资源滑栏修复（ISS-9b3477ae），严格零耗钻。",
+  "version": "2.52.26",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录主线推进 v2.52.25（Wave 56.25 candidate，ISS-36872110）",
+    "summary": "寒霜启示录主线推进 v2.52.26（Wave 56.26 candidate，ISS-9b3477ae）",
     "successCondition": "Continuously follows quest tracker, tutorial hands, Cash Shop P0 escape, Chat X exit, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat/victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog."
   },
@@ -725,6 +725,9 @@
     "world_btn_search_magnifier": {
       "bundled": true
     },
+    "world_btn_search_magnifier_day": {
+      "bundled": true
+    },
     "world_search_tab_wood": {
       "bundled": true
     },
@@ -980,12 +983,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796233254907,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.25 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.25 candidate (ISS-36872110): follow_guide/mod_city_ops modal_get_more zero-loop closure & upgrade counter rollback; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_174400_9f7e",
-    "promotedAt": "2026-12-02T17:51:06.675Z",
+    "verifiedAt": 1796236311400,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.26 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.26 candidate (ISS-9b3477ae): synced world_btn_search_magnifier_day & 16:9 World Gather fixes; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_183528_ddf6",
+    "promotedAt": "2026-12-02T18:42:00.142Z",
     "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 v1.50.25 verified on mumu1 (1440x2560, mumu1_20261202_174400_9f7e): 2/2 cycles (114r, 41a), 0 issues, 0 REPEATING_ACTION_LOOP, started directly on live Embassy Coal shortage modal (4.98K/12K) and cleanly exited via guide_resource_shortage/furnace_climb_resources_exhausted + bag_exhausted_backoff (300s) + cityUpgradesStarted rollback (furnaceUpgrades=0), strictly 0 diamond spend (5232->5232 across all lossless PNGs), ISS-36872110 resolved."
+    "qaNotes": "Wave 10 v1.50.26 verified on mumu1 (1440x2560, mumu1_20261202_183528_ddf6): 2/2 cycles (115r, 68a), 0 issues, world_btn_search_magnifier_day hit live at (90,1742) with 0 non-World FPs across 958 traces, Coal march genuinely deployed (gatherDispatched=1, visually verified 行军 1/1 Coal X:960,Y:291 ticking, verdict [S,B]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-9b3477ae resolved."
   }
 }

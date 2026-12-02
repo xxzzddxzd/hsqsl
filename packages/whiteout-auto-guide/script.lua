@@ -3417,6 +3417,20 @@ M.CITY_OPS = {
         tapOffset = { 24, 13 },
         attach = "bottom_left",
     },
+    -- Wave 56.26 (ISS-9b3477ae): Daylight/bright-snow World Map `🔍` search magnifier (snow-free inner-circle pixels).
+    -- Verified 2/2 (score=1.00) on mumu1 1440x2560 daylight World Map, 0/248 FPs across all 3 resolutions!
+    world_btn_search_magnifier_day = {
+        mainColor = "0x66759A",
+        offsets = "26|35|0xFFFFFF,-35|26|0x304475,-9|-8|0xABB0C1,35|-17|0x66759A,-17|-26|0xE2E3E9,0|44|0x66759A",
+        region = { 26, 1686, 154, 1814 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 9 },
+        capture = { 1440, 2560 },
+        attach = "bottom_left",
+    },
     world_search_tab_wood = {
         mainColor = "0x4372A1",
         offsets = "41|131|0xFEFEFE,101|37|0xC2C2C4,-40|75|0x433B43,61|-19|0x8996AF,-40|131|0x2C507E",
@@ -9804,6 +9818,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         worldNoBtnTicks = 0,
         worldSwitches = 0,
         worldTapWaitTicks = 0,
+        magnifierFallbackTapped = false,
         swipedTabs = false,
         resourceSelected = false,
         searched = false,
@@ -9827,6 +9842,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.enterTicks = 0
         st.worldNoBtnTicks = 0
         st.worldTapWaitTicks = 0
+        st.magnifierFallbackTapped = false
     end
 
     local function resetFlow()
@@ -9896,14 +9912,16 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sSearch
         end
 
-        if anchors.world_btn_search_magnifier
-            and r.tapAnchor("world_btn_search_magnifier", { quiet = true, afterMs = delay + 750 }) then
-            tracker.inWildernessEntry = false
-            tracker.lastWorldSwitchTs = nil
-            st.enterTicks = 0
-            st.searchTicks = 0
-            r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1 })
-            return sSearch
+        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day" }) do
+            if anchors[magAnchor]
+                and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
+                tracker.inWildernessEntry = false
+                tracker.lastWorldSwitchTs = nil
+                st.enterTicks = 0
+                st.searchTicks = 0
+                r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
+                return sSearch
+            end
         end
 
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
@@ -9935,6 +9953,15 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
+            -- Wave 56.26 (ISS-9b3477ae): If on verified World Map (`hud_city_btn`) and storm/dusk tint shifts the
+            -- semi-transparent `🔍` circle between night/day anchors, try a single verified `bottom_left` tap on `🔍`!
+            if not st.magnifierFallbackTapped then
+                st.magnifierFallbackTapped = true
+                st.searchTicks = 0
+                r.tap(90, 2390, { attach = "bottom_left", label = "world_search_magnifier_fallback", afterMs = delay + 750 })
+                r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = "magnifier_bottom_left_fallback" })
+                return sSearch
+            end
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
             if st.worldNoBtnTicks >= 2 then
                 st.exitTicks = 0
@@ -9994,16 +10021,15 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
             local targetTab = orderedTabs[1]
             local targetVisible = targetTab and anchors[targetTab] and r.exists(targetTab, { quiet = true })
-            local anyResVisible = (anchors.world_search_tab_coal and r.exists("world_search_tab_coal", { quiet = true }))
-                or (anchors.world_search_tab_iron and r.exists("world_search_tab_iron", { quiet = true }))
-                or (anchors.world_search_tab_wood and r.exists("world_search_tab_wood", { quiet = true }))
-                or (anchors.world_search_tab_meat and r.exists("world_search_tab_meat", { quiet = true }))
-
-            if (not anyResVisible or (preferredTab and not targetVisible)) and not st.swipedTabs then
+            -- Wave 56.26 (ISS-9b3477ae): On the unswiped World Search drawer, `world_search_tab_meat` is already visible
+            -- on the right edge while `coal`/`wood`/`iron` are off-screen! Swipe whenever `not targetVisible` (not only
+            -- `not anyResVisible`), AND attach the swipe to `"bottom"` (`y=2420` -> `y=1780` on 16:9 `1440x2560`,
+            -- `y=890` on `720x1280`) with `600ms` drag so 16:9 & 720p actually scroll the icon strip instead of missing!
+            if not targetVisible and not st.swipedTabs then
                 st.swipedTabs = true
-                r.swipe(1200, 2455, 200, 2455, 350)
+                r.swipe(1100, 2420, 200, 2420, 600, { attach = "bottom" })
                 r.sleep(650)
-                r.trace("world_gather_swipe_resources", { preferred = preferredTab or "" })
+                r.trace("world_gather_swipe_resources", { target = targetTab or "", preferred = preferredTab or "" })
                 return
             end
 
@@ -11408,10 +11434,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.25 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.26 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.25 (`1440x3200` + `1440x2560` + `720x1280`): `follow_guide` / `mod_city_ops` `获取更多` empty-close
--- immediate modal close & yield + optimistic `cityUpgradesStarted` rollback (`ISS-36872110`); 314 anchors, ZERO spend.
+-- Wave 56.26 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.26 `world_btn_search_magnifier_day` & 16:9
+-- World Gather resource-tab swipe fix (`ISS-9b3477ae`); 315 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

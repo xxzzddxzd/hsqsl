@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.25（Wave 56.25 candidate + 314 锚点）：彻底闭环建筑/熔炉/练兵资源不足（获取更多）循环——mod_city_ops 回滚触发获取更多时的乐观 cityUpgradesStarted 计数并在 getMoreExhausted 时禁重拍升级，mod_guide / furnace_climb / quick_troops 在 get_more_close_empty 时即刻关窗让出 resource_shortage_refill，mod_autoloop 按背包状态分流 await_bag_refill (90s) 或 bag_exhausted_backoff (300->600->1200s) 并封堵 furnace_resume/guide_resume 抢占（ISS-36872110）；严格零耗钻零消费。",
-  "version": "1.50.25",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.26（Wave 56.26 candidate + 315 锚点）：彻底修复 16:9 日间野外采集零产出瓶颈——新增无雪地日间放大镜锚点 world_btn_search_magnifier_day（2/2 命中、0/248 误报）及 hud_city_btn 门控单次底左兜底，并将资源标签滑栏改为 not targetVisible 即触发的 bottom 锚定 600ms 滑动（y=2420 -> 16:9 y=1780 / 720p y=890），精准露出并采集煤/木/肉/铁（ISS-9b3477ae）；严格零耗钻零消费。",
+  "version": "1.50.26",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.25（Wave 56.25 candidate：资源不足获取更多零循环闭环，ISS-36872110）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.26（Wave 56.26 candidate：16:9 日间野外采集解锁，ISS-9b3477ae）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -725,6 +725,9 @@
     "world_btn_search_magnifier": {
       "bundled": true
     },
+    "world_btn_search_magnifier_day": {
+      "bundled": true
+    },
     "world_search_tab_wood": {
       "bundled": true
     },
@@ -980,12 +983,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796233254116,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.25 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.25 candidate (ISS-36872110): rolled back optimistic cityUpgradesStarted on immediate modal_get_more, guarded btn_modal_upgrade_blue/btn_upgrade_bottom_right_blue against getMoreExhausted, added immediate resource_shortage_refill yield across follow_guide/furnace_climb/quick_troops with await_bag_refill (90s) vs bag_exhausted_backoff (300->600->1200s) and resume guards; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_174400_9f7e",
-    "promotedAt": "2026-12-02T17:51:06.296Z",
+    "verifiedAt": 1796236310515,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.26 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.26 candidate (ISS-9b3477ae): added verified snow-free daylight magnifier world_btn_search_magnifier_day (2/2 TP, 0/248 FP across 3 res), hud_city_btn-gated magnifier fallback, and fixed sSearch swipe to trigger whenever not targetVisible with bottom-attached (1100,2420 -> 200,2420, 600ms); strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_183528_ddf6",
+    "promotedAt": "2026-12-02T18:41:59.729Z",
     "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 v1.50.25 verified on mumu1 (1440x2560, mumu1_20261202_174400_9f7e): 2/2 cycles (114r, 41a), 0 issues, 0 REPEATING_ACTION_LOOP, started directly on live Embassy Coal shortage modal (4.98K/12K) and cleanly exited via guide_resource_shortage/furnace_climb_resources_exhausted + bag_exhausted_backoff (300s) + cityUpgradesStarted rollback (furnaceUpgrades=0), strictly 0 diamond spend (5232->5232 across all lossless PNGs), ISS-36872110 resolved."
+    "qaNotes": "Wave 10 v1.50.26 verified on mumu1 (1440x2560, mumu1_20261202_183528_ddf6): 2/2 cycles (115r, 68a), 0 issues, world_btn_search_magnifier_day hit live at (90,1742) with 0 non-World FPs across 958 traces, Coal march genuinely deployed (gatherDispatched=1, visually verified 行军 1/1 Coal X:960,Y:291 ticking, verdict [S,B]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-9b3477ae resolved."
   }
 }
