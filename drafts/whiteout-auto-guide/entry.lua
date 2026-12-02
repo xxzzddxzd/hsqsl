@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.52.23 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.24 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.23 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.23 `common_nav` P0 `game_loading_splash_logo`
--- pure-heartbeat wait & 70s yield/stuck guard (`ISS-cce2a497`); 313 anchors, ZERO spend.
+-- Wave 56.24 (`1440x3200` + `1440x2560` + `720x1280`): 16:9 Arena header `arena_screen_header_16x9` & forced Arena
+-- Defense tutorial unblock (`防守`/`保存`, `ISS-da9fb8f7`); 314 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

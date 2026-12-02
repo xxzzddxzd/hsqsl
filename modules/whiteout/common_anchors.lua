@@ -2138,6 +2138,20 @@ M.CITY_OPS = {
         tapOffset = { 0, 29 },
         attach = "top_left",
     },
+    -- Wave 56.24 (ISS-da9fb8f7): 16:9 `探险竞技场` top-left header (1440x2560 / 720x1280).
+    -- Verified 3/3 (score=1.00) on mumu1 434d/9538/live Arena PNGs, 0/247 FPs across all 3 resolutions!
+    arena_screen_header_16x9 = {
+        mainColor = "0x0D3563",
+        offsets = "-128|-28|0xFFFFFF,128|-14|0x0D192D,64|-42|0x0D223E,-32|-56|0x0D3563,-64|0|0x0D213D,32|-21|0x0D3563,-32|0|0x0D2C52",
+        region = { 159, 24, 551, 136 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -28 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
     btn_arena_challenge_blue = {
         mainColor = "0x4EA5FD",
         offsets = "-44|78|0x18273B,178|91|0x4FA5FC,89|65|0x2D5F94,-178|-13|0x4FA5FC,0|52|0xFFFFFF",

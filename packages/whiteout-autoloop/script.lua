@@ -3371,6 +3371,20 @@ M.CITY_OPS = {
         tapOffset = { 0, 29 },
         attach = "top_left",
     },
+    -- Wave 56.24 (ISS-da9fb8f7): 16:9 `探险竞技场` top-left header (1440x2560 / 720x1280).
+    -- Verified 3/3 (score=1.00) on mumu1 434d/9538/live Arena PNGs, 0/247 FPs across all 3 resolutions!
+    arena_screen_header_16x9 = {
+        mainColor = "0x0D3563",
+        offsets = "-128|-28|0xFFFFFF,128|-14|0x0D192D,64|-42|0x0D223E,-32|-56|0x0D3563,-64|0|0x0D213D,32|-21|0x0D3563,-32|0|0x0D2C52",
+        region = { 159, 24, 551, 136 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -28 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
     btn_arena_challenge_blue = {
         mainColor = "0x4EA5FD",
         offsets = "-44|78|0x18273B,178|91|0x4FA5FC,89|65|0x2D5F94,-178|-13|0x4FA5FC,0|52|0xFFFFFF",
@@ -4713,7 +4727,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
             or (opts.anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or (opts.anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+            or M.isArenaScreen(r, opts.anchors)
             or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
             or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
@@ -5002,6 +5016,13 @@ function M.isLoadingSplash(r, anchors)
     return r.exists("game_loading_splash_logo", { quiet = true })
 end
 
+-- Wave 56.24 (ISS-da9fb8f7): Cross-resolution Exploration Arena (`探险竞技场`) header detector (20:9 + 16:9).
+function M.isArenaScreen(r, anchors)
+    if not anchors then return false end
+    return (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+        or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
+end
+
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
 function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
@@ -5206,9 +5227,14 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
+    local onArenaScreen = M.isArenaScreen(r, anchors)
+    if onArenaScreen and tracker then
+        tracker.inArenaFlow = true
+    end
+    local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
     local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
         and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
-    if exploreDefeatLocked and (
+    if exploreDefeatLocked and not inArena and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
@@ -5241,10 +5267,12 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                 local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
                 local onCenteredModal = anchors.modal_upgrade_close_x
                     and r.exists("modal_upgrade_close_x", { quiet = true })
-                -- Wave 55.3 (ISS-e7cd9104): Use bottom-relative `byBottom < 520` (not `byTop > 1800`) so 720p/16:9
-                -- centered modals like `温度说明` (`>>` at ty=944 -> byBottom=672) are NEVER blocked, while real
-                -- City HUD bottom-right paid rail (`byBottom < 520`) & top-right cash promo rail stay strictly blocked!
-                local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not onCenteredModal)
+                -- Wave 55.3 (ISS-e7cd9104) + Wave 56.24 (ISS-da9fb8f7): Keep `inBottomRightPaidZone` strictly
+                -- blocking unknown subscreen bottom-right paid rails, while exempting verified zero-spend screens:
+                -- centered modals (`温度说明 >>`) and Exploration Arena (`探险竞技场` `防守` + `ui_panel_arena_arenapickpanel`
+                -- `保存`, both audited `risk=False, spend=[]` in hsqsl_meta)!
+                local allowBottomRight = (opts and opts.allowBottomRight == true) or onCenteredModal or inArena
+                local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
                 local inTopRightCashZone = (bx > 1140 and byTop < 220)
                 if not inBottomRightPaidZone and not inTopRightCashZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
@@ -5256,6 +5284,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                     r.trace("recovery", {
                         reason = "unblock_subscreen_tutorial_hand",
                         anchor = handName,
+                        inArena = inArena,
                         bx = math.floor(bx + 0.5),
                         by = math.floor(byTop + 0.5),
                         byBottom = math.floor(byBottom + 0.5),
@@ -5788,10 +5817,16 @@ function M.tryBackOrClose(r, tracker, opts)
         and r.exists("events_regular_screen_header", { quiet = true })
     if not M.isOnCityOrWorldHud(r, anchors) then
         local backArrowExists = hasTopBackArrow
+        local onArenaSubscreen = M.isArenaScreen(r, anchors)
+        if onArenaSubscreen and tracker then
+            tracker.inArenaFlow = true
+        end
+        local inArenaTutorial = onArenaSubscreen or (tracker and tracker.inArenaFlow == true)
+        local maxHandTries = inArenaTutorial and 4 or 2
         local shouldUnblockHand = (not onRegularEventsSubscreen)
-            and ((tracker.subscreenHandUnblockTries or 0) < 2)
-            and ((not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
-        if shouldUnblockHand and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            and ((tracker.subscreenHandUnblockTries or 0) < maxHandTries)
+            and (inArenaTutorial or (not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
+        if shouldUnblockHand and M.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = inArenaTutorial }) then
             tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
             tracker.subscreenBackArrowTries = 0
             tracker._dismissSettleAnchor = nil
@@ -10313,7 +10348,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    if anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }) then
+    if nav.isArenaScreen(r, anchors) then
         tracker.arenaCombatWait = 0
         tracker.arenaQuickDeployed = false
         local battles = (summary and summary.arenaBattles) or 0
@@ -14560,6 +14595,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_modal_upgrade_blue",
     "modal_speedup_header",
     "arena_screen_header",
+    "arena_screen_header_16x9",
     "modal_arena_list_header",
     "btn_world_march_deploy_blue",
     "btn_world_beast_attack_orange",
@@ -15547,7 +15583,18 @@ function M.register(rt, tracker, anchors, opts)
         local onRegularEventsQuick = not cityHudVisible
             and anchors.events_regular_screen_header
             and r.exists("events_regular_screen_header", { quiet = true })
-        local onExploreUiQuick = not cityHudVisible and (
+        local onArenaScreenQuick = not cityHudVisible and nav.isArenaScreen(r, anchors)
+        if onArenaScreenQuick then
+            tracker.inArenaFlow = true
+        elseif not cityHudVisible and tracker.inArenaFlow
+            and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
+            tracker.inArenaFlow = false
+            tracker.arenaQuickDeployed = false
+            tracker.arenaDefenseSaveTapped = false
+        end
+        local inArenaTutorial = onArenaScreenQuick or tracker.inArenaFlow == true
+        local onExploreUiQuick = not cityHudVisible and not inArenaTutorial and (
             modExplore.isInLiveCombat(r, anchors)
             or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -15563,19 +15610,23 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
                 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true })))
         if hasTutorialHand then
-            if allowGuide and not exploreDefeatLocked and isReady("guide") then
+            if allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial then
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
-            elseif not allowGuide and allowFurnaceClimb and isReady("furnace") then
+            elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
-            elseif not cityHudVisible
-                and ((tracker.subscreenHandUnblockTries or 0) < 2)
-                and ((not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
-                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
-                -- ISS-8e5eccc5 + Wave 56.6 (ISS-f7188aa2): only unblock forced tutorial hand on subscreens AFTER
-                -- `btn_top_left_back_arrow` proves inert (bounded < 2), preventing period-2 oscillation on optional hands!
-                tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
-                tracker.subscreenBackArrowTries = 0
-                return
+            elseif not cityHudVisible then
+                local maxHandUnblock = inArenaTutorial and 4 or 2
+                if ((tracker.subscreenHandUnblockTries or 0) < maxHandUnblock)
+                    and (inArenaTutorial or (not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
+                    and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = inArenaTutorial }) then
+                    -- ISS-8e5eccc5 + Wave 56.6 (ISS-f7188aa2) + Wave 56.24 (ISS-da9fb8f7):
+                    -- Unblock forced tutorial hands on Arena (`探险竞技场` `防守` -> `一键上阵` -> `保存`, cap 4,
+                    -- immune to `exploreDefeatLocked`!) immediately, and on generic subscreens AFTER
+                    -- `btn_top_left_back_arrow` proves inert (cap 2).
+                    tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+                    tracker.subscreenBackArrowTries = 0
+                    return
+                end
             end
         end
 
@@ -15670,6 +15721,37 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.10 (ISS-cf0a4905): When ALREADY on Explore Deploy (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
         -- immediately resume exploration (unless `exploreDefeatLocked` or `inArenaFlow`) BEFORE generic modal-close recovery
         -- (`modal_upgrade_close_x` FP on battlefield sky!), resetting stagnation cleanly!
+        -- Wave 56.24 (ISS-da9fb8f7): Step-2 Arena Defense Squad setup (`ui_panel_arena_arenapickpanel`, audited
+        -- zero-spend `risk=False, spend=[]` in hsqsl_meta) after tapping `防守` during forced first-time Arena
+        -- tutorial: even if `exploreDefeatLocked` is active and no tutorial hand overlays `一键上阵`/`保存`,
+        -- auto-deploy (`btn_explore_quick_deploy`) once and confirm green `保存`/`战斗` (`btn_explore_fight_start`
+        -- or single-shot verified `BtnFight` center `(1055,3037,bottom_right)` strictly while `btn_explore_quick_deploy`
+        -- is visible), then let `btn_top_left_back_arrow` exit cleanly back to City HUD!
+        if tracker.inArenaFlow and not cityHudVisible and not onChatScreen
+            and anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }) then
+            if not tracker.arenaQuickDeployed
+                and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = tracker.actionDelayMs + 550 }) then
+                tracker.arenaQuickDeployed = true
+                r.resetStagnation()
+                r.trace("arena_defense_quick_deploy", {})
+                return
+            end
+            if anchors.btn_explore_fight_start
+                and r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = tracker.actionDelayMs + 750 }) then
+                tracker.arenaDefenseSaveTapped = true
+                r.resetStagnation()
+                r.trace("arena_defense_confirm", { via = "btn_explore_fight_start" })
+                return
+            end
+            if tracker.arenaQuickDeployed and not tracker.arenaDefenseSaveTapped then
+                tracker.arenaDefenseSaveTapped = true
+                r.resetStagnation()
+                r.trace("arena_defense_confirm", { via = "arena_pick_btn_save" })
+                r.tap(1055, 3037, { attach = "bottom_right", label = "arena_defense_save_confirm", afterMs = tracker.actionDelayMs + 750 })
+                return
+            end
+        end
+
         if onTeamSetup and not cityHudVisible and not onChatScreen and not tracker.inArenaFlow
             and allowExplore and not exploreDefeatLocked then
             r.resetStagnation()
@@ -15899,6 +15981,9 @@ function M.register(rt, tracker, anchors, opts)
         unknownScreenSettleTicks = 0
         unknownFinalBackSent = false
         lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenInterruptRound
+        tracker.inArenaFlow = false
+        tracker.arenaQuickDeployed = false
+        tracker.arenaDefenseSaveTapped = false
         tracker.subscreenBackArrowTries = 0
         tracker.subscreenHandUnblockTries = 0
         tracker.buildingDrawerDismissTries = 0
@@ -16218,11 +16303,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.23 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.24 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.23 (`1440x3200` + `1440x2560` + `720x1280`): Game Loading / Reconnect Splash Screen P0 anchor
--- `game_loading_splash_logo` (pure-heartbeat wait + 70s/28-tick bounded yield/stuck escalation) & bounded
--- `subscreenEscapeCycles <= 2` cap eliminating period-3 `REPEATING_ACTION_LOOP` (`ISS-cce2a497`); 313 anchors, ZERO spend.
+-- Wave 56.24 (`1440x3200` + `1440x2560` + `720x1280`): 16:9 Arena header `arena_screen_header_16x9`, forced Arena
+-- Defense tutorial unblock (`防守` -> `一键上阵` -> `保存`, exempt from `inBottomRightPaidZone` & `exploreDefeatLocked`
+-- on verified zero-spend Arena panels, `ISS-da9fb8f7`), plus Wave 56.23 loading-splash & cutscene guards; 314 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

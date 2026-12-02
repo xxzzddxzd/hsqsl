@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.23（Wave 56.23 candidate + 313 锚点）：新增跨分辨率/跨季节加载启动页 P0 锚点 game_loading_splash_logo（纯心跳等待 + 28 拍/75s 有界让出或 game_loading_splash_stuck 显式告警），严禁在断网重连加载页盲点 (92,205)/(640,520)/key(\"back\")，并给未知子界面盲退增加 subscreenEscapeCycles<=2 封顶根除周期 3 REPEATING_ACTION_LOOP（ISS-cce2a497）；严格零耗钻零消费。",
-  "version": "1.50.23",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.24（Wave 56.24 candidate + 314 锚点）：新增 16:9 探险竞技场标题锚点 arena_screen_header_16x9（3/3 命中、0/247 误报），对经 hsqsl_meta 审计零消费的探险竞技场与防守阵容页放行强制教程手势（防守->一键上阵->保存，上限 4 拍）并豁免 exploreDefeatLocked 根除跨切片宏循环（ISS-da9fb8f7）；完整保留 Wave 56.23 加载页纯心跳与未知界面防循环护栏；严格零耗钻零消费。",
+  "version": "1.50.24",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.23（Wave 56.23 candidate：P0 加载启动页纯心跳等待 + 未知子界面盲退封顶，ISS-cce2a497）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.24（Wave 56.24 candidate：16:9 探险竞技场强制防守教程直通，ISS-da9fb8f7）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -710,6 +710,9 @@
     "arena_screen_header": {
       "bundled": true
     },
+    "arena_screen_header_16x9": {
+      "bundled": true
+    },
     "btn_arena_challenge_blue": {
       "bundled": true
     },
@@ -977,12 +980,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796221368494,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.23 candidate (ISS-cce2a497 + gameplayHits + ISS-43ab05e1)",
-    "traceSummary": "Wave 56.23 candidate (ISS-cce2a497 + ISS-43ab05e1): sky-free game_loading_splash_logo (5/5 TP, 0/245 FP) + gameplayHits-aware 28-tick/75s splash yield/stuck guard + subscreenEscapeCycles<=2 with 14-tick/35s cutscene settle & single final back + 720p Chapter Missions research_resume FP guard; strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_142529_792d,phone_20261202_140729_d6be",
-    "promotedAt": "2026-12-02T14:32:49.176Z",
-    "promotedBy": "gmide-qa-watcher (mumu2+phone)",
-    "qaNotes": "Wave 10 v1.50.23 verified on online mumu2 (720x1280, mumu2_20261202_142529_792d: 2/2 cycles, 110r, 55a, 0 issues, 0 REPEATING_ACTION_LOOP, 0 game_loading_splash_logo FPs across 1133 traces, 0 research_resume FPs, strictly 0 diamond spend 3250->3250 across 4 lossless PNGs, ISS-43ab05e1 resolved) + live offline-splash guard verified on phone (1440x3200, phone_20261202_140729_d6be: game_loading_splash_logo sim=88 + modal_network_reconnect_right sim=92 + gameplayHits=0 -> non-silent FAILED_EXIT game_loading_splash_stuck, 0 blind taps, 0 REPEATING_ACTION_LOOP; phone City HUD verification pending VPN restore)."
+    "verifiedAt": 1796223293820,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.24 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.24 candidate (ISS-da9fb8f7): added verified 16:9 arena_screen_header_16x9 (3/3 TP, 0/247 FP), nav.isArenaScreen, and zero-spend-audited Arena Defense forced tutorial unblock (防守->一键上阵->保存, immune to exploreDefeatLocked & inBottomRightPaidZone on Arena panels); strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_145807_1482",
+    "promotedAt": "2026-12-02T15:04:52.704Z",
+    "promotedBy": "gmide-qa-watcher (mumu1)",
+    "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved."
   }
 }

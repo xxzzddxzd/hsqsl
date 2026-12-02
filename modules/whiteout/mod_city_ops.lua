@@ -164,7 +164,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    if anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }) then
+    if nav.isArenaScreen(r, anchors) then
         tracker.arenaCombatWait = 0
         tracker.arenaQuickDeployed = false
         local battles = (summary and summary.arenaBattles) or 0

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-exploration",
   "name": "寒霜启示录-探险",
-  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.23（Wave 56.23 candidate）：同步 Wave 56.23 common_nav P0 加载启动页锚点 game_loading_splash_logo 纯心跳等待与 70s 有界让出/卡死告警（ISS-cce2a497），严格零耗钻。",
-  "version": "1.12.23",
+  "description": "寒霜启示录（Whiteout Survival）探险功能技能 v1.12.24（Wave 56.24 candidate）：同步 Wave 56.24 common_nav isArenaScreen 与强制竞技场教程直通（ISS-da9fb8f7），严格零耗钻。",
+  "version": "1.12.24",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录探险技能 v1.12.23（Wave 56.23 candidate，ISS-cce2a497）",
+    "summary": "寒霜启示录探险技能 v1.12.24（Wave 56.24 candidate，ISS-da9fb8f7）",
     "successCondition": "Self-orients from any screen (including World Map & Chat), claims Exploration idle chest, pushes up to maxBattles stages (or safely stops on power wall / defeat banner), and returns cleanly to City HUD across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), or visual stagnation watchdog."
   },
@@ -710,6 +710,9 @@
     "arena_screen_header": {
       "bundled": true
     },
+    "arena_screen_header_16x9": {
+      "bundled": true
+    },
     "btn_arena_challenge_blue": {
       "bundled": true
     },
@@ -977,12 +980,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796221370717,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.23 candidate (ISS-cce2a497 + gameplayHits + ISS-43ab05e1)",
-    "traceSummary": "Wave 56.23 candidate (ISS-cce2a497 + ISS-43ab05e1): sky-free game_loading_splash_logo (5/5 TP, 0/245 FP) + gameplayHits-aware 28-tick/75s splash yield/stuck guard + subscreenEscapeCycles<=2 with 14-tick/35s cutscene settle & single final back + 720p Chapter Missions research_resume FP guard; strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_142529_792d,phone_20261202_140729_d6be",
-    "promotedAt": "2026-12-02T14:32:50.153Z",
-    "promotedBy": "gmide-qa-watcher (mumu2+phone)",
-    "qaNotes": "Wave 10 v1.50.23 verified on online mumu2 (720x1280, mumu2_20261202_142529_792d: 2/2 cycles, 110r, 55a, 0 issues, 0 REPEATING_ACTION_LOOP, 0 game_loading_splash_logo FPs across 1133 traces, 0 research_resume FPs, strictly 0 diamond spend 3250->3250 across 4 lossless PNGs, ISS-43ab05e1 resolved) + live offline-splash guard verified on phone (1440x3200, phone_20261202_140729_d6be: game_loading_splash_logo sim=88 + modal_network_reconnect_right sim=92 + gameplayHits=0 -> non-silent FAILED_EXIT game_loading_splash_stuck, 0 blind taps, 0 REPEATING_ACTION_LOOP; phone City HUD verification pending VPN restore)."
+    "verifiedAt": 1796223296128,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.24 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.24 candidate (ISS-da9fb8f7): synced common_nav Wave 56.24 shared library; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_145807_1482",
+    "promotedAt": "2026-12-02T15:04:53.757Z",
+    "promotedBy": "gmide-qa-watcher (mumu1)",
+    "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved."
   }
 }

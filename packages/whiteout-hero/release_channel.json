@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.23",
-  "previousVersion": "1.12.22",
-  "verifiedRunId": "mumu2_20261202_142529_792d,phone_20261202_140729_d6be",
-  "verifiedBy": "gmide-qa-watcher (mumu2+phone)",
-  "qaNotes": "Wave 10 v1.50.23 verified on online mumu2 (720x1280, mumu2_20261202_142529_792d: 2/2 cycles, 110r, 55a, 0 issues, 0 REPEATING_ACTION_LOOP, 0 game_loading_splash_logo FPs across 1133 traces, 0 research_resume FPs, strictly 0 diamond spend 3250->3250 across 4 lossless PNGs, ISS-43ab05e1 resolved) + live offline-splash guard verified on phone (1440x3200, phone_20261202_140729_d6be: game_loading_splash_logo sim=88 + modal_network_reconnect_right sim=92 + gameplayHits=0 -> non-silent FAILED_EXIT game_loading_splash_stuck, 0 blind taps, 0 REPEATING_ACTION_LOOP; phone City HUD verification pending VPN restore).",
-  "promotedAt": "2026-12-02T14:32:50.431Z",
+  "promotedVersion": "1.12.24",
+  "previousVersion": "1.12.23",
+  "verifiedRunId": "mumu1_20261202_145807_1482",
+  "verifiedBy": "gmide-qa-watcher (mumu1)",
+  "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved.",
+  "promotedAt": "2026-12-02T15:04:54.039Z",
   "history": [
     {
       "action": "promote",
@@ -106,6 +106,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu2+phone)",
       "qaNotes": "Wave 10 v1.50.23 verified on online mumu2 (720x1280, mumu2_20261202_142529_792d: 2/2 cycles, 110r, 55a, 0 issues, 0 REPEATING_ACTION_LOOP, 0 game_loading_splash_logo FPs across 1133 traces, 0 research_resume FPs, strictly 0 diamond spend 3250->3250 across 4 lossless PNGs, ISS-43ab05e1 resolved) + live offline-splash guard verified on phone (1440x3200, phone_20261202_140729_d6be: game_loading_splash_logo sim=88 + modal_network_reconnect_right sim=92 + gameplayHits=0 -> non-silent FAILED_EXIT game_loading_splash_stuck, 0 blind taps, 0 REPEATING_ACTION_LOOP; phone City HUD verification pending VPN restore).",
       "promotedAt": "2026-12-02T14:32:50.431Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.24",
+      "previousVersion": "1.12.23",
+      "verifiedRunId": "mumu1_20261202_145807_1482",
+      "verifiedBy": "gmide-qa-watcher (mumu1)",
+      "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved.",
+      "promotedAt": "2026-12-02T15:04:54.039Z"
     }
   ]
 }
