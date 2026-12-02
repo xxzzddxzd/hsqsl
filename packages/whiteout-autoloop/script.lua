@@ -2326,21 +2326,24 @@ M.DAILY = {
     missions_tab_daily_active = {
         mainColor = "0x5F84BC",
         offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
-        region = { 1009, 2589, 1346, 2711 },
+        region = { 1009, 2560, 1346, 2740 },
         similarity = 92,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { 30, -24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     missions_tab_daily_inactive = {
         mainColor = "0x3F6398",
         offsets = "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9",
-        region = { 1009, 2589, 1346, 2711 },
-        similarity = 88,
+        region = { 1009, 2560, 1346, 2670 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 2, 24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     btn_mission_claim_green = {
         mainColor = "0x25B756",
@@ -2431,12 +2434,16 @@ M.DAILY = {
         attach = "left",
     },
     missions_tab_growth_inactive_red = {
-        mainColor = "0xFF3A3A",
-        offsets = "-28|-21|0x3F6399,14|-11|0xFAF9F9,7|-5|0xA21520,28|11|0x784260,21|-16|0xEC7070",
-        region = { 846, 2658, 954, 2748 },
+        mainColor = "0xFF3939",
+        offsets = "-52|-40|0x406398,31|0|0xBD181E,21|24|0x2B303D,-52|24|0x496B9F,-10|-8|0xF35A5A,-10|8|0xCB1313",
+        region = { 819, 2244, 966, 2366 },
         similarity = 88,
-        tapOffset = { -180, -43 },
-        attach = "bottom",
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -183, -53 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     harvest_feast_screen_header = {
         mainColor = "0xB03F35",
@@ -5809,7 +5816,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             else
                 st.chestDone = true
             end
-        elseif not st.chestDone and r.exists("explore_hub_header", { quiet = true }) then
+        elseif not st.chestDone and (r.exists("explore_hub_header", { quiet = true })
+            or r.exists("btn_explore_battle", { quiet = true })) then
             st.chestDone = true
             r.trace("explore_chest_empty", {})
         end
@@ -5858,6 +5866,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
         if st.hubWait >= 5 then
+            if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
+                onBlocked(r, "hub_wait_timeout")
+            end
             st.exitTicks = 0
             return sExit
         end
@@ -8438,6 +8449,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_missions"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxMissionClaims = tonumber(opts.maxMissionClaims) or 10
     local delay = tracker.actionDelayMs
 
@@ -8468,8 +8480,12 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.claimed == 0 and st.activityChestsClaimed == 0 and reason ~= "missions_skipped")
         resetFlow()
         tracker.resetStreak()
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "missions_empty")
+        end
         if nextState then
             return nextState
         end
@@ -8481,7 +8497,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         if not hasWildernessModal and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
             or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))
-            or (anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
+            or (not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -8512,6 +8528,29 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 56.13 (ISS-3f873082): Dismiss Daily Activity Chest `获得奖励` (`banner_chapter_reward`) or
+        -- `点击任意位置退出` (`prompt_tap_to_exit`) overlay BEFORE matching green claim buttons underneath!
+        if anchors.banner_chapter_reward
+            and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 350 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            st.activityChestsClaimed = st.activityChestsClaimed + 1
+            st.waitTicks = 0
+            r.trace("daily_mission_reward_dismissed", { source = "banner_chapter_reward", count = st.activityChestsClaimed })
+            return
+        end
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.prompt_tap_to_exit
+            and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 350 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            st.activityChestsClaimed = st.activityChestsClaimed + 1
+            st.waitTicks = 0
+            r.trace("daily_mission_reward_dismissed", { source = "prompt_tap_to_exit", count = st.activityChestsClaimed })
+            return
+        end
+
         local hasWildernessModal = anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         local onDailyTab = not hasWildernessModal
@@ -8520,8 +8559,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         if onDailyTab then
             if st.claimed < maxMissionClaims
-                and anchors.btn_mission_claim_green
-                and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }) then
+                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))
+                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 tracker.speedupsExhausted = false
@@ -8549,8 +8588,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         if not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive then
             if st.claimed < maxMissionClaims
-                and anchors.btn_mission_claim_green
-                and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 tracker.speedupsExhausted = false
@@ -12612,8 +12651,35 @@ function M.register(rt, tracker, anchors, opts)
         end
     end)
 
-    -- Chapter Tasks modal handler: claim all completed rewards first, then dispatch next Go-To task.
+    -- Chapter Tasks modal handler: dismiss any reward celebration overlay FIRST, hand off Daily Missions modals cleanly,
+    -- then claim completed Chapter Task rewards and dispatch next Go-To task.
     rt.state("chapter_tasks", function(r)
+        -- Wave 56.13 (ISS-3f873082): ALWAYS check & dismiss `获得奖励` (`banner_chapter_reward`) or
+        -- `点击任意位置退出` (`prompt_tap_to_exit`) BEFORE matching `btn_claim_green` / `btn_claim_all_green`!
+        if anchors.banner_chapter_reward
+            and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 300 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks" })
+            return
+        end
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.prompt_tap_to_exit
+            and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 300 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks_tap_exit" })
+            return
+        end
+
+        if returnState and not (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
+            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+            tracker.resetStreak()
+            return maybeYield(r, "missions_modal_handoff")
+        end
+
         local px, py, m = r.find("btn_claim_all_green", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then
@@ -13587,6 +13653,8 @@ function M.register(rt, tracker, anchors, opts)
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
         bag = { 300, 600, 1200 },
+        missions = { 300, 600, 1200 },
+        explore = { 300, 600, 1200 },
     }
     if persistCooldowns then
         if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
@@ -13904,6 +13972,10 @@ function M.register(rt, tracker, anchors, opts)
     local sMissionsEnter = modDaily.registerMissionsFlow(rt, tracker, anchors, {
         prefix = "loop_missions",
         maxMissionClaims = tonumber(opts.maxMissionClaims) or 10,
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("missions", 150, 300)
+            r.trace("missions_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -13933,8 +14005,20 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onVictory = function()
             clearExploreDefeatCooldown()
+            clearEmptyLock("explore", true)
         end,
         onBlocked = function(r, reason)
+            if reason == "hub_wait_timeout" then
+                local sec, streak = markEmptyBackoff("explore", 150, 300)
+                r.trace("explore_blocked_cooldown", {
+                    reason = reason,
+                    cooldownRounds = math.max(150, math.floor(sec / 2)),
+                    cooldownSec = sec,
+                    streak = streak,
+                    round = currentRound(),
+                })
+                return
+            end
             markCooldown("explore", exploreDefeatCooldownRounds, 240)
             r.trace("explore_blocked_cooldown", {
                 reason = reason or "blocked",
@@ -14094,6 +14178,11 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = gSec, streak = gStreak })
                 return
             end
+            if reason == "missions_modal_handoff" then
+                clearCooldown("missions")
+                r.trace("guide_missions_modal_handoff", {})
+                return
+            end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
@@ -14208,6 +14297,16 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.resourcesRefilled then
             clearEmptyLock("guide", true)
             clearEmptyLock("furnace", true)
+        end
+        local curMissionsYield = summary.missionsClaimed or 0
+        if curMissionsYield > (tracker._prevMissionsYield or 0) then
+            tracker._prevMissionsYield = curMissionsYield
+            clearEmptyLock("missions", true)
+        end
+        local curExploreYield = (summary.exploreBattlesWon or 0) + (summary.exploreChestClaimed and 1 or 0)
+        if curExploreYield > (tracker._prevExploreYield or 0) then
+            tracker._prevExploreYield = curExploreYield
+            clearEmptyLock("explore", true)
         end
         local curGuideProgress = (summary.exploreBattlesWon or 0) + (summary.missionsClaimed or 0)
         if curGuideProgress > (tracker._prevGuideProgress or 0) then
@@ -14373,11 +14472,24 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
         end
-        -- Wave 48.2/48.3 + Wave 50 guard: never let `btn_build_bottom_v2` hijack Exploration Hub/Battle, Hero, Bag, or busy construction sheet into `guide_resume`,
+        -- Wave 56.13 (ISS-3f873082): When ALREADY on an open Daily Missions modal (`missions_header_daily` /
+        -- `missions_tab_daily_active`), resume `loop_missions_claim` DIRECTLY BEFORE `guide_resume` can hijack
+        -- `btn_claim_green` into `chapter_tasks`!
+        local hasWildernessModalEarly = anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        local onDailyMissionsModal = not cityHudVisible and not hasWildernessModalEarly
+            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
+        if onDailyMissionsModal and allowDaily and isReady("missions") then
+            r.resetStagnation()
+            return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
+        end
+        -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 guard: never let `btn_build_bottom_v2` / `btn_claim_green` hijack
+        -- Exploration Hub/Battle, Hero, Bag, open Daily Missions modal, or busy construction sheet into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
-            and not onHeroScreen and not onBagScreen and not onConstructionSheet
+            and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
             and allowGuide and not exploreDefeatLocked and isReady("guide")
             and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
@@ -14819,11 +14931,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.11 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.13 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-248ec952 (escalating `300s->600s->1200s` empty backoff on
--- `guide_recovery_bounce_yield` / `upgrade_modal_no_action_yield` and `bag` empty visits with automatic reset on progress/refill,
--- plus excludes City/World HUD & Furnace sheets from `btn_skip` global interrupt); preserves all v1.50.10 fixes; 306 anchors, ZERO spend.
+-- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): fixes ISS-3f873082 (open Daily Missions modal routes directly to `missions_resume`
+-- before `guide_resume`, and both `chapter_tasks` & `loop_missions_claim` dismiss `banner_chapter_reward`/`prompt_tap_to_exit` FIRST with
+-- `r.resetStagnation()` before matching `btn_claim_green`); preserves all v1.50.12 fixes; 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

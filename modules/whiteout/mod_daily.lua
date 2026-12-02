@@ -954,6 +954,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_missions"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxMissionClaims = tonumber(opts.maxMissionClaims) or 10
     local delay = tracker.actionDelayMs
 
@@ -984,8 +985,12 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.claimed == 0 and st.activityChestsClaimed == 0 and reason ~= "missions_skipped")
         resetFlow()
         tracker.resetStreak()
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "missions_empty")
+        end
         if nextState then
             return nextState
         end
@@ -997,7 +1002,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         if not hasWildernessModal and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
             or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))
-            or (anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
+            or (not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -1028,6 +1033,29 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 56.13 (ISS-3f873082): Dismiss Daily Activity Chest `获得奖励` (`banner_chapter_reward`) or
+        -- `点击任意位置退出` (`prompt_tap_to_exit`) overlay BEFORE matching green claim buttons underneath!
+        if anchors.banner_chapter_reward
+            and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 350 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            st.activityChestsClaimed = st.activityChestsClaimed + 1
+            st.waitTicks = 0
+            r.trace("daily_mission_reward_dismissed", { source = "banner_chapter_reward", count = st.activityChestsClaimed })
+            return
+        end
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.prompt_tap_to_exit
+            and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 350 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            st.activityChestsClaimed = st.activityChestsClaimed + 1
+            st.waitTicks = 0
+            r.trace("daily_mission_reward_dismissed", { source = "prompt_tap_to_exit", count = st.activityChestsClaimed })
+            return
+        end
+
         local hasWildernessModal = anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         local onDailyTab = not hasWildernessModal
@@ -1036,8 +1064,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         if onDailyTab then
             if st.claimed < maxMissionClaims
-                and anchors.btn_mission_claim_green
-                and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }) then
+                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))
+                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 tracker.speedupsExhausted = false
@@ -1065,8 +1093,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         if not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive then
             if st.claimed < maxMissionClaims
-                and anchors.btn_mission_claim_green
-                and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 tracker.speedupsExhausted = false

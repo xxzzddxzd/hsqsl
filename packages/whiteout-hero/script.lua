@@ -2326,21 +2326,24 @@ M.DAILY = {
     missions_tab_daily_active = {
         mainColor = "0x5F84BC",
         offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
-        region = { 1009, 2589, 1346, 2711 },
+        region = { 1009, 2560, 1346, 2740 },
         similarity = 92,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { 30, -24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     missions_tab_daily_inactive = {
         mainColor = "0x3F6398",
         offsets = "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9",
-        region = { 1009, 2589, 1346, 2711 },
-        similarity = 88,
+        region = { 1009, 2560, 1346, 2670 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 2, 24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     btn_mission_claim_green = {
         mainColor = "0x25B756",
@@ -2431,12 +2434,16 @@ M.DAILY = {
         attach = "left",
     },
     missions_tab_growth_inactive_red = {
-        mainColor = "0xFF3A3A",
-        offsets = "-28|-21|0x3F6399,14|-11|0xFAF9F9,7|-5|0xA21520,28|11|0x784260,21|-16|0xEC7070",
-        region = { 846, 2658, 954, 2748 },
+        mainColor = "0xFF3939",
+        offsets = "-52|-40|0x406398,31|0|0xBD181E,21|24|0x2B303D,-52|24|0x496B9F,-10|-8|0xF35A5A,-10|8|0xCB1313",
+        region = { 819, 2244, 966, 2366 },
         similarity = 88,
-        tapOffset = { -180, -43 },
-        attach = "bottom",
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -183, -53 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     harvest_feast_screen_header = {
         mainColor = "0xB03F35",
@@ -6275,9 +6282,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-hero v1.12.11 (com.gof.global — 寒霜启示录-英雄)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.11, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.11: synced Wave 56.11 shared library; strictly ZERO spend.
+-- whiteout-hero v1.12.13 (com.gof.global — 寒霜启示录-英雄)
+-- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library (Wave 56.13, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.13: synced Wave 56.13 shared library; strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

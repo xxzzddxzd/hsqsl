@@ -671,8 +671,35 @@ function M.register(rt, tracker, anchors, opts)
         end
     end)
 
-    -- Chapter Tasks modal handler: claim all completed rewards first, then dispatch next Go-To task.
+    -- Chapter Tasks modal handler: dismiss any reward celebration overlay FIRST, hand off Daily Missions modals cleanly,
+    -- then claim completed Chapter Task rewards and dispatch next Go-To task.
     rt.state("chapter_tasks", function(r)
+        -- Wave 56.13 (ISS-3f873082): ALWAYS check & dismiss `获得奖励` (`banner_chapter_reward`) or
+        -- `点击任意位置退出` (`prompt_tap_to_exit`) BEFORE matching `btn_claim_green` / `btn_claim_all_green`!
+        if anchors.banner_chapter_reward
+            and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 300 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks" })
+            return
+        end
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.prompt_tap_to_exit
+            and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 300 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks_tap_exit" })
+            return
+        end
+
+        if returnState and not (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
+            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+            tracker.resetStreak()
+            return maybeYield(r, "missions_modal_handoff")
+        end
+
         local px, py, m = r.find("btn_claim_all_green", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then

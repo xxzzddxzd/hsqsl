@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.11",
-  "previousVersion": "1.12.10",
-  "verifiedRunId": "mumu2_20261202_053731_a31e",
+  "promotedVersion": "1.12.13",
+  "previousVersion": "1.12.11",
+  "verifiedRunId": "mumu1_20261202_063515_ed0f",
   "verifiedBy": "l2-qa-watcher",
-  "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved",
-  "promotedAt": "2026-12-02T05:44:08.062Z",
+  "qaNotes": "Wave 56.12+56.13 v1.50.13 candidate verified on mumu1 1440x2560 (mumu1_20261202_063515_ed0f): 0 issues, C2 100% effective visits, 4 explore wins (Stages 36->40), 0 spend, ISS-1ebd8930 + ISS-3f873082 resolved",
+  "promotedAt": "2026-12-02T06:41:32.256Z",
   "history": [
     {
       "action": "promote",
@@ -34,6 +34,15 @@
       "verifiedBy": "l2-qa-watcher",
       "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved",
       "promotedAt": "2026-12-02T05:44:08.062Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.13",
+      "previousVersion": "1.12.11",
+      "verifiedRunId": "mumu1_20261202_063515_ed0f",
+      "verifiedBy": "l2-qa-watcher",
+      "qaNotes": "Wave 56.12+56.13 v1.50.13 candidate verified on mumu1 1440x2560 (mumu1_20261202_063515_ed0f): 0 issues, C2 100% effective visits, 4 explore wins (Stages 36->40), 0 spend, ISS-1ebd8930 + ISS-3f873082 resolved",
+      "promotedAt": "2026-12-02T06:41:32.256Z"
     }
   ]
 }

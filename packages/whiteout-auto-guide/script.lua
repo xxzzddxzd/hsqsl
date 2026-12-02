@@ -2326,21 +2326,24 @@ M.DAILY = {
     missions_tab_daily_active = {
         mainColor = "0x5F84BC",
         offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
-        region = { 1009, 2589, 1346, 2711 },
+        region = { 1009, 2560, 1346, 2740 },
         similarity = 92,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { 30, -24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     missions_tab_daily_inactive = {
         mainColor = "0x3F6398",
         offsets = "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9",
-        region = { 1009, 2589, 1346, 2711 },
-        similarity = 88,
+        region = { 1009, 2560, 1346, 2670 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 2, 24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     btn_mission_claim_green = {
         mainColor = "0x25B756",
@@ -2431,12 +2434,16 @@ M.DAILY = {
         attach = "left",
     },
     missions_tab_growth_inactive_red = {
-        mainColor = "0xFF3A3A",
-        offsets = "-28|-21|0x3F6399,14|-11|0xFAF9F9,7|-5|0xA21520,28|11|0x784260,21|-16|0xEC7070",
-        region = { 846, 2658, 954, 2748 },
+        mainColor = "0xFF3939",
+        offsets = "-52|-40|0x406398,31|0|0xBD181E,21|24|0x2B303D,-52|24|0x496B9F,-10|-8|0xF35A5A,-10|8|0xCB1313",
+        region = { 819, 2244, 966, 2366 },
         similarity = 88,
-        tapOffset = { -180, -43 },
-        attach = "bottom",
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -183, -53 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     harvest_feast_screen_header = {
         mainColor = "0xB03F35",
@@ -5809,7 +5816,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             else
                 st.chestDone = true
             end
-        elseif not st.chestDone and r.exists("explore_hub_header", { quiet = true }) then
+        elseif not st.chestDone and (r.exists("explore_hub_header", { quiet = true })
+            or r.exists("btn_explore_battle", { quiet = true })) then
             st.chestDone = true
             r.trace("explore_chest_empty", {})
         end
@@ -5858,6 +5866,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
         if st.hubWait >= 5 then
+            if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
+                onBlocked(r, "hub_wait_timeout")
+            end
             st.exitTicks = 0
             return sExit
         end
@@ -10186,8 +10197,35 @@ function M.register(rt, tracker, anchors, opts)
         end
     end)
 
-    -- Chapter Tasks modal handler: claim all completed rewards first, then dispatch next Go-To task.
+    -- Chapter Tasks modal handler: dismiss any reward celebration overlay FIRST, hand off Daily Missions modals cleanly,
+    -- then claim completed Chapter Task rewards and dispatch next Go-To task.
     rt.state("chapter_tasks", function(r)
+        -- Wave 56.13 (ISS-3f873082): ALWAYS check & dismiss `获得奖励` (`banner_chapter_reward`) or
+        -- `点击任意位置退出` (`prompt_tap_to_exit`) BEFORE matching `btn_claim_green` / `btn_claim_all_green`!
+        if anchors.banner_chapter_reward
+            and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 300 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks" })
+            return
+        end
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.prompt_tap_to_exit
+            and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 300 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            r.trace("chapter_reward_banner_dismissed", { source = "chapter_tasks_tap_exit" })
+            return
+        end
+
+        if returnState and not (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
+            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+            tracker.resetStreak()
+            return maybeYield(r, "missions_modal_handoff")
+        end
+
         local px, py, m = r.find("btn_claim_all_green", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then
@@ -10338,10 +10376,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.11 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.13 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.11 (ISS-248ec952 `btn_skip` Furnace-sheet guard,
--- `bag` `onEmptyVisit` & escalating `guide_recovery_bounce_yield` backoff + all v1.50.10 fixes); 306 anchors, ZERO spend.
+-- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.13 (ISS-3f873082 `chapter_tasks` dismisses `banner_chapter_reward` /
+-- `prompt_tap_to_exit` BEFORE `btn_claim_green` + Daily Missions handoff); 306 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

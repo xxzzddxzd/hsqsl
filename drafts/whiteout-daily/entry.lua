@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.11 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.13 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.11 shared library (`btn_skip` Furnace-sheet guard & `bag` `onEmptyVisit`); ZERO spend.
+-- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): `loop_missions_claim` dismisses `banner_chapter_reward`/`prompt_tap_to_exit` FIRST before claiming; ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

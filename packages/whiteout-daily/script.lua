@@ -2326,21 +2326,24 @@ M.DAILY = {
     missions_tab_daily_active = {
         mainColor = "0x5F84BC",
         offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
-        region = { 1009, 2589, 1346, 2711 },
+        region = { 1009, 2560, 1346, 2740 },
         similarity = 92,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { 30, -24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     missions_tab_daily_inactive = {
         mainColor = "0x3F6398",
         offsets = "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9",
-        region = { 1009, 2589, 1346, 2711 },
-        similarity = 88,
+        region = { 1009, 2560, 1346, 2670 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 2, 24 },
-        attach = "bottom_right",
+        attach = "center",
     },
     btn_mission_claim_green = {
         mainColor = "0x25B756",
@@ -2431,12 +2434,16 @@ M.DAILY = {
         attach = "left",
     },
     missions_tab_growth_inactive_red = {
-        mainColor = "0xFF3A3A",
-        offsets = "-28|-21|0x3F6399,14|-11|0xFAF9F9,7|-5|0xA21520,28|11|0x784260,21|-16|0xEC7070",
-        region = { 846, 2658, 954, 2748 },
+        mainColor = "0xFF3939",
+        offsets = "-52|-40|0x406398,31|0|0xBD181E,21|24|0x2B303D,-52|24|0x496B9F,-10|-8|0xF35A5A,-10|8|0xCB1313",
+        region = { 819, 2244, 966, 2366 },
         similarity = 88,
-        tapOffset = { -180, -43 },
-        attach = "bottom",
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -183, -53 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     harvest_feast_screen_header = {
         mainColor = "0xB03F35",
@@ -5809,7 +5816,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             else
                 st.chestDone = true
             end
-        elseif not st.chestDone and r.exists("explore_hub_header", { quiet = true }) then
+        elseif not st.chestDone and (r.exists("explore_hub_header", { quiet = true })
+            or r.exists("btn_explore_battle", { quiet = true })) then
             st.chestDone = true
             r.trace("explore_chest_empty", {})
         end
@@ -5858,6 +5866,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
         if st.hubWait >= 5 then
+            if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
+                onBlocked(r, "hub_wait_timeout")
+            end
             st.exitTicks = 0
             return sExit
         end
@@ -8438,6 +8449,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_missions"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local maxMissionClaims = tonumber(opts.maxMissionClaims) or 10
     local delay = tracker.actionDelayMs
 
@@ -8468,8 +8480,12 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (st.claimed == 0 and st.activityChestsClaimed == 0 and reason ~= "missions_skipped")
         resetFlow()
         tracker.resetStreak()
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "missions_empty")
+        end
         if nextState then
             return nextState
         end
@@ -8481,7 +8497,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         if not hasWildernessModal and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
             or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))
-            or (anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
+            or (not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -8512,6 +8528,29 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 56.13 (ISS-3f873082): Dismiss Daily Activity Chest `获得奖励` (`banner_chapter_reward`) or
+        -- `点击任意位置退出` (`prompt_tap_to_exit`) overlay BEFORE matching green claim buttons underneath!
+        if anchors.banner_chapter_reward
+            and r.tapAnchor("banner_chapter_reward", { quiet = true, afterMs = delay + 350 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            st.activityChestsClaimed = st.activityChestsClaimed + 1
+            st.waitTicks = 0
+            r.trace("daily_mission_reward_dismissed", { source = "banner_chapter_reward", count = st.activityChestsClaimed })
+            return
+        end
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.prompt_tap_to_exit
+            and r.tapAnchor("prompt_tap_to_exit", { quiet = true, afterMs = delay + 350 }) then
+            r.resetStagnation()
+            tracker.resetStreak()
+            st.activityChestsClaimed = st.activityChestsClaimed + 1
+            st.waitTicks = 0
+            r.trace("daily_mission_reward_dismissed", { source = "prompt_tap_to_exit", count = st.activityChestsClaimed })
+            return
+        end
+
         local hasWildernessModal = anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         local onDailyTab = not hasWildernessModal
@@ -8520,8 +8559,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         if onDailyTab then
             if st.claimed < maxMissionClaims
-                and anchors.btn_mission_claim_green
-                and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }) then
+                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))
+                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 tracker.speedupsExhausted = false
@@ -8549,8 +8588,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         if not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive then
             if st.claimed < maxMissionClaims
-                and anchors.btn_mission_claim_green
-                and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }))
+                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 tracker.speedupsExhausted = false
@@ -9349,9 +9388,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.11 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.13 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.11 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.11 shared library (`btn_skip` Furnace-sheet guard & `bag` `onEmptyVisit`); ZERO spend.
+-- Wave 56.13 (`1440x3200` + `1440x2560` + `720x1280`): `loop_missions_claim` dismisses `banner_chapter_reward`/`prompt_tap_to_exit` FIRST before claiming; ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.52.11（Wave 56.11 candidate）：同步 btn_skip 大熔炉界面防误触与背包空跑回调，严格零耗钻。",
-  "version": "2.52.11",
+  "description": "寒霜启示录主线推进技能 v2.52.13（Wave 56.13 candidate）：chapter_tasks 优先关闭获得奖励横幅与点击退出遮罩并支持每日任务交接，严格零耗钻。",
+  "version": "2.52.13",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录主线推进 v2.52.11（Wave 56.11 candidate）",
+    "summary": "寒霜启示录主线推进 v2.52.13（Wave 56.13 candidate）",
     "successCondition": "Continuously follows quest tracker, tutorial hands, Cash Shop P0 escape, Chat X exit, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat/victory exit, survivor assignment, chapter claims, building upgrades, and exploration battles across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or visual stagnation watchdog."
   },
@@ -956,12 +956,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796189652595,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.11 candidate offline verified (pending live candidate QA on mumu2)",
-    "traceSummary": "Wave 56.11 candidate (ISS-248ec952 + bag empty backoff + btn_skip Furnace-sheet guard): wired guide_recovery_bounce_yield and upgrade_modal_no_action_yield into persisted escalating markEmptyBackoff (300s->600s->1200s, reset on upgrades/refill/explore/missions progress), added registerBagFlow onEmptyVisit escalating backoff (300s->600s->1200s, reset on bag usage or needResourceRefill), and excluded City/World HUD, hud_temp_badge, and Furnace/Building sheets from btn_skip global interrupt (fixing ae07 C1 r4 FP); preserves all v1.50.10 phone & mumu1 fixes; 306 anchors, strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_053731_a31e",
-    "promotedAt": "2026-12-02T05:44:07.457Z",
+    "verifiedAt": 1796193024515,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.13 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.13 candidate (ISS-3f873082 + all v1.50.12 fixes): routed open Daily Missions modal (missions_header_daily/missions_tab_daily_active) directly to missions_resume BEFORE guide_resume in autoloop_hub, added banner_chapter_reward & prompt_tap_to_exit dismissal with r.resetStagnation() at the top of both chapter_tasks and loop_missions_claim BEFORE matching green claim buttons, and added Daily Missions handoff from chapter_tasks; preserves all v1.50.12 ISS-1ebd8930 Explore Stage 36 & Missions fixes; 306 anchors, strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_063515_ed0f",
+    "promotedAt": "2026-12-02T06:41:31.677Z",
     "promotedBy": "l2-qa-watcher",
-    "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved"
+    "qaNotes": "Wave 56.12+56.13 v1.50.13 candidate verified on mumu1 1440x2560 (mumu1_20261202_063515_ed0f): 0 issues, C2 100% effective visits, 4 explore wins (Stages 36->40), 0 spend, ISS-1ebd8930 + ISS-3f873082 resolved"
   }
 }

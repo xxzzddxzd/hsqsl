@@ -387,7 +387,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             else
                 st.chestDone = true
             end
-        elseif not st.chestDone and r.exists("explore_hub_header", { quiet = true }) then
+        elseif not st.chestDone and (r.exists("explore_hub_header", { quiet = true })
+            or r.exists("btn_explore_battle", { quiet = true })) then
             st.chestDone = true
             r.trace("explore_chest_empty", {})
         end
@@ -436,6 +437,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
         if st.hubWait >= 5 then
+            if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
+                onBlocked(r, "hub_wait_timeout")
+            end
             st.exitTicks = 0
             return sExit
         end

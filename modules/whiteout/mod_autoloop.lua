@@ -254,6 +254,8 @@ function M.register(rt, tracker, anchors, opts)
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
         bag = { 300, 600, 1200 },
+        missions = { 300, 600, 1200 },
+        explore = { 300, 600, 1200 },
     }
     if persistCooldowns then
         if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
@@ -571,6 +573,10 @@ function M.register(rt, tracker, anchors, opts)
     local sMissionsEnter = modDaily.registerMissionsFlow(rt, tracker, anchors, {
         prefix = "loop_missions",
         maxMissionClaims = tonumber(opts.maxMissionClaims) or 10,
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("missions", 150, 300)
+            r.trace("missions_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -600,8 +606,20 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onVictory = function()
             clearExploreDefeatCooldown()
+            clearEmptyLock("explore", true)
         end,
         onBlocked = function(r, reason)
+            if reason == "hub_wait_timeout" then
+                local sec, streak = markEmptyBackoff("explore", 150, 300)
+                r.trace("explore_blocked_cooldown", {
+                    reason = reason,
+                    cooldownRounds = math.max(150, math.floor(sec / 2)),
+                    cooldownSec = sec,
+                    streak = streak,
+                    round = currentRound(),
+                })
+                return
+            end
             markCooldown("explore", exploreDefeatCooldownRounds, 240)
             r.trace("explore_blocked_cooldown", {
                 reason = reason or "blocked",
@@ -761,6 +779,11 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = gSec, streak = gStreak })
                 return
             end
+            if reason == "missions_modal_handoff" then
+                clearCooldown("missions")
+                r.trace("guide_missions_modal_handoff", {})
+                return
+            end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
@@ -875,6 +898,16 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.resourcesRefilled then
             clearEmptyLock("guide", true)
             clearEmptyLock("furnace", true)
+        end
+        local curMissionsYield = summary.missionsClaimed or 0
+        if curMissionsYield > (tracker._prevMissionsYield or 0) then
+            tracker._prevMissionsYield = curMissionsYield
+            clearEmptyLock("missions", true)
+        end
+        local curExploreYield = (summary.exploreBattlesWon or 0) + (summary.exploreChestClaimed and 1 or 0)
+        if curExploreYield > (tracker._prevExploreYield or 0) then
+            tracker._prevExploreYield = curExploreYield
+            clearEmptyLock("explore", true)
         end
         local curGuideProgress = (summary.exploreBattlesWon or 0) + (summary.missionsClaimed or 0)
         if curGuideProgress > (tracker._prevGuideProgress or 0) then
@@ -1040,11 +1073,24 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
         end
-        -- Wave 48.2/48.3 + Wave 50 guard: never let `btn_build_bottom_v2` hijack Exploration Hub/Battle, Hero, Bag, or busy construction sheet into `guide_resume`,
+        -- Wave 56.13 (ISS-3f873082): When ALREADY on an open Daily Missions modal (`missions_header_daily` /
+        -- `missions_tab_daily_active`), resume `loop_missions_claim` DIRECTLY BEFORE `guide_resume` can hijack
+        -- `btn_claim_green` into `chapter_tasks`!
+        local hasWildernessModalEarly = anchors.modal_wilderness_explore_close_x
+            and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        local onDailyMissionsModal = not cityHudVisible and not hasWildernessModalEarly
+            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
+        if onDailyMissionsModal and allowDaily and isReady("missions") then
+            r.resetStagnation()
+            return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
+        end
+        -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 guard: never let `btn_build_bottom_v2` / `btn_claim_green` hijack
+        -- Exploration Hub/Battle, Hero, Bag, open Daily Missions modal, or busy construction sheet into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
-            and not onHeroScreen and not onBagScreen and not onConstructionSheet
+            and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
             and allowGuide and not exploreDefeatLocked and isReady("guide")
             and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
