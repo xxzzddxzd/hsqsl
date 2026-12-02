@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.26 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.27 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.26 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.26 `world_btn_search_magnifier_day` & 16:9 World Gather fixes (`ISS-9b3477ae`); ZERO spend.
+-- Wave 56.27 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.27 safe `(720,620,top)` World Gather overlay dismiss (`ISS-c4e4141e`); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

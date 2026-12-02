@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.26（Wave 56.26 candidate + 315 锚点）：彻底修复 16:9 日间野外采集零产出瓶颈——新增无雪地日间放大镜锚点 world_btn_search_magnifier_day（2/2 命中、0/248 误报）及 hud_city_btn 门控单次底左兜底，并将资源标签滑栏改为 not targetVisible 即触发的 bottom 锚定 600ms 滑动（y=2420 -> 16:9 y=1780 / 720p y=890），精准露出并采集煤/木/肉/铁（ISS-9b3477ae）；严格零耗钻零消费。",
-  "version": "1.50.26",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.27（Wave 56.27 candidate + 315 锚点）：修复野外采集满队退场时 world_gather_dismiss_overlay 误触左侧 + 增加行军队列 HUD (180,720) 触发 modal_march_queue_full_header 周期 2 震荡的缺陷——改用上中安全雪地 (720,620,top) 关抽屉 + 第 2 拍硬件 key('back') 升级，并在 queue_full/queue_busy 即时回调 onQueueFull 写 180s 持久化冷却，全链路（gather_resume / Priority 2e / 待机唤醒）严守 not marchQueueFullLocked（ISS-c4e4141e）；严格零耗钻零消费。",
+  "version": "1.50.27",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.26（Wave 56.26 candidate：16:9 日间野外采集解锁，ISS-9b3477ae）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.27（Wave 56.27 candidate：野外采集安全退场与满队冷却锁，ISS-c4e4141e）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -983,12 +983,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796236310515,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.26 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.26 candidate (ISS-9b3477ae): added verified snow-free daylight magnifier world_btn_search_magnifier_day (2/2 TP, 0/248 FP across 3 res), hud_city_btn-gated magnifier fallback, and fixed sSearch swipe to trigger whenever not targetVisible with bottom-attached (1100,2420 -> 200,2420, 600ms); strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_183528_ddf6",
-    "promotedAt": "2026-12-02T18:41:59.729Z",
-    "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 v1.50.26 verified on mumu1 (1440x2560, mumu1_20261202_183528_ddf6): 2/2 cycles (115r, 68a), 0 issues, world_btn_search_magnifier_day hit live at (90,1742) with 0 non-World FPs across 958 traces, Coal march genuinely deployed (gatherDispatched=1, visually verified 行军 1/1 Coal X:960,Y:291 ticking, verdict [S,B]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-9b3477ae resolved."
+    "verifiedAt": 1796237625445,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.27 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.27 candidate (ISS-c4e4141e): moved world_gather_dismiss_overlay from left-edge (180,720) to safe upper-center (720,620,top) + key('back') try 2, wired immediate 180s onQueueFull cooldown, and gated gather_resume/dispatch/standby_wake with not marchQueueFullLocked; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_185617_170a",
+    "promotedAt": "2026-12-02T19:05:24.186Z",
+    "promotedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
+    "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved."
   }
 }

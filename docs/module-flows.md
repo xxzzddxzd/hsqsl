@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.26`**（Wave 56.26，`gmRuntime v2.5.0`，共 `10` 个核心 Lua 模块、**`315` 个无损视觉锚点**、`20` 个主调度入口 / `19` 个业务子流；已完成 Waves 50–56.26 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.27`**（Wave 56.27，`gmRuntime v2.5.0`，共 `10` 个核心 Lua 模块、**`315` 个无损视觉锚点**、`20` 个主调度入口 / `19` 个业务子流；已完成 Waves 50–56.27 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,12 +27,12 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.26`）
+## 全局模块总览表（Master Module Overview · `v1.50.27`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.26`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.27`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
 > 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`315` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.26 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.27 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.24)** | W56.23：`game_loading_splash_logo` 纯心跳等待 + `gameplayHits` 分流告警；**W56.24 (`ISS-da9fb8f7`)：新增 16:9 竞技场标题 `arena_screen_header_16x9` 与 `nav.isArenaScreen`，对已审计零消费的 `探险竞技场`/`防守阵容` 强制教程（`防守→一键上阵→保存`）放行右下安全区并豁免 `exploreDefeatLocked`（单程上限 4 拍）** |
 | **P0** | 四向手势 & 实时战斗/胜利/竞技场抢占 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 手势同 `guide`；战斗/胜利/竞技场无冷却 | `tutorial_hand_dl/dr/down/ul`、`explore_combat_pause/auto_btn`、`btn_explore_return_city`/`next_stage`、`arena_screen_header*` | 抢占切入 `follow_guide` / `furnace_climb` / `loop_exp_combat` / 竞技场防守教程直通 | **已加固(W56.24)** | W56.21：已展开探险胜利页直入 `loop_exp_combat`；**W56.24 (`ISS-da9fb8f7`)：在 `exploreDefeatLocked` 冷却期间亦无阻直通完成 `探险竞技场` `防守→一键上阵→保存` 强制教程后返回主城，彻底根除跨切片宏循环** |
@@ -82,7 +82,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.26` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.5.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–10 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.27` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.5.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–10 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -1182,20 +1182,20 @@ review_notes: "" # <-- Wave 56 + Wave 56.22 (ISS-3baadf30) 已落地生肉采集
 
 ---
 
-## 附：独立脚本与 `whiteout-autoloop` 参数差异速查（v1.50.26 体系）
+## 附：独立脚本与 `whiteout-autoloop` 参数差异速查（v1.50.27 体系）
 
 | 脚本入口 / 打包版本 | 差异化参数 | 说明 |
 | :--- | :--- | :--- |
-| [自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua) (`whiteout-autoloop v1.50.26`) | `maxExploreBattles=1` · `maxFreeRecruits=3` · `maxKeyRecruits=3` · `maxMarches=4`（日/夜双放大镜 + `bottom` 锚定 `600ms` 滑栏精准切换煤/木/肉/铁）· `chiefOrders.maxEnacts=4` · `constructionBusyCooldown=180s` · `exploreDefeatCooldown=300s/200轮`（竞技场强制防守教程豁免）· `wildernessLock=600s` · `loadingSplashGuard`（`game_loading_splash_logo` + `gameplayHits` 分流）· `subscreenEscapeCycles<=2`（+14 拍动画静默等待）· `arenaDefenseTutorialUnblock`（`防守→一键上阵→保存`）· `resourceShortageGuard`（`get_more_close_empty` 即刻让出 + 乐观 `cityUpgradesStarted` 回滚 + `await_bag_refill 90s` / `bag_exhausted_backoff 300→600→1200s`）· `marchQueueFullLock=120s` · `escalatingEmptyBackoff` · `standbyGracefulExit` (`>=24 ticks`, `sliceHits>0`) | 24 小时长期无人值守主循环（F1–F25 全周期） |
-| [drafts/whiteout-daily/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-daily/entry.lua) (`v1.49.26`) | `modHero` 设为 `recruitOnly=true` (`maxKeyRecruits=0`)；`modExplore` 设为 `chestOnly=true` | 轻量日常串行链：只抽免费卡、只领挂机箱，不自动消耗钥匙也不推图 |
-| [drafts/whiteout-auto-guide/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-auto-guide/entry.lua) (`v2.52.26`) | 无 `returnState`，建完进入 `wait_construction` 持续等待；不主动跑常规日常 | 专注新号前期纯推主线章节 |
-| [drafts/whiteout-exploration/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-exploration/entry.lua) (`v1.12.26`) / [whiteout-hero](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-hero/entry.lua) (`v1.12.26`) | 独立单域入口，共享 `modules/whiteout/*` 与 `gmRuntime v2.5.0` | 定向调试或单模块回归验证 |
+| [自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua) (`whiteout-autoloop v1.50.27`) | `maxExploreBattles=1` · `maxFreeRecruits=3` · `maxKeyRecruits=3` · `maxMarches=4`（日/夜双放大镜 + `bottom` 锚定 `600ms` 滑栏 + 上中 `(720,620,top)` 安全关抽屉 + `onQueueFull` 180s 冷却与 `marchQueueFullLocked` 唤醒封堵）· `chiefOrders.maxEnacts=4` · `constructionBusyCooldown=180s` · `exploreDefeatCooldown=300s/200轮`（竞技场强制防守教程豁免）· `wildernessLock=600s` · `loadingSplashGuard`（`game_loading_splash_logo` + `gameplayHits` 分流）· `subscreenEscapeCycles<=2`（+14 拍动画静默等待）· `arenaDefenseTutorialUnblock`（`防守→一键上阵→保存`）· `resourceShortageGuard`（`get_more_close_empty` 即刻让出 + 乐观 `cityUpgradesStarted` 回滚 + `await_bag_refill 90s` / `bag_exhausted_backoff 300→600→1200s`）· `marchQueueFullLock=180s` · `escalatingEmptyBackoff` · `standbyGracefulExit` (`>=24 ticks`, `sliceHits>0`) | 24 小时长期无人值守主循环（F1–F25 全周期） |
+| [drafts/whiteout-daily/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-daily/entry.lua) (`v1.49.27`) | `modHero` 设为 `recruitOnly=true` (`maxKeyRecruits=0`)；`modExplore` 设为 `chestOnly=true` | 轻量日常串行链：只抽免费卡、只领挂机箱，不自动消耗钥匙也不推图 |
+| [drafts/whiteout-auto-guide/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-auto-guide/entry.lua) (`v2.52.27`) | 无 `returnState`，建完进入 `wait_construction` 持续等待；不主动跑常规日常 | 专注新号前期纯推主线章节 |
+| [drafts/whiteout-exploration/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-exploration/entry.lua) (`v1.12.27`) / [whiteout-hero](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-hero/entry.lua) (`v1.12.27`) | 独立单域入口，共享 `modules/whiteout/*` 与 `gmRuntime v2.5.0` | 定向调试或单模块回归验证 |
 
 ---
 
-## Top 14 疑似理解偏差与优化审阅总表（v1.50.26 同步状态）
+## Top 14 疑似理解偏差与优化审阅总表（v1.50.27 同步状态）
 
-> Waves 52–56.26 已将 Top 14 中 **12 项核心缺陷全部工程落地并通过实机/单测回归**（标记 `[x]`），并在 Wave 56.18–56.26 闭环修复 **`ISS-9b3477ae`（mumu1 `1440×2560` 日间明亮雪地野外地图上原夜间版 `world_btn_search_magnifier (0x1E3667)` 连续 22 次失配、且搜索抽屉未滑屏时右侧已露出 `生肉` 导致 `not anyResVisible` 永不滑屏露出煤矿/木材/铁矿，叠加 `r.swipe(..., 2455)` 缺 `attach="bottom"` 在 16:9 滑空：`common_anchors` 新增无雪地背景日间放大镜 `world_btn_search_magnifier_day`（315 锚点，2/2 命中、0/248 误报），`mod_city_ops` `registerWorldGatherFlow` 支持日/夜双放大镜 + `hud_city_btn` 门控单次底左兜底，并在 `not targetVisible` 时用 `r.swipe(1100,2420,200,2420,600,{attach="bottom"})` 精准滑出煤/木/肉/铁四资源完成采集出征）**、**`ISS-36872110`（使馆资源不足 `获取更多` 零循环闭环）**、**`ISS-da9fb8f7`（16:9 探险竞技场强制防守教程直通）**、**`ISS-cce2a497` & `ISS-43ab05e1`（加载启动页纯心跳与未知界面周期 3 封顶）**、**`ISS-ef42af76` & `ISS-f8f414bf`（学院前置锁与退避）**、**`ISS-3baadf30`（720p 野外未解锁捕锁）**、**`ISS-5b2fb3fc`（探险战斗临界区）** 与 **`ISS-6eada81a`（建造加速弹窗震荡）**；剩余 **未勾选 `[ ]` 项** 仅为**用户策略偏好**与 **3 项严格等待实机无损 PNG 抓帧标定的低风险扩展项**（坚持「无实机无损截图绝不盲猜锚点」红线），您可直接勾选并批注期望策略：
+> Waves 52–56.27 已将 Top 14 中 **12 项核心缺陷全部工程落地并通过实机/单测回归**（标记 `[x]`），并在 Wave 56.18–56.27 闭环修复 **`ISS-c4e4141e`（mumu1 `1440×2560` 满队采集后 `loop_gather_exit` 盲点左侧 `(180,720)` 误触 `+ 增加行军队列` HUD 引发 `modal_march_queue_full_header` 周期 2 震荡，且 `mod_autoloop` `gather`/待机唤醒未遵守 `marchQueueFullLocked` 导致 3 切片跨切片宏循环：`mod_city_ops` 改用上中安全雪地 `(720,620,top)` 关抽屉 + 第 2 拍硬件 `key("back")` 升级并接入即时 `onQueueFull` 180s 持久化冷却，`mod_autoloop` 在 `gather_resume`/优先级 2e/待机唤醒全链路严守 `not marchQueueFullLocked`）**、**`ISS-9b3477ae`（日间放大镜与 16:9 资源滑栏解锁野外采集）**、**`ISS-36872110`（使馆资源不足 `获取更多` 零循环闭环）**、**`ISS-da9fb8f7`（16:9 探险竞技场强制防守教程直通）**、**`ISS-cce2a497` & `ISS-43ab05e1`（加载启动页纯心跳与未知界面周期 3 封顶）**、**`ISS-ef42af76` & `ISS-f8f414bf`（学院前置锁与退避）**、**`ISS-3baadf30`（720p 野外未解锁捕锁）** 与 **`ISS-5b2fb3fc`（探险战斗临界区）**；剩余 **未勾选 `[ ]` 项** 仅为**用户策略偏好**与 **3 项严格等待实机无损 PNG 抓帧标定的低风险扩展项**（坚持「无实机无损截图绝不盲猜锚点」红线），您可直接勾选并批注期望策略：
 
 - [x] ✅ **已落地（Wave 55）** **#01 [P0 严重 · 英雄列表]** 中后期出现「特训营」导致底部「英雄招募」右移失配（见 **Plate 13 左图**）→ *已改*：新增右移版 `btn_hero_recruit_entry_right` 兼容双布局 + `hero_recruit_entry_miss_fallback`（2 拍未中直通养成防饿死）+ 加强 `btn_furnace_speedup_bottom_right` 英雄页门控。
 - [x] ✅ **已落地（Wave 55）** **#02 [P0 严重 · 学院科技研究]** `mod_research.lua` 16 个静态坐标盲探失配（见 **Plate 17 右图**）→ *已改*：重构为 **`research_node_unmaxed` 3×4 网格视觉扫描器**，跨 `发展`/`经济`/`战斗` 有界滚动（每标签 ≤2 次），自动跳过 `MAX` 与灰锁节点，并闭环零钻批量补货 + 联盟互助 + 免费加速（`phone` F13+ 实机已验证）。

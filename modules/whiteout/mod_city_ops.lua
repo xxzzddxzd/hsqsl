@@ -2077,6 +2077,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
+    local onQueueFull = opts.onQueueFull
     local maxMarches = tonumber(opts.maxMarches) or 4
     local delay = tracker.actionDelayMs
 
@@ -2354,9 +2355,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            local fullSec = 180
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
             st.exitReason = "queue_full"
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 120 })
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "queue_full")
+            end
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
             st.exitTicks = 0
             return sExit
         end
@@ -2417,8 +2422,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
+            local fullSec = 180
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
             st.exitReason = "queue_busy"
-            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit })
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "queue_busy")
+            end
+            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
             st.exitTicks = 0
             return sExit
         end
@@ -2439,12 +2449,19 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return finishFlow(r, st.exitReason or "world_gather_exit_cap")
         end
 
+        -- Wave 56.27 (ISS-c4e4141e): NEVER tap left-edge `(180,720)` on World Map (hits `+ 增加行军队列` HUD
+        -- and oscillates `modal_march_queue_full_header`!). Use safe upper-center open snow `(720,620,top)`
+        -- matching `common_nav.lua:1699` on try 1, escalating to zero-spend `r.key("back")` on try 2!
         if st.dismissTries < 2
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
                 or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
             st.dismissTries = st.dismissTries + 1
-            r.tap(180, 720, { attach = "top_left", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
+            if st.dismissTries == 1 then
+                r.tap(720, 620, { attach = "top", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
+            else
+                r.key("back", { afterMs = delay + 500 })
+            end
             st.exitTicks = 0
             return
         end

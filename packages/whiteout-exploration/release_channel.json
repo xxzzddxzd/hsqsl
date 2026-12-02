@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.26",
-  "previousVersion": "1.12.25",
-  "verifiedRunId": "mumu1_20261202_183528_ddf6",
-  "verifiedBy": "gmide-qa-watcher (mumu1)",
-  "qaNotes": "Wave 10 v1.50.26 verified on mumu1 (1440x2560, mumu1_20261202_183528_ddf6): 2/2 cycles (115r, 68a), 0 issues, world_btn_search_magnifier_day hit live at (90,1742) with 0 non-World FPs across 958 traces, Coal march genuinely deployed (gatherDispatched=1, visually verified 行军 1/1 Coal X:960,Y:291 ticking, verdict [S,B]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-9b3477ae resolved.",
-  "promotedAt": "2026-12-02T18:42:00.763Z",
+  "promotedVersion": "1.12.27",
+  "previousVersion": "1.12.26",
+  "verifiedRunId": "mumu1_20261202_185617_170a",
+  "verifiedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
+  "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved.",
+  "promotedAt": "2026-12-02T19:05:25.314Z",
   "history": [
     {
       "action": "promote",
@@ -133,6 +133,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1)",
       "qaNotes": "Wave 10 v1.50.26 verified on mumu1 (1440x2560, mumu1_20261202_183528_ddf6): 2/2 cycles (115r, 68a), 0 issues, world_btn_search_magnifier_day hit live at (90,1742) with 0 non-World FPs across 958 traces, Coal march genuinely deployed (gatherDispatched=1, visually verified 行军 1/1 Coal X:960,Y:291 ticking, verdict [S,B]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-9b3477ae resolved.",
       "promotedAt": "2026-12-02T18:42:00.763Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.27",
+      "previousVersion": "1.12.26",
+      "verifiedRunId": "mumu1_20261202_185617_170a",
+      "verifiedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
+      "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved.",
+      "promotedAt": "2026-12-02T19:05:25.314Z"
     }
   ]
 }

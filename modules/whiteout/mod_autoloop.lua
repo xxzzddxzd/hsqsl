@@ -712,6 +712,11 @@ function M.register(rt, tracker, anchors, opts)
             local sec, streak = markEmptyBackoff("gather", 120, 300)
             r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
+        onQueueFull = function(r, sec, reason)
+            local cdSec = tonumber(sec) or 180
+            markCooldown("gather", math.max(90, math.floor(cdSec / 2)), cdSec)
+            r.trace("gather_march_queue_full_cooldown", { reason = reason or "queue_full", cooldownSec = cdSec })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -1196,7 +1201,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local wildernessLocked = isWildernessLocked()
-        if not cityHudVisible and not onVipScreen and not wildernessLocked and allowGather and isReady("gather")
+        if not cityHudVisible and not onVipScreen and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
@@ -1641,7 +1646,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
         end
 
-        if allowGather and isReady("gather") and worldUnlocked and not wildernessLocked then
+        if allowGather and isReady("gather") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
             return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
         end
 
@@ -1728,8 +1733,8 @@ function M.register(rt, tracker, anchors, opts)
             consider("explore", allowExplore and not exploreDefeatLocked,
                 anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
             if not wildernessLocked and worldUnlocked then
-                consider("intel", allowIntel, true)
-                consider("gather", allowGather, true)
+                consider("intel", allowIntel and not marchQueueFullLocked, true)
+                consider("gather", allowGather and not marchQueueFullLocked, true)
             end
 
             -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.26（Wave 56.26 candidate）：同步 Wave 56.26 野外日间放大镜与 16:9 资源滑栏修复（ISS-9b3477ae），严格零耗钻零消费。",
-  "version": "1.49.26",
+  "description": "寒霜启示录日常扫荡技能 v1.49.27（Wave 56.27 candidate）：同步 Wave 56.27 野外采集上中安全关抽屉 (720,620,top)（ISS-c4e4141e），严格零耗钻零消费。",
+  "version": "1.49.27",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.49.26（Wave 56.26 candidate，ISS-9b3477ae）",
+    "summary": "寒霜启示录日常扫荡 v1.49.27（Wave 56.27 candidate，ISS-c4e4141e）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -983,12 +983,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796236312151,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.26 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.26 candidate (ISS-9b3477ae): synced mod_city_ops World Gather Wave 56.26 fixes; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_183528_ddf6",
-    "promotedAt": "2026-12-02T18:42:00.489Z",
-    "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 v1.50.26 verified on mumu1 (1440x2560, mumu1_20261202_183528_ddf6): 2/2 cycles (115r, 68a), 0 issues, world_btn_search_magnifier_day hit live at (90,1742) with 0 non-World FPs across 958 traces, Coal march genuinely deployed (gatherDispatched=1, visually verified 行军 1/1 Coal X:960,Y:291 ticking, verdict [S,B]), strictly 0 diamond spend (5232->5232 across all 4 lossless PNGs), ISS-9b3477ae resolved."
+    "verifiedAt": 1796237626988,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.27 candidate offline verified (pending live candidate QA on mumu1)",
+    "traceSummary": "Wave 56.27 candidate (ISS-c4e4141e): synced mod_city_ops Wave 56.27 fixes; strictly zero spend",
+    "verifiedRunId": "mumu1_20261202_185617_170a",
+    "promotedAt": "2026-12-02T19:05:25.018Z",
+    "promotedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
+    "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved."
   }
 }

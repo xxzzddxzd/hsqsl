@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.26 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.27 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.26 (`1440x3200` + `1440x2560` + `720x1280`): Daylight World Map search magnifier `world_btn_search_magnifier_day`
--- + bottom-attached `600ms` resource-tab swipe (`y=2420`) triggered whenever `not targetVisible` unlocking 16:9/720p
--- Coal/Wood/Meat/Iron World Gather (`ISS-9b3477ae`), plus Wave 56.25 shortage closure; 315 anchors, ZERO spend.
+-- Wave 56.27 (`1440x3200` + `1440x2560` + `720x1280`): Safe top-center `(720,620,top)` World Gather overlay dismiss
+-- (never hitting left `+ 增加行军队列` HUD!) + `key("back")` escalation + immediate `onQueueFull` 180s cooldown &
+-- `marchQueueFullLocked` standby/dispatch guard (`ISS-c4e4141e`); 315 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

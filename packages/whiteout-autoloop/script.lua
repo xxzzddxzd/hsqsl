@@ -12275,6 +12275,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
+    local onQueueFull = opts.onQueueFull
     local maxMarches = tonumber(opts.maxMarches) or 4
     local delay = tracker.actionDelayMs
 
@@ -12552,9 +12553,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            local fullSec = 180
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
             st.exitReason = "queue_full"
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 120 })
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "queue_full")
+            end
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
             st.exitTicks = 0
             return sExit
         end
@@ -12615,8 +12620,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
+            local fullSec = 180
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
             st.exitReason = "queue_busy"
-            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit })
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "queue_busy")
+            end
+            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
             st.exitTicks = 0
             return sExit
         end
@@ -12637,12 +12647,19 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return finishFlow(r, st.exitReason or "world_gather_exit_cap")
         end
 
+        -- Wave 56.27 (ISS-c4e4141e): NEVER tap left-edge `(180,720)` on World Map (hits `+ 增加行军队列` HUD
+        -- and oscillates `modal_march_queue_full_header`!). Use safe upper-center open snow `(720,620,top)`
+        -- matching `common_nav.lua:1699` on try 1, escalating to zero-spend `r.key("back")` on try 2!
         if st.dismissTries < 2
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
                 or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
             st.dismissTries = st.dismissTries + 1
-            r.tap(180, 720, { attach = "top_left", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
+            if st.dismissTries == 1 then
+                r.tap(720, 620, { attach = "top", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
+            else
+                r.key("back", { afterMs = delay + 500 })
+            end
             st.exitTicks = 0
             return
         end
@@ -15334,6 +15351,11 @@ function M.register(rt, tracker, anchors, opts)
             local sec, streak = markEmptyBackoff("gather", 120, 300)
             r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
+        onQueueFull = function(r, sec, reason)
+            local cdSec = tonumber(sec) or 180
+            markCooldown("gather", math.max(90, math.floor(cdSec / 2)), cdSec)
+            r.trace("gather_march_queue_full_cooldown", { reason = reason or "queue_full", cooldownSec = cdSec })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -15818,7 +15840,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local wildernessLocked = isWildernessLocked()
-        if not cityHudVisible and not onVipScreen and not wildernessLocked and allowGather and isReady("gather")
+        if not cityHudVisible and not onVipScreen and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
@@ -16263,7 +16285,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
         end
 
-        if allowGather and isReady("gather") and worldUnlocked and not wildernessLocked then
+        if allowGather and isReady("gather") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
             return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
         end
 
@@ -16350,8 +16372,8 @@ function M.register(rt, tracker, anchors, opts)
             consider("explore", allowExplore and not exploreDefeatLocked,
                 anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
             if not wildernessLocked and worldUnlocked then
-                consider("intel", allowIntel, true)
-                consider("gather", allowGather, true)
+                consider("intel", allowIntel and not marchQueueFullLocked, true)
+                consider("gather", allowGather and not marchQueueFullLocked, true)
             end
 
             -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist
@@ -16418,11 +16440,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.26 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.27 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.26 (`1440x3200` + `1440x2560` + `720x1280`): Daylight World Map search magnifier `world_btn_search_magnifier_day`
--- + bottom-attached `600ms` resource-tab swipe (`y=2420`) triggered whenever `not targetVisible` unlocking 16:9/720p
--- Coal/Wood/Meat/Iron World Gather (`ISS-9b3477ae`), plus Wave 56.25 shortage closure; 315 anchors, ZERO spend.
+-- Wave 56.27 (`1440x3200` + `1440x2560` + `720x1280`): Safe top-center `(720,620,top)` World Gather overlay dismiss
+-- (never hitting left `+ 增加行军队列` HUD!) + `key("back")` escalation + immediate `onQueueFull` 180s cooldown &
+-- `marchQueueFullLocked` standby/dispatch guard (`ISS-c4e4141e`); 315 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
