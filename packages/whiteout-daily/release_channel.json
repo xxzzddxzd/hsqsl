@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.49.20",
-  "previousVersion": "1.49.19",
-  "verifiedRunId": "mumu1_20261202_112957_5cb6",
-  "verifiedBy": "gmide-qa-watcher (mumu1)",
-  "qaNotes": "Wave 8 v1.50.20 verified on mumu1 (1440x2560, mumu1_20261202_112957_5cb6): 0 issues, 0 screen_stagnant/oscillation, live C1 R30 close_speedup_modal -> construction_busy_speedup_modal yield + C2 R1 construction_busy_restored, strictly 0 diamond spend (4602->4602), ISS-6eada81a resolved.",
-  "promotedAt": "2026-12-02T11:37:46.816Z",
+  "promotedVersion": "1.49.21",
+  "previousVersion": "1.49.20",
+  "verifiedRunId": "mumu2_20261202_115842_6b47",
+  "verifiedBy": "gmide-qa-watcher (mumu2)",
+  "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved.",
+  "promotedAt": "2026-12-02T12:06:56.097Z",
   "history": [
     {
       "action": "promote",
@@ -79,6 +79,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1)",
       "qaNotes": "Wave 8 v1.50.20 verified on mumu1 (1440x2560, mumu1_20261202_112957_5cb6): 0 issues, 0 screen_stagnant/oscillation, live C1 R30 close_speedup_modal -> construction_busy_speedup_modal yield + C2 R1 construction_busy_restored, strictly 0 diamond spend (4602->4602), ISS-6eada81a resolved.",
       "promotedAt": "2026-12-02T11:37:46.816Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.49.21",
+      "previousVersion": "1.49.20",
+      "verifiedRunId": "mumu2_20261202_115842_6b47",
+      "verifiedBy": "gmide-qa-watcher (mumu2)",
+      "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved.",
+      "promotedAt": "2026-12-02T12:06:56.097Z"
     }
   ]
 }

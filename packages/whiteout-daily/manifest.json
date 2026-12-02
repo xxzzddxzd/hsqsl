@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.20（Wave 56.20 candidate）：同步 Wave 56.20 common_nav lastBackOrCloseOutcome 与 close_speedup_modal 护栏（ISS-6eada81a），严格零耗钻零消费。",
-  "version": "1.49.20",
+  "description": "寒霜启示录日常扫荡技能 v1.49.21（Wave 56.21 candidate）：同步 Wave 56.21 common_nav modal_exit_game_cancel_orange 1 轮 dismiss_settle 护栏与 mod_exploration 临界区/跳帧修复（ISS-5b2fb3fc），严格零耗钻零消费。",
+  "version": "1.49.21",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录日常扫荡 v1.49.20（Wave 56.20 candidate，ISS-6eada81a）",
+    "summary": "寒霜启示录日常扫荡 v1.49.21（Wave 56.21 candidate，ISS-5b2fb3fc）",
     "successCondition": "Completes Mail -> Exploration Chest -> Hero -> 7-Day/Login Gifts -> VIP -> Alliance -> Regular Events -> Harvest Feast -> Alliance Red Packet -> Lighthouse Intel -> Daily + Growth Missions across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 and exits cleanly to City HUD (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on app launch failure or unrecoverable stagnation."
   },
@@ -959,12 +959,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796210604321,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.20 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.20 candidate (ISS-6eada81a): synced common_nav lastBackOrCloseOutcome & close_speedup_modal tracking; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_112957_5cb6",
-    "promotedAt": "2026-12-02T11:37:46.816Z",
-    "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 8 v1.50.20 verified on mumu1 (1440x2560, mumu1_20261202_112957_5cb6): 0 issues, 0 screen_stagnant/oscillation, live C1 R30 close_speedup_modal -> construction_busy_speedup_modal yield + C2 R1 construction_busy_restored, strictly 0 diamond spend (4602->4602), ISS-6eada81a resolved."
+    "verifiedAt": 1796212401521,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.21 candidate offline verified (pending live candidate QA on mumu2)",
+    "traceSummary": "Wave 56.21 candidate (ISS-5b2fb3fc): synced common_nav modal_exit_game_cancel_orange dismiss_settle guard & mod_exploration fixes; strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_115842_6b47",
+    "promotedAt": "2026-12-02T12:06:56.097Z",
+    "promotedBy": "gmide-qa-watcher (mumu2)",
+    "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved."
   }
 }

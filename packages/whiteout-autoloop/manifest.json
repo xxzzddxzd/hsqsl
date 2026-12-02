@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.20（Wave 56.20 candidate + 312 锚点）：follow_guide 遇到建造加速弹窗即时零耗钻关窗并触发 onConstructionBusy + construction_busy_speedup_modal 让出（common_nav 显式记录 lastBackOrCloseOutcome 与 close_speedup_modal 严守 dismiss_settle 1 轮延迟护栏），Priority 8 同步兜底，mod_autoloop guide_resume 增补 not isConstructionBusyLocked() 门控彻底消除 ISS-6eada81a 周期 5 震荡；严格零耗钻零消费。",
-  "version": "1.50.20",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.21（Wave 56.21 candidate + 312 锚点）：探险实时战斗接入 Wave 8 beginCritical/endCritical(\"exploration_combat\") 临界区（全出口零泄漏）与战后胜利奖励渐变上中安全跳帧 explore_victory_anim_skip（postCombatNoUiTicks==2/4），mod_autoloop 已展开胜利页无视 explore 冷却直入 loop_exp_combat 即时结算返城，common_nav modal_exit_game_cancel_orange 增补 1 轮 dismiss_settle 护栏严禁 720p 连点与 key(\"back\")（ISS-5b2fb3fc）；严格零耗钻零消费。",
+  "version": "1.50.21",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.20（Wave 56.20 candidate：follow_guide 建造加速弹窗即时关窗让出 + dismiss_settle 护栏 + guide_resume 施工忙门控，ISS-6eada81a）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.21（Wave 56.21 candidate：探险临界区+战后奖励跳帧+已展开胜利页冷却绕过+退出窗 dismiss_settle，ISS-5b2fb3fc）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -959,12 +959,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796210604321,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.20 candidate offline verified (pending live candidate QA on mumu1)",
-    "traceSummary": "Wave 56.20 candidate (ISS-6eada81a): immediate follow_guide speedup modal close + lastBackOrCloseOutcome settle-safe construction_busy_speedup_modal yield + Priority 8 fallback + guide_resume isConstructionBusyLocked guard; strictly zero spend",
-    "verifiedRunId": "mumu1_20261202_112957_5cb6",
-    "promotedAt": "2026-12-02T11:37:46.025Z",
-    "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 8 v1.50.20 verified on mumu1 (1440x2560, mumu1_20261202_112957_5cb6): 0 issues, 0 screen_stagnant/oscillation, live C1 R30 close_speedup_modal -> construction_busy_speedup_modal yield + C2 R1 construction_busy_restored, strictly 0 diamond spend (4602->4602), ISS-6eada81a resolved."
+    "verifiedAt": 1796212400640,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.21 candidate offline verified (pending live candidate QA on mumu2)",
+    "traceSummary": "Wave 56.21 candidate (ISS-5b2fb3fc): Exploration beginCritical/endCritical + post-combat Victory cascade anim-skip taps + open Victory modal cooldown-bypass resume + modal_exit_game_cancel_orange 1-round dismiss_settle guard; strictly zero spend",
+    "verifiedRunId": "mumu2_20261202_115842_6b47",
+    "promotedAt": "2026-12-02T12:06:55.413Z",
+    "promotedBy": "gmide-qa-watcher (mumu2)",
+    "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved."
   }
 }

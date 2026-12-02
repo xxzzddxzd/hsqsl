@@ -44,12 +44,33 @@ function M.register(rt, tracker, anchors, opts)
         quickDeployed = false,
         inCombat = false,
         combatTicks = 0,
+        sawLiveCombat = false,
+        postCombatNoUiTicks = 0,
+        inCombatCritical = false,
     }
 
-    local function resetHook()
+    local function enterCombatCritical(r)
+        if not st.inCombatCritical and r and type(r.beginCritical) == "function" then
+            st.inCombatCritical = true
+            r.beginCritical("exploration_combat")
+        end
+    end
+
+    local function leaveCombatCritical(r)
+        if st.inCombatCritical and r and type(r.endCritical) == "function" then
+            st.inCombatCritical = false
+            r.endCritical("exploration_combat")
+        end
+    end
+
+    local function resetHook(r)
+        leaveCombatCritical(r)
         st.quickDeployed = false
         st.inCombat = false
         st.combatTicks = 0
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+        st.inCombatCritical = false
         tracker.inExploreCombat = false
     end
 
@@ -74,7 +95,7 @@ function M.register(rt, tracker, anchors, opts)
                 combatTicks = st.combatTicks,
             })
         end
-        resetHook()
+        resetHook(r)
         tracker.resetStreak()
         return defeatReturnState
     end
@@ -95,6 +116,9 @@ function M.register(rt, tracker, anchors, opts)
         -- 1. Exploration Team Setup (`小队设置`): tap `一键上阵` at most once, then tap green `战斗`!
         if (not anchors or anchors.btn_explore_fight_start)
             and r.exists("btn_explore_fight_start", { quiet = true }) then
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
             if not st.quickDeployed
                 and (not anchors or anchors.btn_explore_quick_deploy)
                 and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 350 }) then
@@ -108,6 +132,8 @@ function M.register(rt, tracker, anchors, opts)
                 st.quickDeployed = true
                 st.inCombat = true
                 st.combatTicks = 0
+                st.sawLiveCombat = false
+                st.postCombatNoUiTicks = 0
                 tracker.inExploreCombat = true
                 r.resetStagnation()
                 tracker.resetStreak()
@@ -120,6 +146,7 @@ function M.register(rt, tracker, anchors, opts)
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
             st.combatTicks = 0
+            st.postCombatNoUiTicks = 0
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 600)
             return
         end
@@ -132,35 +159,41 @@ function M.register(rt, tracker, anchors, opts)
             if type(opts.onVictory) == "function" then
                 opts.onVictory(r)
             end
+            leaveCombatCritical(r)
             tracker.tapMatch(r, anchors, "btn_explore_return_city", px, py, m, delay + 550)
-            resetHook()
+            resetHook(r)
             tracker.resetStreak()
             return returnState
         end
 
         if (not anchors or anchors.btn_explore_next_stage)
-            and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+            and r.exists("btn_explore_next_stage", { quiet = true }) then
             tracker.lastExploreVictoryAt = os.time()
             r.trace("explore_battle_win", { source = "guide_explore_hook_next" })
             if type(opts.onVictory) == "function" then
                 opts.onVictory(r)
             end
-            st.quickDeployed = false
-            st.inCombat = false
-            st.combatTicks = 0
-            tracker.resetStreak()
-            r.trace("explore_guide_next_stage", {})
-            return
+            leaveCombatCritical(r)
+            if r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
+                resetHook(r)
+                tracker.resetStreak()
+                r.trace("explore_guide_next_stage", {})
+                return
+            end
         end
 
         -- 4. Wait cleanly while battle is in progress (live Pause/Auto HUD OR post-fight-start transition).
-        -- Wave 54 (ISS-83690de1): Live combat anchors keep exploration_battle locked in clean heartbeat("exploration_combat")
-        -- + sleep(2000) wait (up to 45 ticks ~= 90s, strictly under gmRuntime maxHeartbeatSec=120) so we NEVER prematurely
-        -- bounce back to follow_guide/autoloop_hub during a normal 30-90s Exploration battle!
+        -- Wave 54 (ISS-83690de1) + Wave 56.21 (ISS-5b2fb3fc): Live combat enters critical section (`exploration_combat`),
+        -- emits clean heartbeat("exploration_combat") + sleep(2000), and once live Pause/Auto HUD disappears (post-combat
+        -- Victory/reward cascade), taps safe neutral upper-center on `postCombatNoUiTicks == 2` / `4` to fast-forward the
+        -- reward cascade so `btn_explore_return_city` / `btn_explore_next_stage` appear immediately!
         local liveCombat = M.isInLiveCombat(r, anchors)
         if liveCombat then
             st.inCombat = true
+            st.sawLiveCombat = true
+            st.postCombatNoUiTicks = 0
             tracker.inExploreCombat = true
+            enterCombatCritical(r)
         end
         if st.inCombat or liveCombat then
             if not liveCombat and nav.isInCity(r, anchors) then
@@ -169,7 +202,7 @@ function M.register(rt, tracker, anchors, opts)
                     and (os.time() - tracker.lastExploreVictoryAt) <= 15
                 if recentVictory then
                     tracker.lastExploreVictoryAt = 0
-                    resetHook()
+                    resetHook(r)
                     tracker.resetStreak()
                     return returnState
                 end
@@ -178,18 +211,26 @@ function M.register(rt, tracker, anchors, opts)
                 if st.combatTicks >= 1 then
                     return triggerHookDefeat(r, "combat_returned_city_no_victory", false)
                 end
-                resetHook()
+                resetHook(r)
                 tracker.resetStreak()
                 return returnState
             end
             if not liveCombat and st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
-                resetHook()
+                resetHook(r)
                 tracker.resetStreak()
                 return returnState
             end
-            if st.combatTicks < 45 then
+            if not liveCombat and st.sawLiveCombat then
+                st.postCombatNoUiTicks = st.postCombatNoUiTicks + 1
+                if st.postCombatNoUiTicks == 2 or st.postCombatNoUiTicks == 4 then
+                    r.tap(720, 900, { attach = "center", label = "explore_victory_anim_skip", afterMs = delay + 550 })
+                    r.trace("explore_post_combat_anim_skip", { ticks = st.postCombatNoUiTicks, source = "guide_explore_hook" })
+                    return
+                end
+            end
+            if st.combatTicks < 45 or (not liveCombat and st.sawLiveCombat and st.postCombatNoUiTicks <= 5) then
                 st.combatTicks = st.combatTicks + 1
                 r.heartbeat("exploration_combat")
                 r.sleep(2000)
@@ -198,7 +239,7 @@ function M.register(rt, tracker, anchors, opts)
             r.trace("explore_guide_combat_timeout", { combatTicks = st.combatTicks, liveCombat = liveCombat })
         end
 
-        resetHook()
+        resetHook(r)
         tracker.resetStreak()
         return returnState
     end)
@@ -238,10 +279,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
         battleEntryTries = 0,
         deployHubLagTicks = 0,
         combatTicks = 0,
+        sawLiveCombat = false,
+        postCombatNoUiTicks = 0,
+        inCombatCritical = false,
         battlesWon = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
+
+    local function enterCombatCritical(r)
+        if not st.inCombatCritical and r and type(r.beginCritical) == "function" then
+            st.inCombatCritical = true
+            r.beginCritical("exploration_combat")
+        end
+    end
+
+    local function leaveCombatCritical(r)
+        if st.inCombatCritical and r and type(r.endCritical) == "function" then
+            st.inCombatCritical = false
+            r.endCritical("exploration_combat")
+        end
+    end
 
     local function hasExploreHubHeader(r)
         return r.exists("explore_hub_header", { quiet = true })
@@ -258,7 +316,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return nil
     end
 
-    local function resetFlow()
+    local function resetFlow(r)
+        leaveCombatCritical(r)
         st.enterMisses = 0
         st.hubWait = 0
         st.cityReentryTries = 0
@@ -270,6 +329,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.battleEntryTries = 0
         st.deployHubLagTicks = 0
         st.combatTicks = 0
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+        st.inCombatCritical = false
         st.battlesWon = 0
         st.exitTicks = 0
         st.exitLoops = 0
@@ -277,7 +339,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
-        resetFlow()
+        resetFlow(r)
         tracker.resetStreak()
         if nextState then
             return nextState
@@ -293,6 +355,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function handleDefeat(r, source, alreadyTapped)
+        leaveCombatCritical(r)
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
         tracker.inExploreCombat = false
         if not alreadyTapped and anchors then
             if not (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 })) then
@@ -328,6 +393,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        leaveCombatCritical(r)
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+
         if tracker.exploreDefeated then
             return handleDefeat(r, "enter_post_interrupt", true)
         end
@@ -335,7 +404,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return handleDefeat(r, "enter_defeat_banner", false)
         end
 
-        if M.isInLiveCombat(r, anchors) then
+        if M.isInLiveCombat(r, anchors)
+            or r.exists("btn_explore_return_city", { quiet = true })
+            or r.exists("btn_explore_next_stage", { quiet = true })
+            or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
             st.enterMisses = 0
             st.combatTicks = 0
             tracker.inExploreCombat = true
@@ -384,6 +456,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sHub, function(r)
+        leaveCombatCritical(r)
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+
         -- 0. Defeat modal caught by global interrupt or directly visible -> immediately yield to City!
         if tracker.exploreDefeated then
             return handleDefeat(r, "hub_post_interrupt", true)
@@ -503,6 +579,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDeploy, function(r)
+        leaveCombatCritical(r)
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "exploration_deploy_returned_city")
         end
@@ -584,6 +664,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
         if px then
+            st.postCombatNoUiTicks = 0
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 500)
             return
         end
@@ -591,6 +672,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local hasReturn = r.exists("btn_explore_return_city", { quiet = true })
         local hasNext = r.exists("btn_explore_next_stage", { quiet = true })
         if hasReturn or hasNext then
+            tracker.lastExploreVictoryAt = os.time()
             st.battlesWon = st.battlesWon + 1
             if summary then
                 summary.exploreBattlesWon = st.battlesWon
@@ -599,6 +681,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 opts.onVictory(r)
             end
             r.trace("explore_battle_win", { battlesWon = st.battlesWon, maxBattles = maxBattles })
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
+            tracker.inExploreCombat = false
 
             if st.battlesWon < maxBattles and hasNext
                 and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
@@ -617,23 +703,34 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- Wave 54 (ISS-83690de1): Live Exploration combat (`explore_combat_pause_btn` / `explore_combat_auto_btn`) ->
-        -- emit clean `heartbeat("exploration_combat")` + `sleep(2000)` until Victory/Defeat modal appears (bounded <= 45 ticks ~= 90s).
+        -- Wave 54 (ISS-83690de1) + Wave 56.21 (ISS-5b2fb3fc): Live Exploration combat (`explore_combat_pause_btn` /
+        -- `explore_combat_auto_btn`) enters Wave 8 critical section (`exploration_combat`) and emits clean
+        -- `heartbeat("exploration_combat")` + `sleep(2000)` until Victory/Defeat modal appears (bounded <= 45 ticks ~= 90s).
         local liveCombat = M.isInLiveCombat(r, anchors)
         if liveCombat then
             tracker.inExploreCombat = true
+            st.sawLiveCombat = true
+            st.postCombatNoUiTicks = 0
+            enterCombatCritical(r)
             st.combatTicks = st.combatTicks + 1
             if st.combatTicks <= 45 then
                 r.heartbeat("exploration_combat")
                 r.sleep(2000)
                 return
             end
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
+            tracker.inExploreCombat = false
             r.trace("explore_combat_timeout", { combatTicks = st.combatTicks, battlesWon = st.battlesWon, liveCombat = true })
             st.exitTicks = 0
             return sExit
         end
 
         if nav.isInCity(r, anchors) then
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
             local recentVictory = (tonumber(tracker.lastExploreVictoryAt) or 0) > 0
                 and (os.time() - tracker.lastExploreVictoryAt) <= 15
             if recentVictory then
@@ -652,28 +749,56 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
         if st.combatTicks >= 2 and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
+            tracker.inExploreCombat = false
             r.trace("explore_stopped", { reason = "returned_to_hub", battlesWon = st.battlesWon })
             st.exitTicks = 0
             return sExit
         end
 
         if r.exists("btn_explore_fight_start", { quiet = true }) then
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
+            tracker.inExploreCombat = false
             return sDeploy
         end
 
+        -- Wave 56.21 (ISS-5b2fb3fc): Live combat JUST ended (Pause/Auto HUD vanished) and Victory/reward cascade is
+        -- fading in -> tap safe neutral upper-center trophy region on ticks 2 & 4 to fast-forward the 12s animation so
+        -- `btn_explore_return_city` / `btn_explore_next_stage` appear immediately instead of stalling to slice timeout!
+        if st.sawLiveCombat then
+            st.postCombatNoUiTicks = st.postCombatNoUiTicks + 1
+            if st.postCombatNoUiTicks == 2 or st.postCombatNoUiTicks == 4 then
+                r.tap(720, 900, { attach = "center", label = "explore_victory_anim_skip", afterMs = delay + 550 })
+                r.trace("explore_post_combat_anim_skip", { ticks = st.postCombatNoUiTicks })
+                return
+            end
+        end
+
         st.combatTicks = st.combatTicks + 1
-        if st.combatTicks <= 45 then
+        if st.combatTicks <= 45 or (st.sawLiveCombat and st.postCombatNoUiTicks <= 5) then
             r.heartbeat("exploration_combat")
             r.sleep(2000)
             return
         end
 
+        leaveCombatCritical(r)
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+        tracker.inExploreCombat = false
         r.trace("explore_combat_timeout", { combatTicks = st.combatTicks, battlesWon = st.battlesWon })
         st.exitTicks = 0
         return sExit
     end)
 
     rt.state(sExit, function(r)
+        leaveCombatCritical(r)
+        st.sawLiveCombat = false
+        st.postCombatNoUiTicks = 0
+
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "exploration_complete")
         end

@@ -20,6 +20,7 @@ function M.createTracker(opts)
         subscreenHandUnblockTries = 0,
         _dismissSettleAnchor = nil,
         _dismissSettleRound = -1,
+        _exitDialogSettleRound = -99,
         _dismissAnchorTries = {},
         _dismissLastRound = {},
         actionDelayMs = tonumber(opts.actionDelayMs) or 650,
@@ -79,6 +80,7 @@ local function clearDismissGuards(tracker)
     tracker.subscreenHandUnblockTries = 0
     tracker._dismissSettleAnchor = nil
     tracker._dismissSettleRound = -1
+    tracker._exitDialogSettleRound = -99
     tracker._dismissAnchorTries = {}
     tracker._dismissLastRound = {}
 end
@@ -228,15 +230,32 @@ function M.installGlobalInterrupts(rt, tracker, opts)
 
     rt.onInterrupt(function(r)
         tracker.totalRounds = (tracker.totalRounds or 0) + 1
-        -- Wave 56.19 (mumu2 QA 1ec9): Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT orange `取消`
-        -- (strictly NEVER right blue `确定`!) BEFORE `btn_confirm_blue` / `btn_world_beast_attack_orange` can fire!
+        -- Wave 56.19 (mumu2 QA 1ec9) + Wave 56.21 (ISS-5b2fb3fc): Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT
+        -- orange `取消` (strictly NEVER right blue `确定` and NEVER `r.key("back")`, which opens the exit dialog!)
+        -- BEFORE `btn_confirm_blue` / `btn_world_beast_attack_orange` can fire, with a 1-round `dismiss_settle` guard
+        -- so 720p tap-to-frame lag never triple-taps consecutively!
         if opts.anchors and opts.anchors.modal_exit_game_cancel_orange
-            and r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 450 }) then
-            r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+            and r.exists("modal_exit_game_cancel_orange", { quiet = true }) then
+            local curRound = tracker.totalRounds or 0
+            if type(tracker._exitDialogSettleRound) == "number"
+                and curRound <= (tracker._exitDialogSettleRound + 1) then
+                tracker._exitDialogSettleRound = -99
+                tracker.lastBackOrCloseReason = "dismiss_settle"
+                tracker.lastBackOrCloseOutcome = "settle"
+                r.heartbeat("dismiss_settle")
+                r.sleep(850)
+                return true
+            end
+            if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
+                tracker._exitDialogSettleRound = curRound
+                r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
+        else
+            tracker._exitDialogSettleRound = -99
         end
         -- ISS-38a0d3b8: Customer Support WebView (`< 客服支持` + green `AI支持 ON` toggle) -> exit via Android Back (fallback `<` tap)!
         if opts.anchors and opts.anchors.webview_customer_support_top

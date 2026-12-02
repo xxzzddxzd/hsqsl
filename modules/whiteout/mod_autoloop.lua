@@ -1038,12 +1038,20 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 54 (ISS-83690de1): Active Exploration Combat (`explore_combat_pause_btn` / `explore_combat_auto_btn`)
+        -- Wave 54 (ISS-83690de1) + Wave 56.21 (ISS-5b2fb3fc): Active Exploration Combat (`explore_combat_pause_btn` /
+        -- `explore_combat_auto_btn`) OR already-open Exploration Victory modal (`btn_explore_return_city` /
+        -- `btn_explore_next_stage`, e.g. when a previous slice ended right on Victory while `explore` is on cooldown)
         -- MUST preempt ALL generic subscreen/dismiss branches (regardless of `explore` cooldown) and route directly
-        -- to `loop_exp_combat` so live battles emit clean `exploration_combat` heartbeats instead of looping `dismiss_themed_subscreen`!
-        if not cityHudVisible and not tracker.inArenaFlow and modExplore.isInLiveCombat(r, anchors) then
+        -- to `loop_exp_combat` so live battles emit clean `exploration_combat` heartbeats and open Victory screens
+        -- immediately claim (`explore_battle_win`) & exit cleanly to City!
+        local inLiveExploreCombat = not cityHudVisible and not tracker.inArenaFlow
+            and modExplore.isInLiveCombat(r, anchors)
+        local onExploreVictoryModal = not cityHudVisible and not tracker.inArenaFlow and not inLiveExploreCombat
+            and ((anchors.btn_explore_return_city and r.exists("btn_explore_return_city", { quiet = true }))
+                or (anchors.btn_explore_next_stage and r.exists("btn_explore_next_stage", { quiet = true })))
+        if inLiveExploreCombat or onExploreVictoryModal then
             tracker.inExploreCombat = true
-            return dispatchTo(r, "explore_live_combat_resume", sExpCombat, "explore", false)
+            return dispatchTo(r, onExploreVictoryModal and "explore_victory_resume" or "explore_live_combat_resume", sExpCombat, "explore", false)
         end
 
         -- 1. Immediate Sub-Screen Recognition (resume whatever is right in front of us)

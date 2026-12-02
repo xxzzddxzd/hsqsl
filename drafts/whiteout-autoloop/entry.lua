@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.20 (com.gof.global — 寒霜启示录-自循环)
--- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.4.0 + whiteout/* library.
--- Wave 56.20 (`1440x3200` + `1440x2560` + `720x1280`): immediate `follow_guide` Construction Speedup modal close +
--- `construction_busy_speedup_modal` yield (honoring `dismiss_settle` via `lastBackOrCloseOutcome`), Priority 8 fallback guard,
--- and `guide_resume` `not isConstructionBusyLocked()` gate (`ISS-6eada81a`); 312 anchors, ZERO spend.
+-- whiteout-autoloop v1.50.21 (com.gof.global — 寒霜启示录-自循环)
+-- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
+-- Wave 56.21 (`1440x3200` + `1440x2560` + `720x1280`): Exploration `beginCritical`/`endCritical` + post-combat
+-- Victory cascade anim-skip taps (`explore_victory_anim_skip`), open Victory modal cooldown-bypass resume (`loop_exp_combat`),
+-- and 1-round `dismiss_settle` guard on `modal_exit_game_cancel_orange` (`ISS-5b2fb3fc`); 312 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

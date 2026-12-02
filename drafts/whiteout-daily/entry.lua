@@ -1,6 +1,6 @@
--- whiteout-daily v1.49.20 (com.gof.global — 寒霜启示录-日常)
--- Modular functional skill built on gmRuntime v2.4.0 + whiteout/* shared library.
--- Wave 56.20 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.20 `common_nav` `lastBackOrCloseOutcome` & speedup-modal close tracking (`ISS-6eada81a`); ZERO spend.
+-- whiteout-daily v1.49.21 (com.gof.global — 寒霜启示录-日常)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
+-- Wave 56.21 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.21 `common_nav` `modal_exit_game_cancel_orange` 1-round `dismiss_settle` guard & `mod_exploration` critical/anim-skip (`ISS-5b2fb3fc`); ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

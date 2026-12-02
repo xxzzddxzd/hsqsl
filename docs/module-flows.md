@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.20`**（Wave 56.20，`gmRuntime v2.4.0`，共 `10` 个核心 Lua 模块、**`312` 个无损视觉锚点**、`20` 个主调度入口 / `19` 个业务子流；已完成 Waves 50–56.20 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.21`**（Wave 56.21，`gmRuntime v2.5.0`，共 `10` 个核心 Lua 模块、**`312` 个无损视觉锚点**、`20` 个主调度入口 / `19` 个业务子流；已完成 Waves 50–56.21 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,15 +27,15 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.20`）
+## 全局模块总览表（Master Module Overview · `v1.50.21`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.20`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.21`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
 > 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`312` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.20 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.21 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
-| **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.20)** | W56.19 (QA `1ec9`)：全局打断最顶层新增 P0 `modal_exit_game_cancel_orange`（精准点击左橙「取消」），收紧 `btn_furnace_sheet_back_720p` (`y2=520`) + 隔离家具抽屉 + `dismissModalCloseX`；**W56.20 (`ISS-6eada81a`)：`tryBackOrClose` 加速弹窗分支显式记录 `lastBackOrCloseOutcome`（区分 `"tap"`/`"key_back"` 与 `"settle"`）与 `lastBackOrCloseReason="close_speedup_modal"`** |
-| **P0** | 四向手势 & 实时战斗抢占 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 手势同 `guide`；战斗无冷却 | `tutorial_hand_dl/dr/down/ul` 或 `explore_combat_pause/auto_btn` | 抢占切入 `follow_guide` / `furnace_climb` / `loop_exp_combat` | 已加固(W54/56) | W54 实时战斗接管不误退；W56 新增 `tutorial_hand_ul` (`↖` Lv.7 野外/灯塔强制手势) |
+| **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.21)** | W56.19–20：P0 `modal_exit_game_cancel_orange`、家具抽屉隔离、`tryBackOrClose` 加速弹窗 `lastBackOrCloseOutcome`；**W56.21 (`ISS-5b2fb3fc`)：`modal_exit_game_cancel_orange` 增加 1 轮 `dismiss_settle` 护栏（`afterMs=delay+900` → 次轮静默 `heartbeat("dismiss_settle")+sleep(850)`，严禁连点与 `key("back")`）** |
+| **P0** | 四向手势 & 实时战斗/胜利抢占 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 手势同 `guide`；战斗/胜利无冷却 | `tutorial_hand_dl/dr/down/ul`、`explore_combat_pause/auto_btn` 或 `btn_explore_return_city`/`btn_explore_next_stage` | 抢占切入 `follow_guide` / `furnace_climb` / `loop_exp_combat` | **已加固(W56.21)** | W54 实时战斗接管不误退；W56 新增 `tutorial_hand_ul`；**W56.21 (`ISS-5b2fb3fc`)：已展开的探险胜利页 (`btn_explore_return_city` / `btn_explore_next_stage`) 无视 `explore` 冷却直入 `loop_exp_combat` 即时结算回城** |
 | **1** | 幸存者到达 / 紧急引导 (`guide_urgent`) | [mod_guide.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_guide.lua) | `2` 轮 / `0s` | `modal_survivor_arrival_goto` 或四向强制手势 | `follow_guide` → `chapter_tasks` / `wait_construction` | 稳定 | W52 `wait_construction` 写 `180s` `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` 并完整退城 |
 | **2** | 背包资源补货 (`bag_resource_refill`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `25` 轮 / `210s`（同步设 `bag` `10` 轮/`180s`） | 建设/研究/训练触发 `tracker.needResourceRefill` | `bag_enter` → `bag_act` (`refillMode`) → `bag_exit` | 已优化(W54) | W54 弹窗内最优先点左侧零钻绿色批量钮 `btn_get_more_batch_green_large`/`_green` (`×N`) 精准补货 |
 | **3** | 领主指令多连颁布 (`chief_orders`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `360` 轮 / `240s`（空访指数退避 `300→600→1200s`） | 主城出现 `hud_btn_chief_orders_red` | `enter` → `shelf` ↔ `detail`（最多 `4` 条）→ `exit` | 已加固(W56.17) | W56 支持单趟连放 ≤4 条免费指令 + `isConstructionBusy` 门控；**W56.17 新增 `onEmptyVisit` 空访指数退避（仅成功颁布时清锁，根治 mumu1 6/6 连续空访）** |
@@ -55,7 +55,7 @@
 | **17** | 背包常规清理 (`bag`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `90` 轮 / `180s` | `signal_hud_bag_red` | `enter` → `act`（切「其他」红点使用宝箱）→ `exit` | 稳定 | `refillMode=false` 时不开资源箱，仅清理「其他」标签免费礼包 |
 | **18** | 野外灯塔情报 (`intel`) | [mod_intel.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_intel.lua) | `150` 轮 / `210s`（未解锁锁 `300s`） | 野外已解锁且未处于野外锁定期 | `enter` → `map`（领 `✓` / 派驻图钉）→ `act` → `exit` | 稳定 | 最多处理 `6` 个情报；体力不足立即零耗钻中止 |
 | **19** | 野外四队资源采集 & 降级打野 (`world_gather`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `120` 轮 / `180s`（未解锁锁 `300s`） | 野外已解锁且未处于野外锁定期 | `enter` → `search`(稀缺优先+煤/木/肉/铁) ↔ `act` (≤4 队) → `exit` | **已升级(W56)** | **W56 纳入 `world_search_tab_meat`(生肉)、单趟连发 ≤4 队 + 稀缺优先 + 野兽 `-` 自动降级 ≤3 级** |
-| **20** | 探险挂机与推图 (`explore` / `explore_red`) | [mod_exploration.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_exploration.lua) | `90` 轮 / `180s`（战败硬锁 `200` 轮/`300s`） | `signal_hud_explore_red` 或 `hud_btn_explore` | `enter` → `hub` → `deploy` → `combat`(实时接管) → `exit` | **已加固(W56.18)** | W50 4 行战败横幅跨切片锁；W54 实时战斗识别；W55 战败去重与胜利 15s 防误判；**W56.18 新增 `explore_hub_header_720p` 与 `explore_idle_chest_720p` + `sHub` 丢点击主城重入/误落英雄列表退回，根治 720p `hub_wait_timeout`** |
+| **20** | 探险挂机与推图 (`explore` / `explore_red`) | [mod_exploration.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_exploration.lua) | `90` 轮 / `180s`（战败硬锁 `200` 轮/`300s`） | `signal_hud_explore_red` 或 `hud_btn_explore` | `enter` → `hub` → `deploy` → `combat`(临界区实时接管 + 战后跳帧) → `exit` | **已加固(W56.21)** | W50–56.18：战败硬锁 + 实时战斗识别 + 720p 页头/宝箱；**W56.21 (`ISS-5b2fb3fc`)：`sCombat` 与引导钩子接入 Wave 8 `beginCritical`/`endCritical("exploration_combat")`（全出口零泄漏），并在战斗结束、暂停钮消失后第 2/4 拍点击安全上中 `(720,900,attach="center")` (`explore_victory_anim_skip`) 快进胜利奖励渐变** |
 | **保底** | 战败后熔炉追赶 / 轮换防饿死与全冷却优雅收尾 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 待机 `6` 拍（~18–20s）轮换唤醒；`≥12` 拍兜底；`≥24` 拍无候选且有动作时优雅收尾 | 所有常规模块处于冷却或无触发信号 | `autoloop_hub` Phase 3 (`lastStandbyWakeKey` + `autoloop_standby_slice_complete`) | 已加固(W56.17) | W52 施工忙 180s 锁与轮换唤醒；**W56.17 新增全空访/硬锁待机 `standbyTicks >= 24`（~65–75s）且本切片 `sliceHits > 0` 时写 `standby_idle` 检查点并以 `SUCC_EXIT` 优雅收尾，杜绝 120s 心跳超时** |
 
 ### 主城 HUD 全模块入口总览图（Plate 01）
@@ -82,7 +82,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.20` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.4.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–8 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.21` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.5.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–8 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -1035,13 +1035,13 @@ review_notes: "" # <-- Wave 51/55 已彻底解决特训营右移、金钥匙 x1�
 
 - **源文件**：[mod_exploration.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_exploration.lua)
 - **执行流程链**：
-  `主城检测探险红点 (signal_hud_explore_red) 或点击底部「探险」(hud_btn_explore) → 进入「探险」主页 (explore_hub_header) → [阶段1·挂机宝箱] 若有绿色「领取」挂机宝箱气泡 (explore_idle_chest)，点开后点绿色「领取」(btn_explore_claim_chest)（若已空则点右上 X modal_close_x_upper）→ [阶段2·推图] 若非 chestOnly 且胜场 < maxBattles（自循环默认 1 场），点底部蓝色「探险」(btn_explore_battle) → 进入「小队设置」(sDeploy)：最多点 1 次「一键上阵」(btn_explore_quick_deploy) → 点绿色「战斗」(btn_explore_fight_start) → [Wave 54 实时战斗接管] 进入战斗等待 (sCombat)：通过 explore_combat_pause_btn（左下暂停 ||）与 explore_combat_auto_btn（右下自动）精确识别实机战斗态（含调度器 Phase 0 跨切片直接接管 explore_live_combat_resume），执行干净的 heartbeat("exploration_combat") + sleep(2000)（上限 45 拍 ≈ 90s，严守 gmRuntime maxHeartbeatSec=120），途中遇技能教学提示自动点击 → [结算] 胜利由本地直接处理（Wave 55.3 全局打断在 inExploreCombat 时不抢断），达上限点「返回城镇」(btn_explore_return_city) 并记录 15s 胜利宽限期，未达上限点「继续探险」(btn_explore_next_stage)；**战败**（[Wave 50 ISS-94249dc2] 兼容 4 行战败横幅 explore_battle_defeat_banner 及「无胜利直返主城」兜底判定，Wave 55 战败计数去重）直接点「返回城镇」，写入跨切片持久化 300s / 200 轮探险硬锁 (_G.GM_EXPLORE_DEFEAT_UNTIL_TS) 与引导 300s / 120 轮冷却，并**立刻清空英雄大厅冷却**（置 postDefeatHeroCheck=true），待英雄养成提升后自动解锁重战！`
+  `主城检测探险红点 (signal_hud_explore_red) 或点击底部「探险」(hud_btn_explore) → 进入「探险」主页 (explore_hub_header / explore_hub_header_720p) → [阶段1·挂机宝箱] 若有绿色「领取」挂机宝箱气泡 (explore_idle_chest / explore_idle_chest_720p)，点开后点绿色「领取」(btn_explore_claim_chest)（若已空则点右上 X modal_close_x_upper）→ [阶段2·推图] 若非 chestOnly 且胜场 < maxBattles（自循环默认 1 场），点底部蓝色「探险」(btn_explore_battle) → 进入「小队设置」(sDeploy)：最多点 1 次「一键上阵」(btn_explore_quick_deploy) → 点绿色「战斗」(btn_explore_fight_start) → [Wave 54 + Wave 56.21 实时战斗临界区接管] 进入战斗等待 (sCombat)：通过 explore_combat_pause_btn / explore_combat_auto_btn 识别实机战斗态（含调度器 Phase 0 跨切片直接接管 explore_live_combat_resume 及已展开胜利页 explore_victory_resume），进入 Wave 8 临界区 beginCritical("exploration_combat") 并执行 heartbeat("exploration_combat") + sleep(2000)；战斗结束、暂停钮消失后若胜利/奖励渐变尚未亮出按钮，在第 2 与第 4 拍点击安全上中奖杯区 (720,900,attach="center", label="explore_victory_anim_skip") 快进动画，全出口（胜/负/回城/回主页/回布阵/超时）严格配对 endCritical("exploration_combat") 零泄漏 → [结算] 胜利由本地直接处理，达上限点「返回城镇」(btn_explore_return_city) 并记录 15s 胜利宽限期，未达上限点「继续探险」(btn_explore_next_stage)；**战败**直接点「返回城镇」并写入 300s/200 轮跨切片硬锁！`
 
 ```yaml
 module: exploration
 source: modules/whiteout/mod_exploration.lua (isInLiveCombat, registerFlow & register)
 trigger:
-  live_combat_resume (Phase 0): 检测到 explore_combat_pause_btn 或 explore_combat_auto_btn 无视冷却立即接管
+  live_combat_or_victory_resume (Phase 0): 检测到 explore_combat_pause_btn / explore_combat_auto_btn 或已展开胜利页 btn_explore_return_city / btn_explore_next_stage 无视冷却立即接管 loop_exp_combat
   explore_red (P21a): 主城出现 signal_hud_explore_red
   explore (P21b): 主城出现 hud_btn_explore 且未处于战败冷却
 cooldown:
@@ -1050,10 +1050,10 @@ cooldown:
   on_blocked_bounce: 200 轮 / 240s (连续 2 次点「探险」未进布阵页或布阵无响应)
 limits:
   max_battles_in_autoloop: 1 (独立 whiteout-daily 为 chestOnly=true，只领宝箱不打关)
-  combat_timeout_sec: 90 (45 拍 × 2000ms 心跳，严守 gmRuntime maxHeartbeatSec=120)
+  combat_timeout_sec: 90 (45 拍 × 2000ms 心跳，严守 gmRuntime maxHeartbeatSec=120；战后允许额外 5 拍含第 2/4 拍跳帧)
 steps:
   - step: 1
-    screen: 探险主页 (explore_hub_header，参考 Plate 15 左图)
+    screen: 探险主页 (explore_hub_header / explore_hub_header_720p，参考 Plate 15 左图)
     action: 先点 explore_idle_chest → 弹窗点 btn_explore_claim_chest → 再点底部蓝色「探险」(btn_explore_battle)
   - step: 2
     screen: 小队设置 (参考 Plate 15 右图)
@@ -1061,12 +1061,13 @@ steps:
   - step: 3
     screen: 实时战斗与结算 (参考 Plate 16)
     action: >
-      1. 战斗中由 explore_combat_pause_btn / explore_combat_auto_btn 锁定实时战斗心跳（防误退出），遇技能教学提示自动点 →
-      2. 胜利达上限点 btn_explore_return_city (否则点 btn_explore_next_stage)，并写 lastExploreVictoryAt (15s 防误判战败) →
-      3. 战败（含 4 行横幅与无胜利直返主城兜底）直接返城触发 300s 跨切片战败硬锁（单次去重计数）
-exit_condition: 宝箱已领且胜场达上限 / 战败 / 入场被阻 → 返回主城
-zero_spend_guard: 战败界面严禁跟随引导手势（防止跳转付费英雄礼包或死循环推图）
-review_notes: "" # <-- Wave 50/54/55 已完成 4 行战败横幅、跨切片战败锁、实时战斗识别与胜败防误判；可按需调整 maxExploreBattles
+      1. 战斗中由 explore_combat_pause_btn / explore_combat_auto_btn 进入 beginCritical("exploration_combat") 并锁定实时战斗心跳（防误退出），遇技能教学提示自动点 →
+      2. [Wave 56.21 ISS-5b2fb3fc] 战斗刚结束暂停钮消失时，第 2/4 拍点击安全上中 (720,900,attach="center", label="explore_victory_anim_skip") 跳过 12s 奖励渐变 →
+      3. 胜利达上限先 emit explore_battle_win 并 endCritical("exploration_combat") 再点 btn_explore_return_city (否则点 btn_explore_next_stage)，并写 lastExploreVictoryAt (15s 防误判战败) →
+      4. 战败（含 4 行横幅与无胜利直返主城兜底）配对 endCritical 并直接返城触发 300s 跨切片战败硬锁（单次去重计数）
+exit_condition: 宝箱已领且胜场达上限 / 战败 / 入场被阻 → 返回主城（所有出口均释放 exploration_combat 临界区）
+zero_spend_guard: 战败界面严禁跟随引导手势（防止跳转付费英雄礼包或死循环推图）；动画跳帧落点严格位于上中奖杯中性区
+review_notes: "" # <-- Wave 50/54/55/56.21 (ISS-5b2fb3fc) 已完成临界区保护、战后奖励渐变安全跳帧与已展开胜利页冷却绕过接管；可按需调整 maxExploreBattles
 ```
 
 #### 目标按钮与界面标注图（Plates 15、16）
@@ -1180,20 +1181,20 @@ review_notes: "" # <-- Wave 56 已落地生肉采集 + 4 队连发 + 稀缺优�
 
 ---
 
-## 附：独立脚本与 `whiteout-autoloop` 参数差异速查（v1.50.20 体系）
+## 附：独立脚本与 `whiteout-autoloop` 参数差异速查（v1.50.21 体系）
 
 | 脚本入口 / 打包版本 | 差异化参数 | 说明 |
 | :--- | :--- | :--- |
-| [自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua) (`whiteout-autoloop v1.50.20`) | `maxExploreBattles=1` · `maxFreeRecruits=3` · `maxKeyRecruits=3` · `maxMarches=4` · `chiefOrders.maxEnacts=4` · `constructionBusyCooldown=180s` · `exploreDefeatCooldown=300s/200轮`（配 `_G.GM_POST_DEFEAT_HERO_CHECKED_TS` 单次去重）· `wildernessLock=300s` · `marchQueueFullLock=120s` · `escalatingEmptyBackoff` (`intel/guide: 300->900->1800s`, `guide_recovery/missions/explore/bag/furnace/gather/hero/chief_orders: 300->600->1200s`, `alliance/vip: 360->720->1440s`) · `standbyGracefulExit` (`>=24 ticks`, `sliceHits>0`) | 24 小时长期无人值守主循环（F1–F25 全周期） |
-| [drafts/whiteout-daily/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-daily/entry.lua) (`v1.49.20`) | `modHero` 设为 `recruitOnly=true` (`maxKeyRecruits=0`)；`modExplore` 设为 `chestOnly=true` | 轻量日常串行链：只抽免费卡、只领挂机箱，不自动消耗钥匙也不推图 |
-| [drafts/whiteout-auto-guide/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-auto-guide/entry.lua) (`v2.52.20`) | 无 `returnState`，建完进入 `wait_construction` 持续等待；不主动跑常规日常 | 专注新号前期纯推主线章节 |
-| [drafts/whiteout-exploration/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-exploration/entry.lua) (`v1.12.20`) / [whiteout-hero](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-hero/entry.lua) (`v1.12.20`) | 独立单域入口，共享 `modules/whiteout/*` 与 `gmRuntime v2.4.0` | 定向调试或单模块回归验证 |
+| [自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua) (`whiteout-autoloop v1.50.21`) | `maxExploreBattles=1` · `maxFreeRecruits=3` · `maxKeyRecruits=3` · `maxMarches=4` · `chiefOrders.maxEnacts=4` · `constructionBusyCooldown=180s` · `exploreDefeatCooldown=300s/200轮`（配 `_G.GM_POST_DEFEAT_HERO_CHECKED_TS` 单次去重）· `wildernessLock=300s` · `marchQueueFullLock=120s` · `escalatingEmptyBackoff` (`intel/guide: 300->900->1800s`, `guide_recovery/missions/explore/bag/furnace/gather/hero/chief_orders: 300->600->1200s`, `alliance/vip: 360->720->1440s`) · `standbyGracefulExit` (`>=24 ticks`, `sliceHits>0`) | 24 小时长期无人值守主循环（F1–F25 全周期） |
+| [drafts/whiteout-daily/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-daily/entry.lua) (`v1.49.21`) | `modHero` 设为 `recruitOnly=true` (`maxKeyRecruits=0`)；`modExplore` 设为 `chestOnly=true` | 轻量日常串行链：只抽免费卡、只领挂机箱，不自动消耗钥匙也不推图 |
+| [drafts/whiteout-auto-guide/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-auto-guide/entry.lua) (`v2.52.21`) | 无 `returnState`，建完进入 `wait_construction` 持续等待；不主动跑常规日常 | 专注新号前期纯推主线章节 |
+| [drafts/whiteout-exploration/entry.lua](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-exploration/entry.lua) (`v1.12.21`) / [whiteout-hero](file:///home/antigravity/xxzzddxzd/hsqsl/drafts/whiteout-hero/entry.lua) (`v1.12.21`) | 独立单域入口，共享 `modules/whiteout/*` 与 `gmRuntime v2.5.0` | 定向调试或单模块回归验证 |
 
 ---
 
-## Top 14 疑似理解偏差与优化审阅总表（v1.50.20 同步状态）
+## Top 14 疑似理解偏差与优化审阅总表（v1.50.21 同步状态）
 
-> Waves 52–56.20 已将 Top 14 中 **12 项核心缺陷全部工程落地并通过实机/单测回归**（标记 `[x]`），并在 Wave 56.18–56.20 闭环修复 **`ISS-6eada81a`（mumu1 `1440×2560` 建造加速弹窗周期 5 震荡：`follow_guide` 即时关闭加速弹窗 + `lastBackOrCloseOutcome` 严格遵守 `dismiss_settle` + `onConstructionBusy`/`construction_busy_speedup_modal` 让出 + Priority 8 兜底 + `guide_resume` `not isConstructionBusyLocked()` 门控）** 与 **`ISS-d1c7fb21` & `ISS-f707faf9` & QA `1ec9`（mumu2 720p）** P0 退出游戏弹窗左橙「取消」拦截 (`modal_exit_game_cancel_orange`)、收紧 `btn_furnace_sheet_back_720p` (`y2=520` + 家具抽屉隔离 + `dismissModalCloseX`)、720p 熔炉前置链 (`btn_prereq_goto_blue_720p`) + `follow_guide` `furnace_sheet_settle` + 居中缓存复位 + Pre-QQ 即时重定位滑屏，以及 720p 探险页 (`explore_hub_header_720p` / `explore_idle_chest_720p`) 与丢点击主城重入；剩余 **未勾选 `[ ]` 项** 仅为**用户策略偏好**与 **3 项严格等待实机无损 PNG 抓帧标定的低风险扩展项**（坚持「无实机无损截图绝不盲猜锚点」红线），您可直接勾选并批注期望策略：
+> Waves 52–56.21 已将 Top 14 中 **12 项核心缺陷全部工程落地并通过实机/单测回归**（标记 `[x]`），并在 Wave 56.18–56.21 闭环修复 **`ISS-5b2fb3fc`（mumu2 `720×1280` 探险战后胜利奖励渐变 15s 零动作超时与退出确认弹窗连点：`mod_exploration` 实时战斗接入 Wave 8 `beginCritical`/`endCritical("exploration_combat")` 与战后第 2/4 拍上中安全跳帧 `explore_victory_anim_skip`、`mod_autoloop` 已展开胜利页冷却绕过直入 `loop_exp_combat`、`common_nav` `modal_exit_game_cancel_orange` 增补 1 轮 `dismiss_settle` 护栏严禁连点与 `key("back")`）**、**`ISS-6eada81a`（mumu1 `1440×2560` 建造加速弹窗周期 5 震荡）** 与 **`ISS-d1c7fb21` & `ISS-f707faf9` & QA `1ec9`（mumu2 720p）** 熔炉前置链及探险页适配；剩余 **未勾选 `[ ]` 项** 仅为**用户策略偏好**与 **3 项严格等待实机无损 PNG 抓帧标定的低风险扩展项**（坚持「无实机无损截图绝不盲猜锚点」红线），您可直接勾选并批注期望策略：
 
 - [x] ✅ **已落地（Wave 55）** **#01 [P0 严重 · 英雄列表]** 中后期出现「特训营」导致底部「英雄招募」右移失配（见 **Plate 13 左图**）→ *已改*：新增右移版 `btn_hero_recruit_entry_right` 兼容双布局 + `hero_recruit_entry_miss_fallback`（2 拍未中直通养成防饿死）+ 加强 `btn_furnace_speedup_bottom_right` 英雄页门控。
 - [x] ✅ **已落地（Wave 55）** **#02 [P0 严重 · 学院科技研究]** `mod_research.lua` 16 个静态坐标盲探失配（见 **Plate 17 右图**）→ *已改*：重构为 **`research_node_unmaxed` 3×4 网格视觉扫描器**，跨 `发展`/`经济`/`战斗` 有界滚动（每标签 ≤2 次），自动跳过 `MAX` 与灰锁节点，并闭环零钻批量补货 + 联盟互助 + 免费加速（`phone` F13+ 实机已验证）。
