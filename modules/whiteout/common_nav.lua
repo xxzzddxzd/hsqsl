@@ -591,8 +591,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
-        local onHeroDetail = opts.anchors and opts.anchors.hero_detail_tab_attr
-            and r.exists("hero_detail_tab_attr", { quiet = true })
+        local onHeroDetail = opts.anchors and (
+            (opts.anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (opts.anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+            or (opts.anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
+        )
         if onHeroDetail then
             inSubscreen = true
         end
@@ -1590,6 +1593,14 @@ function M.tryBackOrClose(r, tracker, opts)
         }) then
             return true
         end
+    end
+    if not onCityOrWorldHud and anchors and anchors.modal_hero_story_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_hero_story_close_x", {
+            reason = "close_hero_story_modal",
+            afterMs = delay + 700,
+            maxTries = 2,
+        }) then
+        return true
     end
     if not onCityOrWorldHud and anchors and anchors.modal_overview_close_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_overview_close_x", {

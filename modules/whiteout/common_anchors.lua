@@ -1864,16 +1864,32 @@ M.HERO = {
         capture = { 1440, 2560 },
         attach = "bottom_left",
     },
+    -- Wave 56.39 (ISS-16463c7d P3): 3-tab Hero Detail (`属性 | 技能 | 装备`) `护卫数量` stats ribbon anchor
+    -- (strictly unique to Hero Detail `属性` tab — 0 FP on 3-tab Barracks `盾兵营/矛兵营/射手营`!).
+    hero_detail_tab_attr_3tab = {
+        mainColor = "0x1A3656",
+        offsets = "-21|69|0xFFFFFF,85|-42|0x234368,85|69|0x1A3657,-85|-42|0x224267,-64|14|0x131F32,64|14|0x1A3657,-85|69|0x1A3656",
+        region = { 194, 2459, 466, 2646 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 14 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    -- Wave 56.39 (ISS-16463c7d / ISS-e84b937d): Fix attach `right` -> `bottom_right` matching Unity `BtnRight`
+    -- (`common_btn_004_003`, 1147px above bottom across 1440x3200 / 1440x2560 / 720x1280; 0 high-confidence hero drifts!).
     hero_detail_next_arrow = {
         mainColor = "0x5CAFF2",
         offsets = "-48|-8|0x3C6A8E,-16|-40|0xBCEEF2,16|-40|0x5886AF,-48|-32|0x5099D2,0|-8|0x8CCEF2",
         region = { 1276, 1996, 1404, 2126 },
         similarity = 88,
         tapOffset = { -16, -9 },
-        attach = "right",
+        attach = "bottom_right",
     },
-    -- Wave 56.30 (ISS-95a27e01): 720p / 16:9 Hero Detail right-arrow `>` (1440x3200 base mapped 160px too low on 16:9/720p!).
-    -- Verified 1/1 (score=1.00, x=678, y=711), 0/249 FPs across 250 multi-res PNGs!
+    -- Wave 56.30 (ISS-95a27e01) + Wave 56.39 (ISS-16463c7d): Fix attach `right` -> `bottom_right` matching Unity `BtnRight`.
+    -- Verified 2/2 TP on 720p Hero Detail, 0 FPs across full 3-res corpus!
     hero_detail_next_arrow_720p = {
         mainColor = "0x5FB2F3",
         offsets = "-30|13|0x3D6C8E,-24|-27|0xBDF0F5,18|-34|0x6699C0,-12|20|0x5180A4,12|20|0x5F8EB6,18|-7|0x6395BB",
@@ -1884,7 +1900,63 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { -6, -7 },
         capture = { 720, 1280 },
-        attach = "right",
+        attach = "bottom_right",
+    },
+    -- Wave 56.39 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` icon (sampled strictly on
+    -- white book pages clear of top-right red dot; y=25..295 covers both notched 20:9 Phone and no-notch 16:9 MuMu/720p).
+    btn_hero_story_icon = {
+        mainColor = "0x345C7F",
+        offsets = "-26|-50|0xE1F7FF,-26|0|0x8DA4B7,-9|0|0xBAD0DC,26|-50|0xE1F7FF,-35|-13|0x4E6E8B,26|0|0x829AAE,-18|-13|0xCCE2EC",
+        region = { 1265, 25, 1425, 295 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -2, -30 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` WITH active red dot (`[📖•]`).
+    -- Matches ONLY when an unread/unclaimed Story chapter red dot is present (1/1 TP on p3_mumu1_hero_detail.png, 0 FP on red-dot-less phone).
+    btn_hero_story_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-54|49|0xE1F7FF,18|59|0x355D7F,-18|59|0xA6BCCB,-9|-9|0xD6150C,-45|20|0x628099,9|-19|0xF31A19",
+        region = { 1319, 0, 1439, 280 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -48, 35 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+    },
+    -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Centered parchment Hero Story popup (`ui_panel_hero_herostorypopuppanel`)
+    -- top-right brown `×` close button (y1=600 covers BOTH 20:9 phone 1309,767 and 16:9 mumu1 1309,378 + 720p at score=1, 0 FP).
+    modal_hero_story_close_x = {
+        mainColor = "0xA3723F",
+        offsets = "-36|-35|0xF4E8CE,-18|34|0x7A4F23,18|34|0x96592C,36|-35|0xF4E8CD,18|-18|0xA3713E,-18|-18|0xA3723F,-27|17|0x9C6A3A",
+        region = { 1239, 600, 1371, 836 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -1 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Inactive Hero Story chapter tab (`I..IV`) with unclaimed red dot
+    -- (`0x998471` locks strictly onto INACTIVE brown tabs, never active yellow tab; switches tabs to claim all free 100💎 chests!).
+    hero_story_tab_red_dot = {
+        mainColor = "0xFF1E1F",
+        offsets = "-38|-39|0xF3E8CD,-38|39|0x998471,28|39|0x141015,0|-20|0xDD140E,9|-10|0xFF1E1F,9|0|0xFF1E1F",
+        region = { 340, 1950, 1320, 2200 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -113, 40 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     btn_hero_detail_recruit_blue = {
         mainColor = "0x4FA5FC",
@@ -1976,12 +2048,14 @@ M.HERO = {
         capture = { 1440, 2560 },
         attach = "bottom",
     },
+    -- Wave 56.39 (ISS-16463c7d P3): Widen x1 1329->850 (tapOffset -200,65) to cover BOTH 2-tab (`属性|技能`) and
+    -- 3-tab (`属性|技能|装备`) Hero Detail `技能` tab red dot across all 3 resolutions (1/1 TP, 0 FP).
     hero_detail_tab_skill_red = {
         mainColor = "0xFF1E1F",
         offsets = "16|21|0x74ABE7,-21|-21|0x224267,11|-5|0x992C3F,-11|16|0x8D7397,0|16|0xCF170D",
-        region = { 1329, 2999, 1421, 3091 },
+        region = { 850, 2999, 1421, 3091 },
         similarity = 90,
-        tapOffset = { -295, 65 },
+        tapOffset = { -200, 65 },
         attach = "bottom_right",
     },
     hero_detail_tab_skill_active_red = {

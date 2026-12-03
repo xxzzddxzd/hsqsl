@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.38",
-  "previousVersion": "1.50.37",
-  "verifiedRunId": "mumu1_20261203_101311_b48a",
+  "promotedVersion": "1.50.39",
+  "previousVersion": "1.50.38",
+  "verifiedRunId": "mumu1_20261203_111035_40fd",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd.",
-  "promotedAt": "2026-12-03T10:23:18.680Z",
+  "qaNotes": "3-Device P3 Full QA passed on v1.50.39 (GM_ASSET_ZERO_SPEND_GATE=strict, 0 violations/warnings): phone (phone_20261203_104436_ac5a, heroStarUps=5, 0 spend) + mumu1 (mumu1_20261203_111035_40fd, hero 1/1 S, 4 free 100-diamond Story chests claimed, 0 spend) + mumu2 (mumu2_20261203_111355_5255, 0 issues, 0 spend). Closes ISS-16463c7d & ISS-e84b937d.",
+  "promotedAt": "2026-12-03T11:17:20.110Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.19",
-      "previousVersion": "1.50.17",
-      "verifiedRunId": "mumu2_20261202_104841_46ac",
-      "verifiedBy": "gmide-qa-watcher (mumu2)",
-      "qaNotes": "Wave 8 v1.50.19 verified on mumu2 (720x1280, mumu2_20261202_104841_46ac): 0 issues, 0 ineffectiveLoops, 0 screen_stagnant, live modal_exit_game_cancel_orange + live btn_prereq_goto_blue_720p (prereqJumps=2, constructionBusyCount=3), strictly 0 diamond spend (3220->3220 across all 4 boundary PNGs), ISS-d1c7fb21 & ISS-f707faf9 resolved.",
-      "promotedAt": "2026-12-02T10:57:49.839Z"
-    },
     {
       "action": "promote",
       "version": "1.50.20",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd.",
       "promotedAt": "2026-12-03T10:23:18.680Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.39",
+      "previousVersion": "1.50.38",
+      "verifiedRunId": "mumu1_20261203_111035_40fd",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "3-Device P3 Full QA passed on v1.50.39 (GM_ASSET_ZERO_SPEND_GATE=strict, 0 violations/warnings): phone (phone_20261203_104436_ac5a, heroStarUps=5, 0 spend) + mumu1 (mumu1_20261203_111035_40fd, hero 1/1 S, 4 free 100-diamond Story chests claimed, 0 spend) + mumu2 (mumu2_20261203_111355_5255, 0 issues, 0 spend). Closes ISS-16463c7d & ISS-e84b937d.",
+      "promotedAt": "2026-12-03T11:17:20.110Z"
     }
   ]
 }

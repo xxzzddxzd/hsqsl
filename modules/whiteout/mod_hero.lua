@@ -185,11 +185,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         skillSlotTaps = 0,
         heroSkillUps = 0,
         totalSkillUps = 0,
+        storyChecked = false,
+        storyBoxTapped = false,
+        storyTabSwitches = 0,
+        storyChecks = 0,
+        storyClaimed = 0,
         detailWait = 0,
         detailFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
+
+    local function isHeroAttrTab(r)
+        return (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+            or false
+    end
 
     local function resetHeroDetailState()
         st.heroLevelTaps = 0
@@ -202,6 +213,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.skillSlotTapped = false
         st.skillSlotTaps = 0
         st.heroSkillUps = 0
+        st.storyChecked = false
+        st.storyBoxTapped = false
+        st.storyTabSwitches = 0
         st.detailWait = 0
         st.detailFadeSettleTicks = 0
     end
@@ -227,6 +241,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.totalLevelUps = 0
         st.totalStarUps = 0
         st.totalSkillUps = 0
+        st.storyChecks = 0
+        st.storyClaimed = 0
         resetHeroDetailState()
         st.exitTicks = 0
         st.exitLoops = 0
@@ -294,7 +310,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors) and not inBuildingDrawerHero
             and (((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
                     and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
-                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or isHeroAttrTab(r)
+                or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
                 or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
             st.enterMisses = 0
             st.recruitDone = true
@@ -633,6 +650,40 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- 0b. Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Inside Hero Story popup (`ui_panel_hero_herostorypopuppanel`,
+        --     effectiveZeroSpendRisk=false, 0 spend hazards): claim active chapter FREE diamond chest (`BtnBox`), switch to
+        --     any inactive tab with a red dot (`hero_story_tab_red_dot`, up to 4 chapters), then close via top-right brown `×`!
+        if anchors.modal_hero_story_close_x then
+            local sx, sy, sm = r.find("modal_hero_story_close_x", { quiet = true })
+            if sx then
+                st.detailWait = 0
+                r.resetStagnation()
+                if not st.storyBoxTapped then
+                    st.storyBoxTapped = true
+                    local scale = (sm and sm.scale) or 1
+                    local boxX = math.floor(sx - 144 * scale + 0.5)
+                    local boxY = math.floor(sy + 484 * scale + 0.5)
+                    r.tap(boxX, boxY, { raw = true, label = "hero_story_box_claim", afterMs = delay + 650 })
+                    st.storyClaimed = st.storyClaimed + 1
+                    r.trace("hero_story_checked", { count = st.storyClaimed, tabSwitch = st.storyTabSwitches, boxX = boxX, boxY = boxY })
+                    return
+                end
+                if st.storyTabSwitches < 4 and anchors.hero_story_tab_red_dot
+                    and r.tapAnchor("hero_story_tab_red_dot", { quiet = true, afterMs = delay + 450 }) then
+                    st.storyTabSwitches = st.storyTabSwitches + 1
+                    st.storyBoxTapped = false
+                    r.trace("hero_story_switch_tab", { tabSwitch = st.storyTabSwitches })
+                    return
+                end
+                st.storyChecked = true
+                st.storyBoxTapped = false
+                st.storyTabSwitches = 0
+                tracker.tapMatch(r, anchors, "modal_hero_story_close_x", sx, sy, sm, delay + 550)
+                r.trace("hero_story_closed", { checks = st.storyChecks, claimed = st.storyClaimed })
+                return
+            end
+        end
+
         -- 1. Inside Hero Star-Up screen (`升星预览`): tap blue `升星` ONLY when green shard bar is 100% full (ZERO diamonds!)
         if anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }) then
             st.starUpChecked = true
@@ -706,7 +757,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.resetStagnation()
                 return
             end
-            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            if isHeroAttrTab(r)
                 and not (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
                 st.pendingDetailShardReveal = false
                 st.detailShardRevealTicks = 0
@@ -735,7 +786,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors)
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and st.shardUnlocks < 3
-            and ((anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            and (isHeroAttrTab(r)
                 or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })))
             and anchors.btn_hero_detail_recruit_blue then
             local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
@@ -778,7 +829,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
         --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
         --    (`hero_starup_btn_red_dot` / `hero_starup_btn_red_dot_720p`) is actually present!
-        if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
+        if not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r) then
             -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): On slow 720p, `hero_detail_tab_attr` renders ~1s BEFORE
             -- the 3D Hero model and `升级` (`btn_hero_levelup_blue`) button finish fading in! Absorb up to 2 fade-settle
             -- ticks when `btn_hero_levelup_blue` has not appeared yet so Level-Up / Star-Up buttons never get skipped!
@@ -815,6 +866,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
+            -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Safe zero-spend Hero Story subpath (`BtnStory` -> `ui_panel_hero_herostorypopuppanel`).
+            -- STRICTLY red-dot gated via `btn_hero_story_red` (capped at 4 heroes/visit) so we NEVER open already-read
+            -- Story modals and immediately claim all FREE 100💎 Story chests & clear persistent Story red dots!
+            if not st.storyChecked and st.storyChecks < 4
+                and anchors.btn_hero_story_red
+                and r.tapAnchor("btn_hero_story_red", { quiet = true, afterMs = delay + 650 }) then
+                st.storyChecked = true
+                st.storyBoxTapped = false
+                st.storyTabSwitches = 0
+                st.storyChecks = st.storyChecks + 1
+                st.detailWait = 0
+                r.resetStagnation()
+                r.trace("hero_open_story", { checks = st.storyChecks, browse = st.heroBrowseCount, source = "btn_hero_story_red" })
+                return
+            end
+
             if st.heroBrowseCount < maxHeroBrowse
                 and (r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 })
                     or (anchors.hero_detail_next_arrow_720p
@@ -831,6 +898,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 totalLevelUps = st.totalLevelUps,
                 totalStarUps = st.totalStarUps,
                 totalSkillUps = st.totalSkillUps,
+                storyChecks = st.storyChecks,
+                storyClaimed = st.storyClaimed,
                 browsed = st.heroBrowseCount,
             })
             st.exitTicks = 0

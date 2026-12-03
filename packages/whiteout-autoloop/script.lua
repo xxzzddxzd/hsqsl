@@ -1,9 +1,9 @@
--- gmRuntime v2.5.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
+-- gmRuntime v2.6.0 — AI-Native Cross-Resolution Lua 5.2.4 Micro-Kernel for gmIDEv2 (Android)
 -- Designed for readability, deterministic local diffs, universal multi-resolution adaptation
 -- via GameMateCore native findAnchor + 9-zone coordinate mapping (short-side Unity scale locked first + bounded margin + strict no-fallback default), framework-level app launch,
--- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, dynamic-aware soft checkpoints, structured [GM_TRACE] telemetry, and scheduler compatibility.
+-- visual stagnation / period-N ring-buffer oscillation, bounded heartbeat wait & action-less state ping-pong detection, dynamic-aware soft checkpoints, dual-compatible rt.persist KV store, structured [GM_TRACE] telemetry, and scheduler compatibility.
 
-local GM_RUNTIME_VERSION = "2.5.0"
+local GM_RUNTIME_VERSION = "2.6.0"
 
 local function buildGmRuntime()
     local rt = {
@@ -33,6 +33,8 @@ local function buildGmRuntime()
             autoCheckpoint = true,
             checkpointIntervalSec = 15,
             safeCheckpointStates = nil,
+            persistNamespace = nil,
+            persistPath = nil,
         },
         _states = {},
         _interrupts = {},
@@ -53,6 +55,8 @@ local function buildGmRuntime()
         _criticalName = nil,
         _lastCheckpointAt = 0,
         _entryState = nil,
+        _persistCache = nil,
+        _persistLoaded = false,
     }
 
     local function logRaw(line)
@@ -69,13 +73,19 @@ local function buildGmRuntime()
         return '"' .. s .. '"'
     end
 
-    local function encodeJsonValue(v, depth)
+    local function encodeJsonValue(v, depth, maxDepth)
         local t = type(v)
-        if t == "number" or t == "boolean" then
+        local limit = maxDepth or 3
+        if t == "number" then
+            if v ~= v or v == math.huge or v == -math.huge then
+                return "null"
+            end
+            return tostring(v)
+        elseif t == "boolean" then
             return tostring(v)
         elseif v == nil then
             return "null"
-        elseif t == "table" and (depth or 0) < 3 then
+        elseif t == "table" and (depth or 0) < limit then
             local isArr = true
             local maxIdx = 0
             local count = 0
@@ -90,7 +100,7 @@ local function buildGmRuntime()
             if isArr and count > 0 and maxIdx == count then
                 local arr = {}
                 for i = 1, count do
-                    arr[i] = encodeJsonValue(v[i], (depth or 0) + 1)
+                    arr[i] = encodeJsonValue(v[i], (depth or 0) + 1, limit)
                 end
                 return "[" .. table.concat(arr, ",") .. "]"
             end
@@ -100,7 +110,7 @@ local function buildGmRuntime()
             local parts = {}
             for i = 1, #keys do
                 local k = keys[i]
-                parts[#parts + 1] = jsonEscape(k) .. ":" .. encodeJsonValue(v[k], (depth or 0) + 1)
+                parts[#parts + 1] = jsonEscape(k) .. ":" .. encodeJsonValue(v[k], (depth or 0) + 1, limit)
             end
             return "{" .. table.concat(parts, ",") .. "}"
         else
@@ -109,8 +119,408 @@ local function buildGmRuntime()
     end
 
     local function encodeFlatJson(tbl)
-        return encodeJsonValue(tbl, 0)
+        return encodeJsonValue(tbl, 0, 3)
     end
+
+    -- Minimal Lua 5.2.4 pure-Lua JSON decoder fallback (used when native `json.decode` is absent)
+    local function decodeJsonFallback(str)
+        if type(str) ~= "string" then return nil end
+        local pos = 1
+        local len = #str
+
+        local function skipWs()
+            while pos <= len do
+                local b = str:byte(pos)
+                if b == 32 or b == 9 or b == 10 or b == 13 then
+                    pos = pos + 1
+                else
+                    break
+                end
+            end
+        end
+
+        local parseValue
+
+        local function parseString()
+            pos = pos + 1 -- skip opening '"'
+            local out = {}
+            while pos <= len do
+                local ch = str:sub(pos, pos)
+                if ch == '"' then
+                    pos = pos + 1
+                    return table.concat(out)
+                elseif ch == "\\" then
+                    pos = pos + 1
+                    if pos > len then error("unterminated escape") end
+                    local esc = str:sub(pos, pos)
+                    if esc == '"' or esc == "\\" or esc == "/" then
+                        out[#out + 1] = esc
+                    elseif esc == "n" then
+                        out[#out + 1] = "\n"
+                    elseif esc == "r" then
+                        out[#out + 1] = "\r"
+                    elseif esc == "t" then
+                        out[#out + 1] = "\t"
+                    elseif esc == "b" then
+                        out[#out + 1] = "\b"
+                    elseif esc == "f" then
+                        out[#out + 1] = "\f"
+                    elseif esc == "u" then
+                        local hex = str:sub(pos + 1, pos + 4)
+                        local code = tonumber(hex, 16)
+                        if not code then error("invalid unicode escape") end
+                        if code < 128 then
+                            out[#out + 1] = string.char(code)
+                        else
+                            out[#out + 1] = "?"
+                        end
+                        pos = pos + 4
+                    else
+                        out[#out + 1] = esc
+                    end
+                    pos = pos + 1
+                else
+                    out[#out + 1] = ch
+                    pos = pos + 1
+                end
+            end
+            error("unterminated string")
+        end
+
+        local function parseNumber()
+            local s, e = str:find("^-?%d+%.?%d*[eE]?[+-]?%d*", pos)
+            if not s then error("invalid number") end
+            local num = tonumber(str:sub(s, e))
+            if num == nil then error("invalid number") end
+            pos = e + 1
+            return num
+        end
+
+        local function parseArray()
+            pos = pos + 1 -- skip '['
+            local arr = {}
+            skipWs()
+            if str:sub(pos, pos) == "]" then
+                pos = pos + 1
+                return arr
+            end
+            while pos <= len do
+                skipWs()
+                arr[#arr + 1] = parseValue()
+                skipWs()
+                local ch = str:sub(pos, pos)
+                if ch == "]" then
+                    pos = pos + 1
+                    return arr
+                elseif ch == "," then
+                    pos = pos + 1
+                else
+                    error("expected ',' or ']'")
+                end
+            end
+            error("unterminated array")
+        end
+
+        local function parseObject()
+            pos = pos + 1 -- skip '{'
+            local obj = {}
+            skipWs()
+            if str:sub(pos, pos) == "}" then
+                pos = pos + 1
+                return obj
+            end
+            while pos <= len do
+                skipWs()
+                if str:sub(pos, pos) ~= '"' then error("expected string key") end
+                local key = parseString()
+                skipWs()
+                if str:sub(pos, pos) ~= ":" then error("expected ':'") end
+                pos = pos + 1
+                skipWs()
+                local val = parseValue()
+                obj[key] = val
+                skipWs()
+                local ch = str:sub(pos, pos)
+                if ch == "}" then
+                    pos = pos + 1
+                    return obj
+                elseif ch == "," then
+                    pos = pos + 1
+                else
+                    error("expected ',' or '}'")
+                end
+            end
+            error("unterminated object")
+        end
+
+        parseValue = function()
+            skipWs()
+            if pos > len then error("unexpected eof") end
+            local ch = str:sub(pos, pos)
+            if ch == "{" then
+                return parseObject()
+            elseif ch == "[" then
+                return parseArray()
+            elseif ch == '"' then
+                return parseString()
+            elseif ch == "t" and str:sub(pos, pos + 3) == "true" then
+                pos = pos + 4
+                return true
+            elseif ch == "f" and str:sub(pos, pos + 4) == "false" then
+                pos = pos + 5
+                return false
+            elseif ch == "n" and str:sub(pos, pos + 3) == "null" then
+                pos = pos + 4
+                return nil
+            elseif ch == "-" or (ch >= "0" and ch <= "9") then
+                return parseNumber()
+            else
+                error("unexpected token: " .. ch)
+            end
+        end
+
+        local ok, res = pcall(function()
+            skipWs()
+            local v = parseValue()
+            return v
+        end)
+        if ok then return res end
+        return nil
+    end
+
+    local function persistEncodeJson(tbl)
+        if type(json) == "table" and type(json.encode) == "function" then
+            local ok, res = pcall(json.encode, tbl)
+            if ok and type(res) == "string" and res ~= "" then
+                return res
+            end
+        end
+        local ok, res = pcall(encodeJsonValue, tbl, 0, 8)
+        if ok and type(res) == "string" then
+            return res
+        end
+        return nil
+    end
+
+    local function persistDecodeJson(raw)
+        if type(raw) ~= "string" or raw == "" then return nil end
+        if type(json) == "table" and type(json.decode) == "function" then
+            local ok, res = pcall(json.decode, raw)
+            if ok and type(res) == "table" then
+                return res
+            end
+        end
+        local res = decodeJsonFallback(raw)
+        if type(res) == "table" then
+            return res
+        end
+        return nil
+    end
+
+    local function sanitizePersistNs(raw)
+        local s = tostring(raw or "default"):gsub("[^%w%._%-]", "_"):gsub("^_+", ""):gsub("_+$", "")
+        if s == "" then s = "default" end
+        return s
+    end
+
+    local function resolvePersistPath()
+        local explicit = rt._cfg.persistPath
+        if explicit == false then
+            return nil
+        end
+        if type(explicit) == "string" and explicit ~= "" then
+            return explicit
+        end
+        if type(userPath) == "function" then
+            local ok, base = pcall(userPath)
+            if ok and type(base) == "string" and base ~= "" then
+                local cleanBase = base:gsub("/+$", "")
+                local ns = sanitizePersistNs(rt._cfg.persistNamespace or rt._cfg.app or "default")
+                return cleanBase .. "/gm_persist_" .. ns .. ".json"
+            end
+        end
+        return nil
+    end
+
+    local function deepCopyPersist(val, depth)
+        if type(val) ~= "table" or (depth or 0) >= 8 then
+            return val
+        end
+        local out = {}
+        for k, v in pairs(val) do
+            if type(k) == "string" or type(k) == "number" then
+                out[k] = deepCopyPersist(v, (depth or 0) + 1)
+            end
+        end
+        return out
+    end
+
+    local function getMemoryPersistTable()
+        if type(_G.__GM_PERSIST_STORE) ~= "table" then
+            _G.__GM_PERSIST_STORE = {}
+        end
+        local ns = sanitizePersistNs(rt._cfg.persistNamespace or rt._cfg.app or "default")
+        if type(_G.__GM_PERSIST_STORE[ns]) ~= "table" then
+            _G.__GM_PERSIST_STORE[ns] = {}
+        end
+        return _G.__GM_PERSIST_STORE[ns]
+    end
+
+    local function canUseDiskPersist(filePath)
+        return type(filePath) == "string"
+            and filePath ~= ""
+            and type(io) == "table"
+            and type(io.open) == "function"
+    end
+
+    local function loadPersistTable()
+        if rt._persistLoaded and type(rt._persistCache) == "table" then
+            return rt._persistCache
+        end
+        local filePath = resolvePersistPath()
+        if canUseDiskPersist(filePath) then
+            local okOpen, f = pcall(io.open, filePath, "r")
+            if okOpen and f then
+                local okRead, raw = pcall(function()
+                    local s = f:read("*a")
+                    f:close()
+                    return s
+                end)
+                if okRead and type(raw) == "string" and raw ~= "" then
+                    local parsed = persistDecodeJson(raw)
+                    if type(parsed) == "table" then
+                        rt._persistCache = parsed
+                        rt._persistLoaded = true
+                        return parsed
+                    end
+                end
+            end
+            rt._persistCache = {}
+            rt._persistLoaded = true
+            return rt._persistCache
+        end
+        local mem = getMemoryPersistTable()
+        rt._persistCache = mem
+        rt._persistLoaded = true
+        return mem
+    end
+
+    local function savePersistTable(tbl)
+        if type(tbl) ~= "table" then tbl = {} end
+        rt._persistCache = tbl
+        rt._persistLoaded = true
+        local filePath = resolvePersistPath()
+        if not canUseDiskPersist(filePath) then
+            local mem = getMemoryPersistTable()
+            if mem ~= tbl then
+                for k in pairs(mem) do mem[k] = nil end
+                for k, v in pairs(tbl) do mem[k] = v end
+                rt._persistCache = mem
+            end
+            return true
+        end
+        local encoded = persistEncodeJson(tbl)
+        if type(encoded) ~= "string" then
+            return false
+        end
+        -- Atomic write: temp file + os.rename, falling back to direct overwrite if rename fails
+        local tmpPath = filePath .. ".tmp." .. tostring(os.time()) .. "." .. tostring(math.random(1000, 9999))
+        local wroteAtomically = false
+        local okTmp, tf = pcall(io.open, tmpPath, "w")
+        if okTmp and tf then
+            local okW = pcall(function()
+                tf:write(encoded)
+                tf:flush()
+                tf:close()
+            end)
+            if okW and type(os) == "table" and type(os.rename) == "function" then
+                local okRen, renRes = pcall(os.rename, tmpPath, filePath)
+                if okRen and renRes then
+                    wroteAtomically = true
+                end
+            end
+            if not wroteAtomically and type(os) == "table" and type(os.remove) == "function" then
+                pcall(os.remove, tmpPath)
+            end
+        end
+        if wroteAtomically then
+            return true
+        end
+        local okDirect, df = pcall(io.open, filePath, "w")
+        if okDirect and df then
+            local okW = pcall(function()
+                df:write(encoded)
+                df:flush()
+                df:close()
+            end)
+            if okW then
+                return true
+            end
+        end
+        -- Graceful fallback to in-memory _G store if filesystem is read-only / unavailable
+        local mem = getMemoryPersistTable()
+        if mem ~= tbl then
+            for k in pairs(mem) do mem[k] = nil end
+            for k, v in pairs(tbl) do mem[k] = v end
+            rt._persistCache = mem
+        end
+        return false
+    end
+
+    rt.persist = {
+        path = function()
+            return resolvePersistPath()
+        end,
+        get = function(key, defaultVal)
+            if key == nil then return defaultVal end
+            local k = tostring(key)
+            local store = loadPersistTable()
+            local v = store[k]
+            if v == nil then return defaultVal end
+            return deepCopyPersist(v, 0)
+        end,
+        set = function(key, val)
+            if key == nil then return false end
+            local k = tostring(key)
+            local store = loadPersistTable()
+            if val == nil then
+                store[k] = nil
+            else
+                store[k] = deepCopyPersist(val, 0)
+            end
+            return savePersistTable(store)
+        end,
+        delete = function(key)
+            if key == nil then return false end
+            local k = tostring(key)
+            local store = loadPersistTable()
+            store[k] = nil
+            return savePersistTable(store)
+        end,
+        all = function()
+            local store = loadPersistTable()
+            return deepCopyPersist(store, 0)
+        end,
+        clear = function()
+            local empty = {}
+            local filePath = resolvePersistPath()
+            if canUseDiskPersist(filePath) then
+                if type(os) == "table" and type(os.remove) == "function" then
+                    pcall(os.remove, filePath)
+                end
+                local okCheck, f = pcall(io.open, filePath, "r")
+                if okCheck and f then
+                    pcall(function() f:close() end)
+                    savePersistTable(empty)
+                end
+            end
+            local mem = getMemoryPersistTable()
+            for k in pairs(mem) do mem[k] = nil end
+            rt._persistCache = canUseDiskPersist(filePath) and empty or mem
+            rt._persistLoaded = true
+            return true
+        end,
+    }
 
     function rt.trace(event, fields)
         local payload = { event = event, state = rt._currentState or "", round = rt._round }
@@ -388,6 +798,8 @@ local function buildGmRuntime()
         rt._criticalName = nil
         rt._lastCheckpointAt = 0
         rt._entryState = nil
+        rt._persistCache = nil
+        rt._persistLoaded = false
         _G.__BLIND_SINCE = 0
         _G.__BLIND_REPORTED = false
         -- gmRuntime manages cross-resolution mapping explicitly (via native findAnchor +
@@ -3097,16 +3509,32 @@ M.HERO = {
         capture = { 1440, 2560 },
         attach = "bottom_left",
     },
+    -- Wave 56.39 (ISS-16463c7d P3): 3-tab Hero Detail (`属性 | 技能 | 装备`) `护卫数量` stats ribbon anchor
+    -- (strictly unique to Hero Detail `属性` tab — 0 FP on 3-tab Barracks `盾兵营/矛兵营/射手营`!).
+    hero_detail_tab_attr_3tab = {
+        mainColor = "0x1A3656",
+        offsets = "-21|69|0xFFFFFF,85|-42|0x234368,85|69|0x1A3657,-85|-42|0x224267,-64|14|0x131F32,64|14|0x1A3657,-85|69|0x1A3656",
+        region = { 194, 2459, 466, 2646 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 14 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    -- Wave 56.39 (ISS-16463c7d / ISS-e84b937d): Fix attach `right` -> `bottom_right` matching Unity `BtnRight`
+    -- (`common_btn_004_003`, 1147px above bottom across 1440x3200 / 1440x2560 / 720x1280; 0 high-confidence hero drifts!).
     hero_detail_next_arrow = {
         mainColor = "0x5CAFF2",
         offsets = "-48|-8|0x3C6A8E,-16|-40|0xBCEEF2,16|-40|0x5886AF,-48|-32|0x5099D2,0|-8|0x8CCEF2",
         region = { 1276, 1996, 1404, 2126 },
         similarity = 88,
         tapOffset = { -16, -9 },
-        attach = "right",
+        attach = "bottom_right",
     },
-    -- Wave 56.30 (ISS-95a27e01): 720p / 16:9 Hero Detail right-arrow `>` (1440x3200 base mapped 160px too low on 16:9/720p!).
-    -- Verified 1/1 (score=1.00, x=678, y=711), 0/249 FPs across 250 multi-res PNGs!
+    -- Wave 56.30 (ISS-95a27e01) + Wave 56.39 (ISS-16463c7d): Fix attach `right` -> `bottom_right` matching Unity `BtnRight`.
+    -- Verified 2/2 TP on 720p Hero Detail, 0 FPs across full 3-res corpus!
     hero_detail_next_arrow_720p = {
         mainColor = "0x5FB2F3",
         offsets = "-30|13|0x3D6C8E,-24|-27|0xBDF0F5,18|-34|0x6699C0,-12|20|0x5180A4,12|20|0x5F8EB6,18|-7|0x6395BB",
@@ -3117,7 +3545,63 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { -6, -7 },
         capture = { 720, 1280 },
-        attach = "right",
+        attach = "bottom_right",
+    },
+    -- Wave 56.39 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` icon (sampled strictly on
+    -- white book pages clear of top-right red dot; y=25..295 covers both notched 20:9 Phone and no-notch 16:9 MuMu/720p).
+    btn_hero_story_icon = {
+        mainColor = "0x345C7F",
+        offsets = "-26|-50|0xE1F7FF,-26|0|0x8DA4B7,-9|0|0xBAD0DC,26|-50|0xE1F7FF,-35|-13|0x4E6E8B,26|0|0x829AAE,-18|-13|0xCCE2EC",
+        region = { 1265, 25, 1425, 295 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -2, -30 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` WITH active red dot (`[📖•]`).
+    -- Matches ONLY when an unread/unclaimed Story chapter red dot is present (1/1 TP on p3_mumu1_hero_detail.png, 0 FP on red-dot-less phone).
+    btn_hero_story_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-54|49|0xE1F7FF,18|59|0x355D7F,-18|59|0xA6BCCB,-9|-9|0xD6150C,-45|20|0x628099,9|-19|0xF31A19",
+        region = { 1319, 0, 1439, 280 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -48, 35 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+    },
+    -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Centered parchment Hero Story popup (`ui_panel_hero_herostorypopuppanel`)
+    -- top-right brown `×` close button (y1=600 covers BOTH 20:9 phone 1309,767 and 16:9 mumu1 1309,378 + 720p at score=1, 0 FP).
+    modal_hero_story_close_x = {
+        mainColor = "0xA3723F",
+        offsets = "-36|-35|0xF4E8CE,-18|34|0x7A4F23,18|34|0x96592C,36|-35|0xF4E8CD,18|-18|0xA3713E,-18|-18|0xA3723F,-27|17|0x9C6A3A",
+        region = { 1239, 600, 1371, 836 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -1 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Inactive Hero Story chapter tab (`I..IV`) with unclaimed red dot
+    -- (`0x998471` locks strictly onto INACTIVE brown tabs, never active yellow tab; switches tabs to claim all free 100💎 chests!).
+    hero_story_tab_red_dot = {
+        mainColor = "0xFF1E1F",
+        offsets = "-38|-39|0xF3E8CD,-38|39|0x998471,28|39|0x141015,0|-20|0xDD140E,9|-10|0xFF1E1F,9|0|0xFF1E1F",
+        region = { 340, 1950, 1320, 2200 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -113, 40 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     btn_hero_detail_recruit_blue = {
         mainColor = "0x4FA5FC",
@@ -3209,12 +3693,14 @@ M.HERO = {
         capture = { 1440, 2560 },
         attach = "bottom",
     },
+    -- Wave 56.39 (ISS-16463c7d P3): Widen x1 1329->850 (tapOffset -200,65) to cover BOTH 2-tab (`属性|技能`) and
+    -- 3-tab (`属性|技能|装备`) Hero Detail `技能` tab red dot across all 3 resolutions (1/1 TP, 0 FP).
     hero_detail_tab_skill_red = {
         mainColor = "0xFF1E1F",
         offsets = "16|21|0x74ABE7,-21|-21|0x224267,11|-5|0x992C3F,-11|16|0x8D7397,0|16|0xCF170D",
-        region = { 1329, 2999, 1421, 3091 },
+        region = { 850, 2999, 1421, 3091 },
         similarity = 90,
-        tapOffset = { -295, 65 },
+        tapOffset = { -200, 65 },
         attach = "bottom_right",
     },
     hero_detail_tab_skill_active_red = {
@@ -5108,8 +5594,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
-        local onHeroDetail = opts.anchors and opts.anchors.hero_detail_tab_attr
-            and r.exists("hero_detail_tab_attr", { quiet = true })
+        local onHeroDetail = opts.anchors and (
+            (opts.anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (opts.anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+            or (opts.anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
+        )
         if onHeroDetail then
             inSubscreen = true
         end
@@ -6107,6 +6596,14 @@ function M.tryBackOrClose(r, tracker, opts)
         }) then
             return true
         end
+    end
+    if not onCityOrWorldHud and anchors and anchors.modal_hero_story_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_hero_story_close_x", {
+            reason = "close_hero_story_modal",
+            afterMs = delay + 700,
+            maxTries = 2,
+        }) then
+        return true
     end
     if not onCityOrWorldHud and anchors and anchors.modal_overview_close_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_overview_close_x", {
@@ -7574,11 +8071,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
         skillSlotTaps = 0,
         heroSkillUps = 0,
         totalSkillUps = 0,
+        storyChecked = false,
+        storyBoxTapped = false,
+        storyTabSwitches = 0,
+        storyChecks = 0,
+        storyClaimed = 0,
         detailWait = 0,
         detailFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
+
+    local function isHeroAttrTab(r)
+        return (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+            or false
+    end
 
     local function resetHeroDetailState()
         st.heroLevelTaps = 0
@@ -7591,6 +8099,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.skillSlotTapped = false
         st.skillSlotTaps = 0
         st.heroSkillUps = 0
+        st.storyChecked = false
+        st.storyBoxTapped = false
+        st.storyTabSwitches = 0
         st.detailWait = 0
         st.detailFadeSettleTicks = 0
     end
@@ -7616,6 +8127,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.totalLevelUps = 0
         st.totalStarUps = 0
         st.totalSkillUps = 0
+        st.storyChecks = 0
+        st.storyClaimed = 0
         resetHeroDetailState()
         st.exitTicks = 0
         st.exitLoops = 0
@@ -7683,7 +8196,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors) and not inBuildingDrawerHero
             and (((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
                     and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
-                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or isHeroAttrTab(r)
+                or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
                 or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
             st.enterMisses = 0
             st.recruitDone = true
@@ -8022,6 +8536,40 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- 0b. Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Inside Hero Story popup (`ui_panel_hero_herostorypopuppanel`,
+        --     effectiveZeroSpendRisk=false, 0 spend hazards): claim active chapter FREE diamond chest (`BtnBox`), switch to
+        --     any inactive tab with a red dot (`hero_story_tab_red_dot`, up to 4 chapters), then close via top-right brown `×`!
+        if anchors.modal_hero_story_close_x then
+            local sx, sy, sm = r.find("modal_hero_story_close_x", { quiet = true })
+            if sx then
+                st.detailWait = 0
+                r.resetStagnation()
+                if not st.storyBoxTapped then
+                    st.storyBoxTapped = true
+                    local scale = (sm and sm.scale) or 1
+                    local boxX = math.floor(sx - 144 * scale + 0.5)
+                    local boxY = math.floor(sy + 484 * scale + 0.5)
+                    r.tap(boxX, boxY, { raw = true, label = "hero_story_box_claim", afterMs = delay + 650 })
+                    st.storyClaimed = st.storyClaimed + 1
+                    r.trace("hero_story_checked", { count = st.storyClaimed, tabSwitch = st.storyTabSwitches, boxX = boxX, boxY = boxY })
+                    return
+                end
+                if st.storyTabSwitches < 4 and anchors.hero_story_tab_red_dot
+                    and r.tapAnchor("hero_story_tab_red_dot", { quiet = true, afterMs = delay + 450 }) then
+                    st.storyTabSwitches = st.storyTabSwitches + 1
+                    st.storyBoxTapped = false
+                    r.trace("hero_story_switch_tab", { tabSwitch = st.storyTabSwitches })
+                    return
+                end
+                st.storyChecked = true
+                st.storyBoxTapped = false
+                st.storyTabSwitches = 0
+                tracker.tapMatch(r, anchors, "modal_hero_story_close_x", sx, sy, sm, delay + 550)
+                r.trace("hero_story_closed", { checks = st.storyChecks, claimed = st.storyClaimed })
+                return
+            end
+        end
+
         -- 1. Inside Hero Star-Up screen (`升星预览`): tap blue `升星` ONLY when green shard bar is 100% full (ZERO diamonds!)
         if anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }) then
             st.starUpChecked = true
@@ -8095,7 +8643,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.resetStagnation()
                 return
             end
-            if anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })
+            if isHeroAttrTab(r)
                 and not (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true })) then
                 st.pendingDetailShardReveal = false
                 st.detailShardRevealTicks = 0
@@ -8124,7 +8672,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if not nav.isOnCityOrWorldHud(r, anchors)
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and st.shardUnlocks < 3
-            and ((anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            and (isHeroAttrTab(r)
                 or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })))
             and anchors.btn_hero_detail_recruit_blue then
             local rx, ry, rm = r.find("btn_hero_detail_recruit_blue", { quiet = true })
@@ -8167,7 +8715,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
         --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
         --    (`hero_starup_btn_red_dot` / `hero_starup_btn_red_dot_720p`) is actually present!
-        if not nav.isOnCityOrWorldHud(r, anchors) and r.exists("hero_detail_tab_attr", { quiet = true }) then
+        if not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r) then
             -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): On slow 720p, `hero_detail_tab_attr` renders ~1s BEFORE
             -- the 3D Hero model and `升级` (`btn_hero_levelup_blue`) button finish fading in! Absorb up to 2 fade-settle
             -- ticks when `btn_hero_levelup_blue` has not appeared yet so Level-Up / Star-Up buttons never get skipped!
@@ -8204,6 +8752,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
+            -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Safe zero-spend Hero Story subpath (`BtnStory` -> `ui_panel_hero_herostorypopuppanel`).
+            -- STRICTLY red-dot gated via `btn_hero_story_red` (capped at 4 heroes/visit) so we NEVER open already-read
+            -- Story modals and immediately claim all FREE 100💎 Story chests & clear persistent Story red dots!
+            if not st.storyChecked and st.storyChecks < 4
+                and anchors.btn_hero_story_red
+                and r.tapAnchor("btn_hero_story_red", { quiet = true, afterMs = delay + 650 }) then
+                st.storyChecked = true
+                st.storyBoxTapped = false
+                st.storyTabSwitches = 0
+                st.storyChecks = st.storyChecks + 1
+                st.detailWait = 0
+                r.resetStagnation()
+                r.trace("hero_open_story", { checks = st.storyChecks, browse = st.heroBrowseCount, source = "btn_hero_story_red" })
+                return
+            end
+
             if st.heroBrowseCount < maxHeroBrowse
                 and (r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 })
                     or (anchors.hero_detail_next_arrow_720p
@@ -8220,6 +8784,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 totalLevelUps = st.totalLevelUps,
                 totalStarUps = st.totalStarUps,
                 totalSkillUps = st.totalSkillUps,
+                storyChecks = st.storyChecks,
+                storyClaimed = st.storyClaimed,
                 browsed = st.heroBrowseCount,
             })
             st.exitTicks = 0
@@ -16224,6 +16790,8 @@ local HERO_SUBSCREEN_ANCHORS = {
     "btn_recruit_free_green",
     "btn_recruit_gold_key_x1",
     "hero_detail_tab_attr",
+    "hero_detail_tab_attr_3tab",
+    "modal_hero_story_close_x",
     "hero_starup_btn_red_dot",
     "hero_detail_tab_skill_active_red",
 }
@@ -17370,7 +17938,9 @@ function M.register(rt, tracker, anchors, opts)
         -- or Hero EXP `获取更多` over `hero_detail_tab_attr`), Bag, VIP, or furniture drawer into `furnace_resume`!
         local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             and (tracker.inHeroDetail == true
-                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })))
+                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+                or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
         local onResearchModal = anchors.research_screen_marker
             and r.exists("research_screen_marker", { quiet = true })
             and anchors.btn_research_start_blue
@@ -18038,12 +18608,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.38 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.39 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.38 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 3 `ISS-2bc52212` + `ISS-e11cbf93` + `ISS-234451dd`:
--- fix 2+ Barracks tabbed-layout shift (`btn_troop_train_blue` / `barracks_training_progress_bar`) + post-tap verification/telemetry,
--- 16:9 Alliance Hub `top_right`/`top_left` tiles + 5 static 16:9 Alliance subscreen anchors (`*_16x9` + `alliance_chest_tab_loot_inactive`),
--- and P0 Switch-Alliance `温馨提示` modal guard (`modal_alliance_switch_close_x` + `inAllianceFlow`); 336 anchors, ZERO spend.
+-- Wave 56.39 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 4 P3 Pilot (`ISS-16463c7d` + `ISS-e84b937d`):
+-- fix `hero_detail_next_arrow` & `hero_detail_next_arrow_720p` attach `right`->`bottom_right` (0 high-confidence hero drifts),
+-- add strictly red-dot-gated zero-spend Hero Story subpath (`btn_hero_story_red` -> `modal_hero_story_close_x` + `hero_story_tab_red_dot`
+-- multi-chapter free 100💎 chest claim), and 3-tab F15+ Hero Detail support (`hero_detail_tab_attr_3tab` + `hero_detail_tab_skill_red`); 341 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

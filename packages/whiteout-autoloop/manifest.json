@@ -3,10 +3,10 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.38（Wave 56.38 Ops Wave 3 Iter 4 candidate + 336 锚点）：修复 ISS-2bc52212（2+ 兵营底部标签页上移 + 训兵后校验/补货/忙态遥测）、ISS-e11cbf93（联盟中心 4 磁贴 top_right/top_left + 5 个静态 16:9 子页锚点 + isAllianceChestScreen 静态页签双兜底）与 ISS-234451dd（盟主不活跃换盟推荐温馨提示 P0 关 X 拦截 modal_alliance_switch_close_x + inAllianceFlow 禁误点绿加入）；严格零耗钻零消费。",
-  "version": "1.50.38",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.39（Wave 56.39 Ops Wave 4 P3 Pilot Iter 2 candidate + 341 锚点）：修复 hero_hall_and_recruit 全部高置信 attach 漂移（hero_detail_next_arrow / _720p right→bottom_right，0 漂移）、新增严格红点门控零消费多章节英雄故事子路径（btn_hero_story_red → 20:9+16:9+720p 通用 modal_hero_story_close_x + hero_story_tab_red_dot 自动连领免费 100💎 宝箱并消红点）与 F15+ 3 标签英雄详情页兼容；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.39",
   "platform": "android",
-  "runtimeVersion": "2.5.0",
+  "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
   "app": {
     "packageName": "com.gof.global"
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.38（Wave 56.38 Iter 4 candidate：修复 16:9 兵营训练、联盟四子页与换盟推荐弹窗 P0 拦截，ISS-2bc52212 + ISS-e11cbf93 + ISS-234451dd）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.39（Wave 56.39 Iter 2 candidate：hero_hall_and_recruit 零漂移 + 红点门控多章节英雄故事领钻，ISS-16463c7d + ISS-e84b937d）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1039,6 +1039,21 @@
     },
     "alliance_shop_screen_header_16x9": {
       "bundled": true
+    },
+    "hero_detail_tab_attr_3tab": {
+      "bundled": true
+    },
+    "btn_hero_story_icon": {
+      "bundled": true
+    },
+    "btn_hero_story_red": {
+      "bundled": true
+    },
+    "modal_hero_story_close_x": {
+      "bundled": true
+    },
+    "hero_story_tab_red_dot": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1047,11 +1062,11 @@
     "dryRunPassed": true,
     "deviceVerified": true,
     "verifiedAt": 1796273665143,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.38 Ops Wave 3 Iter 4 candidate (336 anchors) offline verified",
-    "traceSummary": "Wave 56.38 Ops Wave 3 Iter 4 candidate (ISS-2bc52212 + ISS-e11cbf93 + ISS-234451dd): P0 modal_alliance_switch_close_x (2/2 TP, 0/68 FP across 70 PNGs) intercepted strictly before btn_confirm_green + tracker.inAllianceFlow guard + static 16:9 Alliance subscreen headers + 2+ Barracks tabbed layout; strictly zero spend",
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.39 Ops Wave 4 P3 Pilot Iter 2 candidate (341 anchors) offline verified",
+    "traceSummary": "Wave 56.39 Ops Wave 4 P3 Pilot Iter 2 candidate (ISS-16463c7d + ISS-e84b937d): hero_detail_next_arrow/_720p bottom_right (3/3 TP across 16:9+720p, 0 hero drifts), modal_hero_story_close_x y1->600 (2/2 TP across 20:9+16:9, 0 FP), strictly red-dot-gated btn_hero_story_red + hero_story_tab_red_dot multi-chapter 100-diamond free chest claiming; GM_ASSET_ZERO_SPEND_GATE=strict passed",
     "assetZeroSpendAudit": {
       "checked": true,
-      "gateMode": "warn",
+      "gateMode": "strict",
       "passed": true,
       "violationCount": 0,
       "warningCount": 0,
@@ -1059,9 +1074,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu1_20261203_101311_b48a",
-    "promotedAt": "2026-12-03T10:23:18.680Z",
+    "verifiedRunId": "mumu1_20261203_111035_40fd",
+    "promotedAt": "2026-12-03T11:17:20.110Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd."
+    "qaNotes": "3-Device P3 Full QA passed on v1.50.39 (GM_ASSET_ZERO_SPEND_GATE=strict, 0 violations/warnings): phone (phone_20261203_104436_ac5a, heroStarUps=5, 0 spend) + mumu1 (mumu1_20261203_111035_40fd, hero 1/1 S, 4 free 100-diamond Story chests claimed, 0 spend) + mumu2 (mumu2_20261203_111355_5255, 0 issues, 0 spend). Closes ISS-16463c7d & ISS-e84b937d."
   }
 }

@@ -115,6 +115,8 @@ local HERO_SUBSCREEN_ANCHORS = {
     "btn_recruit_free_green",
     "btn_recruit_gold_key_x1",
     "hero_detail_tab_attr",
+    "hero_detail_tab_attr_3tab",
+    "modal_hero_story_close_x",
     "hero_starup_btn_red_dot",
     "hero_detail_tab_skill_active_red",
 }
@@ -1261,7 +1263,9 @@ function M.register(rt, tracker, anchors, opts)
         -- or Hero EXP `获取更多` over `hero_detail_tab_attr`), Bag, VIP, or furniture drawer into `furnace_resume`!
         local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             and (tracker.inHeroDetail == true
-                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })))
+                or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+                or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+                or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
         local onResearchModal = anchors.research_screen_marker
             and r.exists("research_screen_marker", { quiet = true })
             and anchors.btn_research_start_blue

@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.38 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.39 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.38 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 3 `ISS-2bc52212` + `ISS-e11cbf93` + `ISS-234451dd`:
--- fix 2+ Barracks tabbed-layout shift (`btn_troop_train_blue` / `barracks_training_progress_bar`) + post-tap verification/telemetry,
--- 16:9 Alliance Hub `top_right`/`top_left` tiles + 5 static 16:9 Alliance subscreen anchors (`*_16x9` + `alliance_chest_tab_loot_inactive`),
--- and P0 Switch-Alliance `温馨提示` modal guard (`modal_alliance_switch_close_x` + `inAllianceFlow`); 336 anchors, ZERO spend.
+-- Wave 56.39 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 4 P3 Pilot (`ISS-16463c7d` + `ISS-e84b937d`):
+-- fix `hero_detail_next_arrow` & `hero_detail_next_arrow_720p` attach `right`->`bottom_right` (0 high-confidence hero drifts),
+-- add strictly red-dot-gated zero-spend Hero Story subpath (`btn_hero_story_red` -> `modal_hero_story_close_x` + `hero_story_tab_red_dot`
+-- multi-chapter free 100💎 chest claim), and 3-tab F15+ Hero Detail support (`hero_detail_tab_attr_3tab` + `hero_detail_tab_skill_red`); 341 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
