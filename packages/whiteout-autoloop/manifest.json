@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.45（Wave 56.45 Ops Wave 10 Col 0 Leaf-First #3: S10_shop ISS-c0330fb1 candidate + 15 模块 + 359 锚点）：新增零氪商店安全买手与免费刷新共享原语 shared_shop.lua（P0 正白名单 fail-closed 货币校验 verifySlotCurrency 只花银蓝联盟币/免费/非钻代币、硬禁钻石/US$/霜星/右上 + 且强制 >=24px 安全距、全购买与 0 钻刷新带 { commit = true } + captureEvidence(\"shop_before_commit\") 支持 PR #48 dryCommit、soloModule=shop 三段式归位单测驱动），mod_daily.registerAllianceFlow 联盟商店接入复用并保留 ISS-b9e30fc3 720p 退屏；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.45",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.46（Wave 56.46 Ops Wave 11 Col 0 Leaf-First #4: S8_accel ISS-c957a416 + mumu1 ISS-59b89693 + mumu2 ISS-9253d345 candidate + 16 模块 + 359 锚点）：新增通用免费加速弹窗安全加速器共享原语 shared_accel.lua（P0 严格正白名单只点免费蓝「使用」btn_speedup_use_blue 并带 { commit = true } + captureEvidence(\"accel_before_commit\")，几何与动态双防 >=24px 远离左下黄「立即完成 💎」/「购买并使用」，无券秒退 accel_no_free_coupons，soloModule=accel 三段式归位单测驱动含忙队列跳转后点击居中建筑拉起径向菜单），mod_city_ops 接入复用；收紧 btn_prereq_goto_blue (y1=2000, strictRegion=true) 根治 720p 建筑顶栏返回误触 (ISS-9253d345)；修复 guide research_screen_handoff 锁态升级指数退避 (ISS-59b89693)；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.46",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.45（Wave 56.45 candidate：S10_shop shared_shop.lua 零氪商店安全买手共享叶子，ISS-c0330fb1）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.46（Wave 56.46 candidate：S8_accel shared_accel.lua + 忙队列居中建筑点击 + ISS-59b89693 + ISS-9253d345）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1128,9 +1128,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu1_20261203_163530_7e26",
-    "promotedAt": "2026-12-03T16:58:11.407Z",
+    "verifiedRunId": "mumu1_20261203_174244_03ca",
+    "promotedAt": "2026-12-03T17:54:47.406Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 10 (Col 0 Leaf-First #3 S10_shop / shared_shop.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.45, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 12/12 PASS across all 3 solo suites (shop/formation/event_claim); L3 dryCommit+captureOnStep DRY_COMMIT_PASS with P0 visual currency audit on phone (phone_20261203_162145_44e5 fail-closed verified live), mumu1 (mumu1_20261203_163530_7e26 btn_alliance_shop_buy_coin 704,1660), mumu2 (mumu2_20261203_164555_c0be btn_alliance_shop_buy_coin 353,832); L4 Live Fire + Default Autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26060->26060, mumu1 7228->7228, mumu2 6192->6192). Resolves ISS-c0330fb1, ISS-7e28ab1f, ISS-90b4b9ac."
+    "qaNotes": "Ops Wave 11 (Col 0 Leaf-First #4 S8_accel / shared_accel.lua + ISS-59b89693 + ISS-9253d345) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.46, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 16/16 PASS across all 4 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_172238_cc11), mumu1 (mumu1_20261203_174037_2dad btn_speedup_use_blue 1011,1583), mumu2 (mumu2_20261203_174813_1821 btn_speedup_use_blue 507,791); L4 Live Fire & Default Autoloop consumed 17 real free blue speedups (+5 upgrades) with exact 0 diamond spend across all 3 devices (phone 26110->26110, mumu1 7228->7228 timer 03:28:55->02:27:24, mumu2 6582->6582 100% effective actions). Resolves ISS-c957a416, ISS-59b89693, ISS-9253d345."
   }
 }

@@ -7,6 +7,7 @@
 -- Strictly ZERO diamond spending (never touches yellow `立即完成` buttons).
 
 local nav = require("whiteout.common_nav")
+local sharedAccel = require("whiteout.shared_accel")
 
 local M = {}
 
@@ -236,32 +237,37 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    -- 1b. Construction / Troop Speedup Modal (`建造加速` / `士兵训练加速`): tap direct blue `使用` ONLY!
-    -- Wave 56.1 (ISS-5467389f): also recognize `modal_speedup_empty_prompt` ("背包中没有加速道具。"), closing cleanly
-    -- via top-right X without EVER touching blue `获取更多` or yellow `立即完成 💎`!
-    local isEmptySpeedupPrompt = anchors.modal_speedup_empty_prompt
-        and r.exists("modal_speedup_empty_prompt", { quiet = true })
-    if isEmptySpeedupPrompt or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true })) then
+    -- 1b. Construction / Troop Speedup Modal (`建造加速` / `士兵训练加速`): delegate to `shared_accel` (Wave 56.46 / S8_accel)!
+    --     Strictly taps whitelisted FREE blue `使用` (`btn_speedup_use_blue`, `{ commit = true }`) and closes cleanly
+    --     via top-right X on `accel_no_free_coupons` / `modal_speedup_empty_prompt` without EVER touching yellow `立即完成 💎`!
+    local isAccelOpen, accelKind = sharedAccel.isAccelModalOpen(r, anchors)
+    local isEmptySpeedupPrompt = (accelKind == "empty_prompt")
+    if isAccelOpen then
         if tracker._pendingUpgradeConfirm then
             tracker._pendingUpgradeConfirm = false
             if summary and (summary.cityUpgradesStarted or 0) > 0 then
                 summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
             end
         end
-        if not isEmptySpeedupPrompt and anchors.btn_speedup_use_blue then
-            local px, py, m = r.find("btn_speedup_use_blue", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_speedup_use_blue", px, py) and tracker.streak >= 80) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_speedup_use_blue", px, py, m, math.min(delay, 420))
-                if summary then
-                    summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
-                end
-                r.trace("city_ops_speedup_item_use", { count = summary and summary.speedupsUsed or 1 })
-                tracker.lastCityOpsAction = "progress"
-                return true
-            end
+        local accelState = { uses = 0 }
+        local accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
+            summary = summary,
+            commit = true,
+            maxUses = 1,
+            sameSpotStreakCap = 80,
+            delayMs = delay,
+            afterUseMs = math.min(delay, 420),
+            labelPrefix = "city_ops_speedup",
+        })
+        if accelStatus == "used" then
+            r.trace("city_ops_speedup_item_use", { count = summary and summary.speedupsUsed or 1 })
+            tracker.lastCityOpsAction = "progress"
+            return true
+        elseif accelStatus == "dry_commit" then
+            tracker.lastCityOpsAction = "progress"
+            return true
         end
-        -- Out of free speedup items or capped -> close speedup modal cleanly (never touch yellow `立即完成`!)
+        -- Out of free speedup items, capped, or hazard blocked -> close speedup modal cleanly (never touch yellow `立即完成`!)
         tracker.speedupsExhausted = true
         tracker.speedupClosedEmpty = true
         if isEmptySpeedupPrompt then
@@ -269,7 +275,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
         if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 300 }))
             or (isEmptySpeedupPrompt and r.tapAnchor("modal_speedup_empty_prompt", { quiet = true, afterMs = delay + 300 })) then
-            r.trace("city_ops_speedup_close_empty", { emptyPrompt = isEmptySpeedupPrompt == true })
+            r.trace("city_ops_speedup_close_empty", { emptyPrompt = isEmptySpeedupPrompt == true, status = accelStatus })
             tracker.inSpeedupModal = false
             tracker.resetStreak()
             tracker.lastCityOpsAction = "speedup_close_empty"

@@ -1,9 +1,10 @@
--- whiteout-autoloop v1.50.45 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.46 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.45 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 10 (Col 0 Leaf-First Campaign #3: `S10_shop` `ISS-c0330fb1`):
--- add fail-closed zero-spend currency-safe shop primitive `shared_shop.lua` (`isShopScreen`, `isCurrencyHazardPresent`, `verifySlotCurrency`,
--- `tryFreeRefresh`, `stepBuy` with `{ commit = true }` + `captureEvidence("shop_before_commit")` + strict positive currency whitelist + `>=24px` guard,
--- `exitShop` preserving `ISS-b9e30fc3`, PR #48 3-Phase Homing Solo Driver for `soloModule="shop"`), refactor `mod_daily` Alliance Shop; 15 modules, 359 anchors, ZERO spend.
+-- Wave 56.46 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 11 (Col 0 Leaf-First Campaign #4: `S8_accel` `ISS-c957a416` + `mumu1` `ISS-59b89693` + `mumu2` `ISS-9253d345`):
+-- add universal zero-spend free speedup primitive `shared_accel.lua` (`isAccelModalOpen`, `isDiamondSpeedupHazard`, `stepAccelerate` with `{ commit = true }`
+-- + `captureEvidence("accel_before_commit")` + strict `>=24px` exclusion from yellow `立即完成 💎`, `exitAccelModal`, PR #48 3-Phase Homing Solo Driver for `soloModule="accel"`),
+-- refactor `mod_city_ops` speedup flow, tighten `btn_prereq_goto_blue` (`y1=2000, strictRegion=true`) off 720p `返回` (`ISS-9253d345`), and add escalating `guide`
+-- empty-visit backoff on locked `research_screen_handoff` (`ISS-59b89693`); 16 modules, 359 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

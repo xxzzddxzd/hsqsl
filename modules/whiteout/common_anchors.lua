@@ -2265,11 +2265,14 @@ M.CITY_OPS = {
         tapOffset = { 0, -30 },
         attach = "bottom_right",
     },
+    -- Wave 56.46 (ISS-9253d345): Raise y1 1500->2000 (+ strictRegion=true) so `bottom_right` maps to 720p y>=680,
+    -- strictly below the building header bar blue `返回` button at (645,552) while covering all real `需要条件` rows!
     btn_prereq_goto_blue = {
         mainColor = "0x1D80EE",
         offsets = "-120|-31|0xFEFEFE,-48|-31|0x101722,24|-83|0x5697C5,-168|-72|0x4FA5FC,-24|-52|0x285582",
-        region = { 1020, 1500, 1390, 2900 },
+        region = { 1020, 2000, 1390, 2900 },
         similarity = 88,
+        strictRegion = true,
         tapOffset = { -30, -30 },
         attach = "bottom_right",
     },

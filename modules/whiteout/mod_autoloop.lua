@@ -17,6 +17,7 @@ local modArena = require("whiteout.mod_arena")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
+local sharedAccel = require("whiteout.shared_accel")
 
 local M = {}
 
@@ -175,6 +176,11 @@ function M.register(rt, tracker, anchors, opts)
     -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
     if soloMod == "shop" or soloMod == "shared_shop" then
         return sharedShop.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    -- Wave 56.46 (ISS-c957a416 / S8_accel): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "accel"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "accel" or soloMod == "shared_accel" then
+        return sharedAccel.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then
@@ -1003,14 +1009,33 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "research_screen_handoff" then
                 local prereqLocked = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
                     and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
-                markCooldown("guide", 25, 75)
-                if allowResearch and not prereqLocked then
-                    clearEmptyLock("research", true)
-                    clearCooldown("research")
+                local researchBlocked = (not allowResearch) or prereqLocked or (not isReady("research"))
+                -- Wave 56.46 (ISS-59b89693): When `research` is prereq-locked, busy/on cooldown, or disabled,
+                -- apply escalating `guide` empty-visit backoff (`300->600->1200s`) instead of bare 75s cooldown so
+                -- `follow_guide` never loops 6x empty on `research_screen_handoff`!
+                if researchBlocked then
+                    local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                    r.trace("guide_research_screen_handoff", {
+                        allowResearch = allowResearch,
+                        prereqLocked = prereqLocked,
+                        researchReady = isReady("research"),
+                        backoffSec = gSec,
+                        streak = gStreak,
+                    })
+                    r.trace("guide_empty_visit_backoff", {
+                        reason = "research_screen_handoff",
+                        cooldownSec = gSec,
+                        streak = gStreak,
+                    })
+                    return
                 end
+                markCooldown("guide", 25, 75)
+                clearEmptyLock("research", true)
+                clearCooldown("research")
                 r.trace("guide_research_screen_handoff", {
                     allowResearch = allowResearch,
                     prereqLocked = prereqLocked,
+                    researchReady = true,
                 })
                 return
             end
