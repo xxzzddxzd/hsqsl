@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.31 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.32 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.31 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Lighthouse Intel zero-yield & `intel_exit_timeout`
--- (`ISS-6c3ab7e0`): verified `btn_intel_goto_view_blue_720p` (`1/1`, `0/249` FP) + `btn_intel_rescue_green_720p`
--- (`2/2`, `0/248` FP), 2-tick `pinOpenSettleTicks`/`intelOpenSettleTicks` settle, and `sExit` backdrop/`key("back")`
--- escape; 322 anchors, ZERO spend.
+-- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p World Gather zero-yield & `world_gather_exit_cap`
+-- (`ISS-fa55e28e`): wait out 6s `已开启精简模式` toast (`world_gather_toast_wait`) before swiping resource tabs,
+-- guard Barracks `训练` FP in `gather_resume`/`sEnter`/`sAct`, raise `exitLoops>=18` + `cityReturnSettleTicks`
+-- & `worldSwitches<3`; 323 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

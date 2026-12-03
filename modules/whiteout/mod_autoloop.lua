@@ -1226,7 +1226,10 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local wildernessLocked = isWildernessLocked()
-        if not cityHudVisible and not onVipScreen and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
+        local onBarracksForGather = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+            or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+        if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))

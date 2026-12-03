@@ -10470,9 +10470,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.31 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.32 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.31 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.31 720p Lighthouse Intel CTAs & settle (`ISS-6c3ab7e0`); ZERO spend.
+-- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): synced Wave 56.32 World Gather toast-wait & Barracks FP guard (`ISS-fa55e28e`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

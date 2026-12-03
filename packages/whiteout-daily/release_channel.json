@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.49.31",
-  "previousVersion": "1.49.30",
-  "verifiedRunId": "mumu2_20261203_002639_047b",
+  "promotedVersion": "1.49.32",
+  "previousVersion": "1.49.31",
+  "verifiedRunId": "mumu2_20261203_015159_2dfb",
   "verifiedBy": "gmide-qa-watcher (mumu2)",
-  "qaNotes": "Wave 10 v1.50.31 verified on mumu2 (720x1280, mumu2_20261203_002639_047b): 2/2 cycles (136r, 54a), 0 issues, bottlenecksCount=0, 0 intel_exit_timeout, toast-proof modal_intel_card_header_720p cut through the 720p performance toast (6 TPs, 0 FPs across 1347 traces) delivering intelDispatched=2 (intel verdict [S] 17/17 effective actions, broke 6-visit D streak) + gatherDispatched=1 + troopsTrained=2 + furnaceUpgrades=1, strictly 0 diamond spend (+40 earned 3790->3830 across all 4 lossless PNGs, +260 vs 3570 baseline), ISS-6c3ab7e0 resolved.",
-  "promotedAt": "2026-12-03T00:32:51.949Z",
+  "qaNotes": "Wave 10 v1.50.32 verified on mumu2 (720x1280, mumu2_20261203_015159_2dfb): 2/2 CHECKPOINT_SLICE_DONE (98r, 55a), 0 issues, 0 world_gather_exit_cap, 0 Barracks FP hijack, live 720p gather dispatched (world_search_tab_meat -> world_gather_dispatched=1 + swipe->world_search_tab_iron->queue_full 180s cooldown->clean city return, gather verdict [S] 14/14 effective actions, 0 gather bottlenecks) + 10 missions + 1 hero recruit, strictly 0 diamond spend (+72 earned 4150->4222 across all 4 lossless PNGs, +132 vs 4090 baseline), ISS-fa55e28e resolved.",
+  "promotedAt": "2026-12-03T01:59:04.705Z",
   "history": [
     {
       "action": "promote",
@@ -178,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu2)",
       "qaNotes": "Wave 10 v1.50.31 verified on mumu2 (720x1280, mumu2_20261203_002639_047b): 2/2 cycles (136r, 54a), 0 issues, bottlenecksCount=0, 0 intel_exit_timeout, toast-proof modal_intel_card_header_720p cut through the 720p performance toast (6 TPs, 0 FPs across 1347 traces) delivering intelDispatched=2 (intel verdict [S] 17/17 effective actions, broke 6-visit D streak) + gatherDispatched=1 + troopsTrained=2 + furnaceUpgrades=1, strictly 0 diamond spend (+40 earned 3790->3830 across all 4 lossless PNGs, +260 vs 3570 baseline), ISS-6c3ab7e0 resolved.",
       "promotedAt": "2026-12-03T00:32:51.949Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.49.32",
+      "previousVersion": "1.49.31",
+      "verifiedRunId": "mumu2_20261203_015159_2dfb",
+      "verifiedBy": "gmide-qa-watcher (mumu2)",
+      "qaNotes": "Wave 10 v1.50.32 verified on mumu2 (720x1280, mumu2_20261203_015159_2dfb): 2/2 CHECKPOINT_SLICE_DONE (98r, 55a), 0 issues, 0 world_gather_exit_cap, 0 Barracks FP hijack, live 720p gather dispatched (world_search_tab_meat -> world_gather_dispatched=1 + swipe->world_search_tab_iron->queue_full 180s cooldown->clean city return, gather verdict [S] 14/14 effective actions, 0 gather bottlenecks) + 10 missions + 1 hero recruit, strictly 0 diamond spend (+72 earned 4150->4222 across all 4 lossless PNGs, +132 vs 4090 baseline), ISS-fa55e28e resolved.",
+      "promotedAt": "2026-12-03T01:59:04.705Z"
     }
   ]
 }

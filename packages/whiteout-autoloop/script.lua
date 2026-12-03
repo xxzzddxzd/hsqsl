@@ -12655,6 +12655,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         worldTapWaitTicks = 0,
         magnifierFallbackTapped = false,
         swipedTabs = false,
+        swipeTries = 0,
+        tabOccludedTicks = 0,
         resourceSelected = false,
         selectedTab = nil,
         selectedPrioritized = false,
@@ -12665,12 +12667,15 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         dispatchedInVisit = 0,
         exitTicks = 0,
         exitLoops = 0,
+        cityReturnSettleTicks = 0,
         dismissTries = 0,
         exitReason = nil,
     }
 
     local function resetPerMarch()
         st.swipedTabs = false
+        st.swipeTries = 0
+        st.tabOccludedTicks = 0
         st.resourceSelected = false
         st.selectedTab = nil
         st.selectedPrioritized = false
@@ -12690,10 +12695,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.dispatchedInVisit = 0
         st.exitTicks = 0
         st.exitLoops = 0
+        st.cityReturnSettleTicks = 0
         st.dismissTries = 0
         st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
+    end
+
+    local function isOnBarracksScreen(r)
+        return (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+            or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+            or false
     end
 
     local function finishFlow(r, reason)
@@ -12734,8 +12747,11 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 56.32 (ISS-fa55e28e / 047b Barracks FP): NEVER let `btn_world_gather_deploy_blue` false-match
+        -- Barracks `训练` (`barracks_screen_marker` / `btn_instant_finish_diamond_bottom` / `btn_train_blue`)!
         if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
-            or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+            or (not isOnBarracksScreen(r)
+                and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
                 and ((anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
                     or (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true })))) then
             tracker.inWildernessEntry = false
@@ -12773,7 +12789,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 r.sleep(650)
                 return
             end
-            if st.worldSwitches < 2
+            -- Wave 56.32 (5d0c): Allow up to 3 world switch attempts so a transient exit-dialog/drawer popup
+            -- intercepted by global recovery does not prematurely exhaust `worldSwitches`!
+            if st.worldSwitches < 3
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
                 tracker.inWildernessEntry = true
                 tracker.lastWorldSwitchTs = os.time()
@@ -12869,25 +12887,51 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
             local targetTab = orderedTabs[1]
             local targetVisible = targetTab and anchors[targetTab] and r.exists(targetTab, { quiet = true })
-            -- Wave 56.26 (ISS-9b3477ae): On the unswiped World Search drawer, `world_search_tab_meat` is already visible
-            -- on the right edge while `coal`/`wood`/`iron` are off-screen! Swipe whenever `not targetVisible` (not only
-            -- `not anyResVisible`), AND attach the swipe to `"bottom"` (`y=2420` -> `y=1780` on 16:9 `1440x2560`,
-            -- `y=890` on `720x1280`) with `600ms` drag so 16:9 & 720p actually scroll the icon strip instead of missing!
-            if not targetVisible and not st.swipedTabs then
+            local anyTabVisible = targetVisible
+            if not anyTabVisible then
+                for i = 1, #RESOURCE_TABS do
+                    local tk = RESOURCE_TABS[i]
+                    if anchors[tk] and r.exists(tk, { quiet = true }) then
+                        anyTabVisible = true
+                        break
+                    end
+                end
+            end
+            -- Wave 56.32 (ISS-fa55e28e): On a clean World Search drawer, `world_search_tab_meat` (unswiped) or all
+            -- 4 tabs (swiped) ALWAYS match at score=1.00 across 720p/1440p. When `btn_world_search_blue` is visible
+            -- yet ZERO resource tabs match, the 6-10s `已开启精简模式` white toast (`y=850..960`) is occluding the
+            -- strip! Wait up to 6 ticks (`world_gather_toast_wait`, 900ms each) BEFORE swiping or tapping `搜索`!
+            if not anyTabVisible and st.tabOccludedTicks < 6 then
+                st.tabOccludedTicks = st.tabOccludedTicks + 1
+                st.searchTicks = 0
+                r.heartbeat("world_gather_toast_wait")
+                r.sleep(900)
+                return
+            end
+            -- Wave 56.26 / 56.32: Swipe whenever `not targetVisible` (up to 2 attempts if slow-720p drag settled short),
+            -- anchored to `"bottom"` (`y=2420` -> `y=890` on 720p) with `600ms` drag.
+            if not targetVisible and st.swipeTries < 2 then
                 st.swipedTabs = true
+                st.swipeTries = st.swipeTries + 1
+                st.searchTicks = 0
                 r.swipe(1100, 2420, 200, 2420, 600, { attach = "bottom" })
-                r.sleep(650)
-                r.trace("world_gather_swipe_resources", { target = targetTab or "", preferred = preferredTab or "" })
+                r.sleep(750)
+                r.trace("world_gather_swipe_resources", {
+                    target = targetTab or "",
+                    preferred = preferredTab or "",
+                    attempt = st.swipeTries,
+                })
                 return
             end
 
             if not st.resourceSelected then
                 for i = 1, #orderedTabs do
                     local tabKey = orderedTabs[i]
-                    if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 500 }) then
+                    if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 550 }) then
                         st.resourceSelected = true
                         st.selectedTab = tabKey
                         st.selectedPrioritized = (tabKey == preferredTab)
+                        st.searchTicks = 0
                         r.trace("world_gather_select_resource", {
                             tab = tabKey,
                             prioritized = st.selectedPrioritized,
@@ -12900,7 +12944,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             end
 
             if not st.searched
-                and r.tapAnchor("btn_world_search_blue", { quiet = true, afterMs = delay + 1150 }) then
+                and r.tapAnchor("btn_world_search_blue", { quiet = true, afterMs = delay + 1250 }) then
                 st.searched = true
                 st.actTicks = 0
                 r.trace("world_gather_search_submit", { marchIndex = st.dispatchedInVisit + 1 })
@@ -12908,12 +12952,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.32: Allow >= 6 ticks (`450ms` sleep) for slow-720p World Search drawer to open!
         st.searchTicks = st.searchTicks + 1
-        if st.searchTicks >= 4 then
+        if st.searchTicks >= 6 then
             st.exitTicks = 0
             return sExit
         end
-        r.sleep(350)
+        r.sleep(450)
     end)
 
     rt.state(sAct, function(r)
@@ -12940,8 +12985,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 1. March Deploy screen (`出征` blue button ONLY)
-        if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        -- 1. March Deploy screen (`出征` blue button ONLY — strictly excluded on Barracks `训练` screen!)
+        if not isOnBarracksScreen(r)
+            and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
             for _, deployAnchor in ipairs({ "btn_world_gather_deploy_blue", "btn_world_march_deploy_blue" }) do
                 if anchors[deployAnchor] then
                     local px, py, m = r.find(deployAnchor, { quiet = true })
@@ -13005,11 +13051,11 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
-        if st.actTicks >= 4 then
+        if st.actTicks >= 6 then
             st.exitTicks = 0
             return sExit
         end
-        r.sleep(400)
+        r.sleep(450)
     end)
 
     rt.state(sExit, function(r)
@@ -13017,8 +13063,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return finishFlow(r, st.exitReason or "world_gather_complete")
         end
 
+        -- Wave 56.32 (ISS-fa55e28e): Slow 720p (`mumu2`) needs ~3 ticks to dismiss World Search + ~8 ticks for
+        -- World->City cloud wipe (`4444`/`7626`/`e5bd` cut off mid-cloud-wipe at exitLoops>=10!). Raise cap to 18!
         st.exitLoops = st.exitLoops + 1
-        if st.exitLoops >= 10 then
+        if st.exitLoops >= 18 then
             return finishFlow(r, st.exitReason or "world_gather_exit_cap")
         end
 
@@ -13039,10 +13087,19 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            -- Wave 56.7: World->City preserves prior City camera pan; do NOT falsely claim Great Furnace is centered!
-            st.exitTicks = 0
-            return
+        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if st.cityReturnSettleTicks > 0 then
+                st.cityReturnSettleTicks = st.cityReturnSettleTicks - 1
+                r.heartbeat("world_gather_city_return_settle")
+                r.sleep(600)
+                return
+            end
+            if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1450 }) then
+                -- Wave 56.7 / 56.32: Wait up to 2 settle ticks before re-tapping `hud_city_btn` on slow 720p!
+                st.cityReturnSettleTicks = 2
+                st.exitTicks = 0
+                return
+            end
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
@@ -13055,10 +13112,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 8 then
+        if st.exitTicks >= 10 then
             return finishFlow(r, st.exitReason or "world_gather_exit_timeout")
         end
-        r.sleep(400)
+        r.sleep(450)
     end)
 
     return sEnter
@@ -16311,7 +16368,10 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local wildernessLocked = isWildernessLocked()
-        if not cityHudVisible and not onVipScreen and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
+        local onBarracksForGather = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+            or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+        if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
@@ -16912,12 +16972,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.31 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.32 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.31 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Lighthouse Intel zero-yield & `intel_exit_timeout`
--- (`ISS-6c3ab7e0`): verified `btn_intel_goto_view_blue_720p` (`1/1`, `0/249` FP) + `btn_intel_rescue_green_720p`
--- (`2/2`, `0/248` FP), 2-tick `pinOpenSettleTicks`/`intelOpenSettleTicks` settle, and `sExit` backdrop/`key("back")`
--- escape; 322 anchors, ZERO spend.
+-- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p World Gather zero-yield & `world_gather_exit_cap`
+-- (`ISS-fa55e28e`): wait out 6s `已开启精简模式` toast (`world_gather_toast_wait`) before swiping resource tabs,
+-- guard Barracks `训练` FP in `gather_resume`/`sEnter`/`sAct`, raise `exitLoops>=18` + `cityReturnSettleTicks`
+-- & `worldSwitches<3`; 323 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
