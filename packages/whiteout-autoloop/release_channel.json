@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.46",
-  "previousVersion": "1.50.45",
-  "verifiedRunId": "mumu1_20261203_174244_03ca",
+  "promotedVersion": "1.50.47",
+  "previousVersion": "1.50.46",
+  "verifiedRunId": "phone_20261203_181407_3337",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 11 (Col 0 Leaf-First #4 S8_accel / shared_accel.lua + ISS-59b89693 + ISS-9253d345) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.46, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 16/16 PASS across all 4 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_172238_cc11), mumu1 (mumu1_20261203_174037_2dad btn_speedup_use_blue 1011,1583), mumu2 (mumu2_20261203_174813_1821 btn_speedup_use_blue 507,791); L4 Live Fire & Default Autoloop consumed 17 real free blue speedups (+5 upgrades) with exact 0 diamond spend across all 3 devices (phone 26110->26110, mumu1 7228->7228 timer 03:28:55->02:27:24, mumu2 6582->6582 100% effective actions). Resolves ISS-c957a416, ISS-59b89693, ISS-9253d345.",
-  "promotedAt": "2026-12-03T17:54:47.406Z",
+  "qaNotes": "Ops Wave 12 (Col 0 Leaf-First #5 S5_queue / shared_queue.lua + ISS-7352564c + ISS-b35a1e14) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.47, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 20/20 PASS across all 5 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on 3 distinct live jump paths (phone quick_queue_builder1_idle_go, mumu1 quick_queue_builder1_busy_go, mumu2 quick_queue_arena_go_red); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26110->26110 91.3% effective, mumu1 7228->7228, mumu2 6582->6582 100% effective). Resolves ISS-cd8f0967, ISS-7352564c, ISS-b35a1e14.",
+  "promotedAt": "2026-12-03T18:31:15.097Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.27",
-      "previousVersion": "1.50.26",
-      "verifiedRunId": "mumu1_20261202_185617_170a",
-      "verifiedBy": "gmide-qa-watcher (mumu1 full_track 3-cycle)",
-      "qaNotes": "Wave 10 v1.50.27 full_track 3-cycle QA verified on mumu1 (1440x2560, mumu1_20261202_185617_170a): 3/3 CHECKPOINT_SLICE_DONE (198r, 82a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, 0 screen_stagnant, world_gather_dismiss_overlay tapped safe (721,620)/(718,623) with 0 left-HUD mis-taps, gather_march_queue_full_cooldown (180s) respected by autoloop_standby_wake, deployed Coal march + started Embassy Lv.7->8 upgrade, strictly 0 diamond spend (5232->5232 across all 6 lossless PNGs), ISS-c4e4141e resolved.",
-      "promotedAt": "2026-12-02T19:05:24.186Z"
-    },
     {
       "action": "promote",
       "version": "1.50.28",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 11 (Col 0 Leaf-First #4 S8_accel / shared_accel.lua + ISS-59b89693 + ISS-9253d345) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.46, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 16/16 PASS across all 4 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_172238_cc11), mumu1 (mumu1_20261203_174037_2dad btn_speedup_use_blue 1011,1583), mumu2 (mumu2_20261203_174813_1821 btn_speedup_use_blue 507,791); L4 Live Fire & Default Autoloop consumed 17 real free blue speedups (+5 upgrades) with exact 0 diamond spend across all 3 devices (phone 26110->26110, mumu1 7228->7228 timer 03:28:55->02:27:24, mumu2 6582->6582 100% effective actions). Resolves ISS-c957a416, ISS-59b89693, ISS-9253d345.",
       "promotedAt": "2026-12-03T17:54:47.406Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.47",
+      "previousVersion": "1.50.46",
+      "verifiedRunId": "phone_20261203_181407_3337",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 12 (Col 0 Leaf-First #5 S5_queue / shared_queue.lua + ISS-7352564c + ISS-b35a1e14) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.47, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 20/20 PASS across all 5 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on 3 distinct live jump paths (phone quick_queue_builder1_idle_go, mumu1 quick_queue_builder1_busy_go, mumu2 quick_queue_arena_go_red); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26110->26110 91.3% effective, mumu1 7228->7228, mumu2 6582->6582 100% effective). Resolves ISS-cd8f0967, ISS-7352564c, ISS-b35a1e14.",
+      "promotedAt": "2026-12-03T18:31:15.097Z"
     }
   ]
 }

@@ -11,6 +11,7 @@
 
 local nav = require("whiteout.common_nav")
 local sharedFormation = require("whiteout.shared_formation")
+local sharedQueue = require("whiteout.shared_queue")
 
 local M = {}
 
@@ -137,29 +138,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
     end
 
     local function tapQuickQueueDailyTab(r)
-        local tabAnchor = nil
-        if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
-            tabAnchor = "quick_queue_tab_city_active"
-        elseif anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }) then
-            tabAnchor = "quick_queue_tab_city_inactive"
-        end
-        if tabAnchor then
-            local px, py, m = r.find(tabAnchor, { quiet = true })
-            if px then
-                local sx, sy = r.getScale()
-                if m and m.scaleX and m.scaleY then
-                    sx, sy = m.scaleX, m.scaleY
-                end
-                r.tap(px + 580 * sx, py + 25 * sy, {
-                    raw = true,
-                    label = "quick_queue_tab_daily",
-                    afterMs = delay + 450,
-                })
-                return true
-            end
-        end
-        r.tap(735, 920, { attach = "left", label = "quick_queue_tab_daily_fixed", afterMs = delay + 450 })
-        return true
+        return sharedQueue.switchTab(r, anchors, "daily", { delayMs = delay })
     end
 
     rt.state(sEnter, function(r)
@@ -179,16 +158,11 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return sPick
         end
 
-        if nav.isQuickQueueOpen(r, anchors) then
-            local onDailyTab = anchors.quick_queue_tab_daily_active
-                and r.exists("quick_queue_tab_daily_active", { quiet = true })
-            if onDailyTab then
-                local hasArenaIcon = anchors.quick_queue_arena_icon
-                    and r.exists("quick_queue_arena_icon", { quiet = true })
-                local hasArenaGoRed = anchors.quick_queue_arena_go_red
-                    and r.exists("quick_queue_arena_go_red", { quiet = true })
-                if hasArenaIcon and hasArenaGoRed then
-                    if r.tapAnchor("quick_queue_arena_go_red", { quiet = true, afterMs = delay + 950 }) then
+        if sharedQueue.isDrawerOpen(r, anchors) then
+            local dailySnap = sharedQueue.readDailySnapshot(r, anchors)
+            if dailySnap.tabActive then
+                if dailySnap.arena == "ready" and dailySnap.arenaAnchor then
+                    if r.tapAnchor(dailySnap.arenaAnchor, { quiet = true, afterMs = delay + 950 }) then
                         _G.GM_ARENA_EVER_UNLOCKED = true
                         st.enterTicks = 0
                         st.hubTicks = 0
@@ -196,13 +170,13 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                         r.trace("arena_enter_qq_daily", {})
                         return sHub
                     end
-                elseif hasArenaIcon then
+                elseif dailySnap.arena == "done" then
                     -- Arena row visible without red dot -> 0/5 free daily attempts left!
                     _G.GM_ARENA_EVER_UNLOCKED = true
                     st.dailyDone = true
                     st.exitReason = "daily_done"
                     r.trace("arena_daily_done", { source = "qq_daily_no_red_dot" })
-                    nav.closeQuickQueue(r, anchors, delay + 350)
+                    sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
                     st.exitTicks = 0
                     return sExit
                 else
@@ -220,7 +194,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                         st.exitReason = "arena_locked"
                         r.trace("arena_locked", { source = "qq_daily_absent" })
                     end
-                    nav.closeQuickQueue(r, anchors, delay + 350)
+                    sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
                     st.exitTicks = 0
                     return sExit
                 end
@@ -231,7 +205,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                         st.locked = true
                         st.exitReason = "arena_locked"
                         r.trace("arena_locked", { source = "qq_daily_tab_unavailable" })
-                        nav.closeQuickQueue(r, anchors, delay + 350)
+                        sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
                         st.exitTicks = 0
                         return sExit
                     end
@@ -248,8 +222,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) then
-            if nav.hasQuickQueueTab(r, anchors) then
-                if nav.openQuickQueue(r, anchors, delay + 550) then
+            if sharedQueue.hasQuickQueueTab(r, anchors) then
+                if sharedQueue.openDrawer(r, anchors, nav, tracker, { delayMs = delay }) then
                     st.enterTicks = 0
                     st.dailyTabTapped = false
                     st.dailyTabWaitTicks = 0

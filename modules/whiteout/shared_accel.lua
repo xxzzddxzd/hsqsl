@@ -11,6 +11,7 @@
 -- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
 
 local nav = require("whiteout.common_nav")
+local sharedQueue = require("whiteout.shared_queue")
 
 local M = {}
 
@@ -433,8 +434,23 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Quick-Queue drawer open -> look for any busy queue go arrow!
-        if nav.isQuickQueueOpen(r, anchors) then
+        -- Quick-Queue drawer open -> read City snapshot via `shared_queue` & jump to busy builder!
+        if sharedQueue.isDrawerOpen(r, anchors) then
+            local citySnap = sharedQueue.readCitySnapshot(r, anchors)
+            if citySnap.builder1 == "busy" and citySnap.builder1Anchor then
+                local jStatus = sharedQueue.jumpToQueueRow(r, anchors, citySnap.builder1Anchor, {
+                    commit = false,
+                    delayMs = delay,
+                    labelPrefix = "accel_entry",
+                })
+                if jStatus == "jumped" then
+                    st.busyQueueTapped = true
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("accel_entry_goto_busy_queue", { anchor = citySnap.builder1Anchor })
+                    return
+                end
+            end
             for i = 1, #BUSY_QUEUE_GO_ANCHORS do
                 local name = BUSY_QUEUE_GO_ANCHORS[i]
                 if anchors[name] and r.tapAnchor(name, { quiet = true, afterMs = delay + 800 }) then
@@ -451,12 +467,12 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 r.persistSet("accel_last_empty_ts", os.time())
             end
             r.trace("accel_no_active_queue", { reason = "no_busy_queue_in_drawer" })
-            nav.closeQuickQueue(r, anchors, delay + 350)
+            sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
             st.exitSteps = 0
             return sExit
         end
 
-        -- On City HUD -> open Quick-Queue drawer
+        -- On City HUD -> open Quick-Queue drawer via `shared_queue`
         if nav.isInCity(r, anchors) and not st.busyQueueTapped then
             if st.qqOpenTries >= 2 then
                 st.outcome = "accel_no_active_queue"
@@ -465,7 +481,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 return sExit
             end
             st.qqOpenTries = st.qqOpenTries + 1
-            if nav.openQuickQueue(r, anchors, delay + 550) then
+            if sharedQueue.openDrawer(r, anchors, nav, tracker, { delayMs = delay }) then
                 st.waitTicks = 0
                 r.resetStagnation()
                 r.trace("accel_entry_open_quick_queue", { attempt = st.qqOpenTries })

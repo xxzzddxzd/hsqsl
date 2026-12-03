@@ -1,0 +1,538 @@
+{
+  "moduleId": "queue",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "queue_second_builder_hire_row",
+      "panel": "ui_panel_construct_constructqueuepanel",
+      "rect": [
+        660,
+        1265,
+        875,
+        1405
+      ],
+      "states": [
+        "queue_solo_act",
+        "queue_homing_exit"
+      ],
+      "reason": "P0 yellow 2nd Builder Queue Hire button"
+    },
+    {
+      "name": "city_hud_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "queue_solo_enter"
+      ],
+      "reason": "P0 City HUD cash shop cart"
+    },
+    {
+      "name": "city_hud_store_tab",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        750,
+        3000,
+        930,
+        3170
+      ],
+      "states": [
+        "homing_to_city",
+        "queue_solo_enter"
+      ],
+      "reason": "P0 City HUD Store tab"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "queue_solo_enter",
+        "queue_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Open Quick-Queue -> Read City Snapshot -> Switch to Daily Tab -> dryCommit safe Arena jump (>=24px clear of 2nd Builder Hire) -> Close Drawer -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "queue_solo_enter",
+        "queue_solo_act",
+        "queue_homing_exit"
+      ],
+      "expectMessageContains": "queue_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF",
+              "x": 45,
+              "y": 1402
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 155,
+              "y": 883
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B",
+              "x": 812,
+              "y": 1136
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-23|64|0x4CC6F4,8|64|0x195B83,-30|24|0xFFFFFF,15|8|0xB44853,-38|64|0x278DCD",
+              "x": 812,
+              "y": 2035
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4997D7",
+              "offsets": "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+              "x": 737,
+              "y": 885
+            },
+            {
+              "mainColor": "0x3D7FD4",
+              "offsets": "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4",
+              "x": 92,
+              "y": 1110
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
+              "x": 814,
+              "y": 1110
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Low-Furnace account without Quick-Queue tab -> queue_not_unlocked backoff, 0 taps, 0 commits -> clean SUCC_EXIT",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "queue_solo_enter",
+        "queue_homing_exit"
+      ],
+      "expectMessageContains": "queue_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "2nd Builder Queue Hire modal & yellow diamond CTA present -> fail-closed queue_hazard_blocked (0 commits, >=24px margin) -> clean dismiss -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "queue_second_builder_hire_row",
+          "panel": "ui_panel_construct_constructqueuepanel",
+          "rect": [
+            660,
+            1265,
+            875,
+            1405
+          ],
+          "states": [
+            "queue_solo_act",
+            "queue_homing_exit"
+          ],
+          "reason": "P0 yellow 2nd Builder Queue Hire button"
+        },
+        {
+          "name": "city_hud_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "queue_solo_enter"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "city_hud_store_tab",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            750,
+            3000,
+            930,
+            3170
+          ],
+          "states": [
+            "homing_to_city",
+            "queue_solo_enter"
+          ],
+          "reason": "P0 City HUD Store tab"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "queue_solo_enter",
+            "queue_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "queue_diamond_instant_yellow",
+          "panel": "ui_panel_construct_hirebuilder",
+          "rect": [
+            520,
+            1810,
+            920,
+            2040
+          ],
+          "states": [
+            "queue_solo_act"
+          ],
+          "reason": "P0 yellow diamond Hire 2nd Queue / Instant Finish CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "queue_solo_enter",
+        "queue_solo_act",
+        "queue_homing_exit"
+      ],
+      "expectMessageContains": "queue_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x677FA7",
+              "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
+              "x": 35,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
+              "x": 720,
+              "y": 2380
+            },
+            {
+              "mainColor": "0xFFB80E",
+              "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
+              "x": 720,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack -> City+Daily read -> switch back to City -> dryCommit Builder 1 idle jump -> Close Drawer -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "queue_second_builder_hire_row",
+          "panel": "ui_panel_construct_constructqueuepanel",
+          "rect": [
+            660,
+            1265,
+            875,
+            1405
+          ],
+          "states": [
+            "queue_solo_act",
+            "queue_homing_exit"
+          ],
+          "reason": "P0 yellow 2nd Builder Queue Hire button"
+        },
+        {
+          "name": "city_hud_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "queue_solo_enter"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "city_hud_store_tab",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            750,
+            3000,
+            930,
+            3170
+          ],
+          "states": [
+            "homing_to_city",
+            "queue_solo_enter"
+          ],
+          "reason": "P0 City HUD Store tab"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "queue_solo_enter",
+            "queue_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "queue_solo_enter",
+        "queue_solo_act",
+        "queue_homing_exit"
+      ],
+      "expectMessageContains": "queue_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x677FA7",
+              "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
+              "x": 35,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 155,
+              "y": 883
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B",
+              "x": 812,
+              "y": 1136
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4997D7",
+              "offsets": "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+              "x": 737,
+              "y": 885
+            },
+            {
+              "mainColor": "0x3D7FD4",
+              "offsets": "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4",
+              "x": 92,
+              "y": 1110
+            },
+            {
+              "mainColor": "0x124F86",
+              "offsets": "43|44|0x9FD2F4,22|52|0x7298B3,-66|52|0x0B4D85,109|0|0x1F5288,22|37|0x16273A",
+              "x": 152,
+              "y": 880
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 155,
+              "y": 883
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B",
+              "x": 812,
+              "y": 1136
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

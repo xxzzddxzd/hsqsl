@@ -1,10 +1,9 @@
--- whiteout-autoloop v1.50.46 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.47 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.46 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 11 (Col 0 Leaf-First Campaign #4: `S8_accel` `ISS-c957a416` + `mumu1` `ISS-59b89693` + `mumu2` `ISS-9253d345`):
--- add universal zero-spend free speedup primitive `shared_accel.lua` (`isAccelModalOpen`, `isDiamondSpeedupHazard`, `stepAccelerate` with `{ commit = true }`
--- + `captureEvidence("accel_before_commit")` + strict `>=24px` exclusion from yellow `立即完成 💎`, `exitAccelModal`, PR #48 3-Phase Homing Solo Driver for `soloModule="accel"`),
--- refactor `mod_city_ops` speedup flow, tighten `btn_prereq_goto_blue` (`y1=2000, strictRegion=true`) off 720p `返回` (`ISS-9253d345`), and add escalating `guide`
--- empty-visit backoff on locked `research_screen_handoff` (`ISS-59b89693`); 16 modules, 359 anchors, ZERO spend.
+-- Wave 56.47 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 12 (Col 0 Leaf-First Campaign #5 — 9/10 Shared Leaves: `S5_queue` `ISS-cd8f0967` + `phone` `ISS-7352564c`/`ISS-b35a1e14`):
+-- add 3-tab Left Quick-Queue status reader & safe jump primitive `shared_queue.lua` (`hasQuickQueueTab`, `isDrawerOpen`, `openDrawer`/`closeDrawer`, `switchTab`,
+-- `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot`, `jumpToQueueRow` with `{ commit = true }` + `>=24px` hard block on 2nd Builder Queue Hire,
+-- PR #48 3-Phase Homing Solo Driver for `soloModule="queue"`), reuse in `mod_arena` & `shared_accel`, and cap `mod_city_ops` `furnace_climb` empty-speedup loops (`ISS-7352564c`/`ISS-b35a1e14`); 17 modules, 359 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -1257,6 +1257,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.onFurnaceUpgradeSheet = false
         st.furnaceUpgradeSheetWait = 0
         st.headerUpgradeSettleTicks = 0
+        st.quickQueueJumps = 0
+        st.emptySpeedupCloses = 0
+        st.startCityUpgrades = summary and (summary.cityUpgradesStarted or 0) or 0
     end
 
     local function finish(r, reason)
@@ -1650,15 +1653,34 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         })
                         return
                     end
+                    -- Wave 56.47 (ISS-7352564c / ISS-b35a1e14): If we already closed a speedup modal without starting
+                    -- an upgrade OR already jumped via `quick_queue_builder1_idle_go` >= 2 times with 0 upgrades in
+                    -- this visit (e.g., idle builder suggesting a barracks currently training troops!), yield cleanly
+                    -- instead of period-4 bouncing back into the same empty/training speedup modal!
+                    local upgradesDelta = (summary and (summary.cityUpgradesStarted or 0) or 0) - (st.startCityUpgrades or 0)
+                    if upgradesDelta <= 0 and ((st.emptySpeedupCloses or 0) >= 1 or (st.quickQueueJumps or 0) >= 2) then
+                        nav.closeQuickQueue(r, anchors, delay + 300)
+                        tracker.furnaceBusyWaitingSpeedup = true
+                        r.trace("furnace_climb_speedup_empty_yield", {
+                            reason = "qq_idle_jump_cap",
+                            jumps = st.quickQueueJumps or 0,
+                            closes = st.emptySpeedupCloses or 0,
+                        })
+                        if type(onBusy) == "function" then
+                            onBusy()
+                        end
+                        return finish(r, "furnace_climb_speedup_empty_yield")
+                    end
                     if r.tapAnchor(b1IdleKey, { quiet = true, afterMs = delay + 1000 }) then
                         st.openPhase = 0
                         st.missTicks = 0
                         st.jumpedViaQuickQueue = true
                         st.jumpSettleTicks = 0
                         st.jumpedBusyBuilder = false
+                        st.quickQueueJumps = (st.quickQueueJumps or 0) + 1
                         tracker.cameraCenteredOnFurnace = false
                         tracker.cameraCenteredOnBuilding = true
-                        r.trace("furnace_climb_qq_builder1_idle", { anchor = b1IdleKey })
+                        r.trace("furnace_climb_qq_builder1_idle", { anchor = b1IdleKey, jumps = st.quickQueueJumps })
                         return sAct
                     end
                 end
@@ -1847,7 +1869,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             tracker.speedupClosedEmpty = false
             tracker.speedupsExhausted = true
             st.radialSpeedupTried = true
+            st.emptySpeedupCloses = (st.emptySpeedupCloses or 0) + 1
             tracker.furnaceBusyWaitingSpeedup = true
+            r.trace("furnace_climb_speedup_empty_yield", {
+                reason = "speedup_closed_empty",
+                jumps = st.quickQueueJumps or 0,
+                closes = st.emptySpeedupCloses,
+            })
             r.trace("furnace_climb_queue_busy", { exhausted = true, source = "speedup_closed_empty" })
             if type(onBusy) == "function" then
                 onBusy()
@@ -2190,12 +2218,25 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 7. Returned to Clean City HUD -> re-open via Quick-Queue to climb next level!
+        -- 7. Returned to Clean City HUD -> re-open via Quick-Queue to climb next level (bounded against empty-speedup loops!)
         if nav.isInCity(r, anchors) then
             st.furnitureDrawerTaps = 0
             st.recoveryTries = 0
             st.missTicks = st.missTicks + 1
             if st.missTicks >= 2 then
+                local upgradesDelta = (summary and (summary.cityUpgradesStarted or 0) or 0) - (st.startCityUpgrades or 0)
+                if upgradesDelta <= 0 and ((st.emptySpeedupCloses or 0) >= 1 or (st.quickQueueJumps or 0) >= 2) then
+                    tracker.furnaceBusyWaitingSpeedup = true
+                    r.trace("furnace_climb_speedup_empty_yield", {
+                        reason = "reopen_suppressed",
+                        jumps = st.quickQueueJumps or 0,
+                        closes = st.emptySpeedupCloses or 0,
+                    })
+                    if type(onBusy) == "function" then
+                        onBusy()
+                    end
+                    return finish(r, "furnace_climb_speedup_empty_yield")
+                end
                 st.missTicks = 0
                 st.openPhase = 0
                 st.speedupOpened = false
@@ -2205,13 +2246,30 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 8. Unknown modal / drawer: bounded recovery + Wave 56.4/56.5 (ISS-c77ef673 / ISS-2ffe93b8) 2-close circuit breaker!
+        -- 8. Unknown modal / drawer: bounded recovery + Wave 56.4/56.5/56.47 circuit breakers!
         st.missTicks = st.missTicks + 1
         if st.missTicks >= 2 then
             st.recoveryTries = st.recoveryTries + 1
             if st.recoveryTries <= 2 and nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 st.missTicks = 0
                 local rsn = tracker.lastBackOrCloseReason
+                -- Wave 56.47 (ISS-7352564c / ISS-b35a1e14): Closing a Speedup modal (e.g. `士兵训练加速` opened via
+                -- `tutorial_hand_dl` on an idle-builder barracks jump!) without starting an upgrade MUST yield cleanly
+                -- instead of looping `sAct -> sOpen -> quick_queue_builder1_idle_go`!
+                if rsn == "close_speedup_modal" then
+                    st.emptySpeedupCloses = (st.emptySpeedupCloses or 0) + 1
+                    tracker.furnaceBusyWaitingSpeedup = true
+                    r.trace("furnace_climb_speedup_empty_yield", {
+                        reason = "close_speedup_modal",
+                        jumps = st.quickQueueJumps or 0,
+                        closes = st.emptySpeedupCloses,
+                    })
+                    if type(onBusy) == "function" then
+                        onBusy()
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
                 if rsn == "close_upgrade_modal" or rsn == "exit_subscreen_back_arrow" or rsn == "exit_intel_back_arrow" then
                     st.consecutiveModalNoAction = st.consecutiveModalNoAction + 1
                     if st.consecutiveModalNoAction >= 2 then
