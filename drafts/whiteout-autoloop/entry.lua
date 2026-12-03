@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.50 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.51 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.50 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 15 (Phase 2 Business Module #2, unlocksCount=4: `M_alliance` standalone `mod_alliance.lua` `ISS-3cedd887` + `mumu1` `ISS-6b0c58ad` + `mumu2` `ISS-b6f4ec58`):
--- extract & deepen Alliance Center into standalone `mod_alliance.lua` (Chests/Tech/Help + `S10_shop` Alliance Shop + 4 lossless 0%-FP Territory/Warehouse anchors with `{ commit = true }` + 12h cooldown + Unallied Auto-Apply `{ commit = true }` + `>= 30m` cooldown + PR #48 3-Phase Homing Solo Driver for `soloModule="alliance"`),
--- emit `furnace_climb_queue_busy` & apply `furnace` backoff on `furnace_climb_speedup_empty_yield` (`ISS-6b0c58ad`), and apply escalating `guide` backoff on every `research_screen_handoff` (`ISS-b6f4ec58`); 20 modules, 366 anchors, ZERO spend.
+-- Wave 56.51 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 16 (Phase 2 Business Module #3, unlocksCount=2: `M_gather` standalone `mod_gather.lua` `ISS-8a2498cc` + `mumu2` `ISS-497c2f24` & `ISS-dc496ac4`):
+-- extract & deepen Wilderness Gathering & Beast Hunt into standalone `mod_gather.lua` composing `shared_march` + `shared_queue` (2 lossless 0%-FP anchors `world_search_tab_beast` + `btn_world_auto_hunt_entry`, `{ commit = true }` on every march deploy, PR #48 3-Phase Homing Solo Driver for `soloModule="gather"`),
+-- recover 720p Quick-Queue tab switch & add `quick_queue_tab_timeout` furnace backoff (`ISS-497c2f24`), and set Academy-level prereq lock on 3-tab locked tech scans (`ISS-dc496ac4`); 21 modules, 368 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

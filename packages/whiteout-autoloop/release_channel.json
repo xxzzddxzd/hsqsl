@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.50",
-  "previousVersion": "1.50.49",
-  "verifiedRunId": "phone_20261203_201009_3e5e",
+  "promotedVersion": "1.50.51",
+  "previousVersion": "1.50.50",
+  "verifiedRunId": "phone_20261203_204639_8487",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 15 (Phase 2 Business Module #2 M_alliance standalone mod_alliance.lua + Fleet Ticket Hygiene) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.50, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 32/32 PASS across all 8 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Alliance Hub->Territory->Warehouse->empty->City), mumu1, mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 furnace 3/3 B, mumu2 6702->6702 guide research_screen_handoff backoff). Resolves ISS-3cedd887, ISS-6d2bf93e, ISS-0a8b2905, ISS-6b0c58ad, ISS-b6f4ec58.",
-  "promotedAt": "2026-12-03T20:25:55.318Z",
+  "qaNotes": "Ops Wave 16 (Phase 2 Business Module #3 M_gather standalone mod_gather.lua composing S7_march + S5_queue + mumu2 hygiene ISS-497c2f24 & ISS-dc496ac4) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.51, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 36/36 PASS across all 9 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (live dry_commit_target btn_world_gather_deploy_blue 1099,3072), mumu1, mumu2 (world_search_tab_coal->march_queue_full->City HUD); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 87% effective, mumu2 6712 75% effective). Resolves ISS-8a2498cc, ISS-497c2f24, ISS-dc496ac4.",
+  "promotedAt": "2026-12-03T21:01:28.536Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.31",
-      "previousVersion": "1.50.30",
-      "verifiedRunId": "mumu2_20261203_002639_047b",
-      "verifiedBy": "gmide-qa-watcher (mumu2)",
-      "qaNotes": "Wave 10 v1.50.31 verified on mumu2 (720x1280, mumu2_20261203_002639_047b): 2/2 cycles (136r, 54a), 0 issues, bottlenecksCount=0, 0 intel_exit_timeout, toast-proof modal_intel_card_header_720p cut through the 720p performance toast (6 TPs, 0 FPs across 1347 traces) delivering intelDispatched=2 (intel verdict [S] 17/17 effective actions, broke 6-visit D streak) + gatherDispatched=1 + troopsTrained=2 + furnaceUpgrades=1, strictly 0 diamond spend (+40 earned 3790->3830 across all 4 lossless PNGs, +260 vs 3570 baseline), ISS-6c3ab7e0 resolved.",
-      "promotedAt": "2026-12-03T00:32:51.281Z"
-    },
     {
       "action": "promote",
       "version": "1.50.32",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 15 (Phase 2 Business Module #2 M_alliance standalone mod_alliance.lua + Fleet Ticket Hygiene) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.50, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 32/32 PASS across all 8 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Alliance Hub->Territory->Warehouse->empty->City), mumu1, mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 furnace 3/3 B, mumu2 6702->6702 guide research_screen_handoff backoff). Resolves ISS-3cedd887, ISS-6d2bf93e, ISS-0a8b2905, ISS-6b0c58ad, ISS-b6f4ec58.",
       "promotedAt": "2026-12-03T20:25:55.318Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.51",
+      "previousVersion": "1.50.50",
+      "verifiedRunId": "phone_20261203_204639_8487",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 16 (Phase 2 Business Module #3 M_gather standalone mod_gather.lua composing S7_march + S5_queue + mumu2 hygiene ISS-497c2f24 & ISS-dc496ac4) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.51, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 36/36 PASS across all 9 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (live dry_commit_target btn_world_gather_deploy_blue 1099,3072), mumu1, mumu2 (world_search_tab_coal->march_queue_full->City HUD); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 87% effective, mumu2 6712 75% effective). Resolves ISS-8a2498cc, ISS-497c2f24, ISS-dc496ac4.",
+      "promotedAt": "2026-12-03T21:01:28.536Z"
     }
   ]
 }

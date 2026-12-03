@@ -4425,6 +4425,31 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "bottom",
     },
+    -- Wave 56.51 (Ops Wave 16 / M_gather / ISS-8a2498cc): Empirically verified on Lead phone Lv.14 (p5_phone_gather_04/05); 0% FP across 500 3-res PNGs!
+    world_search_tab_beast = {
+        mainColor = "0x386294",
+        offsets = "-106|98|0xFFFFFF,0|79|0x0F121C,-85|39|0xC5BA9F,43|20|0x8D7B63,64|118|0xBCE7FD,-21|39|0x433C36,-106|-19|0x315A8C",
+        region = { 39, 2319, 311, 2571 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -21, 59 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    btn_world_auto_hunt_entry = {
+        mainColor = "0x5378AF",
+        offsets = "59|-59|0xFFFFFF,74|15|0x353D41,-30|-89|0x8096CB,30|0|0x466484,15|-74|0x5378AE,-30|30|0x6180B2,-30|-44|0x5378AE",
+        region = { 1199, 2904, 1396, 3101 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 27, -27 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
     btn_world_search_level_minus = {
         mainColor = "0x0277EF",
         offsets = "-44|-86|0x9EE9FE,44|-75|0x52A6FD,44|0|0x13397F,-44|-11|0x298AF4,-11|-43|0xFFFFFF,22|-32|0x2F80CC,0|-86|0x4EA5FC",
@@ -16365,6 +16390,765 @@ end
 return M
 end
 
+package.loaded["whiteout.mod_gather"] = nil
+package.preload["whiteout.mod_gather"] = function(...)
+-- whiteout/mod_gather.lua
+-- M_gather: Standalone Wilderness Gathering & Beast Hunt Module (`ISS-8a2498cc`, Wave 56.51 / Ops Wave 16).
+-- Composes Col 0 shared leaves `shared_march.lua` (`S7_march`) + `shared_queue.lua` (`S5_queue`)!
+-- Empirically verified on Lead `phone` (Lv.14 `1440x3200`, `p5_phone_gather_01..06.png`):
+--   - 4-way Resource Mine gathering (Coal / Wood / Meat / Iron) with 30m shortage-resource priority & Lighthouse Intel mutex lock.
+--   - Wilderness Beast Hunt (`野兽` `world_search_tab_beast` -> `搜索` -> `攻击` -> `出征`, `{ commit = true }`, emitting `world_beast_hunt_dispatched`).
+--   - Auto-Hunt entry detection (`btn_world_auto_hunt_entry` / `自动狩猎` unlocked at Lv.14) with strict zero-spend stamina protection.
+-- P0 ZERO-SPEND IRON LAW (NON-NEGOTIABLE):
+--   - EVERY irreversible march-deploy (`btn_world_gather_deploy_blue`, `btn_world_march_deploy_blue`) passes `{ commit = true }` +
+--     `r.captureEvidence("gather_before_commit")` via `shared_march.stepMarchDeploy`!
+--   - STRICTLY NEVER spends diamonds on stamina, march recall, speedup, or advanced teleport (`>= 24px` safety margin enforced!).
+-- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
+
+local nav = require("whiteout.common_nav")
+local sharedMarch = require("whiteout.shared_march")
+local sharedQueue = require("whiteout.shared_queue")
+
+local M = {}
+
+local RESOURCE_TABS = {
+    "world_search_tab_coal",
+    "world_search_tab_wood",
+    "world_search_tab_meat",
+    "world_search_tab_iron",
+}
+
+local SHORTAGE_TAB_MAP = {
+    coal = "world_search_tab_coal",
+    wood = "world_search_tab_wood",
+    meat = "world_search_tab_meat",
+    iron = "world_search_tab_iron",
+}
+
+function M.isAutoHuntAvailable(r, anchors)
+    return (anchors and anchors.btn_world_auto_hunt_entry
+        and r.exists("btn_world_auto_hunt_entry", { quiet = true })) == true
+end
+
+-- Registers composable Wilderness Resource Gathering & Beast Hunt flow (`loop_gather_*`), preserving 100% of
+-- shortage prioritization, 4-way rotation, Lighthouse Intel mutex lock, and slow-720p World->City settle handling.
+function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "world_gather"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
+    local onQueueFull = opts.onQueueFull
+    local maxMarches = tonumber(opts.maxMarches) or 4
+    local searchMode = opts.searchMode or "resource" -- "resource" | "beast"
+    local delay = (tracker and tracker.actionDelayMs) or 650
+
+    local sEnter = prefix .. "_enter"
+    local sSearch = prefix .. "_search"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTicks = 0,
+        worldNoBtnTicks = 0,
+        worldSwitches = 0,
+        worldTapWaitTicks = 0,
+        magnifierFallbackTapped = false,
+        swipedTabs = false,
+        swipeTries = 0,
+        tabOccludedTicks = 0,
+        resourceSelected = false,
+        selectedTab = nil,
+        selectedPrioritized = false,
+        beastSelected = false,
+        searched = false,
+        searchTicks = 0,
+        gatherTapped = false,
+        actTicks = 0,
+        dispatchedInVisit = 0,
+        exitTicks = 0,
+        exitLoops = 0,
+        cityReturnSettleTicks = 0,
+        dismissTries = 0,
+        exitReason = nil,
+    }
+
+    local function resetPerMarch()
+        st.swipedTabs = false
+        st.swipeTries = 0
+        st.tabOccludedTicks = 0
+        st.resourceSelected = false
+        st.selectedTab = nil
+        st.selectedPrioritized = false
+        st.beastSelected = false
+        st.searched = false
+        st.searchTicks = 0
+        st.gatherTapped = false
+        st.actTicks = 0
+        st.enterTicks = 0
+        st.worldNoBtnTicks = 0
+        st.worldTapWaitTicks = 0
+        st.magnifierFallbackTapped = false
+    end
+
+    local function resetFlow()
+        resetPerMarch()
+        st.worldSwitches = 0
+        st.dispatchedInVisit = 0
+        st.exitTicks = 0
+        st.exitLoops = 0
+        st.cityReturnSettleTicks = 0
+        st.dismissTries = 0
+        st.exitReason = nil
+        tracker.inWildernessEntry = false
+        tracker.wildernessModalJustClosed = false
+    end
+
+    local function finishFlow(r, reason)
+        local isWildernessLocked = reason == "wilderness_locked"
+            or st.exitReason == "wilderness_locked"
+            or sharedMarch.isWildernessLocked(r, anchors, tracker)
+        local finalReason = (st.dispatchedInVisit == 0 and isWildernessLocked and "wilderness_locked")
+            or st.exitReason
+            or reason
+            or "complete"
+        local isLegitBusy = isWildernessLocked or finalReason == "queue_full" or finalReason == "queue_busy"
+        local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
+        r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        end
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed(finalReason or "world_gather_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if sharedMarch.isWildernessLocked(r, anchors, tracker) then
+            tracker.inWildernessEntry = false
+            if nav.isInCity(r, anchors) then
+                return finishFlow(r, "wilderness_locked")
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if st.dispatchedInVisit >= maxMarches then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Already on Resource/Beast card or March Deploy (strictly excluding Barracks via `shared_march`!)
+        if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
+            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
+            or sharedMarch.isMarchDeployScreen(r, anchors) then
+            tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
+            st.actTicks = 0
+            return sAct
+        end
+
+        if (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+            or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true })) then
+            tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
+            st.searchTicks = 0
+            return sSearch
+        end
+
+        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day" }) do
+            if anchors[magAnchor]
+                and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
+                tracker.inWildernessEntry = false
+                tracker.lastWorldSwitchTs = nil
+                st.enterTicks = 0
+                st.searchTicks = 0
+                r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
+                return sSearch
+            end
+        end
+
+        if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
+                st.worldTapWaitTicks = st.worldTapWaitTicks + 1
+                r.heartbeat("world_gather_world_tap_settle")
+                r.sleep(650)
+                return
+            end
+            if st.worldSwitches < 3
+                and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
+                tracker.inWildernessEntry = true
+                tracker.lastWorldSwitchTs = os.time()
+                st.worldSwitches = st.worldSwitches + 1
+                st.worldTapWaitTicks = 0
+                st.enterTicks = 0
+                r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
+                return
+            end
+            tracker.inWildernessEntry = false
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.enterTicks = st.enterTicks + 1
+        if sharedMarch.isOnWorldMap(r, anchors) then
+            tracker.inWildernessEntry = false
+            tracker.lastWorldSwitchTs = nil
+            if not st.magnifierFallbackTapped then
+                st.magnifierFallbackTapped = true
+                st.searchTicks = 0
+                r.tap(90, 2390, { attach = "bottom_left", label = "world_search_magnifier_fallback", afterMs = delay + 750 })
+                r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = "magnifier_bottom_left_fallback" })
+                return sSearch
+            end
+            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
+            if st.worldNoBtnTicks >= 2 then
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                tracker.inWildernessEntry = false
+                st.exitReason = "wilderness_locked"
+                st.exitTicks = 0
+                return sExit
+            end
+            return
+        end
+
+        local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
+        if st.enterTicks >= maxEnterTicks then
+            tracker.inWildernessEntry = false
+            st.exitTicks = 0
+            return sExit
+        end
+        if st.worldSwitches >= 1 then
+            if st.enterTicks == 3 or st.enterTicks == 6 then
+                r.heartbeat("world_gather_world_transition")
+            end
+            r.sleep(450)
+        end
+    end)
+
+    rt.state(sSearch, function(r)
+        if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
+            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true })) then
+            st.actTicks = 0
+            return sAct
+        end
+
+        local searchBtn = (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) and "btn_world_search_blue")
+            or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }) and "world_search_drawer_search")
+            or nil
+        if searchBtn then
+            -- Optional Wilderness Beast Hunt mode (`野兽` tab empirically verified on Lv.14 `phone`)
+            if searchMode == "beast" then
+                if not st.beastSelected then
+                    if anchors.world_search_tab_beast
+                        and r.tapAnchor("world_search_tab_beast", { quiet = true, afterMs = delay + 550 }) then
+                        st.beastSelected = true
+                        st.selectedTab = "world_search_tab_beast"
+                        st.searchTicks = 0
+                        r.trace("world_gather_select_beast", { autoHuntAvailable = M.isAutoHuntAvailable(r, anchors) })
+                        return
+                    end
+                    if st.swipeTries < 2 then
+                        st.swipeTries = st.swipeTries + 1
+                        st.searchTicks = 0
+                        r.swipe(200, 2420, 1100, 2420, 500, { attach = "bottom" })
+                        r.sleep(700)
+                        return
+                    end
+                    st.beastSelected = true
+                end
+            else
+                -- 4-Way Resource Mine Selection with 30m shortage priority (`_G.GM_LAST_SHORTAGE_RESOURCE`)
+                local persistedShortage = (type(_G.GM_LAST_SHORTAGE_RESOURCE) == "string"
+                    and type(_G.GM_LAST_SHORTAGE_TS) == "number"
+                    and (os.time() - _G.GM_LAST_SHORTAGE_TS) <= 1800) and _G.GM_LAST_SHORTAGE_RESOURCE or nil
+                local shortageRes = tracker.lastShortageResource or persistedShortage
+                local preferredTab = nil
+                if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
+                    preferredTab = SHORTAGE_TAB_MAP[shortageRes]
+                end
+                local curRot = tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0
+                tracker.gatherRotation = curRot
+                local rot = curRot % #RESOURCE_TABS
+                local orderedTabs = {}
+                if preferredTab then
+                    orderedTabs[#orderedTabs + 1] = preferredTab
+                end
+                for offset = 0, #RESOURCE_TABS - 1 do
+                    local tabKey = RESOURCE_TABS[((rot + offset) % #RESOURCE_TABS) + 1]
+                    if tabKey ~= preferredTab then
+                        orderedTabs[#orderedTabs + 1] = tabKey
+                    end
+                end
+
+                local targetTab = orderedTabs[1]
+                local targetVisible = targetTab and anchors[targetTab] and r.exists(targetTab, { quiet = true })
+                local anyTabVisible = targetVisible
+                if not anyTabVisible then
+                    for i = 1, #RESOURCE_TABS do
+                        local tk = RESOURCE_TABS[i]
+                        if anchors[tk] and r.exists(tk, { quiet = true }) then
+                            anyTabVisible = true
+                            break
+                        end
+                    end
+                end
+                if not anyTabVisible and st.tabOccludedTicks < 6 then
+                    st.tabOccludedTicks = st.tabOccludedTicks + 1
+                    st.searchTicks = 0
+                    r.heartbeat("world_gather_toast_wait")
+                    r.sleep(900)
+                    return
+                end
+                if not targetVisible and st.swipeTries < 2 then
+                    st.swipedTabs = true
+                    st.swipeTries = st.swipeTries + 1
+                    st.searchTicks = 0
+                    r.swipe(1100, 2420, 200, 2420, 600, { attach = "bottom" })
+                    r.sleep(750)
+                    r.trace("world_gather_swipe_resources", {
+                        target = targetTab or "",
+                        preferred = preferredTab or "",
+                        attempt = st.swipeTries,
+                    })
+                    return
+                end
+
+                if not st.resourceSelected then
+                    for i = 1, #orderedTabs do
+                        local tabKey = orderedTabs[i]
+                        if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 550 }) then
+                            st.resourceSelected = true
+                            st.selectedTab = tabKey
+                            st.selectedPrioritized = (tabKey == preferredTab)
+                            st.searchTicks = 0
+                            r.trace("world_gather_select_resource", {
+                                tab = tabKey,
+                                prioritized = st.selectedPrioritized,
+                                rotation = curRot,
+                            })
+                            return
+                        end
+                    end
+                    st.resourceSelected = true
+                end
+            end
+
+            if not st.searched
+                and r.tapAnchor(searchBtn, { quiet = true, afterMs = delay + 1250 }) then
+                st.searched = true
+                st.actTicks = 0
+                r.trace("world_gather_search_submit", { marchIndex = st.dispatchedInVisit + 1, mode = searchMode })
+                return sAct
+            end
+        end
+
+        st.searchTicks = st.searchTicks + 1
+        if st.searchTicks >= 6 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(450)
+    end)
+
+    rt.state(sAct, function(r)
+        -- Delegate march_queue_full, zero-diamond hazard abort, and March Deploy (`{ commit = true }`) to `shared_march`!
+        local wSnap = sharedQueue.readWildernessSnapshot(r, anchors)
+        if wSnap.marchQueueFull then
+            tracker.marchQueueFull = true
+        end
+        local marchState = { dispatched = st.dispatchedInVisit }
+        local mStatus, mDetail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, marchState, {
+            commit = true,
+            delayMs = delay,
+            queueFullCooldownSec = 180,
+            labelPrefix = "world_gather",
+        })
+        if mStatus == "march_queue_full" then
+            st.exitReason = "queue_full"
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, 180, "queue_full")
+            end
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 180 })
+            st.exitTicks = 0
+            return sExit
+        elseif mStatus == "hazard_blocked" then
+            r.trace("world_gather_zero_diamond_abort", { dispatched = st.dispatchedInVisit, hazard = mDetail })
+            st.exitTicks = 0
+            return sExit
+        elseif mStatus == "wilderness_locked" then
+            st.exitReason = "wilderness_locked"
+            st.exitTicks = 0
+            return sExit
+        elseif mStatus == "dry_commit" then
+            st.exitTicks = 0
+            return sExit
+        elseif mStatus == "dispatched" then
+            local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
+            tracker.gatherRotation = nextRot
+            _G.GM_GATHER_ROTATION = nextRot
+            if st.selectedPrioritized then
+                tracker.lastShortageResource = nil
+                _G.GM_LAST_SHORTAGE_RESOURCE = nil
+                _G.GM_LAST_SHORTAGE_TS = nil
+            end
+            st.dispatchedInVisit = st.dispatchedInVisit + 1
+            if summary then
+                summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
+                summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
+                if st.beastSelected or searchMode == "beast" then
+                    summary.worldBeastHunts = (summary.worldBeastHunts or 0) + 1
+                end
+            end
+            if st.beastSelected or searchMode == "beast" then
+                r.trace("world_beast_hunt_dispatched", {
+                    anchor = mDetail,
+                    count = summary and summary.worldBeastHunts or st.dispatchedInVisit,
+                })
+            end
+            r.trace("world_gather_dispatched", {
+                anchor = mDetail,
+                tab = st.selectedTab or "",
+                prioritized = st.selectedPrioritized == true,
+                count = summary and summary.gatherDispatched or st.dispatchedInVisit,
+                visitMarch = st.dispatchedInVisit,
+                rotation = nextRot,
+            })
+            if st.dispatchedInVisit < maxMarches then
+                resetPerMarch()
+                return sEnter
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 2. Resource Mine Card (`采集`) OR Beast Attack Card (`攻击`)
+        if not st.gatherTapped then
+            for _, cardAnchor in ipairs({ "btn_world_gather_blue", "btn_world_beast_attack_orange", "world_beast_card_cta" }) do
+                if anchors[cardAnchor] then
+                    local px, py, m = r.find(cardAnchor, { quiet = true })
+                    if px then
+                        r.resetStagnation()
+                        st.gatherTapped = true
+                        st.actTicks = 0
+                        tracker.tapMatch(r, anchors, cardAnchor, px, py, m, delay + 950)
+                        r.trace("world_gather_tap_card", { anchor = cardAnchor, marchIndex = st.dispatchedInVisit + 1 })
+                        return
+                    end
+                end
+            end
+        end
+
+        st.actTicks = st.actTicks + 1
+        if st.gatherTapped and st.actTicks >= 2 then
+            local fullSec = 180
+            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
+            st.exitReason = "queue_busy"
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "queue_busy")
+            end
+            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
+            st.exitTicks = 0
+            return sExit
+        end
+        if st.actTicks >= 6 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(450)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, st.exitReason or "world_gather_complete")
+        end
+
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 18 then
+            return finishFlow(r, st.exitReason or "world_gather_exit_cap")
+        end
+
+        if st.dismissTries < 2
+            and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+                or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
+            st.dismissTries = st.dismissTries + 1
+            if st.dismissTries == 1 then
+                r.tap(720, 620, { attach = "top", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
+            else
+                r.key("back", { afterMs = delay + 500 })
+            end
+            st.exitTicks = 0
+            return
+        end
+
+        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if st.cityReturnSettleTicks > 0 then
+                st.cityReturnSettleTicks = st.cityReturnSettleTicks - 1
+                r.heartbeat("world_gather_city_return_settle")
+                r.sleep(600)
+                return
+            end
+            if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1450 }) then
+                st.cityReturnSettleTicks = 2
+                st.exitTicks = 0
+                return
+            end
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
+                tracker.wildernessModalJustClosed = false
+                st.exitReason = "wilderness_locked"
+            end
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 10 then
+            return finishFlow(r, st.exitReason or "world_gather_exit_timeout")
+        end
+        r.sleep(450)
+    end)
+
+    return sEnter
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "gather"` | `"world_gather"` | `"mod_gather"` ONLY):
+--   Phase 0: `homing_to_city` (<= 8 steps with `homing_key_back_fallback` -> clean City HUD or `HOMING_FAILED`)
+--   Phase 1: `gather_solo_enter` (City -> World Map -> Search Magnifier -> Resource/Beast Tab -> Search Submit -> Node Card)
+--   Phase 2: `gather_solo_act` (`shared_march.stepMarchDeploy(..., { commit = true })` with `captureEvidence("gather_before_commit")`)
+--   Phase 3: `gather_homing_exit` (mandatory Post-Homing via `hud_city_btn` cleanly back to City HUD -> `SUCC_EXIT (gather_solo_complete)`)
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+    local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
+
+    local sHoming = "homing_to_city"
+    local sEnter = "gather_solo_enter"
+    local sAct = "gather_solo_act"
+    local sExit = "gather_homing_exit"
+
+    local st = {
+        homingSteps = 0,
+        homingIdleSteps = 0,
+        worldSwitches = 0,
+        tabSelected = false,
+        searched = false,
+        waitTicks = 0,
+        exitSteps = 0,
+        exitIdleSteps = 0,
+        outcome = "unknown",
+        march = { dispatched = 0, searched = false },
+    }
+
+    local function resetSoloState()
+        st.homingSteps = 0
+        st.homingIdleSteps = 0
+        st.worldSwitches = 0
+        st.tabSelected = false
+        st.searched = false
+        st.waitTicks = 0
+        st.exitSteps = 0
+        st.exitIdleSteps = 0
+        st.outcome = "unknown"
+        st.march.dispatched = 0
+        st.march.searched = false
+    end
+
+    -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            st.homingSteps = 0
+            st.homingIdleSteps = 0
+            st.worldSwitches = 0
+            st.tabSelected = false
+            st.searched = false
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("gather_pre_homing_city", { phase = "phase0" })
+            end
+            r.trace("gather_homing_ready", {})
+            return sEnter
+        end
+
+        st.homingSteps = st.homingSteps + 1
+        if st.homingSteps > maxPreHomingSteps then
+            r.trace("gather_homing_failed", { steps = st.homingSteps })
+            r.fail("HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedMarch.exitToCity(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
+    end)
+
+    -- Phase 1: Entry Driver -> City -> World Map -> Search -> Resource/Beast Tab -> Search Submit -> Node CTA -> March Deploy.
+    rt.state(sEnter, function(r)
+        if sharedMarch.isWildernessLocked(r, anchors, tracker) then
+            st.outcome = "wilderness_locked"
+            st.exitSteps = 0
+            return sExit
+        end
+        if sharedMarch.isMarchQueueFull(r, anchors, tracker)
+            or select(1, sharedMarch.isMarchSpendHazard(r, anchors, opts)) then
+            return sAct
+        end
+        if sharedMarch.isMarchDeployScreen(r, anchors) then
+            st.waitTicks = 0
+            return sAct
+        end
+
+        if nav.isInCity(r, anchors) then
+            if st.worldSwitches >= 2 then
+                st.outcome = "wilderness_locked"
+                st.exitSteps = 0
+                return sExit
+            end
+            if anchors.hud_world_btn
+                and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1100 }) then
+                st.worldSwitches = st.worldSwitches + 1
+                st.waitTicks = 0
+                tracker.inWildernessEntry = true
+                tracker.lastWorldSwitchTs = os.time()
+                r.resetStagnation()
+                r.trace("gather_solo_enter_world", { attempt = st.worldSwitches })
+                return
+            end
+            st.outcome = "wilderness_locked"
+            st.exitSteps = 0
+            return sExit
+        end
+
+        -- Select Resource or Beast tab inside World Search drawer before submitting search
+        if not st.tabSelected and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+            or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))) then
+            for _, tk in ipairs({ "world_search_tab_coal", "world_search_tab_wood", "world_search_tab_meat", "world_search_tab_iron", "world_search_tab_beast" }) do
+                if anchors[tk] and r.tapAnchor(tk, { quiet = true, afterMs = delay + 500 }) then
+                    st.tabSelected = true
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("gather_solo_select_tab", { tab = tk })
+                    return
+                end
+            end
+            st.tabSelected = true
+        end
+
+        local navStatus = sharedMarch.stepRallyJoinOrSearch(r, anchors, nav, tracker, st.march, { delayMs = delay })
+        if navStatus == "on_deploy" or navStatus == "march_queue_full" or navStatus == "hazard_blocked" then
+            st.waitTicks = 0
+            return sAct
+        elseif navStatus == "wilderness_locked" then
+            st.outcome = "wilderness_locked"
+            st.exitSteps = 0
+            return sExit
+        elseif navStatus == "node_tapped" then
+            st.waitTicks = 0
+            return sAct
+        elseif navStatus == "search_submitted" or navStatus == "search_opened" then
+            st.waitTicks = 0
+            return
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 5 then
+            st.outcome = "gather_no_target"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 2: Safe March Deploy via `shared_march.stepMarchDeploy(..., { commit = true })`!
+    rt.state(sAct, function(r)
+        local status, detail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, st.march, {
+            commit = true,
+            delayMs = delay,
+            paidHazardRects = opts.paidHazardRects,
+            labelPrefix = "gather_solo",
+        })
+        if status == "dry_commit" or status == "dispatched" or status == "march_queue_full"
+            or status == "wilderness_locked" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("gather_solo_act_finish", { outcome = status, detail = detail, dispatched = st.march.dispatched })
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "gather_no_target"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 3: Post-Homing -> exit March Deploy + World Map (`hud_city_btn`) cleanly back to City HUD -> SUCC_EXIT!
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local finalOutcome = st.outcome
+            local dispatchedCount = st.march.dispatched
+            tracker.inWildernessEntry = false
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("gather_post_homing_city", { outcome = finalOutcome, dispatched = dispatchedCount })
+            end
+            r.trace("gather_solo_done", { outcome = finalOutcome, dispatched = dispatchedCount })
+            resetSoloState()
+            r.succeed("gather_solo_complete")
+            return
+        end
+
+        st.exitSteps = st.exitSteps + 1
+        if st.exitSteps > maxPostHomingSteps then
+            tracker.inWildernessEntry = false
+            r.trace("gather_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+            resetSoloState()
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedMarch.exitToCity(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sHoming
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_city_ops"] = nil
 package.preload["whiteout.mod_city_ops"] = function(...)
 -- whiteout/mod_city_ops.lua
@@ -16377,7 +17161,8 @@ package.preload["whiteout.mod_city_ops"] = function(...)
 
 local nav = require("whiteout.common_nav")
 local sharedAccel = require("whiteout.shared_accel")
-local sharedMarch = require("whiteout.shared_march")
+local sharedQueue = require("whiteout.shared_queue")
+local modGather = require("whiteout.mod_gather")
 
 local M = {}
 
@@ -18083,6 +18868,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return finish(r, "quick_queue_builder1_busy")
             end
             st.openPhase = st.openPhase + 1
+            -- Wave 56.51 (mumu2 ISS-497c2f24): If Quick-Queue opened on Tab 2/3 and `quick_queue_tab_city_inactive`
+            -- missed on 720p, deterministically switch back to Tab 1 `城镇` via `shared_queue.switchTab` once!
+            if st.openPhase == 2 then
+                sharedQueue.switchTab(r, anchors, "city", { delayMs = delay })
+                r.trace("furnace_climb_qq_switch_city_fallback", {})
+                return
+            end
             if st.openPhase >= 4 then
                 nav.closeQuickQueue(r, anchors, delay + 300)
                 return finish(r, "quick_queue_tab_timeout")
@@ -18715,501 +19507,11 @@ end
 -- Composable World Map Multi-March Resource Gathering Flow (`野外 -> 搜索放大镜 -> 煤矿/木材/生肉/铁矿 -> 搜索 -> 采集 -> 出征`).
 -- Wave 56 (Gap #14d): 4-way rotation (`coal -> wood -> meat -> iron`) + scarce resource priority (`tracker.lastShortageResource`)
 -- + multi-march loop (dispatches up to `maxMarches = 4` idle queues in a single World Map visit!); strictly ZERO spend.
+-- Wave 56.51 (Ops Wave 16 / M_gather / ISS-8a2498cc): Wilderness Gathering & Beast Hunt extracted into
+-- standalone `modules/whiteout/mod_gather.lua` (composing `shared_march` + `shared_queue`).
+-- Retained as a thin backwards-compatible re-export for any external callers.
 function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
-    opts = opts or {}
-    local prefix = opts.prefix or "world_gather"
-    local nextState = opts.nextState
-    local summary = opts.summary
-    local onEmptyVisit = opts.onEmptyVisit
-    local onQueueFull = opts.onQueueFull
-    local maxMarches = tonumber(opts.maxMarches) or 4
-    local delay = tracker.actionDelayMs
-
-    local sEnter = prefix .. "_enter"
-    local sSearch = prefix .. "_search"
-    local sAct = prefix .. "_act"
-    local sExit = prefix .. "_exit"
-
-    local RESOURCE_TABS = {
-        "world_search_tab_coal",
-        "world_search_tab_wood",
-        "world_search_tab_meat",
-        "world_search_tab_iron",
-    }
-
-    local SHORTAGE_TAB_MAP = {
-        coal = "world_search_tab_coal",
-        wood = "world_search_tab_wood",
-        meat = "world_search_tab_meat",
-        iron = "world_search_tab_iron",
-    }
-
-    local st = {
-        enterTicks = 0,
-        worldNoBtnTicks = 0,
-        worldSwitches = 0,
-        worldTapWaitTicks = 0,
-        magnifierFallbackTapped = false,
-        swipedTabs = false,
-        swipeTries = 0,
-        tabOccludedTicks = 0,
-        resourceSelected = false,
-        selectedTab = nil,
-        selectedPrioritized = false,
-        searched = false,
-        searchTicks = 0,
-        gatherTapped = false,
-        actTicks = 0,
-        dispatchedInVisit = 0,
-        exitTicks = 0,
-        exitLoops = 0,
-        cityReturnSettleTicks = 0,
-        dismissTries = 0,
-        exitReason = nil,
-    }
-
-    local function resetPerMarch()
-        st.swipedTabs = false
-        st.swipeTries = 0
-        st.tabOccludedTicks = 0
-        st.resourceSelected = false
-        st.selectedTab = nil
-        st.selectedPrioritized = false
-        st.searched = false
-        st.searchTicks = 0
-        st.gatherTapped = false
-        st.actTicks = 0
-        st.enterTicks = 0
-        st.worldNoBtnTicks = 0
-        st.worldTapWaitTicks = 0
-        st.magnifierFallbackTapped = false
-    end
-
-    local function resetFlow()
-        resetPerMarch()
-        st.worldSwitches = 0
-        st.dispatchedInVisit = 0
-        st.exitTicks = 0
-        st.exitLoops = 0
-        st.cityReturnSettleTicks = 0
-        st.dismissTries = 0
-        st.exitReason = nil
-        tracker.inWildernessEntry = false
-        tracker.wildernessModalJustClosed = false
-    end
-
-    local function isOnBarracksScreen(r)
-        return (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
-            or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
-            or false
-    end
-
-    local function finishFlow(r, reason)
-        local isWildernessLocked = reason == "wilderness_locked"
-            or st.exitReason == "wilderness_locked"
-            or tracker.wildernessLocked == true
-            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
-        local finalReason = (st.dispatchedInVisit == 0 and isWildernessLocked and "wilderness_locked")
-            or st.exitReason
-            or reason
-            or "complete"
-        local isLegitBusy = isWildernessLocked or finalReason == "queue_full" or finalReason == "queue_busy"
-        local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
-        r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
-        if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, finalReason)
-        end
-        resetFlow()
-        tracker.resetStreak()
-        if nextState then return nextState end
-        r.succeed(finalReason or "world_gather_complete")
-    end
-
-    rt.state(sEnter, function(r)
-        local wildernessLocked = tracker.wildernessLocked
-            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
-        if wildernessLocked then
-            tracker.inWildernessEntry = false
-            if nav.isInCity(r, anchors) then
-                return finishFlow(r, "wilderness_locked")
-            end
-            st.exitTicks = 0
-            return sExit
-        end
-
-        if st.dispatchedInVisit >= maxMarches then
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- Wave 56.32 (ISS-fa55e28e / 047b Barracks FP): NEVER let `btn_world_gather_deploy_blue` false-match
-        -- Barracks `训练` (`barracks_screen_marker` / `btn_instant_finish_diamond_bottom` / `btn_train_blue`)!
-        if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
-            or (not isOnBarracksScreen(r)
-                and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
-                and ((anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
-                    or (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true })))) then
-            tracker.inWildernessEntry = false
-            tracker.lastWorldSwitchTs = nil
-            st.actTicks = 0
-            return sAct
-        end
-
-        if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
-            tracker.inWildernessEntry = false
-            tracker.lastWorldSwitchTs = nil
-            st.searchTicks = 0
-            return sSearch
-        end
-
-        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day" }) do
-            if anchors[magAnchor]
-                and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
-                tracker.inWildernessEntry = false
-                tracker.lastWorldSwitchTs = nil
-                st.enterTicks = 0
-                st.searchTicks = 0
-                r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
-                return sSearch
-            end
-        end
-
-        if nav.isInCity(r, anchors) and anchors.hud_world_btn then
-            -- Wave 56.22 (ISS-3baadf30): On slow 720p emulators (`mumu2`), tapping `hud_world_btn` can take ~2-3s
-            -- before `modal_wilderness_explore_close_x` (or World Map transition) renders. Wait up to 2 settle ticks
-            -- BEFORE retrying or exiting while keeping `tracker.inWildernessEntry=true` so the lock modal is never missed!
-            if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
-                st.worldTapWaitTicks = st.worldTapWaitTicks + 1
-                r.heartbeat("world_gather_world_tap_settle")
-                r.sleep(650)
-                return
-            end
-            -- Wave 56.32 (5d0c): Allow up to 3 world switch attempts so a transient exit-dialog/drawer popup
-            -- intercepted by global recovery does not prematurely exhaust `worldSwitches`!
-            if st.worldSwitches < 3
-                and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
-                tracker.inWildernessEntry = true
-                tracker.lastWorldSwitchTs = os.time()
-                st.worldSwitches = st.worldSwitches + 1
-                st.worldTapWaitTicks = 0
-                st.enterTicks = 0
-                r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
-                return
-            end
-            tracker.inWildernessEntry = false
-            st.exitTicks = 0
-            return sExit
-        end
-
-        st.enterTicks = st.enterTicks + 1
-        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
-            tracker.inWildernessEntry = false
-            tracker.lastWorldSwitchTs = nil
-            -- Wave 56.26 (ISS-9b3477ae): If on verified World Map (`hud_city_btn`) and storm/dusk tint shifts the
-            -- semi-transparent `🔍` circle between night/day anchors, try a single verified `bottom_left` tap on `🔍`!
-            if not st.magnifierFallbackTapped then
-                st.magnifierFallbackTapped = true
-                st.searchTicks = 0
-                r.tap(90, 2390, { attach = "bottom_left", label = "world_search_magnifier_fallback", afterMs = delay + 750 })
-                r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = "magnifier_bottom_left_fallback" })
-                return sSearch
-            end
-            st.worldNoBtnTicks = st.worldNoBtnTicks + 1
-            if st.worldNoBtnTicks >= 2 then
-                st.exitTicks = 0
-                return sExit
-            end
-            r.sleep(350)
-            return
-        end
-
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
-            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
-                tracker.wildernessModalJustClosed = false
-                tracker.inWildernessEntry = false
-                st.exitReason = "wilderness_locked"
-                st.exitTicks = 0
-                return sExit
-            end
-            return
-        end
-
-        local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
-        if st.enterTicks >= maxEnterTicks then
-            tracker.inWildernessEntry = false
-            st.exitTicks = 0
-            return sExit
-        end
-        if st.worldSwitches >= 1 then
-            if st.enterTicks == 3 or st.enterTicks == 6 then
-                r.heartbeat("world_gather_world_transition")
-            end
-            r.sleep(450)
-        end
-    end)
-
-    rt.state(sSearch, function(r)
-        if anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }) then
-            st.actTicks = 0
-            return sAct
-        end
-
-        if anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }) then
-            -- Wave 56.29 (ISS-cb46ce65): Persist BOTH 4-way rotation (`_G.GM_GATHER_ROTATION`) AND detected shortage
-            -- priority (`_G.GM_LAST_SHORTAGE_RESOURCE`, valid 30m) across slices so 1-march accounts rotate evenly
-            -- across coal/wood/meat/iron AND immediately target bottleneck resources (e.g. Iron for Furnace Lv.8->9)!
-            local persistedShortage = (type(_G.GM_LAST_SHORTAGE_RESOURCE) == "string"
-                and type(_G.GM_LAST_SHORTAGE_TS) == "number"
-                and (os.time() - _G.GM_LAST_SHORTAGE_TS) <= 1800) and _G.GM_LAST_SHORTAGE_RESOURCE or nil
-            local shortageRes = tracker.lastShortageResource or persistedShortage
-            local preferredTab = nil
-            if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
-                preferredTab = SHORTAGE_TAB_MAP[shortageRes]
-            end
-            local curRot = tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0
-            tracker.gatherRotation = curRot
-            local rot = curRot % #RESOURCE_TABS
-            local orderedTabs = {}
-            if preferredTab then
-                orderedTabs[#orderedTabs + 1] = preferredTab
-            end
-            for offset = 0, #RESOURCE_TABS - 1 do
-                local tabKey = RESOURCE_TABS[((rot + offset) % #RESOURCE_TABS) + 1]
-                if tabKey ~= preferredTab then
-                    orderedTabs[#orderedTabs + 1] = tabKey
-                end
-            end
-
-            local targetTab = orderedTabs[1]
-            local targetVisible = targetTab and anchors[targetTab] and r.exists(targetTab, { quiet = true })
-            local anyTabVisible = targetVisible
-            if not anyTabVisible then
-                for i = 1, #RESOURCE_TABS do
-                    local tk = RESOURCE_TABS[i]
-                    if anchors[tk] and r.exists(tk, { quiet = true }) then
-                        anyTabVisible = true
-                        break
-                    end
-                end
-            end
-            -- Wave 56.32 (ISS-fa55e28e): On a clean World Search drawer, `world_search_tab_meat` (unswiped) or all
-            -- 4 tabs (swiped) ALWAYS match at score=1.00 across 720p/1440p. When `btn_world_search_blue` is visible
-            -- yet ZERO resource tabs match, the 6-10s `已开启精简模式` white toast (`y=850..960`) is occluding the
-            -- strip! Wait up to 6 ticks (`world_gather_toast_wait`, 900ms each) BEFORE swiping or tapping `搜索`!
-            if not anyTabVisible and st.tabOccludedTicks < 6 then
-                st.tabOccludedTicks = st.tabOccludedTicks + 1
-                st.searchTicks = 0
-                r.heartbeat("world_gather_toast_wait")
-                r.sleep(900)
-                return
-            end
-            -- Wave 56.26 / 56.32: Swipe whenever `not targetVisible` (up to 2 attempts if slow-720p drag settled short),
-            -- anchored to `"bottom"` (`y=2420` -> `y=890` on 720p) with `600ms` drag.
-            if not targetVisible and st.swipeTries < 2 then
-                st.swipedTabs = true
-                st.swipeTries = st.swipeTries + 1
-                st.searchTicks = 0
-                r.swipe(1100, 2420, 200, 2420, 600, { attach = "bottom" })
-                r.sleep(750)
-                r.trace("world_gather_swipe_resources", {
-                    target = targetTab or "",
-                    preferred = preferredTab or "",
-                    attempt = st.swipeTries,
-                })
-                return
-            end
-
-            if not st.resourceSelected then
-                for i = 1, #orderedTabs do
-                    local tabKey = orderedTabs[i]
-                    if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 550 }) then
-                        st.resourceSelected = true
-                        st.selectedTab = tabKey
-                        st.selectedPrioritized = (tabKey == preferredTab)
-                        st.searchTicks = 0
-                        r.trace("world_gather_select_resource", {
-                            tab = tabKey,
-                            prioritized = st.selectedPrioritized,
-                            rotation = curRot,
-                        })
-                        return
-                    end
-                end
-                st.resourceSelected = true
-            end
-
-            if not st.searched
-                and r.tapAnchor("btn_world_search_blue", { quiet = true, afterMs = delay + 1250 }) then
-                st.searched = true
-                st.actTicks = 0
-                r.trace("world_gather_search_submit", { marchIndex = st.dispatchedInVisit + 1 })
-                return sAct
-            end
-        end
-
-        -- Wave 56.32: Allow >= 6 ticks (`450ms` sleep) for slow-720p World Search drawer to open!
-        st.searchTicks = st.searchTicks + 1
-        if st.searchTicks >= 6 then
-            st.exitTicks = 0
-            return sExit
-        end
-        r.sleep(450)
-    end)
-
-    rt.state(sAct, function(r)
-        -- Wave 56.48 (ISS-a9ff65cc / S7_march): Delegate march_queue_full, zero-diamond hazard abort, and
-        -- March Deploy (`btn_world_gather_deploy_blue` / `btn_world_march_deploy_blue`, `{ commit = true }`)
-        -- cleanly to `shared_march.stepMarchDeploy`!
-        local marchState = { dispatched = st.dispatchedInVisit }
-        local mStatus, mDetail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, marchState, {
-            commit = true,
-            delayMs = delay,
-            queueFullCooldownSec = 180,
-            labelPrefix = "world_gather",
-        })
-        if mStatus == "march_queue_full" then
-            st.exitReason = "queue_full"
-            if type(onQueueFull) == "function" then
-                onQueueFull(r, 180, "queue_full")
-            end
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 180 })
-            st.exitTicks = 0
-            return sExit
-        elseif mStatus == "hazard_blocked" then
-            r.trace("world_gather_zero_diamond_abort", { dispatched = st.dispatchedInVisit, hazard = mDetail })
-            st.exitTicks = 0
-            return sExit
-        elseif mStatus == "wilderness_locked" then
-            st.exitReason = "wilderness_locked"
-            st.exitTicks = 0
-            return sExit
-        elseif mStatus == "dry_commit" then
-            st.exitTicks = 0
-            return sExit
-        elseif mStatus == "dispatched" then
-            local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
-            tracker.gatherRotation = nextRot
-            _G.GM_GATHER_ROTATION = nextRot
-            if st.selectedPrioritized then
-                tracker.lastShortageResource = nil
-                _G.GM_LAST_SHORTAGE_RESOURCE = nil
-                _G.GM_LAST_SHORTAGE_TS = nil
-            end
-            st.dispatchedInVisit = st.dispatchedInVisit + 1
-            if summary then
-                summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
-                summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
-            end
-            r.trace("world_gather_dispatched", {
-                anchor = mDetail,
-                tab = st.selectedTab or "",
-                prioritized = st.selectedPrioritized == true,
-                count = summary and summary.gatherDispatched or st.dispatchedInVisit,
-                visitMarch = st.dispatchedInVisit,
-                rotation = nextRot,
-            })
-            if st.dispatchedInVisit < maxMarches then
-                resetPerMarch()
-                return sEnter
-            end
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- 2. Resource Mine Card (`采集` blue button ONLY)
-        if not st.gatherTapped and anchors.btn_world_gather_blue then
-            local px, py, m = r.find("btn_world_gather_blue", { quiet = true })
-            if px then
-                r.resetStagnation()
-                st.gatherTapped = true
-                st.actTicks = 0
-                tracker.tapMatch(r, anchors, "btn_world_gather_blue", px, py, m, delay + 950)
-                r.trace("world_gather_tap_card", { marchIndex = st.dispatchedInVisit + 1 })
-                return
-            end
-        end
-
-        st.actTicks = st.actTicks + 1
-        if st.gatherTapped and st.actTicks >= 2 then
-            local fullSec = 180
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
-            st.exitReason = "queue_busy"
-            if type(onQueueFull) == "function" then
-                onQueueFull(r, fullSec, "queue_busy")
-            end
-            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
-            st.exitTicks = 0
-            return sExit
-        end
-        if st.actTicks >= 6 then
-            st.exitTicks = 0
-            return sExit
-        end
-        r.sleep(450)
-    end)
-
-    rt.state(sExit, function(r)
-        if nav.isInCity(r, anchors) then
-            return finishFlow(r, st.exitReason or "world_gather_complete")
-        end
-
-        -- Wave 56.32 (ISS-fa55e28e): Slow 720p (`mumu2`) needs ~3 ticks to dismiss World Search + ~8 ticks for
-        -- World->City cloud wipe (`4444`/`7626`/`e5bd` cut off mid-cloud-wipe at exitLoops>=10!). Raise cap to 18!
-        st.exitLoops = st.exitLoops + 1
-        if st.exitLoops >= 18 then
-            return finishFlow(r, st.exitReason or "world_gather_exit_cap")
-        end
-
-        -- Wave 56.27 (ISS-c4e4141e): NEVER tap left-edge `(180,720)` on World Map (hits `+ 增加行军队列` HUD
-        -- and oscillates `modal_march_queue_full_header`!). Use safe upper-center open snow `(720,620,top)`
-        -- matching `common_nav.lua:1699` on try 1, escalating to zero-spend `r.key("back")` on try 2!
-        if st.dismissTries < 2
-            and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-            and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-                or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
-            st.dismissTries = st.dismissTries + 1
-            if st.dismissTries == 1 then
-                r.tap(720, 620, { attach = "top", label = "world_gather_dismiss_overlay", afterMs = delay + 450 })
-            else
-                r.key("back", { afterMs = delay + 500 })
-            end
-            st.exitTicks = 0
-            return
-        end
-
-        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
-            if st.cityReturnSettleTicks > 0 then
-                st.cityReturnSettleTicks = st.cityReturnSettleTicks - 1
-                r.heartbeat("world_gather_city_return_settle")
-                r.sleep(600)
-                return
-            end
-            if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1450 }) then
-                -- Wave 56.7 / 56.32: Wait up to 2 settle ticks before re-tapping `hud_city_btn` on slow 720p!
-                st.cityReturnSettleTicks = 2
-                st.exitTicks = 0
-                return
-            end
-        end
-
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
-            if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
-                tracker.wildernessModalJustClosed = false
-                st.exitReason = "wilderness_locked"
-            end
-            st.exitTicks = 0
-            return
-        end
-
-        st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 10 then
-            return finishFlow(r, st.exitReason or "world_gather_exit_timeout")
-        end
-        r.sleep(450)
-    end)
-
-    return sEnter
+    return modGather.registerWorldGatherFlow(rt, tracker, anchors, opts)
 end
 
 -- Composable FREE Chief Order Multi-Enact Flow (`领主指令` -> up to 4 ready free orders in 1 visit!).
@@ -21630,14 +21932,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             st.noEligible = true
-            local allPrereqLocked = st.prereqLockedCount >= 1
-                and st.prereqLockedCount >= st.triedCount
+            -- Wave 56.51 (mumu2 ISS-dc496ac4): When all 3 tabs have been scanned (`tried >= 3`) and ZERO nodes
+            -- offered `btn_research_start_blue`, every remaining tech at this Furnace/Academy level is prerequisite-locked
+            -- (even if `btn_prereq_goto_blue` y1=2000 missed on 720p). Apply a 1800s prereq lock so `guide_research_screen_handoff`
+            -- does not bounce `research` back in prematurely!
+            local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= st.triedCount)
+                or (st.triedCount >= 3 and not st.started))
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true
-                if st.builder1Busy then
-                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + 3600
-                end
+                _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + (st.builder1Busy and 3600 or 1800)
                 r.trace("research_prereq_locked_builder_busy", {
                     source = "tree_scan",
                     tried = st.triedCount,
@@ -23162,6 +23466,7 @@ local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local modStore = require("whiteout.mod_store")
 local modAlliance = require("whiteout.mod_alliance")
+local modGather = require("whiteout.mod_gather")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -23352,6 +23657,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "alliance" or soloMod == "mod_alliance" then
         return modAlliance.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.51 (ISS-8a2498cc / M_gather): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "gather"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "gather" or soloMod == "world_gather" or soloMod == "mod_gather" then
+        return modGather.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -23406,6 +23716,7 @@ function M.register(rt, tracker, anchors, opts)
         researchStarted = 0,
         speedupsUsed = 0,
         worldMarchesSent = 0,
+        worldBeastHunts = 0,
         troopsTrained = 0,
         hospitalHealsStarted = 0,
         arenaBattles = 0,
@@ -24036,7 +24347,7 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
     })
 
-    local sWorldGatherEnter = modCityOps.registerWorldGatherFlow(rt, tracker, anchors, {
+    local sWorldGatherEnter = modGather.registerWorldGatherFlow(rt, tracker, anchors, {
         prefix = "loop_gather",
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("gather", 120, 300)
@@ -24107,8 +24418,8 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
-            -- Wave 56.50 (ISS-6b0c58ad): Apply escalating empty/busy backoff on `furnace_climb_speedup_empty_yield`!
-            if reason == "furnace_climb_speedup_empty_yield" then
+            -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
+            if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
                 local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = fSec, streak = fStreak })
                 return
@@ -25295,11 +25606,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.50 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.51 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.50 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 15 (Phase 2 Business Module #2, unlocksCount=4: `M_alliance` standalone `mod_alliance.lua` `ISS-3cedd887` + `mumu1` `ISS-6b0c58ad` + `mumu2` `ISS-b6f4ec58`):
--- extract & deepen Alliance Center into standalone `mod_alliance.lua` (Chests/Tech/Help + `S10_shop` Alliance Shop + 4 lossless 0%-FP Territory/Warehouse anchors with `{ commit = true }` + 12h cooldown + Unallied Auto-Apply `{ commit = true }` + `>= 30m` cooldown + PR #48 3-Phase Homing Solo Driver for `soloModule="alliance"`),
--- emit `furnace_climb_queue_busy` & apply `furnace` backoff on `furnace_climb_speedup_empty_yield` (`ISS-6b0c58ad`), and apply escalating `guide` backoff on every `research_screen_handoff` (`ISS-b6f4ec58`); 20 modules, 366 anchors, ZERO spend.
+-- Wave 56.51 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 16 (Phase 2 Business Module #3, unlocksCount=2: `M_gather` standalone `mod_gather.lua` `ISS-8a2498cc` + `mumu2` `ISS-497c2f24` & `ISS-dc496ac4`):
+-- extract & deepen Wilderness Gathering & Beast Hunt into standalone `mod_gather.lua` composing `shared_march` + `shared_queue` (2 lossless 0%-FP anchors `world_search_tab_beast` + `btn_world_auto_hunt_entry`, `{ commit = true }` on every march deploy, PR #48 3-Phase Homing Solo Driver for `soloModule="gather"`),
+-- recover 720p Quick-Queue tab switch & add `quick_queue_tab_timeout` furnace backoff (`ISS-497c2f24`), and set Academy-level prereq lock on 3-tab locked tech scans (`ISS-dc496ac4`); 21 modules, 368 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

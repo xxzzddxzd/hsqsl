@@ -16,6 +16,7 @@ local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local modStore = require("whiteout.mod_store")
 local modAlliance = require("whiteout.mod_alliance")
+local modGather = require("whiteout.mod_gather")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -206,6 +207,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "alliance" or soloMod == "mod_alliance" then
         return modAlliance.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.51 (ISS-8a2498cc / M_gather): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "gather"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "gather" or soloMod == "world_gather" or soloMod == "mod_gather" then
+        return modGather.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -260,6 +266,7 @@ function M.register(rt, tracker, anchors, opts)
         researchStarted = 0,
         speedupsUsed = 0,
         worldMarchesSent = 0,
+        worldBeastHunts = 0,
         troopsTrained = 0,
         hospitalHealsStarted = 0,
         arenaBattles = 0,
@@ -890,7 +897,7 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
     })
 
-    local sWorldGatherEnter = modCityOps.registerWorldGatherFlow(rt, tracker, anchors, {
+    local sWorldGatherEnter = modGather.registerWorldGatherFlow(rt, tracker, anchors, {
         prefix = "loop_gather",
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("gather", 120, 300)
@@ -961,8 +968,8 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
-            -- Wave 56.50 (ISS-6b0c58ad): Apply escalating empty/busy backoff on `furnace_climb_speedup_empty_yield`!
-            if reason == "furnace_climb_speedup_empty_yield" then
+            -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
+            if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
                 local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = fSec, streak = fStreak })
                 return

@@ -668,14 +668,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             st.noEligible = true
-            local allPrereqLocked = st.prereqLockedCount >= 1
-                and st.prereqLockedCount >= st.triedCount
+            -- Wave 56.51 (mumu2 ISS-dc496ac4): When all 3 tabs have been scanned (`tried >= 3`) and ZERO nodes
+            -- offered `btn_research_start_blue`, every remaining tech at this Furnace/Academy level is prerequisite-locked
+            -- (even if `btn_prereq_goto_blue` y1=2000 missed on 720p). Apply a 1800s prereq lock so `guide_research_screen_handoff`
+            -- does not bounce `research` back in prematurely!
+            local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= st.triedCount)
+                or (st.triedCount >= 3 and not st.started))
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true
-                if st.builder1Busy then
-                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + 3600
-                end
+                _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + (st.builder1Busy and 3600 or 1800)
                 r.trace("research_prereq_locked_builder_busy", {
                     source = "tree_scan",
                     tried = st.triedCount,

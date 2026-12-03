@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.50`**（Wave 56.50，`gmRuntime v2.6.0`，共 `20` 个核心 Lua 模块、**`366` 个无损视觉锚点**、`24` 个主调度入口 / `29` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 `N_store` & `M_alliance` 独立深化上线**，已完成 Waves 50–56.50 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.51`**（Wave 56.51，`gmRuntime v2.6.0`，共 `21` 个核心 Lua 模块、**`368` 个无损视觉锚点**、`24` 个主调度入口 / `29` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 `N_store` / `M_alliance` / `M_gather` 独立深化上线**，已完成 Waves 50–56.51 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,12 +27,12 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.50`）
+## 全局模块总览表（Master Module Overview · `v1.50.51`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.50`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`366` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.51`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`368` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.50 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.51 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.49)** | **W56.49 (P0 `ISS-52d06449`)：严禁 `modal_exit_game_cancel_orange` 在加速/升级/钻石弹窗上触发并收紧 `sim=92/minScore=0.98` (0/500 FP)，彻底杜绝误触黄「立即完成 💎」并熔断加速溢出循环** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已投产(W56.47)** | W56.47 (`ISS-cd8f0967` Col 0 Leaf-First #5)：三端 L3/L4 全绿上线，城市/野外/日常三标签读取与安全跳转已投产 |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.50` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.51` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -1330,16 +1330,15 @@ review_notes: "" # <-- Wave 56.5/56.7/56.22 已落地跨分辨率情报、联动
 
 ### 模块 19：野外资源采集与野兽搜索 (`mod_city_ops.lua :: registerWorldGatherFlow`)
 
-- **源文件**：[registerWorldGatherFlow](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua#L2040-L2420) · [野兽搜索与降级分支](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua#L218-L285)
+- **源文件**：[mod_gather.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_gather.lua)（Wave 56.51 / `ISS-8a2498cc` 独立抽离深化，组合复用 `S7_march` [shared_march.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_march.lua) + `S5_queue` [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua)；`mod_city_ops.lua` 保留薄重导出兼容）
 - **执行流程链**：
-  `前提：野外已解锁且未处于 600s 野外锁定 → 主城点右下「野外」(hud_world_btn)（Wave 56.22 点后静默等待最多 2 拍 650ms + 写 15s lastWorldSwitchTs 晚到宽限，遇未解锁弹窗点 X 锁 600s 并以 reason="wilderness_locked" 干净退出）→ 世界地图点左下放大镜「搜索」(world_btn_search_magnifier) → [Wave 56 四资源+稀缺优先] 若首队存在 tracker.lastShortageResource 缺口资源则优先选中该资源标签（煤/木/肉/铁），否则按 tracker.gatherRotation 四元轮换（煤矿 world_search_tab_coal → 木材 world_search_tab_wood → 生肉 world_search_tab_meat → 铁矿 world_search_tab_iron），未露出时左滑底部栏 (1200,2455 → 200,2455) → 点蓝色「搜索」(btn_world_search_blue) → 矿点卡片点蓝色「采集」(btn_world_gather_blue) → 出征页点蓝色「出征」(btn_world_gather_deploy_blue / btn_world_march_deploy_blue) 并推进轮换 → [Wave 56 单趟 4 队连发] 若 dispatchedInVisit < maxMarches(4) 则调用 resetPerMarch() 留在世界地图继续重开放大镜派发下一支空闲行军队列；遇「行军队列已满」(queue_full) 或队列忙 (queue_busy) 即干净退出并保留语义原因 → 点右下「城镇」(hud_city_btn) 返回主城`
-- **野兽前置等级自动降级（Wave 56 · Gap #08）**：
-  `主线/引导在野外搜索野兽时，若首次点「搜索」(world_search_drawer_search) 后搜索抽屉仍停留（例如弹出「必须先击败4级的野兽!」且卡片「前往」与搜索抽屉同时可见时跳过重触「前往」），自动点击等级滑条左侧「-」(btn_world_search_level_minus，最多降级 3 次，发出 world_beast_level_step_down) → 再次点击「搜索」定位并击杀低级野兽解锁前置等级！`
+  `前提：野外已解锁且未处于 600s 野外锁定 → 主城点右下「野外」(hud_world_btn) → 世界地图点左下放大镜「搜索」→ 选四类资源（煤/木/肉/铁，稀缺优先 + 四元轮换）或「野兽」标签 (world_search_tab_beast，同步感知 Lv.14 自动狩猎入口 btn_world_auto_hunt_entry) → 点「搜索」→ 矿点「采集」或野兽「攻击」→ 经 shared_march.stepMarchDeploy ({ commit = true }) 派兵出征（连发至多 4 队，遇队列满写 180s 冷却退城）→ 支持 soloModule="gather" 三段式归位单测`
 
 ```yaml
 module: world_gather
-source: modules/whiteout/mod_city_ops.lua (registerWorldGatherFlow & tryCityUpgradeStep L218-L285)
-trigger: worldUnlocked 且未处于 _G.GM_WILDERNESS_LOCKED_UNTIL_TS 锁定 (P19)
+source: modules/whiteout/mod_gather.lua
+status: stable
+trigger: worldUnlocked 且未处于 _G.GM_WILDERNESS_LOCKED_UNTIL_TS 锁定 (P19；soloModule="gather" 直入三段式归位单测)
 cooldown:
   normal: 120 轮 / 180s
   on_wilderness_locked: 600s 硬锁 (同步跳过 intel；含 2 拍 650ms 切野外静默等待与 15s lastWorldSwitchTs 晚到捕锁)
