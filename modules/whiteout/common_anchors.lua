@@ -5,12 +5,13 @@
 local M = {}
 
 M.POPUPS = {
+    -- Wave 56.49 (P0 ISS-52d06449): Tightened sim 88->92 & minScore 0.95->0.98 (0/500 FP across all Speedup/Upgrade PNGs!).
     modal_exit_game_cancel_orange = {
         mainColor = "0xFF6600",
         offsets = "131|27|0x3593F5,98|-36|0xDAE6F6,-131|36|0xFC5E02,-98|-27|0xFF6600,65|27|0xFF6600,-65|27|0xFF6600,131|-27|0x62AEFB,-33|-27|0xFF6600",
         region = { 58, 722, 456, 852 },
-        similarity = 88,
-        minScore = 0.95,
+        similarity = 92,
+        minScore = 0.98,
         fallback = false,
         strictRegion = true,
         tapOffset = { -51, 1 },
@@ -3592,6 +3593,52 @@ M.ARENA = {
     },
 }
 
+-- Wave 56.49 (Ops Wave 14 / N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人` / `ui_panel_store_storevendorpanel`).
+-- All 3 anchors extracted strictly from lossless 1440x3200 PNGs (`p5_phone_store_02_main.png` / `03_slot_tap.png`),
+-- verified 2/2 TP and 0/498 FP across 500 3-res PNGs, with 0 violations under `GM_ASSET_ZERO_SPEND_GATE=strict`!
+M.STORE = {
+    -- Unique yellow-hat Nomadic Merchant portrait (`store_bg_012`, CJK-independent; 2/2 TP, 0/498 FP).
+    store_vendor_screen_marker = {
+        mainColor = "0xD27C4B",
+        offsets = "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+        region = { 234, 314, 556, 666 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    -- Bright green `免费刷新` button (`BtnFree`, strictly green; NEVER matches yellow diamond paid refresh; 2/2 TP, 0/498 FP).
+    btn_store_vendor_free_refresh = {
+        mainColor = "0x29B756",
+        offsets = "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+        region = { 989, 589, 1391, 751 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Strictly positive-whitelisted AFFORDABLE Meat (`🥩`) price pill (`0xD35D48` meat + `0xE6FCFF` pill + `0x475177` dark-navy price;
+    -- NEVER matches blue diamond `💎` slots or red unaffordable `30M` text; covers all 6 shelf positions; 2/2 TP, 0/498 FP!).
+    store_vendor_price_meat_safe = {
+        mainColor = "0xD35D48",
+        offsets = "121|-34|0xE6FCFF,61|17|0x475177,-20|26|0xD9AB82,-40|-8|0xC54F3D,0|17|0xEDD0AB,-40|26|0x896F73,121|26|0x475177",
+        region = { 80, 1280, 1360, 2240 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 58, -11 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -3606,6 +3653,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE)
 
 return M

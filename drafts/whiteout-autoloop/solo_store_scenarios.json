@@ -1,0 +1,516 @@
+{
+  "moduleId": "store",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "store_top_right_diamond_plus",
+      "panel": "ui_panel_store_storevendorpanel",
+      "rect": [
+        1040,
+        10,
+        1440,
+        260
+      ],
+      "states": [
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "reason": "P0 top-right diamond + top-up zone"
+    },
+    {
+      "name": "store_row1_diamond_slot1",
+      "panel": "ui_panel_store_storevendorpanel",
+      "rect": [
+        80,
+        1340,
+        480,
+        1520
+      ],
+      "states": [
+        "store_solo_act"
+      ],
+      "reason": "P0 diamond-priced slot 1"
+    },
+    {
+      "name": "store_row1_diamond_slot2",
+      "panel": "ui_panel_store_storevendorpanel",
+      "rect": [
+        520,
+        1340,
+        920,
+        1520
+      ],
+      "states": [
+        "store_solo_act"
+      ],
+      "reason": "P0 diamond-priced slot 2"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> City HUD Store midpoint -> Nomadic Merchant -> affordable Meat slot dryCommit (>=500px clear of diamond slots) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 607,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 395,
+              "y": 490
+            },
+            {
+              "mainColor": "0xD35D48",
+              "offsets": "121|-34|0xE6FCFF,61|17|0x475177,-20|26|0xD9AB82,-40|-8|0xC54F3D,0|17|0xEDD0AB,-40|26|0x896F73,121|26|0x475177",
+              "x": 215,
+              "y": 2020
+            },
+            {
+              "mainColor": "0x29B756",
+              "offsets": "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+              "x": 1190,
+              "y": 670
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Nomadic Merchant with 0 affordable resource slots & 0 free refreshes -> store_empty >=4h backoff, 0 commits -> clean Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 607,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 395,
+              "y": 490
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Yellow paid diamond refresh / diamond hazard on Nomadic Merchant -> fail-closed shop_hazard_blocked (0 commits, >=24px margin) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "store_top_right_diamond_plus",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            1040,
+            10,
+            1440,
+            260
+          ],
+          "states": [
+            "store_solo_act",
+            "store_homing_exit"
+          ],
+          "reason": "P0 top-right diamond + top-up zone"
+        },
+        {
+          "name": "store_row1_diamond_slot1",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            80,
+            1340,
+            480,
+            1520
+          ],
+          "states": [
+            "store_solo_act"
+          ],
+          "reason": "P0 diamond-priced slot 1"
+        },
+        {
+          "name": "store_row1_diamond_slot2",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            520,
+            1340,
+            920,
+            1520
+          ],
+          "states": [
+            "store_solo_act"
+          ],
+          "reason": "P0 diamond-priced slot 2"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "store_solo_enter",
+            "store_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "store_yellow_paid_refresh",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            990,
+            585,
+            1390,
+            750
+          ],
+          "states": [
+            "store_solo_act"
+          ],
+          "reason": "P0 yellow diamond paid refresh CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 607,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 395,
+              "y": 490
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
+              "x": 720,
+              "y": 2380
+            },
+            {
+              "mainColor": "0xD35D48",
+              "offsets": "121|-34|0xE6FCFF,61|17|0x475177,-20|26|0xD9AB82,-40|-8|0xC54F3D,0|17|0xEDD0AB,-40|26|0x896F73,121|26|0x475177",
+              "x": 215,
+              "y": 2020
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack -> Nomadic Merchant green 免费刷新 dryCommit -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "store_top_right_diamond_plus",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            1040,
+            10,
+            1440,
+            260
+          ],
+          "states": [
+            "store_solo_act",
+            "store_homing_exit"
+          ],
+          "reason": "P0 top-right diamond + top-up zone"
+        },
+        {
+          "name": "store_row1_diamond_slot1",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            80,
+            1340,
+            480,
+            1520
+          ],
+          "states": [
+            "store_solo_act"
+          ],
+          "reason": "P0 diamond-priced slot 1"
+        },
+        {
+          "name": "store_row1_diamond_slot2",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [
+            520,
+            1340,
+            920,
+            1520
+          ],
+          "states": [
+            "store_solo_act"
+          ],
+          "reason": "P0 diamond-priced slot 2"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "store_solo_enter",
+            "store_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 607,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 395,
+              "y": 490
+            },
+            {
+              "mainColor": "0x29B756",
+              "offsets": "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+              "x": 1190,
+              "y": 670
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

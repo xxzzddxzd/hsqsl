@@ -240,11 +240,22 @@ function M.installGlobalInterrupts(rt, tracker, opts)
 
     rt.onInterrupt(function(r)
         tracker.totalRounds = (tracker.totalRounds or 0) + 1
-        -- Wave 56.19 (mumu2 QA 1ec9) + Wave 56.21 (ISS-5b2fb3fc): Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT
-        -- orange `取消` (strictly NEVER right blue `确定` and NEVER `r.key("back")`, which opens the exit dialog!)
-        -- BEFORE `btn_confirm_blue` / `btn_world_beast_attack_orange` can fire, with a 1-round `dismiss_settle` guard
-        -- so 720p tap-to-frame lag never triple-taps consecutively!
-        if opts.anchors and opts.anchors.modal_exit_game_cancel_orange
+        -- Wave 56.19 (mumu2 QA 1ec9) + Wave 56.21 (ISS-5b2fb3fc) + Wave 56.49 (P0 ISS-52d06449):
+        -- Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT orange `取消` (strictly NEVER right blue `确定` and NEVER `r.key("back")`),
+        -- AND STRICTLY FORBIDDEN whenever ANY Speedup/Upgrade/Diamond modal (`modal_upgrade_close_x`, `btn_speedup_use_blue`,
+        -- `btn_speedup_oneclick_blue`, `btn_modal_upgrade_blue`, `modal_speedup_header`, `modal_speedup_empty_prompt`,
+        -- `btn_diamond_instant_yellow`) is visible — prevents P0 false-match on yellow `立即完成 💎`!
+        local onSpeedupOrUpgradeForExitGuard = opts.anchors and (
+            (opts.anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (opts.anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+            or (opts.anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+            or (opts.anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+            or (opts.anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            or (opts.anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
+            or (opts.anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        )
+        if not onSpeedupOrUpgradeForExitGuard
+            and opts.anchors and opts.anchors.modal_exit_game_cancel_orange
             and r.exists("modal_exit_game_cancel_orange", { quiet = true }) then
             local curRound = tracker.totalRounds or 0
             if type(tracker._exitDialogSettleRound) == "number"
@@ -258,6 +269,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
             if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
                 tracker._exitDialogSettleRound = curRound
+                -- Wave 56.49 (ISS-52d06449): If this orange `取消` was popped right after tapping `btn_speedup_use_blue`
+                -- (e.g. `1小时` overflowing `00:27:48`!), flag `speedupOverflowDismisses` so `mod_city_ops` closes the
+                -- Speedup modal cleanly instead of re-tapping `使用` in a period-2 loop!
+                if tracker.lastName == "btn_speedup_use_blue" then
+                    tracker.speedupOverflowDismisses = (tracker.speedupOverflowDismisses or 0) + 1
+                end
                 r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -1166,6 +1183,13 @@ function M.isHospitalScreen(r, anchors)
     if not anchors or not anchors.hospital_screen_marker then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     return r.exists("hospital_screen_marker", { quiet = true })
+end
+
+-- Wave 56.49 (Ops Wave 14 / N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人` / `storevendorpanel`) screen detector.
+function M.isStoreScreen(r, anchors)
+    if not anchors or not anchors.store_vendor_screen_marker then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return r.exists("store_vendor_screen_marker", { quiet = true })
 end
 
 -- Wave 48 (ISS-8e5eccc5): Universal forced-tutorial-hand unblock on subscreens (`not cityHudVisible`).

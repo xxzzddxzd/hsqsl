@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.48`**（Wave 56.48，`gmRuntime v2.6.0`，共 `18` 个核心 Lua 模块、**`359` 个无损视觉锚点**、`23` 个主调度入口 / `28` 个业务与共享子流；**10/10 共享基础设施叶子全建成**，已完成 Waves 50–56.48 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.49`**（Wave 56.49，`gmRuntime v2.6.0`，共 `19` 个核心 Lua 模块、**`362` 个无损视觉锚点**、`24` 个主调度入口 / `29` 个业务与共享子流；**10/10 共享基础设施叶子全建成 + Phase 2 首个业务新模块 `N_store` 上线**，已完成 Waves 50–56.49 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,20 +27,21 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.48`）
+## 全局模块总览表（Master Module Overview · `v1.50.49`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.48`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`359` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.49`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`362` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.48 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.49 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
-| **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.44)** | W56.42 (`ISS-e08d9c03`)：跨字体 `isArenaScreen`；**W56.44 (P0 `ISS-22f2b1aa`)：收紧 `chapter_dialog_close` (`sim=92/minScore=0.98`) 并在 `tryBackOrClose` 严排 `onCityOrWorldHud` 走 `dismissModalCloseX`，杜绝 720p 野外误触付费 `超值活动`** |
+| **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.49)** | **W56.49 (P0 `ISS-52d06449`)：严禁 `modal_exit_game_cancel_orange` 在加速/升级/钻石弹窗上触发并收紧 `sim=92/minScore=0.98` (0/500 FP)，彻底杜绝误触黄「立即完成 💎」并熔断加速溢出循环** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已投产(W56.47)** | W56.47 (`ISS-cd8f0967` Col 0 Leaf-First #5)：三端 L3/L4 全绿上线，城市/野外/日常三标签读取与安全跳转已投产 |
 | **共享 S6** | 通用英雄与兵种编队原语 (`shared_formation`) | [shared_formation.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_formation.lua) | 按消费模块调度（`soloModule="formation"` 时直入三段式归位单测） | 由 `mod_arena` / `mod_exploration` / `shared_march` 复用；`soloModule="formation"` 时自主城 HUD 三段式归位驱动 | `detectMode` + `stepDeployAndCommit` (`dryCommit`/`captureEvidence`) + `exitFormation`；单测 `homing_to_city → formation_solo_enter → formation_solo_act → formation_homing_exit` | **已投产(W56.43)** | W56.43 (`ISS-d447b25b` Col 0 Leaf-First #1)：三端 L3 `dryCommit` 全绿上线，`mod_arena` 与 `mod_exploration` 已复用 |
-| **共享 S7** | 通用野外行军、免费体力与集结派兵 (`shared_march`) | [shared_march.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_march.lua) | 按消费模块调度（`soloModule="march"` 时直入三段式归位单测） | 由 `mod_city_ops.registerWorldGatherFlow` 及后续集结/讨伐模块复用；`soloModule="march"` 自主城 HUD 切野外三段式归位驱动 | `isOnWorldMap`/`isMarchDeployScreen`/`isMarchQueueFull`/`isWildernessLocked`/`isMarchSpendHazard` + `tryFreeStaminaCan` + `stepMarchDeploy`(`{ commit = true }`) + `stepRallyJoinOrSearch` + `exitToCity`；单测 `homing_to_city → march_solo_enter → march_solo_act → march_homing_exit` | **新增(W56.48)** | **W56.48 (`ISS-a9ff65cc` Col 0 Leaf-First #6 · 10/10 共享叶子全收官)：组合 `shared_formation` + `shared_queue`，全出征与免费体力罐头带 `{ commit = true }` + `captureEvidence("march_before_commit")`，硬禁钻买体力/钻加速行军/召回令 (`>=24px`)；`mod_city_ops` `registerWorldGatherFlow` 已接入复用** |
+| **共享 S7** | 通用野外行军、免费体力与集结派兵 (`shared_march`) | [shared_march.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_march.lua) | 按消费模块调度（`soloModule="march"` 时直入三段式归位单测） | 由 `mod_city_ops.registerWorldGatherFlow` 及后续集结/讨伐模块复用；`soloModule="march"` 自主城 HUD 切野外三段式归位驱动 | `isOnWorldMap`/`isMarchDeployScreen`/`isMarchQueueFull`/`isWildernessLocked`/`isMarchSpendHazard` + `tryFreeStaminaCan` + `stepMarchDeploy`(`{ commit = true }`) + `stepRallyJoinOrSearch` + `exitToCity`；单测 `homing_to_city → march_solo_enter → march_solo_act → march_homing_exit` | **已投产(W56.48)** | W56.48 (`ISS-a9ff65cc` 10/10 共享叶子全收官)：三端 L3 `dryCommit` 全绿上线，`mod_city_ops` `registerWorldGatherFlow` 已接入复用 |
 | **共享 S8** | 通用免费加速弹窗安全加速器 (`shared_accel`) | [shared_accel.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_accel.lua) | 按消费模块调度（`soloModule="accel"` 时直入三段式归位单测） | 由 `mod_city_ops` 建造/训练加速及后续科技/医务所加速复用；`soloModule="accel"` 自主城 HUD 快捷队列拉起 | `isAccelModalOpen` + `isDiamondSpeedupHazard` + `stepAccelerate`(`{ commit = true }`) + `exitAccelModal`；单测 `homing_to_city → accel_solo_enter → accel_solo_act → accel_homing_exit` | **已投产(W56.46)** | W56.46 (`ISS-c957a416` Col 0 Leaf-First #4)：三端 L3/L4 全绿上线，实弹消耗 17 张免费加速券 0 耗钻 |
 | **共享 S9** | 通用活动红点与免费领奖原语 (`shared_event_claim`) | [shared_event_claim.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_event_claim.lua) | 按消费模块调度（`soloModule="event_claim"` 时直入三段式归位单测） | 由 `mod_daily.registerEventsFlow` 及后续冲榜/节日模块复用；`soloModule="event_claim"` 自主城 HUD 三段式归位驱动 | `isEventHubScreen` + `hasEventHudEntry` + `isPaidPassHazardPresent` + `stepClaim` (`dryCommit`/`captureEvidence`) + `exitEventHub`；单测 `homing_to_city → event_claim_solo_enter → event_claim_solo_act → event_claim_homing_exit` | **已投产(W56.44)** | W56.44 (`ISS-8da85b0b` Col 0 Leaf-First #2)：三端 L3/L4 全绿上线，16:9/720p 常规活动 4 锚点与付费战令/钻石硬盾已投产 |
-| **共享 S10** | 零氪商店安全买手与免费刷新原语 (`shared_shop`) | [shared_shop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_shop.lua) | 按消费模块调度（`soloModule="shop"` 时直入三段式归位单测） | 由 `mod_daily.registerAllianceFlow`（联盟商店）及后续竞技场商店/游商/装备兑换复用；`soloModule="shop"` 自主城 HUD 三段式归位驱动 | `isShopScreen` + `isCurrencyHazardPresent` + `verifySlotCurrency`(正白名单 fail-closed) + `tryFreeRefresh` + `stepBuy`(`{ commit = true }`) + `exitShop`；单测 `homing_to_city → shop_solo_enter → shop_solo_act → shop_homing_exit` | **已投产(W56.45)** | W56.45 (`ISS-c0330fb1` Col 0 Leaf-First #3)：三端 L3/L4 全绿上线，严格正白名单 fail-closed 货币校验与 `mod_daily` 联盟商店已投产 |
+| **共享 S10** | 零氪商店安全买手与免费刷新原语 (`shared_shop`) | [shared_shop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_shop.lua) | 按消费模块调度（`soloModule="shop"` 时直入三段式归位单测） | 由 `mod_daily.registerAllianceFlow` 与 `mod_store` 复用；`soloModule="shop"` 自主城 HUD 三段式归位驱动 | `isShopScreen` + `isCurrencyHazardPresent` + `verifySlotCurrency`(正白名单 fail-closed) + `tryFreeRefresh` + `stepBuy`(`{ commit = true }`) + `exitShop`；单测 `homing_to_city → shop_solo_enter → shop_solo_act → shop_homing_exit` | **已投产(W56.45)** | W56.45 (`ISS-c0330fb1` Col 0 Leaf-First #3)：三端 L3/L4 全绿上线，`mod_daily` 联盟商店与 `mod_store` 游荡商人已接入复用 |
+| **23** | 游荡商人 / 神秘商店 (`store` / `N_store`) | [mod_store.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_store.lua) | `1800` 轮 / `14400s` (4h) | 快捷队列已解锁 + `allowStore` 低优先级周期巡检 / `store_resume` | `loop_store_enter` → `loop_store_act`(`stepVendorStore` 复用 `shared_shop`) → `loop_store_exit`；单测 `homing_to_city → store_solo_enter → store_solo_act → store_homing_exit` | **新增(W56.49)** | **W56.49 (Phase 2 #1 `ISS-6ab1341b`)：3 个无损 `M.STORE` 锚点 (`0/498` FP)，仅兑换正白名单可负担肉槽位 (`store_vendor_price_meat_safe`) + 严格绿底 `免费刷新` (`btn_store_vendor_free_refresh`)，全不可逆操作带 `{ commit = true }`，每次买完重扫防新刷钻石槽误触** |
 | **P0** | 四向手势 & 实时战斗/胜利/竞技场抢占 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 手势同 `guide`；战斗/胜利/竞技场无冷却 | `tutorial_hand_dl/dr/down/ul`、`explore_combat_pause/auto_btn`、`btn_explore_return_city`/`next_stage`、`arena_screen_header*` | 抢占切入 `follow_guide` / `furnace_climb` / `loop_exp_combat` / 竞技场防守教程直通 | **已加固(W56.24)** | W56.21：已展开探险胜利页直入 `loop_exp_combat`；**W56.24 (`ISS-da9fb8f7`)：在 `exploreDefeatLocked` 冷却期间亦无阻直通完成 `探险竞技场` `防守→一键上阵→保存` 强制教程后返回主城，彻底根除跨切片宏循环** |
 | **1** | 幸存者到达 / 紧急引导 (`guide_urgent`) | [mod_guide.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_guide.lua) | `2` 轮 / `0s` | `modal_survivor_arrival_goto` 或四向强制手势 | `follow_guide` → `chapter_tasks` / `wait_construction` | 稳定 | W52 `wait_construction` 写 `180s` `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` 并完整退城 |
 | **2** | 背包资源补货 (`bag_resource_refill`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `25` 轮 / `210s`（同步设 `bag` `10` 轮/`180s`） | 建设/研究/训练触发 `tracker.needResourceRefill` | `bag_enter` → `bag_act` (`refillMode`) → `bag_exit` | 已优化(W54) | W54 弹窗内最优先点左侧零钻绿色批量钮 `btn_get_more_batch_green_large`/`_green` (`×N`) 精准补货 |
@@ -90,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.48` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.49` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -431,7 +432,31 @@ review_notes: "✅ 已落地（Wave 56.48 / ISS-a9ff65cc）：10/10 共享叶子
 
 ---
 
-## 业务模块详解（全 20 个子模块）
+## 业务模块详解（全 21 个子模块）
+
+---
+
+### 模块 23：游荡商人 / 神秘商店零消费兑换 (`mod_store.lua` / `N_store`)
+
+- **源文件**：[mod_store.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_store.lua)（Wave 56.49 / Phase 2 首个新业务模块 / `ISS-6ab1341b`，组合复用 `S10_shop` [shared_shop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_shop.lua)）
+- **核心流程与 P0 零耗钻铁律**：
+  - 主城底部 `hud_btn_bag` 与 `hud_btn_alliance` 中点直达 `游荡商人`（`ui_panel_store_storevendorpanel`），以 `store_vendor_screen_marker` 强核验；低本未解锁或非游荡页立即退回并写 `>= 4h` 冷却。
+  - **正白名单可负担基础资源兑换**：仅点击 `store_vendor_price_meat_safe`（红白肉块图标 + 白底药丸 + 深蓝可负担价格，绝不匹配蓝色钻石 `💎` 与红色买不起 `30M`），带 `{ commit = true }` + `captureEvidence("store_before_commit")`；因买完瞬间随机刷新该槽位，每次买后强制 `delay + 950ms` 重扫绝不盲连点。
+  - **严格绿底 0 钻免费刷新**：组合调用 `shared_shop.tryFreeRefresh`，仅点击亮绿 `btn_store_vendor_free_refresh`（`{ commit = true }`），绝不触碰黄色钻石付费刷新与右上角 `+`。
+  - **单测驱动**：`soloModule == "store"` / `"nomadic_merchant"` / `"mysterious_store"` 激活 PR #48 三段式归位单测（`homing_to_city` → `store_solo_enter` → `store_solo_act` → `store_homing_exit` → `SUCC_EXIT`）。
+
+```yaml
+module: store
+source: modules/whiteout/mod_store.lua
+status: stable
+trigger: 低优先级周期巡检（快捷队列已解锁 + 4h 持久化冷却，绝不饿死主城 F25 支柱；soloModule="store" 直入三段式归位单测）
+anchors:
+  - store_vendor_screen_marker (M.STORE, 2/2 TP, 0/498 FP)
+  - btn_store_vendor_free_refresh (M.STORE, 2/2 TP, 0/498 FP)
+  - store_vendor_price_meat_safe (M.STORE, 2/2 TP, 0/498 FP)
+zero_spend_guard: P0 铁律：仅买正白名单可负担基础资源槽与绿底免费刷新，全操作带 commit=true，严禁钻石槽/黄刷新/现金包（>=24px）
+review_notes: "✅ 已落地（Wave 56.49 / ISS-6ab1341b）：Phase 2 首个业务模块 N_store 建成并通过 PR #48 L1 四场景与 strict 零消费门禁。"
+```
 
 ---
 

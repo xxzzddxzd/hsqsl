@@ -250,16 +250,21 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
             end
         end
-        local accelState = { uses = 0 }
-        local accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
-            summary = summary,
-            commit = true,
-            maxUses = 1,
-            sameSpotStreakCap = 80,
-            delayMs = delay,
-            afterUseMs = math.min(delay, 420),
-            labelPrefix = "city_ops_speedup",
-        })
+        local accelStatus = "overflow_abort"
+        if (tracker.speedupOverflowDismisses or 0) >= 1 then
+            tracker.speedupOverflowDismisses = 0
+        else
+            local accelState = { uses = 0 }
+            accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
+                summary = summary,
+                commit = true,
+                maxUses = 1,
+                sameSpotStreakCap = 12,
+                delayMs = delay,
+                afterUseMs = math.min(delay, 420),
+                labelPrefix = "city_ops_speedup",
+            })
+        end
         if accelStatus == "used" then
             r.trace("city_ops_speedup_item_use", { count = summary and summary.speedupsUsed or 1 })
             tracker.lastCityOpsAction = "progress"

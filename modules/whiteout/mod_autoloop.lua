@@ -14,6 +14,7 @@ local modResearch = require("whiteout.mod_research")
 local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
+local modStore = require("whiteout.mod_store")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -194,6 +195,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "march" or soloMod == "shared_march" then
         return sharedMarch.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.49 (ISS-6ab1341b / N_store): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "store"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "store" or soloMod == "nomadic_merchant" or soloMod == "mysterious_store" then
+        return modStore.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -208,6 +214,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowTroops = allowModule("troops", opts.allowTroops)
     local allowHospital = allowModule("hospital", opts.allowHospital)
     local allowArena = allowModule("arena", opts.allowArena)
+    local allowStore = allowModule("store", opts.allowStore)
     local allowExplore = allowModule("explore", opts.allowExplore)
     local allowHero = allowModule("hero", opts.allowHero)
     local allowDaily = allowModule("daily", opts.allowDaily)
@@ -251,6 +258,8 @@ function M.register(rt, tracker, anchors, opts)
         hospitalHealsStarted = 0,
         arenaBattles = 0,
         arenaRewardsClaimed = 0,
+        storeTrades = 0,
+        storeFreeRefreshes = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -260,6 +269,7 @@ function M.register(rt, tracker, anchors, opts)
             troops = 0,
             hospital = 0,
             arena = 0,
+            store = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -306,6 +316,7 @@ function M.register(rt, tracker, anchors, opts)
         research = 210,
         troops = 180,
         hospital = 300,
+        store = 14400,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -853,6 +864,19 @@ function M.register(rt, tracker, anchors, opts)
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("arena", 1800, 3600)
             r.trace("arena_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sStoreEnter = modStore.registerStoreFlow(rt, tracker, anchors, {
+        prefix = "loop_store",
+        maxStoreTrades = tonumber(opts.maxStoreTrades) or 6,
+        maxStoreFreeRefreshes = tonumber(opts.maxStoreFreeRefreshes) or 2,
+        onDone = function(r, reason)
+            markCooldown("store", 1800, 14400)
+            emptyUntilTs["store"] = os.time() + 14400
+            r.trace("store_cooldown_set", { reason = reason, cooldownSec = 14400 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1511,6 +1535,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
         end
 
+        -- Wave 56.49 (N_store / ISS-6ab1341b): Resume Nomadic Merchant (`游荡商人`) if already open!
+        if not cityHudVisible and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -1967,6 +1997,12 @@ function M.register(rt, tracker, anchors, opts)
         -- Quick-Queue gated so Lv.1-6 has 0 overhead, self-gates on Tab 3 `日常` red dot, and locks >=6h when 0/5 or locked!).
         if allowArena and isReady("arena") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "arena", sArenaEnter, "arena", 1800, 3600)
+        end
+
+        -- Wave 56.49 (N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人`) free refresh & basic-resource trades
+        -- (low priority below core F25 pillars, Quick-Queue gated so Lv.1-6 has 0 overhead, >= 4h cooldown!).
+        if allowStore and isReady("store") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "store", sStoreEnter, "store", 1800, 14400)
         end
 
         -- 3. Idle / Cycle Watch

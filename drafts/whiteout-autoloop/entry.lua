@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.48 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.49 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.48 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 13 (`10 / 10` Shared Infrastructure Leaves Finale: `S7_march` `ISS-a9ff65cc`):
--- add universal world march, stamina-safe refill, and rally primitive `shared_march.lua` (`isOnWorldMap`, `isMarchDeployScreen`, `isMarchQueueFull`,
--- `isWildernessLocked`, `isMarchSpendHazard`, `tryFreeStaminaCan`, `stepMarchDeploy` with `{ commit = true }` + `captureEvidence("march_before_commit")`,
--- `stepRallyJoinOrSearch`, `exitToCity`, PR #48 3-Phase Homing Solo Driver for `soloModule="march"`), refactor `mod_city_ops` `registerWorldGatherFlow`; 18 modules, 359 anchors, ZERO spend.
+-- Wave 56.49 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 14 (Phase 2 Unlocked Business Module #1: `N_store` Nomadic Merchant `ISS-6ab1341b` + P0 `phone` `ISS-52d06449`):
+-- P0-guard `modal_exit_game_cancel_orange` strictly off Speedup/Upgrade/Diamond modals (`sim=92, minScore=0.98`, 0/500 FP) and cap speedup overflow retries (`ISS-52d06449`);
+-- add `mod_store.lua` composing `shared_shop` (`M.STORE` 3 lossless 0/498-FP anchors: `store_vendor_screen_marker`, `btn_store_vendor_free_refresh`, `store_vendor_price_meat_safe`,
+-- `{ commit = true }` on every trade/free-refresh, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="store"`); 19 modules, 362 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -45,6 +45,8 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
     maxArenaBattles = PARAMS.maxArenaBattles,
+    maxStoreTrades = PARAMS.maxStoreTrades,
+    maxStoreFreeRefreshes = PARAMS.maxStoreFreeRefreshes,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
@@ -55,6 +57,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowTroops = PARAMS.allowTroops,
     allowHospital = PARAMS.allowHospital,
     allowArena = PARAMS.allowArena,
+    allowStore = PARAMS.allowStore,
     allowGuide = PARAMS.allowGuide,
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,

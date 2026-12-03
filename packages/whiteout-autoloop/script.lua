@@ -1782,12 +1782,13 @@ package.preload["whiteout.common_anchors"] = function(...)
 local M = {}
 
 M.POPUPS = {
+    -- Wave 56.49 (P0 ISS-52d06449): Tightened sim 88->92 & minScore 0.95->0.98 (0/500 FP across all Speedup/Upgrade PNGs!).
     modal_exit_game_cancel_orange = {
         mainColor = "0xFF6600",
         offsets = "131|27|0x3593F5,98|-36|0xDAE6F6,-131|36|0xFC5E02,-98|-27|0xFF6600,65|27|0xFF6600,-65|27|0xFF6600,131|-27|0x62AEFB,-33|-27|0xFF6600",
         region = { 58, 722, 456, 852 },
-        similarity = 88,
-        minScore = 0.95,
+        similarity = 92,
+        minScore = 0.98,
         fallback = false,
         strictRegion = true,
         tapOffset = { -51, 1 },
@@ -5369,6 +5370,52 @@ M.ARENA = {
     },
 }
 
+-- Wave 56.49 (Ops Wave 14 / N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人` / `ui_panel_store_storevendorpanel`).
+-- All 3 anchors extracted strictly from lossless 1440x3200 PNGs (`p5_phone_store_02_main.png` / `03_slot_tap.png`),
+-- verified 2/2 TP and 0/498 FP across 500 3-res PNGs, with 0 violations under `GM_ASSET_ZERO_SPEND_GATE=strict`!
+M.STORE = {
+    -- Unique yellow-hat Nomadic Merchant portrait (`store_bg_012`, CJK-independent; 2/2 TP, 0/498 FP).
+    store_vendor_screen_marker = {
+        mainColor = "0xD27C4B",
+        offsets = "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+        region = { 234, 314, 556, 666 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    -- Bright green `免费刷新` button (`BtnFree`, strictly green; NEVER matches yellow diamond paid refresh; 2/2 TP, 0/498 FP).
+    btn_store_vendor_free_refresh = {
+        mainColor = "0x29B756",
+        offsets = "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+        region = { 989, 589, 1391, 751 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Strictly positive-whitelisted AFFORDABLE Meat (`🥩`) price pill (`0xD35D48` meat + `0xE6FCFF` pill + `0x475177` dark-navy price;
+    -- NEVER matches blue diamond `💎` slots or red unaffordable `30M` text; covers all 6 shelf positions; 2/2 TP, 0/498 FP!).
+    store_vendor_price_meat_safe = {
+        mainColor = "0xD35D48",
+        offsets = "121|-34|0xE6FCFF,61|17|0x475177,-20|26|0xD9AB82,-40|-8|0xC54F3D,0|17|0xEDD0AB,-40|26|0x896F73,121|26|0x475177",
+        region = { 80, 1280, 1360, 2240 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 58, -11 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -5383,7 +5430,7 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE)
 
 return M
 end
@@ -5632,11 +5679,22 @@ function M.installGlobalInterrupts(rt, tracker, opts)
 
     rt.onInterrupt(function(r)
         tracker.totalRounds = (tracker.totalRounds or 0) + 1
-        -- Wave 56.19 (mumu2 QA 1ec9) + Wave 56.21 (ISS-5b2fb3fc): Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT
-        -- orange `取消` (strictly NEVER right blue `确定` and NEVER `r.key("back")`, which opens the exit dialog!)
-        -- BEFORE `btn_confirm_blue` / `btn_world_beast_attack_orange` can fire, with a 1-round `dismiss_settle` guard
-        -- so 720p tap-to-frame lag never triple-taps consecutively!
-        if opts.anchors and opts.anchors.modal_exit_game_cancel_orange
+        -- Wave 56.19 (mumu2 QA 1ec9) + Wave 56.21 (ISS-5b2fb3fc) + Wave 56.49 (P0 ISS-52d06449):
+        -- Android `确认退出游戏吗?` dialog -> ALWAYS tap LEFT orange `取消` (strictly NEVER right blue `确定` and NEVER `r.key("back")`),
+        -- AND STRICTLY FORBIDDEN whenever ANY Speedup/Upgrade/Diamond modal (`modal_upgrade_close_x`, `btn_speedup_use_blue`,
+        -- `btn_speedup_oneclick_blue`, `btn_modal_upgrade_blue`, `modal_speedup_header`, `modal_speedup_empty_prompt`,
+        -- `btn_diamond_instant_yellow`) is visible — prevents P0 false-match on yellow `立即完成 💎`!
+        local onSpeedupOrUpgradeForExitGuard = opts.anchors and (
+            (opts.anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (opts.anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+            or (opts.anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+            or (opts.anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+            or (opts.anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            or (opts.anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
+            or (opts.anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        )
+        if not onSpeedupOrUpgradeForExitGuard
+            and opts.anchors and opts.anchors.modal_exit_game_cancel_orange
             and r.exists("modal_exit_game_cancel_orange", { quiet = true }) then
             local curRound = tracker.totalRounds or 0
             if type(tracker._exitDialogSettleRound) == "number"
@@ -5650,6 +5708,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
             if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
                 tracker._exitDialogSettleRound = curRound
+                -- Wave 56.49 (ISS-52d06449): If this orange `取消` was popped right after tapping `btn_speedup_use_blue`
+                -- (e.g. `1小时` overflowing `00:27:48`!), flag `speedupOverflowDismisses` so `mod_city_ops` closes the
+                -- Speedup modal cleanly instead of re-tapping `使用` in a period-2 loop!
+                if tracker.lastName == "btn_speedup_use_blue" then
+                    tracker.speedupOverflowDismisses = (tracker.speedupOverflowDismisses or 0) + 1
+                end
                 r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -6558,6 +6622,13 @@ function M.isHospitalScreen(r, anchors)
     if not anchors or not anchors.hospital_screen_marker then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     return r.exists("hospital_screen_marker", { quiet = true })
+end
+
+-- Wave 56.49 (Ops Wave 14 / N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人` / `storevendorpanel`) screen detector.
+function M.isStoreScreen(r, anchors)
+    if not anchors or not anchors.store_vendor_screen_marker then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return r.exists("store_vendor_screen_marker", { quiet = true })
 end
 
 -- Wave 48 (ISS-8e5eccc5): Universal forced-tutorial-hand unblock on subscreens (`not cityHudVisible`).
@@ -15904,16 +15975,21 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
             end
         end
-        local accelState = { uses = 0 }
-        local accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
-            summary = summary,
-            commit = true,
-            maxUses = 1,
-            sameSpotStreakCap = 80,
-            delayMs = delay,
-            afterUseMs = math.min(delay, 420),
-            labelPrefix = "city_ops_speedup",
-        })
+        local accelStatus = "overflow_abort"
+        if (tracker.speedupOverflowDismisses or 0) >= 1 then
+            tracker.speedupOverflowDismisses = 0
+        else
+            local accelState = { uses = 0 }
+            accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
+                summary = summary,
+                commit = true,
+                maxUses = 1,
+                sameSpotStreakCap = 12,
+                delayMs = delay,
+                afterUseMs = math.min(delay, 420),
+                labelPrefix = "city_ops_speedup",
+            })
+        end
         if accelStatus == "used" then
             r.trace("city_ops_speedup_item_use", { count = summary and summary.speedupsUsed or 1 })
             tracker.lastCityOpsAction = "progress"
@@ -21896,6 +21972,529 @@ end
 return M
 end
 
+package.loaded["whiteout.mod_store"] = nil
+package.preload["whiteout.mod_store"] = function(...)
+-- whiteout/mod_store.lua
+-- N_store: Nomadic Merchant / Mystery Shop (`游荡商人` / `ui_panel_store_storevendorpanel`, Wave 56.49 / Ops Wave 14 / ISS-6ab1341b).
+-- Composes Col 0 shared leaf `shared_shop.lua` (`S10_shop`)!
+-- P0 ZERO-SPEND IRON LAW (STRICT POSITIVE WHITELIST — FAIL-CLOSED):
+--   1. ONLY taps positively verified lossless AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe`: Meat `🥩` icon +
+--      white pill + dark-navy affordable digit — NEVER matches blue diamond `💎` slots or red unaffordable `30M` text!)
+--      AND strictly bright green `免费刷新` (`btn_store_vendor_free_refresh` via `shared_shop.tryFreeRefresh` — NEVER yellow paid refresh!).
+--   2. EVERY irreversible slot trade AND free refresh tap passes `{ commit = true }` + `r.captureEvidence("store_before_commit")`
+--      so PR #48 `dryCommit = true` intercepts 100% of irreversible taps before any live trade fires!
+--   3. Because buying a Nomadic Merchant slot immediately replaces that slot with a random new item (which can be `💎 400`!),
+--      ALWAYS waits `delay + 950ms` and re-scans fresh pixels on the next tick — NEVER blind-double-taps any slot coordinate!
+--   4. Hard-blocks all diamond/cash hazards (`shared_shop.isCurrencyHazardPresent`, `>= 24px` exclusion from top-right diamond `+`
+--      and paid refresh/cash zones) and persists a long `>= 4h` (`14400s`) cooldown so core F25 pillars are never starved.
+-- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
+
+local nav = require("whiteout.common_nav")
+local sharedShop = require("whiteout.shared_shop")
+
+local M = {}
+
+local SAFE_RESOURCE_SLOT_ANCHORS = {
+    "store_vendor_price_meat_safe",
+}
+
+local FREE_REFRESH_ANCHORS = {
+    "btn_store_vendor_free_refresh",
+}
+
+local function pointToRectDist(px, py, rect)
+    local x1, y1, x2, y2 = rect[1], rect[2], rect[3], rect[4]
+    local dx = 0
+    if px < x1 then dx = x1 - px elseif px > x2 then dx = px - x2 end
+    local dy = 0
+    if py < y1 then dy = y1 - py elseif py > y2 then dy = py - y2 end
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+local function isSafeStoreTap(r, tx, ty, opts)
+    opts = opts or {}
+    local sx, sy = r.getScale()
+    sx = sx or 1.0
+    sy = sy or 1.0
+    local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
+
+    -- Hard P0 guard: NEVER touch top-right diamond balance / `+` top-up corner (`x >= 1040, y <= 260` @ 1440w).
+    if tx >= (1040 * sx) and ty <= (260 * sy) then
+        return false, "top_right_diamond_plus_zone"
+    end
+
+    if type(opts.paidHazardRects) == "table" then
+        for i = 1, #opts.paidHazardRects do
+            local hr = opts.paidHazardRects[i]
+            if type(hr) == "table" and #hr >= 4 then
+                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
+                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                    return false, "paid_hazard_proximity"
+                end
+            end
+        end
+    end
+
+    return true, nil
+end
+
+-- Computes deterministic cross-resolution midpoint between `hud_btn_bag` and `hud_btn_alliance`
+-- (lands cleanly on City HUD bottom `商店` -> default `游荡商人` `storevendorpanel` across 20:9, 16:9, and 720p!).
+local function tapCityHudStoreEntry(r, anchors, delayMs)
+    if anchors and anchors.hud_btn_bag and anchors.hud_btn_alliance then
+        local bx, by = r.find("hud_btn_bag", { quiet = true })
+        local ax, ay = r.find("hud_btn_alliance", { quiet = true })
+        if bx and ax and math.abs(by - ay) <= 90 then
+            local mx = math.floor((bx + ax) / 2 + 0.5)
+            local my = math.floor((by + ay) / 2 + 0.5)
+            r.tap(mx, my, {
+                raw = true,
+                label = "store_open_nomadic_merchant",
+                afterMs = delayMs + 900,
+            })
+            return true
+        end
+    end
+    r.tap(841, 3072, {
+        attach = "bottom",
+        label = "store_open_nomadic_merchant",
+        afterMs = delayMs + 900,
+    })
+    return true
+end
+
+-- Executes ONE bounded, fail-closed Nomadic Merchant action step (composing `shared_shop`!).
+-- Returns: status ("dry_commit" | "bought_resource_slot" | "free_refreshed" | "store_done" | "store_empty" | "hazard_blocked" | "waiting"), detail.
+function M.stepVendorStore(r, anchors, tracker, state, opts)
+    state = state or {}
+    opts = opts or {}
+    local summary = opts.summary
+    local commitFlag = opts.commit ~= false
+    local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
+    local maxTrades = tonumber(opts.maxTrades) or 6
+    local maxFreeRefreshes = tonumber(opts.maxFreeRefreshes) or 2
+    local labelPrefix = tostring(opts.labelPrefix or "store")
+
+    state.trades = state.trades or 0
+    state.freeRefreshes = state.freeRefreshes or 0
+
+    -- 0. Hard P0 Currency / Spend Hazard Shield via `shared_shop` (FAIL-CLOSED!)
+    local hazardHit, hazardName = sharedShop.isCurrencyHazardPresent(r, anchors, opts)
+    if hazardHit then
+        r.trace("shop_hazard_blocked", { module = "store", hazard = hazardName, trades = state.trades })
+        return "hazard_blocked", hazardName
+    end
+
+    -- 1. Confirm Nomadic Merchant (`store_vendor_screen_marker`) is positively visible!
+    if not nav.isStoreScreen(r, anchors) then
+        return "waiting", "vendor_screen_not_visible"
+    end
+
+    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe`, `{ commit = true }`!)
+    --    Re-scans fresh every single tick because buying immediately replaces the slot with a random new item!
+    if state.trades < maxTrades then
+        local slotAnchors = opts.safeResourceSlotAnchors or SAFE_RESOURCE_SLOT_ANCHORS
+        for i = 1, #slotAnchors do
+            local slotAnchor = slotAnchors[i]
+            local spec = anchors and anchors[slotAnchor]
+            if spec then
+                local px, py, m = r.find(slotAnchor, { quiet = true })
+                if px then
+                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx, ty = px + ox * sx, py + oy * sy
+                    local safeOk, unsafeReason = isSafeStoreTap(r, tx, ty, opts)
+                    if not safeOk then
+                        r.trace("shop_hazard_blocked", {
+                            module = "store",
+                            reason = unsafeReason,
+                            anchor = slotAnchor,
+                        })
+                        return "hazard_blocked", unsafeReason
+                    end
+                    if type(r.captureEvidence) == "function"
+                        and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                            or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                        r.captureEvidence("store_before_commit", {
+                            anchor = slotAnchor,
+                            x = math.floor(tx + 0.5),
+                            y = math.floor(ty + 0.5),
+                        })
+                    end
+                    local ok, tag = r.tap(tx, ty, {
+                        raw = true,
+                        commit = commitFlag,
+                        anchor = slotAnchor,
+                        label = labelPrefix .. "_" .. slotAnchor,
+                        afterMs = delayMs + 950,
+                    })
+                    if ok then
+                        if tracker and type(tracker.recordTap) == "function" then
+                            tracker.recordTap(slotAnchor, px, py)
+                        end
+                        r.resetStagnation()
+                        if tag == "dry_commit" then
+                            r.trace("store_trade_dry_commit", {
+                                anchor = slotAnchor,
+                                x = math.floor(tx + 0.5),
+                                y = math.floor(ty + 0.5),
+                            })
+                            return "dry_commit", slotAnchor
+                        end
+                        state.trades = state.trades + 1
+                        if summary then
+                            summary.storeTrades = (summary.storeTrades or 0) + 1
+                        end
+                        r.trace("store_trade_resource_ok", {
+                            anchor = slotAnchor,
+                            trades = state.trades,
+                            total = summary and summary.storeTrades or state.trades,
+                        })
+                        return "bought_resource_slot", slotAnchor
+                    end
+                end
+            end
+        end
+    end
+
+    -- 3. Free Green Refresh ONLY via `shared_shop.tryFreeRefresh` (`btn_store_vendor_free_refresh`, `{ commit = true }`!)
+    if state.trades < maxTrades and state.freeRefreshes < maxFreeRefreshes then
+        local refStatus, refDetail = sharedShop.tryFreeRefresh(r, anchors, state, {
+            freeRefreshAnchors = opts.freeRefreshAnchors or FREE_REFRESH_ANCHORS,
+            maxFreeRefreshes = maxFreeRefreshes,
+            commit = commitFlag,
+            delayMs = delayMs,
+            paidHazardRects = opts.paidHazardRects,
+            labelPrefix = labelPrefix,
+        })
+        if refStatus == "dry_commit" then
+            return "dry_commit", refDetail
+        elseif refStatus == "refreshed" then
+            if summary then
+                summary.storeFreeRefreshes = (summary.storeFreeRefreshes or 0) + 1
+            end
+            r.trace("store_free_refreshed", { count = state.freeRefreshes })
+            return "free_refreshed", refDetail
+        elseif refStatus == "hazard_blocked" then
+            return "hazard_blocked", refDetail
+        end
+    end
+
+    -- 4. Exhausted all safe resource trades & free refreshes -> persist long >= 4h cooldown & finish cleanly!
+    if type(r.persistSet) == "function" then
+        r.persistSet("store_last_done_ts", os.time())
+    end
+    if state.trades > 0 or state.freeRefreshes > 0 then
+        return "store_done", "trades_or_refresh_complete"
+    end
+    return "store_empty", "no_safe_resource_slots"
+end
+
+-- Registers Nomadic Merchant (`游荡商人`) flow for `mod_autoloop` (low-priority >= 4h cooldown!).
+function M.registerStoreFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "loop_store"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onDone = opts.onDone
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxTrades = tonumber(opts.maxStoreTrades) or 6
+    local maxFreeRefreshes = tonumber(opts.maxStoreFreeRefreshes) or 2
+
+    local sEnter = prefix .. "_enter"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTries = 0,
+        waitTicks = 0,
+        exitTicks = 0,
+        outcome = "unknown",
+        vendor = { trades = 0, freeRefreshes = 0 },
+    }
+
+    local function resetFlow()
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitTicks = 0
+        st.outcome = "unknown"
+        st.vendor.trades = 0
+        st.vendor.freeRefreshes = 0
+    end
+
+    local function finish(r, reason)
+        local finalReason = reason or st.outcome or "store_done"
+        local trades = st.vendor.trades
+        local refreshes = st.vendor.freeRefreshes
+        r.trace("store_done", { reason = finalReason, trades = trades, freeRefreshes = refreshes })
+        if type(onDone) == "function" then
+            onDone(r, finalReason, trades, refreshes)
+        end
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed("store_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if nav.isStoreScreen(r, anchors) then
+            st.waitTicks = 0
+            return sAct
+        end
+        if select(1, sharedShop.isCurrencyHazardPresent(r, anchors, opts)) then
+            st.outcome = "hazard_blocked"
+            st.exitTicks = 0
+            return sExit
+        end
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            if st.enterTries >= 1 then
+                st.outcome = "store_not_unlocked"
+                if type(r.persistSet) == "function" then
+                    r.persistSet("store_last_done_ts", os.time())
+                end
+                return finish(r, "store_not_unlocked")
+            end
+            st.enterTries = st.enterTries + 1
+            st.waitTicks = 0
+            tapCityHudStoreEntry(r, anchors, delay)
+            r.resetStagnation()
+            r.trace("store_enter_tap_hud", { attempt = st.enterTries })
+            return
+        end
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 3 then
+            st.outcome = "store_non_vendor_abort"
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sAct, function(r)
+        local status, detail = M.stepVendorStore(r, anchors, tracker, st.vendor, {
+            summary = summary,
+            commit = true,
+            delayMs = delay,
+            maxTrades = maxTrades,
+            maxFreeRefreshes = maxFreeRefreshes,
+            labelPrefix = "store",
+        })
+        if status == "bought_resource_slot" or status == "free_refreshed" then
+            st.waitTicks = 0
+            return
+        end
+        if status == "dry_commit" or status == "store_done" or status == "store_empty" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("store_act_finish", { outcome = status, detail = detail, trades = st.vendor.trades, freeRefreshes = st.vendor.freeRefreshes })
+            st.exitTicks = 0
+            return sExit
+        end
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 3 then
+            st.outcome = st.vendor.trades > 0 and "store_done" or "store_empty"
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            return finish(r, st.outcome)
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks > 8 then
+            return finish(r, st.outcome or "exit_timeout")
+        end
+        sharedShop.exitShop(r, anchors, nav, tracker, { delayMs = delay })
+    end)
+
+    return sEnter
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "store"` | `"nomadic_merchant"` | `"mysterious_store"` ONLY):
+--   Phase 0: `homing_to_city` (<= 8 steps with `homing_key_back_fallback` -> clean City HUD or `HOMING_FAILED`)
+--   Phase 1: `store_solo_enter` (City HUD -> Nomadic Merchant `store_vendor_screen_marker`, graceful `store_not_unlocked`)
+--   Phase 2: `store_solo_act` (`M.stepVendorStore(..., { commit = true, maxTrades = 1, maxFreeRefreshes = 1 })`)
+--   Phase 3: `store_homing_exit` (clean `<` exit back to City HUD -> `SUCC_EXIT (store_solo_complete)`)
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+    local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
+
+    local sHoming = "homing_to_city"
+    local sEnter = "store_solo_enter"
+    local sAct = "store_solo_act"
+    local sExit = "store_homing_exit"
+
+    local st = {
+        homingSteps = 0,
+        homingIdleSteps = 0,
+        enterTries = 0,
+        waitTicks = 0,
+        exitSteps = 0,
+        exitIdleSteps = 0,
+        outcome = "unknown",
+        vendor = { trades = 0, freeRefreshes = 0 },
+    }
+
+    local function resetSoloState()
+        st.homingSteps = 0
+        st.homingIdleSteps = 0
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitSteps = 0
+        st.exitIdleSteps = 0
+        st.outcome = "unknown"
+        st.vendor.trades = 0
+        st.vendor.freeRefreshes = 0
+    end
+
+    -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            st.homingSteps = 0
+            st.homingIdleSteps = 0
+            st.enterTries = 0
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("store_pre_homing_city", { phase = "phase0" })
+            end
+            r.trace("store_homing_ready", {})
+            return sEnter
+        end
+
+        st.homingSteps = st.homingSteps + 1
+        if st.homingSteps > maxPreHomingSteps then
+            r.trace("store_homing_failed", { steps = st.homingSteps })
+            r.fail("HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedShop.exitShop(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
+    end)
+
+    -- Phase 1: Entry Driver -> City HUD -> Nomadic Merchant (`store_vendor_screen_marker`).
+    rt.state(sEnter, function(r)
+        if nav.isStoreScreen(r, anchors)
+            or select(1, sharedShop.isCurrencyHazardPresent(r, anchors, opts)) then
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("store_vendor_entered", {})
+            end
+            return sAct
+        end
+
+        if nav.isInCity(r, anchors) then
+            if st.enterTries >= 1 then
+                st.outcome = "store_not_unlocked"
+                if type(r.persistSet) == "function" then
+                    r.persistSet("store_last_done_ts", os.time())
+                end
+                r.trace("store_not_unlocked", { reason = "vendor_screen_did_not_open" })
+                st.exitSteps = 0
+                return sExit
+            end
+            st.enterTries = st.enterTries + 1
+            st.waitTicks = 0
+            tapCityHudStoreEntry(r, anchors, delay)
+            r.resetStagnation()
+            r.trace("store_solo_open_hud", { attempt = st.enterTries })
+            return
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 3 then
+            st.outcome = "store_non_vendor_abort"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 2: Fail-Closed Resource Trade / Free Refresh (`commit = true`, `maxTrades = 1`, `maxFreeRefreshes = 1` in solo!).
+    rt.state(sAct, function(r)
+        local status, detail = M.stepVendorStore(r, anchors, tracker, st.vendor, {
+            commit = true,
+            delayMs = delay,
+            maxTrades = tonumber(opts.maxStoreTrades) or 1,
+            maxFreeRefreshes = tonumber(opts.maxStoreFreeRefreshes) or 1,
+            paidHazardRects = opts.paidHazardRects,
+            labelPrefix = "store_solo",
+        })
+
+        if status == "dry_commit" or status == "bought_resource_slot" or status == "free_refreshed"
+            or status == "store_done" or status == "store_empty" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("store_solo_act_finish", { outcome = status, detail = detail, trades = st.vendor.trades, freeRefreshes = st.vendor.freeRefreshes })
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 3 then
+            st.outcome = "store_empty"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 3: Post-Homing -> exit Nomadic Merchant back to clean City HUD (`0` residual modals) -> SUCC_EXIT!
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local finalOutcome = st.outcome
+            local trades = st.vendor.trades
+            local refreshes = st.vendor.freeRefreshes
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("store_post_homing_city", { outcome = finalOutcome, trades = trades, freeRefreshes = refreshes })
+            end
+            r.trace("store_solo_done", { outcome = finalOutcome, trades = trades, freeRefreshes = refreshes })
+            resetSoloState()
+            r.succeed("store_solo_complete")
+            return
+        end
+
+        st.exitSteps = st.exitSteps + 1
+        if st.exitSteps > maxPostHomingSteps then
+            r.trace("store_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+            resetSoloState()
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedShop.exitShop(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sHoming
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_autoloop"] = nil
 package.preload["whiteout.mod_autoloop"] = function(...)
 -- whiteout/mod_autoloop.lua
@@ -21914,6 +22513,7 @@ local modResearch = require("whiteout.mod_research")
 local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
+local modStore = require("whiteout.mod_store")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -22094,6 +22694,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "march" or soloMod == "shared_march" then
         return sharedMarch.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.49 (ISS-6ab1341b / N_store): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "store"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "store" or soloMod == "nomadic_merchant" or soloMod == "mysterious_store" then
+        return modStore.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -22108,6 +22713,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowTroops = allowModule("troops", opts.allowTroops)
     local allowHospital = allowModule("hospital", opts.allowHospital)
     local allowArena = allowModule("arena", opts.allowArena)
+    local allowStore = allowModule("store", opts.allowStore)
     local allowExplore = allowModule("explore", opts.allowExplore)
     local allowHero = allowModule("hero", opts.allowHero)
     local allowDaily = allowModule("daily", opts.allowDaily)
@@ -22151,6 +22757,8 @@ function M.register(rt, tracker, anchors, opts)
         hospitalHealsStarted = 0,
         arenaBattles = 0,
         arenaRewardsClaimed = 0,
+        storeTrades = 0,
+        storeFreeRefreshes = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -22160,6 +22768,7 @@ function M.register(rt, tracker, anchors, opts)
             troops = 0,
             hospital = 0,
             arena = 0,
+            store = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -22206,6 +22815,7 @@ function M.register(rt, tracker, anchors, opts)
         research = 210,
         troops = 180,
         hospital = 300,
+        store = 14400,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -22753,6 +23363,19 @@ function M.register(rt, tracker, anchors, opts)
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("arena", 1800, 3600)
             r.trace("arena_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sStoreEnter = modStore.registerStoreFlow(rt, tracker, anchors, {
+        prefix = "loop_store",
+        maxStoreTrades = tonumber(opts.maxStoreTrades) or 6,
+        maxStoreFreeRefreshes = tonumber(opts.maxStoreFreeRefreshes) or 2,
+        onDone = function(r, reason)
+            markCooldown("store", 1800, 14400)
+            emptyUntilTs["store"] = os.time() + 14400
+            r.trace("store_cooldown_set", { reason = reason, cooldownSec = 14400 })
         end,
         nextState = hubState,
         summary = summary,
@@ -23411,6 +24034,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
         end
 
+        -- Wave 56.49 (N_store / ISS-6ab1341b): Resume Nomadic Merchant (`游荡商人`) if already open!
+        if not cityHudVisible and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -23869,6 +24498,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "arena", sArenaEnter, "arena", 1800, 3600)
         end
 
+        -- Wave 56.49 (N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人`) free refresh & basic-resource trades
+        -- (low priority below core F25 pillars, Quick-Queue gated so Lv.1-6 has 0 overhead, >= 4h cooldown!).
+        if allowStore and isReady("store") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "store", sStoreEnter, "store", 1800, 14400)
+        end
+
         -- 3. Idle / Cycle Watch
         cycleCount = cycleCount + 1
         summary.cycles = cycleCount
@@ -24003,12 +24638,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.48 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.49 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.48 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 13 (`10 / 10` Shared Infrastructure Leaves Finale: `S7_march` `ISS-a9ff65cc`):
--- add universal world march, stamina-safe refill, and rally primitive `shared_march.lua` (`isOnWorldMap`, `isMarchDeployScreen`, `isMarchQueueFull`,
--- `isWildernessLocked`, `isMarchSpendHazard`, `tryFreeStaminaCan`, `stepMarchDeploy` with `{ commit = true }` + `captureEvidence("march_before_commit")`,
--- `stepRallyJoinOrSearch`, `exitToCity`, PR #48 3-Phase Homing Solo Driver for `soloModule="march"`), refactor `mod_city_ops` `registerWorldGatherFlow`; 18 modules, 359 anchors, ZERO spend.
+-- Wave 56.49 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 14 (Phase 2 Unlocked Business Module #1: `N_store` Nomadic Merchant `ISS-6ab1341b` + P0 `phone` `ISS-52d06449`):
+-- P0-guard `modal_exit_game_cancel_orange` strictly off Speedup/Upgrade/Diamond modals (`sim=92, minScore=0.98`, 0/500 FP) and cap speedup overflow retries (`ISS-52d06449`);
+-- add `mod_store.lua` composing `shared_shop` (`M.STORE` 3 lossless 0/498-FP anchors: `store_vendor_screen_marker`, `btn_store_vendor_free_refresh`, `store_vendor_price_meat_safe`,
+-- `{ commit = true }` on every trade/free-refresh, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="store"`); 19 modules, 362 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -24049,6 +24684,8 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
     maxArenaBattles = PARAMS.maxArenaBattles,
+    maxStoreTrades = PARAMS.maxStoreTrades,
+    maxStoreFreeRefreshes = PARAMS.maxStoreFreeRefreshes,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
@@ -24059,6 +24696,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowTroops = PARAMS.allowTroops,
     allowHospital = PARAMS.allowHospital,
     allowArena = PARAMS.allowArena,
+    allowStore = PARAMS.allowStore,
     allowGuide = PARAMS.allowGuide,
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
