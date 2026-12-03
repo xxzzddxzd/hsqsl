@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.35",
-  "previousVersion": "1.12.34",
-  "verifiedRunId": "mumu1_20261203_042937_851e",
-  "verifiedBy": "gmide-qa-watcher (mumu1)",
-  "qaNotes": "Wave 10 Batch 3 v1.50.35 verified on mumu1 (1440x2560, mumu1_20261203_042937_851e): 2/2 cycles (130r, 66a), 0 issues, 0 research_enter_timeout, 0 research_qq_timeout, 16:9 Quick-Queue + relative tapResearchTab + follow_guide research_screen_handoff + btn_research_start_blue attach=center delivered researchStarts=2 + allianceHelps=2 (research [S,S] 13/13 effective actions, snapped 10-visit E/D streak, MODULE_ZERO_YIELD::research cleared) + furnaceUpgrades=2 + exploreWins=1 (+4460 power 627522->631982), 0 FPs across 1214 traces, 0 proactive bag, strictly 0 diamond spend (+10 earned 6178->6188 across all 4 lossless PNGs, +30 vs 6158 baseline), ISS-52bb0822 resolved.",
-  "promotedAt": "2026-12-03T04:35:30.760Z",
+  "promotedVersion": "1.12.36",
+  "previousVersion": "1.12.35",
+  "verifiedRunId": "mumu1_20261203_045619_d67b,mumu2_20261203_050338_f210",
+  "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
+  "qaNotes": "Wave 10 Batch 4 v1.50.36 dual-verified on mumu1 (1440x2560, mumu1_20261203_045619_d67b: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared -> chained survivors_assigned 16 taps, survivors [S] 22/22 effective actions, 0 FPs, 0 proactive bag, 6238 diamonds +50 vs 6188 baseline, 0 spend, ISS-5d466209 resolved) and mumu2 (720x1280, mumu2_20261203_050338_f210: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, ineffectiveVisitRate=0, 720p survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared visually growing 4/24->24/24 full survivors with top-left card gone, 0 FPs, 0 proactive bag, 5062 diamonds +190 vs 4872 baseline, 0 spend).",
+  "promotedAt": "2026-12-03T05:10:17.120Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.12.13",
-      "previousVersion": "1.12.11",
-      "verifiedRunId": "mumu1_20261202_063515_ed0f",
-      "verifiedBy": "l2-qa-watcher",
-      "qaNotes": "Wave 56.12+56.13 v1.50.13 candidate verified on mumu1 1440x2560 (mumu1_20261202_063515_ed0f): 0 issues, C2 100% effective visits, 4 explore wins (Stages 36->40), 0 spend, ISS-1ebd8930 + ISS-3f873082 resolved",
-      "promotedAt": "2026-12-02T06:41:32.256Z"
-    },
     {
       "action": "promote",
       "version": "1.12.16",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1)",
       "qaNotes": "Wave 10 Batch 3 v1.50.35 verified on mumu1 (1440x2560, mumu1_20261203_042937_851e): 2/2 cycles (130r, 66a), 0 issues, 0 research_enter_timeout, 0 research_qq_timeout, 16:9 Quick-Queue + relative tapResearchTab + follow_guide research_screen_handoff + btn_research_start_blue attach=center delivered researchStarts=2 + allianceHelps=2 (research [S,S] 13/13 effective actions, snapped 10-visit E/D streak, MODULE_ZERO_YIELD::research cleared) + furnaceUpgrades=2 + exploreWins=1 (+4460 power 627522->631982), 0 FPs across 1214 traces, 0 proactive bag, strictly 0 diamond spend (+10 earned 6178->6188 across all 4 lossless PNGs, +30 vs 6158 baseline), ISS-52bb0822 resolved.",
       "promotedAt": "2026-12-03T04:35:30.760Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.36",
+      "previousVersion": "1.12.35",
+      "verifiedRunId": "mumu1_20261203_045619_d67b,mumu2_20261203_050338_f210",
+      "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
+      "qaNotes": "Wave 10 Batch 4 v1.50.36 dual-verified on mumu1 (1440x2560, mumu1_20261203_045619_d67b: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared -> chained survivors_assigned 16 taps, survivors [S] 22/22 effective actions, 0 FPs, 0 proactive bag, 6238 diamonds +50 vs 6188 baseline, 0 spend, ISS-5d466209 resolved) and mumu2 (720x1280, mumu2_20261203_050338_f210: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, ineffectiveVisitRate=0, 720p survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared visually growing 4/24->24/24 full survivors with top-left card gone, 0 FPs, 0 proactive bag, 5062 diamonds +190 vs 4872 baseline, 0 spend).",
+      "promotedAt": "2026-12-03T05:10:17.120Z"
     }
   ]
 }

@@ -573,6 +573,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
             or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+            or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -632,10 +633,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- Wave 55.1 (ISS-825a96b7 / ISS-9df3e7c5): `btn_welcome_survivors_blue` is strictly a City-HUD welcome popup
-        -- and MUST NEVER fire inside Hero Detail (where it false-hit blue `升级` on 720p), subscreens, or Building Sheets!
-        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+        -- Wave 55.1 / 56.36 (ISS-5d466209): When `modal_survivor_arrive_banner` is visible, defer cleanly to
+        -- `registerSurvivorsFlow` (`sArrive`) so full Wave 10.27 `survivors` telemetry & immediate worker staffing run!
+        local onSurvivorArriveModal = opts.anchors and opts.anchors.modal_survivor_arrive_banner
+            and r.exists("modal_survivor_arrive_banner", { quiet = true })
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet and not onSurvivorArriveModal
             and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+            r.trace("survivor_accepted", { source = "welcome_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0

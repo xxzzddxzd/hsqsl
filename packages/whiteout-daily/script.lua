@@ -2072,6 +2072,35 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.36 (ISS-5d466209): Top-left City HUD Survivor Arrival portrait card (3 bearded winter survivors waiting at gate).
+    -- Extracted from mumu1 851e/cycle_2_after.png; verified 135/135 City HUD hits across BOTH 1440x2560 & 720x1280, 0 non-City FPs!
+    signal_hud_survivor_arrive_card = {
+        mainColor = "0x1C7ACD",
+        offsets = "-127|150|0x91573C,-101|0|0xE2E5E9,51|150|0x31435D,51|75|0xD8A463,-25|75|0x8FA0BC,-152|75|0x727989,-76|75|0x411D1D,-50|150|0xAFB5C2",
+        region = { 0, 489, 316, 731 },
+        similarity = 88,
+        minScore = 0.88,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -50, 75 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
+    -- Wave 56.36 (ISS-5d466209): Unique `幸存者抵达` (`ui_panel_construct_survivorarrivepanel`, `guide_bg_010_001` panelCount=1,
+    -- sharedWithSpendPanels=0, riskSource=safe, spendButtons=[]) snow-walkers artwork banner guard.
+    -- Extracted from mumu1_w10_survivor_arrive_dialog.png; verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    modal_survivor_arrive_banner = {
+        mainColor = "0x8B9EB9",
+        offsets = "306|-178|0x2D313C,306|178|0xEBF9FE,-306|-178|0x474851,-306|178|0xC9DDEF,-76|178|0x814B2A,-153|-89|0x9B8884,0|-178|0x743E1D,306|0|0xB5C3D5",
+        region = { 244, 294, 1136, 826 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
 }
 
 M.DAILY = {
@@ -4959,6 +4988,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
             or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+            or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -5018,10 +5048,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- Wave 55.1 (ISS-825a96b7 / ISS-9df3e7c5): `btn_welcome_survivors_blue` is strictly a City-HUD welcome popup
-        -- and MUST NEVER fire inside Hero Detail (where it false-hit blue `升级` on 720p), subscreens, or Building Sheets!
-        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+        -- Wave 55.1 / 56.36 (ISS-5d466209): When `modal_survivor_arrive_banner` is visible, defer cleanly to
+        -- `registerSurvivorsFlow` (`sArrive`) so full Wave 10.27 `survivors` telemetry & immediate worker staffing run!
+        local onSurvivorArriveModal = opts.anchors and opts.anchors.modal_survivor_arrive_banner
+            and r.exists("modal_survivor_arrive_banner", { quiet = true })
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet and not onSurvivorArriveModal
             and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+            r.trace("survivor_accepted", { source = "welcome_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -10639,9 +10672,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.35 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.36 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.35 (`1440x3200` + `1440x2560` + `720x1280`): synced 16:9 Quick-Queue & Academy Research fixes (`ISS-52bb0822`); ZERO spend.
+-- Wave 56.36 (`1440x3200` + `1440x2560` + `720x1280`): synced Survivor Arrival acceptance & 330-anchor library (`ISS-5d466209`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

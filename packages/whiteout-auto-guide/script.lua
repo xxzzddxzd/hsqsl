@@ -2072,6 +2072,35 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.36 (ISS-5d466209): Top-left City HUD Survivor Arrival portrait card (3 bearded winter survivors waiting at gate).
+    -- Extracted from mumu1 851e/cycle_2_after.png; verified 135/135 City HUD hits across BOTH 1440x2560 & 720x1280, 0 non-City FPs!
+    signal_hud_survivor_arrive_card = {
+        mainColor = "0x1C7ACD",
+        offsets = "-127|150|0x91573C,-101|0|0xE2E5E9,51|150|0x31435D,51|75|0xD8A463,-25|75|0x8FA0BC,-152|75|0x727989,-76|75|0x411D1D,-50|150|0xAFB5C2",
+        region = { 0, 489, 316, 731 },
+        similarity = 88,
+        minScore = 0.88,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -50, 75 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
+    -- Wave 56.36 (ISS-5d466209): Unique `幸存者抵达` (`ui_panel_construct_survivorarrivepanel`, `guide_bg_010_001` panelCount=1,
+    -- sharedWithSpendPanels=0, riskSource=safe, spendButtons=[]) snow-walkers artwork banner guard.
+    -- Extracted from mumu1_w10_survivor_arrive_dialog.png; verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    modal_survivor_arrive_banner = {
+        mainColor = "0x8B9EB9",
+        offsets = "306|-178|0x2D313C,306|178|0xEBF9FE,-306|-178|0x474851,-306|178|0xC9DDEF,-76|178|0x814B2A,-153|-89|0x9B8884,0|-178|0x743E1D,306|0|0xB5C3D5",
+        region = { 244, 294, 1136, 826 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
 }
 
 M.DAILY = {
@@ -4959,6 +4988,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
             or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+            or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -5018,10 +5048,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- Wave 55.1 (ISS-825a96b7 / ISS-9df3e7c5): `btn_welcome_survivors_blue` is strictly a City-HUD welcome popup
-        -- and MUST NEVER fire inside Hero Detail (where it false-hit blue `升级` on 720p), subscreens, or Building Sheets!
-        if not inSubscreen and not onHeroDetail and not onBuildingSheet
+        -- Wave 55.1 / 56.36 (ISS-5d466209): When `modal_survivor_arrive_banner` is visible, defer cleanly to
+        -- `registerSurvivorsFlow` (`sArrive`) so full Wave 10.27 `survivors` telemetry & immediate worker staffing run!
+        local onSurvivorArriveModal = opts.anchors and opts.anchors.modal_survivor_arrive_banner
+            and r.exists("modal_survivor_arrive_banner", { quiet = true })
+        if not inSubscreen and not onHeroDetail and not onBuildingSheet and not onSurvivorArriveModal
             and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+            r.trace("survivor_accepted", { source = "welcome_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -10944,12 +10977,16 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     return sEnter
 end
 
--- Wave 56.34 (ISS-12bb7ae0): Zero-spend Survivor Assignment micro-flow (`幸存者状态` / `ui_panel_firecrystalcard_survivorspanel`).
--- Triggered on City HUD whenever the top-center `N/24` Survivor vacancy alert dot (`signal_hud_survivor_vacant` /
--- `signal_hud_survivor_vacant_glow`) is lit. Strictly gated on `survivors_panel_overview_marker` (`riskSource: safe`,
--- `spendButtons: []`, 0 paid buttons anywhere on the panel!), dismisses any 1st-time intro tooltip, sweeps production
--- building `+` slots (including 1 list scroll for lower workplaces), verifies clearance back on City HUD, and emits
--- Wave 10.23 telemetry (`survivors_assigned`, `survivors_all_assigned`, `survivors_no_vacancy`, `hud_survivor_full_verified`).
+-- Wave 56.34 / 56.36 (ISS-12bb7ae0 / ISS-5d466209): Zero-spend Survivor Arrival Acceptance & Worker Assignment
+-- micro-flow (`幸存者抵达` / `ui_panel_construct_survivorarrivepanel` + `幸存者状态` / `ui_panel_firecrystalcard_survivorspanel`).
+-- Priority 1: When top-left Arrival portrait card (`signal_hud_survivor_arrive_card`) is visible, opens `幸存者抵达`,
+-- verifies unique `modal_survivor_arrive_banner` (`riskSource: safe`, `spendButtons: []`, 0 collision with spend panels!),
+-- taps `欢迎新成员` (`btn_welcome_survivors_blue` or exact anchor-relative `(720*s, my+1590*s)`, NEVER `BtnRefuse`!),
+-- emits Wave 10.27 `survivor_accepted` + `survivors_arrival_accepted` + `hud_survivor_arrive_cleared`, and chains
+-- straight into workplace assignment if open slots remain!
+-- Priority 2: When top-center `N/24` vacancy alert dot (`signal_hud_survivor_vacant`/`_glow`) is lit, opens `幸存者状态`,
+-- verifies `survivors_panel_overview_marker`, sweeps production building `+` slots (2 pages, anchor-relative `raw=true`),
+-- and emits `survivors_assigned` / `survivors_all_assigned` / `survivors_no_vacancy` / `hud_survivor_full_verified`.
 function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "loop_survivors"
@@ -10957,16 +10994,17 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
     local onNoVacancy = opts.onNoVacancy
+    local onArrivalAccepted = opts.onArrivalAccepted
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
+    local sArrive = prefix .. "_arrive"
     local sAssign = prefix .. "_assign"
     local sExit = prefix .. "_exit"
 
     -- Wave 56.34 (e54a fix): Anchor ALL taps & swipes directly to the live matched `survivors_panel_overview_marker`
     -- `my` (`1020` on 1440x2560, `510` on 720x1280) using `raw = true` and `s = (m.scaleX or rt.getScale())` so
-    -- `rt.tap`/`rt.swipe` never suffer `-320px` base-resolution drift (`rt.tap` ignores `opts.capture`!).
-    -- Exact `dy = row_y - 1020` measured on lossless `mumu1_w10_survivors_panel.png` (1440x2560).
+    -- `rt.tap`/`rt.swipe` never suffer `-320px` base-resolution drift.
     local PLUS_ROWS_PAGE1 = {
         { x = 1295, dy = 762, name = "coal_mine" },
         { x = 1295, dy = 1016, name = "hunter_hut" },
@@ -10983,6 +11021,9 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     local st = {
         enterTicks = 0,
         waitTicks = 0,
+        arriveWaitTicks = 0,
+        arriveAcceptTapped = false,
+        acceptedArrival = false,
         introDismissed = false,
         rowIdx = 1,
         rowTapCount = 0,
@@ -10995,6 +11036,9 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterTicks = 0
         st.waitTicks = 0
+        st.arriveWaitTicks = 0
+        st.arriveAcceptTapped = false
+        st.acceptedArrival = false
         st.introDismissed = false
         st.rowIdx = 1
         st.rowTapCount = 0
@@ -11019,9 +11063,14 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             or false
     end
 
-    local function finishFlow(r, reason, didAssign)
+    local function hasArriveCard(r)
+        return (anchors.signal_hud_survivor_arrive_card and r.exists("signal_hud_survivor_arrive_card", { quiet = true }))
+            or false
+    end
+
+    local function finishFlow(r, reason, didProgress)
         local finalReason = st.exitReason or reason or "survivors_complete"
-        local wasEmpty = (not didAssign and finalReason ~= "survivors_full" and finalReason ~= "survivors_all_assigned")
+        local wasEmpty = (not didProgress and not st.acceptedArrival and finalReason ~= "survivors_full" and finalReason ~= "survivors_all_assigned")
         resetFlow()
         tracker.resetStreak()
         if finalReason == "survivors_no_vacancy" and type(onNoVacancy) == "function" then
@@ -11036,6 +11085,13 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        if anchors.modal_survivor_arrive_banner
+            and r.exists("modal_survivor_arrive_banner", { quiet = true }) then
+            st.enterTicks = 0
+            st.arriveWaitTicks = 0
+            return sArrive
+        end
+
         if anchors.survivors_panel_overview_marker
             and r.exists("survivors_panel_overview_marker", { quiet = true }) then
             st.enterTicks = 0
@@ -11044,6 +11100,18 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) then
+            -- Priority 1 (Wave 56.36 / ISS-5d466209): Accept arriving survivors at the gate FIRST!
+            if not st.acceptedArrival and anchors.signal_hud_survivor_arrive_card
+                and r.tapAnchor("signal_hud_survivor_arrive_card", { quiet = true, afterMs = delay + 750 }) then
+                r.resetStagnation()
+                st.enterTicks = 0
+                st.arriveWaitTicks = 0
+                st.arriveAcceptTapped = false
+                r.trace("hud_survivor_arrive_card", { anchor = "signal_hud_survivor_arrive_card" })
+                return sArrive
+            end
+
+            -- Priority 2: Assign unassigned workers via top-center `N/24` vacancy alert pill!
             for _, sigKey in ipairs({ "signal_hud_survivor_vacant_glow", "signal_hud_survivor_vacant" }) do
                 if anchors[sigKey] and r.tapAnchor(sigKey, { quiet = true, afterMs = delay + 750 }) then
                     r.resetStagnation()
@@ -11052,6 +11120,13 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                     r.trace("hud_survivor_vacant_alert", { anchor = sigKey })
                     return sAssign
                 end
+            end
+
+            if st.acceptedArrival then
+                if not hasArriveCard(r) then
+                    r.trace("hud_survivor_arrive_cleared", {})
+                end
+                return finishFlow(r, "survivors_arrival_accepted", true)
             end
             r.trace("hud_survivor_full_verified", {})
             r.trace("survivors_all_assigned", { reason = "no_vacant_dot" })
@@ -11069,6 +11144,78 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         r.sleep(400)
     end)
 
+    -- Wave 56.36 (ISS-5d466209): Zero-spend Survivor Arrival dialog (`幸存者抵达` / `ui_panel_construct_survivorarrivepanel`).
+    -- Strictly gated on unique `modal_survivor_arrive_banner` (`guide_bg_010_001`, 0 spend-panel collision) before tapping `欢迎新成员`!
+    rt.state(sArrive, function(r)
+        local bx, by, bm = nil, nil, nil
+        if anchors.modal_survivor_arrive_banner then
+            bx, by, bm = r.find("modal_survivor_arrive_banner", { quiet = true })
+        end
+        if bx then
+            st.arriveWaitTicks = 0
+            if not st.arriveAcceptTapped then
+                local s = resolvePanelScale(r, bm)
+                local tapSource = "btn_welcome_survivors_blue"
+                local tapped = anchors.btn_welcome_survivors_blue
+                    and r.tapAnchor("btn_welcome_survivors_blue", { quiet = true, afterMs = delay + 750 })
+                if not tapped then
+                    -- Exact anchor-relative center of `欢迎新成员` (`y = 2145` vs `modal_survivor_arrive_banner` `my = 555` -> `dy = +1590`)
+                    tapSource = "arrive_banner_relative_accept"
+                    r.tap(math.floor(720 * s + 0.5), math.floor(by + 1590 * s + 0.5), {
+                        raw = true,
+                        label = "survivors_arrival_accept_blue",
+                        afterMs = delay + 750,
+                    })
+                end
+                st.arriveAcceptTapped = true
+                st.acceptedArrival = true
+                r.resetStagnation()
+                if summary then
+                    summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+                end
+                r.trace("survivor_accepted", { source = tapSource })
+                r.trace("survivors_arrival_accepted", { source = tapSource })
+                if type(onArrivalAccepted) == "function" then
+                    onArrivalAccepted(r)
+                end
+                return
+            end
+
+            -- Modal still up 1 tick after tapping accept -> retry once or exit cleanly via backdrop
+            st.arriveWaitTicks = st.arriveWaitTicks + 1
+            if st.arriveWaitTicks >= 3 then
+                st.exitReason = "survivors_arrival_accepted"
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(450)
+            return
+        end
+
+        -- Back on City HUD after accepting arrival -> verify clearance & immediately chain into workplace staffing!
+        if st.arriveAcceptTapped and nav.isInCity(r, anchors) then
+            if not hasArriveCard(r) then
+                r.trace("hud_survivor_arrive_cleared", {})
+            end
+            if hasVacancyDot(r) then
+                -- Immediately staff newly accepted workers into open workplaces in this same visit!
+                st.enterTicks = 0
+                st.waitTicks = 0
+                return sEnter
+            end
+            return finishFlow(r, "survivors_arrival_accepted", true)
+        end
+
+        st.arriveWaitTicks = st.arriveWaitTicks + 1
+        r.heartbeat("survivors_arrive_wait")
+        if st.arriveWaitTicks >= 6 then
+            st.exitReason = st.acceptedArrival and "survivors_arrival_accepted" or "survivors_arrive_timeout"
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(450)
+    end)
+
     rt.state(sAssign, function(r)
         local mx, my, m = nil, nil, nil
         if anchors.survivors_panel_overview_marker then
@@ -11078,7 +11225,7 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             st.waitTicks = st.waitTicks + 1
             r.heartbeat("survivors_panel_wait")
             if st.waitTicks >= 6 then
-                st.exitReason = "survivors_panel_timeout"
+                st.exitReason = st.acceptedArrival and "survivors_arrival_accepted" or "survivors_panel_timeout"
                 st.exitTicks = 0
                 return sExit
             end
@@ -11146,6 +11293,9 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
+            if st.acceptedArrival and not hasArriveCard(r) then
+                r.trace("hud_survivor_arrive_cleared", {})
+            end
             local stillVacant = hasVacancyDot(r)
             if not stillVacant then
                 r.trace("hud_survivor_full_verified", {})
@@ -11155,7 +11305,26 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                 r.trace("survivors_no_vacancy", { taps = st.assignTaps })
                 st.exitReason = "survivors_no_vacancy"
             end
-            return finishFlow(r, st.exitReason or "survivors_complete", st.assignTaps > 0)
+            return finishFlow(r, st.exitReason or "survivors_complete", st.assignTaps > 0 or st.acceptedArrival)
+        end
+
+        local bx, by, bm = nil, nil, nil
+        if anchors.modal_survivor_arrive_banner then
+            bx, by, bm = r.find("modal_survivor_arrive_banner", { quiet = true })
+        end
+        if bx then
+            local s = resolvePanelScale(r, bm)
+            st.exitTicks = st.exitTicks + 1
+            if st.exitTicks <= 2 then
+                r.tap(math.floor(720 * s + 0.5), math.floor(120 * s + 0.5), {
+                    raw = true,
+                    label = "survivors_arrive_dismiss_mask",
+                    afterMs = delay + 450,
+                })
+                return
+            end
+            r.key("back", { afterMs = delay + 550 })
+            return
         end
 
         local mx, my, m = nil, nil, nil
@@ -11183,7 +11352,7 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
 
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 6 then
-            return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0)
+            return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
         end
         r.sleep(400)
     end)
@@ -12238,10 +12407,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.35 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.36 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.35 (`1440x3200` + `1440x2560` + `720x1280`): synced 16:9 Quick-Queue & Academy Research alignment
--- (`ISS-52bb0822`); 328 anchors, ZERO spend.
+-- Wave 56.36 (`1440x3200` + `1440x2560` + `720x1280`): synced Survivor Arrival acceptance & Wave 10.27 telemetry
+-- (`ISS-5d466209`); 330 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

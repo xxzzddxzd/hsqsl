@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.35 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.36 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.35 (`1440x3200` + `1440x2560` + `720x1280`): Batch 3 `ISS-52bb0822` (`MODULE_ZERO_YIELD::research` on
--- 16:9 `1440x2560`): fix Quick-Queue ~64px 16:9 vertical shift (`quick_queue_close_arrow_16x9`,
--- `quick_queue_builder1_idle_go_16x9`, widened `quick_queue_tab_city_active`/`_inactive`) + non-notched 16:9
--- `research_screen_marker` (`y1:310`) & live-marker-relative Academy `TAB_TAPS`; 328 anchors, ZERO spend.
+-- Wave 56.36 (`1440x3200` + `1440x2560` + `720x1280`): Batch 4 `ISS-5d466209` (`SURVIVOR_ARRIVAL_UNACCEPTED::survivors`):
+-- zero-spend Survivor Arrival acceptance (`signal_hud_survivor_arrive_card` + unique `modal_survivor_arrive_banner` +
+-- `btn_welcome_survivors_blue` / anchor-relative `欢迎新成员`, Wave 10.27 `survivor_accepted`/`survivors_arrival_accepted`/
+-- `hud_survivor_arrive_cleared` + immediate post-acceptance workplace staffing); 330 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

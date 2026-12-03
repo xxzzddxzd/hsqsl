@@ -723,6 +723,11 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("survivors", 300, 900)
             r.trace("survivors_no_vacancy_cooldown", { reason = reason or "survivors_no_vacancy", cooldownSec = 900 })
         end,
+        onArrivalAccepted = function()
+            clearEmptyLock("survivors", true)
+            clearCooldown("survivors")
+            markCooldown("survivors_arrive", 60, 180)
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -1435,6 +1440,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
+        if not cityHudVisible and allowSurvivors
+            and anchors.modal_survivor_arrive_banner
+            and r.exists("modal_survivor_arrive_banner", { quiet = true }) then
+            return dispatchTo(r, "survivors_arrival_resume", sSurvivorsEnter, "survivors", 30, 120)
+        end
+
         if not cityHudVisible and allowSurvivors and isReady("survivors")
             and anchors.survivors_panel_overview_marker
             and r.exists("survivors_panel_overview_marker", { quiet = true }) then
@@ -1651,6 +1662,16 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
         end
 
+        -- Wave 56.36 (ISS-5d466209): Top-left Survivor Arrival portrait card (`幸存者抵达`) takes immediate priority
+        -- even while workplace `+` sweep sits in 900s `survivors_no_vacancy_cooldown`!
+        local hasSurvivorArriveCard = anchors.signal_hud_survivor_arrive_card
+            and r.exists("signal_hud_survivor_arrive_card", { quiet = true })
+        if allowSurvivors and hasSurvivorArriveCard and isReady("survivors_arrive") then
+            markCooldown("survivors_arrive", 60, 180)
+            clearCooldown("survivors")
+            return dispatchTo(r, "survivors_arrival", sSurvivorsEnter, "survivors", 60, 180)
+        end
+
         if allowSurvivors and isReady("survivors")
             and ((anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
                 or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true }))) then
@@ -1791,7 +1812,8 @@ function M.register(rt, tracker, anchors, opts)
                 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                     or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
             consider("survivors", allowSurvivors,
-                (anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+                (anchors.signal_hud_survivor_arrive_card and r.exists("signal_hud_survivor_arrive_card", { quiet = true }))
+                    or (anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
                     or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true })))
             consider("mail", allowDaily,
                 (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))

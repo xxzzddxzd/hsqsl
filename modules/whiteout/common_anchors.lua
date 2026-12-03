@@ -839,6 +839,35 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.36 (ISS-5d466209): Top-left City HUD Survivor Arrival portrait card (3 bearded winter survivors waiting at gate).
+    -- Extracted from mumu1 851e/cycle_2_after.png; verified 135/135 City HUD hits across BOTH 1440x2560 & 720x1280, 0 non-City FPs!
+    signal_hud_survivor_arrive_card = {
+        mainColor = "0x1C7ACD",
+        offsets = "-127|150|0x91573C,-101|0|0xE2E5E9,51|150|0x31435D,51|75|0xD8A463,-25|75|0x8FA0BC,-152|75|0x727989,-76|75|0x411D1D,-50|150|0xAFB5C2",
+        region = { 0, 489, 316, 731 },
+        similarity = 88,
+        minScore = 0.88,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -50, 75 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
+    -- Wave 56.36 (ISS-5d466209): Unique `幸存者抵达` (`ui_panel_construct_survivorarrivepanel`, `guide_bg_010_001` panelCount=1,
+    -- sharedWithSpendPanels=0, riskSource=safe, spendButtons=[]) snow-walkers artwork banner guard.
+    -- Extracted from mumu1_w10_survivor_arrive_dialog.png; verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    modal_survivor_arrive_banner = {
+        mainColor = "0x8B9EB9",
+        offsets = "306|-178|0x2D313C,306|178|0xEBF9FE,-306|-178|0x474851,-306|178|0xC9DDEF,-76|178|0x814B2A,-153|-89|0x9B8884,0|-178|0x743E1D,306|0|0xB5C3D5",
+        region = { 244, 294, 1136, 826 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
 }
 
 M.DAILY = {

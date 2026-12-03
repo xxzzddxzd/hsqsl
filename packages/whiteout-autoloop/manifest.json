@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.35（Wave 56.35 Batch 3 candidate + 328 锚点）：根治 mumu1 16:9 学院科研零产出 ISS-52bb0822——修复 16:9 快捷队列抽屉整体上移 ~64px（新增 0 误报 quick_queue_close_arrow_16x9 与 quick_queue_builder1_idle_go_16x9，放宽 quick_queue_tab_city_active/_inactive 上界至 780）、放宽无刘海 16:9 科研所标记 research_screen_marker 上界至 310，并将发展/经济/战斗切页坐标改为锚点相对 my-197*s 精准命中三分辨率；严格零耗钻零消费。",
-  "version": "1.50.35",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.36（Wave 56.36 Batch 4 candidate + 330 锚点）：全面闭环跨分辨率新幸存者抵达接纳 ISS-5d466209——新增 2 个 0 误报锚点 signal_hud_survivor_arrive_card（135/135 1440p+720p 主城头像卡）与唯一插画守卫 modal_survivor_arrive_banner（1/1、0/249 FP），优先点击欢迎新成员并突破 900s 无空岗冷却，上报完整 Wave 10.27 遥测（survivor_accepted/survivors_arrival_accepted/hud_survivor_arrive_cleared）并即刻串联新成员上岗分配；严格零耗钻零消费。",
+  "version": "1.50.36",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -285,6 +285,12 @@
       "bundled": true
     },
     "survivors_panel_overview_marker": {
+      "bundled": true
+    },
+    "signal_hud_survivor_arrive_card": {
+      "bundled": true
+    },
+    "modal_survivor_arrive_banner": {
       "bundled": true
     },
     "mail_screen_header": {
@@ -1022,12 +1028,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796270662591,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.35 Batch 3 candidate (328 anchors) offline verified",
-    "traceSummary": "Wave 56.35 refined candidate (adce + 1e62 fix): btn_research_start_blue attach='center' (matching centered tech modal y=1940..2065 on 1440x2560 & y=970..1033 on 720x1280) strictly gated on modal_upgrade_close_x in sTree and research_screen_marker in research_resume (0 non-Academy FPs) + hud_quick_queue_tab_red y1=1260 + follow_guide research_screen_handoff; strictly zero spend",
-    "verifiedRunId": "mumu1_20261203_042937_851e",
-    "promotedAt": "2026-12-03T04:35:29.671Z",
-    "promotedBy": "gmide-qa-watcher (mumu1)",
-    "qaNotes": "Wave 10 Batch 3 v1.50.35 verified on mumu1 (1440x2560, mumu1_20261203_042937_851e): 2/2 cycles (130r, 66a), 0 issues, 0 research_enter_timeout, 0 research_qq_timeout, 16:9 Quick-Queue + relative tapResearchTab + follow_guide research_screen_handoff + btn_research_start_blue attach=center delivered researchStarts=2 + allianceHelps=2 (research [S,S] 13/13 effective actions, snapped 10-visit E/D streak, MODULE_ZERO_YIELD::research cleared) + furnaceUpgrades=2 + exploreWins=1 (+4460 power 627522->631982), 0 FPs across 1214 traces, 0 proactive bag, strictly 0 diamond spend (+10 earned 6178->6188 across all 4 lossless PNGs, +30 vs 6158 baseline), ISS-52bb0822 resolved."
+    "verifiedAt": 1796273665143,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.36 Batch 4 candidate (330 anchors) offline verified",
+    "traceSummary": "Wave 56.36 Batch 4 candidate (ISS-5d466209): zero-spend Survivor Arrival acceptance (signal_hud_survivor_arrive_card 135/135 0 non-City FP + unique modal_survivor_arrive_banner 1/1 0/249 FP + btn_welcome_survivors_blue / exact relative accept), Wave 10.27 telemetry (hud_survivor_arrive_card, survivor_accepted, survivors_arrival_accepted, hud_survivor_arrive_cleared), bypasses 900s no_vacancy cooldown and chains directly into workplace staffing; strictly zero spend",
+    "verifiedRunId": "mumu1_20261203_045619_d67b,mumu2_20261203_050338_f210",
+    "promotedAt": "2026-12-03T05:10:16.202Z",
+    "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
+    "qaNotes": "Wave 10 Batch 4 v1.50.36 dual-verified on mumu1 (1440x2560, mumu1_20261203_045619_d67b: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared -> chained survivors_assigned 16 taps, survivors [S] 22/22 effective actions, 0 FPs, 0 proactive bag, 6238 diamonds +50 vs 6188 baseline, 0 spend, ISS-5d466209 resolved) and mumu2 (720x1280, mumu2_20261203_050338_f210: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, ineffectiveVisitRate=0, 720p survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared visually growing 4/24->24/24 full survivors with top-left card gone, 0 FPs, 0 proactive bag, 5062 diamonds +190 vs 4872 baseline, 0 spend)."
   }
 }
