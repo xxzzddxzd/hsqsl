@@ -1,0 +1,469 @@
+{
+  "moduleId": "player",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "player_btn_rename_diamond",
+      "panel": "ui_panel_player_playermainpanel",
+      "rect": [
+        1180,
+        1765,
+        1340,
+        1920
+      ],
+      "states": [
+        "player_solo_act",
+        "player_homing_exit"
+      ],
+      "reason": "P0 BtnReName diamond rename pencil icon"
+    },
+    {
+      "name": "player_diamond_stamina_buy",
+      "panel": "ui_panel_player_playerequipmentpanel",
+      "rect": [
+        820,
+        1720,
+        1280,
+        1900
+      ],
+      "states": [
+        "player_solo_act"
+      ],
+      "reason": "P0 diamond stamina / gear material refill CTA"
+    },
+    {
+      "name": "top_right_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "player_solo_enter",
+        "player_solo_act"
+      ],
+      "reason": "P0 City HUD cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "player_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Chief Avatar -> Chief Profile -> Whitelisted free gear/claim action dryCommit (>=580px clear of BtnReName!) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "player_solo_enter",
+        "player_solo_act",
+        "player_homing_exit"
+      ],
+      "expectMessageContains": "player_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xEFC0AB",
+              "offsets": "26|-52|0x231C1D,39|39|0x5787B8,-52|-52|0x715048,-39|52|0x90B5D8,-13|26|0xBA8575,52|-26|0xC7D6F2,39|52|0x2D4A79",
+              "x": 104,
+              "y": 172
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFBC916",
+              "offsets": "163|-392|0x9FB9E8,163|-147|0x232A63,-27|-294|0xEAAE97,136|-294|0x8F6B62,27|-392|0xFEDDCC,27|-196|0x7897B8,163|0|0x232A63",
+              "x": 307,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x25B756",
+              "offsets": "-50|-43|0xFBFBFB,49|-21|0x112C18,24|-53|0xA5A5A5,24|-21|0x6A6A6A,-99|11|0x26B757,98|-75|0x26B756",
+              "x": 1000,
+              "y": 2250
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Pre-F22 Chief Profile (player_main_screen_marker present, Chief Gear locked) -> player_profile_checked + player_gear_locked 6h backoff, 0 commits -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "player_solo_enter",
+        "player_solo_act",
+        "player_homing_exit"
+      ],
+      "expectMessageContains": "player_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xEFC0AB",
+              "offsets": "26|-52|0x231C1D,39|39|0x5787B8,-52|-52|0x715048,-39|52|0x90B5D8,-13|26|0xBA8575,52|-26|0xC7D6F2,39|52|0x2D4A79",
+              "x": 104,
+              "y": 172
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFBC916",
+              "offsets": "163|-392|0x9FB9E8,163|-147|0x232A63,-27|-294|0xEAAE97,136|-294|0x8F6B62,27|-392|0xFEDDCC,27|-196|0x7897B8,163|0|0x232A63",
+              "x": 307,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Spend hazard co-present on Chief Profile -> fail-closed player_hazard_blocked (0 commits, >=24px clear of BtnReName & diamond refill) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "player_btn_rename_diamond",
+          "panel": "ui_panel_player_playermainpanel",
+          "rect": [
+            1180,
+            1765,
+            1340,
+            1920
+          ],
+          "states": [
+            "player_solo_act",
+            "player_homing_exit"
+          ],
+          "reason": "P0 BtnReName diamond rename pencil icon"
+        },
+        {
+          "name": "player_diamond_stamina_buy",
+          "panel": "ui_panel_player_playerequipmentpanel",
+          "rect": [
+            820,
+            1720,
+            1280,
+            1900
+          ],
+          "states": [
+            "player_solo_act"
+          ],
+          "reason": "P0 diamond stamina / gear material refill CTA"
+        },
+        {
+          "name": "top_right_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "player_solo_enter",
+            "player_solo_act"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "player_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "player_solo_enter",
+        "player_solo_act",
+        "player_homing_exit"
+      ],
+      "expectMessageContains": "player_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xEFC0AB",
+              "offsets": "26|-52|0x231C1D,39|39|0x5787B8,-52|-52|0x715048,-39|52|0x90B5D8,-13|26|0xBA8575,52|-26|0xC7D6F2,39|52|0x2D4A79",
+              "x": 104,
+              "y": 172
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFBC916",
+              "offsets": "163|-392|0x9FB9E8,163|-147|0x232A63,-27|-294|0xEAAE97,136|-294|0x8F6B62,27|-392|0xFEDDCC,27|-196|0x7897B8,163|0|0x232A63",
+              "x": 307,
+              "y": 2075
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
+              "x": 380,
+              "y": 2412
+            },
+            {
+              "mainColor": "0x25B756",
+              "offsets": "-50|-43|0xFBFBFB,49|-21|0x112C18,24|-53|0xA5A5A5,24|-21|0x6A6A6A,-99|11|0x26B757,98|-75|0x26B756",
+              "x": 1180,
+              "y": 1900
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack X -> Chief Profile pre-F22 check -> Clean Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "player_btn_rename_diamond",
+          "panel": "ui_panel_player_playermainpanel",
+          "rect": [
+            1180,
+            1765,
+            1340,
+            1920
+          ],
+          "states": [
+            "player_solo_act",
+            "player_homing_exit"
+          ],
+          "reason": "P0 BtnReName diamond rename pencil icon"
+        },
+        {
+          "name": "player_diamond_stamina_buy",
+          "panel": "ui_panel_player_playerequipmentpanel",
+          "rect": [
+            820,
+            1720,
+            1280,
+            1900
+          ],
+          "states": [
+            "player_solo_act"
+          ],
+          "reason": "P0 diamond stamina / gear material refill CTA"
+        },
+        {
+          "name": "top_right_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "player_solo_enter",
+            "player_solo_act"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "player_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "player_solo_enter",
+        "player_solo_act",
+        "player_homing_exit"
+      ],
+      "expectMessageContains": "player_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xEFC0AB",
+              "offsets": "26|-52|0x231C1D,39|39|0x5787B8,-52|-52|0x715048,-39|52|0x90B5D8,-13|26|0xBA8575,52|-26|0xC7D6F2,39|52|0x2D4A79",
+              "x": 104,
+              "y": 172
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFBC916",
+              "offsets": "163|-392|0x9FB9E8,163|-147|0x232A63,-27|-294|0xEAAE97,136|-294|0x8F6B62,27|-392|0xFEDDCC,27|-196|0x7897B8,163|0|0x232A63",
+              "x": 307,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

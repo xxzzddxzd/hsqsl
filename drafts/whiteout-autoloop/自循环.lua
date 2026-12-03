@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.55 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.56 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.55 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 20 (Phase 2 Business Module #7 — 27/39 = 69.2% built!: `N_bank_embassy` standalone `mod_bank_embassy.lua` `ISS-d7e35e8d`):
--- add standalone `mod_bank_embassy.lua` composing `shared_queue` (`S5_queue`) with 3 cross-res 0%-FP anchors (`btn_city_embassy_help_bubble`, `btn_qq_daily_todo_claim_green`, `city_buff_screen_marker`),
--- claiming free Embassy Help & Quick-Queue Tab 3 Daily green checkmarks (`{ commit = true }`), read-only City Buffs inspection, hard-default `allowBankDeposit = false` zero-diamond Bank guard, `>= 4h` persisted cooldown, and PR #48 3-Phase Homing Solo Driver for `soloModule="bank_embassy"`; 25 modules, 383 anchors, ZERO spend.
+-- Wave 56.56 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 21 (70%+ Milestone 28/39 = 71.8% built + 101 runtime edges!: `N_player` standalone `mod_player.lua` `ISS-6f2cc729` + `mumu2` `ISS-1a886d8f`):
+-- add standalone `mod_player.lua` for Chief Profile & F22+ Chief Gear (`hud_chief_avatar_top_left` -> `player_main_screen_marker`, 3 cross-res 0%-FP anchors, hard-blocking `BtnReName` diamond rename, `{ commit = true }` on gear upgrades, pre-F22 `player_gear_locked` 6h backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="player"`),
+-- and fix `mumu2` `ISS-1a886d8f` by preserving `furnace_climb_speedup_empty_yield` in `mod_city_ops.lua` sExit so empty speedup checks trigger escalating furnace backoff; 26 modules, 386 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -64,6 +64,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowRankedEvents = PARAMS.allowRankedEvents,
     allowAutoRally = PARAMS.allowAutoRally,
     allowBankEmbassy = PARAMS.allowBankEmbassy,
+    allowPlayer = PARAMS.allowPlayer,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

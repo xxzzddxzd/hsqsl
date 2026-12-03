@@ -7,8 +7,8 @@
 ```text
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
-├── modules/whiteout/                  # 25 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 383 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.55 大使馆互助/日常待办绿勾/城镇增益 3 锚点 `btn_city_embassy_help_bubble` / `btn_qq_daily_todo_claim_green` / `city_buff_screen_marker`、Wave 56.54 联盟战争/自动集结 5 锚点、Wave 56.53 周期冲榜/转盘付费盾 3 锚点、Wave 56.52 英雄特训营/装备锁 4 锚点、Wave 56.51 野外野兽/自动狩猎 2 锚点、Wave 56.50 联盟领地/仓库 4 锚点、Wave 56.49 游荡商人 3 锚点）
+├── modules/whiteout/                  # 26 个共享业务与基础模块（Lua 5.2.4）
+│   ├── common_anchors.lua             # 386 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.56 领主档案/头像/部队 3 锚点 `hud_chief_avatar_top_left` / `player_main_screen_marker` / `player_troops_overview_marker`、Wave 56.55 大使馆互助/日常待办绿勾/城镇增益 3 锚点、Wave 56.54 联盟战争/自动集结 5 锚点、Wave 56.53 周期冲榜/转盘付费盾 3 锚点、Wave 56.52 英雄特训营/装备锁 4 锚点）
 │   ├── common_nav.lua                 # 全局打断（P0 确认退出游戏左橙「取消」拦截含 1 轮 `dismiss_settle` 防连点护栏 + Wave 56.49 P0 `ISS-52d06449` 严禁在加速/升级/钻石弹窗上触发并记录 `speedupOverflowDismisses`、断网重连、P0 加载/重连启动页纯心跳等待、首次充值赠送/里程碑现金礼包/储值中心 P0 逃逸、不活跃换盟推荐 `温馨提示` P0 关 X 拦截、问卷调查红缎带 X 关闭、16:9 剧情跳过、暴风雪/新解锁/活动/升级祝贺/探险战败退出）与通用返回/导航（含 `isStoreScreen`、`isArenaScreen`、`isHospitalScreen`、`isQuickQueueOpen`、`chapter_dialog_close` 严排明屏 HUD 等）
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather` 与 `mod_bank_embassy` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
@@ -16,13 +16,14 @@
 │   ├── shared_accel.lua               # S8 通用免费加速弹窗安全加速器共享原语
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费领奖原语
 │   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语
-│   ├── mod_autoloop.lua               # 「自循环」感知调度器（支持 `rt.getSoloModule()` 十三大三段式归位单测 `formation`/`event_claim`/`shop`/`accel`/`queue`/`march`/`store`/`alliance`/`gather`/`hero_equip`/`ranked_events`/`auto_rally`/`bank_embassy`）
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（支持 `rt.getSoloModule()` 十四大三段式归位单测 `formation`/`event_claim`/`shop`/`accel`/`queue`/`march`/`store`/`alliance`/`gather`/`hero_equip`/`ranked_events`/`auto_rally`/`bank_embassy`/`player`）
 │   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.50）
 │   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.51）
 │   ├── mod_hero_equip.lua             # M_hero 英雄特训营共鸣与英雄装备深化模块（Wave 56.52）
 │   ├── mod_ranked_events.lua          # N_ranked_events 周期冲榜（最强王国/发展冲刺）与转盘免费领奖模块（Wave 56.53）
 │   ├── mod_auto_rally.lua             # N_auto_rally 联盟 8 小时自动加入集结开启与定时续期模块（Wave 56.54）
-│   ├── mod_bank_embassy.lua           # N_bank_embassy 大使馆互助、快捷队列日常待办绿勾免费领、城镇增益只读巡检与银行零存钻护栏模块（Wave 56.55 Phase 2 #7 `ISS-d7e35e8d` — 27/39 = 69.2%：组合 `shared_queue`，点主城大使馆互助气泡 `btn_city_embassy_help_bubble` 与 Tab 3 日常绿勾 `btn_qq_daily_todo_claim_green` (`{ commit = true }`)，`allowBankDeposit = false` 默认严禁锁钻存款，严禁付费护盾/迁城/充值页，内置 `soloModule="bank_embassy"` 三段式归位单测驱动）
+│   ├── mod_bank_embassy.lua           # N_bank_embassy 大使馆互助、快捷队列日常待办绿勾免费领与银行零存钻护栏模块（Wave 56.55）
+│   ├── mod_player.lua                 # N_player 领主档案与 F22+ 统帅装备/宝石模块（Wave 56.56 Phase 2 #8 `ISS-6f2cc729` — 28/39 = 71.8% 破 70% 里程碑：左上领主头像直达 `领主档案`，全装备升级与领奖带 `{ commit = true }`，前 22 本优雅发 `player_gear_locked` 写 6h 冷却，P0 硬拦截 `BtnReName` 钻改名与付费礼包，内置 `soloModule="player"` 三段式归位单测驱动）
 │   ├── mod_city_ops.lua               # 城内建设、熔炉优先（Pre-QQ 优先点温度标牌回炉 + Wave 56.51 `ISS-497c2f24` 720p 快捷队列城镇页回切 + 闲置建队空加速即刻发 `furnace_climb_queue_busy` 让出 + 加速溢出撤回熔断）、快捷队列、幸存者抵达接纳、野外采集兼容重导出（主体已独立至 `mod_gather.lua`）、领主指令、按需零钻批量补货与队列加速（复用 `shared_accel`）
 │   ├── mod_hospital.lua               # 医务所伤兵免费治疗（Wave 56.40 P4 Pilot `ISS-c46e8c68`：主城伤兵气泡/子页恢复 → `快速选择` → 免费蓝色 `治疗` → 自动回城顺手点免费联盟互助气泡；零伤兵指数退避 `600→1200→1800s`、治疗中忙态保护、缺货零钻批量补货/唤醒采集；P0 严禁点击黄色 `立即完成`）
 │   ├── mod_arena.lua                  # 探险/万国远征竞技场每日免费挑战（Wave 56.42–43 `ISS-e08d9c03` + `S6_formation`：左侧快捷队列 Tab 3「日常」红点自门控直达 `ArenaMainPanel` → 跳过首访对话/强制防守 → 挑底部第 5/4 行低战力对手 → 复用 `shared_formation` 双兼容 SLG `进攻阵容配置` 蓝「开始战斗」与 5 英雄布阵且支持 `dryCommit` 预演，单趟限 `<=2` 场；`0/5` 或未解锁直锁 `>=6h`；P0 严禁点 `BtnShop`、`+` 与刷新）
@@ -40,7 +41,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.55 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-autoloop/             # v1.50.56 — 主力「自循环」自包含脚本（script.lua + manifest.json）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -52,7 +53,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.55`，内嵌 `gmRuntime v2.6.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.56`，内嵌 `gmRuntime v2.6.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

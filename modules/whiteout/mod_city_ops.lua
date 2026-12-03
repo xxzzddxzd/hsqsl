@@ -1220,6 +1220,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         triedPreQqCenter = false,
         preQqPanSpec = nil,
         clearedExitRadial = false,
+        speedupsExhaustedExit = false,
         furnaceUpgradeOpenCount = 0,
         onFurnaceUpgradeSheet = false,
         furnaceUpgradeSheetWait = 0,
@@ -1260,6 +1261,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.triedPreQqCenter = false
         st.preQqPanSpec = nil
         st.clearedExitRadial = false
+        st.speedupsExhaustedExit = false
         st.furnaceUpgradeOpenCount = 0
         st.onFurnaceUpgradeSheet = false
         st.furnaceUpgradeSheetWait = 0
@@ -1950,6 +1952,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
                 if tracker.speedupsExhausted and not wasExhausted then
                     r.trace("furnace_climb_speedups_exhausted", {})
+                    st.speedupsExhaustedExit = true
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -2324,8 +2327,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
                 return
             end
-            local doneReason = tracker.furnaceResourcesExhausted and "resources_exhausted"
-                or (tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action" or "exited_to_city")
+            -- Wave 56.56 (mumu2 ISS-1a886d8f): Preserve semantic `furnace_climb_speedup_empty_yield` reason
+            -- instead of overwriting with `exited_to_city` so `mod_autoloop` applies escalating furnace backoff!
+            local doneReason = (st.speedupsExhaustedExit and "furnace_climb_speedup_empty_yield")
+                or (tracker.furnaceResourcesExhausted and "resources_exhausted")
+                or (tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action")
+                or "exited_to_city"
             tracker.furnaceResourcesExhausted = false
             return finish(r, doneReason)
         end

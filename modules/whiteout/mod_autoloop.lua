@@ -21,6 +21,7 @@ local modHeroEquip = require("whiteout.mod_hero_equip")
 local modRankedEvents = require("whiteout.mod_ranked_events")
 local modAutoRally = require("whiteout.mod_auto_rally")
 local modBankEmbassy = require("whiteout.mod_bank_embassy")
+local modPlayer = require("whiteout.mod_player")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -236,6 +237,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "bank_embassy" or soloMod == "mod_bank_embassy" then
         return modBankEmbassy.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.56 (ISS-6f2cc729 / N_player): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "player"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "player" or soloMod == "mod_player" then
+        return modPlayer.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -257,6 +263,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowRankedEvents = allowModule("ranked_events", opts.allowRankedEvents)
     local allowAutoRally = allowModule("auto_rally", opts.allowAutoRally)
     local allowBankEmbassy = allowModule("bank_embassy", opts.allowBankEmbassy)
+    local allowPlayer = allowModule("player", opts.allowPlayer)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -308,6 +315,7 @@ function M.register(rt, tracker, anchors, opts)
         rankedEventClaims = 0,
         autoRallyActivations = 0,
         bankEmbassyActions = 0,
+        playerUpgrades = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -322,6 +330,7 @@ function M.register(rt, tracker, anchors, opts)
             ranked_events = 0,
             auto_rally = 0,
             bank_embassy = 0,
+            player = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -373,6 +382,7 @@ function M.register(rt, tracker, anchors, opts)
         ranked_events = 10800,
         auto_rally = 27000,
         bank_embassy = 14400,
+        player = 21600,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -819,6 +829,17 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("bank_embassy", 1800, 14400)
             emptyUntilTs["bank_embassy"] = os.time() + 14400
             r.trace("bank_embassy_cooldown_set", { reason = reason, cooldownSec = 14400 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sPlayerEnter = modPlayer.registerPlayerFlow(rt, tracker, anchors, {
+        prefix = "loop_player",
+        onDone = function(r, reason)
+            markCooldown("player", 2400, 21600)
+            emptyUntilTs["player"] = os.time() + 21600
+            r.trace("player_cooldown_set", { reason = reason, cooldownSec = 21600 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1667,6 +1688,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "bank_embassy_resume", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
         end
 
+        -- Wave 56.56 (N_player / ISS-6f2cc729): Resume Chief Profile if already open!
+        if not cityHudVisible and allowPlayer and isReady("player") and modPlayer.isPlayerProfileScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "player_resume", sPlayerEnter, "player", 2400, 21600)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -2152,6 +2179,11 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.55 (N_bank_embassy / ISS-d7e35e8d): Low-overhead 4h periodic Embassy Help & Daily Todo green checkmarks!
         if allowBankEmbassy and isReady("bank_embassy") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "bank_embassy", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
+        end
+
+        -- Wave 56.56 (N_player / ISS-6f2cc729): Low-overhead 6h periodic Chief Profile & Gear check!
+        if allowPlayer and isReady("player") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "player", sPlayerEnter, "player", 2400, 21600)
         end
 
         -- 3. Idle / Cycle Watch

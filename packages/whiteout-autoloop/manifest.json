@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.55（Wave 56.55 Ops Wave 20 — 27/39 = 69.2% built!: N_bank_embassy 大使馆互助、日常待办绿勾免费领与零存钻银行护栏 mod_bank_embassy.lua ISS-d7e35e8d candidate + 25 模块 + 383 锚点）：新增 mod_bank_embassy.lua 组合 shared_queue（3 个跨分辨率 0% FP 锚点 btn_city_embassy_help_bubble / btn_qq_daily_todo_claim_green / city_buff_screen_marker，全不可逆互助与领奖带 { commit = true }，allowBankDeposit=false 默认严禁锁钻存款，城镇增益只读巡检，>=4h 冷却，soloModule=bank_embassy 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.55",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.56（Wave 56.56 Ops Wave 21 — 破 70% 里程碑 28/39 = 71.8% built + 101 runtime edges!: N_player 领主档案与 F22+ 统帅装备模块 mod_player.lua ISS-6f2cc729 + mumu2 ISS-1a886d8f candidate + 26 模块 + 386 锚点）：新增 mod_player.lua（3 个跨分辨率 0% FP 锚点 hud_chief_avatar_top_left / player_main_screen_marker / player_troops_overview_marker，严禁 BtnReName 钻改名，前 22 本优雅发 player_gear_locked 写 6h 冷却，soloModule=player 三段式归位单测）；修复 mumu2 ISS-1a886d8f 保留 furnace_climb_speedup_empty_yield 触发熔炉指数退避；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.56",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.55（Wave 56.55 candidate：N_bank_embassy mod_bank_embassy.lua，27/39 = 69.2% built）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.56（Wave 56.56 candidate：N_player mod_player.lua + mumu2 ISS-1a886d8f，28/39 = 71.8% built）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1180,6 +1180,15 @@
     },
     "btn_city_embassy_help_bubble": {
       "bundled": true
+    },
+    "hud_chief_avatar_top_left": {
+      "bundled": true
+    },
+    "player_main_screen_marker": {
+      "bundled": true
+    },
+    "player_troops_overview_marker": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1200,9 +1209,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261203_230508_887e",
-    "promotedAt": "2026-12-03T23:19:01.398Z",
+    "verifiedRunId": "phone_20261203_233700_3bd2",
+    "promotedAt": "2026-12-03T23:50:57.737Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 20 (Phase 2 Business Module #7 N_bank_embassy standalone mod_bank_embassy.lua composing S5_queue + hard allowBankDeposit=false) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.55, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 52/52 PASS across all 13 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (btn_city_embassy_help_bubble 1077,2920), mumu1 (16:9 Daily Tab), mumu2 (720p 0.5x btn_city_embassy_help_bubble 541,1138); L4 Live Fire executed live Embassy Help (bankEmbassyActions: 1) + L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend/subtraction across all 3 devices (phone 26180->26180 100% effective, mumu1 7228 94.7% effective 991515 Power, mumu2 6902 691661 Power). Resolves ISS-d7e35e8d."
+    "qaNotes": "Ops Wave 21 (70%+ Milestone 28/39 = 71.8% + 101 Runtime Edges + mumu1 1M+ Power! N_player standalone mod_player.lua + mumu2 ISS-1a886d8f) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.56, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 56/56 PASS across all 14 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Chief Profile + P0 BtnReName shield), mumu1 (1,019,645 Power!), mumu2; L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26180 89.4% effective, mumu1 7228 1,019,645 Power, mumu2 6902 ISS-1a886d8f resolved). Resolves ISS-6f2cc729 & ISS-1a886d8f."
   }
 }
