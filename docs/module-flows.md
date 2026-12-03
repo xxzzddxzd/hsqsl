@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.49`**（Wave 56.49，`gmRuntime v2.6.0`，共 `19` 个核心 Lua 模块、**`362` 个无损视觉锚点**、`24` 个主调度入口 / `29` 个业务与共享子流；**10/10 共享基础设施叶子全建成 + Phase 2 首个业务新模块 `N_store` 上线**，已完成 Waves 50–56.49 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.50`**（Wave 56.50，`gmRuntime v2.6.0`，共 `20` 个核心 Lua 模块、**`366` 个无损视觉锚点**、`24` 个主调度入口 / `29` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 `N_store` & `M_alliance` 独立深化上线**，已完成 Waves 50–56.50 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,12 +27,12 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.49`）
+## 全局模块总览表（Master Module Overview · `v1.50.50`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.49`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`362` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.50`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`366` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.49 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.50 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.49)** | **W56.49 (P0 `ISS-52d06449`)：严禁 `modal_exit_game_cancel_orange` 在加速/升级/钻石弹窗上触发并收紧 `sim=92/minScore=0.98` (0/500 FP)，彻底杜绝误触黄「立即完成 💎」并熔断加速溢出循环** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已投产(W56.47)** | W56.47 (`ISS-cd8f0967` Col 0 Leaf-First #5)：三端 L3/L4 全绿上线，城市/野外/日常三标签读取与安全跳转已投产 |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.49` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.50` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -985,17 +985,18 @@ review_notes: "" # <-- 待实机无损 PNG 抓帧标定：VIP 每日免费宝箱
 
 ---
 
-### 模块 12：联盟中心四连流水线：宝箱 → 科技 → 互助 → 商店 (`mod_daily.lua :: registerAllianceFlow`)
+### 模块 12：联盟中心五连流水线：宝箱 → 科技 → 互助 → 领地仓库 → 商店 & 无盟自动申盟 (`mod_alliance.lua` / `M_alliance`)
 
-- **源文件**：[mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua#L497-L935)
+- **源文件**：[mod_alliance.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_alliance.lua)（Wave 56.50 / `ISS-3cedd887` 独立抽离深化，组合复用 `S10_shop` [shared_shop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_shop.lua)；`mod_daily.lua` 保留薄重导出兼容）
 - **执行流程链**：
-  `主城点底部「联盟」(hud_btn_alliance，无红点门控) → 若未入盟 (alliance_join_screen_marker) 且开启 autoJoinOpen 则点顶部开放联盟绿色「加入」→ 已入盟在联盟中心按 4 步顺序串联执行：①「联盟宝箱」(btn_alliance_chest_tile)：战利品宝箱点绿「一键领取/领取」→ 切「盟友赠礼」(alliance_chest_tab_gifts_inactive) 再领（绝不点付费买礼包「前往」）→ 返回联盟中心 → ②「联盟科技」(btn_alliance_tech_tile，未缺资源时)：点带绿拇指的推荐科技 (alliance_tech_recommend_thumb) → 仅连点右侧蓝色资源捐献 (btn_alliance_tech_donate_blue，最多 25 次，绝不点左侧黄色钻石捐献) → 关弹窗返回联盟中心 → ③「联盟互助」(btn_alliance_help_tile)：仅点底部绿色「全部帮助」(btn_alliance_help_all_green，赚取每日 2000 联盟币，绝不点月卡「查看」) → 返回联盟中心 → ④「联盟商店」(btn_alliance_shop_tile)：用银蓝色联盟币购买 5m/1h 建造加速 → 切「本周」周商店 (alliance_shop_tab_weekly_inactive) 优先买 -40% 1h 建造/研究加速（上限 6 次，确认框仅点银蓝联盟币钮 btn_alliance_shop_buy_coin；若联盟币不足弹「获取更多」立即关 X 并回滚计数）→ 返回主城`
+  `主城点底部「联盟」(hud_btn_alliance) → 若未入盟 (modal_alliance_welcome_banner / alliance_join_screen_marker) 则经 stepUnalliedAutoApply 点免费绿色「加入」(btn_alliance_join_green, { commit = true }, 发 alliance_apply_sent + >=30m 冷却，P0 严禁「建立联盟」) → 已入盟在联盟中心按 5 步顺序串联执行：①「联盟宝箱」免费绿领(战利品+盟友赠礼) → ②「联盟科技」仅右侧蓝钮免费资源捐献(严禁左黄钻) → ③「联盟互助」免费绿「全部帮助」→ ④「联盟领地」(btn_alliance_territory_tile) →「查看仓库」(btn_alliance_territory_warehouse) 免费绿领({ commit = true }, 发 alliance_warehouse_claimed / alliance_warehouse_empty + 12h 冷却) → ⑤「联盟商店」复用 shared_shop.stepBuy 银蓝联盟币白名单购加速 → 返回主城；支持 soloModule="alliance" 三段式归位单测`
 
 ```yaml
 module: alliance_pipeline
-source: modules/whiteout/mod_daily.lua (registerAllianceFlow)
-trigger: 主城可见 hud_btn_alliance (P14；不要求红点，周期性进入)
-cooldown: 120 轮 / 180s
+source: modules/whiteout/mod_alliance.lua
+status: stable
+trigger: 主城可见 hud_btn_alliance (P14；不要求红点，周期性进入；soloModule="alliance" 直入三段式归位单测)
+cooldown: 120 轮 / 180s (领地仓库 43200s / 12h，无盟申请 1800s / 30m)
 limits:
   max_chest_claims: 10
   max_tech_donations: 25

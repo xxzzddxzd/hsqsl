@@ -15,6 +15,7 @@ local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local modStore = require("whiteout.mod_store")
+local modAlliance = require("whiteout.mod_alliance")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -200,6 +201,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "store" or soloMod == "nomadic_merchant" or soloMod == "mysterious_store" then
         return modStore.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.50 (ISS-3cedd887 / M_alliance): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "alliance"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "alliance" or soloMod == "mod_alliance" then
+        return modAlliance.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -260,6 +266,8 @@ function M.register(rt, tracker, anchors, opts)
         arenaRewardsClaimed = 0,
         storeTrades = 0,
         storeFreeRefreshes = 0,
+        allianceWarehouseClaims = 0,
+        allianceApplies = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -641,7 +649,7 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
     })
 
-    local sAllianceEnter = modDaily.registerAllianceFlow(rt, tracker, anchors, {
+    local sAllianceEnter = modAlliance.registerAllianceFlow(rt, tracker, anchors, {
         prefix = "loop_alliance",
         autoJoinOpen = opts.autoJoinAlliance ~= false,
         onEmptyVisit = function(r, reason)
@@ -953,6 +961,12 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
+            -- Wave 56.50 (ISS-6b0c58ad): Apply escalating empty/busy backoff on `furnace_climb_speedup_empty_yield`!
+            if reason == "furnace_climb_speedup_empty_yield" then
+                local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
+                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = fSec, streak = fStreak })
+                return
+            end
             if reason == "furnace_not_centered_yield"
                 or reason == "non_build_screen_yield"
                 or reason == "furnace_upgrade_sheet_no_action" then
@@ -1045,33 +1059,26 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "research_screen_handoff" then
                 local prereqLocked = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
                     and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
-                local researchBlocked = (not allowResearch) or prereqLocked or (not isReady("research"))
-                -- Wave 56.46 (ISS-59b89693): When `research` is prereq-locked, busy/on cooldown, or disabled,
-                -- apply escalating `guide` empty-visit backoff (`300->600->1200s`) instead of bare 75s cooldown so
-                -- `follow_guide` never loops 6x empty on `research_screen_handoff`!
-                if researchBlocked then
-                    local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
-                    r.trace("guide_research_screen_handoff", {
-                        allowResearch = allowResearch,
-                        prereqLocked = prereqLocked,
-                        researchReady = isReady("research"),
-                        backoffSec = gSec,
-                        streak = gStreak,
-                    })
-                    r.trace("guide_empty_visit_backoff", {
-                        reason = "research_screen_handoff",
-                        cooldownSec = gSec,
-                        streak = gStreak,
-                    })
-                    return
+                local researchReady = isReady("research")
+                -- Wave 56.50 (ISS-b6f4ec58): Apply escalating `guide` empty-visit backoff (`300->600->1200s`) on EVERY
+                -- `research_screen_handoff` so `follow_guide` never loops 6x empty across runs, while still waking
+                -- `research` immediately when allowed and unlocked!
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                if allowResearch and not prereqLocked then
+                    clearEmptyLock("research", true)
+                    clearCooldown("research")
                 end
-                markCooldown("guide", 25, 75)
-                clearEmptyLock("research", true)
-                clearCooldown("research")
                 r.trace("guide_research_screen_handoff", {
                     allowResearch = allowResearch,
                     prereqLocked = prereqLocked,
-                    researchReady = true,
+                    researchReady = researchReady,
+                    backoffSec = gSec,
+                    streak = gStreak,
+                })
+                r.trace("guide_empty_visit_backoff", {
+                    reason = "research_screen_handoff",
+                    cooldownSec = gSec,
+                    streak = gStreak,
                 })
                 return
             end
@@ -1583,6 +1590,9 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
                 or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
                 or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+                or (anchors.btn_alliance_territory_tile and r.exists("btn_alliance_territory_tile", { quiet = true }))
+                or modAlliance.isTerritoryScreen(r, anchors)
+                or modAlliance.isWarehouseModalOpen(r, anchors)
                 or nav.isAllianceHelpScreen(r, anchors)
                 or nav.isAllianceChestScreen(r, anchors)
                 or nav.isAllianceShopScreen(r, anchors)

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.49（Wave 56.49 Ops Wave 14 Phase 2 业务模块 #1: N_store 游荡商人 ISS-6ab1341b + P0 phone ISS-52d06449 candidate + 19 模块 + 362 锚点）：P0 严禁 modal_exit_game_cancel_orange 在加速/升级/钻石弹窗上触发并收紧 sim=92/minScore=0.98 (0/500 FP) 根治误触黄「立即完成 💎」并熔断加速溢出循环；新增 mod_store.lua 组合 shared_shop（M.STORE 3 无损 0/498 FP 锚点，仅买正白名单可负担肉槽位与亮绿免费刷新，全操作带 { commit = true } + 买后重扫 + >=4h 长冷却，soloModule=store 三段式归位单测驱动）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.49",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.50（Wave 56.50 Ops Wave 15 Phase 2 业务模块 #2: M_alliance 独立联盟模块 mod_alliance.lua ISS-3cedd887 + mumu1 ISS-6b0c58ad + mumu2 ISS-b6f4ec58 candidate + 20 模块 + 366 锚点）：自 mod_daily 抽离独立并深化 mod_alliance.lua（宝箱/零钻科技/互助 + S10_shop 联盟商店 + 4 个无损 0% FP 领地仓库锚点带 { commit = true } 与 12h 冷却 + 无盟自动申盟 { commit = true } 与 >=30m 冷却 + soloModule=alliance 三段式归位单测）；修复 furnace_climb_speedup_empty_yield 发 busy 遥测与指数退避 (ISS-6b0c58ad) 及 guide research_screen_handoff 全量退避 (ISS-b6f4ec58)；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.50",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.49（Wave 56.49 candidate：Phase 2 #1 N_store 游荡商人 mod_store.lua + P0 ISS-52d06449）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.50（Wave 56.50 candidate：M_alliance 独立 mod_alliance.lua + ISS-6b0c58ad + ISS-b6f4ec58）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1117,6 +1117,18 @@
     },
     "store_vendor_price_meat_safe": {
       "bundled": true
+    },
+    "btn_alliance_territory_tile": {
+      "bundled": true
+    },
+    "alliance_territory_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_territory_warehouse": {
+      "bundled": true
+    },
+    "alliance_warehouse_modal_marker": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1137,9 +1149,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261203_192805_c1fc",
-    "promotedAt": "2026-12-03T19:46:34.083Z",
+    "verifiedRunId": "phone_20261203_201009_3e5e",
+    "promotedAt": "2026-12-03T20:25:55.318Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 14 (Phase 2 Business Module #1 N_store / mod_store.lua composing S10_shop + P0 ISS-52d06449) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.49, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 28/28 PASS across all 7 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS with pixel-verified P0 currency audit on phone (store_vendor_price_meat_safe 1158,2007 >240px clear of diamonds), mumu1 & mumu2 (P0 fail-closed store_non_vendor_abort 0 slot taps); L4 Live Fire executed live Meat speedup trade + live green free refresh on phone + 95.7% effective default autoloop with exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6702->6702). Resolves ISS-6ab1341b & ISS-52d06449."
+    "qaNotes": "Ops Wave 15 (Phase 2 Business Module #2 M_alliance standalone mod_alliance.lua + Fleet Ticket Hygiene) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.50, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 32/32 PASS across all 8 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Alliance Hub->Territory->Warehouse->empty->City), mumu1, mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 furnace 3/3 B, mumu2 6702->6702 guide research_screen_handoff backoff). Resolves ISS-3cedd887, ISS-6d2bf93e, ISS-0a8b2905, ISS-6b0c58ad, ISS-b6f4ec58."
   }
 }

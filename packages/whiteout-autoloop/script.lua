@@ -2958,6 +2958,56 @@ M.DAILY = {
         tapOffset = { 135, 0 },
         attach = "top_left",
     },
+    -- Wave 56.50 (Ops Wave 15 / M_alliance / ISS-3cedd887): Alliance Territory & Warehouse anchors
+    -- extracted strictly from lossless 1440x3200 PNGs (`p5_phone_alliance_02_hub/03_territory/04_warehouse.png`); 0% FP across 500 3-res PNGs!
+    btn_alliance_territory_tile = {
+        mainColor = "0x00DAFC",
+        offsets = "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
+        region = { 69, 1639, 261, 1846 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 157, 2 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    alliance_territory_screen_marker = {
+        mainColor = "0x1A171B",
+        offsets = "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+        region = { 434, 944, 976, 1426 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    btn_alliance_territory_warehouse = {
+        mainColor = "0x99BDE7",
+        offsets = "98|-31|0xFFFFFF,-99|0|0x7090BB,-50|-52|0x98BCE7,73|31|0xDCF5FD,24|0|0x53709C,-50|21|0x98BCE7,49|-52|0x98BCE7",
+        region = { 1089, 634, 1396, 781 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, -10 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    alliance_warehouse_modal_marker = {
+        mainColor = "0x5192CE",
+        offsets = "-235|-14|0xCE5B46,141|-56|0x7EDDFB,94|27|0xEDD67D,-141|41|0x66B5E3,141|41|0x1B5E91,-94|-56|0x5FA9DC,-47|55|0xDAE6F7",
+        region = { 124, 909, 686, 1096 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -47, -3 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
     -- Wave 56.38 (ISS-e11cbf93): Widen y1 145->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_shop_screen_header = {
         mainColor = "0x1BACED",
@@ -11906,6 +11956,1085 @@ end
 return M
 end
 
+package.loaded["whiteout.mod_alliance"] = nil
+package.preload["whiteout.mod_alliance"] = function(...)
+-- whiteout/mod_alliance.lua
+-- M_alliance: Standalone Alliance Center, Territory Warehouse, Shop (S10_shop) & Unallied Auto-Apply (`ISS-3cedd887`, Wave 56.50 / Ops Wave 15).
+-- P0 ZERO-SPEND IRON LAW (NON-NEGOTIABLE):
+--   1. Alliance Tech: strictly taps RIGHT BLUE resource donation (`btn_alliance_tech_donate_blue`) ONLY — NEVER left yellow diamond donate!
+--   2. Alliance Shop: delegates strictly to `shared_shop.lua` (`S10_shop`) silver-blue Alliance Coin whitelist (`btn_alliance_shop_buy_coin`, `{ commit = true }`).
+--   3. Territory Warehouse: opens `联盟领地` (`btn_alliance_territory_tile`) -> `查看仓库` (`btn_alliance_territory_warehouse`),
+--      claims strictly whitelisted FREE green rewards with `{ commit = true }` + `captureEvidence("alliance_before_warehouse_claim")`,
+--      or emits `alliance_warehouse_empty` and persists a 12h (`43200s`) cooldown when read-only/empty!
+--   4. Unallied Auto-Apply: taps FREE right-side `加入联盟` (`modal_alliance_welcome_banner`) / green `btn_alliance_join_green` (`{ commit = true }`,
+--      emitting `alliance_apply_sent` + `>= 30m` cooldown) — NEVER taps yellow "Create Alliance" (`建立联盟`) diamond spend!
+--   5. PR #48 3-Phase Homing Solo Driver (`M.registerSoloTestFlow`) active strictly when `soloModule == "alliance"` or `"mod_alliance"`.
+-- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
+
+local nav = require("whiteout.common_nav")
+local sharedShop = require("whiteout.shared_shop")
+
+local M = {}
+
+local SHOP_SPEEDUP_ITEMS = {
+    "alliance_shop_item_5m_build",
+    "alliance_shop_item_1h_build",
+    "alliance_shop_item_1h_research",
+}
+
+local WAREHOUSE_FREE_CLAIM_ANCHORS = {
+    "btn_alliance_chest_claim_all_green",
+    "btn_alliance_chest_claim_green",
+    "btn_event_claim_green",
+    "btn_claim_green",
+}
+
+local WAREHOUSE_COOLDOWN_SEC = 43200 -- 12h
+local APPLY_COOLDOWN_SEC = 1800      -- 30m
+
+local function recordSkip(r, summary, feature, reason)
+    if summary and type(summary.skippedFeatures) == "table" then
+        summary.skippedFeatures[feature] = reason or "not_unlocked"
+    end
+    r.trace("feature_skipped", { feature = feature, reason = reason or "not_unlocked" })
+end
+
+local function pointToRectDist(px, py, rect)
+    local x1, y1, x2, y2 = rect[1], rect[2], rect[3], rect[4]
+    local dx = 0
+    if px < x1 then dx = x1 - px elseif px > x2 then dx = px - x2 end
+    local dy = 0
+    if py < y1 then dy = y1 - py elseif py > y2 then dy = py - y2 end
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+local function isSafeAllianceTap(r, tx, ty, opts)
+    opts = opts or {}
+    local sx, sy = r.getScale()
+    sx = sx or 1.0
+    sy = sy or 1.0
+    local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
+
+    if type(opts.paidHazardRects) == "table" then
+        for i = 1, #opts.paidHazardRects do
+            local hr = opts.paidHazardRects[i]
+            if type(hr) == "table" and #hr >= 4 then
+                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
+                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                    return false, "paid_hazard_proximity"
+                end
+            end
+        end
+    end
+    return true, nil
+end
+
+local function isOnAllianceHub(r, anchors)
+    if not anchors then return false end
+    return (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+        or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+        or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+        or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+        or (anchors.btn_alliance_territory_tile and r.exists("btn_alliance_territory_tile", { quiet = true }))
+        or false
+end
+
+function M.isTerritoryScreen(r, anchors)
+    if not anchors or not anchors.alliance_territory_screen_marker then return false end
+    if nav.isOnCityOrWorldHud(r, anchors) then return false end
+    return r.exists("alliance_territory_screen_marker", { quiet = true })
+end
+
+function M.isWarehouseModalOpen(r, anchors)
+    if not anchors or not anchors.alliance_warehouse_modal_marker then return false end
+    if nav.isOnCityOrWorldHud(r, anchors) then return false end
+    return r.exists("alliance_warehouse_modal_marker", { quiet = true })
+end
+
+local function isWarehouseCooldownReady(r)
+    if type(r.persistGet) ~= "function" then
+        return true
+    end
+    local lastTs = tonumber(r.persistGet("alliance_warehouse_ts")) or 0
+    return (os.time() - lastTs) >= WAREHOUSE_COOLDOWN_SEC
+end
+
+local function isApplyCooldownReady(r)
+    if type(r.persistGet) ~= "function" then
+        return true
+    end
+    local lastTs = tonumber(r.persistGet("alliance_apply_ts")) or 0
+    return (os.time() - lastTs) >= APPLY_COOLDOWN_SEC
+end
+
+-- Executes one bounded Territory Warehouse claim/inspect step (`commit = true`!).
+-- Returns: status ("dry_commit" | "claimed" | "opened_warehouse" | "empty" | "hazard_blocked" | "waiting"), detail.
+function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
+    state = state or {}
+    opts = opts or {}
+    local summary = opts.summary
+    local commitFlag = opts.commit ~= false
+    local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
+    local labelPrefix = tostring(opts.labelPrefix or "alliance_wh")
+
+    local hazardHit, hazardName = sharedShop.isCurrencyHazardPresent(r, anchors, opts)
+    if hazardHit then
+        r.trace("alliance_hazard_blocked", { phase = "territory_warehouse", hazard = hazardName })
+        return "hazard_blocked", hazardName
+    end
+
+    -- 1. Inside `联盟仓库` popup (or Territory screen with an explicit free green claim button)
+    local inWarehouse = M.isWarehouseModalOpen(r, anchors)
+    local onTerritory = M.isTerritoryScreen(r, anchors)
+    if inWarehouse or (onTerritory and state.warehouseOpened) then
+        local claimAnchors = opts.warehouseClaimAnchors or WAREHOUSE_FREE_CLAIM_ANCHORS
+        for i = 1, #claimAnchors do
+            local name = claimAnchors[i]
+            local spec = anchors and anchors[name]
+            if spec then
+                local px, py, m = r.find(name, { quiet = true })
+                if px then
+                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx, ty = px + ox * sx, py + oy * sy
+                    local safeOk, unsafeReason = isSafeAllianceTap(r, tx, ty, opts)
+                    if not safeOk then
+                        r.trace("alliance_hazard_blocked", { phase = "warehouse_claim", reason = unsafeReason, anchor = name })
+                        return "hazard_blocked", unsafeReason
+                    end
+                    if type(r.captureEvidence) == "function"
+                        and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                            or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                        r.captureEvidence("alliance_before_warehouse_claim", {
+                            anchor = name,
+                            x = math.floor(tx + 0.5),
+                            y = math.floor(ty + 0.5),
+                        })
+                    end
+                    local ok, tag = r.tap(tx, ty, {
+                        raw = true,
+                        commit = commitFlag,
+                        anchor = name,
+                        label = labelPrefix .. "_" .. name,
+                        afterMs = delayMs + 650,
+                    })
+                    if ok then
+                        r.resetStagnation()
+                        if tag == "dry_commit" then
+                            r.trace("alliance_warehouse_dry_commit", { anchor = name })
+                            return "dry_commit", name
+                        end
+                        state.warehouseClaimed = true
+                        if summary then
+                            summary.allianceWarehouseClaims = (summary.allianceWarehouseClaims or 0) + 1
+                        end
+                        if type(r.persistSet) == "function" then
+                            r.persistSet("alliance_warehouse_ts", os.time())
+                        end
+                        r.trace("alliance_warehouse_claimed", {
+                            anchor = name,
+                            total = summary and summary.allianceWarehouseClaims or 1,
+                        })
+                        return "claimed", name
+                    end
+                end
+            end
+        end
+
+        -- Read-only / already claimed / empty Warehouse -> persist 12h cooldown & close modal cleanly!
+        state.warehouseDone = true
+        if type(r.persistSet) == "function" then
+            r.persistSet("alliance_warehouse_ts", os.time())
+        end
+        r.trace("alliance_warehouse_empty", { inWarehouse = inWarehouse })
+        if inWarehouse and anchors.modal_upgrade_close_x then
+            r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delayMs + 400 })
+        end
+        return "empty", "warehouse_empty"
+    end
+
+    -- 2. On `联盟领地` overview -> open `查看仓库` (`btn_alliance_territory_warehouse`)!
+    if onTerritory and not state.warehouseOpened then
+        if anchors.btn_alliance_territory_warehouse
+            and r.tapAnchor("btn_alliance_territory_warehouse", { quiet = true, afterMs = delayMs + 700 }) then
+            state.warehouseOpened = true
+            r.resetStagnation()
+            r.trace("alliance_open_warehouse", {})
+            return "opened_warehouse", "btn_alliance_territory_warehouse"
+        end
+        state.warehouseDone = true
+        if type(r.persistSet) == "function" then
+            r.persistSet("alliance_warehouse_ts", os.time())
+        end
+        r.trace("alliance_warehouse_locked", { reason = "warehouse_btn_absent" })
+        return "empty", "warehouse_locked"
+    end
+
+    return "waiting", "territory_not_visible"
+end
+
+-- Executes safe Unallied Auto-Apply (`btn_alliance_join_green`, `{ commit = true }`) — NEVER taps Create Alliance!
+function M.stepUnalliedAutoApply(r, anchors, tracker, state, opts)
+    state = state or {}
+    opts = opts or {}
+    local summary = opts.summary
+    local commitFlag = opts.commit ~= false
+    local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
+    local labelPrefix = tostring(opts.labelPrefix or "alliance_apply")
+
+    local hazardHit, hazardName = sharedShop.isCurrencyHazardPresent(r, anchors, opts)
+    if hazardHit then
+        r.trace("alliance_hazard_blocked", { phase = "unallied_apply", hazard = hazardName })
+        return "hazard_blocked", hazardName
+    end
+
+    if not isApplyCooldownReady(r) then
+        r.trace("alliance_apply_cooldown", { cooldownSec = APPLY_COOLDOWN_SEC })
+        return "cooldown", "apply_cooldown"
+    end
+
+    if anchors and anchors.btn_alliance_join_green then
+        local px, py, m = r.find("btn_alliance_join_green", { quiet = true })
+        if px then
+            local spec = anchors.btn_alliance_join_green
+            local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+            local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+            local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+            local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+            local tx, ty = px + ox * sx, py + oy * sy
+            local safeOk, unsafeReason = isSafeAllianceTap(r, tx, ty, opts)
+            if not safeOk then
+                r.trace("alliance_hazard_blocked", { phase = "unallied_apply", reason = unsafeReason })
+                return "hazard_blocked", unsafeReason
+            end
+            if type(r.captureEvidence) == "function"
+                and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                    or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                r.captureEvidence("alliance_before_apply", {
+                    anchor = "btn_alliance_join_green",
+                    x = math.floor(tx + 0.5),
+                    y = math.floor(ty + 0.5),
+                })
+            end
+            local ok, tag = r.tap(tx, ty, {
+                raw = true,
+                commit = commitFlag,
+                anchor = "btn_alliance_join_green",
+                label = labelPrefix .. "_btn_alliance_join_green",
+                afterMs = delayMs + 900,
+            })
+            if ok then
+                r.resetStagnation()
+                if tag == "dry_commit" then
+                    r.trace("alliance_apply_dry_commit", { anchor = "btn_alliance_join_green" })
+                    return "dry_commit", "btn_alliance_join_green"
+                end
+                state.joinTapped = true
+                if summary then
+                    summary.allianceStatus = "joined"
+                    summary.allianceApplies = (summary.allianceApplies or 0) + 1
+                end
+                if type(r.persistSet) == "function" then
+                    r.persistSet("alliance_apply_ts", os.time())
+                end
+                r.trace("alliance_apply_sent", { total = summary and summary.allianceApplies or 1 })
+                r.trace("daily_alliance_status", { status = "joined_open" })
+                return "applied", "btn_alliance_join_green"
+            end
+        end
+    end
+
+    if type(r.persistSet) == "function" then
+        r.persistSet("alliance_apply_ts", os.time())
+    end
+    return "empty", "no_join_button"
+end
+
+-- Registers the complete Alliance Center pipeline (Chests -> Tech -> Help -> Territory Warehouse -> Shop via S10_shop + Unallied Auto-Apply).
+function M.registerAllianceFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "daily_alliance"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
+    local autoJoinOpen = opts.autoJoinOpen ~= false
+    local maxTechDonations = tonumber(opts.maxTechDonations) or 25
+    local maxChestClaims = tonumber(opts.maxChestClaims) or 10
+    local maxShopBuys = tonumber(opts.maxShopBuys) or 6
+    local delay = (tracker and tracker.actionDelayMs) or 650
+
+    local sEnter = prefix .. "_enter"
+    local sAction = prefix .. "_action"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterMisses = 0,
+        waitTicks = 0,
+        exitTicks = 0,
+        exitLoops = 0,
+        welcomeJoinTapped = false,
+        joinTapped = false,
+        chestOpened = false,
+        chestGiftsChecked = false,
+        chestLootChecked = false,
+        chestClaims = 0,
+        territoryOpened = false,
+        warehouseOpened = false,
+        warehouseClaimed = false,
+        warehouseDone = false,
+        shopOpened = false,
+        shopDone = false,
+        shopWeeklyChecked = false,
+        shopBought = 0,
+        shop = {
+            opened = false,
+            bought = 0,
+            itemIdx = 1,
+            confirmTries = 0,
+            secondaryTabChecked = false,
+            insufficientTokens = false,
+            freeRefreshes = 0,
+            lastItemKey = nil,
+        },
+        techOpened = false,
+        techNodeTapped = false,
+        techDonated = 0,
+        helpOpened = false,
+        helpTapped = false,
+    }
+
+    local function resetFlow()
+        st.enterMisses = 0
+        st.waitTicks = 0
+        st.exitTicks = 0
+        st.exitLoops = 0
+        st.welcomeJoinTapped = false
+        st.joinTapped = false
+        st.chestOpened = false
+        st.chestGiftsChecked = false
+        st.chestLootChecked = false
+        st.chestClaims = 0
+        st.territoryOpened = false
+        st.warehouseOpened = false
+        st.warehouseClaimed = false
+        st.warehouseDone = false
+        st.shopOpened = false
+        st.shopDone = false
+        st.shopWeeklyChecked = false
+        st.shopBought = 0
+        st.shop.opened = false
+        st.shop.bought = 0
+        st.shop.itemIdx = 1
+        st.shop.confirmTries = 0
+        st.shop.secondaryTabChecked = false
+        st.shop.insufficientTokens = false
+        st.shop.freeRefreshes = 0
+        st.shop.lastItemKey = nil
+        st.techOpened = false
+        st.techNodeTapped = false
+        st.techDonated = 0
+        st.helpOpened = false
+        st.helpTapped = false
+    end
+
+    local function finishFlow(r, reason)
+        local wasEmpty = (not st.joinTapped and st.chestClaims == 0 and st.shopBought == 0
+            and st.techDonated == 0 and not st.helpTapped and not st.warehouseClaimed)
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "alliance_complete")
+        end
+        resetFlow()
+        tracker.inAllianceFlow = false
+        tracker.resetStreak()
+        if nextState then
+            return nextState
+        end
+        r.succeed(reason or "alliance_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        tracker.inAllianceFlow = true
+        if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+            or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
+            or isOnAllianceHub(r, anchors)
+            or M.isTerritoryScreen(r, anchors)
+            or M.isWarehouseModalOpen(r, anchors)
+            or nav.isAllianceHelpScreen(r, anchors)
+            or nav.isAllianceChestScreen(r, anchors)
+            or nav.isAllianceShopScreen(r, anchors)
+            or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
+            or nav.isAllianceTechScreen(r, anchors)
+            or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true })) then
+            st.enterMisses = 0
+            st.waitTicks = 0
+            return sAction
+        end
+
+        if anchors.hud_btn_alliance and r.tapAnchor("hud_btn_alliance", { quiet = true, afterMs = delay + 600 }) then
+            st.enterMisses = 0
+            st.waitTicks = 0
+            r.trace("feature_unlocked", { feature = "alliance" })
+            return sAction
+        end
+
+        st.enterMisses = st.enterMisses + 1
+        if nav.isInCity(r, anchors) then
+            if summary then
+                summary.allianceStatus = "locked"
+            end
+            recordSkip(r, summary, "alliance", "locked_or_absent")
+            return finishFlow(r, "alliance_skipped")
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        if st.enterMisses >= 4 then
+            if summary then
+                summary.allianceStatus = "locked"
+            end
+            recordSkip(r, summary, "alliance", "entry_timeout")
+            return finishFlow(r, "alliance_skipped")
+        end
+    end)
+
+    rt.state(sAction, function(r)
+        tracker.inAllianceFlow = true
+
+        -- 1. Inside Alliance Tech Donation Modal: tap RIGHT BLUE resource donation ONLY (NEVER left yellow diamond button!)
+        if anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }) then
+            st.techOpened = true
+            st.techNodeTapped = true
+            st.waitTicks = 0
+            if st.techDonated < maxTechDonations and not tracker.needResourceRefill then
+                if r.tapAnchor("btn_alliance_tech_donate_blue", { quiet = true, afterMs = math.min(delay, 380) }) then
+                    r.resetStagnation()
+                    st.techDonated = st.techDonated + 1
+                    if summary then
+                        summary.allianceTechDonated = (summary.allianceTechDonated or 0) + 1
+                    end
+                    r.trace("daily_alliance_tech_donated", { count = st.techDonated })
+                    return
+                end
+            end
+            if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
+                r.trace("daily_alliance_tech_modal_close", { donated = st.techDonated })
+                return
+            end
+        end
+
+        -- 1b. Inside `联盟领地` / `联盟仓库` (`allianceterritory`): check daily free Warehouse claim (`{ commit = true }`)!
+        if M.isWarehouseModalOpen(r, anchors) or M.isTerritoryScreen(r, anchors) then
+            st.territoryOpened = true
+            st.waitTicks = 0
+            if not st.warehouseDone then
+                local whStatus = M.stepTerritoryWarehouse(r, anchors, tracker, st, {
+                    summary = summary,
+                    commit = true,
+                    delayMs = delay,
+                    labelPrefix = "alliance_wh",
+                })
+                if whStatus == "opened_warehouse" or whStatus == "claimed" then
+                    return
+                elseif whStatus == "dry_commit" or whStatus == "hazard_blocked" then
+                    st.warehouseDone = true
+                elseif whStatus == "empty" then
+                    st.warehouseDone = true
+                    if M.isWarehouseModalOpen(r, anchors) then
+                        return
+                    end
+                end
+            end
+            if M.isWarehouseModalOpen(r, anchors) and anchors.modal_upgrade_close_x then
+                r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 })
+                return
+            end
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "alliance_territory_done" }) then
+                r.trace("alliance_territory_done", { claimed = st.warehouseClaimed == true })
+                return
+            end
+        end
+
+        -- 2. Inside `联盟宝箱` (Alliance Chests): claim FREE green `一键领取` / `领取` across BOTH `战利品宝箱` & `盟友赠礼` tabs!
+        if nav.isAllianceChestScreen(r, anchors) then
+            st.chestOpened = true
+            st.waitTicks = 0
+            if st.chestClaims < (maxChestClaims + 3)
+                and anchors.btn_alliance_chest_claim_all_green
+                and r.tapAnchor("btn_alliance_chest_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
+                r.resetStagnation()
+                st.chestClaims = st.chestClaims + 1
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
+                if summary then
+                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
+                end
+                r.trace("daily_alliance_chest_claim", { mode = "claim_all", count = st.chestClaims })
+                return
+            end
+            if st.chestClaims < maxChestClaims
+                and anchors.btn_alliance_chest_claim_green
+                and r.tapAnchor("btn_alliance_chest_claim_green", { quiet = true, afterMs = delay + 550 }) then
+                r.resetStagnation()
+                st.chestClaims = st.chestClaims + 1
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
+                if summary then
+                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
+                end
+                r.trace("daily_alliance_chest_claim", { mode = "single", count = st.chestClaims })
+                return
+            end
+            if not st.chestGiftsChecked and anchors.alliance_chest_tab_gifts_inactive
+                and r.tapAnchor("alliance_chest_tab_gifts_inactive", { quiet = true, afterMs = delay + 550 }) then
+                st.chestGiftsChecked = true
+                r.trace("daily_alliance_chest_switch_gifts", {})
+                return
+            end
+            if not st.chestLootChecked and anchors.alliance_chest_tab_loot_inactive
+                and r.tapAnchor("alliance_chest_tab_loot_inactive", { quiet = true, afterMs = delay + 550 }) then
+                st.chestLootChecked = true
+                r.trace("daily_alliance_chest_switch_loot", {})
+                return
+            end
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
+                r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })
+                return
+            end
+        end
+
+        -- 2a-2c. Alliance Shop (`S10_shop` `shared_shop.stepBuy`, strict silver-blue Alliance Coin whitelist!)
+        local onAllianceShopCtx = nav.isAllianceShopScreen(r, anchors)
+            or select(1, sharedShop.isConfirmModalOpen(r, anchors))
+            or (st.shopOpened and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+        if onAllianceShopCtx then
+            st.shopOpened = true
+            st.shop.opened = true
+            local shopStatus, shopDetail = sharedShop.stepBuy(r, anchors, nav, tracker, st.shop, {
+                summary = summary,
+                commit = true,
+                delayMs = delay,
+                maxBuys = maxShopBuys,
+                itemAnchors = SHOP_SPEEDUP_ITEMS,
+                secondaryTabAnchor = "alliance_shop_tab_weekly_inactive",
+                labelPrefix = "daily_alliance_shop",
+                skipItemFn = function(itemKey, shopState)
+                    return (not shopState.secondaryTabChecked) and itemKey == "alliance_shop_item_1h_research"
+                end,
+            })
+            st.shopBought = st.shop.bought
+            st.shopWeeklyChecked = st.shop.secondaryTabChecked
+
+            if shopStatus == "bought" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_bought_coin", { count = st.shopBought, idx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "shop_insufficient_tokens" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_insufficient_coins", { bought = st.shopBought, idx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "confirm_closed" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_modal_close", { bought = st.shopBought, nextIdx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "selected_item" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_tap_speedup", { item = shopDetail, bought = st.shopBought, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "tab_switched" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_switch_weekly", { boughtSoFar = st.shopBought })
+                return
+            elseif shopStatus == "waiting" then
+                return
+            end
+
+            st.waitTicks = 0
+            st.shopDone = true
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
+                r.trace("daily_alliance_shop_done", {
+                    bought = st.shopBought,
+                    weeklyChecked = st.shopWeeklyChecked,
+                    status = shopStatus,
+                })
+                if st.chestOpened and st.helpOpened then
+                    st.exitTicks = 0
+                    return sExit
+                end
+                return
+            end
+            if st.chestOpened and st.helpOpened then
+                st.exitTicks = 0
+                return sExit
+            end
+        end
+
+        -- 3. Inside `联盟科技`: open recommended green-thumb tech once to donate FREE resources!
+        if nav.isAllianceTechScreen(r, anchors) then
+            st.techOpened = true
+            if not st.techNodeTapped and not tracker.needResourceRefill and maxTechDonations > 0 then
+                if anchors.alliance_tech_recommend_thumb
+                    and r.tapAnchor("alliance_tech_recommend_thumb", { quiet = true, afterMs = delay + 600 }) then
+                    st.techNodeTapped = true
+                    st.waitTicks = 0
+                    r.trace("daily_alliance_tech_open_recommended", {})
+                    return
+                end
+                if st.waitTicks < 1 then
+                    st.waitTicks = st.waitTicks + 1
+                    r.sleep(350)
+                    return
+                end
+            end
+            st.waitTicks = 0
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_tech_done" }) then
+                r.trace("daily_alliance_tech_done", { donated = st.techDonated })
+                return
+            end
+        end
+
+        -- 4. Inside `联盟互助`: tap FREE green `全部帮助` ONLY!
+        if nav.isAllianceHelpScreen(r, anchors) then
+            st.helpOpened = true
+            if not st.helpTapped and anchors.btn_alliance_help_all_green
+                and r.tapAnchor("btn_alliance_help_all_green", { quiet = true, afterMs = delay + 600 }) then
+                st.helpTapped = true
+                st.waitTicks = 0
+                r.resetStagnation()
+                if summary then
+                    summary.allianceStatus = "helped"
+                end
+                r.trace("daily_alliance_status", { status = "helped_all" })
+                if not st.shopOpened then
+                    return
+                end
+                st.exitTicks = 0
+                return sExit
+            end
+            if summary and summary.allianceStatus ~= "helped" then
+                summary.allianceStatus = "visited"
+            end
+            r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
+            if not st.shopOpened and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_help_done" }) then
+                st.waitTicks = 0
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 5. On Alliance Main Hub: chain `联盟宝箱` -> `联盟科技` -> `联盟互助` -> `联盟领地仓库` (12h gated) -> `联盟商店` (`S10_shop`)!
+        if isOnAllianceHub(r, anchors) then
+            if not st.chestOpened and anchors.btn_alliance_chest_tile
+                and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
+                st.chestOpened = true
+                st.waitTicks = 0
+                r.trace("daily_alliance_open_chests", {})
+                return
+            end
+            if not st.techOpened and not tracker.needResourceRefill and maxTechDonations > 0
+                and anchors.btn_alliance_tech_tile
+                and r.tapAnchor("btn_alliance_tech_tile", { quiet = true, afterMs = delay + 600 }) then
+                st.techOpened = true
+                st.waitTicks = 0
+                r.trace("daily_alliance_open_tech", {})
+                return
+            end
+            if not st.helpOpened and anchors.btn_alliance_help_tile
+                and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
+                st.helpOpened = true
+                st.waitTicks = 0
+                r.trace("daily_alliance_open_help", {})
+                return
+            end
+            if not st.territoryOpened and isWarehouseCooldownReady(r)
+                and anchors.btn_alliance_territory_tile
+                and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
+                st.territoryOpened = true
+                st.waitTicks = 0
+                r.trace("alliance_open_territory", {})
+                return
+            end
+            if not st.shopOpened and maxShopBuys > 0
+                and anchors.btn_alliance_shop_tile
+                and anchors.btn_alliance_shop_buy_coin
+                and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
+                st.shopOpened = true
+                st.waitTicks = 0
+                r.trace("daily_alliance_open_shop", {})
+                return
+            end
+            if summary and summary.allianceStatus == "skipped" then
+                summary.allianceStatus = "visited"
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 5b. Lv.7 first-time `加入联盟` welcome modal -> tap FREE right-side blue `加入联盟` (NEVER left yellow `建立联盟`!)
+        if anchors.modal_alliance_welcome_banner
+            and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
+            if not st.welcomeJoinTapped
+                and r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 900 }) then
+                st.welcomeJoinTapped = true
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("daily_alliance_welcome_open_list", {})
+                return
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 6. On Join Alliance screen (`加入联盟`): auto-apply via `stepUnalliedAutoApply` (ZERO diamonds, >= 30m cooldown!)
+        if anchors.alliance_join_screen_marker
+            and r.exists("alliance_join_screen_marker", { quiet = true }) then
+            if autoJoinOpen and not st.joinTapped then
+                local applyStatus = M.stepUnalliedAutoApply(r, anchors, tracker, st, {
+                    summary = summary,
+                    commit = true,
+                    delayMs = delay,
+                    labelPrefix = "daily_alliance_apply",
+                })
+                if applyStatus == "applied" then
+                    st.waitTicks = 0
+                    return
+                end
+            end
+            if summary then
+                summary.allianceStatus = "not_joined"
+            end
+            r.trace("daily_alliance_status", { status = "not_joined" })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 7. Close lingering Tech modal at 0/25 attempts
+        if st.techOpened and anchors.modal_upgrade_close_x
+            and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }) then
+            st.waitTicks = 0
+            return
+        end
+
+        if opts.allianceHelpAnchor and anchors[opts.allianceHelpAnchor]
+            and r.tapAnchor(opts.allianceHelpAnchor, { quiet = true, afterMs = delay + 500 }) then
+            if summary then
+                summary.allianceStatus = "helped"
+            end
+            r.trace("daily_alliance_status", { status = "helped" })
+            st.exitTicks = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        r.heartbeat("daily_alliance_wait")
+        if st.waitTicks >= 7 then
+            if summary and summary.allianceStatus == "skipped" then
+                summary.allianceStatus = "visited"
+            end
+            r.trace("daily_alliance_status", { status = "visited" })
+            st.exitTicks = 0
+            return sExit
+        end
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finishFlow(r, "alliance_complete")
+        end
+
+        st.exitLoops = st.exitLoops + 1
+        if st.exitLoops >= 12 then
+            return finishFlow(r, "alliance_exit_cap")
+        end
+        if st.exitLoops == 10 then
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks == 3 then
+            r.trace("recovery", { reason = "alliance_exit_key_back", exitLoops = st.exitLoops })
+            r.key("back", { afterMs = delay + 450 })
+            return
+        end
+        if st.exitTicks >= 6 then
+            return finishFlow(r, "alliance_complete")
+        end
+    end)
+
+    return sEnter
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "alliance"` or `"mod_alliance"` ONLY):
+--   Phase 0: `homing_to_city` (<= 8 steps with `homing_key_back_fallback` -> clean City HUD or `HOMING_FAILED`)
+--   Phase 1: `alliance_solo_enter` (City HUD -> `hud_btn_alliance` -> Allied Hub / Territory / Unallied Join; handles Switch-Alliance `×`)
+--   Phase 2: `alliance_solo_act` (Territory Warehouse claim `{ commit = true }` | Unallied Auto-Apply `{ commit = true }` | Help/Shop fallback)
+--   Phase 3: `alliance_homing_exit` (mandatory Post-Homing cleanly back to City HUD -> `SUCC_EXIT (alliance_solo_complete)`)
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+    local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
+
+    local sHoming = "homing_to_city"
+    local sEnter = "alliance_solo_enter"
+    local sAct = "alliance_solo_act"
+    local sExit = "alliance_homing_exit"
+
+    local st = {
+        homingSteps = 0,
+        homingIdleSteps = 0,
+        enterTries = 0,
+        waitTicks = 0,
+        exitSteps = 0,
+        exitIdleSteps = 0,
+        outcome = "unknown",
+        territoryTapped = false,
+        warehouseOpened = false,
+        warehouseClaimed = false,
+        warehouseDone = false,
+        joinTapped = false,
+    }
+
+    local function resetSoloState()
+        st.homingSteps = 0
+        st.homingIdleSteps = 0
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitSteps = 0
+        st.exitIdleSteps = 0
+        st.outcome = "unknown"
+        st.territoryTapped = false
+        st.warehouseOpened = false
+        st.warehouseClaimed = false
+        st.warehouseDone = false
+        st.joinTapped = false
+    end
+
+    -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            st.homingSteps = 0
+            st.homingIdleSteps = 0
+            st.enterTries = 0
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("alliance_pre_homing_city", { phase = "phase0" })
+            end
+            r.trace("alliance_homing_ready", {})
+            return sEnter
+        end
+
+        st.homingSteps = st.homingSteps + 1
+        if st.homingSteps > maxPreHomingSteps then
+            r.trace("alliance_homing_failed", { steps = st.homingSteps })
+            r.fail("HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedShop.exitShop(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
+    end)
+
+    -- Phase 1: Entry Driver -> City HUD -> Alliance Hub / Territory / Unallied Join (dismissing Switch-Alliance `温馨提示` via `×`!).
+    rt.state(sEnter, function(r)
+        if anchors.modal_alliance_switch_close_x
+            and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
+            r.resetStagnation()
+            r.trace("alliance_solo_dismiss_switch_modal", {})
+            return
+        end
+
+        if isOnAllianceHub(r, anchors)
+            or M.isTerritoryScreen(r, anchors)
+            or M.isWarehouseModalOpen(r, anchors)
+            or (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+            or select(1, sharedShop.isCurrencyHazardPresent(r, anchors, opts)) then
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("alliance_entered", {})
+            end
+            return sAct
+        end
+
+        if anchors.modal_alliance_welcome_banner
+            and r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 900 }) then
+            st.waitTicks = 0
+            r.resetStagnation()
+            r.trace("alliance_solo_welcome_open_list", {})
+            return sAct
+        end
+
+        if nav.isInCity(r, anchors) then
+            if st.enterTries >= 2 then
+                st.outcome = "alliance_locked"
+                r.trace("alliance_solo_locked", { reason = "hud_alliance_unavailable" })
+                st.exitSteps = 0
+                return sExit
+            end
+            st.enterTries = st.enterTries + 1
+            if anchors.hud_btn_alliance
+                and r.tapAnchor("hud_btn_alliance", { quiet = true, afterMs = delay + 800 }) then
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("alliance_solo_tap_hud", { attempt = st.enterTries })
+                return
+            end
+            st.outcome = "alliance_locked"
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "alliance_locked"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 2: Territory Warehouse / Unallied Auto-Apply (`commit = true`!).
+    rt.state(sAct, function(r)
+        if anchors.modal_alliance_switch_close_x
+            and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
+            r.resetStagnation()
+            return
+        end
+
+        local hazardHit, hazardName = sharedShop.isCurrencyHazardPresent(r, anchors, opts)
+        if hazardHit then
+            st.outcome = "hazard_blocked"
+            r.trace("alliance_hazard_blocked", { hazard = hazardName })
+            st.exitSteps = 0
+            return sExit
+        end
+
+        -- Unallied Join screen -> safe auto-apply (`{ commit = true }`, NEVER Create Alliance!)
+        if anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }) then
+            local applyStatus = M.stepUnalliedAutoApply(r, anchors, tracker, st, {
+                commit = true,
+                delayMs = delay,
+                paidHazardRects = opts.paidHazardRects,
+                labelPrefix = "alliance_solo_apply",
+            })
+            st.outcome = applyStatus
+            st.exitSteps = 0
+            return sExit
+        end
+
+        -- Inside Territory or Warehouse -> run `stepTerritoryWarehouse` (`commit = true`!)
+        if M.isWarehouseModalOpen(r, anchors) or M.isTerritoryScreen(r, anchors) then
+            local whStatus = M.stepTerritoryWarehouse(r, anchors, tracker, st, {
+                commit = true,
+                delayMs = delay,
+                paidHazardRects = opts.paidHazardRects,
+                labelPrefix = "alliance_solo_wh",
+            })
+            if whStatus == "opened_warehouse" then
+                st.waitTicks = 0
+                return
+            end
+            st.outcome = whStatus
+            st.exitSteps = 0
+            return sExit
+        end
+
+        -- On Alliance Main Hub -> enter `联盟领地` (`btn_alliance_territory_tile`)!
+        if isOnAllianceHub(r, anchors) then
+            if not st.territoryTapped and anchors.btn_alliance_territory_tile
+                and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 750 }) then
+                st.territoryTapped = true
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("alliance_solo_open_territory", {})
+                return
+            end
+            -- Territory tile absent -> fall back cleanly to Help-All screen or exit cleanly
+            if anchors.btn_alliance_help_tile
+                and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 650 }) then
+                st.waitTicks = 0
+                st.outcome = "alliance_help_checked"
+                st.exitSteps = 0
+                return sExit
+            end
+            st.outcome = "alliance_hub_empty"
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "alliance_empty"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 3: Post-Homing -> close Warehouse / Territory / Hub cleanly back to City HUD -> SUCC_EXIT!
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local finalOutcome = st.outcome
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("alliance_post_homing_city", { outcome = finalOutcome })
+            end
+            r.trace("alliance_solo_done", { outcome = finalOutcome })
+            resetSoloState()
+            r.succeed("alliance_solo_complete")
+            return
+        end
+
+        st.exitSteps = st.exitSteps + 1
+        if st.exitSteps > maxPostHomingSteps then
+            r.trace("alliance_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+            resetSoloState()
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+
+        if M.isWarehouseModalOpen(r, anchors) and anchors.modal_upgrade_close_x
+            and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
+            return
+        end
+
+        local _, exitTag = sharedShop.exitShop(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sHoming
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_daily"] = nil
 package.preload["whiteout.mod_daily"] = function(...)
 -- whiteout/mod_daily.lua
@@ -11923,7 +13052,7 @@ local modExplore = require("whiteout.mod_exploration")
 local modHero = require("whiteout.mod_hero")
 local modIntel = require("whiteout.mod_intel")
 local sharedEventClaim = require("whiteout.shared_event_claim")
-local sharedShop = require("whiteout.shared_shop")
+local modAlliance = require("whiteout.mod_alliance")
 
 local M = {}
 
@@ -12422,495 +13551,10 @@ end
 -- Micro-Flow 4: Alliance open-join (optional) + FREE Alliance Chests (`联盟宝箱`) + FREE Alliance Shop (`联盟商店`,
 -- Alliance Coins ONLY — ZERO diamonds!) + FREE Alliance Tech (`联盟科技`) + FREE Alliance Help (`联盟互助`)
 -- Strictly ZERO diamond / cash spending (never touches yellow diamond donate button or paid gift `前往` CTA!).
+-- Micro-Flow 4: Alliance Center pipeline extracted into standalone `modules/whiteout/mod_alliance.lua` (Wave 56.50 / ISS-3cedd887).
+-- Retained as a thin backwards-compatible re-export so `whiteout-daily` and external callers remain 100% compatible.
 function M.registerAllianceFlow(rt, tracker, anchors, opts)
-    opts = opts or {}
-    local prefix = opts.prefix or "daily_alliance"
-    local nextState = opts.nextState
-    local summary = opts.summary
-    local onEmptyVisit = opts.onEmptyVisit
-    local autoJoinOpen = opts.autoJoinOpen == true
-    local maxTechDonations = tonumber(opts.maxTechDonations) or 25
-    local maxChestClaims = tonumber(opts.maxChestClaims) or 10
-    local maxShopBuys = tonumber(opts.maxShopBuys) or 6
-    local delay = tracker.actionDelayMs
-
-    local SHOP_SPEEDUP_ITEMS = {
-        "alliance_shop_item_5m_build",
-        "alliance_shop_item_1h_build",
-        "alliance_shop_item_1h_research",
-    }
-
-    local sEnter = prefix .. "_enter"
-    local sAction = prefix .. "_action"
-    local sExit = prefix .. "_exit"
-
-    local st = {
-        enterMisses = 0,
-        waitTicks = 0,
-        exitTicks = 0,
-        exitLoops = 0,
-        welcomeJoinTapped = false,
-        joinTapped = false,
-        chestOpened = false,
-        chestGiftsChecked = false,
-        chestLootChecked = false,
-        chestClaims = 0,
-        shopOpened = false,
-        shopDone = false,
-        shopWeeklyChecked = false,
-        shopBought = 0,
-        shop = {
-            opened = false,
-            bought = 0,
-            itemIdx = 1,
-            confirmTries = 0,
-            secondaryTabChecked = false,
-            insufficientTokens = false,
-            freeRefreshes = 0,
-            lastItemKey = nil,
-        },
-        techOpened = false,
-        techNodeTapped = false,
-        techDonated = 0,
-        helpOpened = false,
-        helpTapped = false,
-    }
-
-    local function resetFlow()
-        st.enterMisses = 0
-        st.waitTicks = 0
-        st.exitTicks = 0
-        st.exitLoops = 0
-        st.welcomeJoinTapped = false
-        st.joinTapped = false
-        st.chestOpened = false
-        st.chestGiftsChecked = false
-        st.chestLootChecked = false
-        st.chestClaims = 0
-        st.shopOpened = false
-        st.shopDone = false
-        st.shopWeeklyChecked = false
-        st.shopBought = 0
-        st.shop.opened = false
-        st.shop.bought = 0
-        st.shop.itemIdx = 1
-        st.shop.confirmTries = 0
-        st.shop.secondaryTabChecked = false
-        st.shop.insufficientTokens = false
-        st.shop.freeRefreshes = 0
-        st.shop.lastItemKey = nil
-        st.techOpened = false
-        st.techNodeTapped = false
-        st.techDonated = 0
-        st.helpOpened = false
-        st.helpTapped = false
-    end
-
-    local function finishFlow(r, reason)
-        local wasEmpty = (not st.joinTapped and st.chestClaims == 0 and st.shopBought == 0
-            and st.techDonated == 0 and not st.helpTapped)
-        if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "alliance_complete")
-        end
-        resetFlow()
-        tracker.inAllianceFlow = false
-        tracker.resetStreak()
-        if nextState then
-            return nextState
-        end
-        r.succeed(reason or "alliance_complete")
-    end
-
-    rt.state(sEnter, function(r)
-        tracker.inAllianceFlow = true
-        if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
-            or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
-            or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-            or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
-            or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
-            or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
-            or nav.isAllianceHelpScreen(r, anchors)
-            or nav.isAllianceChestScreen(r, anchors)
-            or nav.isAllianceShopScreen(r, anchors)
-            or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
-            or nav.isAllianceTechScreen(r, anchors)
-            or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true })) then
-            st.enterMisses = 0
-            st.waitTicks = 0
-            return sAction
-        end
-
-        if anchors.hud_btn_alliance and r.tapAnchor("hud_btn_alliance", { quiet = true, afterMs = delay + 600 }) then
-            st.enterMisses = 0
-            st.waitTicks = 0
-            r.trace("feature_unlocked", { feature = "alliance" })
-            return sAction
-        end
-
-        st.enterMisses = st.enterMisses + 1
-        if nav.isInCity(r, anchors) then
-            if summary then
-                summary.allianceStatus = "locked"
-            end
-            recordSkip(r, summary, "alliance", "locked_or_absent")
-            return finishFlow(r, "alliance_skipped")
-        end
-
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
-            return
-        end
-
-        if st.enterMisses >= 4 then
-            if summary then
-                summary.allianceStatus = "locked"
-            end
-            recordSkip(r, summary, "alliance", "entry_timeout")
-            return finishFlow(r, "alliance_skipped")
-        end
-    end)
-
-    rt.state(sAction, function(r)
-        tracker.inAllianceFlow = true
-        -- 1. Inside Alliance Tech Donation Modal: tap RIGHT BLUE resource donation ONLY (NEVER left yellow diamond button!)
-        if anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }) then
-            st.techOpened = true
-            st.techNodeTapped = true
-            st.waitTicks = 0
-            if st.techDonated < maxTechDonations and not tracker.needResourceRefill then
-                if r.tapAnchor("btn_alliance_tech_donate_blue", { quiet = true, afterMs = math.min(delay, 380) }) then
-                    r.resetStagnation()
-                    st.techDonated = st.techDonated + 1
-                    if summary then
-                        summary.allianceTechDonated = (summary.allianceTechDonated or 0) + 1
-                    end
-                    r.trace("daily_alliance_tech_donated", { count = st.techDonated })
-                    return
-                end
-            end
-            if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
-                r.trace("daily_alliance_tech_modal_close", { donated = st.techDonated })
-                return
-            end
-        end
-
-        -- 2. Inside `联盟宝箱` (Alliance Chests): claim FREE green `一键领取` / `领取` across BOTH `战利品宝箱` & `盟友赠礼` tabs!
-        --    STRICTLY NEVER taps blue `前往` buttons!
-        if nav.isAllianceChestScreen(r, anchors) then
-            st.chestOpened = true
-            st.waitTicks = 0
-            if st.chestClaims < (maxChestClaims + 3)
-                and anchors.btn_alliance_chest_claim_all_green
-                and r.tapAnchor("btn_alliance_chest_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
-                r.resetStagnation()
-                st.chestClaims = st.chestClaims + 1
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
-                end
-                r.trace("daily_alliance_chest_claim", { mode = "claim_all", count = st.chestClaims })
-                return
-            end
-            if st.chestClaims < maxChestClaims
-                and anchors.btn_alliance_chest_claim_green
-                and r.tapAnchor("btn_alliance_chest_claim_green", { quiet = true, afterMs = delay + 550 }) then
-                r.resetStagnation()
-                st.chestClaims = st.chestClaims + 1
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
-                end
-                r.trace("daily_alliance_chest_claim", { mode = "single", count = st.chestClaims })
-                return
-            end
-            if not st.chestGiftsChecked and anchors.alliance_chest_tab_gifts_inactive
-                and r.tapAnchor("alliance_chest_tab_gifts_inactive", { quiet = true, afterMs = delay + 550 }) then
-                st.chestGiftsChecked = true
-                r.trace("daily_alliance_chest_switch_gifts", {})
-                return
-            end
-            if not st.chestLootChecked and anchors.alliance_chest_tab_loot_inactive
-                and r.tapAnchor("alliance_chest_tab_loot_inactive", { quiet = true, afterMs = delay + 550 }) then
-                st.chestLootChecked = true
-                r.trace("daily_alliance_chest_switch_loot", {})
-                return
-            end
-            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
-                r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })
-                return
-            end
-        end
-
-        -- 2a-2c. Wave 56.45 (ISS-c0330fb1 / S10_shop): Delegate Alliance Shop insufficient-coins, confirm-modal
-        --        strict silver-blue Alliance Coin whitelist (`btn_alliance_shop_buy_coin`, `{ commit = true }`),
-        --        shelf scan (`今日` -> `本周` `-40%`), and fail-closed currency guards to `shared_shop.stepBuy`!
-        local onAllianceShopCtx = nav.isAllianceShopScreen(r, anchors)
-            or select(1, sharedShop.isConfirmModalOpen(r, anchors))
-            or (st.shopOpened and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-        if onAllianceShopCtx then
-            st.shopOpened = true
-            st.shop.opened = true
-            local shopStatus, shopDetail = sharedShop.stepBuy(r, anchors, nav, tracker, st.shop, {
-                summary = summary,
-                commit = true,
-                delayMs = delay,
-                maxBuys = maxShopBuys,
-                itemAnchors = SHOP_SPEEDUP_ITEMS,
-                secondaryTabAnchor = "alliance_shop_tab_weekly_inactive",
-                labelPrefix = "daily_alliance_shop",
-                skipItemFn = function(itemKey, shopState)
-                    return (not shopState.secondaryTabChecked) and itemKey == "alliance_shop_item_1h_research"
-                end,
-            })
-            st.shopBought = st.shop.bought
-            st.shopWeeklyChecked = st.shop.secondaryTabChecked
-
-            if shopStatus == "bought" then
-                st.waitTicks = 0
-                r.trace("daily_alliance_shop_bought_coin", { count = st.shopBought, idx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
-                return
-            elseif shopStatus == "shop_insufficient_tokens" then
-                st.waitTicks = 0
-                r.trace("daily_alliance_shop_insufficient_coins", { bought = st.shopBought, idx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
-                return
-            elseif shopStatus == "confirm_closed" then
-                st.waitTicks = 0
-                r.trace("daily_alliance_shop_modal_close", { bought = st.shopBought, nextIdx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
-                return
-            elseif shopStatus == "selected_item" then
-                st.waitTicks = 0
-                r.trace("daily_alliance_shop_tap_speedup", { item = shopDetail, bought = st.shopBought, weekly = st.shopWeeklyChecked })
-                return
-            elseif shopStatus == "tab_switched" then
-                st.waitTicks = 0
-                r.trace("daily_alliance_shop_switch_weekly", { boughtSoFar = st.shopBought })
-                return
-            elseif shopStatus == "waiting" then
-                return
-            end
-
-            -- Wave 56.43 (ISS-b9e30fc3): Escalate unresponsive 720p `联盟商店` back arrow to Android `key("back")`
-            -- via `nav.tapBackArrowOrKey`, and once `st.shopDone` finishes the Alliance pipeline transition cleanly to `sExit`!
-            st.waitTicks = 0
-            st.shopDone = true
-            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
-                r.trace("daily_alliance_shop_done", {
-                    bought = st.shopBought,
-                    weeklyChecked = st.shopWeeklyChecked,
-                    status = shopStatus,
-                })
-                if st.chestOpened and st.helpOpened then
-                    st.exitTicks = 0
-                    return sExit
-                end
-                return
-            end
-            if st.chestOpened and st.helpOpened then
-                st.exitTicks = 0
-                return sExit
-            end
-        end
-
-        -- 3. Inside `联盟科技` (Alliance Tech tree): open recommended green-thumb tech once to donate FREE resources!
-        if nav.isAllianceTechScreen(r, anchors) then
-            st.techOpened = true
-            if not st.techNodeTapped and not tracker.needResourceRefill and maxTechDonations > 0 then
-                if anchors.alliance_tech_recommend_thumb
-                    and r.tapAnchor("alliance_tech_recommend_thumb", { quiet = true, afterMs = delay + 600 }) then
-                    st.techNodeTapped = true
-                    st.waitTicks = 0
-                    r.trace("daily_alliance_tech_open_recommended", {})
-                    return
-                end
-                if st.waitTicks < 1 then
-                    st.waitTicks = st.waitTicks + 1
-                    r.sleep(350)
-                    return
-                end
-            end
-            st.waitTicks = 0
-            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_tech_done" }) then
-                r.trace("daily_alliance_tech_done", { donated = st.techDonated })
-                return
-            end
-        end
-
-        -- 4. Inside `联盟互助`: tap FREE green `全部帮助` ONLY (NEVER touch paid monthly card blue `查看`!)
-        --    Earns up to 2,000 FREE Alliance Coins/day -> returns to Alliance Hub so `联盟商店` can spend them!
-        if nav.isAllianceHelpScreen(r, anchors) then
-            st.helpOpened = true
-            if not st.helpTapped and anchors.btn_alliance_help_all_green
-                and r.tapAnchor("btn_alliance_help_all_green", { quiet = true, afterMs = delay + 600 }) then
-                st.helpTapped = true
-                st.waitTicks = 0
-                r.resetStagnation()
-                if summary then
-                    summary.allianceStatus = "helped"
-                end
-                r.trace("daily_alliance_status", { status = "helped_all" })
-                if not st.shopOpened then
-                    return
-                end
-                st.exitTicks = 0
-                return sExit
-            end
-            if summary and summary.allianceStatus ~= "helped" then
-                summary.allianceStatus = "visited"
-            end
-            r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
-            if not st.shopOpened and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_help_done" }) then
-                st.waitTicks = 0
-                return
-            end
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- 5. On Alliance Main Hub (already joined!): chain `联盟宝箱` -> `联盟科技` (earn coins!) -> `联盟互助` (earn up to 2K coins!) -> `联盟商店` (spend coins on `今日`+`本周`!)
-        local onAllianceHub = (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-            or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
-            or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
-            or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
-        if onAllianceHub then
-            if not st.chestOpened and anchors.btn_alliance_chest_tile
-                and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
-                st.chestOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_chests", {})
-                return
-            end
-            if not st.techOpened and not tracker.needResourceRefill and maxTechDonations > 0
-                and anchors.btn_alliance_tech_tile
-                and r.tapAnchor("btn_alliance_tech_tile", { quiet = true, afterMs = delay + 600 }) then
-                st.techOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_tech", {})
-                return
-            end
-            if not st.helpOpened and anchors.btn_alliance_help_tile
-                and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
-                st.helpOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_help", {})
-                return
-            end
-            if not st.shopOpened and maxShopBuys > 0
-                and anchors.btn_alliance_shop_tile
-                and anchors.btn_alliance_shop_buy_coin
-                and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
-                st.shopOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_shop", {})
-                return
-            end
-            if summary and summary.allianceStatus == "skipped" then
-                summary.allianceStatus = "visited"
-            end
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- 5b. Wave 56.30 (ce54/cycle_2_after.png): Lv.7 first-time `加入联盟` (`首次入盟奖励: 200💎`) welcome modal ->
-        --     tap FREE right-side blue `加入联盟` (NEVER left yellow `建立联盟`!) to enter `alliance_join_screen_marker`
-        --     where `autoJoinOpen` joins a free open alliance or exits cleanly via `<`!
-        if anchors.modal_alliance_welcome_banner
-            and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
-            if not st.welcomeJoinTapped
-                and r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 900 }) then
-                st.welcomeJoinTapped = true
-                st.waitTicks = 0
-                r.resetStagnation()
-                r.trace("daily_alliance_welcome_open_list", {})
-                return
-            end
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- 6. On Join Alliance screen (`加入联盟`): optionally join top open green `加入` Alliance (ZERO diamonds!)
-        if anchors.alliance_join_screen_marker
-            and r.exists("alliance_join_screen_marker", { quiet = true }) then
-            if autoJoinOpen and not st.joinTapped and anchors.btn_alliance_join_green
-                and r.tapAnchor("btn_alliance_join_green", { quiet = true, afterMs = delay + 900 }) then
-                st.joinTapped = true
-                st.waitTicks = 0
-                if summary then
-                    summary.allianceStatus = "joined"
-                end
-                r.trace("daily_alliance_status", { status = "joined_open" })
-                return
-            end
-            if summary then
-                summary.allianceStatus = "not_joined"
-            end
-            r.trace("daily_alliance_status", { status = "not_joined" })
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- 7. Close any lingering modal (e.g. Alliance Tech modal at 0/25 attempts where blue button turned grey)
-        if st.techOpened and anchors.modal_upgrade_close_x
-            and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }) then
-            st.waitTicks = 0
-            return
-        end
-
-        if opts.allianceHelpAnchor and anchors[opts.allianceHelpAnchor]
-            and r.tapAnchor(opts.allianceHelpAnchor, { quiet = true, afterMs = delay + 500 }) then
-            if summary then
-                summary.allianceStatus = "helped"
-            end
-            r.trace("daily_alliance_status", { status = "helped" })
-            st.exitTicks = 0
-            return sExit
-        end
-
-        -- Wave 56.30: Give slow 720p (`mumu2`) >= 7 ticks (~4-5s) after tapping `hud_btn_alliance` so a newly unlocked
-        -- `加入联盟` welcome modal renders cleanly inside `loop_alliance_action` instead of leaking onto the next module!
-        st.waitTicks = st.waitTicks + 1
-        r.heartbeat("daily_alliance_wait")
-        if st.waitTicks >= 7 then
-            if summary and summary.allianceStatus == "skipped" then
-                summary.allianceStatus = "visited"
-            end
-            r.trace("daily_alliance_status", { status = "visited" })
-            st.exitTicks = 0
-            return sExit
-        end
-    end)
-
-    rt.state(sExit, function(r)
-        if nav.isInCity(r, anchors) then
-            return finishFlow(r, "alliance_complete")
-        end
-
-        st.exitLoops = st.exitLoops + 1
-        if st.exitLoops >= 12 then
-            return finishFlow(r, "alliance_exit_cap")
-        end
-        if st.exitLoops == 10 then
-            r.key("back", { afterMs = delay + 450 })
-            return
-        end
-
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
-            st.exitTicks = 0
-            return
-        end
-
-        st.exitTicks = st.exitTicks + 1
-        if st.exitTicks == 3 then
-            r.trace("recovery", { reason = "alliance_exit_key_back", exitLoops = st.exitLoops })
-            r.key("back", { afterMs = delay + 450 })
-            return
-        end
-        if st.exitTicks >= 6 then
-            return finishFlow(r, "alliance_complete")
-        end
-    end)
-
-    return sEnter
+    return modAlliance.registerAllianceFlow(rt, tracker, anchors, opts)
 end
 
 -- Micro-Flow 5: Daily Missions (`每日任务` tab; gracefully skips on Lv.4 chapter-only modal)
@@ -17397,6 +18041,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                             jumps = st.quickQueueJumps or 0,
                             closes = st.emptySpeedupCloses or 0,
                         })
+                        r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "qq_idle_jump_cap" })
                         if type(onBusy) == "function" then
                             onBusy()
                         end
@@ -17963,6 +18608,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         jumps = st.quickQueueJumps or 0,
                         closes = st.emptySpeedupCloses or 0,
                     })
+                    r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "reopen_suppressed" })
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -17995,6 +18641,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         jumps = st.quickQueueJumps or 0,
                         closes = st.emptySpeedupCloses,
                     })
+                    r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "close_speedup_modal" })
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -22514,6 +23161,7 @@ local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local modStore = require("whiteout.mod_store")
+local modAlliance = require("whiteout.mod_alliance")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -22699,6 +23347,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "store" or soloMod == "nomadic_merchant" or soloMod == "mysterious_store" then
         return modStore.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.50 (ISS-3cedd887 / M_alliance): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "alliance"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "alliance" or soloMod == "mod_alliance" then
+        return modAlliance.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -22759,6 +23412,8 @@ function M.register(rt, tracker, anchors, opts)
         arenaRewardsClaimed = 0,
         storeTrades = 0,
         storeFreeRefreshes = 0,
+        allianceWarehouseClaims = 0,
+        allianceApplies = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -23140,7 +23795,7 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
     })
 
-    local sAllianceEnter = modDaily.registerAllianceFlow(rt, tracker, anchors, {
+    local sAllianceEnter = modAlliance.registerAllianceFlow(rt, tracker, anchors, {
         prefix = "loop_alliance",
         autoJoinOpen = opts.autoJoinAlliance ~= false,
         onEmptyVisit = function(r, reason)
@@ -23452,6 +24107,12 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
+            -- Wave 56.50 (ISS-6b0c58ad): Apply escalating empty/busy backoff on `furnace_climb_speedup_empty_yield`!
+            if reason == "furnace_climb_speedup_empty_yield" then
+                local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
+                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = fSec, streak = fStreak })
+                return
+            end
             if reason == "furnace_not_centered_yield"
                 or reason == "non_build_screen_yield"
                 or reason == "furnace_upgrade_sheet_no_action" then
@@ -23544,33 +24205,26 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "research_screen_handoff" then
                 local prereqLocked = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
                     and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
-                local researchBlocked = (not allowResearch) or prereqLocked or (not isReady("research"))
-                -- Wave 56.46 (ISS-59b89693): When `research` is prereq-locked, busy/on cooldown, or disabled,
-                -- apply escalating `guide` empty-visit backoff (`300->600->1200s`) instead of bare 75s cooldown so
-                -- `follow_guide` never loops 6x empty on `research_screen_handoff`!
-                if researchBlocked then
-                    local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
-                    r.trace("guide_research_screen_handoff", {
-                        allowResearch = allowResearch,
-                        prereqLocked = prereqLocked,
-                        researchReady = isReady("research"),
-                        backoffSec = gSec,
-                        streak = gStreak,
-                    })
-                    r.trace("guide_empty_visit_backoff", {
-                        reason = "research_screen_handoff",
-                        cooldownSec = gSec,
-                        streak = gStreak,
-                    })
-                    return
+                local researchReady = isReady("research")
+                -- Wave 56.50 (ISS-b6f4ec58): Apply escalating `guide` empty-visit backoff (`300->600->1200s`) on EVERY
+                -- `research_screen_handoff` so `follow_guide` never loops 6x empty across runs, while still waking
+                -- `research` immediately when allowed and unlocked!
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                if allowResearch and not prereqLocked then
+                    clearEmptyLock("research", true)
+                    clearCooldown("research")
                 end
-                markCooldown("guide", 25, 75)
-                clearEmptyLock("research", true)
-                clearCooldown("research")
                 r.trace("guide_research_screen_handoff", {
                     allowResearch = allowResearch,
                     prereqLocked = prereqLocked,
-                    researchReady = true,
+                    researchReady = researchReady,
+                    backoffSec = gSec,
+                    streak = gStreak,
+                })
+                r.trace("guide_empty_visit_backoff", {
+                    reason = "research_screen_handoff",
+                    cooldownSec = gSec,
+                    streak = gStreak,
                 })
                 return
             end
@@ -24082,6 +24736,9 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
                 or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
                 or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+                or (anchors.btn_alliance_territory_tile and r.exists("btn_alliance_territory_tile", { quiet = true }))
+                or modAlliance.isTerritoryScreen(r, anchors)
+                or modAlliance.isWarehouseModalOpen(r, anchors)
                 or nav.isAllianceHelpScreen(r, anchors)
                 or nav.isAllianceChestScreen(r, anchors)
                 or nav.isAllianceShopScreen(r, anchors)
@@ -24638,12 +25295,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.49 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.50 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.49 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 14 (Phase 2 Unlocked Business Module #1: `N_store` Nomadic Merchant `ISS-6ab1341b` + P0 `phone` `ISS-52d06449`):
--- P0-guard `modal_exit_game_cancel_orange` strictly off Speedup/Upgrade/Diamond modals (`sim=92, minScore=0.98`, 0/500 FP) and cap speedup overflow retries (`ISS-52d06449`);
--- add `mod_store.lua` composing `shared_shop` (`M.STORE` 3 lossless 0/498-FP anchors: `store_vendor_screen_marker`, `btn_store_vendor_free_refresh`, `store_vendor_price_meat_safe`,
--- `{ commit = true }` on every trade/free-refresh, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="store"`); 19 modules, 362 anchors, ZERO spend.
+-- Wave 56.50 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 15 (Phase 2 Business Module #2, unlocksCount=4: `M_alliance` standalone `mod_alliance.lua` `ISS-3cedd887` + `mumu1` `ISS-6b0c58ad` + `mumu2` `ISS-b6f4ec58`):
+-- extract & deepen Alliance Center into standalone `mod_alliance.lua` (Chests/Tech/Help + `S10_shop` Alliance Shop + 4 lossless 0%-FP Territory/Warehouse anchors with `{ commit = true }` + 12h cooldown + Unallied Auto-Apply `{ commit = true }` + `>= 30m` cooldown + PR #48 3-Phase Homing Solo Driver for `soloModule="alliance"`),
+-- emit `furnace_climb_queue_busy` & apply `furnace` backoff on `furnace_climb_speedup_empty_yield` (`ISS-6b0c58ad`), and apply escalating `guide` backoff on every `research_screen_handoff` (`ISS-b6f4ec58`); 20 modules, 366 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

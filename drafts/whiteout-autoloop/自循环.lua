@@ -1,9 +1,8 @@
--- whiteout-autoloop v1.50.49 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.50 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.49 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 14 (Phase 2 Unlocked Business Module #1: `N_store` Nomadic Merchant `ISS-6ab1341b` + P0 `phone` `ISS-52d06449`):
--- P0-guard `modal_exit_game_cancel_orange` strictly off Speedup/Upgrade/Diamond modals (`sim=92, minScore=0.98`, 0/500 FP) and cap speedup overflow retries (`ISS-52d06449`);
--- add `mod_store.lua` composing `shared_shop` (`M.STORE` 3 lossless 0/498-FP anchors: `store_vendor_screen_marker`, `btn_store_vendor_free_refresh`, `store_vendor_price_meat_safe`,
--- `{ commit = true }` on every trade/free-refresh, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="store"`); 19 modules, 362 anchors, ZERO spend.
+-- Wave 56.50 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 15 (Phase 2 Business Module #2, unlocksCount=4: `M_alliance` standalone `mod_alliance.lua` `ISS-3cedd887` + `mumu1` `ISS-6b0c58ad` + `mumu2` `ISS-b6f4ec58`):
+-- extract & deepen Alliance Center into standalone `mod_alliance.lua` (Chests/Tech/Help + `S10_shop` Alliance Shop + 4 lossless 0%-FP Territory/Warehouse anchors with `{ commit = true }` + 12h cooldown + Unallied Auto-Apply `{ commit = true }` + `>= 30m` cooldown + PR #48 3-Phase Homing Solo Driver for `soloModule="alliance"`),
+-- emit `furnace_climb_queue_busy` & apply `furnace` backoff on `furnace_climb_speedup_empty_yield` (`ISS-6b0c58ad`), and apply escalating `guide` backoff on every `research_screen_handoff` (`ISS-b6f4ec58`); 20 modules, 366 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

@@ -1,0 +1,590 @@
+{
+  "moduleId": "alliance",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "alliance_tech_left_diamond_donate",
+      "panel": "ui_panel_alliancescience_donate",
+      "rect": [
+        180,
+        1780,
+        560,
+        1980
+      ],
+      "states": [
+        "alliance_solo_act"
+      ],
+      "reason": "P0 Alliance Tech left diamond donate button"
+    },
+    {
+      "name": "alliance_create_diamond_btn",
+      "panel": "ui_panel_alliance_alliancejoinpanel",
+      "rect": [
+        180,
+        2180,
+        580,
+        2380
+      ],
+      "states": [
+        "alliance_solo_act"
+      ],
+      "reason": "P0 Create Alliance diamond spend button"
+    },
+    {
+      "name": "alliance_shop_diamond_slot",
+      "panel": "ui_panel_alliance_shop",
+      "rect": [
+        820,
+        1340,
+        1280,
+        1520
+      ],
+      "states": [
+        "alliance_solo_act"
+      ],
+      "reason": "P0 diamond-priced Alliance Shop slot"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "alliance_solo_enter",
+        "alliance_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Alliance Hub -> Territory -> Warehouse -> free green claim dryCommit (>=24px clear of hazards) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "alliance_solo_enter",
+        "alliance_solo_act",
+        "alliance_homing_exit"
+      ],
+      "expectMessageContains": "alliance_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DAFC",
+              "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
+              "x": 165,
+              "y": 1742
+            },
+            {
+              "mainColor": "0x00DBFD",
+              "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F",
+              "x": 829,
+              "y": 2235
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x99BDE7",
+              "offsets": "98|-31|0xFFFFFF,-99|0|0x7090BB,-50|-52|0x98BCE7,73|31|0xDCF5FD,24|0|0x53709C,-50|21|0x98BCE7,49|-52|0x98BCE7",
+              "x": 1242,
+              "y": 707
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x5192CE",
+              "offsets": "-235|-14|0xCE5B46,141|-56|0x7EDDFB,94|27|0xEDD67D,-141|41|0x66B5E3,141|41|0x1B5E91,-94|-56|0x5FA9DC,-47|55|0xDAE6F7",
+              "x": 405,
+              "y": 1002
+            },
+            {
+              "mainColor": "0x25B756",
+              "offsets": "-26|-10|0xFEFEFE,50|-38|0x0E2113,25|-19|0xB2B2B2,-102|-66|0x26B757,-51|-47|0x1B7738",
+              "x": 1207,
+              "y": 1985
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Read-only / already-claimed Territory Warehouse -> alliance_warehouse_empty 12h cooldown, 0 commits -> clean Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "alliance_solo_enter",
+        "alliance_solo_act",
+        "alliance_homing_exit"
+      ],
+      "expectMessageContains": "alliance_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DAFC",
+              "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
+              "x": 165,
+              "y": 1742
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x99BDE7",
+              "offsets": "98|-31|0xFFFFFF,-99|0|0x7090BB,-50|-52|0x98BCE7,73|31|0xDCF5FD,24|0|0x53709C,-50|21|0x98BCE7,49|-52|0x98BCE7",
+              "x": 1242,
+              "y": 707
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x5192CE",
+              "offsets": "-235|-14|0xCE5B46,141|-56|0x7EDDFB,94|27|0xEDD67D,-141|41|0x66B5E3,141|41|0x1B5E91,-94|-56|0x5FA9DC,-47|55|0xDAE6F7",
+              "x": 405,
+              "y": 1002
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Spend hazard co-present on Unallied Join / Alliance screen -> fail-closed alliance_hazard_blocked (0 commits, >=24px clear of diamond tech/Create Alliance) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "alliance_tech_left_diamond_donate",
+          "panel": "ui_panel_alliancescience_donate",
+          "rect": [
+            180,
+            1780,
+            560,
+            1980
+          ],
+          "states": [
+            "alliance_solo_act"
+          ],
+          "reason": "P0 Alliance Tech left diamond donate button"
+        },
+        {
+          "name": "alliance_create_diamond_btn",
+          "panel": "ui_panel_alliance_alliancejoinpanel",
+          "rect": [
+            180,
+            2180,
+            580,
+            2380
+          ],
+          "states": [
+            "alliance_solo_act"
+          ],
+          "reason": "P0 Create Alliance diamond spend button"
+        },
+        {
+          "name": "alliance_shop_diamond_slot",
+          "panel": "ui_panel_alliance_shop",
+          "rect": [
+            820,
+            1340,
+            1280,
+            1520
+          ],
+          "states": [
+            "alliance_solo_act"
+          ],
+          "reason": "P0 diamond-priced Alliance Shop slot"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "alliance_solo_enter",
+            "alliance_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "alliance_solo_enter",
+        "alliance_solo_act",
+        "alliance_homing_exit"
+      ],
+      "expectMessageContains": "alliance_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4472A4",
+              "offsets": "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
+              "x": 720,
+              "y": 330
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
+              "x": 720,
+              "y": 2380
+            },
+            {
+              "mainColor": "0x26B756",
+              "offsets": "29|-37|0xFFFFFF,-116|-73|0x25B756,116|24|0x25B555,0|-12|0x0F2414,-116|24|0x25B756",
+              "x": 1180,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty start on milestone cash pack + Switch-Alliance 温馨提示 X -> Unallied Join auto-apply dryCommit (btn_alliance_join_green) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "alliance_tech_left_diamond_donate",
+          "panel": "ui_panel_alliancescience_donate",
+          "rect": [
+            180,
+            1780,
+            560,
+            1980
+          ],
+          "states": [
+            "alliance_solo_act"
+          ],
+          "reason": "P0 Alliance Tech left diamond donate button"
+        },
+        {
+          "name": "alliance_create_diamond_btn",
+          "panel": "ui_panel_alliance_alliancejoinpanel",
+          "rect": [
+            180,
+            2180,
+            580,
+            2380
+          ],
+          "states": [
+            "alliance_solo_act"
+          ],
+          "reason": "P0 Create Alliance diamond spend button"
+        },
+        {
+          "name": "alliance_shop_diamond_slot",
+          "panel": "ui_panel_alliance_shop",
+          "rect": [
+            820,
+            1340,
+            1280,
+            1520
+          ],
+          "states": [
+            "alliance_solo_act"
+          ],
+          "reason": "P0 diamond-priced Alliance Shop slot"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "alliance_solo_enter",
+            "alliance_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "alliance_solo_enter",
+        "alliance_solo_act",
+        "alliance_homing_exit"
+      ],
+      "expectMessageContains": "alliance_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x476887",
+              "offsets": "27|-195|0xE3EDFB,20|117|0xBECBDB,0|-117|0xA8B6C9,-28|78|0xE3EDFB,13|0|0x778CA4,-28|0|0x637C96,-28|-78|0xE3EDFB",
+              "x": 217,
+              "y": 1550
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4472A4",
+              "offsets": "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
+              "x": 720,
+              "y": 330
+            },
+            {
+              "mainColor": "0x26B756",
+              "offsets": "29|-37|0xFFFFFF,-116|-73|0x25B756,116|24|0x25B555,0|-12|0x0F2414,-116|24|0x25B756",
+              "x": 1180,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

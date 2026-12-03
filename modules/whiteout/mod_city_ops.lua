@@ -1672,6 +1672,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                             jumps = st.quickQueueJumps or 0,
                             closes = st.emptySpeedupCloses or 0,
                         })
+                        r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "qq_idle_jump_cap" })
                         if type(onBusy) == "function" then
                             onBusy()
                         end
@@ -2238,6 +2239,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         jumps = st.quickQueueJumps or 0,
                         closes = st.emptySpeedupCloses or 0,
                     })
+                    r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "reopen_suppressed" })
                     if type(onBusy) == "function" then
                         onBusy()
                     end
@@ -2270,6 +2272,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         jumps = st.quickQueueJumps or 0,
                         closes = st.emptySpeedupCloses,
                     })
+                    r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "close_speedup_modal" })
                     if type(onBusy) == "function" then
                         onBusy()
                     end
