@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.32（Wave 56.32 candidate + 323 锚点）：全面打通 mumu2 720p 野外采集零产出与 world_gather_exit_cap——当野外搜索框已打开而全部资源标签被 6–10s 白色已开启精简模式吐司遮挡时自动静默等待 world_gather_toast_wait（最多 6 拍×900ms）后再精准滑栏选矿（支持 2 次滑栏与 searchTicks>=6/actTicks>=6）；在 gather_resume 与 loop_gather_enter/act 硬隔离兵营训练防误计 world_gather_dispatched（047b 误报）；提升慢速 720p 退城上限 exitLoops>=18 + cityReturnSettleTicks=2 与 worldSwitches<3（ISS-fa55e28e）；严格零耗钻零消费。",
-  "version": "1.50.32",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.33（Wave 56.33 Batch 1 candidate + 323 锚点）：一次性闭环 3 单高优缺陷——(1) ISS-1a88b346 根除 mumu1 邮件页被 bag_screen_marker 误判 680 次致失明与缺 mail_empty_visit_backoff 致待机循环 16 次；(2) ISS-9cd3ebf2 按产品策略默认禁用主动进背包与开资源箱（allowBag=false，保留施工/研究按需获取更多零钻补货与缺货唤醒采集）；(3) ISS-026cc748 提升慢速 720p 任务弹窗等待 daily_missions_wait>=9×450ms 并支持章节任务 chapter_header_title 双按钮领取与 1 拍淡入静默；严格零耗钻零消费。",
+  "version": "1.50.33",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -1007,12 +1007,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796262591250,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.32 candidate (323 anchors) offline verified",
-    "traceSummary": "Wave 56.32 candidate (ISS-fa55e28e): world_gather_toast_wait (<6 ticks) defeating 6s 精简模式 toast over resource tabs, Barracks FP guard in gather_resume/sEnter/sAct (047b), exitLoops>=18 + cityReturnSettleTicks=2, worldSwitches<3; strictly zero spend",
-    "verifiedRunId": "mumu2_20261203_015159_2dfb",
-    "promotedAt": "2026-12-03T01:59:04.055Z",
-    "promotedBy": "gmide-qa-watcher (mumu2)",
-    "qaNotes": "Wave 10 v1.50.32 verified on mumu2 (720x1280, mumu2_20261203_015159_2dfb): 2/2 CHECKPOINT_SLICE_DONE (98r, 55a), 0 issues, 0 world_gather_exit_cap, 0 Barracks FP hijack, live 720p gather dispatched (world_search_tab_meat -> world_gather_dispatched=1 + swipe->world_search_tab_iron->queue_full 180s cooldown->clean city return, gather verdict [S] 14/14 effective actions, 0 gather bottlenecks) + 10 missions + 1 hero recruit, strictly 0 diamond spend (+72 earned 4150->4222 across all 4 lossless PNGs, +132 vs 4090 baseline), ISS-fa55e28e resolved."
+    "verifiedAt": 1796263980309,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.33 Batch 1 candidate (323 anchors) offline verified",
+    "traceSummary": "Wave 56.33 Batch 1 candidate (ISS-1a88b346 + ISS-9cd3ebf2 + ISS-026cc748): Mail vs Bag separation + mail_empty_visit_backoff, allowBag=false product policy (zero proactive bag dispatches/crates), slow-720p daily_missions_wait>=9 & chapter dual-CTA claim; strictly zero spend",
+    "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
+    "promotedAt": "2026-12-03T02:30:37.071Z",
+    "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
+    "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved)."
   }
 }

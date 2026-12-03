@@ -756,8 +756,9 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Select verified safe resource crates (`10K资源补给箱`, `10K`/`1K`/`100` Coal/Iron, `10K` Wood/Meat) in refillMode
-        if st.refillMode then
+        -- 2. Wave 56.33 (ISS-9cd3ebf2): Proactive Bag resource-crate consumption disabled by default (game auto-refills
+        --    resources on demand via `获取更多` during construction/research/training). Opt-in ONLY via allowProactiveResourceCrates!
+        if st.refillMode and opts.allowProactiveResourceCrates == true then
             while st.crateStep <= #CRATE_ANCHORS do
                 local key = CRATE_ANCHORS[st.crateStep]
                 st.crateStep = st.crateStep + 1

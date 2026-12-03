@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.32",
-  "previousVersion": "1.50.31",
-  "verifiedRunId": "mumu2_20261203_015159_2dfb",
-  "verifiedBy": "gmide-qa-watcher (mumu2)",
-  "qaNotes": "Wave 10 v1.50.32 verified on mumu2 (720x1280, mumu2_20261203_015159_2dfb): 2/2 CHECKPOINT_SLICE_DONE (98r, 55a), 0 issues, 0 world_gather_exit_cap, 0 Barracks FP hijack, live 720p gather dispatched (world_search_tab_meat -> world_gather_dispatched=1 + swipe->world_search_tab_iron->queue_full 180s cooldown->clean city return, gather verdict [S] 14/14 effective actions, 0 gather bottlenecks) + 10 missions + 1 hero recruit, strictly 0 diamond spend (+72 earned 4150->4222 across all 4 lossless PNGs, +132 vs 4090 baseline), ISS-fa55e28e resolved.",
-  "promotedAt": "2026-12-03T01:59:04.055Z",
+  "promotedVersion": "1.50.33",
+  "previousVersion": "1.50.32",
+  "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
+  "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
+  "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved).",
+  "promotedAt": "2026-12-03T02:30:37.071Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.8",
-      "previousVersion": "1.50.7",
-      "verifiedRunId": "mumu2_20261202_044153_ae07",
-      "verifiedBy": "l2-qa-watcher",
-      "qaNotes": "Wave 56.8 v1.50.8 candidate verified on mumu2 720x1280: 2/2 cycles, 0 issues, 0 spend, ISS-ae02827f resolved",
-      "promotedAt": "2026-12-02T04:48:44.138Z"
-    },
     {
       "action": "promote",
       "version": "1.50.10",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu2)",
       "qaNotes": "Wave 10 v1.50.32 verified on mumu2 (720x1280, mumu2_20261203_015159_2dfb): 2/2 CHECKPOINT_SLICE_DONE (98r, 55a), 0 issues, 0 world_gather_exit_cap, 0 Barracks FP hijack, live 720p gather dispatched (world_search_tab_meat -> world_gather_dispatched=1 + swipe->world_search_tab_iron->queue_full 180s cooldown->clean city return, gather verdict [S] 14/14 effective actions, 0 gather bottlenecks) + 10 missions + 1 hero recruit, strictly 0 diamond spend (+72 earned 4150->4222 across all 4 lossless PNGs, +132 vs 4090 baseline), ISS-fa55e28e resolved.",
       "promotedAt": "2026-12-03T01:59:04.055Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.33",
+      "previousVersion": "1.50.32",
+      "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
+      "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
+      "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved).",
+      "promotedAt": "2026-12-03T02:30:37.071Z"
     }
   ]
 }

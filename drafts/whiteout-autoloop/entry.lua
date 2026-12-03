@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.32 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.33 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p World Gather zero-yield & `world_gather_exit_cap`
--- (`ISS-fa55e28e`): wait out 6s `已开启精简模式` toast (`world_gather_toast_wait`) before swiping resource tabs,
--- guard Barracks `训练` FP in `gather_resume`/`sEnter`/`sAct`, raise `exitLoops>=18` + `cityReturnSettleTicks`
--- & `worldSwitches<3`; 323 anchors, ZERO spend.
+-- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): Batch 1 3-ticket fix: (1) `ISS-1a88b346` Mail vs Bag
+-- misclassification (`bag_screen_marker` no longer blinds Mail + `mail_empty_visit_backoff` stops standby wake loop);
+-- (2) `ISS-9cd3ebf2` disable proactive Bag dispatch & crate opening (`allowBag=false`, rely on on-demand shortage refill);
+-- (3) `ISS-026cc748` slow-720p Missions wait pacing (`waitTicks>=9, 450ms`) & Chapter Missions dual-CTA claim; 323 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -52,6 +52,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
     allowDaily = PARAMS.allowDaily,
+    allowBag = PARAMS.allowBag == true,
     allowIntel = PARAMS.allowIntel,
     allowGather = PARAMS.allowGather,
     maxIntelTasks = PARAMS.maxIntelTasks,

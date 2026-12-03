@@ -5258,24 +5258,38 @@ function M.isOnCityOrWorldHud(r, anchors)
     return M.isInCity(r, anchors)
 end
 
--- Wave 48.1 (ISS-3071348f): Cross-resolution (20:9 + 16:9 720p) Bag screen detection across ALL 5 Bag tabs.
+-- Wave 48.1 / 56.33 (ISS-3071348f / ISS-1a88b346): Cross-resolution (20:9 + 16:9 + 720p) Bag screen detection.
+-- Explicitly exclude Mail (`mail_screen_header` / `btn_mail_claim_all` / `mail_empty_text`) because Mail shares the
+-- identical dark-blue + white active tab chrome that `bag_screen_marker` matched 680x on `mumu1` `1440x2560`!
 function M.isBagScreen(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
+        or (anchors.btn_mail_claim_all and r.exists("btn_mail_claim_all", { quiet = true }))
+        or (anchors.mail_empty_text and r.exists("mail_empty_text", { quiet = true })) then
+        return false
+    end
     return (anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true }))
         or (anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }))
 end
 
--- Wave 48.2 guard helper: true ONLY on real Mail screen (excludes Bag / VIP / City / World HUD and requires `<` back arrow).
+-- Wave 48.2 / 56.33 (ISS-1a88b346): True ONLY on real Mail screen (excludes unique `bag_screen_stats_icon`, VIP,
+-- City/World HUD; requires `<` back arrow; NEVER blinded by `bag_screen_marker` false-matching Mail's tab bar!).
 function M.isMailScreen(r, anchors)
-    if not anchors or not anchors.mail_screen_header then return false end
-    if M.isOnCityOrWorldHud(r, anchors) or M.isBagScreen(r, anchors) or M.isVipScreen(r, anchors) then
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) or M.isVipScreen(r, anchors) then
+        return false
+    end
+    if anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }) then
         return false
     end
     if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
         return false
     end
-    return r.exists("mail_screen_header", { quiet = true })
+    return (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
+        or (anchors.btn_mail_claim_all and r.exists("btn_mail_claim_all", { quiet = true }))
+        or (anchors.mail_empty_text and r.exists("mail_empty_text", { quiet = true }))
+        or false
 end
 
 -- Wave 56.5 (ISS-2ffe93b8): True ONLY on Lighthouse Intel map (`情报`), strictly excluding City/World HUD,
@@ -8674,8 +8688,9 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Select verified safe resource crates (`10K资源补给箱`, `10K`/`1K`/`100` Coal/Iron, `10K` Wood/Meat) in refillMode
-        if st.refillMode then
+        -- 2. Wave 56.33 (ISS-9cd3ebf2): Proactive Bag resource-crate consumption disabled by default (game auto-refills
+        --    resources on demand via `获取更多` during construction/research/training). Opt-in ONLY via allowProactiveResourceCrates!
+        if st.refillMode and opts.allowProactiveResourceCrates == true then
             while st.crateStep <= #CRATE_ANCHORS do
                 local key = CRATE_ANCHORS[st.crateStep]
                 st.crateStep = st.crateStep + 1
@@ -11875,10 +11890,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-auto-guide v2.52.32 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.33 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): synced 720p World Gather toast-wait & Barracks FP guard
--- (`ISS-fa55e28e`); 323 anchors, ZERO spend.
+-- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): synced Batch 1 Mail/Bag/Missions fixes
+-- (`ISS-1a88b346`, `ISS-9cd3ebf2`, `ISS-026cc748`); 323 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

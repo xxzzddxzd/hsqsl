@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.52.32 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.33 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): synced 720p World Gather toast-wait & Barracks FP guard
--- (`ISS-fa55e28e`); 323 anchors, ZERO spend.
+-- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): synced Batch 1 Mail/Bag/Missions fixes
+-- (`ISS-1a88b346`, `ISS-9cd3ebf2`, `ISS-026cc748`); 323 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

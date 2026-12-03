@@ -5258,24 +5258,38 @@ function M.isOnCityOrWorldHud(r, anchors)
     return M.isInCity(r, anchors)
 end
 
--- Wave 48.1 (ISS-3071348f): Cross-resolution (20:9 + 16:9 720p) Bag screen detection across ALL 5 Bag tabs.
+-- Wave 48.1 / 56.33 (ISS-3071348f / ISS-1a88b346): Cross-resolution (20:9 + 16:9 + 720p) Bag screen detection.
+-- Explicitly exclude Mail (`mail_screen_header` / `btn_mail_claim_all` / `mail_empty_text`) because Mail shares the
+-- identical dark-blue + white active tab chrome that `bag_screen_marker` matched 680x on `mumu1` `1440x2560`!
 function M.isBagScreen(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
+        or (anchors.btn_mail_claim_all and r.exists("btn_mail_claim_all", { quiet = true }))
+        or (anchors.mail_empty_text and r.exists("mail_empty_text", { quiet = true })) then
+        return false
+    end
     return (anchors.bag_screen_marker and r.exists("bag_screen_marker", { quiet = true }))
         or (anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }))
 end
 
--- Wave 48.2 guard helper: true ONLY on real Mail screen (excludes Bag / VIP / City / World HUD and requires `<` back arrow).
+-- Wave 48.2 / 56.33 (ISS-1a88b346): True ONLY on real Mail screen (excludes unique `bag_screen_stats_icon`, VIP,
+-- City/World HUD; requires `<` back arrow; NEVER blinded by `bag_screen_marker` false-matching Mail's tab bar!).
 function M.isMailScreen(r, anchors)
-    if not anchors or not anchors.mail_screen_header then return false end
-    if M.isOnCityOrWorldHud(r, anchors) or M.isBagScreen(r, anchors) or M.isVipScreen(r, anchors) then
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) or M.isVipScreen(r, anchors) then
+        return false
+    end
+    if anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }) then
         return false
     end
     if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
         return false
     end
-    return r.exists("mail_screen_header", { quiet = true })
+    return (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
+        or (anchors.btn_mail_claim_all and r.exists("btn_mail_claim_all", { quiet = true }))
+        or (anchors.mail_empty_text and r.exists("mail_empty_text", { quiet = true }))
+        or false
 end
 
 -- Wave 56.5 (ISS-2ffe93b8): True ONLY on Lighthouse Intel map (`情报`), strictly excluding City/World HUD,
@@ -8585,6 +8599,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_mail"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -8594,6 +8609,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
+        anyClaimed = false,
         tabSwitches = 0,
         visitedTabXs = {},
         waitTicks = 0,
@@ -8604,6 +8620,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
+        st.anyClaimed = false
         st.tabSwitches = 0
         st.visitedTabXs = {}
         st.waitTicks = 0
@@ -8621,8 +8638,12 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (not st.anyClaimed and reason ~= "mail_skipped")
         resetFlow()
         tracker.resetStreak()
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "mail_empty")
+        end
         if nextState then
             return nextState
         end
@@ -8659,16 +8680,21 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 56.33 (ISS-1a88b346): Exclude ONLY `bag_screen_stats_icon` (unique to Bag), NEVER generic
+        -- `bag_screen_marker` which false-matched Mail's identical white+blue top tab bar 680x on `mumu1`!
+        local onBagStats = anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true })
         local inMailSubscreen = not nav.isOnCityOrWorldHud(r, anchors)
-            and not nav.isBagScreen(r, anchors)
+            and not onBagStats
             and not nav.isVipScreen(r, anchors)
             and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
         local onMail = nav.isMailScreen(r, anchors)
             or (inMailSubscreen and (r.exists("btn_mail_claim_all", { quiet = true })
-                or r.exists("mail_empty_text", { quiet = true })))
+                or r.exists("mail_empty_text", { quiet = true })
+                or (anchors.mail_tab_inactive_red_dot and r.exists("mail_tab_inactive_red_dot", { quiet = true }))))
         if onMail then
             if not st.claimTapped and r.tapAnchor("btn_mail_claim_all", { quiet = true, afterMs = delay + 750 }) then
                 st.claimTapped = true
+                st.anyClaimed = true
                 st.waitTicks = 0
                 tracker.speedupsExhausted = false
                 tracker.newSpeedupsHarvested = true
@@ -8704,10 +8730,11 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
 
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_mail_wait")
-        if st.waitTicks >= 5 then
+        if st.waitTicks >= 6 then
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(350)
     end)
 
     rt.state(sExit, function(r)
@@ -9546,6 +9573,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         activityChestsClaimed = 0,
         tabSwitchTries = 0,
         checkedGrowth = false,
+        chapterFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
@@ -9557,6 +9585,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
+        st.chapterFadeSettleTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
     end
@@ -9697,31 +9726,51 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if r.exists("chapter_dialog_close", { quiet = true }) then
+        -- Wave 56.33 (ISS-026cc748): Chapter Missions dialog (`chapter_header_title` / `chapter_dialog_close`) is what
+        -- opens on Lv.7 accounts when tapping `hud_btn_missions`! Check BOTH `btn_claim_green` AND `btn_mission_claim_green`,
+        -- and absorb 1 fade-in settle tick before exiting so slow-720p claim buttons are never missed!
+        if r.exists("chapter_dialog_close", { quiet = true })
+            or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true })) then
             if st.claimed < maxMissionClaims
-                and anchors.btn_claim_green
-                and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                and ((anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))
+                    or (anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 st.waitTicks = 0
+                st.chapterFadeSettleTicks = 0
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
                 if summary then
                     summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
                 end
                 r.trace("chapter_task_claimed_in_missions", { count = st.claimed })
                 return
             end
-            recordSkip(r, summary, "daily_missions", "locked_or_absent")
+            if st.chapterFadeSettleTicks < 1 then
+                st.chapterFadeSettleTicks = st.chapterFadeSettleTicks + 1
+                r.heartbeat("chapter_missions_fade_settle")
+                r.sleep(500)
+                return
+            end
+            if st.claimed > 0 then
+                r.trace("daily_missions_done", { claimed = st.claimed, mode = "chapter" })
+            else
+                recordSkip(r, summary, "daily_missions", "locked_or_absent")
+            end
             st.exitTicks = 0
             return sExit
         end
 
+        -- Wave 56.33 (ISS-026cc748 / 8a4d r08->r13): Slow 720p (`mumu2`) takes ~2.5-4s to render the Missions / Chapter
+        -- modal after tapping `hud_btn_missions`; pace wait ticks with 450ms sleep and allow >= 9 ticks!
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_missions_wait")
-        if st.waitTicks >= 4 then
+        if st.waitTicks >= 9 then
             recordSkip(r, summary, "daily_missions", "locked_or_absent")
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sExit, function(r)
@@ -11228,8 +11277,9 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Select verified safe resource crates (`10K资源补给箱`, `10K`/`1K`/`100` Coal/Iron, `10K` Wood/Meat) in refillMode
-        if st.refillMode then
+        -- 2. Wave 56.33 (ISS-9cd3ebf2): Proactive Bag resource-crate consumption disabled by default (game auto-refills
+        --    resources on demand via `获取更多` during construction/research/training). Opt-in ONLY via allowProactiveResourceCrates!
+        if st.refillMode and opts.allowProactiveResourceCrates == true then
             while st.crateStep <= #CRATE_ANCHORS do
                 local key = CRATE_ANCHORS[st.crateStep]
                 st.crateStep = st.crateStep + 1
@@ -15303,6 +15353,9 @@ function M.register(rt, tracker, anchors, opts)
     local allowExplore = opts.allowExplore ~= false
     local allowHero = opts.allowHero ~= false
     local allowDaily = opts.allowDaily ~= false
+    -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
+    -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
+    local allowBag = opts.allowBag == true
     local allowIntel = opts.allowIntel ~= false
     local allowGather = opts.allowGather ~= false
     local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
@@ -15693,6 +15746,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sMailEnter = modDaily.registerMailFlow(rt, tracker, anchors, {
         prefix = "loop_mail",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("mail", 150, 300)
+            r.trace("mail_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -15930,10 +15987,11 @@ function M.register(rt, tracker, anchors, opts)
                 local sec, streak = markEmptyBackoff("furnace", 120, 300)
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = sec, streak = streak })
             elseif reason == "resources_exhausted" then
-                if isReady("bag_refill") and not isEmptyLocked("bag") then
+                if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     markCooldown("furnace", 35, 90)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "await_bag_refill", cooldownSec = 90 })
                 else
+                    tracker.needResourceRefill = false
                     local sec, streak = markEmptyBackoff("furnace", 120, 300)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = sec, streak = streak })
                     if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
@@ -16023,7 +16081,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "resource_shortage_refill" then
-                if isReady("bag_refill") and not isEmptyLocked("bag") then
+                if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     tracker.needResourceRefill = true
                     markCooldown("guide", 35, 90)
                     markCooldown("furnace", 35, 90)
@@ -16544,7 +16602,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
-        if not cityHudVisible and allowDaily and isReady("bag")
+        if not cityHudVisible and allowBag and allowDaily and isReady("bag")
             and (onBagScreen
                 or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
             return dispatchTo(r, "bag_resume", sBagAct, "bag", 10)
@@ -16698,10 +16756,13 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2, 0)
         end
 
-        -- Priority 0: Urgent Safe Resource Refill (triggered by `资源不足` during upgrade/research!)
-        if tracker.needResourceRefill and isReady("bag_refill") then
+        -- Priority 0: Urgent Safe Resource Refill (ONLY if explicitly opted in via `allowBag=true`; default OFF per product policy!)
+        if allowBag and tracker.needResourceRefill and isReady("bag_refill") then
             markCooldown("bag_refill", 25, 210)
             return dispatchTo(r, "bag_resource_refill", sBagAct, "bag", 10, 180)
+        end
+        if not allowBag and tracker.needResourceRefill then
+            tracker.needResourceRefill = false
         end
 
         -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) ONLY when red dot is active!
@@ -16801,7 +16862,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "events", sEventsEnter, "events", 120)
         end
 
-        if allowDaily and isReady("bag")
+        if allowBag and allowDaily and isReady("bag")
             and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "bag", sBagAct, "bag")
@@ -16895,7 +16956,7 @@ function M.register(rt, tracker, anchors, opts)
                     or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
             consider("events", allowDaily,
                 anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }))
-            consider("bag", allowDaily,
+            consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
             consider("alliance", allowDaily,
                 anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))
@@ -16972,12 +17033,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.32 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.33 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.32 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p World Gather zero-yield & `world_gather_exit_cap`
--- (`ISS-fa55e28e`): wait out 6s `已开启精简模式` toast (`world_gather_toast_wait`) before swiping resource tabs,
--- guard Barracks `训练` FP in `gather_resume`/`sEnter`/`sAct`, raise `exitLoops>=18` + `cityReturnSettleTicks`
--- & `worldSwitches<3`; 323 anchors, ZERO spend.
+-- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): Batch 1 3-ticket fix: (1) `ISS-1a88b346` Mail vs Bag
+-- misclassification (`bag_screen_marker` no longer blinds Mail + `mail_empty_visit_backoff` stops standby wake loop);
+-- (2) `ISS-9cd3ebf2` disable proactive Bag dispatch & crate opening (`allowBag=false`, rely on on-demand shortage refill);
+-- (3) `ISS-026cc748` slow-720p Missions wait pacing (`waitTicks>=9, 450ms`) & Chapter Missions dual-CTA claim; 323 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -17025,6 +17086,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
     allowDaily = PARAMS.allowDaily,
+    allowBag = PARAMS.allowBag == true,
     allowIntel = PARAMS.allowIntel,
     allowGather = PARAMS.allowGather,
     maxIntelTasks = PARAMS.maxIntelTasks,

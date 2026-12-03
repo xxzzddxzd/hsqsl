@@ -161,6 +161,9 @@ function M.register(rt, tracker, anchors, opts)
     local allowExplore = opts.allowExplore ~= false
     local allowHero = opts.allowHero ~= false
     local allowDaily = opts.allowDaily ~= false
+    -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
+    -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
+    local allowBag = opts.allowBag == true
     local allowIntel = opts.allowIntel ~= false
     local allowGather = opts.allowGather ~= false
     local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
@@ -551,6 +554,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sMailEnter = modDaily.registerMailFlow(rt, tracker, anchors, {
         prefix = "loop_mail",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("mail", 150, 300)
+            r.trace("mail_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -788,10 +795,11 @@ function M.register(rt, tracker, anchors, opts)
                 local sec, streak = markEmptyBackoff("furnace", 120, 300)
                 r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = sec, streak = streak })
             elseif reason == "resources_exhausted" then
-                if isReady("bag_refill") and not isEmptyLocked("bag") then
+                if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     markCooldown("furnace", 35, 90)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "await_bag_refill", cooldownSec = 90 })
                 else
+                    tracker.needResourceRefill = false
                     local sec, streak = markEmptyBackoff("furnace", 120, 300)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = sec, streak = streak })
                     if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
@@ -881,7 +889,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "resource_shortage_refill" then
-                if isReady("bag_refill") and not isEmptyLocked("bag") then
+                if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     tracker.needResourceRefill = true
                     markCooldown("guide", 35, 90)
                     markCooldown("furnace", 35, 90)
@@ -1402,7 +1410,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
-        if not cityHudVisible and allowDaily and isReady("bag")
+        if not cityHudVisible and allowBag and allowDaily and isReady("bag")
             and (onBagScreen
                 or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
             return dispatchTo(r, "bag_resume", sBagAct, "bag", 10)
@@ -1556,10 +1564,13 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2, 0)
         end
 
-        -- Priority 0: Urgent Safe Resource Refill (triggered by `资源不足` during upgrade/research!)
-        if tracker.needResourceRefill and isReady("bag_refill") then
+        -- Priority 0: Urgent Safe Resource Refill (ONLY if explicitly opted in via `allowBag=true`; default OFF per product policy!)
+        if allowBag and tracker.needResourceRefill and isReady("bag_refill") then
             markCooldown("bag_refill", 25, 210)
             return dispatchTo(r, "bag_resource_refill", sBagAct, "bag", 10, 180)
+        end
+        if not allowBag and tracker.needResourceRefill then
+            tracker.needResourceRefill = false
         end
 
         -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) ONLY when red dot is active!
@@ -1659,7 +1670,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "events", sEventsEnter, "events", 120)
         end
 
-        if allowDaily and isReady("bag")
+        if allowBag and allowDaily and isReady("bag")
             and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "bag", sBagAct, "bag")
@@ -1753,7 +1764,7 @@ function M.register(rt, tracker, anchors, opts)
                     or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
             consider("events", allowDaily,
                 anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }))
-            consider("bag", allowDaily,
+            consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
             consider("alliance", allowDaily,
                 anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))

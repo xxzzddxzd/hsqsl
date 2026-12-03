@@ -29,6 +29,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_mail"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -38,6 +39,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
+        anyClaimed = false,
         tabSwitches = 0,
         visitedTabXs = {},
         waitTicks = 0,
@@ -48,6 +50,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
+        st.anyClaimed = false
         st.tabSwitches = 0
         st.visitedTabXs = {}
         st.waitTicks = 0
@@ -65,8 +68,12 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wasEmpty = (not st.anyClaimed and reason ~= "mail_skipped")
         resetFlow()
         tracker.resetStreak()
+        if wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, reason or "mail_empty")
+        end
         if nextState then
             return nextState
         end
@@ -103,16 +110,21 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 56.33 (ISS-1a88b346): Exclude ONLY `bag_screen_stats_icon` (unique to Bag), NEVER generic
+        -- `bag_screen_marker` which false-matched Mail's identical white+blue top tab bar 680x on `mumu1`!
+        local onBagStats = anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true })
         local inMailSubscreen = not nav.isOnCityOrWorldHud(r, anchors)
-            and not nav.isBagScreen(r, anchors)
+            and not onBagStats
             and not nav.isVipScreen(r, anchors)
             and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
         local onMail = nav.isMailScreen(r, anchors)
             or (inMailSubscreen and (r.exists("btn_mail_claim_all", { quiet = true })
-                or r.exists("mail_empty_text", { quiet = true })))
+                or r.exists("mail_empty_text", { quiet = true })
+                or (anchors.mail_tab_inactive_red_dot and r.exists("mail_tab_inactive_red_dot", { quiet = true }))))
         if onMail then
             if not st.claimTapped and r.tapAnchor("btn_mail_claim_all", { quiet = true, afterMs = delay + 750 }) then
                 st.claimTapped = true
+                st.anyClaimed = true
                 st.waitTicks = 0
                 tracker.speedupsExhausted = false
                 tracker.newSpeedupsHarvested = true
@@ -148,10 +160,11 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
 
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_mail_wait")
-        if st.waitTicks >= 5 then
+        if st.waitTicks >= 6 then
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(350)
     end)
 
     rt.state(sExit, function(r)
@@ -990,6 +1003,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         activityChestsClaimed = 0,
         tabSwitchTries = 0,
         checkedGrowth = false,
+        chapterFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
     }
@@ -1001,6 +1015,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
+        st.chapterFadeSettleTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
     end
@@ -1141,31 +1156,51 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if r.exists("chapter_dialog_close", { quiet = true }) then
+        -- Wave 56.33 (ISS-026cc748): Chapter Missions dialog (`chapter_header_title` / `chapter_dialog_close`) is what
+        -- opens on Lv.7 accounts when tapping `hud_btn_missions`! Check BOTH `btn_claim_green` AND `btn_mission_claim_green`,
+        -- and absorb 1 fade-in settle tick before exiting so slow-720p claim buttons are never missed!
+        if r.exists("chapter_dialog_close", { quiet = true })
+            or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true })) then
             if st.claimed < maxMissionClaims
-                and anchors.btn_claim_green
-                and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                and ((anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))
+                    or (anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 st.waitTicks = 0
+                st.chapterFadeSettleTicks = 0
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
                 if summary then
                     summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
                 end
                 r.trace("chapter_task_claimed_in_missions", { count = st.claimed })
                 return
             end
-            recordSkip(r, summary, "daily_missions", "locked_or_absent")
+            if st.chapterFadeSettleTicks < 1 then
+                st.chapterFadeSettleTicks = st.chapterFadeSettleTicks + 1
+                r.heartbeat("chapter_missions_fade_settle")
+                r.sleep(500)
+                return
+            end
+            if st.claimed > 0 then
+                r.trace("daily_missions_done", { claimed = st.claimed, mode = "chapter" })
+            else
+                recordSkip(r, summary, "daily_missions", "locked_or_absent")
+            end
             st.exitTicks = 0
             return sExit
         end
 
+        -- Wave 56.33 (ISS-026cc748 / 8a4d r08->r13): Slow 720p (`mumu2`) takes ~2.5-4s to render the Missions / Chapter
+        -- modal after tapping `hud_btn_missions`; pace wait ticks with 450ms sleep and allow >= 9 ticks!
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_missions_wait")
-        if st.waitTicks >= 4 then
+        if st.waitTicks >= 9 then
             recordSkip(r, summary, "daily_missions", "locked_or_absent")
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(450)
     end)
 
     rt.state(sExit, function(r)
