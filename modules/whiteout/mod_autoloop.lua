@@ -16,6 +16,7 @@ local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
+local sharedShop = require("whiteout.shared_shop")
 
 local M = {}
 
@@ -169,6 +170,11 @@ function M.register(rt, tracker, anchors, opts)
     -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
     if soloMod == "event_claim" or soloMod == "shared_event_claim" then
         return sharedEventClaim.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    -- Wave 56.45 (ISS-c0330fb1 / S10_shop): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "shop"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "shop" or soloMod == "shared_shop" then
+        return sharedShop.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then

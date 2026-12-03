@@ -7,12 +7,13 @@
 ```text
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
-├── modules/whiteout/                  # 14 个共享业务与基础模块（Lua 5.2.4）
+├── modules/whiteout/                  # 15 个共享业务与基础模块（Lua 5.2.4）
 │   ├── common_anchors.lua             # 359 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 16:9 快捷队列与 Tab 3「日常」竞技场红点自门控 + SLG `进攻阵容配置` / Row 5 低战力 `M.ARENA` 9 锚点、16:9/720p 无刘海常规活动 `events_regular_screen_header_16x9` / `btn_event_claim_green_16x9` / `event_tab_inactive_red_dot_16x9` / `signal_hud_events_regular_red_16x9` 4 锚点、无刘海科研所与联盟中心/4 子页 16:9 静态标头、换盟推荐弹窗关 X、多兵营底部标签页训练/进度条（`y1=2150` 严隔离升级弹窗）、极寒温度标牌 `hud_temp_badge_blizzard`、红点门控零消费英雄故事子路径、3 标签英雄详情与 `bottom_right` 翻页零漂移对齐、医务所伤兵免费治疗 `M.HOSPITAL` 锚点组、幸存者抵达接纳与防吐司遮挡灯塔情报锚点）
 │   ├── common_nav.lua                 # 全局打断（P0 确认退出游戏左橙「取消」拦截含 1 轮 `dismiss_settle` 防连点护栏、断网重连、P0 加载/重连启动页 `game_loading_splash_logo` 纯心跳等待与 70s `gameplayHits` 分流让出/卡死显式告警、首次充值赠送/里程碑现金礼包/储值中心 P0 逃逸、不活跃换盟推荐 `温馨提示` P0 关 X 拦截绝不误点绿「加入」、问卷调查红缎带 X 关闭、16:9 剧情跳过、暴风雪弹窗、新解锁、活动弹窗、升级祝贺、探险战败退出）与通用返回/导航（含四方向强制教程手势 dl/dr/down/ul 解堵及竞技场零消费 `防守`/`保存` 强制教程直通、高危关窗 X / 返回箭头与硬件 `key("back")` 双向 1 轮 `dismiss_settle` + `chapter_dialog_close` 严排 `onCityOrWorldHud` 防 720p 野外误触 `超值活动` (`ISS-22f2b1aa`) + 暗屏关窗 X 隔离明屏主城/野外 HUD + `maxTries=2` 防循环 + 仅主城清 `clearDismissGuards` + 野外 `hud_city_btn`→`key("back")` 脱困 + `isQuickQueueOpen` 含 `日常` 页与野外锚点叶子隔离 + 跨分辨率 `isArenaScreen` 跨字体横幅识页并隔离野外 `出征` + 联盟子页检测器 + 医务所界面隔离 `isHospitalScreen` + 英雄故事弹窗关 X、15s `lastWorldSwitchTs` 野外未解锁捕锁 600s、家具抽屉隔离、安全雪地退抽屉 `(520,460)`）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语（Wave 56.43 Col 0 Leaf-First `ISS-d447b25b`：统一 `slg_formation` SLG 进攻阵容配置 / `hero_pick` 5 英雄小队设置 / `march_deploy` 出征识别 `detectMode`、一键上阵/均衡与 `dryCommit`/`captureEvidence` 预演提交 `stepDeployAndCommit`、无残留退屏 `exitFormation`，以及 `soloModule="formation"` 专属 PR #48 三段式归位单测驱动 `registerSoloTestFlow`；零消费）
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费里程碑领奖原语（Wave 56.44 Col 0 Leaf-First `ISS-8da85b0b`：配置化扫描免费绿「领取」与发光宝箱 + 跨分辨率 20:9/16:9/720p 红点切页、所有不可逆领取带 `{ commit = true }` 支持 PR #48 `dryCommit` 与 `captureEvidence`、硬拦截付费战令右列/`US$`/钻石禁区且保证 `>=24px` 安全距，内置 `soloModule="event_claim"` 三段式归位单测驱动 `registerSoloTestFlow`；`mod_daily.registerEventsFlow` 已接入复用）
-│   ├── mod_autoloop.lua               # 「自循环」感知调度器（根据屏幕实时可办事项、探险实时战斗/胜利页与竞技场 `防守→一键上阵→保存` 强制教程自动路由；支持 `rt.getSoloModule()` 单模块 QA 隔离（含 `soloModule="formation"` / `"event_claim"` 三段式归位单测）与 `allowFurnace` 别名；含建设/训兵/医务所缺货即刻唤醒定向野外采集 `shortage_wake_gather`、保守信号触发医务所免费治疗、跨分辨率常规活动巡检、低优先级每日竞技场主动清扫与 `arena_resume`、`barracks_resume` 隔离升级弹窗、全模块含 `guide`/`research`/`troops`/`hospital`/`arena`/`mail`/`survivors` 严格空访指数退避门控 `300→600→1200→1800s`（竞技场 `3600→10800→21600s` 及 0/5 或未解锁直锁 `>=6h`）、默认禁用主动进背包 `allowBag=false`、未知子界面逃逸、施工忙 `guide_resume` 门控与全冷却优雅收尾）
+│   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语（Wave 56.45 Col 0 Leaf-First `ISS-c0330fb1`：P0 严格正白名单 fail-closed 货币校验 `verifySlotCurrency` 只花免费/指定非钻代币如银蓝联盟币 `btn_alliance_shop_buy_coin`，硬禁钻石/`US$`/霜星/右上 `+` 且强制 `>=24px` 安全距，全部购买与 0 钻免费刷新 `tryFreeRefresh` 均带 `{ commit = true }` + `captureEvidence("shop_before_commit")` 支持 PR #48 `dryCommit` 视觉复核，内置 `soloModule="shop"` 三段式归位单测驱动；`mod_daily.registerAllianceFlow` 联盟商店已接入复用）
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（根据屏幕实时可办事项、探险实时战斗/胜利页与竞技场 `防守→一键上阵→保存` 强制教程自动路由；支持 `rt.getSoloModule()` 单模块 QA 隔离（含 `soloModule="formation"` / `"event_claim"` / `"shop"` 三段式归位单测）与 `allowFurnace` 别名；含建设/训兵/医务所缺货即刻唤醒定向野外采集 `shortage_wake_gather`、保守信号触发医务所免费治疗、跨分辨率常规活动巡检、低优先级每日竞技场主动清扫与 `arena_resume`、`barracks_resume`/`hero_resume` 隔离 F9 建造里程碑页与 `dispatchTo` 停滞缓冲重置、全模块严格空访指数退避门控、默认禁用主动进背包 `allowBag=false`、未知子界面逃逸、施工忙 `guide_resume` 门控与全冷却优雅收尾）
 │   ├── mod_city_ops.lua               # 城内建设、熔炉优先（Pre-QQ 优先点温度标牌 `hud_temp_badge`/`frost`/`blizzard` 回炉且雪地滑屏严格 `<=2` 次防停滞）、快捷队列（兼容 2+ 兵营底部标签页上移布局 + 训兵后校验/补货/忙态遥测）、零消费幸存者抵达接纳与空岗自动分配、四队连发野外采集、野兽搜索（支持 `world_search_drawer_search` 与 720p `btn_world_search_blue`）前置 `-` 自动降级、领主指令单趟多发、按需资源不足左侧零钻批量补货、队列加速（严守 0 钻石）、<6m 免费完成、联盟帮助与建筑弹窗
 │   ├── mod_hospital.lua               # 医务所伤兵免费治疗（Wave 56.40 P4 Pilot `ISS-c46e8c68`：主城伤兵气泡/子页恢复 → `快速选择` → 免费蓝色 `治疗` → 自动回城顺手点免费联盟互助气泡；零伤兵指数退避 `600→1200→1800s`、治疗中忙态保护、缺货零钻批量补货/唤醒采集；P0 严禁点击黄色 `立即完成`）
 │   ├── mod_arena.lua                  # 探险/万国远征竞技场每日免费挑战（Wave 56.42–43 `ISS-e08d9c03` + `S6_formation`：左侧快捷队列 Tab 3「日常」红点自门控直达 `ArenaMainPanel` → 跳过首访对话/强制防守 → 挑底部第 5/4 行低战力对手 → 复用 `shared_formation` 双兼容 SLG `进攻阵容配置` 蓝「开始战斗」与 5 英雄布阵且支持 `dryCommit` 预演，单趟限 `<=2` 场；`0/5` 或未解锁直锁 `>=6h`；P0 严禁点 `BtnShop`、`+` 与刷新）
@@ -29,7 +30,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.44 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-autoloop/             # v1.50.45 — 主力「自循环」自包含脚本（script.lua + manifest.json）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -41,7 +42,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.44`，内嵌 `gmRuntime v2.6.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.45`，内嵌 `gmRuntime v2.6.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

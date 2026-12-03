@@ -13,6 +13,7 @@ local modExplore = require("whiteout.mod_exploration")
 local modHero = require("whiteout.mod_hero")
 local modIntel = require("whiteout.mod_intel")
 local sharedEventClaim = require("whiteout.shared_event_claim")
+local sharedShop = require("whiteout.shared_shop")
 
 local M = {}
 
@@ -547,9 +548,17 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         shopOpened = false,
         shopDone = false,
         shopWeeklyChecked = false,
-        shopItemIdx = 1,
-        shopConfirmTries = 0,
         shopBought = 0,
+        shop = {
+            opened = false,
+            bought = 0,
+            itemIdx = 1,
+            confirmTries = 0,
+            secondaryTabChecked = false,
+            insufficientTokens = false,
+            freeRefreshes = 0,
+            lastItemKey = nil,
+        },
         techOpened = false,
         techNodeTapped = false,
         techDonated = 0,
@@ -571,9 +580,15 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.shopOpened = false
         st.shopDone = false
         st.shopWeeklyChecked = false
-        st.shopItemIdx = 1
-        st.shopConfirmTries = 0
         st.shopBought = 0
+        st.shop.opened = false
+        st.shop.bought = 0
+        st.shop.itemIdx = 1
+        st.shop.confirmTries = 0
+        st.shop.secondaryTabChecked = false
+        st.shop.insufficientTokens = false
+        st.shop.freeRefreshes = 0
+        st.shop.lastItemKey = nil
         st.techOpened = false
         st.techNodeTapped = false
         st.techDonated = 0
@@ -717,90 +732,64 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2a. Insufficient Alliance Coins (`获取更多` modal popped inside `联盟商店`): close cleanly & mark confirm failed
-        --     so underlying `确定购买` modal closes immediately without re-tapping! STRICTLY ZERO DIAMONDS!
-        if st.shopOpened and anchors.modal_get_more_header
-            and r.exists("modal_get_more_header", { quiet = true }) then
-            st.waitTicks = 0
-            if st.shopConfirmTries > 0 and st.shopBought > 0 then
-                st.shopBought = st.shopBought - 1
-                if summary and (summary.allianceShopBought or 0) > 0 then
-                    summary.allianceShopBought = summary.allianceShopBought - 1
-                end
-            end
-            st.shopConfirmTries = 1
-            if anchors.modal_get_more_close_x
-                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 400 }) then
-                r.trace("daily_alliance_shop_insufficient_coins", { bought = st.shopBought, idx = st.shopItemIdx, weekly = st.shopWeeklyChecked })
-                return
-            end
-        end
-
-        -- 2b. Inside `联盟商店` Confirm Purchase Modal (`确定购买`): tap silver-blue Alliance Coin button ONLY!
-        --     STRICTLY ZERO DIAMONDS: `btn_alliance_shop_buy_coin` locks onto the silver-blue Alliance Coin icon!
-        if anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }) then
+        -- 2a-2c. Wave 56.45 (ISS-c0330fb1 / S10_shop): Delegate Alliance Shop insufficient-coins, confirm-modal
+        --        strict silver-blue Alliance Coin whitelist (`btn_alliance_shop_buy_coin`, `{ commit = true }`),
+        --        shelf scan (`今日` -> `本周` `-40%`), and fail-closed currency guards to `shared_shop.stepBuy`!
+        local onAllianceShopCtx = nav.isAllianceShopScreen(r, anchors)
+            or select(1, sharedShop.isConfirmModalOpen(r, anchors))
+            or (st.shopOpened and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+        if onAllianceShopCtx then
             st.shopOpened = true
-            st.waitTicks = 0
-            if st.shopConfirmTries < 1 and st.shopBought < maxShopBuys
-                and anchors.btn_alliance_shop_buy_coin
-                and r.tapAnchor("btn_alliance_shop_buy_coin", { quiet = true, afterMs = delay + 750 }) then
-                r.resetStagnation()
-                st.shopConfirmTries = st.shopConfirmTries + 1
-                st.shopBought = st.shopBought + 1
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.allianceShopBought = (summary.allianceShopBought or 0) + 1
-                end
-                r.trace("daily_alliance_shop_bought_coin", { count = st.shopBought, idx = st.shopItemIdx, weekly = st.shopWeeklyChecked })
-                return
-            end
-            -- Modal stayed open (insufficient Alliance Coins / red price) or cap reached -> close & advance to next item!
-            st.shopConfirmTries = 0
-            st.shopItemIdx = st.shopItemIdx + 1
-            if (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
-                or (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
-                or r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 }) then
-                r.trace("daily_alliance_shop_modal_close", { bought = st.shopBought, nextIdx = st.shopItemIdx, weekly = st.shopWeeklyChecked })
-                return
-            end
-        end
+            st.shop.opened = true
+            local shopStatus, shopDetail = sharedShop.stepBuy(r, anchors, nav, tracker, st.shop, {
+                summary = summary,
+                commit = true,
+                delayMs = delay,
+                maxBuys = maxShopBuys,
+                itemAnchors = SHOP_SPEEDUP_ITEMS,
+                secondaryTabAnchor = "alliance_shop_tab_weekly_inactive",
+                labelPrefix = "daily_alliance_shop",
+                skipItemFn = function(itemKey, shopState)
+                    return (not shopState.secondaryTabChecked) and itemKey == "alliance_shop_item_1h_research"
+                end,
+            })
+            st.shopBought = st.shop.bought
+            st.shopWeeklyChecked = st.shop.secondaryTabChecked
 
-        -- 2c. Inside `联盟商店` (`今日` tab -> `本周` Weekly tab): buy FREE Alliance-Coin Build/Research Speedups ONLY (ZERO diamonds!)
-        if nav.isAllianceShopScreen(r, anchors) then
-            st.shopOpened = true
-            st.shopConfirmTries = 0
-            while st.shopBought < maxShopBuys and st.shopItemIdx <= #SHOP_SPEEDUP_ITEMS do
-                local itemKey = SHOP_SPEEDUP_ITEMS[st.shopItemIdx]
-                -- Prioritize `-40%` Weekly (`本周`) shop before full-price `今日` Research Speedups so coins buy Build Speedups first!
-                if not st.shopWeeklyChecked and itemKey == "alliance_shop_item_1h_research" then
-                    st.shopItemIdx = st.shopItemIdx + 1
-                elseif anchors[itemKey] and r.tapAnchor(itemKey, { quiet = true, afterMs = delay + 650 }) then
-                    st.waitTicks = 0
-                    r.resetStagnation()
-                    r.trace("daily_alliance_shop_tap_speedup", { item = itemKey, bought = st.shopBought, weekly = st.shopWeeklyChecked })
-                    return
-                else
-                    st.shopItemIdx = st.shopItemIdx + 1
-                end
-            end
-            -- Switch from `今日` tab to `本周` Weekly Shop tab once (catches `-40% 1h Build Speedup` ×4!)
-            if not st.shopWeeklyChecked and st.shopBought < maxShopBuys
-                and anchors.alliance_shop_tab_weekly_inactive
-                and r.tapAnchor("alliance_shop_tab_weekly_inactive", { quiet = true, afterMs = delay + 650 }) then
-                st.shopWeeklyChecked = true
-                st.shopItemIdx = 1
+            if shopStatus == "bought" then
                 st.waitTicks = 0
-                r.resetStagnation()
+                r.trace("daily_alliance_shop_bought_coin", { count = st.shopBought, idx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "shop_insufficient_tokens" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_insufficient_coins", { bought = st.shopBought, idx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "confirm_closed" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_modal_close", { bought = st.shopBought, nextIdx = st.shop.itemIdx, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "selected_item" then
+                st.waitTicks = 0
+                r.trace("daily_alliance_shop_tap_speedup", { item = shopDetail, bought = st.shopBought, weekly = st.shopWeeklyChecked })
+                return
+            elseif shopStatus == "tab_switched" then
+                st.waitTicks = 0
                 r.trace("daily_alliance_shop_switch_weekly", { boughtSoFar = st.shopBought })
                 return
+            elseif shopStatus == "waiting" then
+                return
             end
+
             -- Wave 56.43 (ISS-b9e30fc3): Escalate unresponsive 720p `联盟商店` back arrow to Android `key("back")`
             -- via `nav.tapBackArrowOrKey`, and once `st.shopDone` finishes the Alliance pipeline transition cleanly to `sExit`!
             st.waitTicks = 0
             st.shopDone = true
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
-                r.trace("daily_alliance_shop_done", { bought = st.shopBought, weeklyChecked = st.shopWeeklyChecked })
+                r.trace("daily_alliance_shop_done", {
+                    bought = st.shopBought,
+                    weeklyChecked = st.shopWeeklyChecked,
+                    status = shopStatus,
+                })
                 if st.chestOpened and st.helpOpened then
                     st.exitTicks = 0
                     return sExit

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.44（Wave 56.44 Ops Wave 9 Col 0 Leaf-First #2: S9_event_claim ISS-8da85b0b + P0 mumu2 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502 + ISS-7e28ab1f candidate + 14 模块 + 359 锚点）：新增共享活动红点与免费领奖原语 shared_event_claim.lua（含 16:9/720p 无刘海常规活动 4 锚点 btn_event_claim_green_16x9 + stepClaim 支持 PR #48 dryCommit/captureEvidence + 付费战令/US$/钻石 >=24px 硬拦截 + homing_key_back_fallback 无箭头弹窗安全返回），P0 修复 chapter_dialog_close 严排 onCityOrWorldHud，修复 barracks_resume/hero_resume 隔离 F9 建造里程碑页及 dispatchTo 重置停滞缓冲；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.44",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.45（Wave 56.45 Ops Wave 10 Col 0 Leaf-First #3: S10_shop ISS-c0330fb1 candidate + 15 模块 + 359 锚点）：新增零氪商店安全买手与免费刷新共享原语 shared_shop.lua（P0 正白名单 fail-closed 货币校验 verifySlotCurrency 只花银蓝联盟币/免费/非钻代币、硬禁钻石/US$/霜星/右上 + 且强制 >=24px 安全距、全购买与 0 钻刷新带 { commit = true } + captureEvidence(\"shop_before_commit\") 支持 PR #48 dryCommit、soloModule=shop 三段式归位单测驱动），mod_daily.registerAllianceFlow 联盟商店接入复用并保留 ISS-b9e30fc3 720p 退屏；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.45",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.44（Wave 56.44 candidate：S9_event_claim + btn_event_claim_green_16x9 + P0 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.45（Wave 56.45 candidate：S10_shop shared_shop.lua 零氪商店安全买手共享叶子，ISS-c0330fb1）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1128,9 +1128,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu1_20261203_152922_ac91",
-    "promotedAt": "2026-12-03T16:03:37.343Z",
+    "verifiedRunId": "mumu1_20261203_163530_7e26",
+    "promotedAt": "2026-12-03T16:58:11.407Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 9 (Col 0 Leaf-First #2 S9_event_claim + P0 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.44, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS (both suites 8/8); L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_150954_4092), mumu1 (mumu1_20261203_152806_fc02), mumu2 (mumu2_20261203_155329_e806); L4 Live Fire harvested 3 free milestones on mumu1 (+13440 Power, +900 diamond Bag bundles, Epic Hero, 1h Speedup) + L4 Back-to-Back Idempotency (2 actions, 0 mistaps) + clean L4 autoloop 0 spend across all 3 devices (phone 26060->26060, mumu1 7178->7178, mumu2 6192->6192). Resolves ISS-8da85b0b, ISS-22f2b1aa, ISS-6db8ca02, ISS-dd4c4502."
+    "qaNotes": "Ops Wave 10 (Col 0 Leaf-First #3 S10_shop / shared_shop.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.45, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 12/12 PASS across all 3 solo suites (shop/formation/event_claim); L3 dryCommit+captureOnStep DRY_COMMIT_PASS with P0 visual currency audit on phone (phone_20261203_162145_44e5 fail-closed verified live), mumu1 (mumu1_20261203_163530_7e26 btn_alliance_shop_buy_coin 704,1660), mumu2 (mumu2_20261203_164555_c0be btn_alliance_shop_buy_coin 353,832); L4 Live Fire + Default Autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26060->26060, mumu1 7228->7228, mumu2 6192->6192). Resolves ISS-c0330fb1, ISS-7e28ab1f, ISS-90b4b9ac."
   }
 }

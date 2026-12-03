@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.44",
-  "previousVersion": "1.50.43",
-  "verifiedRunId": "mumu1_20261203_152922_ac91",
+  "promotedVersion": "1.50.45",
+  "previousVersion": "1.50.44",
+  "verifiedRunId": "mumu1_20261203_163530_7e26",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 9 (Col 0 Leaf-First #2 S9_event_claim + P0 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.44, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS (both suites 8/8); L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_150954_4092), mumu1 (mumu1_20261203_152806_fc02), mumu2 (mumu2_20261203_155329_e806); L4 Live Fire harvested 3 free milestones on mumu1 (+13440 Power, +900 diamond Bag bundles, Epic Hero, 1h Speedup) + L4 Back-to-Back Idempotency (2 actions, 0 mistaps) + clean L4 autoloop 0 spend across all 3 devices (phone 26060->26060, mumu1 7178->7178, mumu2 6192->6192). Resolves ISS-8da85b0b, ISS-22f2b1aa, ISS-6db8ca02, ISS-dd4c4502.",
-  "promotedAt": "2026-12-03T16:03:37.343Z",
+  "qaNotes": "Ops Wave 10 (Col 0 Leaf-First #3 S10_shop / shared_shop.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.45, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 12/12 PASS across all 3 solo suites (shop/formation/event_claim); L3 dryCommit+captureOnStep DRY_COMMIT_PASS with P0 visual currency audit on phone (phone_20261203_162145_44e5 fail-closed verified live), mumu1 (mumu1_20261203_163530_7e26 btn_alliance_shop_buy_coin 704,1660), mumu2 (mumu2_20261203_164555_c0be btn_alliance_shop_buy_coin 353,832); L4 Live Fire + Default Autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26060->26060, mumu1 7228->7228, mumu2 6192->6192). Resolves ISS-c0330fb1, ISS-7e28ab1f, ISS-90b4b9ac.",
+  "promotedAt": "2026-12-03T16:58:11.407Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.25",
-      "previousVersion": "1.50.24",
-      "verifiedRunId": "mumu1_20261202_174400_9f7e",
-      "verifiedBy": "gmide-qa-watcher (mumu1)",
-      "qaNotes": "Wave 10 v1.50.25 verified on mumu1 (1440x2560, mumu1_20261202_174400_9f7e): 2/2 cycles (114r, 41a), 0 issues, 0 REPEATING_ACTION_LOOP, started directly on live Embassy Coal shortage modal (4.98K/12K) and cleanly exited via guide_resource_shortage/furnace_climb_resources_exhausted + bag_exhausted_backoff (300s) + cityUpgradesStarted rollback (furnaceUpgrades=0), strictly 0 diamond spend (5232->5232 across all lossless PNGs), ISS-36872110 resolved.",
-      "promotedAt": "2026-12-02T17:51:06.296Z"
-    },
     {
       "action": "promote",
       "version": "1.50.26",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 9 (Col 0 Leaf-First #2 S9_event_claim + P0 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.44, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS (both suites 8/8); L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_150954_4092), mumu1 (mumu1_20261203_152806_fc02), mumu2 (mumu2_20261203_155329_e806); L4 Live Fire harvested 3 free milestones on mumu1 (+13440 Power, +900 diamond Bag bundles, Epic Hero, 1h Speedup) + L4 Back-to-Back Idempotency (2 actions, 0 mistaps) + clean L4 autoloop 0 spend across all 3 devices (phone 26060->26060, mumu1 7178->7178, mumu2 6192->6192). Resolves ISS-8da85b0b, ISS-22f2b1aa, ISS-6db8ca02, ISS-dd4c4502.",
       "promotedAt": "2026-12-03T16:03:37.343Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.45",
+      "previousVersion": "1.50.44",
+      "verifiedRunId": "mumu1_20261203_163530_7e26",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 10 (Col 0 Leaf-First #3 S10_shop / shared_shop.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.45, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 12/12 PASS across all 3 solo suites (shop/formation/event_claim); L3 dryCommit+captureOnStep DRY_COMMIT_PASS with P0 visual currency audit on phone (phone_20261203_162145_44e5 fail-closed verified live), mumu1 (mumu1_20261203_163530_7e26 btn_alliance_shop_buy_coin 704,1660), mumu2 (mumu2_20261203_164555_c0be btn_alliance_shop_buy_coin 353,832); L4 Live Fire + Default Autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26060->26060, mumu1 7228->7228, mumu2 6192->6192). Resolves ISS-c0330fb1, ISS-7e28ab1f, ISS-90b4b9ac.",
+      "promotedAt": "2026-12-03T16:58:11.407Z"
     }
   ]
 }
