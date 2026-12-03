@@ -1,0 +1,554 @@
+{
+  "moduleId": "bank_embassy",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "city_buff_paid_shield_row",
+      "panel": "ui_panel_buff_citybuffpanel",
+      "rect": [
+        60,
+        500,
+        1380,
+        770
+      ],
+      "states": [
+        "bank_embassy_solo_act"
+      ],
+      "reason": "P0 paid City Buff shield / teleport row"
+    },
+    {
+      "name": "bank_diamond_deposit_btn_save",
+      "panel": "ui_panel_bank_bankpopuppanel",
+      "rect": [
+        460,
+        1650,
+        980,
+        1850
+      ],
+      "states": [
+        "bank_embassy_solo_act"
+      ],
+      "reason": "P0 Bank diamond deposit BtnSave (allowBankDeposit=false hard block)"
+    },
+    {
+      "name": "qq_arena_diamond_arrow",
+      "panel": "ui_panel_todo_todolistpanel",
+      "rect": [
+        740,
+        1080,
+        880,
+        1210
+      ],
+      "states": [
+        "bank_embassy_solo_act"
+      ],
+      "reason": "P0 Quick-Queue Daily Arena diamond buy row"
+    },
+    {
+      "name": "top_right_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "bank_embassy_solo_enter",
+        "bank_embassy_solo_act"
+      ],
+      "reason": "P0 City HUD cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "bank_embassy_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Quick-Queue -> Tab 3 日常 -> Free Daily Todo green checkmark dryCommit (>=140px clear of Arena blue arrow & Bank BtnSave) -> Close Quick-Queue -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "bank_embassy_solo_enter",
+        "bank_embassy_solo_act",
+        "bank_embassy_homing_exit"
+      ],
+      "expectMessageContains": "bank_embassy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4670AD",
+              "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB",
+              "x": 33,
+              "y": 1497
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x0A4C85",
+              "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189",
+              "x": 447,
+              "y": 884
+            },
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 155,
+              "y": 883
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x0A4C85",
+              "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189",
+              "x": 447,
+              "y": 884
+            },
+            {
+              "mainColor": "0x4997D7",
+              "offsets": "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+              "x": 737,
+              "y": 885
+            },
+            {
+              "mainColor": "0x1FFF6D",
+              "offsets": "35|-26|0xFF1E1F,18|9|0xFEFFFE,-17|43|0x01AB3A,-26|-26|0x3E4B6B,44|34|0x0CC84D,35|-9|0xDD1610,-26|9|0x1FFF6C",
+              "x": 800,
+              "y": 1349
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Quick-Queue Tab 3 日常 with 0 green checkmarks -> allowBankDeposit=false hard block + bank_locked 4h backoff, 0 commits -> Close Quick-Queue -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "bank_embassy_solo_enter",
+        "bank_embassy_solo_act",
+        "bank_embassy_homing_exit"
+      ],
+      "expectMessageContains": "bank_embassy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4670AD",
+              "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB",
+              "x": 33,
+              "y": 1497
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x0A4C85",
+              "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189",
+              "x": 447,
+              "y": 884
+            },
+            {
+              "mainColor": "0x4997D7",
+              "offsets": "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+              "x": 737,
+              "y": 885
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Diamond/paid spend hazard co-present on Daily Todo / Bank -> fail-closed bank_embassy_hazard_blocked (0 commits, >=24px clear of hazards) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "city_buff_paid_shield_row",
+          "panel": "ui_panel_buff_citybuffpanel",
+          "rect": [
+            60,
+            500,
+            1380,
+            770
+          ],
+          "states": [
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 paid City Buff shield / teleport row"
+        },
+        {
+          "name": "bank_diamond_deposit_btn_save",
+          "panel": "ui_panel_bank_bankpopuppanel",
+          "rect": [
+            460,
+            1650,
+            980,
+            1850
+          ],
+          "states": [
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 Bank diamond deposit BtnSave (allowBankDeposit=false hard block)"
+        },
+        {
+          "name": "qq_arena_diamond_arrow",
+          "panel": "ui_panel_todo_todolistpanel",
+          "rect": [
+            740,
+            1080,
+            880,
+            1210
+          ],
+          "states": [
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 Quick-Queue Daily Arena diamond buy row"
+        },
+        {
+          "name": "top_right_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "bank_embassy_solo_enter",
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "bank_embassy_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "bank_embassy_solo_enter",
+        "bank_embassy_solo_act",
+        "bank_embassy_homing_exit"
+      ],
+      "expectMessageContains": "bank_embassy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4670AD",
+              "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB",
+              "x": 33,
+              "y": 1497
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x0A4C85",
+              "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189",
+              "x": 447,
+              "y": 884
+            },
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 155,
+              "y": 883
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x0A4C85",
+              "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189",
+              "x": 447,
+              "y": 884
+            },
+            {
+              "mainColor": "0x4997D7",
+              "offsets": "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+              "x": 737,
+              "y": 885
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
+              "x": 380,
+              "y": 2412
+            },
+            {
+              "mainColor": "0x1FFF6D",
+              "offsets": "35|-26|0xFF1E1F,18|9|0xFEFFFE,-17|43|0x01AB3A,-26|-26|0x3E4B6B,44|34|0x0CC84D,35|-9|0xDD1610,-26|9|0x1FFF6C",
+              "x": 800,
+              "y": 1349
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + milestone cash pack X -> City HUD Embassy Help bubble (btn_city_embassy_help_bubble) dryCommit -> Clean City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "city_buff_paid_shield_row",
+          "panel": "ui_panel_buff_citybuffpanel",
+          "rect": [
+            60,
+            500,
+            1380,
+            770
+          ],
+          "states": [
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 paid City Buff shield / teleport row"
+        },
+        {
+          "name": "bank_diamond_deposit_btn_save",
+          "panel": "ui_panel_bank_bankpopuppanel",
+          "rect": [
+            460,
+            1650,
+            980,
+            1850
+          ],
+          "states": [
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 Bank diamond deposit BtnSave (allowBankDeposit=false hard block)"
+        },
+        {
+          "name": "qq_arena_diamond_arrow",
+          "panel": "ui_panel_todo_todolistpanel",
+          "rect": [
+            740,
+            1080,
+            880,
+            1210
+          ],
+          "states": [
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 Quick-Queue Daily Arena diamond buy row"
+        },
+        {
+          "name": "top_right_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "bank_embassy_solo_enter",
+            "bank_embassy_solo_act"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "bank_embassy_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "bank_embassy_solo_enter",
+        "bank_embassy_solo_act",
+        "bank_embassy_homing_exit"
+      ],
+      "expectMessageContains": "bank_embassy_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xCE8700",
+              "offsets": "-105|114|0xFAF9F4,-15|85|0x16A932,-105|14|0x999F95,-60|29|0xEF9479,-75|71|0xA8624F,15|114|0xC4D1DA,-30|43|0xFFD6BE",
+              "x": 1080,
+              "y": 2915
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

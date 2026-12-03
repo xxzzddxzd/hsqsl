@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.54（Wave 56.54 Ops Wave 19 — 26/39 = 66.7% 里程碑!: N_auto_rally 联盟 8 小时自动加入集结模块 mod_auto_rally.lua ISS-6639e52a candidate + 24 模块 + 380 锚点）：新增 mod_auto_rally.lua（5 个无损 0% FP 锚点，未开启时经 { commit = true } 点右侧蓝开启并写 7.5h 续期冷却，已开启发 auto_rally_already_active 绝不误触左停止或 BtnShop，无盟/未解锁优雅退避，soloModule=auto_rally 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.54",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.55（Wave 56.55 Ops Wave 20 — 27/39 = 69.2% built!: N_bank_embassy 大使馆互助、日常待办绿勾免费领与零存钻银行护栏 mod_bank_embassy.lua ISS-d7e35e8d candidate + 25 模块 + 383 锚点）：新增 mod_bank_embassy.lua 组合 shared_queue（3 个跨分辨率 0% FP 锚点 btn_city_embassy_help_bubble / btn_qq_daily_todo_claim_green / city_buff_screen_marker，全不可逆互助与领奖带 { commit = true }，allowBankDeposit=false 默认严禁锁钻存款，城镇增益只读巡检，>=4h 冷却，soloModule=bank_embassy 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.55",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.54（Wave 56.54 candidate：N_auto_rally mod_auto_rally.lua，26/39 = 66.7% built）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.55（Wave 56.55 candidate：N_bank_embassy mod_bank_embassy.lua，27/39 = 69.2% built）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1171,6 +1171,15 @@
     },
     "btn_auto_rally_enable_blue": {
       "bundled": true
+    },
+    "city_buff_screen_marker": {
+      "bundled": true
+    },
+    "btn_qq_daily_todo_claim_green": {
+      "bundled": true
+    },
+    "btn_city_embassy_help_bubble": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1191,9 +1200,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261203_223024_a9f7",
-    "promotedAt": "2026-12-03T22:45:41.627Z",
+    "verifiedRunId": "phone_20261203_230508_887e",
+    "promotedAt": "2026-12-03T23:19:01.398Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 19 (Exact Two-Thirds Milestone 26/39 = 66.7%! N_auto_rally standalone mod_auto_rally.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.54, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 48/48 PASS across all 12 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified RIGHT blue 开启 1007,2583 >370px clear of LEFT 停止), mumu1 & mumu2; L4 Live Fire activated real 8h Auto-Join Rally on phone (autoRallyActivations: 1) + L4 back-to-back idempotency (0 taps on LEFT 停止) + L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228 0% empty visits, mumu2 6782->6792 +10💎 exploreWins:1 Furnace Lv.10). Resolves ISS-6639e52a."
+    "qaNotes": "Ops Wave 20 (Phase 2 Business Module #7 N_bank_embassy standalone mod_bank_embassy.lua composing S5_queue + hard allowBankDeposit=false) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.55, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 52/52 PASS across all 13 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (btn_city_embassy_help_bubble 1077,2920), mumu1 (16:9 Daily Tab), mumu2 (720p 0.5x btn_city_embassy_help_bubble 541,1138); L4 Live Fire executed live Embassy Help (bankEmbassyActions: 1) + L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend/subtraction across all 3 devices (phone 26180->26180 100% effective, mumu1 7228 94.7% effective 991515 Power, mumu2 6902 691661 Power). Resolves ISS-d7e35e8d."
   }
 }

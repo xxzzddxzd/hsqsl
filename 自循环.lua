@@ -1,7 +1,8 @@
--- whiteout-autoloop v1.50.54 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.55 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.54 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 19 (Two-Thirds Milestone 26/39 = 66.7% built!: `N_auto_rally` standalone `mod_auto_rally.lua` `ISS-6639e52a`):
--- add standalone `mod_auto_rally.lua` for 8-hour Alliance Auto-Join Rally activation & renewal (`btn_alliance_war_tile` -> `btn_alliance_war_auto_join` -> `auto_rally_setting_marker` -> RIGHT blue `btn_auto_rally_enable_blue` ONLY with `{ commit = true }` + 7.5h `27000s` cooldown, NEVER touching LEFT `停止` or `BtnShop`, graceful `auto_rally_already_active` / `auto_rally_no_alliance` / `auto_rally_locked` backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="auto_rally"`); 24 modules, 380 anchors, ZERO spend.
+-- Wave 56.55 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 20 (Phase 2 Business Module #7 — 27/39 = 69.2% built!: `N_bank_embassy` standalone `mod_bank_embassy.lua` `ISS-d7e35e8d`):
+-- add standalone `mod_bank_embassy.lua` composing `shared_queue` (`S5_queue`) with 3 cross-res 0%-FP anchors (`btn_city_embassy_help_bubble`, `btn_qq_daily_todo_claim_green`, `city_buff_screen_marker`),
+-- claiming free Embassy Help & Quick-Queue Tab 3 Daily green checkmarks (`{ commit = true }`), read-only City Buffs inspection, hard-default `allowBankDeposit = false` zero-diamond Bank guard, `>= 4h` persisted cooldown, and PR #48 3-Phase Homing Solo Driver for `soloModule="bank_embassy"`; 25 modules, 383 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -62,6 +63,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowHeroEquip = PARAMS.allowHeroEquip,
     allowRankedEvents = PARAMS.allowRankedEvents,
     allowAutoRally = PARAMS.allowAutoRally,
+    allowBankEmbassy = PARAMS.allowBankEmbassy,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,
