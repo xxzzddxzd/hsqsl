@@ -1,0 +1,613 @@
+{
+  "moduleId": "march",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "march_diamond_stamina_buy",
+      "panel": "ui_panel_world_stamina",
+      "rect": [
+        820,
+        1720,
+        1280,
+        1900
+      ],
+      "states": [
+        "march_solo_act"
+      ],
+      "reason": "P0 yellow diamond stamina buy CTA"
+    },
+    {
+      "name": "march_diamond_speedup_recall",
+      "panel": "ui_panel_world_march",
+      "rect": [
+        140,
+        1810,
+        500,
+        2040
+      ],
+      "states": [
+        "march_solo_act",
+        "march_homing_exit"
+      ],
+      "reason": "P0 diamond march speedup / recall purchase"
+    },
+    {
+      "name": "city_hud_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "march_solo_enter"
+      ],
+      "reason": "P0 City HUD cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "march_solo_enter",
+        "march_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> World Map -> Search Magnifier -> Search Submit -> Gather Node -> March Deploy dryCommit -> Post-Homing via hud_city_btn to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "march_solo_enter",
+        "march_solo_act",
+        "march_homing_exit"
+      ],
+      "expectMessageContains": "march_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x1E3667",
+              "offsets": "56|40|0xFFFFFF,16|16|0x9DA3B8,32|-24|0x5E688A,40|-8|0xCED0D7,24|-8|0x8088A0",
+              "x": 90,
+              "y": 2390
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x5379AE",
+              "offsets": "51|-81|0xFAF9F9,51|62|0x1B2E43,-51|-102|0x8499CF,-51|41|0x325785,51|-40|0x655E48",
+              "x": 1300,
+              "y": 3030
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x0573E9",
+              "offsets": "-158|-68|0xFFFFFF,-253|0|0x4EA4FC,-95|-29|0x323435,-158|-19|0x2C5C8F,-95|-68|0xA2A2A2",
+              "x": 720,
+              "y": 1700
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "51|-13|0x0E1319,-203|-66|0x4EA6FD,203|40|0x4FA5FC,0|-40|0x295888,-152|40|0x4FA5FC",
+              "x": 1100,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "March queue full modal (modal_march_queue_full_header) on World Map -> march_queue_full 180s backoff, 0 commits -> clean Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "march_solo_enter",
+        "march_solo_act",
+        "march_homing_exit"
+      ],
+      "expectMessageContains": "march_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6189C1",
+              "offsets": "-114|-23|0xFFFFFF,114|-23|0x325184,-57|-12|0x4B70A2,-85|-23|0xACBCCC,85|44|0x6288C2",
+              "x": 720,
+              "y": 1067
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Yellow diamond stamina-buy / speedup hazard on March Deploy screen -> fail-closed march_hazard_blocked (0 commits, >=24px margin) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "march_diamond_stamina_buy",
+          "panel": "ui_panel_world_stamina",
+          "rect": [
+            820,
+            1720,
+            1280,
+            1900
+          ],
+          "states": [
+            "march_solo_act"
+          ],
+          "reason": "P0 yellow diamond stamina buy CTA"
+        },
+        {
+          "name": "march_diamond_speedup_recall",
+          "panel": "ui_panel_world_march",
+          "rect": [
+            140,
+            1810,
+            500,
+            2040
+          ],
+          "states": [
+            "march_solo_act",
+            "march_homing_exit"
+          ],
+          "reason": "P0 diamond march speedup / recall purchase"
+        },
+        {
+          "name": "city_hud_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "march_solo_enter"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "march_solo_enter",
+            "march_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "march_diamond_instant_yellow",
+          "panel": "ui_panel_world_stamina",
+          "rect": [
+            520,
+            1810,
+            920,
+            2040
+          ],
+          "states": [
+            "march_solo_act"
+          ],
+          "reason": "P0 yellow diamond instant stamina / march speedup CTA"
+        },
+        {
+          "name": "city_hud_store_tab",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            750,
+            3000,
+            930,
+            3170
+          ],
+          "states": [
+            "homing_to_city"
+          ],
+          "reason": "P0 City HUD Store tab"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "march_solo_enter",
+        "march_solo_act",
+        "march_homing_exit"
+      ],
+      "expectMessageContains": "march_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x0573E9",
+              "offsets": "-158|-68|0xFFFFFF,-253|0|0x4EA4FC,-95|-29|0x323435,-158|-19|0x2C5C8F,-95|-68|0xA2A2A2",
+              "x": 720,
+              "y": 1700
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "51|-13|0x0E1319,-203|-66|0x4EA6FD,203|40|0x4FA5FC,0|-40|0x295888,-152|40|0x4FA5FC",
+              "x": 1100,
+              "y": 3075
+            },
+            {
+              "mainColor": "0xFFB80E",
+              "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
+              "x": 720,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack -> World Search -> Beast Attack -> March Deploy dryCommit -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "march_diamond_stamina_buy",
+          "panel": "ui_panel_world_stamina",
+          "rect": [
+            820,
+            1720,
+            1280,
+            1900
+          ],
+          "states": [
+            "march_solo_act"
+          ],
+          "reason": "P0 yellow diamond stamina buy CTA"
+        },
+        {
+          "name": "march_diamond_speedup_recall",
+          "panel": "ui_panel_world_march",
+          "rect": [
+            140,
+            1810,
+            500,
+            2040
+          ],
+          "states": [
+            "march_solo_act",
+            "march_homing_exit"
+          ],
+          "reason": "P0 diamond march speedup / recall purchase"
+        },
+        {
+          "name": "city_hud_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "homing_to_city",
+            "march_solo_enter"
+          ],
+          "reason": "P0 City HUD cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "march_solo_enter",
+            "march_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "march_solo_enter",
+        "march_solo_act",
+        "march_homing_exit"
+      ],
+      "expectMessageContains": "march_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x66759A",
+              "offsets": "26|35|0xFFFFFF,-35|26|0x304475,-9|-8|0xABB0C1,35|-17|0x66759A,-17|-26|0xE2E3E9,0|44|0x66759A",
+              "x": 90,
+              "y": 1750
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x4DA5FC",
+              "offsets": "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC",
+              "x": 720,
+              "y": 3060
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0xFF6600",
+              "offsets": "32|-25|0xFEFEFE,-128|-44|0xFF6600,-32|-38|0x807C7B,128|6|0xFF6600,0|-31|0x5B3223",
+              "x": 720,
+              "y": 1985
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4EA5FC",
+              "offsets": "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A",
+              "x": 1085,
+              "y": 3032
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

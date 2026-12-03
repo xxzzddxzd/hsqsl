@@ -19,6 +19,7 @@ local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
 local sharedAccel = require("whiteout.shared_accel")
 local sharedQueue = require("whiteout.shared_queue")
+local sharedMarch = require("whiteout.shared_march")
 
 local M = {}
 
@@ -187,6 +188,11 @@ function M.register(rt, tracker, anchors, opts)
     -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
     if soloMod == "queue" or soloMod == "shared_queue" then
         return sharedQueue.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    -- Wave 56.48 (ISS-a9ff65cc / S7_march): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "march"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "march" or soloMod == "shared_march" then
+        return sharedMarch.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then

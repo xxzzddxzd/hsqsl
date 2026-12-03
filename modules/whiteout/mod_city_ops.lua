@@ -8,6 +8,7 @@
 
 local nav = require("whiteout.common_nav")
 local sharedAccel = require("whiteout.shared_accel")
+local sharedMarch = require("whiteout.shared_march")
 
 local M = {}
 
@@ -2680,68 +2681,63 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sAct, function(r)
-        if tracker.marchQueueFull then
-            tracker.marchQueueFull = false
-            local fullSec = 180
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
+        -- Wave 56.48 (ISS-a9ff65cc / S7_march): Delegate march_queue_full, zero-diamond hazard abort, and
+        -- March Deploy (`btn_world_gather_deploy_blue` / `btn_world_march_deploy_blue`, `{ commit = true }`)
+        -- cleanly to `shared_march.stepMarchDeploy`!
+        local marchState = { dispatched = st.dispatchedInVisit }
+        local mStatus, mDetail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, marchState, {
+            commit = true,
+            delayMs = delay,
+            queueFullCooldownSec = 180,
+            labelPrefix = "world_gather",
+        })
+        if mStatus == "march_queue_full" then
             st.exitReason = "queue_full"
             if type(onQueueFull) == "function" then
-                onQueueFull(r, fullSec, "queue_full")
+                onQueueFull(r, 180, "queue_full")
             end
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 180 })
             st.exitTicks = 0
             return sExit
-        end
-        -- Strictly ZERO-DIAMOND guard: abort cleanly if any shortage/diamond popup appears
-        if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            or (not nav.isOnCityOrWorldHud(r, anchors)
-                and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
-            or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
-            nav.tryBackOrClose(r, tracker, { anchors = anchors })
-            r.trace("world_gather_zero_diamond_abort", { dispatched = st.dispatchedInVisit })
+        elseif mStatus == "hazard_blocked" then
+            r.trace("world_gather_zero_diamond_abort", { dispatched = st.dispatchedInVisit, hazard = mDetail })
             st.exitTicks = 0
             return sExit
-        end
-
-        -- 1. March Deploy screen (`出征` blue button ONLY — strictly excluded on Barracks `训练` screen!)
-        if not isOnBarracksScreen(r)
-            and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
-            for _, deployAnchor in ipairs({ "btn_world_gather_deploy_blue", "btn_world_march_deploy_blue" }) do
-                if anchors[deployAnchor] then
-                    local px, py, m = r.find(deployAnchor, { quiet = true })
-                    if px and not (tracker.isSameSpot(deployAnchor, px, py) and tracker.streak >= 2) then
-                        r.resetStagnation()
-                        tracker.tapMatch(r, anchors, deployAnchor, px, py, m, delay + 1100)
-                        local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
-                        tracker.gatherRotation = nextRot
-                        _G.GM_GATHER_ROTATION = nextRot
-                        if st.selectedPrioritized then
-                            tracker.lastShortageResource = nil
-                            _G.GM_LAST_SHORTAGE_RESOURCE = nil
-                            _G.GM_LAST_SHORTAGE_TS = nil
-                        end
-                        st.dispatchedInVisit = st.dispatchedInVisit + 1
-                        if summary then
-                            summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
-                            summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
-                        end
-                        r.trace("world_gather_dispatched", {
-                            anchor = deployAnchor,
-                            tab = st.selectedTab or "",
-                            prioritized = st.selectedPrioritized == true,
-                            count = summary and summary.gatherDispatched or st.dispatchedInVisit,
-                            visitMarch = st.dispatchedInVisit,
-                            rotation = nextRot,
-                        })
-                        if st.dispatchedInVisit < maxMarches then
-                            resetPerMarch()
-                            return sEnter
-                        end
-                        st.exitTicks = 0
-                        return sExit
-                    end
-                end
+        elseif mStatus == "wilderness_locked" then
+            st.exitReason = "wilderness_locked"
+            st.exitTicks = 0
+            return sExit
+        elseif mStatus == "dry_commit" then
+            st.exitTicks = 0
+            return sExit
+        elseif mStatus == "dispatched" then
+            local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
+            tracker.gatherRotation = nextRot
+            _G.GM_GATHER_ROTATION = nextRot
+            if st.selectedPrioritized then
+                tracker.lastShortageResource = nil
+                _G.GM_LAST_SHORTAGE_RESOURCE = nil
+                _G.GM_LAST_SHORTAGE_TS = nil
             end
+            st.dispatchedInVisit = st.dispatchedInVisit + 1
+            if summary then
+                summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
+                summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
+            end
+            r.trace("world_gather_dispatched", {
+                anchor = mDetail,
+                tab = st.selectedTab or "",
+                prioritized = st.selectedPrioritized == true,
+                count = summary and summary.gatherDispatched or st.dispatchedInVisit,
+                visitMarch = st.dispatchedInVisit,
+                rotation = nextRot,
+            })
+            if st.dispatchedInVisit < maxMarches then
+                resetPerMarch()
+                return sEnter
+            end
+            st.exitTicks = 0
+            return sExit
         end
 
         -- 2. Resource Mine Card (`采集` blue button ONLY)

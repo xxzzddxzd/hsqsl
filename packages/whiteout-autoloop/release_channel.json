@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.47",
-  "previousVersion": "1.50.46",
-  "verifiedRunId": "phone_20261203_181407_3337",
+  "promotedVersion": "1.50.48",
+  "previousVersion": "1.50.47",
+  "verifiedRunId": "phone_20261203_184403_1e69",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 12 (Col 0 Leaf-First #5 S5_queue / shared_queue.lua + ISS-7352564c + ISS-b35a1e14) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.47, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 20/20 PASS across all 5 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on 3 distinct live jump paths (phone quick_queue_builder1_idle_go, mumu1 quick_queue_builder1_busy_go, mumu2 quick_queue_arena_go_red); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26110->26110 91.3% effective, mumu1 7228->7228, mumu2 6582->6582 100% effective). Resolves ISS-cd8f0967, ISS-7352564c, ISS-b35a1e14.",
-  "promotedAt": "2026-12-03T18:31:15.097Z",
+  "qaNotes": "Ops Wave 13 (10/10 Shared Infrastructure Leaves Finale! S7_march / shared_march.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.48, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 24/24 PASS across all 6 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_184403_1e69), mumu1 (mumu1_20261203_184923_f600), mumu2 (mumu2_20261203_185510_8681); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 87.5% effective, mumu1 7228->7228 83.7% effective, mumu2 6632->6632). Completes 10/10 Shared Leaves (20/39 total built); resolves ISS-a9ff65cc.",
+  "promotedAt": "2026-12-03T19:00:17.002Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.28",
-      "previousVersion": "1.50.27",
-      "verifiedRunId": "mumu2_20261202_194857_a81f",
-      "verifiedBy": "gmide-qa-watcher (mumu2 full_track 3-cycle)",
-      "qaNotes": "Wave 10 v1.50.28 full_track 3-cycle QA verified on mumu2 (720x1280, mumu2_20261202_194857_a81f): 3/3 cycles (170r, 125a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, broke 50-run Furnace Lv.6 prereq stall (completed Sawmill Lv.4->5 & Shelter 1 Lv.3->4 live, furnaceUpgrades=4, guide 6/6 S, effectiveVisitRate 0.667, power 222973->223081), 0 chapter_tasks/hero_resume speech-bubble FPs across 1694 trace lines, strictly 0 diamond spend (3310->3310 across all 6 lossless PNGs), ISS-cfa309af & ISS-2ef953d6 resolved.",
-      "promotedAt": "2026-12-02T19:58:17.556Z"
-    },
     {
       "action": "promote",
       "version": "1.50.29",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 12 (Col 0 Leaf-First #5 S5_queue / shared_queue.lua + ISS-7352564c + ISS-b35a1e14) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.47, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 20/20 PASS across all 5 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on 3 distinct live jump paths (phone quick_queue_builder1_idle_go, mumu1 quick_queue_builder1_busy_go, mumu2 quick_queue_arena_go_red); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26110->26110 91.3% effective, mumu1 7228->7228, mumu2 6582->6582 100% effective). Resolves ISS-cd8f0967, ISS-7352564c, ISS-b35a1e14.",
       "promotedAt": "2026-12-03T18:31:15.097Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.48",
+      "previousVersion": "1.50.47",
+      "verifiedRunId": "phone_20261203_184403_1e69",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 13 (10/10 Shared Infrastructure Leaves Finale! S7_march / shared_march.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.48, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 24/24 PASS across all 6 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_184403_1e69), mumu1 (mumu1_20261203_184923_f600), mumu2 (mumu2_20261203_185510_8681); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 87.5% effective, mumu1 7228->7228 83.7% effective, mumu2 6632->6632). Completes 10/10 Shared Leaves (20/39 total built); resolves ISS-a9ff65cc.",
+      "promotedAt": "2026-12-03T19:00:17.002Z"
     }
   ]
 }

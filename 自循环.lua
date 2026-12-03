@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.47 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.48 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.47 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 12 (Col 0 Leaf-First Campaign #5 — 9/10 Shared Leaves: `S5_queue` `ISS-cd8f0967` + `phone` `ISS-7352564c`/`ISS-b35a1e14`):
--- add 3-tab Left Quick-Queue status reader & safe jump primitive `shared_queue.lua` (`hasQuickQueueTab`, `isDrawerOpen`, `openDrawer`/`closeDrawer`, `switchTab`,
--- `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot`, `jumpToQueueRow` with `{ commit = true }` + `>=24px` hard block on 2nd Builder Queue Hire,
--- PR #48 3-Phase Homing Solo Driver for `soloModule="queue"`), reuse in `mod_arena` & `shared_accel`, and cap `mod_city_ops` `furnace_climb` empty-speedup loops (`ISS-7352564c`/`ISS-b35a1e14`); 17 modules, 359 anchors, ZERO spend.
+-- Wave 56.48 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 13 (`10 / 10` Shared Infrastructure Leaves Finale: `S7_march` `ISS-a9ff65cc`):
+-- add universal world march, stamina-safe refill, and rally primitive `shared_march.lua` (`isOnWorldMap`, `isMarchDeployScreen`, `isMarchQueueFull`,
+-- `isWildernessLocked`, `isMarchSpendHazard`, `tryFreeStaminaCan`, `stepMarchDeploy` with `{ commit = true }` + `captureEvidence("march_before_commit")`,
+-- `stepRallyJoinOrSearch`, `exitToCity`, PR #48 3-Phase Homing Solo Driver for `soloModule="march"`), refactor `mod_city_ops` `registerWorldGatherFlow`; 18 modules, 359 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
