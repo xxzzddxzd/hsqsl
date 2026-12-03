@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.52.33（Wave 56.33 candidate + 323 锚点）：同步 Batch 1 邮件/背包零主动策略/任务领取加固（ISS-1a88b346, ISS-9cd3ebf2, ISS-026cc748），严格零耗钻。",
-  "version": "2.52.33",
+  "description": "寒霜启示录主线推进技能 v2.52.34（Wave 56.34 candidate + 326 锚点）：同步 Batch 2 灯塔情报防漏单与零消费幸存者分配模块（ISS-d960dcbe, ISS-12bb7ae0），严格零耗钻。",
+  "version": "2.52.34",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -276,6 +276,15 @@
       "bundled": true
     },
     "modal_survivor_arrival_goto": {
+      "bundled": true
+    },
+    "signal_hud_survivor_vacant": {
+      "bundled": true
+    },
+    "signal_hud_survivor_vacant_glow": {
+      "bundled": true
+    },
+    "survivors_panel_overview_marker": {
       "bundled": true
     },
     "mail_screen_header": {
@@ -1007,12 +1016,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796263981124,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.33 Batch 1 candidate (323 anchors) offline verified",
-    "traceSummary": "Wave 56.33 Batch 1 candidate (ISS-1a88b346 + ISS-9cd3ebf2 + ISS-026cc748): Mail vs Bag separation + mail_empty_visit_backoff, allowBag=false product policy (zero proactive bag dispatches/crates), slow-720p daily_missions_wait>=9 & chapter dual-CTA claim; strictly zero spend",
-    "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
-    "promotedAt": "2026-12-03T02:30:37.407Z",
+    "verifiedAt": 1796266386767,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.34 Batch 2 candidate (326 anchors) offline verified",
+    "traceSummary": "Wave 56.34 refined candidate (847f + e54a): unified btn_intel_rescue_green_720p Y=[560..1136] matching BOTH centered World Map 营救 12 (y=601) and lower 营救 10 (y=1039) at 3/3 TP (score=1.00), 0/247 FP + raw-relative Survivors (0px drift across 3 res) + 900s survivors_no_vacancy cooldown; strictly zero spend",
+    "verifiedRunId": "mumu1_20261203_030823_ae60,mumu2_20261203_033016_67a1",
+    "promotedAt": "2026-12-03T03:36:51.925Z",
     "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
-    "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved)."
+    "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved)."
   }
 }

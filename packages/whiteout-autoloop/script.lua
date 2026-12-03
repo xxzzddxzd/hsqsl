@@ -2029,6 +2029,49 @@ M.GUIDE = {
         tapOffset = { 911, -32 },
         attach = "center",
     },
+    -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert red dot (steady red state).
+    -- Extracted from mumu1_w10_survivors_panel_clean.png (1440x2560); verified 1/1 TP, 0/249 FPs across 250 PNGs.
+    signal_hud_survivor_vacant = {
+        mainColor = "0xFF1E1F",
+        offsets = "24|34|0x3A577D,-24|34|0x2A4263,0|-21|0xF61B1B,-8|-7|0xFF1E1F,8|-7|0xFF1E1F,0|-7|0xFF1E1F,0|-14|0xFF1E1F",
+        region = { 684, 0, 806, 91 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -125, 18 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert magenta glow dot (pulsing alert state).
+    -- Extracted from mumu1 d4f8/cycle_2_after.png (1440x2560); verified 62/62 TPs across BOTH 1440x2560 & 720x1280, 0 non-vacant FPs!
+    signal_hud_survivor_vacant_glow = {
+        mainColor = "0xFF27A6",
+        offsets = "17|31|0x3170FF,43|-19|0x2A4263,9|-19|0xF48BFF,26|0|0x7BDAFF,9|0|0xFF3DED,0|31|0x2B46B9,-26|-13|0x3057F5",
+        region = { 684, 0, 811, 86 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -119, 20 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.34 (ISS-12bb7ae0): Unique `幸存者状态` -> `分配总览` panel guard (100% un-dimmed `生病中` red icon + overview fill;
+    -- zero spend-panel collision per hsqsl_meta `ui_panel_firecrystalcard_survivorspanel` risk=safe, spendButtons=[]).
+    -- Verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    survivors_panel_overview_marker = {
+        mainColor = "0xD97471",
+        offsets = "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6",
+        region = { 79, 939, 1126, 1081 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -10 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
 }
 
 M.DAILY = {
@@ -4206,12 +4249,13 @@ M.INTEL = {
         tapOffset = { 36, -29 },
         attach = "center",
     },
-    -- Wave 56.31 (ISS-6c3ab7e0): 720p / 16:9 Survivor Rescue World Card green `营救 10` (base region cut off at y=940 while button sits at y=1039!).
-    -- Verified 2/2 TPs (score>=0.8889, x=251, y=1039 -> tap 358,1065), 0/248 FPs across 250 multi-res PNGs!
+    -- Wave 56.34 (ISS-6c3ab7e0 / ISS-d960dcbe / 847f): Unified 720p / 16:9 Survivor Rescue World Card green `营救`
+    -- (stamina-digit-free left half + ice-white bottom border — covers BOTH centered World Map `营救 12` at y=601 AND
+    -- lower tutorial `营救 10` at y=1039!). Verified 3/3 TPs (score=1.00), 0/247 FPs across 250 multi-res PNGs!
     btn_intel_rescue_green_720p = {
         mainColor = "0x88F94D",
         offsets = "35|57|0x068113,-5|66|0xEFF9FF,35|19|0x26B756,25|0|0x47C170,-5|38|0x1FAF4D,20|38|0x25B756,10|19|0x25B756,-5|47|0x0B9325",
-        region = { 224, 999, 311, 1136 },
+        region = { 224, 560, 311, 1136 },
         similarity = 88,
         minScore = 0.87,
         fallback = false,
@@ -4220,10 +4264,11 @@ M.INTEL = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.34 (ISS-d960dcbe): Widen bottom region 2200 -> 2520 so 720p/16:9 World Explore card CTAs at y~1039 are not cut off (0/250 FP!).
     btn_intel_explore_blue = {
         mainColor = "0xFFC718",
         offsets = "178|-66|0x4FA5FC,36|-66|0x23456A,72|0|0xFAF8F8,-106|-66|0x4FA5FC,72|-47|0xA8AAAC",
-        region = { 440, 1200, 1000, 2200 },
+        region = { 440, 1200, 1000, 2520 },
         similarity = 88,
         tapOffset = { 36, -29 },
         attach = "center",
@@ -4877,6 +4922,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
+            or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -7984,6 +8030,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         worldTapWaitTicks = 0,
         intelOpenSettleTicks = 0,
         pinOpenSettleTicks = 0,
+        awaitingWorldCard = false,
+        postGotoViewWaitTicks = 0,
         exitReason = nil,
     }
 
@@ -8007,6 +8055,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.worldTapWaitTicks = 0
         st.intelOpenSettleTicks = 0
         st.pinOpenSettleTicks = 0
+        st.awaitingWorldCard = false
+        st.postGotoViewWaitTicks = 0
         st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
@@ -8110,7 +8160,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
-        if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
+        -- Wave 56.34 (ISS-d960dcbe / 9904 r05): Strictly require World Map (`hud_city_btn` visible and NOT on City HUD)
+        -- so `hud_world_btn_intel` can never false-hit right-edge City HUD icons (`(691, 984)`)!
+        if not nav.isInCity(r, anchors)
+            and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+            and anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
@@ -8241,6 +8295,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
                             st.pinOpenSettleTicks = 0
+                            st.awaitingWorldCard = false
+                            st.postGotoViewWaitTicks = 0
                             tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
                             st.actTicks = 0
                             r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
@@ -8322,7 +8378,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         st.actTicks = 0
                         st.pinOpenSettleTicks = 0
-                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 950)
+                        st.awaitingWorldCard = true
+                        st.postGotoViewWaitTicks = 0
+                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
                         r.trace("intel_goto_view", { anchor = gotoKey })
                         return
                     end
@@ -8338,6 +8396,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.actTicks = 0
                     st.pinOpenSettleTicks = 0
+                    st.awaitingWorldCard = false
+                    st.postGotoViewWaitTicks = 0
                     st.lastPinX = -1
                     st.lastPinY = -1
                     tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
@@ -8358,6 +8418,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_intel_explore_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 st.lastPinX = -1
                 st.lastPinY = -1
                 tracker.tapMatch(r, anchors, "btn_intel_explore_blue", px, py, m, delay + 1000)
@@ -8372,6 +8434,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 800)
                 r.trace("intel_world_attack", {})
                 return
@@ -8383,6 +8447,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 800)
                 r.trace("intel_world_card_cta", {})
                 return
@@ -8396,6 +8462,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1
@@ -8472,6 +8540,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
             st.combatWait = 0
+            -- Wave 56.34 (ISS-d960dcbe): After `intel_goto_view` (`前往查看`), the World Map camera pans ~2.5-3.5s
+            -- to the Beast/Rescue/Explore tile on slow 720p while `hud_world_btn_intel` stays visible on the right edge!
+            -- Wait up to 6 ticks x 500ms (`intel_world_card_wait`) instead of bouncing after 1 tick (450ms)!
+            if st.awaitingWorldCard and st.postGotoViewWaitTicks < 6 then
+                st.postGotoViewWaitTicks = st.postGotoViewWaitTicks + 1
+                r.heartbeat("intel_world_card_wait")
+                r.sleep(500)
+                return
+            end
+            st.awaitingWorldCard = false
+            st.postGotoViewWaitTicks = 0
             st.actTicks = st.actTicks + 1
             if st.actTicks < 2 then
                 r.sleep(450)
@@ -13442,6 +13521,253 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     return sEnter
 end
 
+-- Wave 56.34 (ISS-12bb7ae0): Zero-spend Survivor Assignment micro-flow (`幸存者状态` / `ui_panel_firecrystalcard_survivorspanel`).
+-- Triggered on City HUD whenever the top-center `N/24` Survivor vacancy alert dot (`signal_hud_survivor_vacant` /
+-- `signal_hud_survivor_vacant_glow`) is lit. Strictly gated on `survivors_panel_overview_marker` (`riskSource: safe`,
+-- `spendButtons: []`, 0 paid buttons anywhere on the panel!), dismisses any 1st-time intro tooltip, sweeps production
+-- building `+` slots (including 1 list scroll for lower workplaces), verifies clearance back on City HUD, and emits
+-- Wave 10.23 telemetry (`survivors_assigned`, `survivors_all_assigned`, `survivors_no_vacancy`, `hud_survivor_full_verified`).
+function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "loop_survivors"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
+    local onNoVacancy = opts.onNoVacancy
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sAssign = prefix .. "_assign"
+    local sExit = prefix .. "_exit"
+
+    -- Wave 56.34 (e54a fix): Anchor ALL taps & swipes directly to the live matched `survivors_panel_overview_marker`
+    -- `my` (`1020` on 1440x2560, `510` on 720x1280) using `raw = true` and `s = (m.scaleX or rt.getScale())` so
+    -- `rt.tap`/`rt.swipe` never suffer `-320px` base-resolution drift (`rt.tap` ignores `opts.capture`!).
+    -- Exact `dy = row_y - 1020` measured on lossless `mumu1_w10_survivors_panel.png` (1440x2560).
+    local PLUS_ROWS_PAGE1 = {
+        { x = 1295, dy = 762, name = "coal_mine" },
+        { x = 1295, dy = 1016, name = "hunter_hut" },
+        { x = 1295, dy = 1265, name = "iron_mine" },
+        { x = 1295, dy = 252, name = "cookhouse" },
+        { x = 1295, dy = 508, name = "clinic" },
+    }
+    local PLUS_ROWS_PAGE2 = {
+        { x = 1295, dy = 762, name = "lower_row_3" },
+        { x = 1295, dy = 1016, name = "lower_row_4" },
+        { x = 1295, dy = 1265, name = "lower_row_5" },
+    }
+
+    local st = {
+        enterTicks = 0,
+        waitTicks = 0,
+        introDismissed = false,
+        rowIdx = 1,
+        rowTapCount = 0,
+        scrolled = false,
+        assignTaps = 0,
+        exitTicks = 0,
+        exitReason = nil,
+    }
+
+    local function resetFlow()
+        st.enterTicks = 0
+        st.waitTicks = 0
+        st.introDismissed = false
+        st.rowIdx = 1
+        st.rowTapCount = 0
+        st.scrolled = false
+        st.assignTaps = 0
+        st.exitTicks = 0
+        st.exitReason = nil
+    end
+
+    local function resolvePanelScale(r, m)
+        local ms = m and tonumber(m.scaleX)
+        if ms and ms > 0 then
+            return ms
+        end
+        local sx = select(1, r.getScale())
+        return (tonumber(sx) and sx > 0) and sx or 1.0
+    end
+
+    local function hasVacancyDot(r)
+        return (anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+            or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true }))
+            or false
+    end
+
+    local function finishFlow(r, reason, didAssign)
+        local finalReason = st.exitReason or reason or "survivors_complete"
+        local wasEmpty = (not didAssign and finalReason ~= "survivors_full" and finalReason ~= "survivors_all_assigned")
+        resetFlow()
+        tracker.resetStreak()
+        if finalReason == "survivors_no_vacancy" and type(onNoVacancy) == "function" then
+            onNoVacancy(r, finalReason)
+        elseif wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        end
+        if nextState then
+            return nextState
+        end
+        r.succeed(finalReason)
+    end
+
+    rt.state(sEnter, function(r)
+        if anchors.survivors_panel_overview_marker
+            and r.exists("survivors_panel_overview_marker", { quiet = true }) then
+            st.enterTicks = 0
+            st.waitTicks = 0
+            return sAssign
+        end
+
+        if nav.isInCity(r, anchors) then
+            for _, sigKey in ipairs({ "signal_hud_survivor_vacant_glow", "signal_hud_survivor_vacant" }) do
+                if anchors[sigKey] and r.tapAnchor(sigKey, { quiet = true, afterMs = delay + 750 }) then
+                    r.resetStagnation()
+                    st.enterTicks = 0
+                    st.waitTicks = 0
+                    r.trace("hud_survivor_vacant_alert", { anchor = sigKey })
+                    return sAssign
+                end
+            end
+            r.trace("hud_survivor_full_verified", {})
+            r.trace("survivors_all_assigned", { reason = "no_vacant_dot" })
+            return finishFlow(r, "survivors_all_assigned", false)
+        end
+
+        st.enterTicks = st.enterTicks + 1
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+        if st.enterTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(400)
+    end)
+
+    rt.state(sAssign, function(r)
+        local mx, my, m = nil, nil, nil
+        if anchors.survivors_panel_overview_marker then
+            mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
+        end
+        if not mx then
+            st.waitTicks = st.waitTicks + 1
+            r.heartbeat("survivors_panel_wait")
+            if st.waitTicks >= 6 then
+                st.exitReason = "survivors_panel_timeout"
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(450)
+            return
+        end
+        st.waitTicks = 0
+        local s = resolvePanelScale(r, m)
+
+        -- Dismiss 1st-time `此处展示幸存者的人数信息` spotlight tooltip safely INSIDE the panel (`分配总览` at `(720*s, my)` —
+        -- strictly BELOW modal top `my - 314*s`, NEVER above the panel where it would close the sheet!).
+        if not st.introDismissed then
+            st.introDismissed = true
+            r.tap(math.floor(720 * s + 0.5), math.floor(my + 0.5), {
+                raw = true,
+                label = "survivors_dismiss_intro_tip",
+                afterMs = delay + 350,
+            })
+            return
+        end
+
+        local rows = st.scrolled and PLUS_ROWS_PAGE2 or PLUS_ROWS_PAGE1
+        if st.rowIdx <= #rows then
+            local row = rows[st.rowIdx]
+            r.resetStagnation()
+            r.tap(math.floor(row.x * s + 0.5), math.floor(my + row.dy * s + 0.5), {
+                raw = true,
+                label = "survivors_assign_plus_" .. row.name,
+                afterMs = 320,
+            })
+            st.assignTaps = st.assignTaps + 1
+            st.rowTapCount = st.rowTapCount + 1
+            if st.rowTapCount >= 2 then
+                st.rowIdx = st.rowIdx + 1
+                st.rowTapCount = 0
+            end
+            return
+        end
+
+        if not st.scrolled then
+            st.scrolled = true
+            st.rowIdx = 1
+            st.rowTapCount = 0
+            r.swipe(
+                math.floor(720 * s + 0.5),
+                math.floor(my + 1080 * s + 0.5),
+                math.floor(720 * s + 0.5),
+                math.floor(my + 280 * s + 0.5),
+                500,
+                { raw = true }
+            )
+            r.sleep(500)
+            r.trace("survivors_list_scrolled", { assignTaps = st.assignTaps })
+            return
+        end
+
+        if summary then
+            summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+        end
+        r.trace("survivors_assigned", { taps = st.assignTaps, pages = 2 })
+        st.exitReason = "survivors_assigned"
+        st.exitTicks = 0
+        return sExit
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            local stillVacant = hasVacancyDot(r)
+            if not stillVacant then
+                r.trace("hud_survivor_full_verified", {})
+                r.trace("survivors_all_assigned", { afterAssign = st.assignTaps > 0 })
+            elseif st.assignTaps > 0 then
+                -- Vacancy dot persists after sweeping all production slots -> workplaces are maxed at current Lv!
+                r.trace("survivors_no_vacancy", { taps = st.assignTaps })
+                st.exitReason = "survivors_no_vacancy"
+            end
+            return finishFlow(r, st.exitReason or "survivors_complete", st.assignTaps > 0)
+        end
+
+        local mx, my, m = nil, nil, nil
+        if anchors.survivors_panel_overview_marker then
+            mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
+        end
+        if mx then
+            local s = resolvePanelScale(r, m)
+            st.exitTicks = st.exitTicks + 1
+            if st.exitTicks <= 2 then
+                r.tap(math.floor(1372 * s + 0.5), math.floor(my - 314 * s + 0.5), {
+                    raw = true,
+                    label = "survivors_panel_close_x",
+                    afterMs = delay + 450,
+                })
+                return
+            end
+            r.key("back", { afterMs = delay + 550 })
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0)
+        end
+        r.sleep(400)
+    end)
+
+    return sEnter
+end
+
 return M
 end
 
@@ -15356,6 +15682,7 @@ function M.register(rt, tracker, anchors, opts)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
     local allowBag = opts.allowBag == true
+    local allowSurvivors = opts.allowSurvivors ~= false
     local allowIntel = opts.allowIntel ~= false
     local allowGather = opts.allowGather ~= false
     local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
@@ -15363,6 +15690,7 @@ function M.register(rt, tracker, anchors, opts)
     local summary = {
         mailClaimed = false,
         exploreChestClaimed = false,
+        survivorsAssigned = 0,
         exploreBattlesWon = 0,
         exploreDefeats = 0,
         heroFreeRecruited = 0,
@@ -15899,6 +16227,20 @@ function M.register(rt, tracker, anchors, opts)
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("bag", 150, 300)
             r.trace("bag_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sSurvivorsEnter = modCityOps.registerSurvivorsFlow(rt, tracker, anchors, {
+        prefix = "loop_survivors",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("survivors", 150, 300)
+            r.trace("survivors_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        onNoVacancy = function(r, reason)
+            markCooldown("survivors", 300, 900)
+            r.trace("survivors_no_vacancy_cooldown", { reason = reason or "survivors_no_vacancy", cooldownSec = 900 })
         end,
         nextState = hubState,
         summary = summary,
@@ -16602,6 +16944,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
+        if not cityHudVisible and allowSurvivors and isReady("survivors")
+            and anchors.survivors_panel_overview_marker
+            and r.exists("survivors_panel_overview_marker", { quiet = true }) then
+            return dispatchTo(r, "survivors_resume", sSurvivorsEnter, "survivors", 90, 180)
+        end
+
         if not cityHudVisible and allowBag and allowDaily and isReady("bag")
             and (onBagScreen
                 or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
@@ -16812,6 +17160,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
         end
 
+        if allowSurvivors and isReady("survivors")
+            and ((anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+                or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true }))) then
+            return dispatchTo(r, "survivors", sSurvivorsEnter, "survivors", 90, 240)
+        end
+
         if allowDaily and isReady("mail")
             and ((anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
                 or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
@@ -16945,6 +17299,9 @@ function M.register(rt, tracker, anchors, opts)
             consider("missions", allowDaily,
                 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                     or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
+            consider("survivors", allowSurvivors,
+                (anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+                    or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true })))
             consider("mail", allowDaily,
                 (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
                     or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
@@ -17033,12 +17390,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.33 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.34 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): Batch 1 3-ticket fix: (1) `ISS-1a88b346` Mail vs Bag
--- misclassification (`bag_screen_marker` no longer blinds Mail + `mail_empty_visit_backoff` stops standby wake loop);
--- (2) `ISS-9cd3ebf2` disable proactive Bag dispatch & crate opening (`allowBag=false`, rely on on-demand shortage refill);
--- (3) `ISS-026cc748` slow-720p Missions wait pacing (`waitTicks>=9, 450ms`) & Chapter Missions dual-CTA claim; 323 anchors, ZERO spend.
+-- Wave 56.34 (`1440x3200` + `1440x2560` + `720x1280`): Batch 2 2-ticket fix: (1) `ISS-d960dcbe` Intel post-`前往查看`
+-- 6-tick `intel_world_card_wait` settle + widened `btn_intel_explore_blue` bottom bound + City HUD `hud_world_btn_intel`
+-- guard; (2) `ISS-12bb7ae0` zero-spend `survivors` assignment module (`signal_hud_survivor_vacant`/`_glow` +
+-- `survivors_panel_overview_marker` + Wave 10.23 telemetry); 326 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -17087,6 +17444,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowHero = PARAMS.allowHero,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
+    allowSurvivors = PARAMS.allowSurvivors,
     allowIntel = PARAMS.allowIntel,
     allowGather = PARAMS.allowGather,
     maxIntelTasks = PARAMS.maxIntelTasks,

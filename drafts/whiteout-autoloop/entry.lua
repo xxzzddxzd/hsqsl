@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.33 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.34 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): Batch 1 3-ticket fix: (1) `ISS-1a88b346` Mail vs Bag
--- misclassification (`bag_screen_marker` no longer blinds Mail + `mail_empty_visit_backoff` stops standby wake loop);
--- (2) `ISS-9cd3ebf2` disable proactive Bag dispatch & crate opening (`allowBag=false`, rely on on-demand shortage refill);
--- (3) `ISS-026cc748` slow-720p Missions wait pacing (`waitTicks>=9, 450ms`) & Chapter Missions dual-CTA claim; 323 anchors, ZERO spend.
+-- Wave 56.34 (`1440x3200` + `1440x2560` + `720x1280`): Batch 2 2-ticket fix: (1) `ISS-d960dcbe` Intel post-`前往查看`
+-- 6-tick `intel_world_card_wait` settle + widened `btn_intel_explore_blue` bottom bound + City HUD `hud_world_btn_intel`
+-- guard; (2) `ISS-12bb7ae0` zero-spend `survivors` assignment module (`signal_hud_survivor_vacant`/`_glow` +
+-- `survivors_panel_overview_marker` + Wave 10.23 telemetry); 326 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -53,6 +53,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowHero = PARAMS.allowHero,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
+    allowSurvivors = PARAMS.allowSurvivors,
     allowIntel = PARAMS.allowIntel,
     allowGather = PARAMS.allowGather,
     maxIntelTasks = PARAMS.maxIntelTasks,

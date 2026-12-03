@@ -52,6 +52,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         worldTapWaitTicks = 0,
         intelOpenSettleTicks = 0,
         pinOpenSettleTicks = 0,
+        awaitingWorldCard = false,
+        postGotoViewWaitTicks = 0,
         exitReason = nil,
     }
 
@@ -75,6 +77,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.worldTapWaitTicks = 0
         st.intelOpenSettleTicks = 0
         st.pinOpenSettleTicks = 0
+        st.awaitingWorldCard = false
+        st.postGotoViewWaitTicks = 0
         st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
@@ -178,7 +182,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
-        if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
+        -- Wave 56.34 (ISS-d960dcbe / 9904 r05): Strictly require World Map (`hud_city_btn` visible and NOT on City HUD)
+        -- so `hud_world_btn_intel` can never false-hit right-edge City HUD icons (`(691, 984)`)!
+        if not nav.isInCity(r, anchors)
+            and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+            and anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
@@ -309,6 +317,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
                             st.pinOpenSettleTicks = 0
+                            st.awaitingWorldCard = false
+                            st.postGotoViewWaitTicks = 0
                             tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
                             st.actTicks = 0
                             r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
@@ -390,7 +400,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         st.actTicks = 0
                         st.pinOpenSettleTicks = 0
-                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 950)
+                        st.awaitingWorldCard = true
+                        st.postGotoViewWaitTicks = 0
+                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
                         r.trace("intel_goto_view", { anchor = gotoKey })
                         return
                     end
@@ -406,6 +418,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.actTicks = 0
                     st.pinOpenSettleTicks = 0
+                    st.awaitingWorldCard = false
+                    st.postGotoViewWaitTicks = 0
                     st.lastPinX = -1
                     st.lastPinY = -1
                     tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
@@ -426,6 +440,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_intel_explore_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 st.lastPinX = -1
                 st.lastPinY = -1
                 tracker.tapMatch(r, anchors, "btn_intel_explore_blue", px, py, m, delay + 1000)
@@ -440,6 +456,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 800)
                 r.trace("intel_world_attack", {})
                 return
@@ -451,6 +469,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 800)
                 r.trace("intel_world_card_cta", {})
                 return
@@ -464,6 +484,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1
@@ -540,6 +562,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
             st.combatWait = 0
+            -- Wave 56.34 (ISS-d960dcbe): After `intel_goto_view` (`前往查看`), the World Map camera pans ~2.5-3.5s
+            -- to the Beast/Rescue/Explore tile on slow 720p while `hud_world_btn_intel` stays visible on the right edge!
+            -- Wait up to 6 ticks x 500ms (`intel_world_card_wait`) instead of bouncing after 1 tick (450ms)!
+            if st.awaitingWorldCard and st.postGotoViewWaitTicks < 6 then
+                st.postGotoViewWaitTicks = st.postGotoViewWaitTicks + 1
+                r.heartbeat("intel_world_card_wait")
+                r.sleep(500)
+                return
+            end
+            st.awaitingWorldCard = false
+            st.postGotoViewWaitTicks = 0
             st.actTicks = st.actTicks + 1
             if st.actTicks < 2 then
                 r.sleep(450)

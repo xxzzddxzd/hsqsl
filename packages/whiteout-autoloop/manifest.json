@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.33（Wave 56.33 Batch 1 candidate + 323 锚点）：一次性闭环 3 单高优缺陷——(1) ISS-1a88b346 根除 mumu1 邮件页被 bag_screen_marker 误判 680 次致失明与缺 mail_empty_visit_backoff 致待机循环 16 次；(2) ISS-9cd3ebf2 按产品策略默认禁用主动进背包与开资源箱（allowBag=false，保留施工/研究按需获取更多零钻补货与缺货唤醒采集）；(3) ISS-026cc748 提升慢速 720p 任务弹窗等待 daily_missions_wait>=9×450ms 并支持章节任务 chapter_header_title 双按钮领取与 1 拍淡入静默；严格零耗钻零消费。",
-  "version": "1.50.33",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.34（Wave 56.34 Batch 2 candidate + 326 锚点）：全面闭环 2 单高优瓶颈——(1) ISS-d960dcbe 灯塔情报跳前往查看后新增 6 拍 intel_world_card_wait 防慢速 720p 野外移镜早退、扩宽 btn_intel_explore_blue 下界至 2520 消除截断、城镇态硬隔离 hud_world_btn_intel 误触；(2) ISS-12bb7ae0 新增零消费幸存者空岗分配模块 registerSurvivorsFlow（3 个 0 误报锚点 signal_hud_survivor_vacant/_glow + survivors_panel_overview_marker，扫生产建筑 + 号与滚动并上报完整 Wave 10.23 遥测 survivors_assigned/survivors_all_assigned/survivors_no_vacancy）；严格零耗钻零消费。",
+  "version": "1.50.34",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -276,6 +276,15 @@
       "bundled": true
     },
     "modal_survivor_arrival_goto": {
+      "bundled": true
+    },
+    "signal_hud_survivor_vacant": {
+      "bundled": true
+    },
+    "signal_hud_survivor_vacant_glow": {
+      "bundled": true
+    },
+    "survivors_panel_overview_marker": {
       "bundled": true
     },
     "mail_screen_header": {
@@ -1007,12 +1016,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796263980309,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.33 Batch 1 candidate (323 anchors) offline verified",
-    "traceSummary": "Wave 56.33 Batch 1 candidate (ISS-1a88b346 + ISS-9cd3ebf2 + ISS-026cc748): Mail vs Bag separation + mail_empty_visit_backoff, allowBag=false product policy (zero proactive bag dispatches/crates), slow-720p daily_missions_wait>=9 & chapter dual-CTA claim; strictly zero spend",
-    "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
-    "promotedAt": "2026-12-03T02:30:37.071Z",
+    "verifiedAt": 1796266385966,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.34 Batch 2 candidate (326 anchors) offline verified",
+    "traceSummary": "Wave 56.34 refined candidate (847f + e54a): unified btn_intel_rescue_green_720p Y=[560..1136] matching BOTH centered World Map 营救 12 (y=601) and lower 营救 10 (y=1039) at 3/3 TP (score=1.00), 0/247 FP + raw-relative Survivors (0px drift across 3 res) + 900s survivors_no_vacancy cooldown; strictly zero spend",
+    "verifiedRunId": "mumu1_20261203_030823_ae60,mumu2_20261203_033016_67a1",
+    "promotedAt": "2026-12-03T03:36:51.592Z",
     "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
-    "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved)."
+    "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved)."
   }
 }

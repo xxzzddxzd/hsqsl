@@ -2029,6 +2029,49 @@ M.GUIDE = {
         tapOffset = { 911, -32 },
         attach = "center",
     },
+    -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert red dot (steady red state).
+    -- Extracted from mumu1_w10_survivors_panel_clean.png (1440x2560); verified 1/1 TP, 0/249 FPs across 250 PNGs.
+    signal_hud_survivor_vacant = {
+        mainColor = "0xFF1E1F",
+        offsets = "24|34|0x3A577D,-24|34|0x2A4263,0|-21|0xF61B1B,-8|-7|0xFF1E1F,8|-7|0xFF1E1F,0|-7|0xFF1E1F,0|-14|0xFF1E1F",
+        region = { 684, 0, 806, 91 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -125, 18 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert magenta glow dot (pulsing alert state).
+    -- Extracted from mumu1 d4f8/cycle_2_after.png (1440x2560); verified 62/62 TPs across BOTH 1440x2560 & 720x1280, 0 non-vacant FPs!
+    signal_hud_survivor_vacant_glow = {
+        mainColor = "0xFF27A6",
+        offsets = "17|31|0x3170FF,43|-19|0x2A4263,9|-19|0xF48BFF,26|0|0x7BDAFF,9|0|0xFF3DED,0|31|0x2B46B9,-26|-13|0x3057F5",
+        region = { 684, 0, 811, 86 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -119, 20 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.34 (ISS-12bb7ae0): Unique `幸存者状态` -> `分配总览` panel guard (100% un-dimmed `生病中` red icon + overview fill;
+    -- zero spend-panel collision per hsqsl_meta `ui_panel_firecrystalcard_survivorspanel` risk=safe, spendButtons=[]).
+    -- Verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    survivors_panel_overview_marker = {
+        mainColor = "0xD97471",
+        offsets = "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6",
+        region = { 79, 939, 1126, 1081 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -10 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
 }
 
 M.DAILY = {
@@ -4206,12 +4249,13 @@ M.INTEL = {
         tapOffset = { 36, -29 },
         attach = "center",
     },
-    -- Wave 56.31 (ISS-6c3ab7e0): 720p / 16:9 Survivor Rescue World Card green `营救 10` (base region cut off at y=940 while button sits at y=1039!).
-    -- Verified 2/2 TPs (score>=0.8889, x=251, y=1039 -> tap 358,1065), 0/248 FPs across 250 multi-res PNGs!
+    -- Wave 56.34 (ISS-6c3ab7e0 / ISS-d960dcbe / 847f): Unified 720p / 16:9 Survivor Rescue World Card green `营救`
+    -- (stamina-digit-free left half + ice-white bottom border — covers BOTH centered World Map `营救 12` at y=601 AND
+    -- lower tutorial `营救 10` at y=1039!). Verified 3/3 TPs (score=1.00), 0/247 FPs across 250 multi-res PNGs!
     btn_intel_rescue_green_720p = {
         mainColor = "0x88F94D",
         offsets = "35|57|0x068113,-5|66|0xEFF9FF,35|19|0x26B756,25|0|0x47C170,-5|38|0x1FAF4D,20|38|0x25B756,10|19|0x25B756,-5|47|0x0B9325",
-        region = { 224, 999, 311, 1136 },
+        region = { 224, 560, 311, 1136 },
         similarity = 88,
         minScore = 0.87,
         fallback = false,
@@ -4220,10 +4264,11 @@ M.INTEL = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.34 (ISS-d960dcbe): Widen bottom region 2200 -> 2520 so 720p/16:9 World Explore card CTAs at y~1039 are not cut off (0/250 FP!).
     btn_intel_explore_blue = {
         mainColor = "0xFFC718",
         offsets = "178|-66|0x4FA5FC,36|-66|0x23456A,72|0|0xFAF8F8,-106|-66|0x4FA5FC,72|-47|0xA8AAAC",
-        region = { 440, 1200, 1000, 2200 },
+        region = { 440, 1200, 1000, 2520 },
         similarity = 88,
         tapOffset = { 36, -29 },
         attach = "center",
@@ -4877,6 +4922,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
+            or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -7040,9 +7086,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-exploration v1.12.33 (com.gof.global — 寒霜启示录-探险)
--- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.33, 1440x3200 + 1440x2560 + 720x1280).
--- Wave 56.33: synced shared library version (`ISS-1a88b346`, `ISS-9cd3ebf2`, `ISS-026cc748`); strictly ZERO spend.
+-- whiteout-exploration v1.12.34 (com.gof.global — 寒霜启示录-探险)
+-- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library (Wave 56.34, 1440x3200 + 1440x2560 + 720x1280).
+-- Wave 56.34: synced shared library version (`ISS-d960dcbe`, `ISS-12bb7ae0`); strictly ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

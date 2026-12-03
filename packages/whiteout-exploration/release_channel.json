@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.33",
-  "previousVersion": "1.12.32",
-  "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
+  "promotedVersion": "1.12.34",
+  "previousVersion": "1.12.33",
+  "verifiedRunId": "mumu1_20261203_030823_ae60,mumu2_20261203_033016_67a1",
   "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
-  "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved).",
-  "promotedAt": "2026-12-03T02:30:38.059Z",
+  "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved).",
+  "promotedAt": "2026-12-03T03:36:52.548Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.12.10",
-      "previousVersion": "1.12.8",
-      "verifiedRunId": "phone_20261202_052103_7ba8",
-      "verifiedBy": "l2-qa-watcher",
-      "qaNotes": "Wave 56.9+56.10 v1.50.10 candidate dual-verified on phone (phone_20261202_052103_7ba8: 9 explore wins, 87.1% eff actions, ISS-cf0a4905+ISS-71ba5bf4 resolved) and mumu1 (mumu1_20261202_052105_fdd8 + dc10: ISS-33938588 resolved, 0 blocking, 0 spend)",
-      "promotedAt": "2026-12-02T05:27:21.422Z"
-    },
     {
       "action": "promote",
       "version": "1.12.11",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
       "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved).",
       "promotedAt": "2026-12-03T02:30:38.059Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.34",
+      "previousVersion": "1.12.33",
+      "verifiedRunId": "mumu1_20261203_030823_ae60,mumu2_20261203_033016_67a1",
+      "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
+      "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved).",
+      "promotedAt": "2026-12-03T03:36:52.548Z"
     }
   ]
 }

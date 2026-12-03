@@ -2921,4 +2921,251 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     return sEnter
 end
 
+-- Wave 56.34 (ISS-12bb7ae0): Zero-spend Survivor Assignment micro-flow (`幸存者状态` / `ui_panel_firecrystalcard_survivorspanel`).
+-- Triggered on City HUD whenever the top-center `N/24` Survivor vacancy alert dot (`signal_hud_survivor_vacant` /
+-- `signal_hud_survivor_vacant_glow`) is lit. Strictly gated on `survivors_panel_overview_marker` (`riskSource: safe`,
+-- `spendButtons: []`, 0 paid buttons anywhere on the panel!), dismisses any 1st-time intro tooltip, sweeps production
+-- building `+` slots (including 1 list scroll for lower workplaces), verifies clearance back on City HUD, and emits
+-- Wave 10.23 telemetry (`survivors_assigned`, `survivors_all_assigned`, `survivors_no_vacancy`, `hud_survivor_full_verified`).
+function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "loop_survivors"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
+    local onNoVacancy = opts.onNoVacancy
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sAssign = prefix .. "_assign"
+    local sExit = prefix .. "_exit"
+
+    -- Wave 56.34 (e54a fix): Anchor ALL taps & swipes directly to the live matched `survivors_panel_overview_marker`
+    -- `my` (`1020` on 1440x2560, `510` on 720x1280) using `raw = true` and `s = (m.scaleX or rt.getScale())` so
+    -- `rt.tap`/`rt.swipe` never suffer `-320px` base-resolution drift (`rt.tap` ignores `opts.capture`!).
+    -- Exact `dy = row_y - 1020` measured on lossless `mumu1_w10_survivors_panel.png` (1440x2560).
+    local PLUS_ROWS_PAGE1 = {
+        { x = 1295, dy = 762, name = "coal_mine" },
+        { x = 1295, dy = 1016, name = "hunter_hut" },
+        { x = 1295, dy = 1265, name = "iron_mine" },
+        { x = 1295, dy = 252, name = "cookhouse" },
+        { x = 1295, dy = 508, name = "clinic" },
+    }
+    local PLUS_ROWS_PAGE2 = {
+        { x = 1295, dy = 762, name = "lower_row_3" },
+        { x = 1295, dy = 1016, name = "lower_row_4" },
+        { x = 1295, dy = 1265, name = "lower_row_5" },
+    }
+
+    local st = {
+        enterTicks = 0,
+        waitTicks = 0,
+        introDismissed = false,
+        rowIdx = 1,
+        rowTapCount = 0,
+        scrolled = false,
+        assignTaps = 0,
+        exitTicks = 0,
+        exitReason = nil,
+    }
+
+    local function resetFlow()
+        st.enterTicks = 0
+        st.waitTicks = 0
+        st.introDismissed = false
+        st.rowIdx = 1
+        st.rowTapCount = 0
+        st.scrolled = false
+        st.assignTaps = 0
+        st.exitTicks = 0
+        st.exitReason = nil
+    end
+
+    local function resolvePanelScale(r, m)
+        local ms = m and tonumber(m.scaleX)
+        if ms and ms > 0 then
+            return ms
+        end
+        local sx = select(1, r.getScale())
+        return (tonumber(sx) and sx > 0) and sx or 1.0
+    end
+
+    local function hasVacancyDot(r)
+        return (anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+            or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true }))
+            or false
+    end
+
+    local function finishFlow(r, reason, didAssign)
+        local finalReason = st.exitReason or reason or "survivors_complete"
+        local wasEmpty = (not didAssign and finalReason ~= "survivors_full" and finalReason ~= "survivors_all_assigned")
+        resetFlow()
+        tracker.resetStreak()
+        if finalReason == "survivors_no_vacancy" and type(onNoVacancy) == "function" then
+            onNoVacancy(r, finalReason)
+        elseif wasEmpty and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        end
+        if nextState then
+            return nextState
+        end
+        r.succeed(finalReason)
+    end
+
+    rt.state(sEnter, function(r)
+        if anchors.survivors_panel_overview_marker
+            and r.exists("survivors_panel_overview_marker", { quiet = true }) then
+            st.enterTicks = 0
+            st.waitTicks = 0
+            return sAssign
+        end
+
+        if nav.isInCity(r, anchors) then
+            for _, sigKey in ipairs({ "signal_hud_survivor_vacant_glow", "signal_hud_survivor_vacant" }) do
+                if anchors[sigKey] and r.tapAnchor(sigKey, { quiet = true, afterMs = delay + 750 }) then
+                    r.resetStagnation()
+                    st.enterTicks = 0
+                    st.waitTicks = 0
+                    r.trace("hud_survivor_vacant_alert", { anchor = sigKey })
+                    return sAssign
+                end
+            end
+            r.trace("hud_survivor_full_verified", {})
+            r.trace("survivors_all_assigned", { reason = "no_vacant_dot" })
+            return finishFlow(r, "survivors_all_assigned", false)
+        end
+
+        st.enterTicks = st.enterTicks + 1
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+        if st.enterTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(400)
+    end)
+
+    rt.state(sAssign, function(r)
+        local mx, my, m = nil, nil, nil
+        if anchors.survivors_panel_overview_marker then
+            mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
+        end
+        if not mx then
+            st.waitTicks = st.waitTicks + 1
+            r.heartbeat("survivors_panel_wait")
+            if st.waitTicks >= 6 then
+                st.exitReason = "survivors_panel_timeout"
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(450)
+            return
+        end
+        st.waitTicks = 0
+        local s = resolvePanelScale(r, m)
+
+        -- Dismiss 1st-time `此处展示幸存者的人数信息` spotlight tooltip safely INSIDE the panel (`分配总览` at `(720*s, my)` —
+        -- strictly BELOW modal top `my - 314*s`, NEVER above the panel where it would close the sheet!).
+        if not st.introDismissed then
+            st.introDismissed = true
+            r.tap(math.floor(720 * s + 0.5), math.floor(my + 0.5), {
+                raw = true,
+                label = "survivors_dismiss_intro_tip",
+                afterMs = delay + 350,
+            })
+            return
+        end
+
+        local rows = st.scrolled and PLUS_ROWS_PAGE2 or PLUS_ROWS_PAGE1
+        if st.rowIdx <= #rows then
+            local row = rows[st.rowIdx]
+            r.resetStagnation()
+            r.tap(math.floor(row.x * s + 0.5), math.floor(my + row.dy * s + 0.5), {
+                raw = true,
+                label = "survivors_assign_plus_" .. row.name,
+                afterMs = 320,
+            })
+            st.assignTaps = st.assignTaps + 1
+            st.rowTapCount = st.rowTapCount + 1
+            if st.rowTapCount >= 2 then
+                st.rowIdx = st.rowIdx + 1
+                st.rowTapCount = 0
+            end
+            return
+        end
+
+        if not st.scrolled then
+            st.scrolled = true
+            st.rowIdx = 1
+            st.rowTapCount = 0
+            r.swipe(
+                math.floor(720 * s + 0.5),
+                math.floor(my + 1080 * s + 0.5),
+                math.floor(720 * s + 0.5),
+                math.floor(my + 280 * s + 0.5),
+                500,
+                { raw = true }
+            )
+            r.sleep(500)
+            r.trace("survivors_list_scrolled", { assignTaps = st.assignTaps })
+            return
+        end
+
+        if summary then
+            summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+        end
+        r.trace("survivors_assigned", { taps = st.assignTaps, pages = 2 })
+        st.exitReason = "survivors_assigned"
+        st.exitTicks = 0
+        return sExit
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            local stillVacant = hasVacancyDot(r)
+            if not stillVacant then
+                r.trace("hud_survivor_full_verified", {})
+                r.trace("survivors_all_assigned", { afterAssign = st.assignTaps > 0 })
+            elseif st.assignTaps > 0 then
+                -- Vacancy dot persists after sweeping all production slots -> workplaces are maxed at current Lv!
+                r.trace("survivors_no_vacancy", { taps = st.assignTaps })
+                st.exitReason = "survivors_no_vacancy"
+            end
+            return finishFlow(r, st.exitReason or "survivors_complete", st.assignTaps > 0)
+        end
+
+        local mx, my, m = nil, nil, nil
+        if anchors.survivors_panel_overview_marker then
+            mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
+        end
+        if mx then
+            local s = resolvePanelScale(r, m)
+            st.exitTicks = st.exitTicks + 1
+            if st.exitTicks <= 2 then
+                r.tap(math.floor(1372 * s + 0.5), math.floor(my - 314 * s + 0.5), {
+                    raw = true,
+                    label = "survivors_panel_close_x",
+                    afterMs = delay + 450,
+                })
+                return
+            end
+            r.key("back", { afterMs = delay + 550 })
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0)
+        end
+        r.sleep(400)
+    end)
+
+    return sEnter
+end
+
 return M

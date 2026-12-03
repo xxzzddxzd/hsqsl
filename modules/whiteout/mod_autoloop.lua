@@ -164,6 +164,7 @@ function M.register(rt, tracker, anchors, opts)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
     local allowBag = opts.allowBag == true
+    local allowSurvivors = opts.allowSurvivors ~= false
     local allowIntel = opts.allowIntel ~= false
     local allowGather = opts.allowGather ~= false
     local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
@@ -171,6 +172,7 @@ function M.register(rt, tracker, anchors, opts)
     local summary = {
         mailClaimed = false,
         exploreChestClaimed = false,
+        survivorsAssigned = 0,
         exploreBattlesWon = 0,
         exploreDefeats = 0,
         heroFreeRecruited = 0,
@@ -707,6 +709,20 @@ function M.register(rt, tracker, anchors, opts)
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("bag", 150, 300)
             r.trace("bag_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sSurvivorsEnter = modCityOps.registerSurvivorsFlow(rt, tracker, anchors, {
+        prefix = "loop_survivors",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("survivors", 150, 300)
+            r.trace("survivors_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        onNoVacancy = function(r, reason)
+            markCooldown("survivors", 300, 900)
+            r.trace("survivors_no_vacancy_cooldown", { reason = reason or "survivors_no_vacancy", cooldownSec = 900 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1410,6 +1426,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
+        if not cityHudVisible and allowSurvivors and isReady("survivors")
+            and anchors.survivors_panel_overview_marker
+            and r.exists("survivors_panel_overview_marker", { quiet = true }) then
+            return dispatchTo(r, "survivors_resume", sSurvivorsEnter, "survivors", 90, 180)
+        end
+
         if not cityHudVisible and allowBag and allowDaily and isReady("bag")
             and (onBagScreen
                 or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
@@ -1620,6 +1642,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
         end
 
+        if allowSurvivors and isReady("survivors")
+            and ((anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+                or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true }))) then
+            return dispatchTo(r, "survivors", sSurvivorsEnter, "survivors", 90, 240)
+        end
+
         if allowDaily and isReady("mail")
             and ((anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
                 or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
@@ -1753,6 +1781,9 @@ function M.register(rt, tracker, anchors, opts)
             consider("missions", allowDaily,
                 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                     or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
+            consider("survivors", allowSurvivors,
+                (anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
+                    or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true })))
             consider("mail", allowDaily,
                 (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
                     or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))

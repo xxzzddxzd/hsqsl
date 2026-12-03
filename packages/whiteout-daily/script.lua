@@ -2029,6 +2029,49 @@ M.GUIDE = {
         tapOffset = { 911, -32 },
         attach = "center",
     },
+    -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert red dot (steady red state).
+    -- Extracted from mumu1_w10_survivors_panel_clean.png (1440x2560); verified 1/1 TP, 0/249 FPs across 250 PNGs.
+    signal_hud_survivor_vacant = {
+        mainColor = "0xFF1E1F",
+        offsets = "24|34|0x3A577D,-24|34|0x2A4263,0|-21|0xF61B1B,-8|-7|0xFF1E1F,8|-7|0xFF1E1F,0|-7|0xFF1E1F,0|-14|0xFF1E1F",
+        region = { 684, 0, 806, 91 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -125, 18 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert magenta glow dot (pulsing alert state).
+    -- Extracted from mumu1 d4f8/cycle_2_after.png (1440x2560); verified 62/62 TPs across BOTH 1440x2560 & 720x1280, 0 non-vacant FPs!
+    signal_hud_survivor_vacant_glow = {
+        mainColor = "0xFF27A6",
+        offsets = "17|31|0x3170FF,43|-19|0x2A4263,9|-19|0xF48BFF,26|0|0x7BDAFF,9|0|0xFF3DED,0|31|0x2B46B9,-26|-13|0x3057F5",
+        region = { 684, 0, 811, 86 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -119, 20 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.34 (ISS-12bb7ae0): Unique `幸存者状态` -> `分配总览` panel guard (100% un-dimmed `生病中` red icon + overview fill;
+    -- zero spend-panel collision per hsqsl_meta `ui_panel_firecrystalcard_survivorspanel` risk=safe, spendButtons=[]).
+    -- Verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    survivors_panel_overview_marker = {
+        mainColor = "0xD97471",
+        offsets = "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6",
+        region = { 79, 939, 1126, 1081 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -10 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
 }
 
 M.DAILY = {
@@ -4206,12 +4249,13 @@ M.INTEL = {
         tapOffset = { 36, -29 },
         attach = "center",
     },
-    -- Wave 56.31 (ISS-6c3ab7e0): 720p / 16:9 Survivor Rescue World Card green `营救 10` (base region cut off at y=940 while button sits at y=1039!).
-    -- Verified 2/2 TPs (score>=0.8889, x=251, y=1039 -> tap 358,1065), 0/248 FPs across 250 multi-res PNGs!
+    -- Wave 56.34 (ISS-6c3ab7e0 / ISS-d960dcbe / 847f): Unified 720p / 16:9 Survivor Rescue World Card green `营救`
+    -- (stamina-digit-free left half + ice-white bottom border — covers BOTH centered World Map `营救 12` at y=601 AND
+    -- lower tutorial `营救 10` at y=1039!). Verified 3/3 TPs (score=1.00), 0/247 FPs across 250 multi-res PNGs!
     btn_intel_rescue_green_720p = {
         mainColor = "0x88F94D",
         offsets = "35|57|0x068113,-5|66|0xEFF9FF,35|19|0x26B756,25|0|0x47C170,-5|38|0x1FAF4D,20|38|0x25B756,10|19|0x25B756,-5|47|0x0B9325",
-        region = { 224, 999, 311, 1136 },
+        region = { 224, 560, 311, 1136 },
         similarity = 88,
         minScore = 0.87,
         fallback = false,
@@ -4220,10 +4264,11 @@ M.INTEL = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.34 (ISS-d960dcbe): Widen bottom region 2200 -> 2520 so 720p/16:9 World Explore card CTAs at y~1039 are not cut off (0/250 FP!).
     btn_intel_explore_blue = {
         mainColor = "0xFFC718",
         offsets = "178|-66|0x4FA5FC,36|-66|0x23456A,72|0|0xFAF8F8,-106|-66|0x4FA5FC,72|-47|0xA8AAAC",
-        region = { 440, 1200, 1000, 2200 },
+        region = { 440, 1200, 1000, 2520 },
         similarity = 88,
         tapOffset = { 36, -29 },
         attach = "center",
@@ -4877,6 +4922,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
+            or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -7984,6 +8030,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         worldTapWaitTicks = 0,
         intelOpenSettleTicks = 0,
         pinOpenSettleTicks = 0,
+        awaitingWorldCard = false,
+        postGotoViewWaitTicks = 0,
         exitReason = nil,
     }
 
@@ -8007,6 +8055,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.worldTapWaitTicks = 0
         st.intelOpenSettleTicks = 0
         st.pinOpenSettleTicks = 0
+        st.awaitingWorldCard = false
+        st.postGotoViewWaitTicks = 0
         st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
@@ -8110,7 +8160,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
-        if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
+        -- Wave 56.34 (ISS-d960dcbe / 9904 r05): Strictly require World Map (`hud_city_btn` visible and NOT on City HUD)
+        -- so `hud_world_btn_intel` can never false-hit right-edge City HUD icons (`(691, 984)`)!
+        if not nav.isInCity(r, anchors)
+            and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+            and anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
@@ -8241,6 +8295,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
                             st.pinOpenSettleTicks = 0
+                            st.awaitingWorldCard = false
+                            st.postGotoViewWaitTicks = 0
                             tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
                             st.actTicks = 0
                             r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
@@ -8322,7 +8378,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         st.actTicks = 0
                         st.pinOpenSettleTicks = 0
-                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 950)
+                        st.awaitingWorldCard = true
+                        st.postGotoViewWaitTicks = 0
+                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
                         r.trace("intel_goto_view", { anchor = gotoKey })
                         return
                     end
@@ -8338,6 +8396,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.actTicks = 0
                     st.pinOpenSettleTicks = 0
+                    st.awaitingWorldCard = false
+                    st.postGotoViewWaitTicks = 0
                     st.lastPinX = -1
                     st.lastPinY = -1
                     tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
@@ -8358,6 +8418,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_intel_explore_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 st.lastPinX = -1
                 st.lastPinY = -1
                 tracker.tapMatch(r, anchors, "btn_intel_explore_blue", px, py, m, delay + 1000)
@@ -8372,6 +8434,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 800)
                 r.trace("intel_world_attack", {})
                 return
@@ -8383,6 +8447,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 800)
                 r.trace("intel_world_card_cta", {})
                 return
@@ -8396,6 +8462,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1
@@ -8472,6 +8540,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
             st.combatWait = 0
+            -- Wave 56.34 (ISS-d960dcbe): After `intel_goto_view` (`前往查看`), the World Map camera pans ~2.5-3.5s
+            -- to the Beast/Rescue/Explore tile on slow 720p while `hud_world_btn_intel` stays visible on the right edge!
+            -- Wait up to 6 ticks x 500ms (`intel_world_card_wait`) instead of bouncing after 1 tick (450ms)!
+            if st.awaitingWorldCard and st.postGotoViewWaitTicks < 6 then
+                st.postGotoViewWaitTicks = st.postGotoViewWaitTicks + 1
+                r.heartbeat("intel_world_card_wait")
+                r.sleep(500)
+                return
+            end
+            st.awaitingWorldCard = false
+            st.postGotoViewWaitTicks = 0
             st.actTicks = st.actTicks + 1
             if st.actTicks < 2 then
                 r.sleep(450)
@@ -10519,9 +10598,9 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-daily v1.49.33 (com.gof.global — 寒霜启示录-日常)
+-- whiteout-daily v1.49.34 (com.gof.global — 寒霜启示录-日常)
 -- Modular functional skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.33 (`1440x3200` + `1440x2560` + `720x1280`): Mail vs Bag fix + slow-720p Missions wait/chapter-claim (`ISS-1a88b346`, `ISS-026cc748`); ZERO spend.
+-- Wave 56.34 (`1440x3200` + `1440x2560` + `720x1280`): Intel post-goto-view settle + Survivors module (`ISS-d960dcbe`, `ISS-12bb7ae0`); ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
