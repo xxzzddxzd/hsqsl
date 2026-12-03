@@ -630,7 +630,11 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
+        local marchesBeforeGuideStep = summary and (summary.worldMarchesSent or 0) or 0
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            if summary and (summary.worldMarchesSent or 0) > marchesBeforeGuideStep then
+                tracker._guideWorldMarchSent = true
+            end
             if tracker.lastCityOpsAction == "get_more_close_empty" then
                 r.resetStagnation()
                 r.trace("guide_resource_shortage", { source = "get_more_close_empty" })
@@ -644,6 +648,34 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._furnaceSheetSettleRound = nil
             end
             return
+        end
+
+        -- Wave 56.41 (ISS-2ff4ea8f): If `btn_modal_upgrade_blue` is still visible after `streak >= 2` (unresponsive
+        -- upgrade modal — e.g. Builder 1 busy), dismiss it cleanly right away via `modal_upgrade_close_x` instead of
+        -- idling 6 rounds into `no_action_yield`!
+        if anchors.btn_modal_upgrade_blue then
+            local umx, umy = r.find("btn_modal_upgrade_blue", { quiet = true })
+            if umx and tracker.isSameSpot("btn_modal_upgrade_blue", umx, umy) and tracker.streak >= 2 then
+                local wasPending = tracker._pendingUpgradeConfirm == true
+                tracker._pendingUpgradeConfirm = false
+                if anchors.modal_upgrade_close_x
+                    and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 650 }) then
+                    r.trace("guide_unresponsive_upgrade_modal_close", { via = "modal_upgrade_close_x", busy = wasPending })
+                else
+                    r.key("back", { afterMs = delay + 650 })
+                    r.trace("guide_unresponsive_upgrade_modal_close", { via = "key_back", busy = wasPending })
+                end
+                if wasPending and type(onConstructionBusy) == "function" then
+                    onConstructionBusy(r)
+                end
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.resetStagnation()
+                if returnState then
+                    return maybeYield(r, "upgrade_modal_no_action_yield")
+                end
+                return
+            end
         end
 
         -- ISS-849ae9cd fix: World Search drawer persisted after bounded search taps -> escalate dismiss cleanly
@@ -672,17 +704,29 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4d: Bare World Map (after march deploy / no active hand, card, or search drawer) -> return cleanly to City
+        -- Wave 56.41 (ISS-d6d33234 / ISS-08bae35e): Absorb 1 quiet settle tick right after `quest_scroll_icon` jumps
+        -- City -> World Map so 720p World Search drawer / Beast Attack card finishes sliding up before returning to City!
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if tracker._guideAwaitingWorldCard and (tracker._guideWorldSettleTicks or 0) < 1 then
+                tracker._guideWorldSettleTicks = (tracker._guideWorldSettleTicks or 0) + 1
+                r.heartbeat("guide_world_card_settle")
+                r.sleep(600)
+                return
+            end
+            tracker._guideAwaitingWorldCard = false
+            tracker._guideWorldSettleTicks = 0
             if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                local sentMarch = tracker._guideWorldMarchSent == true
+                tracker._guideWorldMarchSent = false
                 tracker.cameraCenteredOnFurnace = true
                 tracker.worldSearchTapCount = 0
                 tracker.worldSearchStuck = false
                 tracker.worldOverlayDismissTries = 0
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
-                r.trace("guide_world_return_city", {})
+                r.trace("guide_world_return_city", { sentMarch = sentMarch })
                 if returnState then
-                    return maybeYield(r, "world_returned_city")
+                    return maybeYield(r, sentMarch and "world_march_returned_city" or "world_returned_city")
                 end
                 return
             end
@@ -756,6 +800,9 @@ function M.register(rt, tracker, anchors, opts)
             end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
                 tracker.cameraCenteredOnFurnace = false
+                tracker._guideAwaitingWorldCard = true
+                tracker._guideWorldSettleTicks = 0
+                tracker._guideWorldMarchSent = false
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
                 return
             end

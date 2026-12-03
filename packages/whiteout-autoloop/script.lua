@@ -2083,6 +2083,20 @@ M.NAV = {
         capture = { 720, 1280 },
         attach = "top",
     },
+    -- Wave 56.41 (ISS-5f5bbe6a): Extreme-blizzard `-69.9°C` ice-encrusted top-center temp badge on 720p (`issue_7e11abfdac.png`),
+    -- allowing Pre-QQ `loop_furnace_open` to jump straight to Great Furnace via `温度说明 -> >>` before swiping snowfield.
+    hud_temp_badge_blizzard = {
+        mainColor = "0x8AECFF",
+        offsets = "53|-30|0x628ECB,64|14|0x82AFEE,11|-44|0xD8FFFF,32|-15|0xAFF2FF,0|14|0x9FC4F8,43|14|0x75A0E1,21|7|0x5C79A6",
+        region = { 284, 28, 436, 142 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 32, -16 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
     btn_temp_info_goto_furnace = {
         mainColor = "0x4184D5",
         offsets = "19|33|0xFEFFFF,-4|-20|0x4184D5,-14|-7|0x4184D5,5|-7|0x4184D5,-14|-13|0x4184D5,-135|0|0x0D3D7C,-135|25|0x0F3D7C",
@@ -3923,10 +3937,12 @@ M.CITY_OPS = {
     },
     -- Wave 56.38 (ISS-2bc52212): Widen y1 2306->2080 so 2+ Barracks bottom tab bar (`盾兵营/矛兵营/射手营`, ~180px upward shift,
     -- y=2236 on 1440x2560 w3_mumu1_barracks_idle.png) matches 1/1 TP with 0 FP (never matches yellow 立即完成 or blue 加速)!
+    -- Wave 56.38 (ISS-2bc52212) + Wave 56.41 (ISS-2ff4ea8f): Tighten y1 2080->2150 so building upgrade modal's
+    -- blue `升级` at y=2080..2085 NEVER false-matches while preserving 2+ Barracks tabbed-layout `训练` at y=2236 (0 FP!).
     btn_troop_train_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
-        region = { 726, 2080, 1394, 2514 },
+        region = { 726, 2150, 1394, 2514 },
         similarity = 90,
         minScore = 0.96,
         fallback = false,
@@ -11860,33 +11876,41 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        -- 1d. World Map Search Drawer (`搜索` button + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!)
-        if anchors.world_search_drawer_search then
-            local px, py, m = r.find("world_search_drawer_search", { quiet = true })
-            if px then
-                local taps = tracker.worldSearchTapCount or 0
-                local stepDowns = tracker.worldBeastStepDowns or 0
-                -- If a previous `搜索` kept the drawer open (prereq beast locked!) and `-` is available, step down level (<= 3)!
-                if taps >= 1 and not tracker.worldBeastSteppedDown and stepDowns < 3
-                    and anchors.btn_world_search_level_minus
-                    and r.tapAnchor("btn_world_search_level_minus", { quiet = true, afterMs = delay + 350 }) then
-                    tracker.worldBeastStepDowns = stepDowns + 1
-                    tracker.worldBeastSteppedDown = true
-                    r.resetStagnation()
-                    r.trace("world_beast_level_step_down", { step = tracker.worldBeastStepDowns, searchAttempt = taps })
-                    return true
+        -- 1d. World Map Search Drawer (`搜索` button + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!
+        --     Wave 56.41 ISS-d6d33234: support BOTH `world_search_drawer_search` AND `btn_world_search_blue` on 720p!)
+        local searchKey, spx, spy, sm = nil, nil, nil, nil
+        for _, cand in ipairs({ "world_search_drawer_search", "btn_world_search_blue" }) do
+            if anchors[cand] then
+                local fx, fy, fm = r.find(cand, { quiet = true })
+                if fx then
+                    searchKey, spx, spy, sm = cand, fx, fy, fm
+                    break
                 end
-                if (taps < 1 or tracker.worldBeastSteppedDown)
-                    and taps < 5
-                    and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 3) then
-                    tracker.worldSearchTapCount = taps + 1
-                    tracker.worldBeastSteppedDown = false
-                    tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
-                    r.trace("city_ops_world_search", { attempt = tracker.worldSearchTapCount, stepDowns = tracker.worldBeastStepDowns or 0 })
-                    return true
-                end
-                tracker.worldSearchStuck = true
             end
+        end
+        if searchKey then
+            local taps = tracker.worldSearchTapCount or 0
+            local stepDowns = tracker.worldBeastStepDowns or 0
+            -- If a previous `搜索` kept the drawer open (prereq beast locked!) and `-` is available, step down level (<= 3)!
+            if taps >= 1 and not tracker.worldBeastSteppedDown and stepDowns < 3
+                and anchors.btn_world_search_level_minus
+                and r.tapAnchor("btn_world_search_level_minus", { quiet = true, afterMs = delay + 350 }) then
+                tracker.worldBeastStepDowns = stepDowns + 1
+                tracker.worldBeastSteppedDown = true
+                r.resetStagnation()
+                r.trace("world_beast_level_step_down", { step = tracker.worldBeastStepDowns, searchAttempt = taps })
+                return true
+            end
+            if (taps < 1 or tracker.worldBeastSteppedDown)
+                and taps < 5
+                and not (tracker.isSameSpot(searchKey, spx, spy) and tracker.streak >= 3) then
+                tracker.worldSearchTapCount = taps + 1
+                tracker.worldBeastSteppedDown = false
+                tracker.tapMatch(r, anchors, searchKey, spx, spy, sm, delay + 750)
+                r.trace("city_ops_world_search", { anchor = searchKey, attempt = tracker.worldSearchTapCount, stepDowns = tracker.worldBeastStepDowns or 0 })
+                return true
+            end
+            tracker.worldSearchStuck = true
         end
     end
 
@@ -13086,26 +13110,32 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     local pan = st.preQqPanSpec
                     st.furnaceCenterStage = 6
                     st.furnaceCenterTicks = 0
+                    r.resetStagnation()
                     r.trace("furnace_climb_pan_" .. pan.name, { attempt = 2, preQq = true })
                     r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 600 })
                     return
                 end
             elseif st.furnaceCenterStage == 6 and st.preQqPanSpec then
-                if nav.isInCity(r, anchors) then
-                    if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
-                        st.centeringFurnace = false
-                        st.furnaceCenterStage = 0
-                        st.furnaceCenterTicks = 0
-                        st.openPhase = 0
-                        return sAct
-                    end
-                    st.furnaceCenterStage = 7
+                -- Wave 56.41 (ISS-5f5bbe6a): Strictly cap Pre-QQ recenter swipes at <= 2 and yield cleanly
+                -- (`furnace_not_centered_yield`) instead of looping snow taps into `ineffective_tap streak=6`!
+                if nav.isInCity(r, anchors) and tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
+                    st.centeringFurnace = false
+                    st.furnaceCenterStage = 0
                     st.furnaceCenterTicks = 0
-                    st.postFurnaceTapWait = 1
-                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
-                    r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_recovery_retry", afterMs = delay + 750 })
-                    return
+                    st.openPhase = 0
+                    return sAct
                 end
+                st.centeringFurnace = false
+                st.furnaceCenterStage = 0
+                st.furnaceCenterTicks = 0
+                st.preQqPanSpec = nil
+                tracker.cameraCenteredOnFurnace = false
+                tracker.cameraCenteredOnBuilding = false
+                r.resetStagnation()
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                return finish(r, "furnace_not_centered_yield")
             else
                 -- Could not open Great Furnace drawer directly -> clear accidental radial & fall back cleanly
                 st.centeringFurnace = false
@@ -13277,27 +13307,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- Wave 56.18 (ISS-d1c7fb21): On Pre-QQ accounts (< Lv.7), probe Great Furnace directly at screen center FIRST
-        -- (`(720,1400)` center-attached -> `(360,540)` on 720p, right on Lv.6 Great Furnace!) with 1-tick render-lag settle
-        -- BEFORE tapping `hud_temp_badge` (which pops the `温度说明` modal over City HUD when Furnace is already centered!).
-        if not st.triedPreQqDirectTap and not nav.hasQuickQueueTab(r, anchors) then
-            st.triedPreQqDirectTap = true
-            st.postFurnaceTapWait = 1
-            r.trace("furnace_climb_pre_qq_direct_tap", {})
-            r.tap(720, 1400, { attach = "center", label = "tap_great_furnace_preqq_direct", afterMs = delay + 750 })
-            return
-        end
-
-        -- Wave 55 Pre-Quick-Queue Furnace Climb Unblock (accounts below Furnace Lv.7 where Quick-Queue tab is locked):
-        -- Step 1 (bounded 1 attempt per visit, strictly on confirmed City HUD): tap `hud_temp_badge` (or frost variant)
-        -- to jump to / open the Great Furnace control panel -> `sAct` taps ONLY `btn_furnace_drawer_upgrade` (0 diamonds,
-        -- NEVER toggles `开关` or `最大功率` switches!).
+        -- Wave 56.41 (ISS-5f5bbe6a): On Pre-QQ accounts (< Lv.7), ALWAYS tap the top-center temperature badge
+        -- (`hud_temp_badge` / `hud_temp_badge_frost` / `hud_temp_badge_blizzard`) BEFORE swiping snowfield!
+        -- Opens `温度说明` -> `btn_temp_info_goto_furnace` (`>>`) to deterministically center Great Furnace in 1 tap!
         if not st.triedTempBadge and not nav.hasQuickQueueTab(r, anchors) then
             local tempAnchor = nil
             if anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }) then
                 tempAnchor = "hud_temp_badge"
             elseif anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }) then
                 tempAnchor = "hud_temp_badge_frost"
+            elseif anchors.hud_temp_badge_blizzard and r.exists("hud_temp_badge_blizzard", { quiet = true }) then
+                tempAnchor = "hud_temp_badge_blizzard"
             end
             if tempAnchor and r.tapAnchor(tempAnchor, { quiet = true, afterMs = delay + 650 }) then
                 st.triedTempBadge = true
@@ -13309,6 +13329,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return
             end
             st.triedTempBadge = true
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): If temp badge missed and cached center didn't already probe, try 1 direct center tap.
+        if not st.triedPreQqDirectTap and not tracker.cameraCenteredOnFurnace and not nav.hasQuickQueueTab(r, anchors) then
+            st.triedPreQqDirectTap = true
+            st.postFurnaceTapWait = 1
+            r.trace("furnace_climb_pre_qq_direct_tap", {})
+            r.tap(720, 1400, { attach = "center", label = "tap_great_furnace_preqq_direct", afterMs = delay + 750 })
+            return
         end
 
         -- Step 2 (bounded 1 attempt per visit): if direct center tap + temp badge didn't open the Great Furnace drawer,
@@ -15596,7 +15625,11 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
+        local marchesBeforeGuideStep = summary and (summary.worldMarchesSent or 0) or 0
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            if summary and (summary.worldMarchesSent or 0) > marchesBeforeGuideStep then
+                tracker._guideWorldMarchSent = true
+            end
             if tracker.lastCityOpsAction == "get_more_close_empty" then
                 r.resetStagnation()
                 r.trace("guide_resource_shortage", { source = "get_more_close_empty" })
@@ -15610,6 +15643,34 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._furnaceSheetSettleRound = nil
             end
             return
+        end
+
+        -- Wave 56.41 (ISS-2ff4ea8f): If `btn_modal_upgrade_blue` is still visible after `streak >= 2` (unresponsive
+        -- upgrade modal — e.g. Builder 1 busy), dismiss it cleanly right away via `modal_upgrade_close_x` instead of
+        -- idling 6 rounds into `no_action_yield`!
+        if anchors.btn_modal_upgrade_blue then
+            local umx, umy = r.find("btn_modal_upgrade_blue", { quiet = true })
+            if umx and tracker.isSameSpot("btn_modal_upgrade_blue", umx, umy) and tracker.streak >= 2 then
+                local wasPending = tracker._pendingUpgradeConfirm == true
+                tracker._pendingUpgradeConfirm = false
+                if anchors.modal_upgrade_close_x
+                    and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 650 }) then
+                    r.trace("guide_unresponsive_upgrade_modal_close", { via = "modal_upgrade_close_x", busy = wasPending })
+                else
+                    r.key("back", { afterMs = delay + 650 })
+                    r.trace("guide_unresponsive_upgrade_modal_close", { via = "key_back", busy = wasPending })
+                end
+                if wasPending and type(onConstructionBusy) == "function" then
+                    onConstructionBusy(r)
+                end
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.resetStagnation()
+                if returnState then
+                    return maybeYield(r, "upgrade_modal_no_action_yield")
+                end
+                return
+            end
         end
 
         -- ISS-849ae9cd fix: World Search drawer persisted after bounded search taps -> escalate dismiss cleanly
@@ -15638,17 +15699,29 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4d: Bare World Map (after march deploy / no active hand, card, or search drawer) -> return cleanly to City
+        -- Wave 56.41 (ISS-d6d33234 / ISS-08bae35e): Absorb 1 quiet settle tick right after `quest_scroll_icon` jumps
+        -- City -> World Map so 720p World Search drawer / Beast Attack card finishes sliding up before returning to City!
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            if tracker._guideAwaitingWorldCard and (tracker._guideWorldSettleTicks or 0) < 1 then
+                tracker._guideWorldSettleTicks = (tracker._guideWorldSettleTicks or 0) + 1
+                r.heartbeat("guide_world_card_settle")
+                r.sleep(600)
+                return
+            end
+            tracker._guideAwaitingWorldCard = false
+            tracker._guideWorldSettleTicks = 0
             if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                local sentMarch = tracker._guideWorldMarchSent == true
+                tracker._guideWorldMarchSent = false
                 tracker.cameraCenteredOnFurnace = true
                 tracker.worldSearchTapCount = 0
                 tracker.worldSearchStuck = false
                 tracker.worldOverlayDismissTries = 0
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
-                r.trace("guide_world_return_city", {})
+                r.trace("guide_world_return_city", { sentMarch = sentMarch })
                 if returnState then
-                    return maybeYield(r, "world_returned_city")
+                    return maybeYield(r, sentMarch and "world_march_returned_city" or "world_returned_city")
                 end
                 return
             end
@@ -15722,6 +15795,9 @@ function M.register(rt, tracker, anchors, opts)
             end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
                 tracker.cameraCenteredOnFurnace = false
+                tracker._guideAwaitingWorldCard = true
+                tracker._guideWorldSettleTicks = 0
+                tracker._guideWorldMarchSent = false
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
                 return
             end
@@ -18004,9 +18080,10 @@ function M.register(rt, tracker, anchors, opts)
                 })
                 return
             end
-            if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
+            if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield"
+                or reason == "world_returned_city" or reason == "no_action_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
-                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full"
@@ -18455,10 +18532,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
         end
 
-        -- ISS-dac5d40c / ISS-8e5eccc5 / v1.46.3 guard: NEVER dispatch `barracks_resume` from City HUD or an under-construction building sheet
-        -- (prevents `btn_troop_train_blue` FP on the blue `加速` button from looping `建造加速`!).
+        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f guard: NEVER dispatch `barracks_resume` from City HUD,
+        -- an under-construction building sheet, an open Building Upgrade Modal, or Hospital!
+        local onUpgradeModal = (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
         if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer and not onConstructionSheet
-            and not nav.isHospitalScreen(r, anchors)
+            and not onUpgradeModal and not nav.isHospitalScreen(r, anchors)
             and allowGuide and isReady("barracks")
             and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
@@ -19021,12 +19100,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.40 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.41 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.40 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 5 P4 Pilot (`hospital` / `ISS-c46e8c68`):
--- add new strictly zero-spend `whiteout.mod_hospital` module (`registerHospitalFlow`: City wounded bubble / screen-resume ->
--- `快速选择` -> free blue `治疗` -> free Alliance Help -> clean exit; P0 hard-block on yellow `BtnCompleteNow`),
--- conservative signal-only dispatcher wiring in `mod_autoloop.lua` (0% overhead on healthy cities); 345 anchors, ZERO spend.
+-- Wave 56.41 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 6 Fleet Stabilization Sweep (`ISS-2ff4ea8f` + `ISS-5f5bbe6a` + `ISS-d6d33234` + `ISS-08bae35e`):
+-- tighten `btn_troop_train_blue` y1 2080->2150 + guard `barracks_resume` off upgrade modals + close unresponsive upgrade modal cleanly,
+-- prioritize `hud_temp_badge`/`frost`/`blizzard` before Pre-QQ snowfield swipes & cap swipes <=2,
+-- support `btn_world_search_blue` + 1-tick World Map settle + escalating `guide` backoff on empty `world_returned_city`/`no_action_yield`; 346 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

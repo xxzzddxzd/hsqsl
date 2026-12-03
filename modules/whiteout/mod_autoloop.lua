@@ -959,9 +959,10 @@ function M.register(rt, tracker, anchors, opts)
                 })
                 return
             end
-            if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
+            if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield"
+                or reason == "world_returned_city" or reason == "no_action_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
-                r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full"
@@ -1410,10 +1411,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
         end
 
-        -- ISS-dac5d40c / ISS-8e5eccc5 / v1.46.3 guard: NEVER dispatch `barracks_resume` from City HUD or an under-construction building sheet
-        -- (prevents `btn_troop_train_blue` FP on the blue `加速` button from looping `建造加速`!).
+        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f guard: NEVER dispatch `barracks_resume` from City HUD,
+        -- an under-construction building sheet, an open Building Upgrade Modal, or Hospital!
+        local onUpgradeModal = (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
         if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer and not onConstructionSheet
-            and not nav.isHospitalScreen(r, anchors)
+            and not onUpgradeModal and not nav.isHospitalScreen(r, anchors)
             and allowGuide and isReady("barracks")
             and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)

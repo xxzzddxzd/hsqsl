@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.40",
-  "previousVersion": "1.50.39",
-  "verifiedRunId": "phone_20261203_113628_9e08",
+  "promotedVersion": "1.50.41",
+  "previousVersion": "1.50.40",
+  "verifiedRunId": "mumu2_20261203_120823_95a5",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "3-Device P4 Full QA passed on v1.50.40 (new mod_hospital.lua, 345 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone (phone_20261203_113628_9e08, 2/2 cycles, 0 issues, exploreWins=2, 0 hospital FPs, 0 spend) + mumu1 (mumu1_20261203_114157_c7d0, 1/1 cycle, 0 issues, furnaceUpgrades=1, troops=S, 6448->6448 0 spend) + mumu2 (mumu2_20261203_114517_120c, 1/1 cycle, 0 issues, 0 hospital FPs, 0 spend). Closes ISS-c46e8c68.",
-  "promotedAt": "2026-12-03T11:48:27.641Z",
+  "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings.",
+  "promotedAt": "2026-12-03T12:15:53.529Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.21",
-      "previousVersion": "1.50.20",
-      "verifiedRunId": "mumu2_20261202_115842_6b47",
-      "verifiedBy": "gmide-qa-watcher (mumu2)",
-      "qaNotes": "Wave 8 v1.50.21 verified on mumu2 (720x1280, mumu2_20261202_115842_6b47): 0 issues, 0 STATE_STUCK_ZERO_ACTION, 0 ineffectiveLoops, Stage 39 Victory cleared, modal_exit_game_cancel_orange settle guard verified live, strictly 0 diamond spend (3220->3250), ISS-5b2fb3fc resolved.",
-      "promotedAt": "2026-12-02T12:06:55.413Z"
-    },
     {
       "action": "promote",
       "version": "1.50.22",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "3-Device P4 Full QA passed on v1.50.40 (new mod_hospital.lua, 345 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone (phone_20261203_113628_9e08, 2/2 cycles, 0 issues, exploreWins=2, 0 hospital FPs, 0 spend) + mumu1 (mumu1_20261203_114157_c7d0, 1/1 cycle, 0 issues, furnaceUpgrades=1, troops=S, 6448->6448 0 spend) + mumu2 (mumu2_20261203_114517_120c, 1/1 cycle, 0 issues, 0 hospital FPs, 0 spend). Closes ISS-c46e8c68.",
       "promotedAt": "2026-12-03T11:48:27.641Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.41",
+      "previousVersion": "1.50.40",
+      "verifiedRunId": "mumu2_20261203_120823_95a5",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings.",
+      "promotedAt": "2026-12-03T12:15:53.529Z"
     }
   ]
 }

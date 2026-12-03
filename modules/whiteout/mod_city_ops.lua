@@ -309,33 +309,41 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        -- 1d. World Map Search Drawer (`搜索` button + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!)
-        if anchors.world_search_drawer_search then
-            local px, py, m = r.find("world_search_drawer_search", { quiet = true })
-            if px then
-                local taps = tracker.worldSearchTapCount or 0
-                local stepDowns = tracker.worldBeastStepDowns or 0
-                -- If a previous `搜索` kept the drawer open (prereq beast locked!) and `-` is available, step down level (<= 3)!
-                if taps >= 1 and not tracker.worldBeastSteppedDown and stepDowns < 3
-                    and anchors.btn_world_search_level_minus
-                    and r.tapAnchor("btn_world_search_level_minus", { quiet = true, afterMs = delay + 350 }) then
-                    tracker.worldBeastStepDowns = stepDowns + 1
-                    tracker.worldBeastSteppedDown = true
-                    r.resetStagnation()
-                    r.trace("world_beast_level_step_down", { step = tracker.worldBeastStepDowns, searchAttempt = taps })
-                    return true
+        -- 1d. World Map Search Drawer (`搜索` button + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!
+        --     Wave 56.41 ISS-d6d33234: support BOTH `world_search_drawer_search` AND `btn_world_search_blue` on 720p!)
+        local searchKey, spx, spy, sm = nil, nil, nil, nil
+        for _, cand in ipairs({ "world_search_drawer_search", "btn_world_search_blue" }) do
+            if anchors[cand] then
+                local fx, fy, fm = r.find(cand, { quiet = true })
+                if fx then
+                    searchKey, spx, spy, sm = cand, fx, fy, fm
+                    break
                 end
-                if (taps < 1 or tracker.worldBeastSteppedDown)
-                    and taps < 5
-                    and not (tracker.isSameSpot("world_search_drawer_search", px, py) and tracker.streak >= 3) then
-                    tracker.worldSearchTapCount = taps + 1
-                    tracker.worldBeastSteppedDown = false
-                    tracker.tapMatch(r, anchors, "world_search_drawer_search", px, py, m, delay + 750)
-                    r.trace("city_ops_world_search", { attempt = tracker.worldSearchTapCount, stepDowns = tracker.worldBeastStepDowns or 0 })
-                    return true
-                end
-                tracker.worldSearchStuck = true
             end
+        end
+        if searchKey then
+            local taps = tracker.worldSearchTapCount or 0
+            local stepDowns = tracker.worldBeastStepDowns or 0
+            -- If a previous `搜索` kept the drawer open (prereq beast locked!) and `-` is available, step down level (<= 3)!
+            if taps >= 1 and not tracker.worldBeastSteppedDown and stepDowns < 3
+                and anchors.btn_world_search_level_minus
+                and r.tapAnchor("btn_world_search_level_minus", { quiet = true, afterMs = delay + 350 }) then
+                tracker.worldBeastStepDowns = stepDowns + 1
+                tracker.worldBeastSteppedDown = true
+                r.resetStagnation()
+                r.trace("world_beast_level_step_down", { step = tracker.worldBeastStepDowns, searchAttempt = taps })
+                return true
+            end
+            if (taps < 1 or tracker.worldBeastSteppedDown)
+                and taps < 5
+                and not (tracker.isSameSpot(searchKey, spx, spy) and tracker.streak >= 3) then
+                tracker.worldSearchTapCount = taps + 1
+                tracker.worldBeastSteppedDown = false
+                tracker.tapMatch(r, anchors, searchKey, spx, spy, sm, delay + 750)
+                r.trace("city_ops_world_search", { anchor = searchKey, attempt = tracker.worldSearchTapCount, stepDowns = tracker.worldBeastStepDowns or 0 })
+                return true
+            end
+            tracker.worldSearchStuck = true
         end
     end
 
@@ -1535,26 +1543,32 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     local pan = st.preQqPanSpec
                     st.furnaceCenterStage = 6
                     st.furnaceCenterTicks = 0
+                    r.resetStagnation()
                     r.trace("furnace_climb_pan_" .. pan.name, { attempt = 2, preQq = true })
                     r.swipe(pan.x1, pan.y1, pan.x2, pan.y2, 600, { attach = "center", label = "pan_" .. pan.name .. "_to_furnace_2", afterMs = delay + 600 })
                     return
                 end
             elseif st.furnaceCenterStage == 6 and st.preQqPanSpec then
-                if nav.isInCity(r, anchors) then
-                    if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
-                        st.centeringFurnace = false
-                        st.furnaceCenterStage = 0
-                        st.furnaceCenterTicks = 0
-                        st.openPhase = 0
-                        return sAct
-                    end
-                    st.furnaceCenterStage = 7
+                -- Wave 56.41 (ISS-5f5bbe6a): Strictly cap Pre-QQ recenter swipes at <= 2 and yield cleanly
+                -- (`furnace_not_centered_yield`) instead of looping snow taps into `ineffective_tap streak=6`!
+                if nav.isInCity(r, anchors) and tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_direct_guide") then
+                    st.centeringFurnace = false
+                    st.furnaceCenterStage = 0
                     st.furnaceCenterTicks = 0
-                    st.postFurnaceTapWait = 1
-                    r.trace("furnace_climb_tap_furnace_direct", { attempt = 3 })
-                    r.tap(720, 1500, { attach = "center", label = "tap_great_furnace_recovery_retry", afterMs = delay + 750 })
-                    return
+                    st.openPhase = 0
+                    return sAct
                 end
+                st.centeringFurnace = false
+                st.furnaceCenterStage = 0
+                st.furnaceCenterTicks = 0
+                st.preQqPanSpec = nil
+                tracker.cameraCenteredOnFurnace = false
+                tracker.cameraCenteredOnBuilding = false
+                r.resetStagnation()
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                return finish(r, "furnace_not_centered_yield")
             else
                 -- Could not open Great Furnace drawer directly -> clear accidental radial & fall back cleanly
                 st.centeringFurnace = false
@@ -1726,27 +1740,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- Wave 56.18 (ISS-d1c7fb21): On Pre-QQ accounts (< Lv.7), probe Great Furnace directly at screen center FIRST
-        -- (`(720,1400)` center-attached -> `(360,540)` on 720p, right on Lv.6 Great Furnace!) with 1-tick render-lag settle
-        -- BEFORE tapping `hud_temp_badge` (which pops the `温度说明` modal over City HUD when Furnace is already centered!).
-        if not st.triedPreQqDirectTap and not nav.hasQuickQueueTab(r, anchors) then
-            st.triedPreQqDirectTap = true
-            st.postFurnaceTapWait = 1
-            r.trace("furnace_climb_pre_qq_direct_tap", {})
-            r.tap(720, 1400, { attach = "center", label = "tap_great_furnace_preqq_direct", afterMs = delay + 750 })
-            return
-        end
-
-        -- Wave 55 Pre-Quick-Queue Furnace Climb Unblock (accounts below Furnace Lv.7 where Quick-Queue tab is locked):
-        -- Step 1 (bounded 1 attempt per visit, strictly on confirmed City HUD): tap `hud_temp_badge` (or frost variant)
-        -- to jump to / open the Great Furnace control panel -> `sAct` taps ONLY `btn_furnace_drawer_upgrade` (0 diamonds,
-        -- NEVER toggles `开关` or `最大功率` switches!).
+        -- Wave 56.41 (ISS-5f5bbe6a): On Pre-QQ accounts (< Lv.7), ALWAYS tap the top-center temperature badge
+        -- (`hud_temp_badge` / `hud_temp_badge_frost` / `hud_temp_badge_blizzard`) BEFORE swiping snowfield!
+        -- Opens `温度说明` -> `btn_temp_info_goto_furnace` (`>>`) to deterministically center Great Furnace in 1 tap!
         if not st.triedTempBadge and not nav.hasQuickQueueTab(r, anchors) then
             local tempAnchor = nil
             if anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }) then
                 tempAnchor = "hud_temp_badge"
             elseif anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }) then
                 tempAnchor = "hud_temp_badge_frost"
+            elseif anchors.hud_temp_badge_blizzard and r.exists("hud_temp_badge_blizzard", { quiet = true }) then
+                tempAnchor = "hud_temp_badge_blizzard"
             end
             if tempAnchor and r.tapAnchor(tempAnchor, { quiet = true, afterMs = delay + 650 }) then
                 st.triedTempBadge = true
@@ -1758,6 +1762,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return
             end
             st.triedTempBadge = true
+        end
+
+        -- Wave 56.18 (ISS-d1c7fb21): If temp badge missed and cached center didn't already probe, try 1 direct center tap.
+        if not st.triedPreQqDirectTap and not tracker.cameraCenteredOnFurnace and not nav.hasQuickQueueTab(r, anchors) then
+            st.triedPreQqDirectTap = true
+            st.postFurnaceTapWait = 1
+            r.trace("furnace_climb_pre_qq_direct_tap", {})
+            r.tap(720, 1400, { attach = "center", label = "tap_great_furnace_preqq_direct", afterMs = delay + 750 })
+            return
         end
 
         -- Step 2 (bounded 1 attempt per visit): if direct center tap + temp badge didn't open the Great Furnace drawer,

@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.40 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.41 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.40 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 5 P4 Pilot (`hospital` / `ISS-c46e8c68`):
--- add new strictly zero-spend `whiteout.mod_hospital` module (`registerHospitalFlow`: City wounded bubble / screen-resume ->
--- `快速选择` -> free blue `治疗` -> free Alliance Help -> clean exit; P0 hard-block on yellow `BtnCompleteNow`),
--- conservative signal-only dispatcher wiring in `mod_autoloop.lua` (0% overhead on healthy cities); 345 anchors, ZERO spend.
+-- Wave 56.41 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 6 Fleet Stabilization Sweep (`ISS-2ff4ea8f` + `ISS-5f5bbe6a` + `ISS-d6d33234` + `ISS-08bae35e`):
+-- tighten `btn_troop_train_blue` y1 2080->2150 + guard `barracks_resume` off upgrade modals + close unresponsive upgrade modal cleanly,
+-- prioritize `hud_temp_badge`/`frost`/`blizzard` before Pre-QQ snowfield swipes & cap swipes <=2,
+-- support `btn_world_search_blue` + 1-tick World Map settle + escalating `guide` backoff on empty `world_returned_city`/`no_action_yield`; 346 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

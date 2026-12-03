@@ -438,6 +438,20 @@ M.NAV = {
         capture = { 720, 1280 },
         attach = "top",
     },
+    -- Wave 56.41 (ISS-5f5bbe6a): Extreme-blizzard `-69.9°C` ice-encrusted top-center temp badge on 720p (`issue_7e11abfdac.png`),
+    -- allowing Pre-QQ `loop_furnace_open` to jump straight to Great Furnace via `温度说明 -> >>` before swiping snowfield.
+    hud_temp_badge_blizzard = {
+        mainColor = "0x8AECFF",
+        offsets = "53|-30|0x628ECB,64|14|0x82AFEE,11|-44|0xD8FFFF,32|-15|0xAFF2FF,0|14|0x9FC4F8,43|14|0x75A0E1,21|7|0x5C79A6",
+        region = { 284, 28, 436, 142 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 32, -16 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
     btn_temp_info_goto_furnace = {
         mainColor = "0x4184D5",
         offsets = "19|33|0xFEFFFF,-4|-20|0x4184D5,-14|-7|0x4184D5,5|-7|0x4184D5,-14|-13|0x4184D5,-135|0|0x0D3D7C,-135|25|0x0F3D7C",
@@ -2278,10 +2292,12 @@ M.CITY_OPS = {
     },
     -- Wave 56.38 (ISS-2bc52212): Widen y1 2306->2080 so 2+ Barracks bottom tab bar (`盾兵营/矛兵营/射手营`, ~180px upward shift,
     -- y=2236 on 1440x2560 w3_mumu1_barracks_idle.png) matches 1/1 TP with 0 FP (never matches yellow 立即完成 or blue 加速)!
+    -- Wave 56.38 (ISS-2bc52212) + Wave 56.41 (ISS-2ff4ea8f): Tighten y1 2080->2150 so building upgrade modal's
+    -- blue `升级` at y=2080..2085 NEVER false-matches while preserving 2+ Barracks tabbed-layout `训练` at y=2236 (0 FP!).
     btn_troop_train_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
-        region = { 726, 2080, 1394, 2514 },
+        region = { 726, 2150, 1394, 2514 },
         similarity = 90,
         minScore = 0.96,
         fallback = false,

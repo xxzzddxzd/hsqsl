@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.40（Wave 56.40 Ops Wave 5 P4 Pilot candidate + 11 模块 + 345 锚点）：新增严格零消费医务所伤兵免费治疗模块 whiteout.mod_hospital（registerHospitalFlow：主城伤兵气泡/子页恢复 → 快速选择 → 免费蓝治疗 → 回城顺手点联盟互助；0 伤兵指数退避 600→1200→1800s、治疗中忙态保护、缺货零钻补货/唤醒采集；P0 严禁点击黄色立即完成 BtnCompleteNow）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.40",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.41（Wave 56.41 Ops Wave 6 Fleet Stabilization Sweep candidate + 11 模块 + 346 锚点）：修复 mumu1 ISS-2ff4ea8f（收紧 btn_troop_train_blue y1=2150 杜绝误中盾兵营升级弹窗 + barracks_resume 隔离升级弹窗 + follow_guide 无响应升级弹窗秒关）与 mumu2 ISS-5f5bbe6a / ISS-d6d33234 / ISS-08bae35e（新增极寒 -69.9°C 温度标牌 hud_temp_badge_blizzard 优先回炉且雪地滑屏 <=2 次；支持 720p btn_world_search_blue 野兽搜索 + 跳野外 1 拍静默等待 + 空返 guide 指数退避 300→600→1200s）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.41",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.40（Wave 56.40 P4 Pilot candidate：新增零消费医务所伤兵治疗模块 mod_hospital，ISS-c46e8c68）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.41（Wave 56.41 candidate：清零 mumu1/mumu2 阻塞项，ISS-2ff4ea8f + ISS-5f5bbe6a + ISS-d6d33234 + ISS-08bae35e）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1066,6 +1066,9 @@
     },
     "signal_city_hospital_wounded_bubble": {
       "bundled": true
+    },
+    "hud_temp_badge_blizzard": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1074,8 +1077,8 @@
     "dryRunPassed": true,
     "deviceVerified": true,
     "verifiedAt": 1796273665143,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.40 Ops Wave 5 P4 Pilot candidate (11 modules, 345 anchors) offline verified",
-    "traceSummary": "Wave 56.40 Ops Wave 5 P4 Pilot candidate (ISS-c46e8c68): new whiteout.mod_hospital (4 lossless 0-FP anchors across 146 3-res PNGs, 0 high-confidence hospital attach drifts, 3 verified live Hospital transitions recorded, conservative signal-only dispatch with 0% healthy-city overhead); GM_ASSET_ZERO_SPEND_GATE=strict passed",
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.41 Ops Wave 6 candidate (11 modules, 346 anchors) offline verified",
+    "traceSummary": "Wave 56.41 Ops Wave 6 candidate (ISS-2ff4ea8f + ISS-5f5bbe6a + ISS-d6d33234 + ISS-08bae35e): tightened btn_troop_train_blue y1->2150 (0 FP on upgrade modals) + barracks_resume modal guard + unresponsive upgrade modal auto-close; Pre-QQ hud_temp_badge_blizzard priority + <=2 swipes cap; 720p btn_world_search_blue beast search + 1-tick world settle + guide empty backoff; GM_ASSET_ZERO_SPEND_GATE=strict passed",
     "assetZeroSpendAudit": {
       "checked": true,
       "gateMode": "strict",
@@ -1086,9 +1089,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261203_113628_9e08",
-    "promotedAt": "2026-12-03T11:48:27.641Z",
+    "verifiedRunId": "mumu2_20261203_120823_95a5",
+    "promotedAt": "2026-12-03T12:15:53.529Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "3-Device P4 Full QA passed on v1.50.40 (new mod_hospital.lua, 345 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone (phone_20261203_113628_9e08, 2/2 cycles, 0 issues, exploreWins=2, 0 hospital FPs, 0 spend) + mumu1 (mumu1_20261203_114157_c7d0, 1/1 cycle, 0 issues, furnaceUpgrades=1, troops=S, 6448->6448 0 spend) + mumu2 (mumu2_20261203_114517_120c, 1/1 cycle, 0 issues, 0 hospital FPs, 0 spend). Closes ISS-c46e8c68."
+    "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings."
   }
 }
