@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.39 (com.gof.global — 寒霜启示录-自循环)
--- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.39 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 4 P3 Pilot (`ISS-16463c7d` + `ISS-e84b937d`):
--- fix `hero_detail_next_arrow` & `hero_detail_next_arrow_720p` attach `right`->`bottom_right` (0 high-confidence hero drifts),
--- add strictly red-dot-gated zero-spend Hero Story subpath (`btn_hero_story_red` -> `modal_hero_story_close_x` + `hero_story_tab_red_dot`
--- multi-chapter free 100💎 chest claim), and 3-tab F15+ Hero Detail support (`hero_detail_tab_attr_3tab` + `hero_detail_tab_skill_red`); 341 anchors, ZERO spend.
+-- whiteout-autoloop v1.50.40 (com.gof.global — 寒霜启示录-自循环)
+-- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
+-- Wave 56.40 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 5 P4 Pilot (`hospital` / `ISS-c46e8c68`):
+-- add new strictly zero-spend `whiteout.mod_hospital` module (`registerHospitalFlow`: City wounded bubble / screen-resume ->
+-- `快速选择` -> free blue `治疗` -> free Alliance Help -> clean exit; P0 hard-block on yellow `BtnCompleteNow`),
+-- conservative signal-only dispatcher wiring in `mod_autoloop.lua` (0% overhead on healthy cities); 345 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -48,6 +48,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowChiefOrders = PARAMS.allowChiefOrders,
     allowResearch = PARAMS.allowResearch,
     allowTroops = PARAMS.allowTroops,
+    allowHospital = PARAMS.allowHospital,
     allowGuide = PARAMS.allowGuide,
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,

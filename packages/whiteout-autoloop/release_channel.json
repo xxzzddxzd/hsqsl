@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.39",
-  "previousVersion": "1.50.38",
-  "verifiedRunId": "mumu1_20261203_111035_40fd",
+  "promotedVersion": "1.50.40",
+  "previousVersion": "1.50.39",
+  "verifiedRunId": "phone_20261203_113628_9e08",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "3-Device P3 Full QA passed on v1.50.39 (GM_ASSET_ZERO_SPEND_GATE=strict, 0 violations/warnings): phone (phone_20261203_104436_ac5a, heroStarUps=5, 0 spend) + mumu1 (mumu1_20261203_111035_40fd, hero 1/1 S, 4 free 100-diamond Story chests claimed, 0 spend) + mumu2 (mumu2_20261203_111355_5255, 0 issues, 0 spend). Closes ISS-16463c7d & ISS-e84b937d.",
-  "promotedAt": "2026-12-03T11:17:20.110Z",
+  "qaNotes": "3-Device P4 Full QA passed on v1.50.40 (new mod_hospital.lua, 345 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone (phone_20261203_113628_9e08, 2/2 cycles, 0 issues, exploreWins=2, 0 hospital FPs, 0 spend) + mumu1 (mumu1_20261203_114157_c7d0, 1/1 cycle, 0 issues, furnaceUpgrades=1, troops=S, 6448->6448 0 spend) + mumu2 (mumu2_20261203_114517_120c, 1/1 cycle, 0 issues, 0 hospital FPs, 0 spend). Closes ISS-c46e8c68.",
+  "promotedAt": "2026-12-03T11:48:27.641Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.20",
-      "previousVersion": "1.50.19",
-      "verifiedRunId": "mumu1_20261202_112957_5cb6",
-      "verifiedBy": "gmide-qa-watcher (mumu1)",
-      "qaNotes": "Wave 8 v1.50.20 verified on mumu1 (1440x2560, mumu1_20261202_112957_5cb6): 0 issues, 0 screen_stagnant/oscillation, live C1 R30 close_speedup_modal -> construction_busy_speedup_modal yield + C2 R1 construction_busy_restored, strictly 0 diamond spend (4602->4602), ISS-6eada81a resolved.",
-      "promotedAt": "2026-12-02T11:37:46.025Z"
-    },
     {
       "action": "promote",
       "version": "1.50.21",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "3-Device P3 Full QA passed on v1.50.39 (GM_ASSET_ZERO_SPEND_GATE=strict, 0 violations/warnings): phone (phone_20261203_104436_ac5a, heroStarUps=5, 0 spend) + mumu1 (mumu1_20261203_111035_40fd, hero 1/1 S, 4 free 100-diamond Story chests claimed, 0 spend) + mumu2 (mumu2_20261203_111355_5255, 0 issues, 0 spend). Closes ISS-16463c7d & ISS-e84b937d.",
       "promotedAt": "2026-12-03T11:17:20.110Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.40",
+      "previousVersion": "1.50.39",
+      "verifiedRunId": "phone_20261203_113628_9e08",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "3-Device P4 Full QA passed on v1.50.40 (new mod_hospital.lua, 345 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone (phone_20261203_113628_9e08, 2/2 cycles, 0 issues, exploreWins=2, 0 hospital FPs, 0 spend) + mumu1 (mumu1_20261203_114157_c7d0, 1/1 cycle, 0 issues, furnaceUpgrades=1, troops=S, 6448->6448 0 spend) + mumu2 (mumu2_20261203_114517_120c, 1/1 cycle, 0 issues, 0 hospital FPs, 0 spend). Closes ISS-c46e8c68.",
+      "promotedAt": "2026-12-03T11:48:27.641Z"
     }
   ]
 }

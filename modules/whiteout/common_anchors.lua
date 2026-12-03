@@ -3335,6 +3335,64 @@ M.INTEL = {
     },
 }
 
+-- Wave 56.40 (Ops Wave 5 P4 Pilot / ISS-c46e8c68): Infirmary / Hospital Free Wounded-Troop Healing (`ui_panel_hospital_hospitalmainpanel`).
+-- All 4 anchors extracted strictly from lossless 1440x3200 PNGs (`p4_phone_hospital_*.png`); ZERO overlap with forbidden yellow `BtnCompleteNow`!
+M.HOSPITAL = {
+    -- Unique `main_icon_014` (`panelCount: 1`) bandaged soldier icon in `重伤单位` top banner (y=240..560 covers 20:9 + 16:9 + 720p).
+    hospital_screen_marker = {
+        mainColor = "0x136CA5",
+        offsets = "11|49|0xE1DACA,34|-36|0x9A653D,56|61|0x2C1C1C,45|0|0xCCAE89,67|25|0x5A8694,-11|61|0x174068,78|-36|0x1465A1",
+        region = { 585, 240, 750, 560 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 34, 13 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Bottom-left blue `快速选择` (`BtnQuickSelection`) button; fills wounded sliders so `治疗` turns blue (strictly clear of `BtnCompleteNow`).
+    btn_hospital_quick_select_blue = {
+        mainColor = "0x0573E8",
+        offsets = "-126|-120|0x99E7FF,42|-120|0x50A5FC,-126|0|0x1F83EF,-63|-90|0xFFFFFF,-63|0|0x3A96F7,21|-60|0x4FA5FC,-126|-60|0x4FA5FC",
+        region = { 26, 2959, 294, 3161 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -42, -65 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    -- Bottom-right bright blue `治疗 🕒` (`BtnCure`) button (timer-digit-free orange clock + blue fill; strictly x=964..1081,
+    -- tapOffset -> (1141, 3058); 0 hits on grey unselected button, 0 overlap with yellow `BtnCompleteNow`, 0 FP across 146 PNGs).
+    btn_hospital_cure_blue = {
+        mainColor = "0x3A96F7",
+        offsets = "-23|-55|0xCE8D1D,-23|-21|0xFFF1D1,23|-41|0x4FA5FC,-7|-34|0xC35C5C,23|-14|0x4FA5FC,-38|0|0x3B97F7,0|-14|0xCF9021",
+        region = { 964, 3039, 1081, 3146 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 110, -60 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Floating bandaged-soldier wounded bubble over City Infirmary (`p4_phone_hospital_building.png`, deterministic City HUD entry signal).
+    signal_city_hospital_wounded_bubble = {
+        mainColor = "0x30599C",
+        offsets = "74|94|0xFAF9F4,-15|79|0xC3BBAA,15|-31|0x9E663A,29|94|0x191715,29|-15|0x6CACC1,15|47|0x949D99,0|-15|0x4A3C4E",
+        region = { 120, 420, 1320, 2400 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 12, 34 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -3349,6 +3407,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL)
 
 return M

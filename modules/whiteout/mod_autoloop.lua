@@ -12,6 +12,7 @@ local modGuide = require("whiteout.mod_guide")
 local modCityOps = require("whiteout.mod_city_ops")
 local modResearch = require("whiteout.mod_research")
 local modIntel = require("whiteout.mod_intel")
+local modHospital = require("whiteout.mod_hospital")
 
 local M = {}
 
@@ -159,6 +160,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowChiefOrders = opts.allowChiefOrders ~= false
     local allowResearch = opts.allowResearch ~= false
     local allowTroops = opts.allowTroops ~= false
+    local allowHospital = opts.allowHospital ~= false
     local allowExplore = opts.allowExplore ~= false
     local allowHero = opts.allowHero ~= false
     local allowDaily = opts.allowDaily ~= false
@@ -199,6 +201,7 @@ function M.register(rt, tracker, anchors, opts)
         speedupsUsed = 0,
         worldMarchesSent = 0,
         troopsTrained = 0,
+        hospitalHealsStarted = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -206,6 +209,7 @@ function M.register(rt, tracker, anchors, opts)
             furnace = 0,
             research = 0,
             troops = 0,
+            hospital = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -251,6 +255,7 @@ function M.register(rt, tracker, anchors, opts)
         chief_orders = 240,
         research = 210,
         troops = 180,
+        hospital = 300,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -274,6 +279,7 @@ function M.register(rt, tracker, anchors, opts)
         intel = { 300, 900, 1800 },
         guide = { 300, 900, 1800 },
         research = { 600, 1200, 1800 },
+        hospital = { 600, 1200, 1800 },
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
@@ -749,6 +755,28 @@ function M.register(rt, tracker, anchors, opts)
                 clearCooldown("gather")
                 r.trace("shortage_wake_gather", {
                     source = "troops_resource_shortage",
+                    resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                })
+            end
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sHospitalEnter, sHospitalAct = modHospital.registerHospitalFlow(rt, tracker, anchors, {
+        prefix = "loop_hospital",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("hospital", 180, 600)
+            r.trace("hospital_empty_visit_backoff", { reason = reason or "no_wounded", cooldownSec = sec, streak = streak })
+        end,
+        onResourceShortage = function(r, reason)
+            local sec, streak = markEmptyBackoff("hospital", 180, 600)
+            r.trace("hospital_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
+            if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
+                clearEmptyLock("gather", true)
+                clearCooldown("gather")
+                r.trace("shortage_wake_gather", {
+                    source = "hospital_resource_shortage",
                     resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
                 })
             end
@@ -1377,9 +1405,15 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end
 
+        if not cityHudVisible and allowHospital and nav.isHospitalScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
+        end
+
         -- ISS-dac5d40c / ISS-8e5eccc5 / v1.46.3 guard: NEVER dispatch `barracks_resume` from City HUD or an under-construction building sheet
         -- (prevents `btn_troop_train_blue` FP on the blue `加速` button from looping `建造加速`!).
         if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer and not onConstructionSheet
+            and not nav.isHospitalScreen(r, anchors)
             and allowGuide and isReady("barracks")
             and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
@@ -1588,6 +1622,7 @@ function M.register(rt, tracker, anchors, opts)
         lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenInterruptRound
         tracker.inArenaFlow = false
         tracker.inAllianceFlow = false
+        tracker.inHospitalFlow = false
         tracker.arenaQuickDeployed = false
         tracker.arenaDefenseSaveTapped = false
         tracker.subscreenBackArrowTries = 0
@@ -1666,6 +1701,14 @@ function M.register(rt, tracker, anchors, opts)
 
         if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+        end
+
+        -- Wave 56.40 (ISS-c46e8c68): Conservative signal-only Hospital free healing — ONLY triggers when the floating
+        -- City Infirmary bandaged-soldier bubble is deterministically visible (0% overhead on healthy cities!).
+        if allowHospital and isReady("hospital")
+            and anchors.signal_city_hospital_wounded_bubble
+            and r.exists("signal_city_hospital_wounded_bubble", { quiet = true }) then
+            return dispatchTo(r, "hospital_heal", sHospitalEnter, "hospital", 60, 300)
         end
 
         -- Priority 1c: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)

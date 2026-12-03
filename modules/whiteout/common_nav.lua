@@ -588,6 +588,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
             or (opts.anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
             or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
+            or M.isHospitalScreen(r, opts.anchors)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
@@ -1138,6 +1139,13 @@ function M.isAllianceShopScreen(r, anchors)
     return (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
         or (anchors.alliance_shop_screen_header_16x9 and r.exists("alliance_shop_screen_header_16x9", { quiet = true }))
         or false
+end
+
+-- Wave 56.40 (ISS-c46e8c68): Infirmary / Hospital main screen detector (`main_icon_014` unique top banner marker).
+function M.isHospitalScreen(r, anchors)
+    if not anchors or not anchors.hospital_screen_marker then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return r.exists("hospital_screen_marker", { quiet = true })
 end
 
 -- Wave 48 (ISS-8e5eccc5): Universal forced-tutorial-hand unblock on subscreens (`not cityHudVisible`).
