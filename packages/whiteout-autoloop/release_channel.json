@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.52",
-  "previousVersion": "1.50.51",
-  "verifiedRunId": "phone_20261203_212346_bc92",
+  "promotedVersion": "1.50.53",
+  "previousVersion": "1.50.52",
+  "verifiedRunId": "phone_20261203_215633_d0d8",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 17 (Phase 2 Business Module #4 M_hero standalone mod_hero_equip.lua + Fleet [hero] Zero-Yield Sweep) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.52, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 40/40 PASS across all 10 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified Row-1 free white + 724,2448 >170px clear of padlock slots), mumu1 & mumu2 (graceful F9 pre-Drill-Camp exit); L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6712). Resolves ISS-1ab453ba, ISS-65ea3ca7, ISS-0f1f8d75, ISS-1893659e.",
-  "promotedAt": "2026-12-03T21:40:06.448Z",
+  "qaNotes": "Ops Wave 18 (Phase 2 Business Module #5 N_ranked_events standalone mod_ranked_events.lua composing S9_event_claim) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.53, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 44/44 PASS across all 11 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (P0 hazard_turntable_paid_spin_yellow FIRED LIVE -> turntable_paid_spin_blocked with 0 spin taps), mumu1 & mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 83% effective, mumu1 7228 ISS-66c76a46 resolved, mumu2 6722 100% effective +2 upgrades). Resolves ISS-4baea864 & ISS-66c76a46.",
+  "promotedAt": "2026-12-03T22:13:13.783Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.33",
-      "previousVersion": "1.50.32",
-      "verifiedRunId": "mumu1_20261203_021609_d4f8,mumu2_20261203_022343_ae20",
-      "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
-      "qaNotes": "Wave 10 Batch 1 v1.50.33 dual-verified on mumu1 (1440x2560, mumu1_20261203_021609_d4f8: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, mail [S,S] snapped 32-visit D streak with 0 bag_screen_marker hijacks, 0 proactive bag, +80 diamonds 5848->5928, +3200 power, ISS-1a88b346 resolved) and mumu2 (720x1280, mumu2_20261203_022343_ae20: 2/2 cycles, 0 issues, 0 deepEmptyVisits, 0 proactive bag dispatches/crate uses with POLICY_VIOLATION cleared, missions [S] growth_mission_claimed x2 with 0 locked_or_absent, 4342 diamonds +120 vs 4222 baseline, 0 spend, ISS-9cd3ebf2 + ISS-026cc748 resolved).",
-      "promotedAt": "2026-12-03T02:30:37.071Z"
-    },
     {
       "action": "promote",
       "version": "1.50.34",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 17 (Phase 2 Business Module #4 M_hero standalone mod_hero_equip.lua + Fleet [hero] Zero-Yield Sweep) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.52, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 40/40 PASS across all 10 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified Row-1 free white + 724,2448 >170px clear of padlock slots), mumu1 & mumu2 (graceful F9 pre-Drill-Camp exit); L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6712). Resolves ISS-1ab453ba, ISS-65ea3ca7, ISS-0f1f8d75, ISS-1893659e.",
       "promotedAt": "2026-12-03T21:40:06.448Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.53",
+      "previousVersion": "1.50.52",
+      "verifiedRunId": "phone_20261203_215633_d0d8",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 18 (Phase 2 Business Module #5 N_ranked_events standalone mod_ranked_events.lua composing S9_event_claim) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.53, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 44/44 PASS across all 11 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (P0 hazard_turntable_paid_spin_yellow FIRED LIVE -> turntable_paid_spin_blocked with 0 spin taps), mumu1 & mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 83% effective, mumu1 7228 ISS-66c76a46 resolved, mumu2 6722 100% effective +2 upgrades). Resolves ISS-4baea864 & ISS-66c76a46.",
+      "promotedAt": "2026-12-03T22:13:13.783Z"
     }
   ]
 }

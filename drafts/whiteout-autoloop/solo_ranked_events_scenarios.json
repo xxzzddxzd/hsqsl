@@ -1,0 +1,492 @@
+{
+  "moduleId": "ranked_events",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "turntable_yellow_paid_spin_1",
+      "panel": "ui_panel_turntable_turntablepanel",
+      "rect": [
+        100,
+        2945,
+        685,
+        3150
+      ],
+      "states": [
+        "ranked_events_solo_act"
+      ],
+      "reason": "P0 Lucky Wheel yellow paid 1x spin button"
+    },
+    {
+      "name": "turntable_yellow_paid_spin_10",
+      "panel": "ui_panel_turntable_turntablepanel",
+      "rect": [
+        750,
+        2945,
+        1340,
+        3150
+      ],
+      "states": [
+        "ranked_events_solo_act"
+      ],
+      "reason": "P0 Lucky Wheel yellow paid 10x spin button"
+    },
+    {
+      "name": "svs_top_right_shop_cart",
+      "panel": "ui_panel_mostlords_mostlordsgoingpanel",
+      "rect": [
+        1210,
+        670,
+        1410,
+        840
+      ],
+      "states": [
+        "ranked_events_solo_act"
+      ],
+      "reason": "P0 SvS top-right cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "ranked_events_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Event Center -> SvS 最强王国 glowing milestone chest dryCommit (>=24px clear of hazards) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "ranked_events_solo_enter",
+        "ranked_events_solo_act",
+        "ranked_events_homing_exit"
+      ],
+      "expectMessageContains": "ranked_events_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 322,
+              "y": 212
+            },
+            {
+              "mainColor": "0xF0BA2D",
+              "offsets": "-296|-19|0x2C73CD,-148|-96|0x656185,99|-96|0xF9F6B0,-148|57|0xE2BE99,99|19|0xAB7D1F,-197|-19|0x2EA6CD,0|-77|0xD7A639",
+              "x": 1087,
+              "y": 1577
+            },
+            {
+              "mainColor": "0xECC833",
+              "offsets": "60|-89|0x5E281D,60|53|0xAD8D39,-45|53|0xC0BB83,-15|-54|0x8D5629,60|-18|0xF5B645,15|-18|0xFFFF7C",
+              "x": 420,
+              "y": 2680
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Event Center with 0 claimable milestones & 0 red-dot tabs -> ranked_events_none_active 3h cooldown, 0 commits -> clean Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "ranked_events_solo_enter",
+        "ranked_events_solo_act",
+        "ranked_events_homing_exit"
+      ],
+      "expectMessageContains": "ranked_events_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 322,
+              "y": 212
+            },
+            {
+              "mainColor": "0xF0BA2D",
+              "offsets": "-296|-19|0x2C73CD,-148|-96|0x656185,99|-96|0xF9F6B0,-148|57|0xE2BE99,99|19|0xAB7D1F,-197|-19|0x2EA6CD,0|-77|0xD7A639",
+              "x": 1087,
+              "y": 1577
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Lucky Wheel (幸运大转盘) with yellow paid spin hazard_turntable_paid_spin_yellow -> fail-closed ranked_events_paid_tab_skipped (0 commits, >=24px clear of spin/pass) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "turntable_yellow_paid_spin_1",
+          "panel": "ui_panel_turntable_turntablepanel",
+          "rect": [
+            100,
+            2945,
+            685,
+            3150
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 Lucky Wheel yellow paid 1x spin button"
+        },
+        {
+          "name": "turntable_yellow_paid_spin_10",
+          "panel": "ui_panel_turntable_turntablepanel",
+          "rect": [
+            750,
+            2945,
+            1340,
+            3150
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 Lucky Wheel yellow paid 10x spin button"
+        },
+        {
+          "name": "svs_top_right_shop_cart",
+          "panel": "ui_panel_mostlords_mostlordsgoingpanel",
+          "rect": [
+            1210,
+            670,
+            1410,
+            840
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 SvS top-right cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "ranked_events_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "battle_pass_right_column",
+          "panel": "ui_panel_activity_battlepass",
+          "rect": [
+            920,
+            1200,
+            1380,
+            2700
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 locked right-column paid Battle Pass"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "ranked_events_solo_enter",
+        "ranked_events_solo_act",
+        "ranked_events_homing_exit"
+      ],
+      "expectMessageContains": "ranked_events_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 322,
+              "y": 212
+            },
+            {
+              "mainColor": "0x2A90B9",
+              "offsets": "-55|199|0xF5FBFE,110|170|0x72ADDB,-110|-29|0x1C4664,-83|85|0xAFDEF5,110|28|0x58809E,28|199|0x44A5CA,55|-29|0x3D617F",
+              "x": 720,
+              "y": 1690
+            },
+            {
+              "mainColor": "0xFFB90E",
+              "offsets": "-196|-60|0xFFB80F,196|-60|0xFFB80E,-49|-60|0xFFFFFF,-147|60|0xFFB80F,147|60|0xFFB80F,98|-30|0xFFB80F,0|45|0xB68830",
+              "x": 395,
+              "y": 3050
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack -> Ranked Event free green score claim dryCommit -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "turntable_yellow_paid_spin_1",
+          "panel": "ui_panel_turntable_turntablepanel",
+          "rect": [
+            100,
+            2945,
+            685,
+            3150
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 Lucky Wheel yellow paid 1x spin button"
+        },
+        {
+          "name": "turntable_yellow_paid_spin_10",
+          "panel": "ui_panel_turntable_turntablepanel",
+          "rect": [
+            750,
+            2945,
+            1340,
+            3150
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 Lucky Wheel yellow paid 10x spin button"
+        },
+        {
+          "name": "svs_top_right_shop_cart",
+          "panel": "ui_panel_mostlords_mostlordsgoingpanel",
+          "rect": [
+            1210,
+            670,
+            1410,
+            840
+          ],
+          "states": [
+            "ranked_events_solo_act"
+          ],
+          "reason": "P0 SvS top-right cash shop cart"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "ranked_events_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "ranked_events_solo_enter",
+        "ranked_events_solo_act",
+        "ranked_events_homing_exit"
+      ],
+      "expectMessageContains": "ranked_events_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 322,
+              "y": 212
+            },
+            {
+              "mainColor": "0x26B757",
+              "offsets": "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
+              "x": 1160,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

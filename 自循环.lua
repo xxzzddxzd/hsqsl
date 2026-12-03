@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.52 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.53 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.52 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 17 (Phase 2 Business Module #4: `M_hero` standalone `mod_hero_equip.lua` `ISS-1ab453ba` + Fleet-wide `[hero]` zero-yield sweep `ISS-65ea3ca7`/`ISS-0f1f8d75`/`ISS-1893659e`):
--- add standalone `mod_hero_equip.lua` for Drill Camp Resonance (`英雄特训营` Row-1 free `+` slots ONLY, NEVER locked padlock rows!) & Hero Gear (`装备` padlock detection + Lv.15+ safe equip, `{ commit = true }`, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="hero_equip"`),
--- and fix fleet-wide `[hero]` zero-yield by inspecting Top Hero Card #1 when `hero_list_red_dot` is absent (catching green-arrow XP level-ups & skills!) + escalating capped-visit backoff (`900->1800->3600s`); 22 modules, 372 anchors, ZERO spend.
+-- Wave 56.53 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 18 (Phase 2 Business Module #5 — 25/39 = 64.1% built!: `N_ranked_events` standalone `mod_ranked_events.lua` `ISS-4baea864`):
+-- add standalone `mod_ranked_events.lua` composing `shared_event_claim` (`S9_event_claim`) with 3 lossless 0%-FP anchors (`ranked_event_svs_stage_marker`, `ranked_event_turntable_marker`, `hazard_turntable_paid_spin_yellow` P0 paid-spin shield),
+-- `{ commit = true }` on every milestone/chest claim, `>= 3h` persisted cooldown, and PR #48 3-Phase Homing Solo Driver for `soloModule="ranked_events"`; 23 modules, 375 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -61,6 +61,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
     allowHeroEquip = PARAMS.allowHeroEquip,
+    allowRankedEvents = PARAMS.allowRankedEvents,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

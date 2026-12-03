@@ -18,6 +18,7 @@ local modStore = require("whiteout.mod_store")
 local modAlliance = require("whiteout.mod_alliance")
 local modGather = require("whiteout.mod_gather")
 local modHeroEquip = require("whiteout.mod_hero_equip")
+local modRankedEvents = require("whiteout.mod_ranked_events")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -218,6 +219,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "hero_equip" or soloMod == "mod_hero_equip" then
         return modHeroEquip.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.53 (ISS-4baea864 / N_ranked_events): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "ranked_events"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "ranked_events" or soloMod == "mod_ranked_events" then
+        return modRankedEvents.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -236,6 +242,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowExplore = allowModule("explore", opts.allowExplore)
     local allowHero = allowModule("hero", opts.allowHero)
     local allowHeroEquip = allowModule("hero_equip", opts.allowHeroEquip)
+    local allowRankedEvents = allowModule("ranked_events", opts.allowRankedEvents)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -284,6 +291,7 @@ function M.register(rt, tracker, anchors, opts)
         allianceApplies = 0,
         heroDrillAssigned = 0,
         heroGearEquipped = 0,
+        rankedEventClaims = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -295,6 +303,7 @@ function M.register(rt, tracker, anchors, opts)
             arena = 0,
             store = 0,
             hero_equip = 0,
+            ranked_events = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -343,6 +352,7 @@ function M.register(rt, tracker, anchors, opts)
         hospital = 300,
         store = 14400,
         hero_equip = 14400,
+        ranked_events = 10800,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -756,6 +766,17 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("hero_equip", 1800, 14400)
             emptyUntilTs["hero_equip"] = os.time() + 14400
             r.trace("hero_equip_cooldown_set", { reason = reason, cooldownSec = 14400 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sRankedEventsEnter = modRankedEvents.registerRankedEventsFlow(rt, tracker, anchors, {
+        prefix = "loop_ranked_events",
+        onDone = function(r, reason)
+            markCooldown("ranked_events", 1200, 10800)
+            emptyUntilTs["ranked_events"] = os.time() + 10800
+            r.trace("ranked_events_cooldown_set", { reason = reason, cooldownSec = 10800 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1585,6 +1606,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero_equip_resume", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
+        -- Wave 56.53 (N_ranked_events / ISS-4baea864): Resume Ranked Events / SvS if already open!
+        if not cityHudVisible and allowRankedEvents and isReady("ranked_events") and modRankedEvents.isRankedEventScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "ranked_events_resume", sRankedEventsEnter, "ranked_events", 1200, 10800)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -2055,6 +2082,11 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.52 (M_hero / ISS-1ab453ba): Periodic low-priority Drill Camp / Hero Gear check (>= 4h cooldown!).
         if allowHeroEquip and isReady("hero_equip") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "hero_equip", sHeroEquipEnter, "hero_equip", 1800, 14400)
+        end
+
+        -- Wave 56.53 (N_ranked_events / ISS-4baea864): Low-overhead periodic Ranked Events / Milestones check (>= 3h cooldown!).
+        if allowRankedEvents and isReady("ranked_events") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
         end
 
         -- 3. Idle / Cycle Watch

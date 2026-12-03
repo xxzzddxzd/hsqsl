@@ -3159,6 +3159,44 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "bottom",
     },
+    -- Wave 56.53 (Ops Wave 18 / N_ranked_events / ISS-4baea864): Empirically verified on Lead phone Lv.14 (p5_phone_ranked_events_02/03); 0% FP across 500 3-res PNGs!
+    ranked_event_svs_stage_marker = {
+        mainColor = "0xF0BA2D",
+        offsets = "-296|-19|0x2C73CD,-148|-96|0x656185,99|-96|0xF9F6B0,-148|57|0xE2BE99,99|19|0xAB7D1F,-197|-19|0x2EA6CD,0|-77|0xD7A639",
+        region = { 794, 1454, 1381, 1701 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -101, -22 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    ranked_event_turntable_marker = {
+        mainColor = "0x2A90B9",
+        offsets = "-55|199|0xF5FBFE,110|170|0x72ADDB,-110|-29|0x1C4664,-83|85|0xAFDEF5,110|28|0x58809E,28|199|0x44A5CA,55|-29|0x3D617F",
+        region = { 549, 1514, 891, 1866 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 85 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- P0 SPEND-GUARD DETECTOR ONLY (NEVER TAPPED!): Detects yellow paid `转动1次 [🪙 1]` spin button on Lucky Wheel (0/499 FP).
+    hazard_turntable_paid_spin_yellow = {
+        mainColor = "0xFFB90E",
+        offsets = "-196|-60|0xFFB80F,196|-60|0xFFB80E,-49|-60|0xFFFFFF,-147|60|0xFFB80F,147|60|0xFFB80F,98|-30|0xFFB80F,0|45|0xB68830",
+        region = { 104, 2949, 686, 3151 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
     btn_alliance_tech_donate_blue = {
         mainColor = "0x50A6FD",
         offsets = "-19|14|0x0D0D0D,37|34|0xFEFEFE,0|7|0x2E5F95,-37|55|0x3D7FC3,0|48|0x20354C",
@@ -24119,6 +24157,514 @@ end
 return M
 end
 
+package.loaded["whiteout.mod_ranked_events"] = nil
+package.preload["whiteout.mod_ranked_events"] = function(...)
+-- whiteout/mod_ranked_events.lua
+-- N_ranked_events: Periodic Ranked Events, SvS/Most Lords Milestones & Lucky Wheel Free Claim (`ISS-4baea864`, Wave 56.53 / Ops Wave 18).
+-- Composes Col 0 shared leaf `shared_event_claim.lua` (`S9_event_claim`)!
+-- Empirically verified on Lead `phone` (Lv.14 `1440x3200`, `p5_phone_ranked_events_01..05.png`):
+--   - Regular Events Hub (`常规活动` -> `最强王国` SvS personal/alliance milestone chests + `幸运大转盘` Lucky Wheel).
+--   - On `幸运大转盘`, yellow `转动1次 [🪙 1]` / `转动10次 [🪙 9]` (`hazard_turntable_paid_spin_yellow`) are P0 spend traps when 0 Lucky Coins!
+-- P0 ZERO-SPEND IRON LAW (NON-NEGOTIABLE):
+--   1. STRICTLY skips top-right Cash Top-Up (`储值`), Value Packs (`超值活动`), `宝石大师礼包`, `首充`, locked right-column Battle Pass,
+--      `最强王国` top-right shop cart, `幸运币补给` supply shop, and yellow paid Lucky Wheel spin buttons (`>= 24px` exclusion!).
+--   2. EVERY irreversible milestone / chest claim tap passes `{ commit = true }` + `r.captureEvidence("ranked_events_before_commit")`!
+--   3. Persists `>= 3h` (`10800s`) cooldown via `r.persistSet("ranked_events_done_ts", os.time())` once all active milestones are claimed or none are active.
+--   4. PR #48 3-Phase Homing Solo Driver (`M.registerSoloTestFlow`) active strictly when `soloModule == "ranked_events"` or `"mod_ranked_events"`.
+-- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
+
+local nav = require("whiteout.common_nav")
+local sharedEventClaim = require("whiteout.shared_event_claim")
+
+local M = {}
+
+local RANKED_EVENTS_COOLDOWN_SEC = 10800 -- 3h
+
+local RANKED_CLAIM_ANCHORS = {
+    "btn_event_claim_green_16x9",
+    "btn_event_claim_green",
+    "btn_claim_green",
+    "btn_mission_claim_green",
+}
+
+local RANKED_CHEST_ANCHORS = {
+    "event_milestone_chest_glow",
+}
+
+local RANKED_TAB_ANCHORS = {
+    "event_tab_inactive_red_dot",
+    "event_tab_inactive_red_dot_16x9",
+}
+
+local RANKED_PAID_HAZARD_ANCHORS = {
+    "modal_cash_shop_header",
+    "modal_first_topup_banner",
+    "modal_first_topup_close_x",
+    "modal_milestone_pack_close_x",
+    "btn_diamond_instant_yellow",
+    "btn_instant_finish_diamond_bottom",
+    "btn_buy_use_yellow",
+    "modal_hire_builder_queue",
+}
+
+-- Static P0 exclusion rectangles (1440x3200 baseline) covering top-right diamond +, SvS shop cart,
+-- Lucky Wheel paid supply chest, and bottom yellow paid spin bar!
+local DEFAULT_RANKED_HAZARD_RECTS = {
+    { 1040, 10, 1440, 260 },    -- top-right diamond + top-up
+    { 1210, 670, 1410, 840 },   -- SvS top-right shop cart
+    { 60, 760, 290, 990 },      -- Lucky Wheel paid coin supply chest
+    { 90, 2935, 1350, 3160 },   -- Lucky Wheel bottom yellow paid spin buttons
+}
+
+function M.isRankedEventScreen(r, anchors)
+    if not anchors then return false end
+    if nav.isOnCityOrWorldHud(r, anchors) then return false end
+    return sharedEventClaim.isEventHubScreen(r, anchors)
+        or (anchors.ranked_event_svs_stage_marker and r.exists("ranked_event_svs_stage_marker", { quiet = true }))
+        or (anchors.ranked_event_turntable_marker and r.exists("ranked_event_turntable_marker", { quiet = true }))
+        or false
+end
+
+function M.isTurntablePaidSpinPresent(r, anchors)
+    if not anchors then return false end
+    return (anchors.hazard_turntable_paid_spin_yellow
+        and r.exists("hazard_turntable_paid_spin_yellow", { quiet = true })) == true
+end
+
+local function mergeHazardRects(extraRects)
+    local out = {}
+    for i = 1, #DEFAULT_RANKED_HAZARD_RECTS do
+        out[#out + 1] = DEFAULT_RANKED_HAZARD_RECTS[i]
+    end
+    if type(extraRects) == "table" then
+        for i = 1, #extraRects do
+            out[#out + 1] = extraRects[i]
+        end
+    end
+    return out
+end
+
+-- Executes ONE bounded, fail-closed Ranked Events claim step (composing `shared_event_claim`!).
+-- Returns: status ("dry_commit" | "claimed" | "claimed_chest" | "switched_tab" | "paid_tab_skipped" | "all_claimed" | "hazard_blocked" | "waiting"), detail.
+function M.stepRankedEventClaim(r, anchors, state, opts)
+    state = state or {}
+    opts = opts or {}
+    local summary = opts.summary
+    local commitFlag = opts.commit ~= false
+    local delayMs = tonumber(opts.delayMs) or 650
+    local maxClaims = tonumber(opts.maxClaims) or 10
+    local maxChestClaims = tonumber(opts.maxChestClaims) or 6
+    local maxTabSwitches = tonumber(opts.maxTabSwitches) or 5
+    local labelPrefix = tostring(opts.labelPrefix or "ranked_events")
+
+    state.claims = state.claims or 0
+    state.chestClaims = state.chestClaims or 0
+    state.tabSwitches = state.tabSwitches or 0
+    state.paidTabsSkipped = state.paidTabsSkipped or 0
+
+    -- 0. Hard P0 Cash/Diamond/Paid-Pass Shield via `shared_event_claim` (FAIL-CLOSED!)
+    local hazardHit, hazardName = sharedEventClaim.isPaidPassHazardPresent(r, anchors, {
+        paidHazardAnchors = opts.paidHazardAnchors or RANKED_PAID_HAZARD_ANCHORS,
+    })
+    if hazardHit then
+        r.trace("ranked_events_paid_tab_skipped", { reason = hazardName, claims = state.claims })
+        return "hazard_blocked", hazardName
+    end
+
+    -- 1. P0 Lucky Wheel Paid-Spin Guard (`hazard_turntable_paid_spin_yellow`):
+    --    When on `幸运大转盘` with yellow `转动1次 [🪙 1]` (0 free spins), NEVER spin — skip past to another red-dot tab or finish!
+    if M.isTurntablePaidSpinPresent(r, anchors) then
+        state.paidTabsSkipped = state.paidTabsSkipped + 1
+        r.trace("ranked_events_paid_tab_skipped", {
+            reason = "turntable_paid_spin_blocked",
+            skipped = state.paidTabsSkipped,
+        })
+        if state.paidTabsSkipped <= 2 and state.tabSwitches < maxTabSwitches then
+            for i = 1, #RANKED_TAB_ANCHORS do
+                local ta = RANKED_TAB_ANCHORS[i]
+                if anchors[ta] and r.tapAnchor(ta, { quiet = true, afterMs = delayMs + 600 }) then
+                    state.tabSwitches = state.tabSwitches + 1
+                    r.resetStagnation()
+                    return "paid_tab_skipped", ta
+                end
+            end
+        end
+        return "hazard_blocked", "turntable_paid_spin_blocked"
+    end
+
+    if not M.isRankedEventScreen(r, anchors) then
+        return "waiting", "not_on_ranked_events_screen"
+    end
+
+    -- 2. Delegate free green claims, glowing milestone chests, and inactive red-dot tab switching cleanly to `shared_event_claim.stepClaim`!
+    local status, detail = sharedEventClaim.stepClaim(r, anchors, state, {
+        summary = summary,
+        commit = commitFlag,
+        delayMs = delayMs,
+        maxClaims = maxClaims,
+        maxChestClaims = maxChestClaims,
+        maxTabSwitches = maxTabSwitches,
+        claimAnchors = opts.claimAnchors or RANKED_CLAIM_ANCHORS,
+        chestAnchors = opts.chestAnchors or RANKED_CHEST_ANCHORS,
+        tabAnchors = opts.tabAnchors or RANKED_TAB_ANCHORS,
+        paidHazardAnchors = opts.paidHazardAnchors or RANKED_PAID_HAZARD_ANCHORS,
+        paidHazardRects = mergeHazardRects(opts.paidHazardRects),
+        minSafeMarginPx = tonumber(opts.minSafeMarginPx) or 24,
+        labelPrefix = labelPrefix,
+    })
+
+    if status == "dry_commit" then
+        if type(r.captureEvidence) == "function" then
+            r.captureEvidence("ranked_events_before_commit", { anchor = detail })
+        end
+        r.trace("ranked_event_dry_commit", { anchor = detail })
+        return "dry_commit", detail
+    elseif status == "claimed" then
+        if summary then
+            summary.rankedEventClaims = (summary.rankedEventClaims or 0) + 1
+        end
+        r.trace("ranked_event_claimed", {
+            anchor = detail,
+            count = state.claims,
+            total = summary and summary.rankedEventClaims or state.claims,
+        })
+        return "claimed", detail
+    elseif status == "claimed_chest" then
+        if summary then
+            summary.rankedEventClaims = (summary.rankedEventClaims or 0) + 1
+        end
+        r.trace("milestone_chest_claimed", {
+            anchor = detail,
+            count = state.chestClaims,
+            total = summary and summary.rankedEventClaims or state.chestClaims,
+        })
+        return "claimed_chest", detail
+    elseif status == "switched_tab" then
+        return "switched_tab", detail
+    elseif status == "hazard_blocked" then
+        r.trace("ranked_events_paid_tab_skipped", { reason = detail })
+        return "hazard_blocked", detail
+    elseif status == "done" then
+        if type(r.persistSet) == "function" then
+            r.persistSet("ranked_events_done_ts", os.time())
+        end
+        if (state.claims + state.chestClaims) > 0 then
+            r.trace("ranked_events_all_claimed", { claims = state.claims, chests = state.chestClaims })
+        else
+            r.trace("ranked_events_none_active", { tabSwitches = state.tabSwitches })
+        end
+        return "all_claimed", detail
+    end
+
+    return "waiting", detail
+end
+
+-- Registers periodic low-overhead Ranked Events & Milestones flow (`loop_ranked_events_*`, >= 3h cooldown) for `mod_autoloop`.
+function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "loop_ranked_events"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onDone = opts.onDone
+    local delay = (tracker and tracker.actionDelayMs) or 650
+
+    local sEnter = prefix .. "_enter"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTries = 0,
+        waitTicks = 0,
+        exitTicks = 0,
+        outcome = "unknown",
+        claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
+    }
+
+    local function resetFlow()
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitTicks = 0
+        st.outcome = "unknown"
+        st.claim.claims = 0
+        st.claim.chestClaims = 0
+        st.claim.tabSwitches = 0
+        st.claim.paidTabsSkipped = 0
+    end
+
+    local function finish(r, reason)
+        local finalReason = reason or st.outcome or "ranked_events_done"
+        local total = st.claim.claims + st.claim.chestClaims
+        r.trace("ranked_events_done", { reason = finalReason, claimed = total })
+        if type(onDone) == "function" then
+            onDone(r, finalReason, total)
+        end
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed("ranked_events_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        if M.isRankedEventScreen(r, anchors) or M.isTurntablePaidSpinPresent(r, anchors) then
+            st.waitTicks = 0
+            return sAct
+        end
+        if nav.isInCity(r, anchors) then
+            local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
+            if hasEntry and entryAnchor and st.enterTries < 2 then
+                st.enterTries = st.enterTries + 1
+                if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 900 }) then
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("ranked_events_open_hub", { anchor = entryAnchor })
+                    return
+                end
+            end
+            if type(r.persistSet) == "function" then
+                r.persistSet("ranked_events_done_ts", os.time())
+            end
+            r.trace("ranked_events_none_active", { reason = "no_hud_red_dot" })
+            return finish(r, "ranked_events_none_active")
+        end
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sAct, function(r)
+        local status, detail = M.stepRankedEventClaim(r, anchors, st.claim, {
+            summary = summary,
+            commit = true,
+            delayMs = delay,
+            maxClaims = tonumber(opts.maxRankedEventClaims) or 10,
+            maxChestClaims = tonumber(opts.maxRankedChestClaims) or 6,
+            maxTabSwitches = tonumber(opts.maxRankedTabSwitches) or 5,
+            labelPrefix = "ranked_events",
+        })
+        if status == "claimed" or status == "claimed_chest" or status == "switched_tab" or status == "paid_tab_skipped" then
+            st.waitTicks = 0
+            return
+        end
+        if status == "dry_commit" or status == "all_claimed" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("ranked_events_act_finish", { outcome = status, detail = detail })
+            st.exitTicks = 0
+            return sExit
+        end
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 3 then
+            st.outcome = "ranked_events_none_active"
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) then
+            return finish(r, st.outcome)
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks > 8 then
+            return finish(r, st.outcome or "exit_timeout")
+        end
+        sharedEventClaim.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+    end)
+
+    return sEnter
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "ranked_events"` or `"mod_ranked_events"` ONLY):
+--   Phase 0: `homing_to_city` (<= 8 steps with `homing_key_back_fallback` -> clean City HUD or `HOMING_FAILED`)
+--   Phase 1: `ranked_events_solo_enter` (City HUD -> Regular Events Hub via `shared_event_claim.hasEventHudEntry`)
+--   Phase 2: `ranked_events_solo_act` (`M.stepRankedEventClaim(..., { commit = true })` with paid-spin/pass shield)
+--   Phase 3: `ranked_events_homing_exit` (mandatory Post-Homing cleanly back to City HUD -> `SUCC_EXIT (ranked_events_solo_complete)`)
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+    local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
+
+    local sHoming = "homing_to_city"
+    local sEnter = "ranked_events_solo_enter"
+    local sAct = "ranked_events_solo_act"
+    local sExit = "ranked_events_homing_exit"
+
+    local st = {
+        homingSteps = 0,
+        homingIdleSteps = 0,
+        enterTries = 0,
+        waitTicks = 0,
+        exitSteps = 0,
+        exitIdleSteps = 0,
+        outcome = "unknown",
+        claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
+    }
+
+    local function resetSoloState()
+        st.homingSteps = 0
+        st.homingIdleSteps = 0
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitSteps = 0
+        st.exitIdleSteps = 0
+        st.outcome = "unknown"
+        st.claim.claims = 0
+        st.claim.chestClaims = 0
+        st.claim.tabSwitches = 0
+        st.claim.paidTabsSkipped = 0
+    end
+
+    -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            st.homingSteps = 0
+            st.homingIdleSteps = 0
+            st.enterTries = 0
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("ranked_events_pre_homing_city", { phase = "phase0" })
+            end
+            r.trace("ranked_events_homing_ready", {})
+            return sEnter
+        end
+
+        st.homingSteps = st.homingSteps + 1
+        if st.homingSteps > maxPreHomingSteps then
+            r.trace("ranked_events_homing_failed", { steps = st.homingSteps })
+            r.fail("HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedEventClaim.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
+    end)
+
+    -- Phase 1: Entry Driver -> City HUD -> Regular Events Hub (`shared_event_claim.hasEventHudEntry`).
+    rt.state(sEnter, function(r)
+        if M.isRankedEventScreen(r, anchors)
+            or M.isTurntablePaidSpinPresent(r, anchors)
+            or select(1, sharedEventClaim.isPaidPassHazardPresent(r, anchors, { paidHazardAnchors = RANKED_PAID_HAZARD_ANCHORS })) then
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("ranked_events_entered", {})
+            end
+            return sAct
+        end
+
+        if nav.isInCity(r, anchors) then
+            local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
+            if hasEntry and entryAnchor and st.enterTries < 2 then
+                st.enterTries = st.enterTries + 1
+                if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 900 }) then
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("ranked_events_solo_open_hub", { anchor = entryAnchor })
+                    return
+                end
+            end
+            st.outcome = "ranked_events_none_active"
+            if type(r.persistSet) == "function" then
+                r.persistSet("ranked_events_done_ts", os.time())
+            end
+            r.trace("ranked_events_none_active", { reason = "no_hud_red_dot" })
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "ranked_events_none_active"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 2: Fail-Closed Ranked Event Claim (`commit = true`!).
+    rt.state(sAct, function(r)
+        local status, detail = M.stepRankedEventClaim(r, anchors, st.claim, {
+            commit = true,
+            delayMs = delay,
+            maxClaims = tonumber(opts.maxRankedEventClaims) or 1,
+            maxChestClaims = tonumber(opts.maxRankedChestClaims) or 1,
+            maxTabSwitches = tonumber(opts.maxRankedTabSwitches) or 2,
+            paidHazardRects = opts.paidHazardRects,
+            labelPrefix = "ranked_events_solo",
+        })
+        if status == "switched_tab" or status == "paid_tab_skipped" then
+            st.waitTicks = 0
+            return
+        end
+        if status == "dry_commit" or status == "claimed" or status == "claimed_chest"
+            or status == "all_claimed" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("ranked_events_solo_act_finish", { outcome = status, detail = detail })
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 3 then
+            st.outcome = "ranked_events_none_active"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 3: Post-Homing -> exit Event Center cleanly back to City HUD -> SUCC_EXIT!
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local finalOutcome = st.outcome
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("ranked_events_post_homing_city", { outcome = finalOutcome })
+            end
+            r.trace("ranked_events_solo_done", { outcome = finalOutcome })
+            resetSoloState()
+            r.succeed("ranked_events_solo_complete")
+            return
+        end
+
+        st.exitSteps = st.exitSteps + 1
+        if st.exitSteps > maxPostHomingSteps then
+            r.trace("ranked_events_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+            resetSoloState()
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = sharedEventClaim.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sHoming
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_autoloop"] = nil
 package.preload["whiteout.mod_autoloop"] = function(...)
 -- whiteout/mod_autoloop.lua
@@ -24141,6 +24687,7 @@ local modStore = require("whiteout.mod_store")
 local modAlliance = require("whiteout.mod_alliance")
 local modGather = require("whiteout.mod_gather")
 local modHeroEquip = require("whiteout.mod_hero_equip")
+local modRankedEvents = require("whiteout.mod_ranked_events")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -24341,6 +24888,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "hero_equip" or soloMod == "mod_hero_equip" then
         return modHeroEquip.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.53 (ISS-4baea864 / N_ranked_events): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "ranked_events"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "ranked_events" or soloMod == "mod_ranked_events" then
+        return modRankedEvents.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -24359,6 +24911,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowExplore = allowModule("explore", opts.allowExplore)
     local allowHero = allowModule("hero", opts.allowHero)
     local allowHeroEquip = allowModule("hero_equip", opts.allowHeroEquip)
+    local allowRankedEvents = allowModule("ranked_events", opts.allowRankedEvents)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -24407,6 +24960,7 @@ function M.register(rt, tracker, anchors, opts)
         allianceApplies = 0,
         heroDrillAssigned = 0,
         heroGearEquipped = 0,
+        rankedEventClaims = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -24418,6 +24972,7 @@ function M.register(rt, tracker, anchors, opts)
             arena = 0,
             store = 0,
             hero_equip = 0,
+            ranked_events = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -24466,6 +25021,7 @@ function M.register(rt, tracker, anchors, opts)
         hospital = 300,
         store = 14400,
         hero_equip = 14400,
+        ranked_events = 10800,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -24879,6 +25435,17 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("hero_equip", 1800, 14400)
             emptyUntilTs["hero_equip"] = os.time() + 14400
             r.trace("hero_equip_cooldown_set", { reason = reason, cooldownSec = 14400 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sRankedEventsEnter = modRankedEvents.registerRankedEventsFlow(rt, tracker, anchors, {
+        prefix = "loop_ranked_events",
+        onDone = function(r, reason)
+            markCooldown("ranked_events", 1200, 10800)
+            emptyUntilTs["ranked_events"] = os.time() + 10800
+            r.trace("ranked_events_cooldown_set", { reason = reason, cooldownSec = 10800 })
         end,
         nextState = hubState,
         summary = summary,
@@ -25708,6 +26275,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero_equip_resume", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
+        -- Wave 56.53 (N_ranked_events / ISS-4baea864): Resume Ranked Events / SvS if already open!
+        if not cityHudVisible and allowRankedEvents and isReady("ranked_events") and modRankedEvents.isRankedEventScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "ranked_events_resume", sRankedEventsEnter, "ranked_events", 1200, 10800)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -26180,6 +26753,11 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero_equip", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
+        -- Wave 56.53 (N_ranked_events / ISS-4baea864): Low-overhead periodic Ranked Events / Milestones check (>= 3h cooldown!).
+        if allowRankedEvents and isReady("ranked_events") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
+        end
+
         -- 3. Idle / Cycle Watch
         cycleCount = cycleCount + 1
         summary.cycles = cycleCount
@@ -26314,11 +26892,11 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.52 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.53 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.52 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 17 (Phase 2 Business Module #4: `M_hero` standalone `mod_hero_equip.lua` `ISS-1ab453ba` + Fleet-wide `[hero]` zero-yield sweep `ISS-65ea3ca7`/`ISS-0f1f8d75`/`ISS-1893659e`):
--- add standalone `mod_hero_equip.lua` for Drill Camp Resonance (`英雄特训营` Row-1 free `+` slots ONLY, NEVER locked padlock rows!) & Hero Gear (`装备` padlock detection + Lv.15+ safe equip, `{ commit = true }`, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="hero_equip"`),
--- and fix fleet-wide `[hero]` zero-yield by inspecting Top Hero Card #1 when `hero_list_red_dot` is absent (catching green-arrow XP level-ups & skills!) + escalating capped-visit backoff (`900->1800->3600s`); 22 modules, 372 anchors, ZERO spend.
+-- Wave 56.53 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 18 (Phase 2 Business Module #5 — 25/39 = 64.1% built!: `N_ranked_events` standalone `mod_ranked_events.lua` `ISS-4baea864`):
+-- add standalone `mod_ranked_events.lua` composing `shared_event_claim` (`S9_event_claim`) with 3 lossless 0%-FP anchors (`ranked_event_svs_stage_marker`, `ranked_event_turntable_marker`, `hazard_turntable_paid_spin_yellow` P0 paid-spin shield),
+-- `{ commit = true }` on every milestone/chest claim, `>= 3h` persisted cooldown, and PR #48 3-Phase Homing Solo Driver for `soloModule="ranked_events"`; 23 modules, 375 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -26376,6 +26954,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
     allowHeroEquip = PARAMS.allowHeroEquip,
+    allowRankedEvents = PARAMS.allowRankedEvents,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,
