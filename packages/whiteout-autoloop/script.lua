@@ -2212,6 +2212,22 @@ M.DAILY = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.38 Iter 4 (ISS-234451dd): "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`) modal recommending
+    -- leaving current alliance to join another (`加入` at 723,2080). Locks onto the 4 static slate-blue Alliance stat icons
+    -- (`成员/实力/排名/等级` on white card, independent of crest color/name/font) and taps top-right `×` (1335,413)!
+    -- Verified 2/2 TP (`100331_c45f/cycle_2_after.png` & `issue_c2_stagnation.png`, score=1.00), 0/68 FP across 70 PNGs.
+    modal_alliance_switch_close_x = {
+        mainColor = "0x476887",
+        offsets = "27|-195|0xE3EDFB,20|117|0xBECBDB,0|-117|0xA8B6C9,-28|78|0xE3EDFB,13|0|0x778CA4,-28|0|0x637C96,-28|-78|0xE3EDFB",
+        region = { 164, 1314, 271, 1786 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 1117, -1176 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_alliance_join_green = {
         mainColor = "0x26B756",
         offsets = "29|-37|0xFFFFFF,-116|-73|0x25B756,116|24|0x25B555,0|-12|0x0F2414,-116|24|0x25B756",
@@ -2220,38 +2236,55 @@ M.DAILY = {
         tapOffset = { 0, -24 },
         attach = "right",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Re-anchor Alliance Hub tiles from vertical-center (`right`/`left`, -320px drift on 16:9)
+    -- to `top_right`/`top_left` covering both 20:9 Phone (notch) & 16:9 MuMu/720p (no-notch, ~-79..-139px Y offset); 1/1 TP, 0 FP each!
     btn_alliance_help_tile = {
         mainColor = "0x00DBFD",
         offsets = "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F",
-        region = { 732, 2174, 926, 2371 },
+        region = { 732, 2090, 926, 2380 },
         similarity = 88,
         tapOffset = { 201, -57 },
-        attach = "right",
+        attach = "top_right",
     },
     btn_alliance_chest_tile = {
         mainColor = "0x03DAFD",
         offsets = "-43|-74|0xD27416,29|-119|0x4E7FA9,-87|-15|0xFAFEF9,-87|-119|0x08529C,-15|-89|0x5496FF",
-        region = { 732, 1374, 926, 1571 },
+        region = { 732, 1290, 926, 1580 },
         similarity = 88,
         tapOffset = { 172, -52 },
-        attach = "right",
+        attach = "top_right",
     },
     btn_alliance_tech_tile = {
         mainColor = "0x02DAFD",
         offsets = "86|59|0x032F48,86|-45|0xE4EBF3,-15|44|0x7493B6,43|44|0x20ACC6,86|14|0x07549E",
-        region = { 732, 1904, 926, 2101 },
+        region = { 732, 1780, 926, 2110 },
         similarity = 88,
         tapOffset = { 244, 2 },
-        attach = "right",
+        attach = "top_right",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 140->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_help_screen_header = {
         mainColor = "0x00315E",
         offsets = "113|31|0xFFFFFF,-85|10|0xB0B1B1,113|-31|0x586678,56|31|0xC9C9CA,85|0|0x091D37,-28|41|0x00325E,-56|-42|0x00325F",
-        region = { 152, 140, 496, 283 },
+        region = { 152, 55, 496, 283 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { -239, 0 },
+        attach = "top_left",
+    },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): 16:9 MuMu font-calibrated `联盟互助` top header (1/1 TP, 0/56 FP).
+    alliance_help_screen_header_16x9 = {
+        mainColor = "0x00315F",
+        offsets = "107|40|0xFFFFFF,-107|48|0x022D57,80|-8|0x0A1930,53|8|0x00315F,80|8|0x072242,-27|48|0x032B52,80|40|0x022D56",
+        region = { 164, 19, 496, 141 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 16 },
+        capture = { 1440, 2560 },
         attach = "top_left",
     },
     btn_alliance_help_all_green = {
@@ -2262,14 +2295,30 @@ M.DAILY = {
         tapOffset = { 0, 12 },
         attach = "bottom",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 140->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_chest_screen_header = {
         mainColor = "0x12416D",
         offsets = "115|31|0x4D545D,-115|-32|0x103960,29|-11|0x343C4A,86|-32|0x0F3559,57|21|0x123352,-86|31|0x143E65,0|31|0x112D4B",
-        region = { 150, 140, 500, 285 },
+        region = { 150, 55, 500, 285 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
+        attach = "top_left",
+    },
+    -- Wave 56.38 Iter 3 (ISS-e11cbf93): 100% static `宝箱` top-left title bar (replaces animated golden chest rays;
+    -- 1/1 TP on w3_mumu1_alliance_chests.png, 0/62 FP across 63 3-res PNGs including Tech/Help/Shop/Hub).
+    alliance_chest_screen_header_16x9 = {
+        mainColor = "0x134370",
+        offsets = "57|-34|0xFFFFFF,-43|-8|0x0F233A,57|26|0x144068,-14|-43|0x103E6A,14|26|0x154774,-43|9|0x12385F,57|-8|0xFFFFFF",
+        region = { 304, 14, 496, 141 },
+        similarity = 90,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 14, -8 },
+        capture = { 1440, 2560 },
         attach = "top_left",
     },
     btn_alliance_chest_claim_all_green = {
@@ -2288,13 +2337,27 @@ M.DAILY = {
         tapOffset = { 0, -28 },
         attach = "right",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 869->740 to cover 16:9 no-notch `盟友赠礼` tab.
     alliance_chest_tab_gifts_inactive = {
         mainColor = "0x2E68A0",
         offsets = "-92|25|0xB5DBFF,69|0|0x7BA3CF,-46|25|0x4679AE,-69|-35|0x2E69A2,0|25|0x96BEE5",
-        region = { 914, 869, 1206, 996 },
+        region = { 914, 740, 1206, 996 },
         similarity = 88,
         tapOffset = { 0, 0 },
         attach = "top_right",
+    },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): Left `战利品宝箱` inactive tab (when Chests opens directly on `盟友赠礼`; 1/1 TP, 0/56 FP).
+    alliance_chest_tab_loot_inactive = {
+        mainColor = "0x2F69A2",
+        offsets = "105|37|0xB5DBFF,-210|62|0x2E69A2,210|-38|0x2E69A2,-105|-38|0x2E69A2,-105|62|0x2E69A2,210|62|0x2E69A2",
+        region = { 74, 709, 696, 881 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -20, 12 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
     },
     alliance_tech_screen_header = {
         mainColor = "0x0D2E57",
@@ -2307,6 +2370,19 @@ M.DAILY = {
         tapOffset = { 0, 0 },
         attach = "top_left",
     },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): Font-independent Alliance Tech `排行` banner icon (1/1 TP, 0/56 FP).
+    alliance_tech_screen_header_16x9 = {
+        mainColor = "0x147DCB",
+        offsets = "59|-36|0xFFFFFF,98|92|0x0D63B3,-39|92|0x0C5FB1,117|-55|0x0C6DBE,-39|-55|0x107DCC,117|19|0x0C6BBB,-39|37|0x197DCA",
+        region = { 1174, 194, 1426, 431 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 39, 19 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+    },
     alliance_tech_recommend_thumb = {
         mainColor = "0x01C028",
         offsets = "30|32|0xFFFFFE,15|-32|0x7B8CA8,-31|-32|0x0D457D,-16|24|0x47D060,-16|-16|0xBDC2CE",
@@ -2318,17 +2394,32 @@ M.DAILY = {
     btn_alliance_shop_tile = {
         mainColor = "0x00DAFC",
         offsets = "-112|-16|0xE83933,-64|48|0x125798,-48|-64|0xF5F7F6,-128|32|0x7C9EC1,-128|-64|0x5CE0FC",
-        region = { 48, 1891, 274, 2119 },
+        region = { 48, 1780, 274, 2120 },
         similarity = 88,
         tapOffset = { 135, 0 },
-        attach = "left",
+        attach = "top_left",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 145->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_shop_screen_header = {
         mainColor = "0x1BACED",
         offsets = "103|-35|0xFFFFFF,-103|-35|0x2D4652,-52|-9|0x8B9AA7,26|-52|0x107FC0,52|17|0x3C6A7F",
-        region = { 155, 145, 485, 280 },
+        region = { 155, 55, 485, 280 },
         similarity = 88,
+        strictRegion = true,
         tapOffset = { 0, -18 },
+        attach = "top_left",
+    },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): 16:9 Alliance Shop scalloped cyan awning header (1/1 TP, 0/56 FP).
+    alliance_shop_screen_header_16x9 = {
+        mainColor = "0x23BDF9",
+        offsets = "114|-53|0x105E8A,-114|-75|0x0B8CB5,28|-21|0xFFFFFF,-114|11|0x3CE2FE,57|-43|0x179DDF,-28|-75|0x1075B1,114|11|0x25BFF9",
+        region = { 159, 9, 511, 161 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -32 },
+        capture = { 1440, 2560 },
         attach = "top_left",
     },
     alliance_shop_confirm_header = {
@@ -3330,10 +3421,12 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "right",
     },
+    -- Wave 56.38 (ISS-2bc52212): Widen y1 1950->1700 so 2+ Barracks bottom tab bar (`盾兵营/矛兵营/射手营`, ~180px upward shift,
+    -- y=1908 on 1440x2560 090824_83c6 & 091147_1b33) matches 2/2 TP with 0 FP alongside pre-tab 1-Barracks layout!
     barracks_training_progress_bar = {
         mainColor = "0x27598D",
         offsets = "-340|-39|0xFFFFFF,340|-49|0x152E46,170|-59|0x0D0D0D,-170|-78|0x36637C,255|0|0x27598D,-255|0|0x27598D,-85|0|0x27598D,85|0|0x27598D",
-        region = { 331, 1950, 1314, 2120 },
+        region = { 331, 1700, 1314, 2120 },
         similarity = 90,
         minScore = 0.96,
         fallback = false,
@@ -3342,10 +3435,12 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "bottom",
     },
+    -- Wave 56.38 (ISS-2bc52212): Widen y1 2306->2080 so 2+ Barracks bottom tab bar (`盾兵营/矛兵营/射手营`, ~180px upward shift,
+    -- y=2236 on 1440x2560 w3_mumu1_barracks_idle.png) matches 1/1 TP with 0 FP (never matches yellow 立即完成 or blue 加速)!
     btn_troop_train_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
-        region = { 726, 2306, 1394, 2514 },
+        region = { 726, 2080, 1394, 2514 },
         similarity = 90,
         minScore = 0.96,
         fallback = false,
@@ -4986,10 +5081,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-            or (opts.anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-            or (opts.anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+            or (opts.anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+            or (opts.anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+            or (opts.anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+            or M.isAllianceHelpScreen(r, opts.anchors)
+            or M.isAllianceChestScreen(r, opts.anchors)
             or M.isAllianceTechScreen(r, opts.anchors)
-            or (opts.anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+            or M.isAllianceShopScreen(r, opts.anchors)
             or (opts.anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
             or (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
             or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
@@ -5037,7 +5135,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
+        -- Wave 56.38 Iter 4 (ISS-234451dd): Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`) modal
+        -- STRICTLY BEFORE `btn_confirm_green` can tap green `加入` (723,2080) and dismiss cleanly via top-right `×` (1335,413)!
+        if opts.anchors and opts.anchors.modal_alliance_switch_close_x
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_alliance_switch_close_x", {
+                reason = "dismiss_alliance_switch_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
+            return true
+        end
         if not inCheckin and not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and not (tracker and tracker.inAllianceFlow == true)
             and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -5497,16 +5606,52 @@ function M.isVipScreen(r, anchors)
     return r.exists("vip_screen_header", { quiet = true })
 end
 
--- Wave 48 guard helper: true ONLY on real Alliance Tech screen (excludes Building/Furniture drawers & City/World HUD).
+-- Wave 48 / Wave 56.38 Iter 2 guard helpers: Cross-resolution (20:9 + 16:9 + 720p) Alliance subscreen detectors.
 function M.isAllianceTechScreen(r, anchors)
-    if not anchors or not anchors.alliance_tech_screen_header then return false end
+    if not anchors then return false end
+    if not anchors.alliance_tech_screen_header and not anchors.alliance_tech_screen_header_16x9 then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true })) then
         return false
     end
-    return r.exists("alliance_tech_screen_header", { quiet = true })
+    return (anchors.alliance_tech_screen_header and r.exists("alliance_tech_screen_header", { quiet = true }))
+        or (anchors.alliance_tech_screen_header_16x9 and r.exists("alliance_tech_screen_header_16x9", { quiet = true }))
+        or false
+end
+
+function M.isAllianceChestScreen(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+        or (anchors.alliance_chest_screen_header_16x9 and r.exists("alliance_chest_screen_header_16x9", { quiet = true })) then
+        return true
+    end
+    -- Wave 56.38 Iter 3 (ISS-e11cbf93): Static `战利品宝箱` / `盟友赠礼` inactive tab anchors (gated on `<` back arrow)
+    -- provide 100% animation-proof secondary recognition of the Alliance Chests screen across all resolutions.
+    if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        return (anchors.alliance_chest_tab_loot_inactive and r.exists("alliance_chest_tab_loot_inactive", { quiet = true }))
+            or (anchors.alliance_chest_tab_gifts_inactive and r.exists("alliance_chest_tab_gifts_inactive", { quiet = true }))
+            or false
+    end
+    return false
+end
+
+function M.isAllianceHelpScreen(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+        or (anchors.alliance_help_screen_header_16x9 and r.exists("alliance_help_screen_header_16x9", { quiet = true }))
+        or false
+end
+
+function M.isAllianceShopScreen(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+        or (anchors.alliance_shop_screen_header_16x9 and r.exists("alliance_shop_screen_header_16x9", { quiet = true }))
+        or false
 end
 
 -- Wave 48 (ISS-8e5eccc5): Universal forced-tutorial-hand unblock on subscreens (`not cityHudVisible`).
@@ -6121,8 +6266,8 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Strictly gated against Mail / Alliance Help / Alliance Chest (in addition to tightened Contacts+X anchor).
     local onMailOrAllianceHeader = anchors and (
         M.isMailScreen(r, anchors)
-        or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-        or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+        or M.isAllianceHelpScreen(r, anchors)
+        or M.isAllianceChestScreen(r, anchors)
     )
     if not onMailOrAllianceHeader and anchors and anchors.btn_chat_close_x
         and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
@@ -6173,6 +6318,13 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Android `key("back")`. Try 1 taps safe dark top backdrop `(720, 120, top)`; Try 2+ taps the FREE right blue
     -- `加入联盟` button via `modal_alliance_welcome_banner` tapOffset (NEVER left yellow `建立联盟`!) to reach the
     -- standard Alliance List (`alliance_join_screen_marker`) which has `<` back arrow!
+    if anchors and anchors.modal_alliance_switch_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
+            reason = "dismiss_alliance_switch_modal",
+            afterMs = delay + 900,
+        }) then
+        return true
+    end
     if anchors and anchors.modal_alliance_welcome_banner
         and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
         tracker.allianceWelcomeDismissTries = (tracker.allianceWelcomeDismissTries or 0) + 1
@@ -9339,6 +9491,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         joinTapped = false,
         chestOpened = false,
         chestGiftsChecked = false,
+        chestLootChecked = false,
         chestClaims = 0,
         shopOpened = false,
         shopWeeklyChecked = false,
@@ -9361,6 +9514,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.joinTapped = false
         st.chestOpened = false
         st.chestGiftsChecked = false
+        st.chestLootChecked = false
         st.chestClaims = 0
         st.shopOpened = false
         st.shopWeeklyChecked = false
@@ -9381,6 +9535,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             onEmptyVisit(r, reason or "alliance_complete")
         end
         resetFlow()
+        tracker.inAllianceFlow = false
         tracker.resetStreak()
         if nextState then
             return nextState
@@ -9389,12 +9544,16 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        tracker.inAllianceFlow = true
         if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
             or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-            or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-            or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
-            or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+            or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+            or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+            or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+            or nav.isAllianceHelpScreen(r, anchors)
+            or nav.isAllianceChestScreen(r, anchors)
+            or nav.isAllianceShopScreen(r, anchors)
             or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
             or nav.isAllianceTechScreen(r, anchors)
             or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true })) then
@@ -9433,6 +9592,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sAction, function(r)
+        tracker.inAllianceFlow = true
         -- 1. Inside Alliance Tech Donation Modal: tap RIGHT BLUE resource donation ONLY (NEVER left yellow diamond button!)
         if anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }) then
             st.techOpened = true
@@ -9457,39 +9617,45 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 2. Inside `联盟宝箱` (Alliance Chests): claim FREE green `一键领取` / `领取` across BOTH `战利品宝箱` & `盟友赠礼` tabs!
         --    STRICTLY NEVER taps blue `前往` buttons!
-        if anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }) then
+        if nav.isAllianceChestScreen(r, anchors) then
             st.chestOpened = true
             st.waitTicks = 0
-            if st.chestClaims < maxChestClaims then
-                if anchors.btn_alliance_chest_claim_all_green
-                    and r.tapAnchor("btn_alliance_chest_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
-                    r.resetStagnation()
-                    st.chestClaims = st.chestClaims + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
-                    end
-                    r.trace("daily_alliance_chest_claim", { mode = "claim_all", count = st.chestClaims })
-                    return
+            if st.chestClaims < (maxChestClaims + 3)
+                and anchors.btn_alliance_chest_claim_all_green
+                and r.tapAnchor("btn_alliance_chest_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
+                r.resetStagnation()
+                st.chestClaims = st.chestClaims + 1
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
+                if summary then
+                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
                 end
-                if anchors.btn_alliance_chest_claim_green
-                    and r.tapAnchor("btn_alliance_chest_claim_green", { quiet = true, afterMs = delay + 550 }) then
-                    r.resetStagnation()
-                    st.chestClaims = st.chestClaims + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
-                    end
-                    r.trace("daily_alliance_chest_claim", { mode = "single", count = st.chestClaims })
-                    return
+                r.trace("daily_alliance_chest_claim", { mode = "claim_all", count = st.chestClaims })
+                return
+            end
+            if st.chestClaims < maxChestClaims
+                and anchors.btn_alliance_chest_claim_green
+                and r.tapAnchor("btn_alliance_chest_claim_green", { quiet = true, afterMs = delay + 550 }) then
+                r.resetStagnation()
+                st.chestClaims = st.chestClaims + 1
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
+                if summary then
+                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
                 end
+                r.trace("daily_alliance_chest_claim", { mode = "single", count = st.chestClaims })
+                return
             end
             if not st.chestGiftsChecked and anchors.alliance_chest_tab_gifts_inactive
                 and r.tapAnchor("alliance_chest_tab_gifts_inactive", { quiet = true, afterMs = delay + 550 }) then
                 st.chestGiftsChecked = true
                 r.trace("daily_alliance_chest_switch_gifts", {})
+                return
+            end
+            if not st.chestLootChecked and anchors.alliance_chest_tab_loot_inactive
+                and r.tapAnchor("alliance_chest_tab_loot_inactive", { quiet = true, afterMs = delay + 550 }) then
+                st.chestLootChecked = true
+                r.trace("daily_alliance_chest_switch_loot", {})
                 return
             end
             if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
@@ -9548,7 +9714,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         -- 2c. Inside `联盟商店` (`今日` tab -> `本周` Weekly tab): buy FREE Alliance-Coin Build/Research Speedups ONLY (ZERO diamonds!)
-        if anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }) then
+        if nav.isAllianceShopScreen(r, anchors) then
             st.shopOpened = true
             st.shopConfirmTries = 0
             while st.shopBought < maxShopBuys and st.shopItemIdx <= #SHOP_SPEEDUP_ITEMS do
@@ -9609,7 +9775,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 4. Inside `联盟互助`: tap FREE green `全部帮助` ONLY (NEVER touch paid monthly card blue `查看`!)
         --    Earns up to 2,000 FREE Alliance Coins/day -> returns to Alliance Hub so `联盟商店` can spend them!
-        if anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }) then
+        if nav.isAllianceHelpScreen(r, anchors) then
             st.helpOpened = true
             if not st.helpTapped and anchors.btn_alliance_help_all_green
                 and r.tapAnchor("btn_alliance_help_all_green", { quiet = true, afterMs = delay + 600 }) then
@@ -9639,7 +9805,11 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         -- 5. On Alliance Main Hub (already joined!): chain `联盟宝箱` -> `联盟科技` (earn coins!) -> `联盟互助` (earn up to 2K coins!) -> `联盟商店` (spend coins on `今日`+`本周`!)
-        if anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }) then
+        local onAllianceHub = (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+            or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+            or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+            or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+        if onAllianceHub then
             if not st.chestOpened and anchors.btn_alliance_chest_tile
                 and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
                 st.chestOpened = true
@@ -9655,10 +9825,10 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 r.trace("daily_alliance_open_tech", {})
                 return
             end
-            if not st.helpOpened then
+            if not st.helpOpened and anchors.btn_alliance_help_tile
+                and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
                 st.helpOpened = true
                 st.waitTicks = 0
-                r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 })
                 r.trace("daily_alliance_open_help", {})
                 return
             end
@@ -11577,6 +11747,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "quick_troops"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
+    local onResourceShortage = opts.onResourceShortage
     local maxBarracks = tonumber(opts.maxBarracks) or 3
     local delay = tracker.actionDelayMs
 
@@ -11590,16 +11762,39 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         skipTopUnbuilt = false,
         triedMarksmanFallback = false,
+        trainTapped = false,
+        trainVerifyTicks = 0,
+        sawBusy = false,
+        shortageHit = false,
+        exitReason = nil,
     }
 
     local function finish(r, reason)
+        local finalReason = reason or st.exitReason or "exited_to_city"
+        local trained = st.trainedThisVisit
+        local wasBusy = st.sawBusy
+            or string.find(finalReason, "busy", 1, true) ~= nil
+            or string.find(finalReason, "already_training", 1, true) ~= nil
+        local wasShortage = st.shortageHit or finalReason == "resource_shortage"
         st.trainedThisVisit = 0
         st.ticks = 0
         st.exitTicks = 0
         st.skipTopUnbuilt = false
         st.triedMarksmanFallback = false
+        st.trainTapped = false
+        st.trainVerifyTicks = 0
+        st.sawBusy = false
+        st.shortageHit = false
+        st.exitReason = nil
         tracker.resetStreak()
-        r.trace("quick_troops_done", { reason = reason })
+        r.trace("quick_troops_done", { reason = finalReason, trained = trained })
+        if trained == 0 then
+            if wasShortage and type(onResourceShortage) == "function" then
+                onResourceShortage(r, finalReason)
+            elseif not wasBusy and type(onEmptyVisit) == "function" then
+                onEmptyVisit(r, finalReason)
+            end
+        end
         if nextState then return nextState end
         r.succeed("quick_troops_complete")
     end
@@ -11607,6 +11802,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
     rt.state(sQueue, function(r)
         if st.trainedThisVisit >= maxBarracks then
             st.exitTicks = 0
+            st.exitReason = "max_barracks_trained"
             return sExit
         end
 
@@ -11614,8 +11810,11 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             and r.exists("btn_top_left_back_arrow", { quiet = true })
         local onCityHud = nav.isOnCityOrWorldHud(r, anchors)
         if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
             or (not hasTopBackArrow and not onCityHud and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
             st.ticks = 0
+            st.trainTapped = false
+            st.trainVerifyTicks = 0
             return sTrain
         end
 
@@ -11628,6 +11827,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 if anchors.quick_queue_troop_done_check
                     and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
                     st.ticks = 0
+                    st.trainTapped = false
+                    st.trainVerifyTicks = 0
                     tracker.cameraCenteredOnFurnace = false
                     r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
                     return sTrain
@@ -11637,21 +11838,27 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     if anchors.quick_queue_marksman_idle_go
                         and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
                         st.ticks = 0
+                        st.trainTapped = false
+                        st.trainVerifyTicks = 0
                         tracker.cameraCenteredOnFurnace = false
                         r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
                         return sTrain
                     end
                     nav.closeQuickQueue(r, anchors, delay + 300)
+                    st.sawBusy = true
                     return finish(r, "remaining_barracks_busy_or_unbuilt")
                 end
                 if anchors.quick_queue_troop_idle_go
                     and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
                     st.ticks = 0
+                    st.trainTapped = false
+                    st.trainVerifyTicks = 0
                     tracker.cameraCenteredOnFurnace = false
                     r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
                     return sTrain
                 end
                 nav.closeQuickQueue(r, anchors, delay + 300)
+                st.sawBusy = true
                 return finish(r, "all_barracks_busy")
             end
             st.ticks = st.ticks + 1
@@ -11683,25 +11890,104 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if tracker.builderQueueFull then
             tracker.builderQueueFull = false
             st.skipTopUnbuilt = true
+            st.trainTapped = false
+            st.trainVerifyTicks = 0
+            st.exitTicks = 0
+            st.exitReason = "builder_queue_full"
+            return sExit
+        end
+
+        -- Wave 56.38 (ISS-2bc52212): Check `modal_get_more_header` BEFORE `barracks_training_progress_bar` / `btn_troop_train_blue`
+        -- so if tapping `训练` popped a resource-shortage modal (e.g. Iron short on 1440x2560 Marksman Camp),
+        -- we immediately run zero-diamond left batch refill (`×N`) OR cleanly exit with `resource_shortage` + `shortage_wake_gather`!
+        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+            st.trainTapped = false
+            st.trainVerifyTicks = 0
+            if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+                if tracker.lastCityOpsAction == "get_more_close_empty" then
+                    tracker.getMoreExhausted = false
+                    st.shortageHit = true
+                    st.exitReason = "resource_shortage"
+                    r.trace("quick_troops_resource_shortage", {
+                        resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "unknown",
+                    })
+                    st.exitTicks = 0
+                    return sExit
+                end
+                st.ticks = 0
+                return
+            end
+        end
+
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+            st.trainTapped = false
+            st.trainVerifyTicks = 0
+            st.shortageHit = true
+            st.exitReason = "resource_shortage"
+            tracker.needResourceRefill = true
+            r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 350 })
+            r.trace("quick_troops_resource_shortage", { source = "modal_shortage_close_x" })
             st.exitTicks = 0
             return sExit
         end
 
         if anchors.barracks_training_progress_bar
             and r.exists("barracks_training_progress_bar", { quiet = true }) then
-            r.trace("quick_troops_barracks_already_training", { trained = st.trainedThisVisit })
+            if st.trainTapped then
+                st.trainTapped = false
+                st.trainVerifyTicks = 0
+                st.trainedThisVisit = st.trainedThisVisit + 1
+                if summary then
+                    summary.troopsTrained = (summary.troopsTrained or 0) + 1
+                end
+                r.trace("quick_troops_started", { total = summary and summary.troopsTrained or 1, confirmed = "progress_bar" })
+                st.exitReason = "trained"
+            else
+                st.sawBusy = true
+                st.exitReason = "barracks_already_training"
+                r.trace("barracks_already_training", { source = "quick_troops", trained = st.trainedThisVisit })
+                r.trace("quick_troops_barracks_already_training", { trained = st.trainedThisVisit })
+            end
             st.exitTicks = 0
             return sExit
         end
 
-        if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
-            st.trainedThisVisit = st.trainedThisVisit + 1
-            if summary then
-                summary.troopsTrained = (summary.troopsTrained or 0) + 1
+        if st.trainTapped then
+            local trainBtnStillVisible = anchors.btn_troop_train_blue
+                and r.exists("btn_troop_train_blue", { quiet = true })
+            if not trainBtnStillVisible then
+                st.trainTapped = false
+                st.trainVerifyTicks = 0
+                st.trainedThisVisit = st.trainedThisVisit + 1
+                if summary then
+                    summary.troopsTrained = (summary.troopsTrained or 0) + 1
+                end
+                r.trace("quick_troops_started", { total = summary and summary.troopsTrained or 1, confirmed = "btn_cleared" })
+                st.exitReason = "trained"
+                st.exitTicks = 0
+                return sExit
             end
-            r.trace("quick_troops_started", { total = summary and summary.troopsTrained or 1 })
-            st.exitTicks = 0
-            return sExit
+            st.trainVerifyTicks = st.trainVerifyTicks + 1
+            if st.trainVerifyTicks >= 2 then
+                st.trainTapped = false
+                st.trainVerifyTicks = 0
+                st.exitReason = "barracks_train_no_change"
+                r.trace("quick_troops_train_no_change", { trained = st.trainedThisVisit })
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(400)
+            return
+        end
+
+        if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 750 }) then
+            st.trainTapped = true
+            st.trainVerifyTicks = 0
+            st.ticks = 0
+            r.resetStagnation()
+            r.trace("quick_troops_train_tap", { visit = st.trainedThisVisit + 1 })
+            return
         end
 
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
@@ -11727,26 +12013,6 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
-            if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
-                if tracker.lastCityOpsAction == "get_more_close_empty" then
-                    tracker.getMoreExhausted = false
-                    st.exitTicks = 0
-                    return sExit
-                end
-                st.ticks = 0
-                return
-            end
-        end
-
-        if not nav.isOnCityOrWorldHud(r, anchors)
-            and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
-            tracker.needResourceRefill = true
-            r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 350 })
-            st.exitTicks = 0
-            return sExit
-        end
-
         if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
             st.ticks = st.ticks + 1
             if st.ticks < 2 then
@@ -11754,6 +12020,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 return
             end
             r.trace("quick_troops_barracks_no_btn", { trained = st.trainedThisVisit })
+            st.exitReason = "barracks_no_btn"
             st.exitTicks = 0
             return sExit
         end
@@ -11765,6 +12032,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return
         end
         if st.ticks >= 4 then
+            st.exitReason = st.exitReason or "barracks_enter_timeout"
             st.exitTicks = 0
             return sExit
         end
@@ -11774,13 +12042,15 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
                 st.ticks = 0
+                st.exitReason = nil
                 return sQueue
             end
-            if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill then
+            if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill and not st.shortageHit then
                 st.ticks = 0
+                st.exitReason = nil
                 return sQueue
             end
-            return finish(r, "exited_to_city")
+            return finish(r, st.exitReason or "exited_to_city")
         end
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
@@ -16114,6 +16384,7 @@ function M.register(rt, tracker, anchors, opts)
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
+        troops = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
         chief_orders = { 300, 600, 1200 },
@@ -16573,6 +16844,22 @@ function M.register(rt, tracker, anchors, opts)
 
     local sQuickTroopsEnter = modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
         prefix = "loop_quick_troops",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("troops", 120, 300)
+            r.trace("troops_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        onResourceShortage = function(r, reason)
+            local sec, streak = markEmptyBackoff("troops", 120, 300)
+            r.trace("troops_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
+            if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
+                clearEmptyLock("gather", true)
+                clearCooldown("gather")
+                r.trace("shortage_wake_gather", {
+                    source = "troops_resource_shortage",
+                    resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                })
+            end
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -16895,6 +17182,11 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevGatherYield = curGatherYield
             clearEmptyLock("gather", true)
         end
+        local curTroopsYield = summary.troopsTrained or 0
+        if curTroopsYield > (tracker._prevTroopsYield or 0) then
+            tracker._prevTroopsYield = curTroopsYield
+            clearEmptyLock("troops", true)
+        end
         local curBagYield = summary.bagItemsUsed or 0
         if curBagYield > (tracker._prevBagYield or 0) then
             tracker._prevBagYield = curBagYield
@@ -17092,8 +17384,8 @@ function M.register(rt, tracker, anchors, opts)
 
         local onChatScreen = not cityHudVisible
             and not nav.isMailScreen(r, anchors)
-            and not (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-            and not (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+            and not nav.isAllianceHelpScreen(r, anchors)
+            and not nav.isAllianceChestScreen(r, anchors)
             and anchors.btn_chat_close_x
             and r.exists("btn_chat_close_x", { quiet = true })
 
@@ -17209,9 +17501,11 @@ function M.register(rt, tracker, anchors, opts)
         if not cityHudVisible and not inBuildingDrawer and allowDaily and isReady("alliance")
             and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
                 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-                or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-                or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
-                or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+                or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+                or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+                or nav.isAllianceHelpScreen(r, anchors)
+                or nav.isAllianceChestScreen(r, anchors)
+                or nav.isAllianceShopScreen(r, anchors)
                 or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
                 or nav.isAllianceTechScreen(r, anchors)
                 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
@@ -17398,6 +17692,7 @@ function M.register(rt, tracker, anchors, opts)
         unknownFinalBackSent = false
         lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenInterruptRound
         tracker.inArenaFlow = false
+        tracker.inAllianceFlow = false
         tracker.arenaQuickDeployed = false
         tracker.arenaDefenseSaveTapped = false
         tracker.subscreenBackArrowTries = 0
@@ -17743,12 +18038,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.37 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.38 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.37 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 2 `ISS-cae72b3d` (`CROSS_SLICE_MACRO_LOOP::autoloop_hub::modal_close_x_mid`):
--- tighten `modal_close_x_mid` (sim=94/minScore=0.96/strictRegion) & `modal_overview_close_x` (sim=93/strictRegion), fix
--- World Map `clearDismissGuards` wipe + bounded `maxTries=2` + `not onCityOrWorldHud` guard on dimmed-modal close-X +
--- `worldExitTries` `hud_city_btn`->`key("back")` escalation + World Map leaf guard in `isQuickQueueOpen`; 330 anchors, ZERO spend.
+-- Wave 56.38 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 3 `ISS-2bc52212` + `ISS-e11cbf93` + `ISS-234451dd`:
+-- fix 2+ Barracks tabbed-layout shift (`btn_troop_train_blue` / `barracks_training_progress_bar`) + post-tap verification/telemetry,
+-- 16:9 Alliance Hub `top_right`/`top_left` tiles + 5 static 16:9 Alliance subscreen anchors (`*_16x9` + `alliance_chest_tab_loot_inactive`),
+-- and P0 Switch-Alliance `温馨提示` modal guard (`modal_alliance_switch_close_x` + `inAllianceFlow`); 336 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

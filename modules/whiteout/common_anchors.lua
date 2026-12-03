@@ -979,6 +979,22 @@ M.DAILY = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.38 Iter 4 (ISS-234451dd): "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`) modal recommending
+    -- leaving current alliance to join another (`加入` at 723,2080). Locks onto the 4 static slate-blue Alliance stat icons
+    -- (`成员/实力/排名/等级` on white card, independent of crest color/name/font) and taps top-right `×` (1335,413)!
+    -- Verified 2/2 TP (`100331_c45f/cycle_2_after.png` & `issue_c2_stagnation.png`, score=1.00), 0/68 FP across 70 PNGs.
+    modal_alliance_switch_close_x = {
+        mainColor = "0x476887",
+        offsets = "27|-195|0xE3EDFB,20|117|0xBECBDB,0|-117|0xA8B6C9,-28|78|0xE3EDFB,13|0|0x778CA4,-28|0|0x637C96,-28|-78|0xE3EDFB",
+        region = { 164, 1314, 271, 1786 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 1117, -1176 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_alliance_join_green = {
         mainColor = "0x26B756",
         offsets = "29|-37|0xFFFFFF,-116|-73|0x25B756,116|24|0x25B555,0|-12|0x0F2414,-116|24|0x25B756",
@@ -987,38 +1003,55 @@ M.DAILY = {
         tapOffset = { 0, -24 },
         attach = "right",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Re-anchor Alliance Hub tiles from vertical-center (`right`/`left`, -320px drift on 16:9)
+    -- to `top_right`/`top_left` covering both 20:9 Phone (notch) & 16:9 MuMu/720p (no-notch, ~-79..-139px Y offset); 1/1 TP, 0 FP each!
     btn_alliance_help_tile = {
         mainColor = "0x00DBFD",
         offsets = "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F",
-        region = { 732, 2174, 926, 2371 },
+        region = { 732, 2090, 926, 2380 },
         similarity = 88,
         tapOffset = { 201, -57 },
-        attach = "right",
+        attach = "top_right",
     },
     btn_alliance_chest_tile = {
         mainColor = "0x03DAFD",
         offsets = "-43|-74|0xD27416,29|-119|0x4E7FA9,-87|-15|0xFAFEF9,-87|-119|0x08529C,-15|-89|0x5496FF",
-        region = { 732, 1374, 926, 1571 },
+        region = { 732, 1290, 926, 1580 },
         similarity = 88,
         tapOffset = { 172, -52 },
-        attach = "right",
+        attach = "top_right",
     },
     btn_alliance_tech_tile = {
         mainColor = "0x02DAFD",
         offsets = "86|59|0x032F48,86|-45|0xE4EBF3,-15|44|0x7493B6,43|44|0x20ACC6,86|14|0x07549E",
-        region = { 732, 1904, 926, 2101 },
+        region = { 732, 1780, 926, 2110 },
         similarity = 88,
         tapOffset = { 244, 2 },
-        attach = "right",
+        attach = "top_right",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 140->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_help_screen_header = {
         mainColor = "0x00315E",
         offsets = "113|31|0xFFFFFF,-85|10|0xB0B1B1,113|-31|0x586678,56|31|0xC9C9CA,85|0|0x091D37,-28|41|0x00325E,-56|-42|0x00325F",
-        region = { 152, 140, 496, 283 },
+        region = { 152, 55, 496, 283 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { -239, 0 },
+        attach = "top_left",
+    },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): 16:9 MuMu font-calibrated `联盟互助` top header (1/1 TP, 0/56 FP).
+    alliance_help_screen_header_16x9 = {
+        mainColor = "0x00315F",
+        offsets = "107|40|0xFFFFFF,-107|48|0x022D57,80|-8|0x0A1930,53|8|0x00315F,80|8|0x072242,-27|48|0x032B52,80|40|0x022D56",
+        region = { 164, 19, 496, 141 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 16 },
+        capture = { 1440, 2560 },
         attach = "top_left",
     },
     btn_alliance_help_all_green = {
@@ -1029,14 +1062,30 @@ M.DAILY = {
         tapOffset = { 0, 12 },
         attach = "bottom",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 140->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_chest_screen_header = {
         mainColor = "0x12416D",
         offsets = "115|31|0x4D545D,-115|-32|0x103960,29|-11|0x343C4A,86|-32|0x0F3559,57|21|0x123352,-86|31|0x143E65,0|31|0x112D4B",
-        region = { 150, 140, 500, 285 },
+        region = { 150, 55, 500, 285 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
+        attach = "top_left",
+    },
+    -- Wave 56.38 Iter 3 (ISS-e11cbf93): 100% static `宝箱` top-left title bar (replaces animated golden chest rays;
+    -- 1/1 TP on w3_mumu1_alliance_chests.png, 0/62 FP across 63 3-res PNGs including Tech/Help/Shop/Hub).
+    alliance_chest_screen_header_16x9 = {
+        mainColor = "0x134370",
+        offsets = "57|-34|0xFFFFFF,-43|-8|0x0F233A,57|26|0x144068,-14|-43|0x103E6A,14|26|0x154774,-43|9|0x12385F,57|-8|0xFFFFFF",
+        region = { 304, 14, 496, 141 },
+        similarity = 90,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 14, -8 },
+        capture = { 1440, 2560 },
         attach = "top_left",
     },
     btn_alliance_chest_claim_all_green = {
@@ -1055,13 +1104,27 @@ M.DAILY = {
         tapOffset = { 0, -28 },
         attach = "right",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 869->740 to cover 16:9 no-notch `盟友赠礼` tab.
     alliance_chest_tab_gifts_inactive = {
         mainColor = "0x2E68A0",
         offsets = "-92|25|0xB5DBFF,69|0|0x7BA3CF,-46|25|0x4679AE,-69|-35|0x2E69A2,0|25|0x96BEE5",
-        region = { 914, 869, 1206, 996 },
+        region = { 914, 740, 1206, 996 },
         similarity = 88,
         tapOffset = { 0, 0 },
         attach = "top_right",
+    },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): Left `战利品宝箱` inactive tab (when Chests opens directly on `盟友赠礼`; 1/1 TP, 0/56 FP).
+    alliance_chest_tab_loot_inactive = {
+        mainColor = "0x2F69A2",
+        offsets = "105|37|0xB5DBFF,-210|62|0x2E69A2,210|-38|0x2E69A2,-105|-38|0x2E69A2,-105|62|0x2E69A2,210|62|0x2E69A2",
+        region = { 74, 709, 696, 881 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -20, 12 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
     },
     alliance_tech_screen_header = {
         mainColor = "0x0D2E57",
@@ -1074,6 +1137,19 @@ M.DAILY = {
         tapOffset = { 0, 0 },
         attach = "top_left",
     },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): Font-independent Alliance Tech `排行` banner icon (1/1 TP, 0/56 FP).
+    alliance_tech_screen_header_16x9 = {
+        mainColor = "0x147DCB",
+        offsets = "59|-36|0xFFFFFF,98|92|0x0D63B3,-39|92|0x0C5FB1,117|-55|0x0C6DBE,-39|-55|0x107DCC,117|19|0x0C6BBB,-39|37|0x197DCA",
+        region = { 1174, 194, 1426, 431 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 39, 19 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+    },
     alliance_tech_recommend_thumb = {
         mainColor = "0x01C028",
         offsets = "30|32|0xFFFFFE,15|-32|0x7B8CA8,-31|-32|0x0D457D,-16|24|0x47D060,-16|-16|0xBDC2CE",
@@ -1085,17 +1161,32 @@ M.DAILY = {
     btn_alliance_shop_tile = {
         mainColor = "0x00DAFC",
         offsets = "-112|-16|0xE83933,-64|48|0x125798,-48|-64|0xF5F7F6,-128|32|0x7C9EC1,-128|-64|0x5CE0FC",
-        region = { 48, 1891, 274, 2119 },
+        region = { 48, 1780, 274, 2120 },
         similarity = 88,
         tapOffset = { 135, 0 },
-        attach = "left",
+        attach = "top_left",
     },
+    -- Wave 56.38 (ISS-e11cbf93): Widen y1 145->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_shop_screen_header = {
         mainColor = "0x1BACED",
         offsets = "103|-35|0xFFFFFF,-103|-35|0x2D4652,-52|-9|0x8B9AA7,26|-52|0x107FC0,52|17|0x3C6A7F",
-        region = { 155, 145, 485, 280 },
+        region = { 155, 55, 485, 280 },
         similarity = 88,
+        strictRegion = true,
         tapOffset = { 0, -18 },
+        attach = "top_left",
+    },
+    -- Wave 56.38 Iter 2 (ISS-e11cbf93): 16:9 Alliance Shop scalloped cyan awning header (1/1 TP, 0/56 FP).
+    alliance_shop_screen_header_16x9 = {
+        mainColor = "0x23BDF9",
+        offsets = "114|-53|0x105E8A,-114|-75|0x0B8CB5,28|-21|0xFFFFFF,-114|11|0x3CE2FE,57|-43|0x179DDF,-28|-75|0x1075B1,114|11|0x25BFF9",
+        region = { 159, 9, 511, 161 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -32 },
+        capture = { 1440, 2560 },
         attach = "top_left",
     },
     alliance_shop_confirm_header = {
@@ -2097,10 +2188,12 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "right",
     },
+    -- Wave 56.38 (ISS-2bc52212): Widen y1 1950->1700 so 2+ Barracks bottom tab bar (`盾兵营/矛兵营/射手营`, ~180px upward shift,
+    -- y=1908 on 1440x2560 090824_83c6 & 091147_1b33) matches 2/2 TP with 0 FP alongside pre-tab 1-Barracks layout!
     barracks_training_progress_bar = {
         mainColor = "0x27598D",
         offsets = "-340|-39|0xFFFFFF,340|-49|0x152E46,170|-59|0x0D0D0D,-170|-78|0x36637C,255|0|0x27598D,-255|0|0x27598D,-85|0|0x27598D,85|0|0x27598D",
-        region = { 331, 1950, 1314, 2120 },
+        region = { 331, 1700, 1314, 2120 },
         similarity = 90,
         minScore = 0.96,
         fallback = false,
@@ -2109,10 +2202,12 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "bottom",
     },
+    -- Wave 56.38 (ISS-2bc52212): Widen y1 2306->2080 so 2+ Barracks bottom tab bar (`盾兵营/矛兵营/射手营`, ~180px upward shift,
+    -- y=2236 on 1440x2560 w3_mumu1_barracks_idle.png) matches 1/1 TP with 0 FP (never matches yellow 立即完成 or blue 加速)!
     btn_troop_train_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
-        region = { 726, 2306, 1394, 2514 },
+        region = { 726, 2080, 1394, 2514 },
         similarity = 90,
         minScore = 0.96,
         fallback = false,

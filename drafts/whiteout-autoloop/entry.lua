@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.37 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.38 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.37 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 2 `ISS-cae72b3d` (`CROSS_SLICE_MACRO_LOOP::autoloop_hub::modal_close_x_mid`):
--- tighten `modal_close_x_mid` (sim=94/minScore=0.96/strictRegion) & `modal_overview_close_x` (sim=93/strictRegion), fix
--- World Map `clearDismissGuards` wipe + bounded `maxTries=2` + `not onCityOrWorldHud` guard on dimmed-modal close-X +
--- `worldExitTries` `hud_city_btn`->`key("back")` escalation + World Map leaf guard in `isQuickQueueOpen`; 330 anchors, ZERO spend.
+-- Wave 56.38 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 3 `ISS-2bc52212` + `ISS-e11cbf93` + `ISS-234451dd`:
+-- fix 2+ Barracks tabbed-layout shift (`btn_troop_train_blue` / `barracks_training_progress_bar`) + post-tap verification/telemetry,
+-- 16:9 Alliance Hub `top_right`/`top_left` tiles + 5 static 16:9 Alliance subscreen anchors (`*_16x9` + `alliance_chest_tab_loot_inactive`),
+-- and P0 Switch-Alliance `温馨提示` modal guard (`modal_alliance_switch_close_x` + `inAllianceFlow`); 336 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

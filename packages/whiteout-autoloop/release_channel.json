@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.37",
-  "previousVersion": "1.50.36",
-  "verifiedRunId": "mumu2_20261203_090023_dc69",
+  "promotedVersion": "1.50.38",
+  "previousVersion": "1.50.37",
+  "verifiedRunId": "mumu1_20261203_101311_b48a",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Full-Track QA passed on mumu2 (mumu2_20261203_090023_dc69, 2/2 cycles, 0 spend) + mumu1 cross-res (mumu1_20261203_090824_83c6, 1/1 cycle, 100% effective, 0 spend). Resolves ISS-cae72b3d.",
-  "promotedAt": "2026-12-03T09:11:18.596Z",
+  "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd.",
+  "promotedAt": "2026-12-03T10:23:18.680Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.17",
-      "previousVersion": "1.50.16",
-      "verifiedRunId": "mumu1_20261202_092905_a530,phone_20261202_093938_3479",
-      "verifiedBy": "gmide-qa-watcher (mumu1+phone)",
-      "qaNotes": "Wave 8 v1.50.17 verified on mumu1 (1440x2560, mumu1_20261202_092905_a530) and phone (1440x3200, phone_20261202_093938_3479): 0 issues, 0 ineffectiveLoops, strictly 0 diamond/cash spend (mumu1 4122->4122, phone 24337->24337), ISS-998ad7e7 & ISS-c53b2d75 resolved.",
-      "promotedAt": "2026-12-02T09:47:46.747Z"
-    },
     {
       "action": "promote",
       "version": "1.50.19",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Full-Track QA passed on mumu2 (mumu2_20261203_090023_dc69, 2/2 cycles, 0 spend) + mumu1 cross-res (mumu1_20261203_090824_83c6, 1/1 cycle, 100% effective, 0 spend). Resolves ISS-cae72b3d.",
       "promotedAt": "2026-12-03T09:11:18.596Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.38",
+      "previousVersion": "1.50.37",
+      "verifiedRunId": "mumu1_20261203_101311_b48a",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd.",
+      "promotedAt": "2026-12-03T10:23:18.680Z"
     }
   ]
 }

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.37（Wave 56.37 Ops Wave 2 candidate + 330 锚点）：修复 ISS-cae72b3d 720p 野外邻城弹窗 modal_close_x_mid / modal_overview_close_x 菱形蓝边误判（收紧 sim=94/93 + strictRegion 0/17 FP）与 clearDismissGuards 野外清零导致的 autoloop_hub 跨切片死循环，对 5 类暗屏关窗 X 增加明屏主城/野外 HUD 隔离（护航首充禁区）+ maxTries=2 跌落逃生 + hud_city_btn->key(\"back\") 野外脱困，并增加 isQuickQueueOpen 野外锚点叶子隔离（消除 082034_75ab R14 野外误触快捷队列抽屉）；严格零耗钻零消费。",
-  "version": "1.50.37",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.38（Wave 56.38 Ops Wave 3 Iter 4 candidate + 336 锚点）：修复 ISS-2bc52212（2+ 兵营底部标签页上移 + 训兵后校验/补货/忙态遥测）、ISS-e11cbf93（联盟中心 4 磁贴 top_right/top_left + 5 个静态 16:9 子页锚点 + isAllianceChestScreen 静态页签双兜底）与 ISS-234451dd（盟主不活跃换盟推荐温馨提示 P0 关 X 拦截 modal_alliance_switch_close_x + inAllianceFlow 禁误点绿加入）；严格零耗钻零消费。",
+  "version": "1.50.38",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.37（Wave 56.37 candidate：修复 720p 野外邻城 modal_close_x_mid 死循环与野外快捷队列误判，ISS-cae72b3d）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.38（Wave 56.38 Iter 4 candidate：修复 16:9 兵营训练、联盟四子页与换盟推荐弹窗 P0 拦截，ISS-2bc52212 + ISS-e11cbf93 + ISS-234451dd）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1021,6 +1021,24 @@
     },
     "intel_battle_victory_banner": {
       "bundled": true
+    },
+    "modal_alliance_switch_close_x": {
+      "bundled": true
+    },
+    "alliance_help_screen_header_16x9": {
+      "bundled": true
+    },
+    "alliance_chest_screen_header_16x9": {
+      "bundled": true
+    },
+    "alliance_chest_tab_loot_inactive": {
+      "bundled": true
+    },
+    "alliance_tech_screen_header_16x9": {
+      "bundled": true
+    },
+    "alliance_shop_screen_header_16x9": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1029,8 +1047,8 @@
     "dryRunPassed": true,
     "deviceVerified": true,
     "verifiedAt": 1796273665143,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.37 Ops Wave 2 candidate (330 anchors) offline verified",
-    "traceSummary": "Wave 56.37 Ops Wave 2 candidate (ISS-cae72b3d): modal_close_x_mid (sim=94/minScore=0.96/strictRegion 0/17 FP) + modal_overview_close_x (sim=93/strictRegion 0/17 FP) + clearDismissGuards city-only + dimmed modal X guarded off onCityOrWorldHud with maxTries=2 + worldExitTries key_back escalation + isQuickQueueOpen World Map leaf guard; strictly zero spend",
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.38 Ops Wave 3 Iter 4 candidate (336 anchors) offline verified",
+    "traceSummary": "Wave 56.38 Ops Wave 3 Iter 4 candidate (ISS-2bc52212 + ISS-e11cbf93 + ISS-234451dd): P0 modal_alliance_switch_close_x (2/2 TP, 0/68 FP across 70 PNGs) intercepted strictly before btn_confirm_green + tracker.inAllianceFlow guard + static 16:9 Alliance subscreen headers + 2+ Barracks tabbed layout; strictly zero spend",
     "assetZeroSpendAudit": {
       "checked": true,
       "gateMode": "warn",
@@ -1041,9 +1059,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu2_20261203_090023_dc69",
-    "promotedAt": "2026-12-03T09:11:18.596Z",
+    "verifiedRunId": "mumu1_20261203_101311_b48a",
+    "promotedAt": "2026-12-03T10:23:18.680Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Full-Track QA passed on mumu2 (mumu2_20261203_090023_dc69, 2/2 cycles, 0 spend) + mumu1 cross-res (mumu1_20261203_090824_83c6, 1/1 cycle, 100% effective, 0 spend). Resolves ISS-cae72b3d."
+    "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd."
   }
 }

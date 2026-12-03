@@ -275,6 +275,7 @@ function M.register(rt, tracker, anchors, opts)
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
+        troops = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
         chief_orders = { 300, 600, 1200 },
@@ -734,6 +735,22 @@ function M.register(rt, tracker, anchors, opts)
 
     local sQuickTroopsEnter = modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
         prefix = "loop_quick_troops",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("troops", 120, 300)
+            r.trace("troops_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        onResourceShortage = function(r, reason)
+            local sec, streak = markEmptyBackoff("troops", 120, 300)
+            r.trace("troops_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
+            if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
+                clearEmptyLock("gather", true)
+                clearCooldown("gather")
+                r.trace("shortage_wake_gather", {
+                    source = "troops_resource_shortage",
+                    resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                })
+            end
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -1056,6 +1073,11 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevGatherYield = curGatherYield
             clearEmptyLock("gather", true)
         end
+        local curTroopsYield = summary.troopsTrained or 0
+        if curTroopsYield > (tracker._prevTroopsYield or 0) then
+            tracker._prevTroopsYield = curTroopsYield
+            clearEmptyLock("troops", true)
+        end
         local curBagYield = summary.bagItemsUsed or 0
         if curBagYield > (tracker._prevBagYield or 0) then
             tracker._prevBagYield = curBagYield
@@ -1253,8 +1275,8 @@ function M.register(rt, tracker, anchors, opts)
 
         local onChatScreen = not cityHudVisible
             and not nav.isMailScreen(r, anchors)
-            and not (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-            and not (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+            and not nav.isAllianceHelpScreen(r, anchors)
+            and not nav.isAllianceChestScreen(r, anchors)
             and anchors.btn_chat_close_x
             and r.exists("btn_chat_close_x", { quiet = true })
 
@@ -1370,9 +1392,11 @@ function M.register(rt, tracker, anchors, opts)
         if not cityHudVisible and not inBuildingDrawer and allowDaily and isReady("alliance")
             and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
                 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-                or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-                or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
-                or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+                or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+                or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+                or nav.isAllianceHelpScreen(r, anchors)
+                or nav.isAllianceChestScreen(r, anchors)
+                or nav.isAllianceShopScreen(r, anchors)
                 or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
                 or nav.isAllianceTechScreen(r, anchors)
                 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
@@ -1559,6 +1583,7 @@ function M.register(rt, tracker, anchors, opts)
         unknownFinalBackSent = false
         lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenInterruptRound
         tracker.inArenaFlow = false
+        tracker.inAllianceFlow = false
         tracker.arenaQuickDeployed = false
         tracker.arenaDefenseSaveTapped = false
         tracker.subscreenBackArrowTries = 0

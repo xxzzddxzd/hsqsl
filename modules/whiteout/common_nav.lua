@@ -564,10 +564,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-            or (opts.anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-            or (opts.anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+            or (opts.anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+            or (opts.anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+            or (opts.anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+            or M.isAllianceHelpScreen(r, opts.anchors)
+            or M.isAllianceChestScreen(r, opts.anchors)
             or M.isAllianceTechScreen(r, opts.anchors)
-            or (opts.anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+            or M.isAllianceShopScreen(r, opts.anchors)
             or (opts.anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
             or (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
             or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
@@ -615,7 +618,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
+        -- Wave 56.38 Iter 4 (ISS-234451dd): Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`) modal
+        -- STRICTLY BEFORE `btn_confirm_green` can tap green `加入` (723,2080) and dismiss cleanly via top-right `×` (1335,413)!
+        if opts.anchors and opts.anchors.modal_alliance_switch_close_x
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_alliance_switch_close_x", {
+                reason = "dismiss_alliance_switch_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
+            return true
+        end
         if not inCheckin and not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and not (tracker and tracker.inAllianceFlow == true)
             and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -1075,16 +1089,52 @@ function M.isVipScreen(r, anchors)
     return r.exists("vip_screen_header", { quiet = true })
 end
 
--- Wave 48 guard helper: true ONLY on real Alliance Tech screen (excludes Building/Furniture drawers & City/World HUD).
+-- Wave 48 / Wave 56.38 Iter 2 guard helpers: Cross-resolution (20:9 + 16:9 + 720p) Alliance subscreen detectors.
 function M.isAllianceTechScreen(r, anchors)
-    if not anchors or not anchors.alliance_tech_screen_header then return false end
+    if not anchors then return false end
+    if not anchors.alliance_tech_screen_header and not anchors.alliance_tech_screen_header_16x9 then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true })) then
         return false
     end
-    return r.exists("alliance_tech_screen_header", { quiet = true })
+    return (anchors.alliance_tech_screen_header and r.exists("alliance_tech_screen_header", { quiet = true }))
+        or (anchors.alliance_tech_screen_header_16x9 and r.exists("alliance_tech_screen_header_16x9", { quiet = true }))
+        or false
+end
+
+function M.isAllianceChestScreen(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+        or (anchors.alliance_chest_screen_header_16x9 and r.exists("alliance_chest_screen_header_16x9", { quiet = true })) then
+        return true
+    end
+    -- Wave 56.38 Iter 3 (ISS-e11cbf93): Static `战利品宝箱` / `盟友赠礼` inactive tab anchors (gated on `<` back arrow)
+    -- provide 100% animation-proof secondary recognition of the Alliance Chests screen across all resolutions.
+    if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        return (anchors.alliance_chest_tab_loot_inactive and r.exists("alliance_chest_tab_loot_inactive", { quiet = true }))
+            or (anchors.alliance_chest_tab_gifts_inactive and r.exists("alliance_chest_tab_gifts_inactive", { quiet = true }))
+            or false
+    end
+    return false
+end
+
+function M.isAllianceHelpScreen(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
+        or (anchors.alliance_help_screen_header_16x9 and r.exists("alliance_help_screen_header_16x9", { quiet = true }))
+        or false
+end
+
+function M.isAllianceShopScreen(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    return (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+        or (anchors.alliance_shop_screen_header_16x9 and r.exists("alliance_shop_screen_header_16x9", { quiet = true }))
+        or false
 end
 
 -- Wave 48 (ISS-8e5eccc5): Universal forced-tutorial-hand unblock on subscreens (`not cityHudVisible`).
@@ -1699,8 +1749,8 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Strictly gated against Mail / Alliance Help / Alliance Chest (in addition to tightened Contacts+X anchor).
     local onMailOrAllianceHeader = anchors and (
         M.isMailScreen(r, anchors)
-        or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-        or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
+        or M.isAllianceHelpScreen(r, anchors)
+        or M.isAllianceChestScreen(r, anchors)
     )
     if not onMailOrAllianceHeader and anchors and anchors.btn_chat_close_x
         and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
@@ -1751,6 +1801,13 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Android `key("back")`. Try 1 taps safe dark top backdrop `(720, 120, top)`; Try 2+ taps the FREE right blue
     -- `加入联盟` button via `modal_alliance_welcome_banner` tapOffset (NEVER left yellow `建立联盟`!) to reach the
     -- standard Alliance List (`alliance_join_screen_marker`) which has `<` back arrow!
+    if anchors and anchors.modal_alliance_switch_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
+            reason = "dismiss_alliance_switch_modal",
+            afterMs = delay + 900,
+        }) then
+        return true
+    end
     if anchors and anchors.modal_alliance_welcome_banner
         and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
         tracker.allianceWelcomeDismissTries = (tracker.allianceWelcomeDismissTries or 0) + 1

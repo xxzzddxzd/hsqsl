@@ -541,6 +541,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         joinTapped = false,
         chestOpened = false,
         chestGiftsChecked = false,
+        chestLootChecked = false,
         chestClaims = 0,
         shopOpened = false,
         shopWeeklyChecked = false,
@@ -563,6 +564,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.joinTapped = false
         st.chestOpened = false
         st.chestGiftsChecked = false
+        st.chestLootChecked = false
         st.chestClaims = 0
         st.shopOpened = false
         st.shopWeeklyChecked = false
@@ -583,6 +585,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             onEmptyVisit(r, reason or "alliance_complete")
         end
         resetFlow()
+        tracker.inAllianceFlow = false
         tracker.resetStreak()
         if nextState then
             return nextState
@@ -591,12 +594,16 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        tracker.inAllianceFlow = true
         if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
             or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
-            or (anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }))
-            or (anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }))
-            or (anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }))
+            or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+            or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+            or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+            or nav.isAllianceHelpScreen(r, anchors)
+            or nav.isAllianceChestScreen(r, anchors)
+            or nav.isAllianceShopScreen(r, anchors)
             or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
             or nav.isAllianceTechScreen(r, anchors)
             or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true })) then
@@ -635,6 +642,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sAction, function(r)
+        tracker.inAllianceFlow = true
         -- 1. Inside Alliance Tech Donation Modal: tap RIGHT BLUE resource donation ONLY (NEVER left yellow diamond button!)
         if anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }) then
             st.techOpened = true
@@ -659,39 +667,45 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 2. Inside `联盟宝箱` (Alliance Chests): claim FREE green `一键领取` / `领取` across BOTH `战利品宝箱` & `盟友赠礼` tabs!
         --    STRICTLY NEVER taps blue `前往` buttons!
-        if anchors.alliance_chest_screen_header and r.exists("alliance_chest_screen_header", { quiet = true }) then
+        if nav.isAllianceChestScreen(r, anchors) then
             st.chestOpened = true
             st.waitTicks = 0
-            if st.chestClaims < maxChestClaims then
-                if anchors.btn_alliance_chest_claim_all_green
-                    and r.tapAnchor("btn_alliance_chest_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
-                    r.resetStagnation()
-                    st.chestClaims = st.chestClaims + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
-                    end
-                    r.trace("daily_alliance_chest_claim", { mode = "claim_all", count = st.chestClaims })
-                    return
+            if st.chestClaims < (maxChestClaims + 3)
+                and anchors.btn_alliance_chest_claim_all_green
+                and r.tapAnchor("btn_alliance_chest_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
+                r.resetStagnation()
+                st.chestClaims = st.chestClaims + 1
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
+                if summary then
+                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
                 end
-                if anchors.btn_alliance_chest_claim_green
-                    and r.tapAnchor("btn_alliance_chest_claim_green", { quiet = true, afterMs = delay + 550 }) then
-                    r.resetStagnation()
-                    st.chestClaims = st.chestClaims + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
-                    end
-                    r.trace("daily_alliance_chest_claim", { mode = "single", count = st.chestClaims })
-                    return
+                r.trace("daily_alliance_chest_claim", { mode = "claim_all", count = st.chestClaims })
+                return
+            end
+            if st.chestClaims < maxChestClaims
+                and anchors.btn_alliance_chest_claim_green
+                and r.tapAnchor("btn_alliance_chest_claim_green", { quiet = true, afterMs = delay + 550 }) then
+                r.resetStagnation()
+                st.chestClaims = st.chestClaims + 1
+                tracker.speedupsExhausted = false
+                tracker.newSpeedupsHarvested = true
+                if summary then
+                    summary.allianceChestsClaimed = (summary.allianceChestsClaimed or 0) + 1
                 end
+                r.trace("daily_alliance_chest_claim", { mode = "single", count = st.chestClaims })
+                return
             end
             if not st.chestGiftsChecked and anchors.alliance_chest_tab_gifts_inactive
                 and r.tapAnchor("alliance_chest_tab_gifts_inactive", { quiet = true, afterMs = delay + 550 }) then
                 st.chestGiftsChecked = true
                 r.trace("daily_alliance_chest_switch_gifts", {})
+                return
+            end
+            if not st.chestLootChecked and anchors.alliance_chest_tab_loot_inactive
+                and r.tapAnchor("alliance_chest_tab_loot_inactive", { quiet = true, afterMs = delay + 550 }) then
+                st.chestLootChecked = true
+                r.trace("daily_alliance_chest_switch_loot", {})
                 return
             end
             if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
@@ -750,7 +764,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         -- 2c. Inside `联盟商店` (`今日` tab -> `本周` Weekly tab): buy FREE Alliance-Coin Build/Research Speedups ONLY (ZERO diamonds!)
-        if anchors.alliance_shop_screen_header and r.exists("alliance_shop_screen_header", { quiet = true }) then
+        if nav.isAllianceShopScreen(r, anchors) then
             st.shopOpened = true
             st.shopConfirmTries = 0
             while st.shopBought < maxShopBuys and st.shopItemIdx <= #SHOP_SPEEDUP_ITEMS do
@@ -811,7 +825,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 4. Inside `联盟互助`: tap FREE green `全部帮助` ONLY (NEVER touch paid monthly card blue `查看`!)
         --    Earns up to 2,000 FREE Alliance Coins/day -> returns to Alliance Hub so `联盟商店` can spend them!
-        if anchors.alliance_help_screen_header and r.exists("alliance_help_screen_header", { quiet = true }) then
+        if nav.isAllianceHelpScreen(r, anchors) then
             st.helpOpened = true
             if not st.helpTapped and anchors.btn_alliance_help_all_green
                 and r.tapAnchor("btn_alliance_help_all_green", { quiet = true, afterMs = delay + 600 }) then
@@ -841,7 +855,11 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         -- 5. On Alliance Main Hub (already joined!): chain `联盟宝箱` -> `联盟科技` (earn coins!) -> `联盟互助` (earn up to 2K coins!) -> `联盟商店` (spend coins on `今日`+`本周`!)
-        if anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }) then
+        local onAllianceHub = (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
+            or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
+            or (anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
+            or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
+        if onAllianceHub then
             if not st.chestOpened and anchors.btn_alliance_chest_tile
                 and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
                 st.chestOpened = true
@@ -857,10 +875,10 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 r.trace("daily_alliance_open_tech", {})
                 return
             end
-            if not st.helpOpened then
+            if not st.helpOpened and anchors.btn_alliance_help_tile
+                and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
                 st.helpOpened = true
                 st.waitTicks = 0
-                r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 })
                 r.trace("daily_alliance_open_help", {})
                 return
             end
