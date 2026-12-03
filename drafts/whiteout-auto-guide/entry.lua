@@ -1,7 +1,7 @@
--- whiteout-auto-guide v2.52.30 (com.gof.global — 寒霜启示录-主线推进)
+-- whiteout-auto-guide v2.52.31 (com.gof.global — 寒霜启示录-主线推进)
 -- Modular AI-native continuous progression skill built on gmRuntime v2.5.0 + whiteout/* shared library.
--- Wave 56.30 (`1440x3200` + `1440x2560` + `720x1280`): synced 720p `hero_detail_next_arrow_720p` & Hero
--- slow-720p wait/cooldown fixes (`ISS-95a27e01`); 318 anchors, ZERO spend.
+-- Wave 56.31 (`1440x3200` + `1440x2560` + `720x1280`): synced 720p Lighthouse Intel CTAs & slow-720p settle
+-- (`ISS-6c3ab7e0`); 322 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

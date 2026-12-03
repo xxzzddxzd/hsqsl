@@ -17,7 +17,10 @@ local M = {}
 
 local INTEL_SUBSCREEN_ANCHORS = {
     "btn_intel_goto_view_blue",
+    "btn_intel_goto_view_blue_720p",
+    "modal_intel_card_header_720p",
     "btn_intel_rescue_green",
+    "btn_intel_rescue_green_720p",
     "btn_intel_explore_blue",
 }
 

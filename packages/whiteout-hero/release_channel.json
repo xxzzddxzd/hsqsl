@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.30",
-  "previousVersion": "1.12.29",
-  "verifiedRunId": "mumu2_20261202_222744_9622",
+  "promotedVersion": "1.12.31",
+  "previousVersion": "1.12.30",
+  "verifiedRunId": "mumu2_20261203_002639_047b",
   "verifiedBy": "gmide-qa-watcher (mumu2)",
-  "qaNotes": "Wave 10 v1.50.30 verified on mumu2 (720x1280, mumu2_20261202_222346_ccd5 + mumu2_20261202_222744_9622): 0 issues, bottlenecksCount=0, live hero_detail_fade_settle + hero_starup_btn_red_dot_720p + hero_detail_next_arrow_720p delivered 13 Hero Level-Ups + 4 browsed heroes + 2 free Gold-Key Hero Recruits (hero verdict [S], broke 6-visit D streak), 0 FPs on all 3 new anchors across 864 trace lines, strictly 0 diamond spend (3570->3570, +260 vs 3310 baseline), ISS-95a27e01 resolved.",
-  "promotedAt": "2026-12-02T22:31:07.746Z",
+  "qaNotes": "Wave 10 v1.50.31 verified on mumu2 (720x1280, mumu2_20261203_002639_047b): 2/2 cycles (136r, 54a), 0 issues, bottlenecksCount=0, 0 intel_exit_timeout, toast-proof modal_intel_card_header_720p cut through the 720p performance toast (6 TPs, 0 FPs across 1347 traces) delivering intelDispatched=2 (intel verdict [S] 17/17 effective actions, broke 6-visit D streak) + gatherDispatched=1 + troopsTrained=2 + furnaceUpgrades=1, strictly 0 diamond spend (+40 earned 3790->3830 across all 4 lossless PNGs, +260 vs 3570 baseline), ISS-6c3ab7e0 resolved.",
+  "promotedAt": "2026-12-03T00:32:52.479Z",
   "history": [
     {
       "action": "promote",
@@ -169,6 +169,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu2)",
       "qaNotes": "Wave 10 v1.50.30 verified on mumu2 (720x1280, mumu2_20261202_222346_ccd5 + mumu2_20261202_222744_9622): 0 issues, bottlenecksCount=0, live hero_detail_fade_settle + hero_starup_btn_red_dot_720p + hero_detail_next_arrow_720p delivered 13 Hero Level-Ups + 4 browsed heroes + 2 free Gold-Key Hero Recruits (hero verdict [S], broke 6-visit D streak), 0 FPs on all 3 new anchors across 864 trace lines, strictly 0 diamond spend (3570->3570, +260 vs 3310 baseline), ISS-95a27e01 resolved.",
       "promotedAt": "2026-12-02T22:31:07.746Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.31",
+      "previousVersion": "1.12.30",
+      "verifiedRunId": "mumu2_20261203_002639_047b",
+      "verifiedBy": "gmide-qa-watcher (mumu2)",
+      "qaNotes": "Wave 10 v1.50.31 verified on mumu2 (720x1280, mumu2_20261203_002639_047b): 2/2 cycles (136r, 54a), 0 issues, bottlenecksCount=0, 0 intel_exit_timeout, toast-proof modal_intel_card_header_720p cut through the 720p performance toast (6 TPs, 0 FPs across 1347 traces) delivering intelDispatched=2 (intel verdict [S] 17/17 effective actions, broke 6-visit D streak) + gatherDispatched=1 + troopsTrained=2 + furnaceUpgrades=1, strictly 0 diamond spend (+40 earned 3790->3830 across all 4 lossless PNGs, +260 vs 3570 baseline), ISS-6c3ab7e0 resolved.",
+      "promotedAt": "2026-12-03T00:32:52.479Z"
     }
   ]
 }

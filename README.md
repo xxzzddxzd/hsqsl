@@ -8,13 +8,13 @@
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 10 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 320 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含加载启动页 `game_loading_splash_logo`、16:9 竞技场标题 `arena_screen_header_16x9`、日间野外放大镜 `world_btn_search_magnifier_day`、缺货资源图标 `get_more_res_iron`/`get_more_res_coal`、720p 英雄翻页/升星锚点 `hero_detail_next_arrow_720p`/`hero_starup_btn_red_dot_720p` 与 Lv.7 `加入联盟` 欢迎窗 `modal_alliance_welcome_banner`）
+│   ├── common_anchors.lua             # 323 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含加载启动页 `game_loading_splash_logo`、16:9 竞技场标题 `arena_screen_header_16x9`、日间野外放大镜 `world_btn_search_magnifier_day`、缺货资源图标 `get_more_res_iron`/`get_more_res_coal`、720p 英雄翻页/升星、Lv.7 `加入联盟` 欢迎窗与 720p 防吐司遮挡灯塔情报锚点 `modal_intel_card_header_720p`/`btn_intel_goto_view_blue_720p`/`btn_intel_rescue_green_720p`）
 │   ├── common_nav.lua                 # 全局打断（P0 确认退出游戏左橙「取消」拦截含 1 轮 `dismiss_settle` 防连点护栏、断网重连、P0 加载/重连启动页 `game_loading_splash_logo` 纯心跳等待与 70s `gameplayHits` 分流让出/卡死显式告警、首次充值赠送/里程碑现金礼包/储值中心 P0 逃逸、问卷调查红缎带 X 关闭、16:9 剧情跳过、暴风雪弹窗、新解锁、活动弹窗、升级祝贺、探险战败退出）与通用返回/导航（含四方向强制教程手势 dl/dr/down/ul 解堵及竞技场零消费 `防守`/`保存` 强制教程直通、高危关窗 X / 返回箭头与硬件 `key("back")` 双向 1 轮 `dismiss_settle` 防 720p 双发误弹退出窗、15s `lastWorldSwitchTs` 野外未解锁捕锁 600s、家具抽屉隔离、安全雪地退抽屉 `(520,460)`）
 │   ├── mod_autoloop.lua               # 「自循环」感知调度器（根据屏幕实时可办事项、探险实时战斗/胜利页与竞技场 `防守→一键上阵→保存` 强制教程自动路由；含缺货即刻唤醒定向野外采集 `shortage_wake_gather`、全模块含 `research` 严格空访指数退避门控 `600→1200→1800s`、未知子界面 `subscreenEscapeCycles<=2` + 14 拍动画静默等待防周期 3 死循环、施工忙 `isConstructionBusyLocked` `guide_resume` 门控、战败后单次英雄检视去重与全冷却优雅收尾）
 │   ├── mod_city_ops.lua               # 城内建设、熔炉优先（含 720p 建筑顶栏 `升级` 2 拍静默等待与分栏升级页蓝钮 `btn_furnace_speedup_left_half` 零消费直点、720p 熔炉前置 `前往`/`返回` 锚点 + 温度说明 `>>` 直跳 + 即时重定位滑屏）、快捷队列、四队连发野外采集（日/夜双放大镜 + `bottom` 锚定 `600ms` 滑栏精准露出煤/木/肉/铁 + 跨切片持久化 4 路轮询 `_G.GM_GATHER_ROTATION` + `获取更多` 铁矿/煤矿缺货识别 `_G.GM_LAST_SHORTAGE_RESOURCE` 定向优先 + 上中安全雪地 `(720,620,top)` 关抽屉 + `onQueueFull` 180s 即时冷却）、野兽前置 `-` 自动降级（<=3）、领主指令单趟多发（<=4）、资源不足左侧零钻批量补货（×54/×107；`获取更多` 耗尽禁重拍并回滚计数）、队列加速（严守 0 钻石）、<6m 免费完成、联盟帮助与建筑弹窗
 │   ├── mod_daily.lua                  # 每日任务、VIP、邮件多标签红点巡检、联盟宝箱/捐献/商店（优先 -40% 本周建造加速）、常规活动发光积分宝箱/丰收与欢宴/红包
 │   ├── mod_guide.lua                  # 新手/章节引导、建筑前置自动追踪（含 720p 建筑顶栏 `升级` 2 拍静默等待防误判施工忙、分栏升级页直通升级、`获取更多` 空退即时关窗让出 `resource_shortage_refill` 零循环防震荡与建造加速弹窗零消耗即时闭环）与 Day-0 流程
-│   ├── mod_intel.lua                  # 灯塔情报（营救、讨伐、宝箱、自动领取、切野外 2 拍静默等待与 `wilderness_locked` 精准退出及世界/城镇往返）
+│   ├── mod_intel.lua                  # 灯塔情报（720p/1440p 双 `前往查看`/`营救` 锚点、慢速 720p 2 拍 `pinOpenSettleTicks`/`intelOpenSettleTicks` 防早退、`sExit` 暗背景+返回键脱困根除 `intel_exit_timeout`、自动领取与世界/城镇往返）
 │   ├── mod_research.lua               # 学院研究（视觉扫描非 MAX 可研节点 + 滚动 + 零钻批量补货 + 联盟互助 + 免费加速 + 队列1施工忙全前置锁 `prereq_locked_builder_busy` 遥测与快捷队列零浪费秒退缓存 + 跨分辨率前置跳转重定位）
 │   ├── mod_hero.lua                   # 英雄招募（跨切片持久化 `hero_recruit` 冷却防重复空进 + 兼容特训营双布局/免费/银金单多抽 + 可招募碎片解锁）、720p/1440p 升级/升星/技能与多英雄翻页（`hero_detail_next_arrow_720p` + 慢速 720p `listWait>=8`/`detailWait>=9`）
 │   └── mod_exploration.lua            # 探险推图（含 720p 挂机箱 1 拍渲染等待与迟到弹窗接管、`deployHubLagTicks<4` 兼容慢速 720p、实时战斗临界区心跳、战后动画安全跳帧与战败 300s 冷却锁）与挂机收益领取
@@ -25,11 +25,11 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.30 — 主力「自循环」自包含脚本（script.lua + manifest.json）
-    ├── whiteout-auto-guide/           # v2.52.30 — 引导/升炉自包含脚本
-    ├── whiteout-daily/                # v1.49.30 — 日常清扫自包含脚本
-    ├── whiteout-exploration/          # v1.12.30 — 探险自包含脚本
-    ├── whiteout-hero/                 # v1.12.30 — 英雄养成自包含脚本
+    ├── whiteout-autoloop/             # v1.50.31 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-auto-guide/           # v2.52.31 — 引导/升炉自包含脚本
+    ├── whiteout-daily/                # v1.49.31 — 日常清扫自包含脚本
+    ├── whiteout-exploration/          # v1.12.31 — 探险自包含脚本
+    ├── whiteout-hero/                 # v1.12.31 — 英雄养成自包含脚本
     └── whiteout-pet-treasure/         # v2.0.0  — 宠物寻宝自包含脚本
 ```
 
@@ -37,7 +37,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.30`，内嵌 `gmRuntime v2.5.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.31`，内嵌 `gmRuntime v2.5.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

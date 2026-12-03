@@ -4169,12 +4169,55 @@ M.INTEL = {
         tapOffset = { 0, -14 },
         attach = "center",
     },
+    -- Wave 56.31 (ISS-6c3ab7e0 / mumu2_w10_green_tent_card.png): 720p Intel Mission Card blue `前往查看` (clean glow-free).
+    -- Verified 3/3 TPs (`green_tent_card` + `skull_card` + live card, score>=0.8889, x=329..351, y=920 -> tap 329..351,884), 0/247 FPs!
+    btn_intel_goto_view_blue_720p = {
+        mainColor = "0x0573E8",
+        offsets = "-103|-72|0x68B2FC,103|-63|0x4FA5FC,52|-27|0xF6F6F6,-77|0|0x0573E8,103|0|0x0573E8,-52|-45|0xBBBBBB,0|-63|0x4FA5FC,52|0|0x0573E8",
+        region = { 280, 880, 420, 950 },
+        similarity = 88,
+        minScore = 0.87,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -36 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Wave 56.31 (7097/cycle_1_after.png & 2b28): Toast-proof 720p Intel Mission Card blue top header (`y=329..383`,
+    -- 100% ABOVE the 6s `已开启精简模式` white toast at `y=850..960` that completely occludes `前往查看`!).
+    -- Verified 8/8 TPs (score=1.00 across clean + toast-occluded cards, x=286, y=333 -> tap 360,884), 0/242 FPs!
+    modal_intel_card_header_720p = {
+        mainColor = "0x4D82D1",
+        offsets = "-188|53|0xBBDEF9,188|30|0x7CB1ED,-94|46|0x94C8FA,94|38|0x89BEF4,-141|15|0x6297DE,141|7|0x558BD7,-188|0|0x4D83D1,47|0|0x4D83D1",
+        region = { 79, 294, 641, 411 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 74, 551 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     btn_intel_rescue_green = {
         mainColor = "0xFFC61A",
         offsets = "178|-66|0x25B756,72|-66|0xD2D2D2,72|-19|0x8E5648,-106|-66|0x26B756,0|-57|0x145427",
         region = { 440, 1200, 1000, 2200 },
         similarity = 88,
         tapOffset = { 36, -29 },
+        attach = "center",
+    },
+    -- Wave 56.31 (ISS-6c3ab7e0): 720p / 16:9 Survivor Rescue World Card green `营救 10` (base region cut off at y=940 while button sits at y=1039!).
+    -- Verified 2/2 TPs (score>=0.8889, x=251, y=1039 -> tap 358,1065), 0/248 FPs across 250 multi-res PNGs!
+    btn_intel_rescue_green_720p = {
+        mainColor = "0x88F94D",
+        offsets = "35|57|0x068113,-5|66|0xEFF9FF,35|19|0x26B756,25|0|0x47C170,-5|38|0x1FAF4D,20|38|0x25B756,10|19|0x25B756,-5|47|0x0B9325",
+        region = { 224, 999, 311, 1136 },
+        similarity = 88,
+        minScore = 0.87,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 107, 26 },
+        capture = { 720, 1280 },
         attach = "center",
     },
     btn_intel_explore_blue = {
@@ -4831,6 +4874,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
             or M.isIntelScreen(r, opts.anchors)
             or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true }))
+            or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
+            or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
+            or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
@@ -7922,6 +7968,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         attempts = 0,
         worldSwitches = 0,
         worldTapWaitTicks = 0,
+        intelOpenSettleTicks = 0,
+        pinOpenSettleTicks = 0,
         exitReason = nil,
     }
 
@@ -7943,6 +7991,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.attempts = 0
         st.worldSwitches = 0
         st.worldTapWaitTicks = 0
+        st.intelOpenSettleTicks = 0
+        st.pinOpenSettleTicks = 0
         st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
@@ -7990,7 +8040,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function hasActiveTaskUi(r)
         local keys = {
             "btn_intel_goto_view_blue",
+            "btn_intel_goto_view_blue_720p",
+            "modal_intel_card_header_720p",
             "btn_intel_rescue_green",
+            "btn_intel_rescue_green_720p",
             "btn_intel_explore_blue",
             "btn_world_beast_attack_orange",
             "world_beast_card_cta",
@@ -8043,11 +8096,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- On World Map -> tap Lighthouse Intel icon (`情报`)
-        if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 }) then
+        if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
             st.mapMissTicks = 0
+            st.intelOpenSettleTicks = 0
             r.trace("intel_open_from_world", {})
             return sMap
         end
@@ -8130,6 +8184,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if hasActiveTaskUi(r) then
             st.actTicks = 0
             st.mapMissTicks = 0
+            st.pinOpenSettleTicks = 0
             return sAct
         end
 
@@ -8171,7 +8226,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
-                            tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 650)
+                            st.pinOpenSettleTicks = 0
+                            tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
                             st.actTicks = 0
                             r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
                             return sAct
@@ -8196,9 +8252,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Back on World Map after finishing a march/rescue -> re-enter Intel to claim reward or run next pin!
+        -- Wave 56.31 (ISS-6c3ab7e0 / 9939): Absorb up to 4 settle ticks right after tapping `hud_world_btn_intel` on slow 720p!
         if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+            if st.intelOpenSettleTicks < 4 then
+                st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
+                r.heartbeat("intel_map_open_settle")
+                r.sleep(500)
+                return
+            end
             if st.tasksDone < maxTasks and not st.staminaLow then
-                r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 750 })
+                st.intelOpenSettleTicks = 0
+                r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
                 st.mapMissTicks = 0
                 return
             end
@@ -8234,34 +8298,43 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 1. Intel Detail Modal (`前往查看` blue button) — strictly off Bag screen!
-        if not nav.isBagScreen(r, anchors) and anchors.btn_intel_goto_view_blue then
-            local px, py, m = r.find("btn_intel_goto_view_blue", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_intel_goto_view_blue", px, py) and tracker.streak >= 2) then
-                r.resetStagnation()
-                st.actTicks = 0
-                tracker.tapMatch(r, anchors, "btn_intel_goto_view_blue", px, py, m, delay + 900)
-                r.trace("intel_goto_view", {})
-                return
+        -- 1. Intel Detail Modal (`前往查看` blue button — 1440p, 720p, or toast-proof card header above `已开启精简模式` toast!)
+        --    Strictly off Bag & City/World HUD; allow streak < 3 so tap 1 dismisses floating toast if needed and tap 2 hits `前往查看`!
+        if not nav.isBagScreen(r, anchors) and not nav.isOnCityOrWorldHud(r, anchors) then
+            for _, gotoKey in ipairs({ "btn_intel_goto_view_blue", "btn_intel_goto_view_blue_720p", "modal_intel_card_header_720p" }) do
+                if anchors[gotoKey] then
+                    local px, py, m = r.find(gotoKey, { quiet = true })
+                    if px and not (tracker.isSameSpot(gotoKey, px, py) and tracker.streak >= 3) then
+                        r.resetStagnation()
+                        st.actTicks = 0
+                        st.pinOpenSettleTicks = 0
+                        tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 950)
+                        r.trace("intel_goto_view", { anchor = gotoKey })
+                        return
+                    end
+                end
             end
         end
 
-        -- 2. Survivor Rescue World Card (`营救 [stamina]` green button — NEVER matches diamonds!)
-        if anchors.btn_intel_rescue_green then
-            local px, py, m = r.find("btn_intel_rescue_green", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_intel_rescue_green", px, py) and tracker.streak >= 2) then
-                r.resetStagnation()
-                st.actTicks = 0
-                st.lastPinX = -1
-                st.lastPinY = -1
-                tracker.tapMatch(r, anchors, "btn_intel_rescue_green", px, py, m, delay + 1100)
-                st.dispatched = st.dispatched + 1
-                st.tasksDone = st.tasksDone + 1
-                if summary then
-                    summary.intelDispatched = (summary.intelDispatched or 0) + 1
+        -- 2. Survivor Rescue World Card (`营救 [stamina]` green button — 1440p or 720p variant, NEVER matches diamonds!)
+        for _, rescueKey in ipairs({ "btn_intel_rescue_green", "btn_intel_rescue_green_720p" }) do
+            if anchors[rescueKey] then
+                local px, py, m = r.find(rescueKey, { quiet = true })
+                if px and not (tracker.isSameSpot(rescueKey, px, py) and tracker.streak >= 2) then
+                    r.resetStagnation()
+                    st.actTicks = 0
+                    st.pinOpenSettleTicks = 0
+                    st.lastPinX = -1
+                    st.lastPinY = -1
+                    tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
+                    st.dispatched = st.dispatched + 1
+                    st.tasksDone = st.tasksDone + 1
+                    if summary then
+                        summary.intelDispatched = (summary.intelDispatched or 0) + 1
+                    end
+                    r.trace("intel_rescue_dispatched", { dispatched = st.dispatched, anchor = rescueKey })
+                    return sMap
                 end
-                r.trace("intel_rescue_dispatched", { dispatched = st.dispatched })
-                return sMap
             end
         end
 
@@ -8364,8 +8437,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 6. Returned to Intel Map or World Map
+        -- Wave 56.31 (ISS-6c3ab7e0 / 9939 r17->r18): On slow 720p (`mumu2`), tapping a pin takes ~2.5-3.5s to render the mission card;
+        -- absorb up to 5 settle ticks before bouncing back to `sMap` so we never miss the opening card!
         if nav.isIntelScreen(r, anchors) then
             st.combatWait = 0
+            if st.lastPinX > 0 and st.pinOpenSettleTicks < 5 then
+                st.pinOpenSettleTicks = st.pinOpenSettleTicks + 1
+                r.heartbeat("intel_card_open_settle")
+                r.sleep(500)
+                return
+            end
+            st.pinOpenSettleTicks = 0
             if st.actTicks >= 1 and st.lastPinX > 0 then
                 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
                 st.lastPinX = -1
@@ -8445,7 +8527,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 56.31 (ISS-6c3ab7e0): Intel Mission Cards have NO `X` close button and blur `<`! Never idle 8 ticks
+        -- to `intel_exit_timeout` — tap safe top backdrop on tick 2 and escalate to hardware `key("back")` on ticks 4 & 6!
         st.exitTicks = st.exitTicks + 1
+        if st.exitTicks == 2 then
+            r.trace("recovery", { reason = "dismiss_intel_modal_backdrop", exitTicks = st.exitTicks })
+            r.tap(720, 200, { attach = "top", label = "dismiss_intel_modal_backdrop", afterMs = delay + 450 })
+            return
+        end
+        if st.exitTicks == 4 or st.exitTicks == 6 then
+            r.trace("recovery", { reason = "intel_exit_key_back", exitTicks = st.exitTicks })
+            r.key("back", { afterMs = delay + 650 })
+            return
+        end
         if st.exitTicks >= 8 then
             return finishFlow(r, st.exitReason or "intel_exit_timeout")
         end
@@ -15008,7 +15102,10 @@ local M = {}
 
 local INTEL_SUBSCREEN_ANCHORS = {
     "btn_intel_goto_view_blue",
+    "btn_intel_goto_view_blue_720p",
+    "modal_intel_card_header_720p",
     "btn_intel_rescue_green",
+    "btn_intel_rescue_green_720p",
     "btn_intel_explore_blue",
 }
 
@@ -16815,12 +16912,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.30 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.31 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.30 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Hero progression zero-yield (`ISS-95a27e01`):
--- cross-slice persisted `hero_recruit` cooldown (`_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS` + `isRecruitCooling`),
--- slow-720p `listWait>=8` / `detailWait>=9` headroom, and verified `hero_detail_next_arrow_720p` (`1/1`, `0/249` FP);
--- 318 anchors, ZERO spend.
+-- Wave 56.31 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Lighthouse Intel zero-yield & `intel_exit_timeout`
+-- (`ISS-6c3ab7e0`): verified `btn_intel_goto_view_blue_720p` (`1/1`, `0/249` FP) + `btn_intel_rescue_green_720p`
+-- (`2/2`, `0/248` FP), 2-tick `pinOpenSettleTicks`/`intelOpenSettleTicks` settle, and `sExit` backdrop/`key("back")`
+-- escape; 322 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

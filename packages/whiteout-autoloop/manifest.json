@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.30（Wave 56.30 candidate + 320 锚点）：全面打通 mumu2 720p 英雄养成与 Lv.7 加入联盟欢迎弹窗——新增无损 720p 翻页右箭头 hero_detail_next_arrow_720p 与 720p 升星红点 hero_starup_btn_red_dot_720p（均 1/1 命中、0/249 误报），跨切片持久化 hero_recruit 冷却，hero_list_wait/hero_detail_wait 补齐 450ms 节流并新增 detailFadeSettleTicks<2 防 720p 按钮淡入前抢退；同步新增 Lv.7 加入联盟欢迎窗锚点 modal_alliance_welcome_banner 严禁点左黄建立联盟仅安全脱困或进免费联盟列表（ISS-95a27e01）；严格零耗钻零消费。",
-  "version": "1.50.30",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.31（Wave 56.31 candidate + 322 锚点）：全面打通 mumu2 720p 灯塔情报零产出与连续 intel_exit_timeout——新增无损 720p 前往查看锚点 btn_intel_goto_view_blue_720p（1/1 命中、0/249 误报）与 720p 营救锚点 btn_intel_rescue_green_720p（2/2 命中、0/248 误报）；mod_intel 新增慢速 720p 2 拍 pinOpenSettleTicks/intelOpenSettleTicks 防开卡前抢退回地图，并在 sExit 增加第 2 拍顶部暗背景点按与第 4/6 拍硬件返回键根除 intel_exit_timeout（ISS-6c3ab7e0）；严格零耗钻零消费。",
+  "version": "1.50.31",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -968,7 +968,13 @@
     "btn_intel_goto_view_blue": {
       "bundled": true
     },
+    "btn_intel_goto_view_blue_720p": {
+      "bundled": true
+    },
     "btn_intel_rescue_green": {
+      "bundled": true
+    },
+    "btn_intel_rescue_green_720p": {
       "bundled": true
     },
     "btn_intel_explore_blue": {
@@ -998,12 +1004,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796250141741,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.30 candidate (320 anchors) offline verified",
-    "traceSummary": "Wave 56.30 candidate (ISS-95a27e01 + ce54 + d846): hero_starup_btn_red_dot_720p, hero_detail_next_arrow_720p, detailFadeSettleTicks<2, 450ms paced hero waits, persisted hero_recruit cooldown, modal_alliance_welcome_banner; strictly zero spend",
-    "verifiedRunId": "mumu2_20261202_222744_9622",
-    "promotedAt": "2026-12-02T22:31:06.275Z",
+    "verifiedAt": 1796253561463,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.31 candidate (322 anchors) offline verified",
+    "traceSummary": "Wave 56.31 refined candidate (ISS-6c3ab7e0 + 7097/2b28 toast occlusion): toast-proof modal_intel_card_header_720p (8/8 TP incl. occluded cards, 0/242 FP, y=329..383 -> tap 360,884) + btn_intel_goto_view_blue_720p (3/3 TP, 0/247 FP) + btn_intel_rescue_green_720p (2/2 TP, 0/248 FP) + pinOpenSettleTicks<5 + INTEL_SUBSCREEN_ANCHORS/common_nav wiring; 323 anchors, strictly zero spend",
+    "verifiedRunId": "mumu2_20261203_002639_047b",
+    "promotedAt": "2026-12-03T00:32:51.281Z",
     "promotedBy": "gmide-qa-watcher (mumu2)",
-    "qaNotes": "Wave 10 v1.50.30 verified on mumu2 (720x1280, mumu2_20261202_222346_ccd5 + mumu2_20261202_222744_9622): 0 issues, bottlenecksCount=0, live hero_detail_fade_settle + hero_starup_btn_red_dot_720p + hero_detail_next_arrow_720p delivered 13 Hero Level-Ups + 4 browsed heroes + 2 free Gold-Key Hero Recruits (hero verdict [S], broke 6-visit D streak), 0 FPs on all 3 new anchors across 864 trace lines, strictly 0 diamond spend (3570->3570, +260 vs 3310 baseline), ISS-95a27e01 resolved."
+    "qaNotes": "Wave 10 v1.50.31 verified on mumu2 (720x1280, mumu2_20261203_002639_047b): 2/2 cycles (136r, 54a), 0 issues, bottlenecksCount=0, 0 intel_exit_timeout, toast-proof modal_intel_card_header_720p cut through the 720p performance toast (6 TPs, 0 FPs across 1347 traces) delivering intelDispatched=2 (intel verdict [S] 17/17 effective actions, broke 6-visit D streak) + gatherDispatched=1 + troopsTrained=2 + furnaceUpgrades=1, strictly 0 diamond spend (+40 earned 3790->3830 across all 4 lossless PNGs, +260 vs 3570 baseline), ISS-6c3ab7e0 resolved."
   }
 }

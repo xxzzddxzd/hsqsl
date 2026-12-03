@@ -2936,12 +2936,55 @@ M.INTEL = {
         tapOffset = { 0, -14 },
         attach = "center",
     },
+    -- Wave 56.31 (ISS-6c3ab7e0 / mumu2_w10_green_tent_card.png): 720p Intel Mission Card blue `前往查看` (clean glow-free).
+    -- Verified 3/3 TPs (`green_tent_card` + `skull_card` + live card, score>=0.8889, x=329..351, y=920 -> tap 329..351,884), 0/247 FPs!
+    btn_intel_goto_view_blue_720p = {
+        mainColor = "0x0573E8",
+        offsets = "-103|-72|0x68B2FC,103|-63|0x4FA5FC,52|-27|0xF6F6F6,-77|0|0x0573E8,103|0|0x0573E8,-52|-45|0xBBBBBB,0|-63|0x4FA5FC,52|0|0x0573E8",
+        region = { 280, 880, 420, 950 },
+        similarity = 88,
+        minScore = 0.87,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -36 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Wave 56.31 (7097/cycle_1_after.png & 2b28): Toast-proof 720p Intel Mission Card blue top header (`y=329..383`,
+    -- 100% ABOVE the 6s `已开启精简模式` white toast at `y=850..960` that completely occludes `前往查看`!).
+    -- Verified 8/8 TPs (score=1.00 across clean + toast-occluded cards, x=286, y=333 -> tap 360,884), 0/242 FPs!
+    modal_intel_card_header_720p = {
+        mainColor = "0x4D82D1",
+        offsets = "-188|53|0xBBDEF9,188|30|0x7CB1ED,-94|46|0x94C8FA,94|38|0x89BEF4,-141|15|0x6297DE,141|7|0x558BD7,-188|0|0x4D83D1,47|0|0x4D83D1",
+        region = { 79, 294, 641, 411 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 74, 551 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     btn_intel_rescue_green = {
         mainColor = "0xFFC61A",
         offsets = "178|-66|0x25B756,72|-66|0xD2D2D2,72|-19|0x8E5648,-106|-66|0x26B756,0|-57|0x145427",
         region = { 440, 1200, 1000, 2200 },
         similarity = 88,
         tapOffset = { 36, -29 },
+        attach = "center",
+    },
+    -- Wave 56.31 (ISS-6c3ab7e0): 720p / 16:9 Survivor Rescue World Card green `营救 10` (base region cut off at y=940 while button sits at y=1039!).
+    -- Verified 2/2 TPs (score>=0.8889, x=251, y=1039 -> tap 358,1065), 0/248 FPs across 250 multi-res PNGs!
+    btn_intel_rescue_green_720p = {
+        mainColor = "0x88F94D",
+        offsets = "35|57|0x068113,-5|66|0xEFF9FF,35|19|0x26B756,25|0|0x47C170,-5|38|0x1FAF4D,20|38|0x25B756,10|19|0x25B756,-5|47|0x0B9325",
+        region = { 224, 999, 311, 1136 },
+        similarity = 88,
+        minScore = 0.87,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 107, 26 },
+        capture = { 720, 1280 },
         attach = "center",
     },
     btn_intel_explore_blue = {

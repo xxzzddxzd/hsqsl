@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.30 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.31 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.30 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Hero progression zero-yield (`ISS-95a27e01`):
--- cross-slice persisted `hero_recruit` cooldown (`_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS` + `isRecruitCooling`),
--- slow-720p `listWait>=8` / `detailWait>=9` headroom, and verified `hero_detail_next_arrow_720p` (`1/1`, `0/249` FP);
--- 318 anchors, ZERO spend.
+-- Wave 56.31 (`1440x3200` + `1440x2560` + `720x1280`): Fix 720p Lighthouse Intel zero-yield & `intel_exit_timeout`
+-- (`ISS-6c3ab7e0`): verified `btn_intel_goto_view_blue_720p` (`1/1`, `0/249` FP) + `btn_intel_rescue_green_720p`
+-- (`2/2`, `0/248` FP), 2-tick `pinOpenSettleTicks`/`intelOpenSettleTicks` settle, and `sExit` backdrop/`key("back")`
+-- escape; 322 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
