@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.12.34",
-  "previousVersion": "1.12.33",
-  "verifiedRunId": "mumu1_20261203_030823_ae60,mumu2_20261203_033016_67a1",
-  "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
-  "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved).",
-  "promotedAt": "2026-12-03T03:36:52.813Z",
+  "promotedVersion": "1.12.35",
+  "previousVersion": "1.12.34",
+  "verifiedRunId": "mumu1_20261203_042937_851e",
+  "verifiedBy": "gmide-qa-watcher (mumu1)",
+  "qaNotes": "Wave 10 Batch 3 v1.50.35 verified on mumu1 (1440x2560, mumu1_20261203_042937_851e): 2/2 cycles (130r, 66a), 0 issues, 0 research_enter_timeout, 0 research_qq_timeout, 16:9 Quick-Queue + relative tapResearchTab + follow_guide research_screen_handoff + btn_research_start_blue attach=center delivered researchStarts=2 + allianceHelps=2 (research [S,S] 13/13 effective actions, snapped 10-visit E/D streak, MODULE_ZERO_YIELD::research cleared) + furnaceUpgrades=2 + exploreWins=1 (+4460 power 627522->631982), 0 FPs across 1214 traces, 0 proactive bag, strictly 0 diamond spend (+10 earned 6178->6188 across all 4 lossless PNGs, +30 vs 6158 baseline), ISS-52bb0822 resolved.",
+  "promotedAt": "2026-12-03T04:35:31.197Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.12.11",
-      "previousVersion": "1.12.10",
-      "verifiedRunId": "mumu2_20261202_053731_a31e",
-      "verifiedBy": "l2-qa-watcher",
-      "qaNotes": "Wave 56.11 v1.50.11 candidate verified on mumu2 720x1280 (mumu2_20261202_053731_a31e): 0 issues, 0 bottlenecks, C2 100% effective visits, +60 diamonds earned, 0 spend, ISS-248ec952 resolved",
-      "promotedAt": "2026-12-02T05:44:08.353Z"
-    },
     {
       "action": "promote",
       "version": "1.12.13",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1+mumu2)",
       "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved).",
       "promotedAt": "2026-12-03T03:36:52.813Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.12.35",
+      "previousVersion": "1.12.34",
+      "verifiedRunId": "mumu1_20261203_042937_851e",
+      "verifiedBy": "gmide-qa-watcher (mumu1)",
+      "qaNotes": "Wave 10 Batch 3 v1.50.35 verified on mumu1 (1440x2560, mumu1_20261203_042937_851e): 2/2 cycles (130r, 66a), 0 issues, 0 research_enter_timeout, 0 research_qq_timeout, 16:9 Quick-Queue + relative tapResearchTab + follow_guide research_screen_handoff + btn_research_start_blue attach=center delivered researchStarts=2 + allianceHelps=2 (research [S,S] 13/13 effective actions, snapped 10-visit E/D streak, MODULE_ZERO_YIELD::research cleared) + furnaceUpgrades=2 + exploreWins=1 (+4460 power 627522->631982), 0 FPs across 1214 traces, 0 proactive bag, strictly 0 diamond spend (+10 earned 6178->6188 across all 4 lossless PNGs, +30 vs 6158 baseline), ISS-52bb0822 resolved.",
+      "promotedAt": "2026-12-03T04:35:31.197Z"
     }
   ]
 }

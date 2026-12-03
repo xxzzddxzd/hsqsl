@@ -167,6 +167,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
     end
 
+    -- Wave 56.35 (ISS-52bb0822): Tap `发展`/`经济`/`战斗` tab anchored relative to live matched
+    -- `research_screen_marker` (`≡` icon at y=422 on non-notched 16:9 vs y=555 on 20:9; tabs sit 197*s above `my`)!
+    local function tapResearchTab(r, tabTap)
+        local mx, my, m = nil, nil, nil
+        if anchors and anchors.research_screen_marker then
+            mx, my, m = r.find("research_screen_marker", { quiet = true })
+        end
+        if mx then
+            local ms = m and tonumber(m.scaleX)
+            local sx = select(1, r.getScale())
+            local s = (ms and ms > 0) and ms or ((tonumber(sx) and sx > 0) and sx or 1.0)
+            local ty = math.max(40, math.floor(my - 197 * s + 0.5))
+            r.tap(math.floor(tabTap.x * s + 0.5), ty, { raw = true, label = tabTap.label, afterMs = delay + 550 })
+            return
+        end
+        r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+    end
+
     -- Visual banded scanner for non-MAX unlocked tech nodes (`research_node_unmaxed`).
     -- Returns first untried (px, py, match, bandIdx, nodeKey) in current viewport, or nil.
     local function findNextVisualUnmaxedNode(r)
@@ -191,8 +209,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if (anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
-            or (anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true })) then
+        if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
             st.phase = 0
             st.modalTicks = 0
             return sTree
@@ -228,7 +245,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
                 st.builder1Idle = (anchors.quick_queue_builder1_idle_go
-                    and r.exists("quick_queue_builder1_idle_go", { quiet = true })) or false
+                    and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
+                    or (anchors.quick_queue_builder1_idle_go_16x9
+                        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))
+                    or false
                 st.builder1Busy = (not st.builder1Idle)
                     and ((anchors.quick_queue_builder1_busy_go
                         and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
@@ -411,11 +431,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 2. Tech detail modal has safe blue `研究` button (strictly gated against diamond instant-finish) ->
-        --    START RESEARCH (ZERO diamonds!), then stay in sTree 1 tick to catch `获取更多` / `联盟互助` / free speedup!
+        -- 2. Tech detail modal has safe blue `研究` button (strictly gated on `modal_upgrade_close_x` AND no diamond
+        --    instant-finish!) -> START RESEARCH (ZERO diamonds!), then stay in sTree 1 tick to catch `获取更多` / `联盟互助`!
         local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
             and r.exists("btn_diamond_instant_yellow", { quiet = true })
-        if not hasDiamondOverlay and anchors.btn_research_start_blue then
+        local onTechDetailModal = anchors.modal_upgrade_close_x
+            and r.exists("modal_upgrade_close_x", { quiet = true })
+        if onTechDetailModal and not hasDiamondOverlay and anchors.btn_research_start_blue then
             local px, py, m = r.find("btn_research_start_blue", { quiet = true })
             if px and st.startAttempts < 3 and not (tracker.isSameSpot("btn_research_start_blue", px, py) and tracker.streak >= 3) then
                 tracker.tapMatch(r, anchors, "btn_research_start_blue", px, py, m, delay + 750)
@@ -499,7 +521,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.currentTab = st.prereqJumpTab
                     st.scrollIdx = 0
                     r.resetStagnation()
-                    r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                    tapResearchTab(r, tabTap)
                     return
                 end
                 if st.scrollIdx < (st.prereqJumpScroll or 0) then
@@ -557,7 +579,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 local tabTap = TAB_TAPS[1]
                 r.resetStagnation()
                 r.trace("research_switch_tab", { tab = 1, name = tabTap.name })
-                r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                tapResearchTab(r, tabTap)
                 return
             end
 
@@ -604,7 +626,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 local tabTap = TAB_TAPS[st.currentTab]
                 r.resetStagnation()
                 r.trace("research_switch_tab", { tab = st.currentTab, name = tabTap.name })
-                r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                tapResearchTab(r, tabTap)
                 return
             end
 
@@ -622,7 +644,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     local tabTap = TAB_TAPS[st.prereqJumpTab]
                     st.currentTab = st.prereqJumpTab
                     st.scrollIdx = 0
-                    r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                    tapResearchTab(r, tabTap)
                     return
                 end
                 if st.scrollIdx == (st.prereqJumpScroll or 0) and anchors.research_node_unmaxed then

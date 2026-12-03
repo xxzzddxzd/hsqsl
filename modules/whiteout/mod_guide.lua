@@ -472,6 +472,16 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Priority 3b3: Wave 56.35 (ISS-52bb0822 / 1e62 C1 r13 & r50) — Academy Tech Tree (`科技研究`) opened via quest
+        -- scroll (`研究科技：指挥艺术I`)! Hand off directly to autoloop's `research_resume` WITHOUT closing Academy!
+        if returnState and anchors.research_screen_marker
+            and r.exists("research_screen_marker", { quiet = true }) then
+            consecutiveRecoveryBounces = 0
+            r.resetStagnation()
+            tracker.resetStreak()
+            return maybeYield(r, "research_screen_handoff")
+        end
+
         -- Priority 3c: Survivor shortage modal with waiting survivors outside gate -> Go-To welcome them
         px, py, m = r.find("modal_survivor_arrival_goto", { quiet = true })
         if px then

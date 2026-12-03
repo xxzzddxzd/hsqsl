@@ -1496,8 +1496,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return
             end
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
-                if anchors.quick_queue_builder1_idle_go
-                    and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
+                local b1IdleKey = (anchors.quick_queue_builder1_idle_go
+                        and r.exists("quick_queue_builder1_idle_go", { quiet = true }) and "quick_queue_builder1_idle_go")
+                    or (anchors.quick_queue_builder1_idle_go_16x9
+                        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }) and "quick_queue_builder1_idle_go_16x9")
+                    or nil
+                if b1IdleKey then
                     -- FURNACE-FIRST GUARANTEE: When Builder 1 is IDLE, ALWAYS route directly to Great Furnace
                     -- (deterministic `野外 -> 城镇` recenter landing Great Furnace dead-center `(720,1480)`)
                     -- BEFORE ever falling back to the game's generic idle-builder suggestion!
@@ -1518,7 +1522,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         })
                         return
                     end
-                    if r.tapAnchor("quick_queue_builder1_idle_go", { quiet = true, afterMs = delay + 1000 }) then
+                    if r.tapAnchor(b1IdleKey, { quiet = true, afterMs = delay + 1000 }) then
                         st.openPhase = 0
                         st.missTicks = 0
                         st.jumpedViaQuickQueue = true
@@ -1526,7 +1530,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         st.jumpedBusyBuilder = false
                         tracker.cameraCenteredOnFurnace = false
                         tracker.cameraCenteredOnBuilding = true
-                        r.trace("furnace_climb_qq_builder1_idle", {})
+                        r.trace("furnace_climb_qq_builder1_idle", { anchor = b1IdleKey })
                         return sAct
                     end
                 end

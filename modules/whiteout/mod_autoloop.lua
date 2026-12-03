@@ -42,7 +42,6 @@ local FURNACE_SUBSCREEN_ANCHORS = {
 
 local RESEARCH_SUBSCREEN_ANCHORS = {
     "research_screen_marker",
-    "btn_research_start_blue",
 }
 
 local GUIDE_SUBSCREEN_ANCHORS = {
@@ -894,6 +893,20 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_missions_modal_handoff", {})
                 return
             end
+            if reason == "research_screen_handoff" then
+                local prereqLocked = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
+                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+                markCooldown("guide", 25, 75)
+                if allowResearch and not prereqLocked then
+                    clearEmptyLock("research", true)
+                    clearCooldown("research")
+                end
+                r.trace("guide_research_screen_handoff", {
+                    allowResearch = allowResearch,
+                    prereqLocked = prereqLocked,
+                })
+                return
+            end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
@@ -1222,7 +1235,9 @@ function M.register(rt, tracker, anchors, opts)
         local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             and (tracker.inHeroDetail == true
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })))
-        local onResearchModal = anchors.btn_research_start_blue
+        local onResearchModal = anchors.research_screen_marker
+            and r.exists("research_screen_marker", { quiet = true })
+            and anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
         if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
             and not onResearchModal and not tracker.needResourceRefill
@@ -1339,17 +1354,11 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
         end
 
-        -- Wave 56.23 (ISS-43ab05e1 / mumu2 d90d r40): On 720p Furnace Lv.6 Chapter Missions modals, `btn_research_start_blue`
-        -- can false-match a blue `前往` CTA beneath `btn_claim_green` and falsely hijack `research_resume` (also poisoning
-        -- `progressionMetrics` `dispatchTotals.research`!). Require either `research_screen_marker` OR `btn_research_start_blue`
-        -- strictly without Chapter/Missions markers and without active early-game `wildernessLocked`.
-        local hasClaimGreenOrChapter = (anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
-            or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
-            or (anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+        -- Wave 56.35 (ISS-43ab05e1 / ISS-52bb0822 / adce): Gate `research_resume` STRICTLY on `research_screen_marker`
+        -- (NEVER bare `btn_research_start_blue`!) so centered blue buttons on 720p Chapter Missions or other modals
+        -- can NEVER falsely trigger `research_resume`!
         local onResearchTree = anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
-        local onResearchDetail = not hasClaimGreenOrChapter and not wildernessLocked
-            and anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true })
-        if not cityHudVisible and allowResearch and isReady("research") and (onResearchTree or onResearchDetail) then
+        if not cityHudVisible and allowResearch and isReady("research") and onResearchTree then
             return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
         end
 

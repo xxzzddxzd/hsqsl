@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.34 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.35 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.34 (`1440x3200` + `1440x2560` + `720x1280`): Batch 2 2-ticket fix: (1) `ISS-d960dcbe` Intel post-`前往查看`
--- 6-tick `intel_world_card_wait` settle + widened `btn_intel_explore_blue` bottom bound + City HUD `hud_world_btn_intel`
--- guard; (2) `ISS-12bb7ae0` zero-spend `survivors` assignment module (`signal_hud_survivor_vacant`/`_glow` +
--- `survivors_panel_overview_marker` + Wave 10.23 telemetry); 326 anchors, ZERO spend.
+-- Wave 56.35 (`1440x3200` + `1440x2560` + `720x1280`): Batch 3 `ISS-52bb0822` (`MODULE_ZERO_YIELD::research` on
+-- 16:9 `1440x2560`): fix Quick-Queue ~64px 16:9 vertical shift (`quick_queue_close_arrow_16x9`,
+-- `quick_queue_builder1_idle_go_16x9`, widened `quick_queue_tab_city_active`/`_inactive`) + non-notched 16:9
+-- `research_screen_marker` (`y1:310`) & live-marker-relative Academy `TAB_TAPS`; 328 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

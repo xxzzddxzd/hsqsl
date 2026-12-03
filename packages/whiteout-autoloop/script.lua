@@ -668,7 +668,7 @@ local function buildGmRuntime()
         if opts.raw then
             return rt.tapRaw(x, y, opts)
         end
-        local px, py = rt.mapPoint(x, y, opts.attach)
+        local px, py = rt.mapPoint(x, y, opts.attach, opts.capture)
         return rt.tapRaw(px, py, opts)
     end
 
@@ -708,8 +708,8 @@ local function buildGmRuntime()
             sx1, sy1 = math.floor(x1 + 0.5), math.floor(y1 + 0.5)
             sx2, sy2 = math.floor(x2 + 0.5), math.floor(y2 + 0.5)
         else
-            sx1, sy1 = rt.mapPoint(x1, y1, opts.attach)
-            sx2, sy2 = rt.mapPoint(x2, y2, opts.attach)
+            sx1, sy1 = rt.mapPoint(x1, y1, opts.attach, opts.capture)
+            sx2, sy2 = rt.mapPoint(x2, y2, opts.attach, opts.capture)
         end
         local dur = tonumber(durationMs) or 350
         if type(swipe) == "function" then
@@ -3665,7 +3665,7 @@ M.CITY_OPS = {
     hud_quick_queue_tab_dark = {
         mainColor = "0x657DA7",
         offsets = "52|-29|0xF5F5F9,39|85|0x4A628A,45|-29|0x889EBD,13|42|0xFFFFFF,26|14|0xE3E5EA",
-        region = { 0, 1399, 88, 1591 },
+        region = { 0, 1320, 88, 1591 },
         similarity = 88,
         tapOffset = { 22, 28 },
         attach = "left",
@@ -3678,10 +3678,12 @@ M.CITY_OPS = {
         tapOffset = { -3, -11 },
         attach = "left",
     },
+    -- Wave 56.35 (ISS-52bb0822 / 1e62): Widen upper Y 1380 -> 1260 so 16:9 Quick-Queue red dot at y=1008 matches!
+    -- Verified 21/21 mumu1 1440x2560 City HUD frames at (56, 1008), score=1.00, 0/229 FPs across 250 PNGs!
     hud_quick_queue_tab_red = {
         mainColor = "0xFF1E1F",
         offsets = "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF",
-        region = { 0, 1380, 90, 1545 },
+        region = { 0, 1260, 90, 1545 },
         similarity = 88,
         tapOffset = { -28, 93 },
         attach = "left",
@@ -3689,15 +3691,29 @@ M.CITY_OPS = {
     quick_queue_close_arrow = {
         mainColor = "0x295788",
         offsets = "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
-        region = { 880, 1436, 970, 1552 },
+        region = { 880, 1340, 970, 1552 },
         similarity = 88,
         tapOffset = { 11, -7 },
+        attach = "left",
+    },
+    -- Wave 56.35 (ISS-52bb0822): 16:9 (`1440x2560` / `720x1280`) Quick-Queue `<` close handle (`y=1020..1185` on snowy City).
+    -- Extracted from mumu1_w10_qq_city_tab.png; verified 4/4 TPs (score=1.00 across mumu1 open QQ frames), 0/246 FPs!
+    quick_queue_close_arrow_16x9 = {
+        mainColor = "0x6774A0",
+        offsets = "-33|0|0xFEFEFF,-20|-60|0x52638F,-20|59|0x616F9B,-47|-30|0x6874A0,-40|29|0x67739F,0|-30|0x6774A0,0|29|0x6874A0",
+        region = { 876, 1004, 982, 1201 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -20, 0 },
+        capture = { 1440, 2560 },
         attach = "left",
     },
     quick_queue_drawer_marker = {
         mainColor = "0x0A4C85",
         offsets = "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189",
-        region = { 304, 868, 590, 988 },
+        region = { 304, 780, 590, 988 },
         similarity = 95,
         minScore = 0.98,
         fallback = false,
@@ -3705,18 +3721,20 @@ M.CITY_OPS = {
         tapOffset = { 483, 537 },
         attach = "left",
     },
+    -- Wave 56.35 (ISS-52bb0822): Widen upper Y 869 -> 780 to cover 16:9 Quick-Queue ~64px upward shift (1/1 TP, 0/249 FP!).
     quick_queue_tab_city_active = {
         mainColor = "0x4B99D7",
         offsets = "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
-        region = { 12, 869, 298, 986 },
+        region = { 12, 780, 298, 986 },
         similarity = 88,
         tapOffset = { 0, 29 },
         attach = "left",
     },
+    -- Wave 56.35 (ISS-52bb0822): Widen upper Y 866 -> 780 to cover 16:9 Quick-Queue ~64px upward shift (3/3 TP, 0/247 FP!).
     quick_queue_tab_city_inactive = {
         mainColor = "0x124F86",
         offsets = "43|44|0x9FD2F4,22|52|0x7298B3,-66|52|0x0B4D85,109|0|0x1F5288,22|37|0x16273A",
-        region = { 14, 866, 291, 981 },
+        region = { 14, 780, 291, 981 },
         similarity = 88,
         tapOffset = { 24, 31 },
         attach = "left",
@@ -3727,6 +3745,20 @@ M.CITY_OPS = {
         region = { 744, 1066, 880, 1206 },
         similarity = 88,
         tapOffset = { -21, 31 },
+        attach = "left",
+    },
+    -- Wave 56.35 (ISS-52bb0822): 16:9 Quick-Queue Builder 1 Idle `GO` button (gated strictly inside `城镇` active tab).
+    -- Extracted from mumu1_w10_qq_city_tab.png; verified 4/4 TPs on open QQ top-row red GO (score=1.00), 0/246 non-QQ FPs!
+    quick_queue_builder1_idle_go_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "-49|49|0x4CC6F4,19|68|0x4D516F,-20|29|0xFFFFFF,9|29|0x3492B6,-10|68|0x38A5DF,-49|68|0x202638,-40|0|0x4CC6F4",
+        region = { 739, 674, 881, 816 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -20, 29 },
+        capture = { 1440, 2560 },
         attach = "left",
     },
     quick_queue_builder1_busy_go = {
@@ -4105,21 +4137,25 @@ M.CITY_OPS = {
 }
 
 M.RESEARCH = {
+    -- Wave 56.35 (ISS-52bb0822): Widen upper Y 464 -> 310 to cover non-notched 16:9 Academy `≡` icon at y=422 (2/2 TP, 0/248 FP!).
     research_screen_marker = {
         mainColor = "0x396FB3",
         offsets = "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
-        region = { 24, 464, 161, 601 },
+        region = { 24, 310, 161, 601 },
         similarity = 90,
         tapOffset = { -1, -29 },
         attach = "top_left",
     },
+    -- Wave 56.35 (ISS-52bb0822 / adce): Tech Detail modal is centered (`attach = "center"` matching `modal_upgrade_close_x`
+    -- & `btn_research_prereq_goto_blue`, NOT `bottom_right` which shifted -320px above the modal on 1440x2560!).
+    -- Strictly gated on `modal_upgrade_close_x` inside `loop_research_tree` and `research_screen_marker` in `autoloop`.
     btn_research_start_blue = {
         mainColor = "0x58A9FD",
         offsets = "48|53|0x182B44,-96|-8|0x99E2FF,-24|38|0x787878,48|7|0x4693E1,48|30|0x2B6399",
-        region = { 860, 2260, 1170, 2385 },
+        region = { 860, 2240, 1170, 2405 },
         similarity = 88,
         tapOffset = { 0, 60 },
-        attach = "bottom_right",
+        attach = "center",
     },
     btn_research_alliance_help_blue = {
         mainColor = "0x0975E9",
@@ -5249,6 +5285,7 @@ function M.isQuickQueueOpen(r, anchors)
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
         or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
+        or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
 end
 
 -- 100% background-immune Left Quick-Queue Drawer close helper.
@@ -5256,6 +5293,10 @@ function M.closeQuickQueue(r, anchors, delay)
     local afterMs = delay or 450
     if anchors and anchors.quick_queue_close_arrow
         and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.quick_queue_close_arrow_16x9
+        and r.tapAnchor("quick_queue_close_arrow_16x9", { quiet = true, afterMs = afterMs }) then
         return true
     end
     if anchors and anchors.quick_queue_drawer_marker
@@ -12096,8 +12137,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return
             end
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
-                if anchors.quick_queue_builder1_idle_go
-                    and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
+                local b1IdleKey = (anchors.quick_queue_builder1_idle_go
+                        and r.exists("quick_queue_builder1_idle_go", { quiet = true }) and "quick_queue_builder1_idle_go")
+                    or (anchors.quick_queue_builder1_idle_go_16x9
+                        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }) and "quick_queue_builder1_idle_go_16x9")
+                    or nil
+                if b1IdleKey then
                     -- FURNACE-FIRST GUARANTEE: When Builder 1 is IDLE, ALWAYS route directly to Great Furnace
                     -- (deterministic `野外 -> 城镇` recenter landing Great Furnace dead-center `(720,1480)`)
                     -- BEFORE ever falling back to the game's generic idle-builder suggestion!
@@ -12118,7 +12163,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         })
                         return
                     end
-                    if r.tapAnchor("quick_queue_builder1_idle_go", { quiet = true, afterMs = delay + 1000 }) then
+                    if r.tapAnchor(b1IdleKey, { quiet = true, afterMs = delay + 1000 }) then
                         st.openPhase = 0
                         st.missTicks = 0
                         st.jumpedViaQuickQueue = true
@@ -12126,7 +12171,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         st.jumpedBusyBuilder = false
                         tracker.cameraCenteredOnFurnace = false
                         tracker.cameraCenteredOnBuilding = true
-                        r.trace("furnace_climb_qq_builder1_idle", {})
+                        r.trace("furnace_climb_qq_builder1_idle", { anchor = b1IdleKey })
                         return sAct
                     end
                 end
@@ -14247,6 +14292,16 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Priority 3b3: Wave 56.35 (ISS-52bb0822 / 1e62 C1 r13 & r50) — Academy Tech Tree (`科技研究`) opened via quest
+        -- scroll (`研究科技：指挥艺术I`)! Hand off directly to autoloop's `research_resume` WITHOUT closing Academy!
+        if returnState and anchors.research_screen_marker
+            and r.exists("research_screen_marker", { quiet = true }) then
+            consecutiveRecoveryBounces = 0
+            r.resetStagnation()
+            tracker.resetStreak()
+            return maybeYield(r, "research_screen_handoff")
+        end
+
         -- Priority 3c: Survivor shortage modal with waiting survivors outside gate -> Go-To welcome them
         px, py, m = r.find("modal_survivor_arrival_goto", { quiet = true })
         if px then
@@ -14974,6 +15029,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
     end
 
+    -- Wave 56.35 (ISS-52bb0822): Tap `发展`/`经济`/`战斗` tab anchored relative to live matched
+    -- `research_screen_marker` (`≡` icon at y=422 on non-notched 16:9 vs y=555 on 20:9; tabs sit 197*s above `my`)!
+    local function tapResearchTab(r, tabTap)
+        local mx, my, m = nil, nil, nil
+        if anchors and anchors.research_screen_marker then
+            mx, my, m = r.find("research_screen_marker", { quiet = true })
+        end
+        if mx then
+            local ms = m and tonumber(m.scaleX)
+            local sx = select(1, r.getScale())
+            local s = (ms and ms > 0) and ms or ((tonumber(sx) and sx > 0) and sx or 1.0)
+            local ty = math.max(40, math.floor(my - 197 * s + 0.5))
+            r.tap(math.floor(tabTap.x * s + 0.5), ty, { raw = true, label = tabTap.label, afterMs = delay + 550 })
+            return
+        end
+        r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+    end
+
     -- Visual banded scanner for non-MAX unlocked tech nodes (`research_node_unmaxed`).
     -- Returns first untried (px, py, match, bandIdx, nodeKey) in current viewport, or nil.
     local function findNextVisualUnmaxedNode(r)
@@ -14998,8 +15071,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if (anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
-            or (anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true })) then
+        if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
             st.phase = 0
             st.modalTicks = 0
             return sTree
@@ -15035,7 +15107,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
                 st.builder1Idle = (anchors.quick_queue_builder1_idle_go
-                    and r.exists("quick_queue_builder1_idle_go", { quiet = true })) or false
+                    and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
+                    or (anchors.quick_queue_builder1_idle_go_16x9
+                        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))
+                    or false
                 st.builder1Busy = (not st.builder1Idle)
                     and ((anchors.quick_queue_builder1_busy_go
                         and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
@@ -15218,11 +15293,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 2. Tech detail modal has safe blue `研究` button (strictly gated against diamond instant-finish) ->
-        --    START RESEARCH (ZERO diamonds!), then stay in sTree 1 tick to catch `获取更多` / `联盟互助` / free speedup!
+        -- 2. Tech detail modal has safe blue `研究` button (strictly gated on `modal_upgrade_close_x` AND no diamond
+        --    instant-finish!) -> START RESEARCH (ZERO diamonds!), then stay in sTree 1 tick to catch `获取更多` / `联盟互助`!
         local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
             and r.exists("btn_diamond_instant_yellow", { quiet = true })
-        if not hasDiamondOverlay and anchors.btn_research_start_blue then
+        local onTechDetailModal = anchors.modal_upgrade_close_x
+            and r.exists("modal_upgrade_close_x", { quiet = true })
+        if onTechDetailModal and not hasDiamondOverlay and anchors.btn_research_start_blue then
             local px, py, m = r.find("btn_research_start_blue", { quiet = true })
             if px and st.startAttempts < 3 and not (tracker.isSameSpot("btn_research_start_blue", px, py) and tracker.streak >= 3) then
                 tracker.tapMatch(r, anchors, "btn_research_start_blue", px, py, m, delay + 750)
@@ -15306,7 +15383,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.currentTab = st.prereqJumpTab
                     st.scrollIdx = 0
                     r.resetStagnation()
-                    r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                    tapResearchTab(r, tabTap)
                     return
                 end
                 if st.scrollIdx < (st.prereqJumpScroll or 0) then
@@ -15364,7 +15441,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 local tabTap = TAB_TAPS[1]
                 r.resetStagnation()
                 r.trace("research_switch_tab", { tab = 1, name = tabTap.name })
-                r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                tapResearchTab(r, tabTap)
                 return
             end
 
@@ -15411,7 +15488,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 local tabTap = TAB_TAPS[st.currentTab]
                 r.resetStagnation()
                 r.trace("research_switch_tab", { tab = st.currentTab, name = tabTap.name })
-                r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                tapResearchTab(r, tabTap)
                 return
             end
 
@@ -15429,7 +15506,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     local tabTap = TAB_TAPS[st.prereqJumpTab]
                     st.currentTab = st.prereqJumpTab
                     st.scrollIdx = 0
-                    r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
+                    tapResearchTab(r, tabTap)
                     return
                 end
                 if st.scrollIdx == (st.prereqJumpScroll or 0) and anchors.research_node_unmaxed then
@@ -15560,7 +15637,6 @@ local FURNACE_SUBSCREEN_ANCHORS = {
 
 local RESEARCH_SUBSCREEN_ANCHORS = {
     "research_screen_marker",
-    "btn_research_start_blue",
 }
 
 local GUIDE_SUBSCREEN_ANCHORS = {
@@ -16412,6 +16488,20 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_missions_modal_handoff", {})
                 return
             end
+            if reason == "research_screen_handoff" then
+                local prereqLocked = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
+                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+                markCooldown("guide", 25, 75)
+                if allowResearch and not prereqLocked then
+                    clearEmptyLock("research", true)
+                    clearCooldown("research")
+                end
+                r.trace("guide_research_screen_handoff", {
+                    allowResearch = allowResearch,
+                    prereqLocked = prereqLocked,
+                })
+                return
+            end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 r.trace("guide_upgrade_modal_no_action_cooldown", { reason = reason, cooldownSec = gSec, streak = gStreak })
@@ -16740,7 +16830,9 @@ function M.register(rt, tracker, anchors, opts)
         local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             and (tracker.inHeroDetail == true
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true })))
-        local onResearchModal = anchors.btn_research_start_blue
+        local onResearchModal = anchors.research_screen_marker
+            and r.exists("research_screen_marker", { quiet = true })
+            and anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
         if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
             and not onResearchModal and not tracker.needResourceRefill
@@ -16857,17 +16949,11 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
         end
 
-        -- Wave 56.23 (ISS-43ab05e1 / mumu2 d90d r40): On 720p Furnace Lv.6 Chapter Missions modals, `btn_research_start_blue`
-        -- can false-match a blue `前往` CTA beneath `btn_claim_green` and falsely hijack `research_resume` (also poisoning
-        -- `progressionMetrics` `dispatchTotals.research`!). Require either `research_screen_marker` OR `btn_research_start_blue`
-        -- strictly without Chapter/Missions markers and without active early-game `wildernessLocked`.
-        local hasClaimGreenOrChapter = (anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
-            or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
-            or (anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+        -- Wave 56.35 (ISS-43ab05e1 / ISS-52bb0822 / adce): Gate `research_resume` STRICTLY on `research_screen_marker`
+        -- (NEVER bare `btn_research_start_blue`!) so centered blue buttons on 720p Chapter Missions or other modals
+        -- can NEVER falsely trigger `research_resume`!
         local onResearchTree = anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
-        local onResearchDetail = not hasClaimGreenOrChapter and not wildernessLocked
-            and anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true })
-        if not cityHudVisible and allowResearch and isReady("research") and (onResearchTree or onResearchDetail) then
+        if not cityHudVisible and allowResearch and isReady("research") and onResearchTree then
             return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
         end
 
@@ -17390,12 +17476,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.34 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.35 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.34 (`1440x3200` + `1440x2560` + `720x1280`): Batch 2 2-ticket fix: (1) `ISS-d960dcbe` Intel post-`前往查看`
--- 6-tick `intel_world_card_wait` settle + widened `btn_intel_explore_blue` bottom bound + City HUD `hud_world_btn_intel`
--- guard; (2) `ISS-12bb7ae0` zero-spend `survivors` assignment module (`signal_hud_survivor_vacant`/`_glow` +
--- `survivors_panel_overview_marker` + Wave 10.23 telemetry); 326 anchors, ZERO spend.
+-- Wave 56.35 (`1440x3200` + `1440x2560` + `720x1280`): Batch 3 `ISS-52bb0822` (`MODULE_ZERO_YIELD::research` on
+-- 16:9 `1440x2560`): fix Quick-Queue ~64px 16:9 vertical shift (`quick_queue_close_arrow_16x9`,
+-- `quick_queue_builder1_idle_go_16x9`, widened `quick_queue_tab_city_active`/`_inactive`) + non-notched 16:9
+-- `research_screen_marker` (`y1:310`) & live-marker-relative Academy `TAB_TAPS`; 328 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

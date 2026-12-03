@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-daily",
   "name": "寒霜启示录-日常",
-  "description": "寒霜启示录日常扫荡技能 v1.49.34（Wave 56.34 candidate + 326 锚点）：同步 Batch 2 灯塔情报跳野外等待加固与 326 锚点库（ISS-d960dcbe, ISS-12bb7ae0），严格零耗钻零消费。",
-  "version": "1.49.34",
+  "description": "寒霜启示录日常扫荡技能 v1.49.35（Wave 56.35 candidate + 328 锚点）：同步 Wave 56.35 16:9 快捷队列与 328 锚点库（ISS-52bb0822），严格零耗钻零消费。",
+  "version": "1.49.35",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -803,6 +803,9 @@
     "quick_queue_close_arrow": {
       "bundled": true
     },
+    "quick_queue_close_arrow_16x9": {
+      "bundled": true
+    },
     "quick_queue_drawer_marker": {
       "bundled": true
     },
@@ -813,6 +816,9 @@
       "bundled": true
     },
     "quick_queue_builder1_idle_go": {
+      "bundled": true
+    },
+    "quick_queue_builder1_idle_go_16x9": {
       "bundled": true
     },
     "quick_queue_builder1_busy_go": {
@@ -1016,12 +1022,12 @@
     "staticLintPassed": true,
     "dryRunPassed": true,
     "deviceVerified": true,
-    "verifiedAt": 1796266387475,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.34 Batch 2 candidate (326 anchors) offline verified",
-    "traceSummary": "Wave 56.34 refined candidate (847f + e54a): unified btn_intel_rescue_green_720p Y=[560..1136] matching BOTH centered World Map 营救 12 (y=601) and lower 营救 10 (y=1039) at 3/3 TP (score=1.00), 0/247 FP + raw-relative Survivors (0px drift across 3 res) + 900s survivors_no_vacancy cooldown; strictly zero spend",
-    "verifiedRunId": "mumu1_20261203_030823_ae60,mumu2_20261203_033016_67a1",
-    "promotedAt": "2026-12-03T03:36:52.245Z",
-    "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
-    "qaNotes": "Wave 10 Batch 2 v1.50.34 dual-verified on mumu1 (1440x2560, mumu1_20261203_030823_ae60: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, relative-anchored registerSurvivorsFlow delivered survivors [S,S] 40/40 effective actions with UNASSIGNED_SURVIVORS cleared, 0 FPs on all 3 survivor anchors, 0 proactive bag, 6158 diamonds +230 vs 5928 baseline, 0 spend, ISS-12bb7ae0 resolved) and mumu2 (720x1280, mumu2_20261203_033016_67a1: 2/2 cycles, 0 issues, bottlenecksCount=0, widened btn_intel_rescue_green_720p hit 11 TPs / 0 FPs delivering intelDispatched=2 + intelCompleted=2 with stamina 200->176 and 0 goto_view drop-offs, effectiveVisitRate 0.625, 0 cityIntelFp, 0 proactive bag, 4702 diamonds +360 vs 4342 baseline, 0 spend, ISS-d960dcbe resolved)."
+    "verifiedAt": 1796270664186,
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.35 Batch 3 candidate (328 anchors) offline verified",
+    "traceSummary": "Wave 56.35 refined candidate (adce + 1e62 fix): btn_research_start_blue attach='center' (matching centered tech modal y=1940..2065 on 1440x2560 & y=970..1033 on 720x1280) strictly gated on modal_upgrade_close_x in sTree and research_screen_marker in research_resume (0 non-Academy FPs) + hud_quick_queue_tab_red y1=1260 + follow_guide research_screen_handoff; strictly zero spend",
+    "verifiedRunId": "mumu1_20261203_042937_851e",
+    "promotedAt": "2026-12-03T04:35:30.364Z",
+    "promotedBy": "gmide-qa-watcher (mumu1)",
+    "qaNotes": "Wave 10 Batch 3 v1.50.35 verified on mumu1 (1440x2560, mumu1_20261203_042937_851e): 2/2 cycles (130r, 66a), 0 issues, 0 research_enter_timeout, 0 research_qq_timeout, 16:9 Quick-Queue + relative tapResearchTab + follow_guide research_screen_handoff + btn_research_start_blue attach=center delivered researchStarts=2 + allianceHelps=2 (research [S,S] 13/13 effective actions, snapped 10-visit E/D streak, MODULE_ZERO_YIELD::research cleared) + furnaceUpgrades=2 + exploreWins=1 (+4460 power 627522->631982), 0 FPs across 1214 traces, 0 proactive bag, strictly 0 diamond spend (+10 earned 6178->6188 across all 4 lossless PNGs, +30 vs 6158 baseline), ISS-52bb0822 resolved."
   }
 }

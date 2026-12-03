@@ -899,6 +899,7 @@ function M.isQuickQueueOpen(r, anchors)
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
         or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
+        or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
 end
 
 -- 100% background-immune Left Quick-Queue Drawer close helper.
@@ -906,6 +907,10 @@ function M.closeQuickQueue(r, anchors, delay)
     local afterMs = delay or 450
     if anchors and anchors.quick_queue_close_arrow
         and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
+        return true
+    end
+    if anchors and anchors.quick_queue_close_arrow_16x9
+        and r.tapAnchor("quick_queue_close_arrow_16x9", { quiet = true, afterMs = afterMs }) then
         return true
     end
     if anchors and anchors.quick_queue_drawer_marker
