@@ -10,6 +10,7 @@
 --   4. Bounds each visit to `maxBattles` (default `2`) so Arena never starves core F25 pillars.
 
 local nav = require("whiteout.common_nav")
+local sharedFormation = require("whiteout.shared_formation")
 
 local M = {}
 
@@ -47,6 +48,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         dailyDone = false,
         locked = false,
         exitReason = nil,
+        form = { quickDeployed = false, presetTapped = false, waitTicks = 0 },
     }
 
     local function enterCombatCritical(r)
@@ -81,6 +83,9 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         st.dailyDone = false
         st.locked = false
         st.exitReason = nil
+        st.form.quickDeployed = false
+        st.form.presetTapped = false
+        st.form.waitTicks = 0
     end
 
     local function finish(r, reason)
@@ -167,9 +172,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return sHub
         end
 
-        if (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
-            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true })) then
+        local formMode = sharedFormation.detectMode(r, anchors)
+        if formMode == "slg_formation" or formMode == "hero_pick" then
             st.enterTicks = 0
             st.pickTicks = 0
             return sPick
@@ -367,9 +371,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
 
         -- 4. Already on `ui_panel_arena_arenapickpanel` or `ui_panel_arena_arenaslgformationallocationpopuppanel` -> `sPick`
-        if (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
-            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true })) then
+        local hubFormMode = sharedFormation.detectMode(r, anchors)
+        if hubFormMode == "slg_formation" or hubFormMode == "hero_pick" then
             st.pickTicks = 0
             return sPick
         end
@@ -448,69 +451,47 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
-        -- Path A: Cross-state SLG Expedition Arena (`万国远征竞技场` -> `进攻阵容配置` / `ui_panel_arena_arenaslgformationallocationpopuppanel`).
-        -- Squad is auto-populated; tap bottom-right bright blue `开始战斗` (`btn_arena_slg_fight_blue`, strictly gated on `arena_slg_formation_marker`!),
-        -- or tap `平均配置` (`arena_slg_formation_marker`) once if `开始战斗` is greyed/unequalized.
-        local onSlgFormation = anchors.arena_slg_formation_marker
-            and r.exists("arena_slg_formation_marker", { quiet = true })
-        if onSlgFormation then
-            if anchors.btn_arena_slg_fight_blue
-                and r.tapAnchor("btn_arena_slg_fight_blue", { quiet = true, afterMs = delay + 1400 }) then
-                st.quickDeployed = false
-                st.pickTicks = 0
-                r.resetStagnation()
-                if st.settingDefense then
-                    st.settingDefense = false
-                    st.hubTicks = 0
-                    r.trace("arena_defense_saved", { via = "btn_arena_slg_fight_blue" })
-                    return sHub
-                end
-                st.battlesThisVisit = st.battlesThisVisit + 1
-                if summary then
-                    summary.arenaBattles = (summary.arenaBattles or 0) + 1
-                end
-                st.combatTicks = 0
-                st.challengeTaps = 0
-                enterCombatCritical(r)
-                r.trace("arena_battle_start", {
-                    battle = st.battlesThisVisit,
-                    total = summary and summary.arenaBattles or st.battlesThisVisit,
-                    mode = "slg_formation",
-                })
-                return sCombat
-            elseif not st.quickDeployed
-                and r.tapAnchor("arena_slg_formation_marker", { quiet = true, afterMs = delay + 450 }) then
-                st.quickDeployed = true
-                st.pickTicks = 0
-                r.resetStagnation()
-                r.trace("arena_quick_deploy", { mode = "slg_equalize", defense = st.settingDefense })
-                return
-            end
-        end
+        -- Wave 56.43 (ISS-d447b25b): Delegate both SLG `进攻阵容配置` & 5-hero `arenapickpanel` deploy/commit to `shared_formation`
+        -- (`commit = true` enables PR #48 `dryCommit` rehearsal without burning daily Arena attempts!).
+        st.form.quickDeployed = st.quickDeployed
+        local status, mode, anchorName = sharedFormation.stepDeployAndCommit(r, anchors, st.form, {
+            commit = true,
+            delayMs = delay,
+            defenseMode = st.settingDefense,
+            maxWaitTicks = 5,
+            labelPrefix = "arena",
+        })
+        st.quickDeployed = st.form.quickDeployed == true
 
-        -- Path B: Local Exploration Arena (`探险竞技场` -> `ui_panel_arena_arenapickpanel`, 5-hero `一键上阵` + green `战斗`).
-        local hasQuickDeploy = anchors.btn_explore_quick_deploy
-            and r.exists("btn_explore_quick_deploy", { quiet = true })
-        local hasFightStart = anchors.btn_explore_fight_start
-            and r.exists("btn_explore_fight_start", { quiet = true })
-
-        if not st.quickDeployed and hasQuickDeploy
-            and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 450 }) then
-            st.quickDeployed = true
+        if status == "quick_deployed" then
             st.pickTicks = 0
             r.resetStagnation()
-            r.trace("arena_quick_deploy", { defense = st.settingDefense })
+            r.trace("arena_quick_deploy", { mode = mode, anchor = anchorName, defense = st.settingDefense })
             return
         end
 
-        if hasFightStart and r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+        if status == "dry_commit" then
             st.quickDeployed = false
             st.pickTicks = 0
             r.resetStagnation()
-            if st.settingDefense then
+            r.trace("arena_dry_commit", {
+                battle = st.battlesThisVisit + 1,
+                mode = mode,
+                anchor = anchorName,
+            })
+            st.exitReason = "dry_commit"
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if status == "committed" then
+            st.quickDeployed = false
+            st.pickTicks = 0
+            r.resetStagnation()
+            if st.settingDefense or mode == "defense_save" then
                 st.settingDefense = false
                 st.hubTicks = 0
-                r.trace("arena_defense_saved", { via = "btn_explore_fight_start" })
+                r.trace("arena_defense_saved", { via = anchorName or mode })
                 return sHub
             end
             st.battlesThisVisit = st.battlesThisVisit + 1
@@ -523,20 +504,9 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             r.trace("arena_battle_start", {
                 battle = st.battlesThisVisit,
                 total = summary and summary.arenaBattles or st.battlesThisVisit,
-                mode = "hero_pick",
+                mode = mode or "hero_pick",
             })
             return sCombat
-        end
-
-        if st.settingDefense and st.quickDeployed and hasQuickDeploy then
-            st.settingDefense = false
-            st.quickDeployed = false
-            st.pickTicks = 0
-            st.hubTicks = 0
-            r.resetStagnation()
-            r.trace("arena_defense_saved", { via = "arena_pick_btn_save" })
-            r.tap(1055, 3037, { attach = "bottom_right", label = "arena_defense_save_confirm", afterMs = delay + 750 })
-            return sHub
         end
 
         if nav.isArenaScreen(r, anchors)

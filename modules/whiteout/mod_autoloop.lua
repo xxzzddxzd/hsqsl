@@ -14,6 +14,7 @@ local modResearch = require("whiteout.mod_research")
 local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
+local sharedFormation = require("whiteout.shared_formation")
 
 local M = {}
 
@@ -158,6 +159,11 @@ function M.register(rt, tracker, anchors, opts)
 
     local soloMod = (type(rt.getSoloModule) == "function" and rt.getSoloModule()) or nil
     if soloMod == "" then soloMod = nil end
+    -- Wave 56.43 (ISS-d447b25b / S6_formation): Activate PR #48 3-Phase Homing Solo Driver ONLY when soloModule == "formation"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "formation" or soloMod == "shared_formation" then
+        return sharedFormation.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name

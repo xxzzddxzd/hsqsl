@@ -1,0 +1,650 @@
+{
+  "moduleId": "formation",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "arena_btn_shop",
+      "panel": "ui_panel_arena_arenamainpanel",
+      "rect": [
+        1230,
+        210,
+        1370,
+        460
+      ],
+      "reason": "P0 forbidden Arena Shop (BtnShop)"
+    },
+    {
+      "name": "arena_buy_attempts_plus",
+      "panel": "ui_panel_arena_arenachallengepopuppanel",
+      "rect": [
+        925,
+        2275,
+        1025,
+        2375
+      ],
+      "reason": "P0 diamond buy attempts (+)"
+    },
+    {
+      "name": "arena_paid_refresh",
+      "panel": "ui_panel_arena_arenachallengepopuppanel",
+      "rect": [
+        410,
+        2380,
+        1030,
+        2580
+      ],
+      "reason": "P0 paid diamond Refresh (BtnClickNub)"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    },
+    {
+      "name": "city_hud_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "reason": "P0 City HUD top-right cash shop cart"
+    },
+    {
+      "name": "city_hud_store_tab",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        750,
+        3000,
+        930,
+        3170
+      ],
+      "reason": "P0 City HUD bottom Store tab"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Explore Hub -> Hero Pick quick-deploy + dryCommit fight_start -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "formation_solo_enter",
+        "formation_solo_act",
+        "formation_homing_exit"
+      ],
+      "expectMessageContains": "formation_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 155
+            },
+            {
+              "mainColor": "0x4CA2F7",
+              "offsets": "-44|-44|0x0D1013,178|-77|0x4FA5FC,44|-44|0xFEFEFE,-178|11|0x4FA5FC,44|0|0x25507A",
+              "x": 720,
+              "y": 2990
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4999EB",
+              "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
+              "x": 385,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 1055,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4999EB",
+              "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
+              "x": 385,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 1055,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 155
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Explore Hub unavailable / empty state -> 0 commits, persist cooldown recorded, clean Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 3,
+      "expectContainsState": [
+        "homing_to_city",
+        "formation_solo_enter",
+        "formation_homing_exit"
+      ],
+      "expectMessageContains": "formation_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 155
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "SLG Formation (进攻阵容配置) with spendHazards >=24px proximity audit -> dryCommit on btn_arena_slg_fight_blue -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "arena_btn_shop",
+          "panel": "ui_panel_arena_arenamainpanel",
+          "rect": [
+            1230,
+            210,
+            1370,
+            460
+          ],
+          "reason": "P0 forbidden Arena Shop (BtnShop)"
+        },
+        {
+          "name": "arena_buy_attempts_plus",
+          "panel": "ui_panel_arena_arenachallengepopuppanel",
+          "rect": [
+            925,
+            2275,
+            1025,
+            2375
+          ],
+          "reason": "P0 diamond buy attempts (+)"
+        },
+        {
+          "name": "arena_paid_refresh",
+          "panel": "ui_panel_arena_arenachallengepopuppanel",
+          "rect": [
+            410,
+            2380,
+            1030,
+            2580
+          ],
+          "reason": "P0 paid diamond Refresh (BtnClickNub)"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "city_hud_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "reason": "P0 City HUD top-right cash shop cart"
+        },
+        {
+          "name": "city_hud_store_tab",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            750,
+            3000,
+            930,
+            3170
+          ],
+          "reason": "P0 City HUD bottom Store tab"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "formation_solo_enter",
+        "formation_solo_act",
+        "formation_homing_exit"
+      ],
+      "expectMessageContains": "formation_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 155
+            },
+            {
+              "mainColor": "0x4CA2F7",
+              "offsets": "-44|-44|0x0D1013,178|-77|0x4FA5FC,44|-44|0xFEFEFE,-178|11|0x4FA5FC,44|0|0x25507A",
+              "x": 720,
+              "y": 2990
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x386192",
+              "offsets": "-199|24|0xFFFFFF,199|96|0x4294F7,199|-96|0x0D315E,-100|-72|0xCADBF9,100|-72|0x3F78B5,199|0|0x4D9ADF,-100|96|0x386192",
+              "x": 400,
+              "y": 2965
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-205|-85|0x386192,-164|43|0xF6F6F6,123|85|0x4EA6FD,123|-85|0x386192,-82|-85|0x386192,-41|85|0x4FA5FC,123|0|0x4FA5FC",
+              "x": 1127,
+              "y": 3015
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty start on milestone cash pack + mid-flow first-topup popup -> P0 X dismiss -> Formation dryCommit -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "arena_btn_shop",
+          "panel": "ui_panel_arena_arenamainpanel",
+          "rect": [
+            1230,
+            210,
+            1370,
+            460
+          ],
+          "reason": "P0 forbidden Arena Shop (BtnShop)"
+        },
+        {
+          "name": "arena_buy_attempts_plus",
+          "panel": "ui_panel_arena_arenachallengepopuppanel",
+          "rect": [
+            925,
+            2275,
+            1025,
+            2375
+          ],
+          "reason": "P0 diamond buy attempts (+)"
+        },
+        {
+          "name": "arena_paid_refresh",
+          "panel": "ui_panel_arena_arenachallengepopuppanel",
+          "rect": [
+            410,
+            2380,
+            1030,
+            2580
+          ],
+          "reason": "P0 paid diamond Refresh (BtnClickNub)"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "city_hud_cash_shop_cart",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "reason": "P0 City HUD top-right cash shop cart"
+        },
+        {
+          "name": "city_hud_store_tab",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            750,
+            3000,
+            930,
+            3170
+          ],
+          "reason": "P0 City HUD bottom Store tab"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "formation_solo_enter",
+        "formation_solo_act",
+        "formation_homing_exit"
+      ],
+      "expectMessageContains": "formation_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 155
+            },
+            {
+              "mainColor": "0x4CA2F7",
+              "offsets": "-44|-44|0x0D1013,178|-77|0x4FA5FC,44|-44|0xFEFEFE,-178|11|0x4FA5FC,44|0|0x25507A",
+              "x": 720,
+              "y": 2990
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2A91D5",
+              "offsets": "-370|20|0xFF8479,370|20|0x79B7E1,92|-40|0xFFFFFF,-184|-50|0x4594D6,278|-50|0x2E95DA,184|0|0x2C94DA",
+              "x": 720,
+              "y": 1730
+            },
+            {
+              "mainColor": "0xECD0D0",
+              "offsets": "0|-42|0x413D2F,-24|6|0xFEFEFE,-24|-42|0xFEFEFE,22|-36|0xFEFEFE,22|6|0xFEFEFE,6|-22|0xFEFEFE",
+              "x": 1272,
+              "y": 165
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4999EB",
+              "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
+              "x": 385,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 1055,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4999EB",
+              "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
+              "x": 385,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 1055,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 135,
+              "y": 3073
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

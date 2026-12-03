@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.42 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.43 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.42 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 7B (P5 Wave 1 / `ISS-e08d9c03`):
--- add dedicated zero-spend Exploration/Expedition Arena module `mod_arena.lua` (Quick-Queue Tab 3 `日常` red-dot self-gating entry,
--- 1-2 free battles per slice, Row 5/Row 4 lowest-power opponent pick, dual SLG `进攻阵容配置` blue `开始战斗` + 5-hero `arenapickpanel` support,
--- P0 guard off `BtnShop`/`+`/Refresh, >=6h lock when 0/5 or locked), wire `rt.getSoloModule()`, harden `nav.isArenaScreen`; 355 anchors, ZERO spend.
+-- Wave 56.43 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 8 (Col 0 Leaf-First Campaign #1: `S6_formation` `ISS-d447b25b` + `mumu2` `ISS-b9e30fc3`):
+-- add shared hero/troop formation primitive `shared_formation.lua` (`detectMode`, `stepDeployAndCommit` with `dryCommit`/`captureEvidence`, `exitFormation`,
+-- and PR #48 3-Phase Homing Solo Driver for `soloModule="formation"`), refactor `mod_arena` & `mod_exploration` to consume `shared_formation`,
+-- fix `mod_daily` Alliance Shop/Chest/Tech/Help 720p back-arrow stagnation via `nav.tapBackArrowOrKey` + clean `sExit`; 13 modules, 355 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -30,6 +30,8 @@ rt.init({
     maxIdleRounds = MAX_IDLE_ROUNDS,
     tickDelayMs = 350,
     soloModule = PARAMS.soloModule,
+    dryCommit = PARAMS.dryCommit,
+    captureOnStep = PARAMS.captureOnStep,
 })
 
 local tracker = nav.createTracker({ actionDelayMs = ACTION_DELAY_MS })

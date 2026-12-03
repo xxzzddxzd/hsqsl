@@ -5,6 +5,7 @@
 --      (City HUD -> Exploration Hub -> Idle Chest Claim -> Optional Stage Battles -> Return to City).
 
 local nav = require("whiteout.common_nav")
+local sharedFormation = require("whiteout.shared_formation")
 
 local M = {}
 
@@ -113,22 +114,31 @@ function M.register(rt, tracker, anchors, opts)
             return triggerHookDefeat(r, "guide_explore_hook", false)
         end
 
-        -- 1. Exploration Team Setup (`小队设置`): tap `一键上阵` at most once, then tap green `战斗`!
+        -- 1. Exploration Team Setup (`小队设置`): delegate quick-deploy + fight commit to `shared_formation` (Wave 56.43 / S6_formation).
         if (not anchors or anchors.btn_explore_fight_start)
             and r.exists("btn_explore_fight_start", { quiet = true }) then
             leaveCombatCritical(r)
             st.sawLiveCombat = false
             st.postCombatNoUiTicks = 0
-            if not st.quickDeployed
-                and (not anchors or anchors.btn_explore_quick_deploy)
-                and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 350 }) then
-                st.quickDeployed = true
+            local formState = { quickDeployed = st.quickDeployed, waitTicks = 0 }
+            local status = sharedFormation.stepDeployAndCommit(r, anchors or {}, formState, {
+                commit = true,
+                delayMs = delay,
+                labelPrefix = "explore_guide",
+            })
+            st.quickDeployed = formState.quickDeployed == true
+            if status == "quick_deployed" then
                 r.resetStagnation()
                 tracker.resetStreak()
                 r.trace("explore_guide_quick_deploy", {})
                 return
-            end
-            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+            elseif status == "dry_commit" then
+                r.resetStagnation()
+                tracker.resetStreak()
+                r.trace("explore_guide_dry_commit", {})
+                resetHook(r)
+                return returnState
+            elseif status == "committed" then
                 st.quickDeployed = true
                 st.inCombat = true
                 st.combatTicks = 0
@@ -617,10 +627,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         if r.exists("btn_explore_fight_start", { quiet = true }) then
             st.deployHubLagTicks = 0
-            if not st.quickDeployed and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay }) then
-                st.quickDeployed = true
-                r.resetStagnation()
-                return
+            local formState = { quickDeployed = st.quickDeployed, waitTicks = 0 }
+            if not st.quickDeployed then
+                local qStatus = sharedFormation.stepDeployAndCommit(r, anchors, formState, {
+                    commit = false,
+                    delayMs = delay,
+                    labelPrefix = "explore",
+                })
+                if qStatus == "quick_deployed" then
+                    st.quickDeployed = true
+                    r.resetStagnation()
+                    return
+                end
             end
             st.deployWait = st.deployWait + 1
             if st.deployWait > 4 then
@@ -631,7 +649,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.exitTicks = 0
                 return sExit
             end
-            if r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+            formState.quickDeployed = true
+            local cStatus = sharedFormation.stepDeployAndCommit(r, anchors, formState, {
+                commit = true,
+                skipQuickDeploy = true,
+                delayMs = delay,
+                labelPrefix = "explore",
+            })
+            if cStatus == "dry_commit" then
+                r.resetStagnation()
+                r.trace("explore_battle_dry_commit", { battleIndex = st.battlesWon + 1, maxBattles = maxBattles })
+                st.exitTicks = 0
+                return sExit
+            elseif cStatus == "committed" then
                 st.battleEntryTries = 0
                 st.combatTicks = 0
                 tracker.inExploreCombat = true

@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.42`**（Wave 56.42，`gmRuntime v2.6.0`，共 `12` 个核心 Lua 模块、**`355` 个无损视觉锚点**、`23` 个主调度入口 / `22` 个业务子流；已完成 Waves 50–56.42 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.43`**（Wave 56.43，`gmRuntime v2.6.0`，共 `13` 个核心 Lua 模块、**`355` 个无损视觉锚点**、`23` 个主调度入口 / `23` 个业务与共享子流；已完成 Waves 50–56.43 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,14 +27,15 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.42`）
+## 全局模块总览表（Master Module Overview · `v1.50.43`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.42`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.43`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
 > 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`355` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.42 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.43 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.42)** | W56.40 (`ISS-c46e8c68`)：新增 `isHospitalScreen`；**W56.42 (`ISS-e08d9c03`)：升级跨字体 `nav.isArenaScreen` (`arena_main_banner_marker`/`reward_icon`) 并严排野外 `出征` 防 720p 误退、`isQuickQueueOpen` 纳入 `quick_queue_tab_daily_active`、竞技场流中 `arena_result_vs_badge` 移交 `mod_arena`** |
+| **共享 S6** | 通用英雄与兵种编队原语 (`shared_formation`) | [shared_formation.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_formation.lua) | 按消费模块调度（`soloModule="formation"` 时直入三段式归位单测） | 由 `mod_arena` / `mod_exploration` / `world_gather` 复用；`soloModule="formation"` 时自主城 HUD 三段式归位驱动 | `detectMode` + `stepDeployAndCommit` (`dryCommit`/`captureEvidence`) + `exitFormation`；单测 `homing_to_city → formation_solo_enter → formation_solo_act → formation_homing_exit` | **新增(W56.43)** | **W56.43 (`ISS-d447b25b` Col 0 Leaf-First #1)：抽离 SLG `进攻阵容配置` / 5 英雄 `小队设置` / 野外 `出征` 共享原语，全面支持 PR #48 `dryCommit` 预演拦截与 `captureEvidence` 取证；`mod_arena` 与 `mod_exploration` 已接入复用** |
 | **P0** | 四向手势 & 实时战斗/胜利/竞技场抢占 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 手势同 `guide`；战斗/胜利/竞技场无冷却 | `tutorial_hand_dl/dr/down/ul`、`explore_combat_pause/auto_btn`、`btn_explore_return_city`/`next_stage`、`arena_screen_header*` | 抢占切入 `follow_guide` / `furnace_climb` / `loop_exp_combat` / 竞技场防守教程直通 | **已加固(W56.24)** | W56.21：已展开探险胜利页直入 `loop_exp_combat`；**W56.24 (`ISS-da9fb8f7`)：在 `exploreDefeatLocked` 冷却期间亦无阻直通完成 `探险竞技场` `防守→一键上阵→保存` 强制教程后返回主城，彻底根除跨切片宏循环** |
 | **1** | 幸存者到达 / 紧急引导 (`guide_urgent`) | [mod_guide.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_guide.lua) | `2` 轮 / `0s` | `modal_survivor_arrival_goto` 或四向强制手势 | `follow_guide` → `chapter_tasks` / `wait_construction` | 稳定 | W52 `wait_construction` 写 `180s` `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` 并完整退城 |
 | **2** | 背包资源补货 (`bag_resource_refill`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `25` 轮 / `210s`（同步设 `bag` `10` 轮/`180s`） | 建设/研究/训练触发 `tracker.needResourceRefill` | `bag_enter` → `bag_act` (`refillMode`) → `bag_exit` | 已优化(W54) | W54 弹窗内最优先点左侧零钻绿色批量钮 `btn_get_more_batch_green_large`/`_green` (`×N`) 精准补货 |
@@ -50,7 +51,7 @@
 | **11** | VIP 每日点数 (`vip`) | [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) | `90` 轮 / `240s` | `signal_hud_vip_red` | `enter` → `claim` → `exit` | 稳定 | 下方 VIP 每日免费宝箱待实机无损 PNG 抓帧标定（见总表 #14） |
 | **12** | 7日签到 & 登录好礼 (`checkin`) | [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) | `90` 轮 / `240s` | `signal_hud_7day_red` / `signal_hud_7day_calendar_red` | `enter` → `claim` → `exit` | 稳定 | 兼容 7 日签到横幅与 `登录好礼` 页 |
 | **13** | 丰收与欢宴季节活动 (`harvest_feast`) | [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) | `120` 轮 / `240s` | `signal_hud_harvest_feast_red` | `enter` → `claim`（菜单/战令/许愿屋/委托）→ `exit` | 稳定 | 仅覆盖当前季节主题，换季后需更新锚点 |
-| **14** | 联盟四连流水线 (`alliance`) | [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) | `120` 轮 / `180s` | `hud_btn_alliance` 可见（**无红点门控**） | `宝箱` → `科技(≤25次)` → `互助` → `商店(今日+本周)` | **已加固(W56.38)** | **W56.38 (`ISS-e11cbf93`)：将联盟中心 4 张入口磁贴由垂直居中 `right`/`left` 改为 `top_right`/`top_left` 消除 16:9 `-320px` 漂移；新增 5 个 0 误报 16:9 无损子页锚点（`alliance_chest/tech/help/shop_screen_header_16x9` 跨中文字体渲染 + `alliance_chest_tab_loot_inactive` 双向 `盟友赠礼↔战利品宝箱` 零消费切页领取），并启用 4 磁贴任意命中识别联盟主页** |
+| **14** | 联盟四连流水线 (`alliance`) | [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) | `120` 轮 / `180s` | `hud_btn_alliance` 可见（**无红点门控**） | `宝箱` → `科技(≤25次)` → `互助` → `商店(今日+本周)` | **已加固(W56.43)** | W56.38 (`ISS-e11cbf93`)：`top_right`/`top_left` 磁贴 + 4 子页 `*_16x9` 静态标头与双向领箱；**W56.43 (`ISS-b9e30fc3`)：商店/宝箱/科技/互助返回全面改用 `nav.tapBackArrowOrKey` 升级硬件返回键，商店完结后 `st.shopDone` 直转 `sExit`，根治 720p `loop_alliance_action` 返回箭头 6 连空点停滞** |
 | **15** | 英雄大厅：招募+碎片+养成+故事 (`hero`) | [mod_hero.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_hero.lua) | `120` 轮 / `180s`（空访指数退避 `300→600→1200s`；招募子冷却 `15` 轮/`180s`） | `signal_hud_hero_red` 或单次去重 `postDefeatHeroCheck` | `enter` → `list` → `recruit` → `detail`（升级/升星/技能/红点故事 `BtnStory`）→ `exit` | **已加固(W56.39)** | **W56.39 (`ISS-16463c7d` P3 Pilot + `ISS-e84b937d`)：修复 `hero_detail_next_arrow` / `_720p` `attach` `right→bottom_right`（`lua_anchors_audit` 英雄高置信漂移归 `0`）；新增严格红点门控零消费英雄故事子路径（`btn_hero_story_red` → 20:9/16:9/720p 通用 `modal_hero_story_close_x` + `hero_story_tab_red_dot` 自动遍历 `I..IV` 红点章节连领免费 `100💎` 宝箱并彻底消红点）与 F15+ 3 标签页兼容（`hero_detail_tab_attr_3tab` + 放宽 `hero_detail_tab_skill_red`）** |
 | **16** | 常规活动巡检 (`events`) | [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) | `120` 轮 / `180s` | `signal_hud_events_regular_red` | `enter` → `claim`（绿钮 + 发光箱 + 红点标签）→ `exit` | 已优化(W56) | W56 新增 `event_milestone_chest_glow` 自动领取发光阶段积分宝箱（≤6 个/趟） |
 | **17** | 背包常规清理 (`bag`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `90` 轮 / `180s` | `signal_hud_bag_red` | `enter` → `act`（切「其他」红点使用宝箱）→ `exit` | 稳定 | `refillMode=false` 时不开资源箱，仅清理「其他」标签免费礼包 |
@@ -84,7 +85,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.42` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.43` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -266,7 +267,33 @@ review_notes: "" # <-- Wave 52-56.6 已落地 P0 里程碑礼包关闭、问卷�
 
 ---
 
-## 业务模块详解（全 19 个子模块）
+## 架构层 C：S6 通用英雄与兵种编队共享原语 (`shared_formation.lua`)
+
+- **源文件**：[shared_formation.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_formation.lua)（Wave 56.43 / Col 0 Leaf-First Campaign #1 / `ISS-d447b25b`）
+- **核心能力与复用方**：
+  - `detectMode(r, anchors)`：统一识别 3 类编队/派兵界面 —— `slg_formation`（SLG 进攻阵容配置 `arena_slg_formation_marker`）、`hero_pick`（5 英雄小队设置 `btn_explore_fight_start` / `btn_explore_quick_deploy`）、`march_deploy`（野外行军出征 `btn_world_gather_deploy_blue` / `btn_world_march_deploy_blue`）。
+  - `stepDeployAndCommit(r, anchors, state, opts)`：统一执行一键上阵/平均配置、可选编队槽位钩子（`presetSlot`）、提交前取证 `r.captureEvidence("formation_before_commit")` 与不可逆终态提交 `r.tapAnchor(..., { commit = true })`；在 PR #48 `dryCommit = true` 预演模式下精准拦截落指发出 `dry_commit_target` 而不消耗竞技场/体力次数。
+  - `exitFormation(r, anchors, nav, tracker)`：无残留退回主城 HUD。
+  - `registerSoloTestFlow(rt, tracker, anchors, opts)`：仅在 `soloModule == "formation"` / `"shared_formation"` 时激活的 PR #48 **三段式归位单测驱动**（Phase 0 `homing_to_city` ≤8 步 → Phase 1 `formation_solo_enter` 探险入口拉起编队 + `formation_solo_act` 预演提交 → Phase 2 `formation_homing_exit` 强制复原主城 HUD），对 24/7 正常自循环零侵入。
+  - **已接入复用模块**：`mod_arena.lua`（`sPick`）、`mod_exploration.lua`（`M.register` 引导战斗钩子 + `sDeploy`）。
+
+```yaml
+module: shared_formation
+source: modules/whiteout/shared_formation.lua
+status: stable
+trigger: 共享原语（由 mod_arena / mod_exploration 复用；soloModule="formation" 时自动进入三段式归位单测）
+primitives:
+  - detectMode: slg_formation | hero_pick | march_deploy
+  - stepDeployAndCommit: quick-deploy/equalize + optional presetSlot + captureEvidence + commit=true (dryCommit-safe)
+  - exitFormation: clean back-out without residual modals
+  - registerSoloTestFlow: homing_to_city (<=8) -> formation_solo_enter -> formation_solo_act -> formation_homing_exit -> SUCC_EXIT
+zero_spend_guard: 严格零付费/零耗钻；严禁点击全部撤回或任何钻石/现金按钮
+review_notes: "✅ 已落地（Wave 56.43 / ISS-d447b25b）：Col 0 共享叶子 S6_formation 建成并通过 PR #48 L1 四场景离线单测与 strict 零消费门禁。"
+```
+
+---
+
+## 业务模块详解（全 20 个子模块）
 
 ---
 

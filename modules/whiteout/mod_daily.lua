@@ -544,6 +544,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         chestLootChecked = false,
         chestClaims = 0,
         shopOpened = false,
+        shopDone = false,
         shopWeeklyChecked = false,
         shopItemIdx = 1,
         shopConfirmTries = 0,
@@ -567,6 +568,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.chestLootChecked = false
         st.chestClaims = 0
         st.shopOpened = false
+        st.shopDone = false
         st.shopWeeklyChecked = false
         st.shopItemIdx = 1
         st.shopConfirmTries = 0
@@ -708,7 +710,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 r.trace("daily_alliance_chest_switch_loot", {})
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
                 r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })
                 return
             end
@@ -792,10 +794,21 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 r.trace("daily_alliance_shop_switch_weekly", { boughtSoFar = st.shopBought })
                 return
             end
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
-                st.waitTicks = 0
+            -- Wave 56.43 (ISS-b9e30fc3): Escalate unresponsive 720p `联盟商店` back arrow to Android `key("back")`
+            -- via `nav.tapBackArrowOrKey`, and once `st.shopDone` finishes the Alliance pipeline transition cleanly to `sExit`!
+            st.waitTicks = 0
+            st.shopDone = true
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
                 r.trace("daily_alliance_shop_done", { bought = st.shopBought, weeklyChecked = st.shopWeeklyChecked })
+                if st.chestOpened and st.helpOpened then
+                    st.exitTicks = 0
+                    return sExit
+                end
                 return
+            end
+            if st.chestOpened and st.helpOpened then
+                st.exitTicks = 0
+                return sExit
             end
         end
 
@@ -817,7 +830,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 end
             end
             st.waitTicks = 0
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_tech_done" }) then
                 r.trace("daily_alliance_tech_done", { donated = st.techDonated })
                 return
             end
@@ -846,7 +859,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 summary.allianceStatus = "visited"
             end
             r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
-            if not st.shopOpened and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            if not st.shopOpened and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_help_done" }) then
                 st.waitTicks = 0
                 return
             end
