@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.41（Wave 56.41 Ops Wave 6 Fleet Stabilization Sweep candidate + 11 模块 + 346 锚点）：修复 mumu1 ISS-2ff4ea8f（收紧 btn_troop_train_blue y1=2150 杜绝误中盾兵营升级弹窗 + barracks_resume 隔离升级弹窗 + follow_guide 无响应升级弹窗秒关）与 mumu2 ISS-5f5bbe6a / ISS-d6d33234 / ISS-08bae35e（新增极寒 -69.9°C 温度标牌 hud_temp_badge_blizzard 优先回炉且雪地滑屏 <=2 次；支持 720p btn_world_search_blue 野兽搜索 + 跳野外 1 拍静默等待 + 空返 guide 指数退避 300→600→1200s）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.41",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.42（Wave 56.42 Ops Wave 7B P5 Wave 1 ISS-e08d9c03 candidate + 12 模块 + 355 锚点）：新增独立零消费探险/万国远征竞技场模块 mod_arena.lua（左侧快捷队列 Tab 3「日常」红点自门控直达 ArenaMainPanel、跳过首访对话/强制防守、挑底部第 5/4 行低战力对手、双兼容 SLG「进攻阵容配置」蓝色「开始战斗」与 5 英雄布阵、单趟限 <=2 场、0/5 或低本未解锁直锁 >=6h 21600s；P0 严禁点击 BtnShop/+/刷新），接入 rt.getSoloModule() 单模块 QA 隔离并升级跨字体 nav.isArenaScreen；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.42",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.41（Wave 56.41 candidate：清零 mumu1/mumu2 阻塞项，ISS-2ff4ea8f + ISS-5f5bbe6a + ISS-d6d33234 + ISS-08bae35e）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.42（Wave 56.42 candidate：新增 mod_arena.lua 探险/万国远征竞技场每日免费挑战模块，ISS-e08d9c03）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1069,6 +1069,33 @@
     },
     "hud_temp_badge_blizzard": {
       "bundled": true
+    },
+    "quick_queue_tab_daily_active": {
+      "bundled": true
+    },
+    "quick_queue_arena_icon": {
+      "bundled": true
+    },
+    "quick_queue_arena_go_red": {
+      "bundled": true
+    },
+    "arena_main_banner_marker": {
+      "bundled": true
+    },
+    "arena_main_reward_icon": {
+      "bundled": true
+    },
+    "btn_arena_fight_swords_row4": {
+      "bundled": true
+    },
+    "btn_arena_fight_swords_row5": {
+      "bundled": true
+    },
+    "arena_slg_formation_marker": {
+      "bundled": true
+    },
+    "btn_arena_slg_fight_blue": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1089,9 +1116,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu2_20261203_120823_95a5",
-    "promotedAt": "2026-12-03T12:15:53.529Z",
+    "verifiedRunId": "phone_20261203_135236_2d3f",
+    "promotedAt": "2026-12-03T14:11:52.690Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings."
+    "qaNotes": "3-Device Ops Wave 7B Full QA passed on v1.50.42 (new mod_arena.lua, 355 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone 1440x3200 (phone_20261203_135236_2d3f + 135936_d6d2, 2 live SLG Arena battles + default autoloop, 0 issues, 25720->25720 0 spend, resolves ISS-9f29764b) + mumu1 1440x2560 (mumu1_20261203_140413_c65b, natural 16:9 Local 5-Hero Arena battle 381980 vs 287890, 0 issues, 7178 0 spend) + mumu2 720x1280 (mumu2_20261203_140803_d823, 0 issues, 0 Arena FPs/World March exclusion verified, 6122 0 spend). Resolves ISS-e08d9c03."
   }
 }

@@ -153,12 +153,20 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.arenaCombatWait = 0
         tracker.arenaQuickDeployed = false
         local battles = (summary and summary.arenaBattles) or 0
-        if battles < 2 and anchors.btn_arena_fight_swords then
-            local px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_arena_fight_swords", px, py) and tracker.streak >= 2) then
+        if battles < 2 and (anchors.btn_arena_fight_swords or anchors.btn_arena_fight_swords_row4) then
+            local swordName = "btn_arena_fight_swords"
+            local px, py, m = nil, nil, nil
+            if anchors.btn_arena_fight_swords then
+                px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
+            end
+            if not px and anchors.btn_arena_fight_swords_row4 then
+                swordName = "btn_arena_fight_swords_row4"
+                px, py, m = r.find("btn_arena_fight_swords_row4", { quiet = true })
+            end
+            if px and not (tracker.isSameSpot(swordName, px, py) and tracker.streak >= 2) then
                 tracker.inArenaFlow = true
-                tracker.tapMatch(r, anchors, "btn_arena_fight_swords", px, py, m, delay + 750)
-                r.trace("city_ops_arena_pick_opponent", { battle = battles + 1 })
+                tracker.tapMatch(r, anchors, swordName, px, py, m, delay + 750)
+                r.trace("city_ops_arena_pick_opponent", { battle = battles + 1, anchor = swordName })
                 return true
             end
         end

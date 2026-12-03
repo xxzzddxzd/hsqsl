@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.41`**（Wave 56.41，`gmRuntime v2.6.0`，共 `11` 个核心 Lua 模块、**`346` 个无损视觉锚点**、`22` 个主调度入口 / `21` 个业务子流；已完成 Waves 50–56.41 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.42`**（Wave 56.42，`gmRuntime v2.6.0`，共 `12` 个核心 Lua 模块、**`355` 个无损视觉锚点**、`23` 个主调度入口 / `22` 个业务子流；已完成 Waves 50–56.42 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,14 +27,14 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.41`）
+## 全局模块总览表（Master Module Overview · `v1.50.42`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.41`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`346` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.42`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`355` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.41 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.42 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
-| **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.40)** | W56.37–38：野外防误触与不活跃换盟弹窗关 X；**W56.40 (`ISS-c46e8c68`)：新增 `nav.isHospitalScreen` 保护 `ui_panel_hospital_hospitalmainpanel` 免受通用确认弹窗误触** |
+| **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.42)** | W56.40 (`ISS-c46e8c68`)：新增 `isHospitalScreen`；**W56.42 (`ISS-e08d9c03`)：升级跨字体 `nav.isArenaScreen` (`arena_main_banner_marker`/`reward_icon`) 并严排野外 `出征` 防 720p 误退、`isQuickQueueOpen` 纳入 `quick_queue_tab_daily_active`、竞技场流中 `arena_result_vs_badge` 移交 `mod_arena`** |
 | **P0** | 四向手势 & 实时战斗/胜利/竞技场抢占 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 手势同 `guide`；战斗/胜利/竞技场无冷却 | `tutorial_hand_dl/dr/down/ul`、`explore_combat_pause/auto_btn`、`btn_explore_return_city`/`next_stage`、`arena_screen_header*` | 抢占切入 `follow_guide` / `furnace_climb` / `loop_exp_combat` / 竞技场防守教程直通 | **已加固(W56.24)** | W56.21：已展开探险胜利页直入 `loop_exp_combat`；**W56.24 (`ISS-da9fb8f7`)：在 `exploreDefeatLocked` 冷却期间亦无阻直通完成 `探险竞技场` `防守→一键上阵→保存` 强制教程后返回主城，彻底根除跨切片宏循环** |
 | **1** | 幸存者到达 / 紧急引导 (`guide_urgent`) | [mod_guide.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_guide.lua) | `2` 轮 / `0s` | `modal_survivor_arrival_goto` 或四向强制手势 | `follow_guide` → `chapter_tasks` / `wait_construction` | 稳定 | W52 `wait_construction` 写 `180s` `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` 并完整退城 |
 | **2** | 背包资源补货 (`bag_resource_refill`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `25` 轮 / `210s`（同步设 `bag` `10` 轮/`180s`） | 建设/研究/训练触发 `tracker.needResourceRefill` | `bag_enter` → `bag_act` (`refillMode`) → `bag_exit` | 已优化(W54) | W54 弹窗内最优先点左侧零钻绿色批量钮 `btn_get_more_batch_green_large`/`_green` (`×N`) 精准补货 |
@@ -57,6 +57,7 @@
 | **18** | 野外灯塔情报 (`intel`) | [mod_intel.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_intel.lua) | `150` 轮 / `210s`（未解锁锁 `600s`） | 野外已解锁且未处于野外锁定期 | `enter` → `map`（领 `✓` / 派驻图钉）→ `act` → `exit` | **已加固(W56.22)** | 最多处理 `6` 个情报；**W56.22 (`ISS-3baadf30`)：点击 `hud_world_btn` 后增补最多 2 拍 `650ms` 静默等待 + 写 `lastWorldSwitchTs` 与 `sExit` 保留 `wilderness_locked` 原因** |
 | **19** | 野外四队资源采集 & 降级打野 (`world_gather`) | [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) | `120` 轮 / `180s`（未解锁锁 `600s`） | 野外已解锁且未处于野外锁定期 | `enter` → `search`(稀缺优先+煤/木/肉/铁) ↔ `act` (≤4 队) → `exit` | **已加固(W56.22)** | W56 四元轮换 + 4 队连发 + 野兽 `-` 降级；**W56.22 (`ISS-3baadf30`)：点 `hud_world_btn` 后增补 2 拍 `world_gather_world_tap_settle` (`650ms`) 防 720p 慢机未等未解锁弹窗即早退，写 `lastWorldSwitchTs` 并全出口保留 `wilderness_locked` / `queue_full` / `queue_busy` 原因** |
 | **20** | 探险挂机与推图 (`explore` / `explore_red`) | [mod_exploration.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_exploration.lua) | `90` 轮 / `180s`（战败硬锁 `200` 轮/`300s`） | `signal_hud_explore_red` 或 `hud_btn_explore` | `enter` → `hub` → `deploy` → `combat`(临界区实时接管 + 战后跳帧) → `exit` | **已加固(W56.21)** | W50–56.18：战败硬锁 + 实时战斗识别 + 720p 页头/宝箱；**W56.21 (`ISS-5b2fb3fc`)：`sCombat` 与引导钩子接入 Wave 8 `beginCritical`/`endCritical("exploration_combat")`（全出口零泄漏），并在战斗结束、暂停钮消失后第 2/4 拍点击安全上中 `(720,900,attach="center")` (`explore_victory_anim_skip`) 快进胜利奖励渐变** |
+| **21** | 探险/万国远征竞技场每日免费挑战 (`arena`) | [mod_arena.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_arena.lua) | `1800` 轮 / `3600s`（`0/5` 耗尽或未解锁直锁 `21600s`；空访退避 `3600→10800→21600s`） | 低优先级（核心 F25 支柱下方）；左侧快捷队列可见（`hasQuickQueueTab`）→ Tab 3「日常」红点自门控 (`quick_queue_arena_icon` + `quick_queue_arena_go_red`) 或 `arena_resume` | `enter`(快捷队列 Tab 3 日常) → `hub`(跳过首访对话/强制防守 → 点蓝「挑战」→ 挑第 5/4 行弱敌) → `pick`(SLG `进攻阵容配置` 蓝「开始战斗」或 5 英雄 `一键上阵`+`战斗`) → `combat`(临界区心跳 + 结算退屏，单趟 `<=2` 场) → `exit` | **新增(W56.42)** | **W56.42 (`ISS-e08d9c03` P5 Wave 1)：由被动分支升级为独立零消费模块 `mod_arena.lua` 与 `M.ARENA` 9 无损锚点；Tab 3「日常」红点自门控直达 `ArenaMainPanel`（0 滑屏、0 误进），双兼容 SLG `进攻阵容配置` (`btn_arena_slg_fight_blue`) 与 5 英雄布阵，低本未解锁与 `0/5` 耗尽秒退并锁 `>=6h`；P0 严禁点击 `BtnShop`、付费 `+` 买次数及刷新钮** |
 | **保底** | 战败后熔炉追赶 / 轮换防饿死与全冷却优雅收尾 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 待机 `6` 拍（~18–20s）轮换唤醒；`≥12` 拍兜底；`≥24` 拍无候选且有动作时优雅收尾 | 所有常规模块处于冷却或无触发信号 | `autoloop_hub` Phase 3 (`lastStandbyWakeKey` + `autoloop_standby_slice_complete`) | 已加固(W56.17) | W52 施工忙 180s 锁与轮换唤醒；**W56.17 新增全空访/硬锁待机 `standbyTicks >= 24`（~65–75s）且本切片 `sliceHits > 0` 时写 `standby_idle` 检查点并以 `SUCC_EXIT` 优雅收尾，杜绝 120s 心跳超时** |
 
 ### 主城 HUD 全模块入口总览图（Plate 01）
@@ -83,7 +84,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.41` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.42` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -98,7 +99,7 @@ flowchart LR
 
 ### F1–F25 四阶段业务自治能力对照表
 
-| 炉龄阶段 | 核心解锁特征与痛点 | 主力 Lua 模块 | 关键视觉锚点（`346` 库） | 冷却与防卡死机制 | 零消费硬护栏 |
+| 炉龄阶段 | 核心解锁特征与痛点 | 主力 Lua 模块 | 关键视觉锚点（`355` 库） | 冷却与防卡死机制 | 零消费硬护栏 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Lv.1–Lv.6**<br>新手开荒无快捷队列（Day-0 / F1–F6） | 左侧快捷队列未解锁、家具建造/幸存者分配密集、野外未解锁弹窗高频、剧情过场与强引导手势频繁 | [mod_guide.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_guide.lua) · [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) (`furnace_climb` Pre-QQ) · [mod_exploration.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_exploration.lua) · [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | `quest_scroll_icon` · `quest_tracker_banner` · `tutorial_hand_dl/dr/down` · `btn_furniture_build_blue_720p` · `hud_temp_badge` / `hud_temp_badge_frost` · `btn_temp_info_goto_furnace` (`>>`) · `btn_skip`/`_snow`/`_day` · `modal_wilderness_explore_close_x` | `guide=12轮/0s`（预算 `18` 轮）；`wait_construction` 写 `180s` `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` 并完整退城；野外未解锁锁 `300s` `_G.GM_WILDERNESS_LOCKED_UNTIL_TS`；探险战败跨切片锁 `300s/200轮`；安全雪地 `(640,520)` 退抽屉 | P0 逃逸首充与储值中心；严禁点黄色 `立即完成` / `雇佣队列2`；Pre-QQ 进熔炉绝不触碰 `开关`/`最大功率`；战败页绝不跟手势 |
 | **Lv.7–Lv.12**<br>解锁快捷队列 / 野外 / 灯塔 / 联盟（F7–F12） | 解锁左侧快捷队列、野外地图与 Lv.7 营救强制手势 `↖`、联盟四连、领主指令、邮件/常规活动与 Lv.10+ 现金里程碑包 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · [mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua) · [mod_intel.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_intel.lua) · [mod_daily.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_daily.lua) · [mod_guide.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_guide.lua) | `hud_quick_queue_tab*` · `quick_queue_builder1_idle/busy_go` · `tutorial_hand_ul` (`↖`) · `modal_milestone_pack_close_x` · `modal_survey_close_x` · `btn_get_more_batch_green_large`/`_green` · `btn_world_search_level_minus` (`-`) · `mail_tab_inactive_red_dot` · `explore_combat_pause/auto_btn` | 快捷队列解锁后 `guide` 让出升至 `55轮/180s` 防抢占；`furnace=25轮/210s`（忙态 `240s`）；`troops=45轮/180s`；`alliance/mail/events/gather=180s`；`intel=210s`；`close_speedup_modal` 零加速断路器（`ISS-5a842a5b`）；`standbyTicks>=6` 按 `lastStandbyWakeKey` 轮换唤醒 | P0 秒关 Lv.10–25 `US$` 里程碑现金包；问卷调查 1 拍关红缎带 X；联盟禁买礼包「前往」/ 禁钻捐 / 禁月卡「查看」/ 商店锁银蓝币；灯塔体力不足即退 |
@@ -562,34 +563,41 @@ review_notes: "" # <-- 可批注：例如是否需要在训练前优先「晋升
 
 ---
 
-### 模块 06：竞技场 (`mod_city_ops.lua :: tryCityUpgradeStep` 竞技场分支)
+### 模块 06：探险/万国远征竞技场 (`mod_arena.lua :: registerArenaFlow`)
 
-- **源文件**：[mod_city_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_city_ops.lua#L112-L190)
-- **执行流程链**：
-  `仅当引导/跳转进入「万国探险竞技场」(arena_screen_header) 时触发 → 每日免费挑战次数未满 2 次时点蓝色「挑战」(btn_arena_challenge_blue) → 打开「挑战列表」(modal_arena_list_header) → 点击底部第 5 行（最弱对手）的双剑按钮 (btn_arena_fight_swords) → 进入布阵页点 1 次「一键上阵」(btn_explore_quick_deploy) → 点绿色「战斗」(btn_explore_fight_start) → 等待战斗结束（最多 20×1.5s 心跳）→ 全局打断识别结算页 (arena_result_vs_badge) 点底部退出 → 打满 2 场后点左上返回回城`
+- **源文件**：[mod_arena.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_arena.lua)（Wave 56.42 / `ISS-e08d9c03` 独立模块化升级，原 `mod_city_ops.lua` 竞技场分支仅作引导态兜底）
+- **执行流程链（Wave 56.42 · 已在 `phone 1440×3200` 实机验证首胜 `0/5→1/5` + 全库 `245` 帧 3 分辨率 0 误报锁定）**：
+  `主城低优先级调度 (allowArena=true, 核心 F25 支柱下方，仅快捷队列已解锁时触发；支持 rt.getSoloModule("arena") 隔离) → 打开左侧快捷队列 (openQuickQueue) → 锚点相对切换至 Tab 3「日常」(quick_queue_tab_daily_active) → 双重校验第 1 行「竞技场」盾剑图标 (quick_queue_arena_icon) + 红点前往箭头 (quick_queue_arena_go_red)（若 Tab 3 不存在或竞技场缺席/无红点即刻关抽屉发出 arena_locked / arena_daily_done 并锁定 >=6h 21600s，0 滑屏 0 浪费）→ 1 拍直达「探险竞技场 / 万国远征竞技场」(nav.isArenaScreen: arena_main_banner_marker / arena_main_reward_icon / arena_screen_header*) → 跳过首访巴希提对话 (dialogue_next_arrow) 及首次防守布阵强引导 → 单趟 battles < 2 时点底部蓝色「挑战」(btn_arena_challenge_blue) 打开「挑战列表」(modal_arena_list_header) → 优先选底部第 5 行低战力对手 (btn_arena_fight_swords_row5 避右侧 KM 浮窗 / btn_arena_fight_swords) 或第 4 行 (btn_arena_fight_swords_row4) → 阵型页双模式：SLG「进攻阵容配置」(arena_slg_formation_marker) 点右下蓝色「开始战斗」(btn_arena_slg_fight_blue，空阵时点平均配置) 或 5 英雄布阵页 (ui_panel_arena_arenapickpanel) 点「一键上阵」(btn_explore_quick_deploy) + 绿色「战斗」(btn_explore_fight_start) → 进入 arena_combat 临界区心跳等待（<=24×1.5s）→ 结算秒返挑战列表或识别 arena_result_vs_badge 点底部退出并发出 arena_battle_done → 打满 2 场后关闭挑战列表并点左上返回回主城`
 
 ```yaml
-module: arena_subflow
-source: modules/whiteout/mod_city_ops.lua (tryCityUpgradeStep lines 112-190)
-trigger: 被动触发（仅当其他流程进入 arena_screen_header / modal_arena_list_header 时执行；autoloop_hub 无独立主城入口）
+module: arena_daily_free
+source: modules/whiteout/mod_arena.lua (registerArenaFlow)
+trigger: >
+  主动低优先级日常调度（P21，核心 F25 支柱下方；依赖 hasQuickQueueTab）+ Phase 1 子界面就地续跑 (arena_resume)；
+  入口通过左侧快捷队列 Tab 3「日常」红点自门控 (quick_queue_arena_icon + quick_queue_arena_go_red)
 max_free_battles_per_run: 2
-steps:
-  - step: 1
-    screen: 万国探险竞技场主页 (arena_screen_header)
-    action: 场次 < 2 时点击蓝色「挑战」(btn_arena_challenge_blue)，否则左上返回
-  - step: 2
-    screen: 挑战列表弹窗 (modal_arena_list_header)
-    action: 固定挑战最弱对手（btn_arena_fight_swords），打满则点 X 关闭
-  - step: 3
-    screen: 小队布阵 → 战斗 → 结算
-    action: 点1次 btn_explore_quick_deploy → 点 btn_explore_fight_start → 心跳等待 → 全局打断识别 arena_result_vs_badge 退出
-exit_condition: 打满 2 场免费挑战后返回主城
-zero_spend_guard: 限制每次最多 2 场免费挑战（游戏每日免费 5 次），绝不购买挑战次数
-review_notes: "" # <-- 可批注：是否希望把竞技场做成每日主动入口（从地图/建筑进入打满5次免费）？
+cooldowns:
+  normal_visit: 1800 轮 / 3600s
+  daily_done_or_locked: 3600 轮 / 21600s (>= 6h)
+  empty_backoff: [3600, 10800, 21600]
+states:
+  - state: loop_arena_enter
+    action: 开左侧快捷队列 → 切 Tab 3「日常」(quick_queue_tab_daily_active) → 双锁 quick_queue_arena_icon + quick_queue_arena_go_red 直达竞技场；无红点/缺席/Tab 3 未解锁即发 arena_daily_done / arena_locked 并锁 >=6h
+  - state: loop_arena_hub
+    action: 识别 ArenaMainPanel (arena_main_banner_marker/reward_icon/header*) 或挑战列表 (modal_arena_list_header)；跳过巴希提对话与首次防守教程；场次 < 2 时点 btn_arena_challenge_blue → 挑底部最弱对手 (btn_arena_fight_swords_row5 / btn_arena_fight_swords / _row4)
+  - state: loop_arena_pick
+    action: SLG 进攻阵容配置 (arena_slg_formation_marker) 点蓝色开始战斗 (btn_arena_slg_fight_blue)，或 5 英雄布阵点 btn_explore_quick_deploy → btn_explore_fight_start → 记 summary.arenaBattles + 进入 arena_combat 临界区
+  - state: loop_arena_combat
+    action: 临界区心跳等待（<=24×1.5s）→ 秒返挑战列表或识别 arena_result_vs_badge 点底部退出发 arena_battle_done → 续战至多 2 场或转退出
+  - state: loop_arena_exit
+    action: 离开临界区 → 关挑战列表 (modal_upgrade_close_x) / 关快捷队列 / 点左上返回箭头 (tapBackArrowOrKey) 回主城并输出 arena_done
+zero_spend_guards:
+  - P0 严禁点击右上竞技场商店 BtnShop (top_right @[1300,276..415]，即便带红点) 及相邻 BtnReward
+  - P0 严禁点击挑战列表 `+` 买次数按钮 (FreeGroup/Button) 与刷新按钮 (BtnClick / BtnClickNub)
+  - 双重免费门控：快捷队列「日常」红点自门控 + 任意状态遇 btn_diamond_instant_yellow 立即关窗并发 arena_daily_done 锁 >=6h
+  - 单趟限 <=2 场，不饿死熔炉/科技/训兵/采集等 F25 核心支柱
+review_notes: "✅ 已落地（Wave 56.42 / ISS-e08d9c03）：已升级为独立主动日常模块 mod_arena.lua（Tab 3 日常红点自门控 + 双兼容 SLG 进攻阵容配置/5英雄布阵 + 单趟 <=2 场 + 0/5 或未解锁 >=6h 冷却 + 严守零消费红线）。"
 ```
-
-#### 疑似理解偏差 / 待人工确认点
-- **[待确认 · 无主动每日入口]**：目前竞技场逻辑只挂在 `tryCityUpgradeStep` 里被动响应（比如误点到竞技场或主线跳转过去时才打 2 场），`autoloop_hub` 不会主动去打每天的 5 次免费竞技场。请确认是否需要加为主动日常模块（对应总表 #14）。
 
 ---
 
@@ -1234,5 +1242,5 @@ review_notes: "" # <-- Wave 56 + Wave 56.22 (ISS-3baadf30) 已落地生肉采集
   - [x] ✅ **已落地（Wave 56）** **野外采集扩展**：已纳入 `world_search_tab_meat`（生肉）四元轮换 + 稀缺缺口优先 + 单趟最多 `4` 支行军队列连发。
   - [ ] **待实机无损 PNG 抓帧 ① · VIP 每日免费宝箱**：需采集真实设备 VIP 每日免费宝箱未领/已领无损帧以标定零误触锚点。**人工批注**：` `
   - [ ] **待实机无损 PNG 抓帧 ② · 每日任务顶部活跃度宝箱（40/80/120/160/200）**：需采集可领取发光状态无损帧以标定锚点，避免盲点坐标。**人工批注**：` `
-  - [ ] **待实机无损 PNG 抓帧 ③ · 英雄内页招募入口 & 可选策略**：英雄内页招募按钮待无损抓帧核验；另请确认是否需要把「竞技场」做成每日主动入口打满 5 次免费，以及「建造/通用加速道具」是否保留只给大熔炉。**人工批注**：` `
+  - [ ] **待实机无损 PNG 抓帧 ③ · 英雄内页招募入口 & 可选策略**：英雄内页招募按钮待无损抓帧核验；「竞技场」主动每日模块已于 **Wave 56.42 (`ISS-e08d9c03` / `mod_arena.lua`)** 落地（快捷队列 Tab 3 日常红点自门控 + 单趟 `<=2` 场 + `0/5`/未解锁锁 `>=6h`）；另请确认「建造/通用加速道具」是否保留只给大熔炉。**人工批注**：` `
 

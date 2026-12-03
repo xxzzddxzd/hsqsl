@@ -13,6 +13,7 @@ local modCityOps = require("whiteout.mod_city_ops")
 local modResearch = require("whiteout.mod_research")
 local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
+local modArena = require("whiteout.mod_arena")
 
 local M = {}
 
@@ -155,21 +156,31 @@ function M.register(rt, tracker, anchors, opts)
     local maxCycles = tonumber(opts.maxCycles) or 0
     local stopWhenIdle = (opts.stopWhenIdle == true) or (opts.allowExit == true)
 
-    local allowGuide = opts.allowGuide ~= false
-    local allowFurnaceClimb = opts.allowFurnaceClimb ~= false
-    local allowChiefOrders = opts.allowChiefOrders ~= false
-    local allowResearch = opts.allowResearch ~= false
-    local allowTroops = opts.allowTroops ~= false
-    local allowHospital = opts.allowHospital ~= false
-    local allowExplore = opts.allowExplore ~= false
-    local allowHero = opts.allowHero ~= false
-    local allowDaily = opts.allowDaily ~= false
+    local soloMod = (type(rt.getSoloModule) == "function" and rt.getSoloModule()) or nil
+    if soloMod == "" then soloMod = nil end
+    local function allowModule(name, optVal)
+        if soloMod then
+            return soloMod == name
+        end
+        return optVal ~= false
+    end
+    local furnaceOpt = (opts.allowFurnaceClimb ~= nil) and opts.allowFurnaceClimb or opts.allowFurnace
+    local allowGuide = allowModule("guide", opts.allowGuide)
+    local allowFurnaceClimb = allowModule("furnace", furnaceOpt)
+    local allowChiefOrders = allowModule("chief_orders", opts.allowChiefOrders)
+    local allowResearch = allowModule("research", opts.allowResearch)
+    local allowTroops = allowModule("troops", opts.allowTroops)
+    local allowHospital = allowModule("hospital", opts.allowHospital)
+    local allowArena = allowModule("arena", opts.allowArena)
+    local allowExplore = allowModule("explore", opts.allowExplore)
+    local allowHero = allowModule("hero", opts.allowHero)
+    local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
-    local allowBag = opts.allowBag == true
-    local allowSurvivors = opts.allowSurvivors ~= false
-    local allowIntel = opts.allowIntel ~= false
-    local allowGather = opts.allowGather ~= false
+    local allowBag = (soloMod == "bag") or ((not soloMod) and opts.allowBag == true)
+    local allowSurvivors = allowModule("survivors", opts.allowSurvivors)
+    local allowIntel = allowModule("intel", opts.allowIntel)
+    local allowGather = allowModule("gather", opts.allowGather)
     local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
 
     local summary = {
@@ -202,6 +213,8 @@ function M.register(rt, tracker, anchors, opts)
         worldMarchesSent = 0,
         troopsTrained = 0,
         hospitalHealsStarted = 0,
+        arenaBattles = 0,
+        arenaRewardsClaimed = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -210,6 +223,7 @@ function M.register(rt, tracker, anchors, opts)
             research = 0,
             troops = 0,
             hospital = 0,
+            arena = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -269,6 +283,7 @@ function M.register(rt, tracker, anchors, opts)
         intel = 210,
         gather = 180,
         explore = 180,
+        arena = 3600,
     }
     if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) ~= "table" then
         _G.GM_AUTOLOOP_COOLDOWNS = {}
@@ -280,6 +295,7 @@ function M.register(rt, tracker, anchors, opts)
         guide = { 300, 900, 1800 },
         research = { 600, 1200, 1800 },
         hospital = { 600, 1200, 1800 },
+        arena = { 3600, 10800, 21600 },
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
@@ -780,6 +796,27 @@ function M.register(rt, tracker, anchors, opts)
                     resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
                 })
             end
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sArenaEnter, sArenaHub = modArena.registerArenaFlow(rt, tracker, anchors, {
+        prefix = "loop_arena",
+        maxBattles = tonumber(opts.maxArenaBattles) or 2,
+        onDailyDone = function(r, reason)
+            markCooldown("arena", 3600, 21600)
+            emptyUntilTs["arena"] = os.time() + 21600
+            r.trace("arena_daily_done_cooldown", { reason = reason or "daily_done", cooldownSec = 21600 })
+        end,
+        onLocked = function(r, reason)
+            markCooldown("arena", 3600, 21600)
+            emptyUntilTs["arena"] = os.time() + 21600
+            r.trace("arena_locked_cooldown", { reason = reason or "arena_locked", cooldownSec = 21600 })
+        end,
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("arena", 1800, 3600)
+            r.trace("arena_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         nextState = hubState,
         summary = summary,
@@ -1393,12 +1430,23 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
+        local onArenaSubscreen = not cityHudVisible and (
+            nav.isArenaScreen(r, anchors)
+            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
+        )
+        if onArenaSubscreen and allowArena and isReady("arena") then
+            r.resetStagnation()
+            return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
+            and not onArenaSubscreen
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
             and not tracker.needResourceRefill
             and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")
@@ -1843,6 +1891,12 @@ function M.register(rt, tracker, anchors, opts)
         -- productively climb the Great Furnace / City buildings instead of idling!
         if allowFurnaceClimb and isReady("furnace") and (exploreDefeatLocked or (not isReady("guide") and not isReady("explore"))) then
             return dispatchTo(r, "furnace_post_defeat_growth", sFurnaceClimb, "furnace", 25)
+        end
+
+        -- Wave 56.42 (ISS-e08d9c03): Exploration / Expedition Arena daily free challenges (low priority below core F25 pillars;
+        -- Quick-Queue gated so Lv.1-6 has 0 overhead, self-gates on Tab 3 `日常` red dot, and locks >=6h when 0/5 or locked!).
+        if allowArena and isReady("arena") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "arena", sArenaEnter, "arena", 1800, 3600)
         end
 
         -- 3. Idle / Cycle Watch

@@ -3409,6 +3409,132 @@ M.HOSPITAL = {
     },
 }
 
+-- Wave 56.42 (Ops Wave 7B P5 Wave 1 / ISS-e08d9c03): Exploration Arena (`探险竞技场` / `万国远征竞技场`) daily free challenge anchors.
+-- All 6 anchors extracted strictly from lossless 1440x3200 PNGs (`p5_phone_arena_*.png`); ZERO overlap with `BtnShop`, `+` buy, or Refresh!
+M.ARENA = {
+    -- Left Quick-Queue Drawer Tab 3 (`日常`) active bright-blue header (`OverviewSubPanel/Panel/View/TabController/BtnTab3`).
+    -- Widened y1=780 to cover 16:9 ~64px upward shift (consistent with `quick_queue_tab_city_active`).
+    quick_queue_tab_daily_active = {
+        mainColor = "0x4997D7",
+        offsets = "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+        region = { 584, 780, 891, 990 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, 27 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Left Quick-Queue `日常` Row 1 static Blue Shield-with-Sword vector icon (`竞技场`, CJK-font-independent).
+    quick_queue_arena_icon = {
+        mainColor = "0x3D7FD4",
+        offsets = "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4",
+        region = { 20, 1000, 165, 1220 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 759, 10 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Left Quick-Queue `日常` Row 1 blue Go-Arrow WITH RED DOT (`挑战次数 > 0/5` self-gating zero-spend entry -> `ArenaMainPanel`).
+    quick_queue_arena_go_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
+        region = { 740, 1000, 888, 1220 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -21, 32 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Top-center Arena Season Emblem over fiery orange `arena_single_bg_001` banner (CJK-font-independent screen marker for both `探险竞技场` & `万国远征竞技场`).
+    arena_main_banner_marker = {
+        mainColor = "0xDE5E1B",
+        offsets = "-50|-49|0x9DB8C5,-21|-14|0x100706,-57|-14|0x696B89,-21|-35|0xECD79F,-28|0|0x622622,-36|-35|0x995C4F",
+        region = { 455, 310, 580, 435 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -29, -28 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Read-only secondary ArenaMainPanel marker (`arena_icon_003` white gift box over orange Arena banner, strictly below `跳过 >|`; NEVER tapped).
+    arena_main_reward_icon = {
+        mainColor = "0x9E4B2E",
+        offsets = "41|-56|0xFFFFFF,41|0|0x9D4B2E,-25|-56|0xFFFFFF,-25|0|0x9D4A2E,16|0|0x99452C,8|-35|0xFFFFFF",
+        region = { 1080, 370, 1215, 488 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 8, -28 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Arena Challenge List (`挑战列表`) Row 4 blue crossed-swords fight button (`arena_icon_020`, clear of floating KM accessibility button on 20:9).
+    btn_arena_fight_swords_row4 = {
+        mainColor = "0x4EA5FD",
+        offsets = "61|-25|0xFFFFFF,49|24|0x125EAB,-12|-49|0x9AE0FD,37|-25|0x3480DC,-12|48|0x4FA5FC,85|48|0x4FA5FC",
+        region = { 1160, 1785, 1335, 1960 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 36, -1 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Arena Challenge List (`挑战列表`) Row 5 (lowest-power bottom opponent) unoccluded left+center crossed-swords button
+    -- (verified 2/2 on p5_phone_arena_challenge.png & p5_phone_arena_result.png even beside floating KM widget, 0/243 FP).
+    btn_arena_fight_swords_row5 = {
+        mainColor = "0x4EA5FD",
+        offsets = "26|35|0x0C5DB1,44|-12|0xFBFBFB,-27|-46|0x98DBFE,-27|46|0x449EFA,0|-23|0x2978D1,35|-46|0x4FA4FB",
+        region = { 1159, 2042, 1288, 2204 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 25, 0 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Expedition Arena SLG Attack Formation (`进攻阵容配置` / `ui_panel_arena_arenaslgformationallocationpopuppanel`) bottom-left
+    -- `全部撤回` + `平均配置` balance-scales marker (CJK-independent; taps `平均配置` only if squad needs equalizing; 0/244 FP).
+    arena_slg_formation_marker = {
+        mainColor = "0x386192",
+        offsets = "-199|24|0xFFFFFF,199|96|0x4294F7,199|-96|0x0D315E,-100|-72|0xCADBF9,100|-72|0x3F78B5,199|0|0x4D9ADF,-100|96|0x386192",
+        region = { 104, 2814, 696, 3116 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 190, 40 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    -- Expedition Arena SLG Attack Formation (`进攻阵容配置`) bottom-right bright blue `开始战斗` CTA (`BtnSure`, CJK-independent;
+    -- samples clock-free `0x386192` bar above button at y=2950 so 0 FP on World March Deploy `出征` clock + 0 FP on Hero List).
+    btn_arena_slg_fight_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-205|-85|0x386192,-164|43|0xF6F6F6,123|85|0x4EA6FD,123|-85|0x386192,-82|-85|0x386192,-41|85|0x4FA5FC,123|0|0x4FA5FC",
+        region = { 1070, 2970, 1185, 3060 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -53, 32 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -3423,6 +3549,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA)
 
 return M

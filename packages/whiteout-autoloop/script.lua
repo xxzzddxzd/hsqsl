@@ -35,6 +35,10 @@ local function buildGmRuntime()
             safeCheckpointStates = nil,
             persistNamespace = nil,
             persistPath = nil,
+            dryCommit = false,
+            captureOnStep = false,
+            soloModule = nil,
+            fragileScoreThreshold = 0.85,
         },
         _states = {},
         _interrupts = {},
@@ -773,6 +777,56 @@ local function buildGmRuntime()
         return true
     end
 
+    function rt.isDryCommit()
+        return rt._cfg.dryCommit == true or _G.GM_DRY_COMMIT == true
+    end
+
+    function rt.isCaptureOnStep()
+        return rt._cfg.captureOnStep == true or _G.GM_CAPTURE_ON_STEP == true
+    end
+
+    function rt.getSoloModule()
+        local m = rt._cfg.soloModule or _G.GM_SOLO_MODULE
+        if type(m) == "string" and m ~= "" then
+            return m
+        end
+        return nil
+    end
+
+    function rt.captureEvidence(tag, extra)
+        local cleanTag = tostring(tag or "step"):gsub("[^%w_%-]", "_")
+        if cleanTag == "" then cleanTag = "step" end
+        local outPath = ""
+        local saved = false
+        if type(snapshot) == "function" then
+            local base = ""
+            if type(userPath) == "function" then
+                local ok, up = pcall(userPath)
+                if ok and type(up) == "string" and up ~= "" then
+                    base = up:gsub("/+$", "")
+                end
+            end
+            outPath = (base ~= "" and (base .. "/") or "") .. "gm_evidence_" .. cleanTag .. "_r" .. tostring(rt._round or 0) .. ".png"
+            local ok = pcall(snapshot, outPath)
+            saved = (ok == true)
+        end
+        local payload = {
+            tag = cleanTag,
+            path = outPath,
+            saved = saved,
+            simulated = (type(snapshot) ~= "function"),
+        }
+        if type(extra) == "table" then
+            for k, v in pairs(extra) do
+                if payload[k] == nil then
+                    payload[k] = v
+                end
+            end
+        end
+        rt.trace("evidence_capture", payload)
+        return saved, outPath
+    end
+
     function rt.init(opts)
         opts = opts or {}
         for k, v in pairs(opts) do
@@ -802,6 +856,18 @@ local function buildGmRuntime()
         rt._persistLoaded = false
         _G.__BLIND_SINCE = 0
         _G.__BLIND_REPORTED = false
+        if opts.resetPersist == true or _G.GM_RESET_PERSIST == true then
+            local keys = opts.resetPersistKeys
+            if type(keys) == "table" and #keys > 0 then
+                for i = 1, #keys do
+                    rt.persist.delete(keys[i])
+                end
+                rt.trace("persist_reset", { scoped = true, count = #keys })
+            else
+                rt.persist.clear()
+                rt.trace("persist_reset", { scoped = false })
+            end
+        end
         -- gmRuntime manages cross-resolution mapping explicitly (via native findAnchor +
         -- 9-zone mapPoint) to avoid aspect-ratio stretch distortion and double-scaling.
         if type(setScreenScale) == "function" then
@@ -817,6 +883,9 @@ local function buildGmRuntime()
             devH = devH,
             crossRes = isCrossResolution(devW, devH),
             hasFindAnchor = (type(findAnchor) == "function"),
+            dryCommit = rt.isDryCommit(),
+            captureOnStep = rt.isCaptureOnStep(),
+            soloModule = rt.getSoloModule() or "",
         })
         return rt
     end
@@ -939,9 +1008,31 @@ local function buildGmRuntime()
             if not fullScreen then
                 anchorSpec.region = { x1, y1, x2, y2 }
             end
-            if spec.x and spec.y then
-                anchorSpec.x = spec.x
-                anchorSpec.y = spec.y
+            -- gmEngine 1.4.0 (GameMateCore cbb497f) tie-break parity (safely ignored by 1.2.6):
+            -- Forward recorded reference position (opts.x/y, spec.x/y, or spec.anchorPoint={x,y}) in
+            -- `anchorSpec.capture` coordinate space so GameMateCore maps it once to device pixels.
+            local hasOptPos = (tonumber(opts.x) ~= nil and tonumber(opts.y) ~= nil)
+            local refX = tonumber(opts.x)
+            local refY = tonumber(opts.y)
+            if not hasOptPos then
+                refX = tonumber(spec.x)
+                refY = tonumber(spec.y)
+                if (refX == nil or refY == nil) and type(spec.anchorPoint) == "table" then
+                    refX = tonumber(spec.anchorPoint[1])
+                    refY = tonumber(spec.anchorPoint[2])
+                end
+                -- If caller explicitly overrode opts.capture with different dimensions than spec.capture,
+                -- re-project recorded spec position into the active anchorSpec.capture space.
+                if refX ~= nil and refY ~= nil and type(opts.capture) == "table" and type(spec.capture) == "table" then
+                    local scW, scH = tonumber(spec.capture[1]), tonumber(spec.capture[2])
+                    if scW and scH and scW > 0 and scH > 0 and (math.floor(scW) ~= bw or math.floor(scH) ~= bh) then
+                        refX, refY = mapPointWithBase(refX, refY, anchorSpec.attach, bw, bh, math.floor(scW), math.floor(scH), false)
+                    end
+                end
+            end
+            if refX ~= nil and refY ~= nil then
+                anchorSpec.x = math.floor(refX + 0.5)
+                anchorSpec.y = math.floor(refY + 0.5)
             end
 
             local res = findAnchor(anchorSpec)
@@ -968,6 +1059,17 @@ local function buildGmRuntime()
                     score = res.score or 1,
                     fallback = res.fallback == true,
                 })
+                local fragileTh = tonumber(rt._cfg.fragileScoreThreshold) or 0
+                if fragileTh > 0 and ((type(res.score) == "number" and res.score < fragileTh) or res.fallback == true) then
+                    rt.trace("fragile_anchor", {
+                        anchor = name,
+                        x = res.px,
+                        y = res.py,
+                        score = res.score or 0,
+                        threshold = fragileTh,
+                        fallback = res.fallback == true,
+                    })
+                end
                 return res.px, res.py, res
             end
         else
@@ -1060,6 +1162,26 @@ local function buildGmRuntime()
         tx = math.max(0, math.min(devW - 1, tx))
         ty = math.max(0, math.min(devH - 1, ty))
         local dur = tonumber(opts.durationMs) or rt._cfg.tapDurationMs
+        if opts.commit == true and rt.isDryCommit() then
+            rt.captureEvidence("dry_commit_" .. tostring(opts.label or opts.anchor or "tap"), {
+                x = tx,
+                y = ty,
+                label = opts.label or "",
+                anchor = opts.anchor or "",
+            })
+            markProgress("dry_commit")
+            rt.trace("dry_commit_target", {
+                kind = "tap",
+                x = tx,
+                y = ty,
+                label = opts.label or "",
+                anchor = opts.anchor or "",
+            })
+            return true, "dry_commit"
+        end
+        if opts.commit == true and rt.isCaptureOnStep() then
+            rt.captureEvidence("pre_commit_" .. tostring(opts.label or opts.anchor or "tap"), { x = tx, y = ty, label = opts.label or "" })
+        end
         if type(tap) == "function" then
             tap(tx, ty, dur)
         elseif type(touchDown) == "function" and type(touchUp) == "function" then
@@ -1068,9 +1190,12 @@ local function buildGmRuntime()
             touchUp(1, tx, ty)
         end
         markProgress("tap")
-        rt.trace("action", { kind = "tap", x = tx, y = ty, durationMs = dur, label = opts.label or "" })
+        rt.trace("action", { kind = "tap", x = tx, y = ty, durationMs = dur, label = opts.label or "", commit = opts.commit == true })
         if opts.afterMs and opts.afterMs > 0 then
             rt.sleep(opts.afterMs)
+        end
+        if opts.commit == true and rt.isCaptureOnStep() then
+            rt.captureEvidence("post_commit_" .. tostring(opts.label or opts.anchor or "tap"), { x = tx, y = ty, label = opts.label or "" })
         end
         return true
     end
@@ -1108,6 +1233,7 @@ local function buildGmRuntime()
         local tapOpts = {}
         for k, v in pairs(opts) do tapOpts[k] = v end
         tapOpts.label = tapOpts.label or name
+        tapOpts.anchor = tapOpts.anchor or name
         return rt.tapRaw(px + ox * sx, py + oy * sy, tapOpts)
     end
 
@@ -1212,6 +1338,9 @@ local function buildGmRuntime()
         _G.SCRIPT_EXIT_REQUESTED = true
         _G.SCRIPT_EXIT_STATUS = status
         _G.SCRIPT_EXIT_ERR_MSG = tostring(msg or "")
+        if rt.isCaptureOnStep() then
+            rt.captureEvidence("exit_" .. tostring(status), { status = status, message = tostring(msg or "") })
+        end
         rt.trace("exit", { status = status, message = tostring(msg or "") })
         if not _G.SCHEDULER_REPORTS_FINAL_STATUS then
             rt.report(status, {
@@ -1543,6 +1672,9 @@ local function buildGmRuntime()
                         if nextState and nextState ~= rt._currentState then
                             rt.trace("state_transition", { from = rt._currentState, to = nextState })
                             rt._currentState = nextState
+                            if rt.isCaptureOnStep() then
+                                rt.captureEvidence("state_" .. tostring(nextState), { from = prevState, to = nextState })
+                            end
                             rt._idleRounds = 0
                             transitionedState = true
                             if rt._stagnantActions > 0 then
@@ -5054,6 +5186,132 @@ M.HOSPITAL = {
     },
 }
 
+-- Wave 56.42 (Ops Wave 7B P5 Wave 1 / ISS-e08d9c03): Exploration Arena (`探险竞技场` / `万国远征竞技场`) daily free challenge anchors.
+-- All 6 anchors extracted strictly from lossless 1440x3200 PNGs (`p5_phone_arena_*.png`); ZERO overlap with `BtnShop`, `+` buy, or Refresh!
+M.ARENA = {
+    -- Left Quick-Queue Drawer Tab 3 (`日常`) active bright-blue header (`OverviewSubPanel/Panel/View/TabController/BtnTab3`).
+    -- Widened y1=780 to cover 16:9 ~64px upward shift (consistent with `quick_queue_tab_city_active`).
+    quick_queue_tab_daily_active = {
+        mainColor = "0x4997D7",
+        offsets = "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
+        region = { 584, 780, 891, 990 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, 27 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Left Quick-Queue `日常` Row 1 static Blue Shield-with-Sword vector icon (`竞技场`, CJK-font-independent).
+    quick_queue_arena_icon = {
+        mainColor = "0x3D7FD4",
+        offsets = "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4",
+        region = { 20, 1000, 165, 1220 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 759, 10 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Left Quick-Queue `日常` Row 1 blue Go-Arrow WITH RED DOT (`挑战次数 > 0/5` self-gating zero-spend entry -> `ArenaMainPanel`).
+    quick_queue_arena_go_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
+        region = { 740, 1000, 888, 1220 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -21, 32 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Top-center Arena Season Emblem over fiery orange `arena_single_bg_001` banner (CJK-font-independent screen marker for both `探险竞技场` & `万国远征竞技场`).
+    arena_main_banner_marker = {
+        mainColor = "0xDE5E1B",
+        offsets = "-50|-49|0x9DB8C5,-21|-14|0x100706,-57|-14|0x696B89,-21|-35|0xECD79F,-28|0|0x622622,-36|-35|0x995C4F",
+        region = { 455, 310, 580, 435 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -29, -28 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Read-only secondary ArenaMainPanel marker (`arena_icon_003` white gift box over orange Arena banner, strictly below `跳过 >|`; NEVER tapped).
+    arena_main_reward_icon = {
+        mainColor = "0x9E4B2E",
+        offsets = "41|-56|0xFFFFFF,41|0|0x9D4B2E,-25|-56|0xFFFFFF,-25|0|0x9D4A2E,16|0|0x99452C,8|-35|0xFFFFFF",
+        region = { 1080, 370, 1215, 488 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 8, -28 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Arena Challenge List (`挑战列表`) Row 4 blue crossed-swords fight button (`arena_icon_020`, clear of floating KM accessibility button on 20:9).
+    btn_arena_fight_swords_row4 = {
+        mainColor = "0x4EA5FD",
+        offsets = "61|-25|0xFFFFFF,49|24|0x125EAB,-12|-49|0x9AE0FD,37|-25|0x3480DC,-12|48|0x4FA5FC,85|48|0x4FA5FC",
+        region = { 1160, 1785, 1335, 1960 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 36, -1 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Arena Challenge List (`挑战列表`) Row 5 (lowest-power bottom opponent) unoccluded left+center crossed-swords button
+    -- (verified 2/2 on p5_phone_arena_challenge.png & p5_phone_arena_result.png even beside floating KM widget, 0/243 FP).
+    btn_arena_fight_swords_row5 = {
+        mainColor = "0x4EA5FD",
+        offsets = "26|35|0x0C5DB1,44|-12|0xFBFBFB,-27|-46|0x98DBFE,-27|46|0x449EFA,0|-23|0x2978D1,35|-46|0x4FA4FB",
+        region = { 1159, 2042, 1288, 2204 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 25, 0 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Expedition Arena SLG Attack Formation (`进攻阵容配置` / `ui_panel_arena_arenaslgformationallocationpopuppanel`) bottom-left
+    -- `全部撤回` + `平均配置` balance-scales marker (CJK-independent; taps `平均配置` only if squad needs equalizing; 0/244 FP).
+    arena_slg_formation_marker = {
+        mainColor = "0x386192",
+        offsets = "-199|24|0xFFFFFF,199|96|0x4294F7,199|-96|0x0D315E,-100|-72|0xCADBF9,100|-72|0x3F78B5,199|0|0x4D9ADF,-100|96|0x386192",
+        region = { 104, 2814, 696, 3116 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 190, 40 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    -- Expedition Arena SLG Attack Formation (`进攻阵容配置`) bottom-right bright blue `开始战斗` CTA (`BtnSure`, CJK-independent;
+    -- samples clock-free `0x386192` bar above button at y=2950 so 0 FP on World March Deploy `出征` clock + 0 FP on Hero List).
+    btn_arena_slg_fight_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-205|-85|0x386192,-164|43|0xF6F6F6,123|85|0x4EA6FD,123|-85|0x386192,-82|-85|0x386192,-41|85|0x4FA5FC,123|0|0x4FA5FC",
+        region = { 1070, 2970, 1185, 3060 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -53, 32 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -5068,7 +5326,7 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA)
 
 return M
 end
@@ -5930,7 +6188,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.arena_result_vs_badge
+        -- Wave 56.42 (ISS-e08d9c03): Defer `arena_result_vs_badge` to `mod_arena.lua` while `tracker.inArenaFlow == true`
+        -- so `loop_arena_combat` leaves critical section cleanly and emits `arena_battle_done`.
+        if not tracker.inArenaFlow and opts.anchors and opts.anchors.arena_result_vs_badge
             and r.exists("arena_result_vs_badge", { quiet = true }) then
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
             r.trace("recovery", { reason = "dismiss_arena_result_overlay" })
@@ -5959,11 +6219,28 @@ function M.isLoadingSplash(r, anchors)
     return r.exists("game_loading_splash_logo", { quiet = true })
 end
 
--- Wave 56.24 (ISS-da9fb8f7): Cross-resolution Exploration Arena (`探险竞技场`) header detector (20:9 + 16:9).
+-- Wave 56.24 (ISS-da9fb8f7) + Wave 56.42 (ISS-e08d9c03): Cross-resolution Exploration/Expedition Arena (`探险竞技场` /
+-- `万国远征竞技场`) detector (`arena_main_banner_marker` + `arena_main_reward_icon` + legacy headers), strictly excluding
+-- City/World HUD, World March/Gather Deploy (`出征`), Explore Hub/Deploy, Hero, Research, and Barracks!
 function M.isArenaScreen(r, anchors)
     if not anchors then return false end
-    return (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true }))
+        or (anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
+        return false
+    end
+    return (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
+        or (anchors.arena_main_reward_icon and r.exists("arena_main_reward_icon", { quiet = true }))
+        or (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
         or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
+        or false
 end
 
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
@@ -6026,6 +6303,7 @@ function M.isQuickQueueOpen(r, anchors)
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
+        or (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
         or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
         or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
@@ -11720,12 +11998,20 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.arenaCombatWait = 0
         tracker.arenaQuickDeployed = false
         local battles = (summary and summary.arenaBattles) or 0
-        if battles < 2 and anchors.btn_arena_fight_swords then
-            local px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
-            if px and not (tracker.isSameSpot("btn_arena_fight_swords", px, py) and tracker.streak >= 2) then
+        if battles < 2 and (anchors.btn_arena_fight_swords or anchors.btn_arena_fight_swords_row4) then
+            local swordName = "btn_arena_fight_swords"
+            local px, py, m = nil, nil, nil
+            if anchors.btn_arena_fight_swords then
+                px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
+            end
+            if not px and anchors.btn_arena_fight_swords_row4 then
+                swordName = "btn_arena_fight_swords_row4"
+                px, py, m = r.find("btn_arena_fight_swords_row4", { quiet = true })
+            end
+            if px and not (tracker.isSameSpot(swordName, px, py) and tracker.streak >= 2) then
                 tracker.inArenaFlow = true
-                tracker.tapMatch(r, anchors, "btn_arena_fight_swords", px, py, m, delay + 750)
-                r.trace("city_ops_arena_pick_opponent", { battle = battles + 1 })
+                tracker.tapMatch(r, anchors, swordName, px, py, m, delay + 750)
+                r.trace("city_ops_arena_pick_opponent", { battle = battles + 1, anchor = swordName })
                 return true
             end
         end
@@ -17117,6 +17403,686 @@ end
 return M
 end
 
+package.loaded["whiteout.mod_arena"] = nil
+package.preload["whiteout.mod_arena"] = function(...)
+-- whiteout/mod_arena.lua
+-- Reusable Exploration Arena (`探险竞技场` / `万国远征竞技场`) Daily Free Challenge FSM for Whiteout Survival (com.gof.global).
+-- Wave 56.42 (Ops Wave 7B P5 Wave 1 / ISS-e08d9c03): Strictly ZERO-SPEND & ZERO-DIAMOND daily Arena flow:
+--   <prefix>_enter -> <prefix>_hub -> <prefix>_pick -> <prefix>_combat -> <prefix>_exit
+-- P0 HARD GUARDS:
+--   1. NEVER taps `BtnShop` (`top_right @[1300,276..415]`), even when red-dotted!
+--   2. NEVER taps `FreeGroup/Button` (`+` buy attempts) or paid Refresh (`BtnClickNub` / `BtnClick`).
+--   3. Self-gates entry strictly on Left Quick-Queue Drawer Tab 3 (`日常`) `quick_queue_arena_icon` +
+--      `quick_queue_arena_go_red` (red dot disappears when `0/5` exhausted or Arena locked -> immediate >=6h cooldown!).
+--   4. Bounds each visit to `maxBattles` (default `2`) so Arena never starves core F25 pillars.
+
+local nav = require("whiteout.common_nav")
+
+local M = {}
+
+function M.registerArenaFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "arena"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local maxBattles = tonumber(opts.maxBattles) or 2
+    local onDailyDone = opts.onDailyDone
+    local onLocked = opts.onLocked
+    local onEmptyVisit = opts.onEmptyVisit
+    local delay = tracker.actionDelayMs
+
+    local sEnter = prefix .. "_enter"
+    local sHub = prefix .. "_hub"
+    local sPick = prefix .. "_pick"
+    local sCombat = prefix .. "_combat"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTicks = 0,
+        dailyTabTapped = false,
+        dailyTabWaitTicks = 0,
+        dailyScanTicks = 0,
+        hubTicks = 0,
+        pickTicks = 0,
+        combatTicks = 0,
+        exitTicks = 0,
+        challengeTaps = 0,
+        battlesThisVisit = 0,
+        quickDeployed = false,
+        settingDefense = false,
+        inCombatCritical = false,
+        dailyDone = false,
+        locked = false,
+        exitReason = nil,
+    }
+
+    local function enterCombatCritical(r)
+        if not st.inCombatCritical and r and type(r.beginCritical) == "function" then
+            st.inCombatCritical = true
+            r.beginCritical("arena_combat")
+        end
+    end
+
+    local function leaveCombatCritical(r)
+        if st.inCombatCritical and r and type(r.endCritical) == "function" then
+            st.inCombatCritical = false
+            r.endCritical("arena_combat")
+        end
+    end
+
+    local function resetFlow(r)
+        leaveCombatCritical(r)
+        st.enterTicks = 0
+        st.dailyTabTapped = false
+        st.dailyTabWaitTicks = 0
+        st.dailyScanTicks = 0
+        st.hubTicks = 0
+        st.pickTicks = 0
+        st.combatTicks = 0
+        st.exitTicks = 0
+        st.challengeTaps = 0
+        st.battlesThisVisit = 0
+        st.quickDeployed = false
+        st.settingDefense = false
+        st.inCombatCritical = false
+        st.dailyDone = false
+        st.locked = false
+        st.exitReason = nil
+    end
+
+    local function finish(r, reason)
+        local finalReason = reason or st.exitReason or "arena_complete"
+        local battles = st.battlesThisVisit
+        local wasDailyDone = st.dailyDone or finalReason == "daily_done"
+        local wasLocked = st.locked or finalReason == "arena_locked"
+        resetFlow(r)
+        tracker.inArenaFlow = false
+        tracker.arenaQuickDeployed = false
+        tracker.arenaDefenseSaveTapped = false
+        tracker.resetStreak()
+        r.trace("arena_done", {
+            reason = finalReason,
+            battles = battles,
+            dailyDone = wasDailyDone,
+            locked = wasLocked,
+        })
+        if wasLocked and type(onLocked) == "function" then
+            onLocked(r, finalReason)
+        elseif wasDailyDone and type(onDailyDone) == "function" then
+            onDailyDone(r, finalReason)
+        elseif battles == 0 and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        end
+        if nextState then
+            return nextState
+        end
+        r.succeed("arena_complete")
+    end
+
+    local function dismissDiamondBuyGuard(r, source)
+        if not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true })) then
+            return false
+        end
+        if not nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_mid", {
+            reason = "arena_dismiss_diamond_modal",
+            afterMs = delay + 750,
+        }) and not (anchors.modal_upgrade_close_x and nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+            reason = "arena_dismiss_diamond_modal",
+            afterMs = delay + 750,
+        })) then
+            r.key("back", { afterMs = delay + 750 })
+        end
+        st.dailyDone = true
+        st.exitReason = "daily_done"
+        r.trace("arena_daily_done", { source = source or "diamond_buy_guard", battles = st.battlesThisVisit })
+        return true
+    end
+
+    local function tapQuickQueueDailyTab(r)
+        local tabAnchor = nil
+        if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
+            tabAnchor = "quick_queue_tab_city_active"
+        elseif anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }) then
+            tabAnchor = "quick_queue_tab_city_inactive"
+        end
+        if tabAnchor then
+            local px, py, m = r.find(tabAnchor, { quiet = true })
+            if px then
+                local sx, sy = r.getScale()
+                if m and m.scaleX and m.scaleY then
+                    sx, sy = m.scaleX, m.scaleY
+                end
+                r.tap(px + 580 * sx, py + 25 * sy, {
+                    raw = true,
+                    label = "quick_queue_tab_daily",
+                    afterMs = delay + 450,
+                })
+                return true
+            end
+        end
+        r.tap(735, 920, { attach = "left", label = "quick_queue_tab_daily_fixed", afterMs = delay + 450 })
+        return true
+    end
+
+    rt.state(sEnter, function(r)
+        tracker.inArenaFlow = true
+
+        if nav.isArenaScreen(r, anchors)
+            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            st.enterTicks = 0
+            st.hubTicks = 0
+            return sHub
+        end
+
+        if (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true })) then
+            st.enterTicks = 0
+            st.pickTicks = 0
+            return sPick
+        end
+
+        if nav.isQuickQueueOpen(r, anchors) then
+            local onDailyTab = anchors.quick_queue_tab_daily_active
+                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            if onDailyTab then
+                local hasArenaIcon = anchors.quick_queue_arena_icon
+                    and r.exists("quick_queue_arena_icon", { quiet = true })
+                local hasArenaGoRed = anchors.quick_queue_arena_go_red
+                    and r.exists("quick_queue_arena_go_red", { quiet = true })
+                if hasArenaIcon and hasArenaGoRed then
+                    if r.tapAnchor("quick_queue_arena_go_red", { quiet = true, afterMs = delay + 950 }) then
+                        _G.GM_ARENA_EVER_UNLOCKED = true
+                        st.enterTicks = 0
+                        st.hubTicks = 0
+                        r.resetStagnation()
+                        r.trace("arena_enter_qq_daily", {})
+                        return sHub
+                    end
+                elseif hasArenaIcon then
+                    -- Arena row visible without red dot -> 0/5 free daily attempts left!
+                    _G.GM_ARENA_EVER_UNLOCKED = true
+                    st.dailyDone = true
+                    st.exitReason = "daily_done"
+                    r.trace("arena_daily_done", { source = "qq_daily_no_red_dot" })
+                    nav.closeQuickQueue(r, anchors, delay + 350)
+                    st.exitTicks = 0
+                    return sExit
+                else
+                    st.dailyScanTicks = st.dailyScanTicks + 1
+                    if st.dailyScanTicks < 2 then
+                        r.sleep(350)
+                        return
+                    end
+                    if _G.GM_ARENA_EVER_UNLOCKED == true then
+                        st.dailyDone = true
+                        st.exitReason = "daily_done"
+                        r.trace("arena_daily_done", { source = "qq_daily_hidden" })
+                    else
+                        st.locked = true
+                        st.exitReason = "arena_locked"
+                        r.trace("arena_locked", { source = "qq_daily_absent" })
+                    end
+                    nav.closeQuickQueue(r, anchors, delay + 350)
+                    st.exitTicks = 0
+                    return sExit
+                end
+            else
+                if st.dailyTabTapped then
+                    st.dailyTabWaitTicks = st.dailyTabWaitTicks + 1
+                    if st.dailyTabWaitTicks >= 2 then
+                        st.locked = true
+                        st.exitReason = "arena_locked"
+                        r.trace("arena_locked", { source = "qq_daily_tab_unavailable" })
+                        nav.closeQuickQueue(r, anchors, delay + 350)
+                        st.exitTicks = 0
+                        return sExit
+                    end
+                    r.sleep(350)
+                    return
+                end
+                tapQuickQueueDailyTab(r)
+                st.dailyTabTapped = true
+                st.dailyTabWaitTicks = 0
+                r.resetStagnation()
+                r.trace("arena_qq_tap_daily_tab", {})
+                return
+            end
+        end
+
+        if nav.isInCity(r, anchors) then
+            if nav.hasQuickQueueTab(r, anchors) then
+                if nav.openQuickQueue(r, anchors, delay + 550) then
+                    st.enterTicks = 0
+                    st.dailyTabTapped = false
+                    st.dailyTabWaitTicks = 0
+                    r.resetStagnation()
+                    r.trace("arena_open_qq", {})
+                    return
+                end
+            else
+                st.locked = true
+                st.exitReason = "arena_locked"
+                r.trace("arena_locked", { source = "no_quick_queue" })
+                return finish(r, "arena_locked")
+            end
+        end
+
+        st.enterTicks = st.enterTicks + 1
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            return
+        end
+        if st.enterTicks >= 4 then
+            return finish(r, "enter_timeout")
+        end
+    end)
+
+    rt.state(sHub, function(r)
+        tracker.inArenaFlow = true
+
+        -- 0. P0 ZERO-SPEND GUARD: immediately abort & lock >=6h if a diamond-buy attempts modal ever appears!
+        if dismissDiamondBuyGuard(r, "hub_diamond_guard") then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- 1. First-visit Bahiti intro dialogue over ArenaMainPanel -> advance safely via bottom-right arrow
+        if nav.isArenaScreen(r, anchors)
+            and anchors.dialogue_next_arrow and r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = delay + 350 }) then
+            st.hubTicks = 0
+            r.resetStagnation()
+            r.trace("arena_intro_dialogue_skip", {})
+            return
+        end
+
+        -- 2. Dismiss lingering Arena Victory/Defeat result popup cleanly
+        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+            r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 650 })
+            st.hubTicks = 0
+            r.resetStagnation()
+            r.trace("arena_battle_done", { source = "hub_result_dismiss", battles = st.battlesThisVisit })
+            if st.battlesThisVisit >= maxBattles then
+                st.exitReason = "battles_complete"
+                st.exitTicks = 0
+                return sExit
+            end
+            return
+        end
+
+        -- 3. Inside `ui_panel_arena_arenachallengepopuppanel` (`挑战列表`):
+        --    STRICTLY ZERO-SPEND: NEVER tap `FreeGroup/Button` (`+` buy) or Refresh (`BtnClick`/`BtnClickNub`)!
+        if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+            _G.GM_ARENA_EVER_UNLOCKED = true
+            st.challengeTaps = 0
+            if st.battlesThisVisit >= maxBattles then
+                if anchors.modal_upgrade_close_x then
+                    nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+                        reason = "arena_close_challenge_list",
+                        afterMs = delay + 600,
+                    })
+                else
+                    r.key("back", { afterMs = delay + 600 })
+                end
+                st.exitReason = "battles_complete"
+                st.exitTicks = 0
+                return sExit
+            end
+
+            -- Prefer bottom Row 5 weakest opponent (`btn_arena_fight_swords_row5` unoccluded left+center beside KM widget,
+            -- then legacy `btn_arena_fight_swords`), falling back to Row 4 (`btn_arena_fight_swords_row4`).
+            local swordAnchor = nil
+            local px, py, m = nil, nil, nil
+            for _, cand in ipairs({ "btn_arena_fight_swords_row5", "btn_arena_fight_swords", "btn_arena_fight_swords_row4" }) do
+                if anchors[cand] then
+                    px, py, m = r.find(cand, { quiet = true })
+                    if px then
+                        swordAnchor = cand
+                        break
+                    end
+                end
+            end
+            if px and swordAnchor and not (tracker.isSameSpot(swordAnchor, px, py) and tracker.streak >= 2) then
+                st.settingDefense = false
+                st.quickDeployed = false
+                st.pickTicks = 0
+                st.hubTicks = 0
+                tracker.tapMatch(r, anchors, swordAnchor, px, py, m, delay + 800)
+                r.resetStagnation()
+                r.trace("arena_pick_opponent", {
+                    battle = st.battlesThisVisit + 1,
+                    anchor = swordAnchor,
+                })
+                return sPick
+            end
+
+            st.hubTicks = st.hubTicks + 1
+            if st.hubTicks >= 2 then
+                if anchors.modal_upgrade_close_x then
+                    nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+                        reason = "arena_close_challenge_list_empty",
+                        afterMs = delay + 600,
+                    })
+                else
+                    r.key("back", { afterMs = delay + 600 })
+                end
+                st.exitReason = st.battlesThisVisit > 0 and "battles_complete" or "opponent_not_found"
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
+        end
+
+        -- 4. Already on `ui_panel_arena_arenapickpanel` or `ui_panel_arena_arenaslgformationallocationpopuppanel` -> `sPick`
+        if (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true })) then
+            st.pickTicks = 0
+            return sPick
+        end
+
+        -- 5. Inside `ui_panel_arena_arenamainpanel`:
+        --    P0 HARD GUARD: NEVER tap top-right `BtnShop` (or neighboring `BtnReward` preview)!
+        if nav.isArenaScreen(r, anchors) then
+            _G.GM_ARENA_EVER_UNLOCKED = true
+            if st.battlesThisVisit >= maxBattles then
+                st.exitReason = "battles_complete"
+                st.exitTicks = 0
+                return sExit
+            end
+
+            -- Handle first-visit Defense Squad forced tutorial hand safely (`allowBottomRight = true` for `BtnDefense`)
+            if nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = true }) then
+                st.settingDefense = true
+                st.quickDeployed = false
+                st.hubTicks = 0
+                r.resetStagnation()
+                r.trace("arena_defense_tutorial_tap", {})
+                return sPick
+            end
+
+            if anchors.btn_arena_challenge_blue and st.challengeTaps < 2 then
+                local px, py, m = r.find("btn_arena_challenge_blue", { quiet = true })
+                if px and not (tracker.isSameSpot("btn_arena_challenge_blue", px, py) and tracker.streak >= 2) then
+                    st.challengeTaps = st.challengeTaps + 1
+                    st.hubTicks = 0
+                    tracker.tapMatch(r, anchors, "btn_arena_challenge_blue", px, py, m, delay + 750)
+                    r.resetStagnation()
+                    r.trace("arena_challenge_open", { battle = st.battlesThisVisit + 1 })
+                    return
+                end
+            end
+
+            st.hubTicks = st.hubTicks + 1
+            if st.hubTicks >= 3 or st.challengeTaps >= 2 then
+                st.exitReason = st.battlesThisVisit > 0 and "battles_complete" or "challenge_unavailable"
+                st.exitTicks = 0
+                return sExit
+            end
+            r.sleep(350)
+            return
+        end
+
+        if nav.isInCity(r, anchors) then
+            return finish(r, st.battlesThisVisit > 0 and "battles_complete" or "returned_to_city")
+        end
+
+        st.hubTicks = st.hubTicks + 1
+        if st.hubTicks >= 5 then
+            st.exitReason = st.exitReason or "hub_timeout"
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sPick, function(r)
+        tracker.inArenaFlow = true
+
+        if dismissDiamondBuyGuard(r, "pick_diamond_guard") then
+            st.exitTicks = 0
+            return sExit
+        end
+
+        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+            return sCombat
+        end
+
+        if (anchors.explore_combat_pause_btn and r.exists("explore_combat_pause_btn", { quiet = true }))
+            or (anchors.explore_combat_auto_btn and r.exists("explore_combat_auto_btn", { quiet = true })) then
+            enterCombatCritical(r)
+            st.combatTicks = 0
+            return sCombat
+        end
+
+        -- Path A: Cross-state SLG Expedition Arena (`万国远征竞技场` -> `进攻阵容配置` / `ui_panel_arena_arenaslgformationallocationpopuppanel`).
+        -- Squad is auto-populated; tap bottom-right bright blue `开始战斗` (`btn_arena_slg_fight_blue`, strictly gated on `arena_slg_formation_marker`!),
+        -- or tap `平均配置` (`arena_slg_formation_marker`) once if `开始战斗` is greyed/unequalized.
+        local onSlgFormation = anchors.arena_slg_formation_marker
+            and r.exists("arena_slg_formation_marker", { quiet = true })
+        if onSlgFormation then
+            if anchors.btn_arena_slg_fight_blue
+                and r.tapAnchor("btn_arena_slg_fight_blue", { quiet = true, afterMs = delay + 1400 }) then
+                st.quickDeployed = false
+                st.pickTicks = 0
+                r.resetStagnation()
+                if st.settingDefense then
+                    st.settingDefense = false
+                    st.hubTicks = 0
+                    r.trace("arena_defense_saved", { via = "btn_arena_slg_fight_blue" })
+                    return sHub
+                end
+                st.battlesThisVisit = st.battlesThisVisit + 1
+                if summary then
+                    summary.arenaBattles = (summary.arenaBattles or 0) + 1
+                end
+                st.combatTicks = 0
+                st.challengeTaps = 0
+                enterCombatCritical(r)
+                r.trace("arena_battle_start", {
+                    battle = st.battlesThisVisit,
+                    total = summary and summary.arenaBattles or st.battlesThisVisit,
+                    mode = "slg_formation",
+                })
+                return sCombat
+            elseif not st.quickDeployed
+                and r.tapAnchor("arena_slg_formation_marker", { quiet = true, afterMs = delay + 450 }) then
+                st.quickDeployed = true
+                st.pickTicks = 0
+                r.resetStagnation()
+                r.trace("arena_quick_deploy", { mode = "slg_equalize", defense = st.settingDefense })
+                return
+            end
+        end
+
+        -- Path B: Local Exploration Arena (`探险竞技场` -> `ui_panel_arena_arenapickpanel`, 5-hero `一键上阵` + green `战斗`).
+        local hasQuickDeploy = anchors.btn_explore_quick_deploy
+            and r.exists("btn_explore_quick_deploy", { quiet = true })
+        local hasFightStart = anchors.btn_explore_fight_start
+            and r.exists("btn_explore_fight_start", { quiet = true })
+
+        if not st.quickDeployed and hasQuickDeploy
+            and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 450 }) then
+            st.quickDeployed = true
+            st.pickTicks = 0
+            r.resetStagnation()
+            r.trace("arena_quick_deploy", { defense = st.settingDefense })
+            return
+        end
+
+        if hasFightStart and r.tapAnchor("btn_explore_fight_start", { quiet = true, afterMs = delay + 1400 }) then
+            st.quickDeployed = false
+            st.pickTicks = 0
+            r.resetStagnation()
+            if st.settingDefense then
+                st.settingDefense = false
+                st.hubTicks = 0
+                r.trace("arena_defense_saved", { via = "btn_explore_fight_start" })
+                return sHub
+            end
+            st.battlesThisVisit = st.battlesThisVisit + 1
+            if summary then
+                summary.arenaBattles = (summary.arenaBattles or 0) + 1
+            end
+            st.combatTicks = 0
+            st.challengeTaps = 0
+            enterCombatCritical(r)
+            r.trace("arena_battle_start", {
+                battle = st.battlesThisVisit,
+                total = summary and summary.arenaBattles or st.battlesThisVisit,
+                mode = "hero_pick",
+            })
+            return sCombat
+        end
+
+        if st.settingDefense and st.quickDeployed and hasQuickDeploy then
+            st.settingDefense = false
+            st.quickDeployed = false
+            st.pickTicks = 0
+            st.hubTicks = 0
+            r.resetStagnation()
+            r.trace("arena_defense_saved", { via = "arena_pick_btn_save" })
+            r.tap(1055, 3037, { attach = "bottom_right", label = "arena_defense_save_confirm", afterMs = delay + 750 })
+            return sHub
+        end
+
+        if nav.isArenaScreen(r, anchors)
+            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            st.hubTicks = 0
+            return sHub
+        end
+
+        if nav.isInCity(r, anchors) then
+            return finish(r, st.battlesThisVisit > 0 and "battles_complete" or "returned_to_city")
+        end
+
+        st.pickTicks = st.pickTicks + 1
+        if st.pickTicks >= 5 then
+            st.exitReason = "pick_timeout"
+            st.exitTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    rt.state(sCombat, function(r)
+        tracker.inArenaFlow = true
+
+        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+            leaveCombatCritical(r)
+            r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 650 })
+            st.combatTicks = 0
+            st.hubTicks = 0
+            st.quickDeployed = false
+            r.resetStagnation()
+            r.trace("arena_battle_done", {
+                battle = st.battlesThisVisit,
+                total = summary and summary.arenaBattles or st.battlesThisVisit,
+            })
+            if st.battlesThisVisit >= maxBattles then
+                st.exitReason = "battles_complete"
+                st.exitTicks = 0
+                return sExit
+            end
+            return sHub
+        end
+
+        if nav.isArenaScreen(r, anchors)
+            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            leaveCombatCritical(r)
+            st.combatTicks = 0
+            st.hubTicks = 0
+            st.quickDeployed = false
+            r.trace("arena_battle_done", {
+                battle = st.battlesThisVisit,
+                source = "returned_to_hub",
+                total = summary and summary.arenaBattles or st.battlesThisVisit,
+            })
+            if st.battlesThisVisit >= maxBattles then
+                st.exitReason = "battles_complete"
+                st.exitTicks = 0
+                return sExit
+            end
+            return sHub
+        end
+
+        if nav.isInCity(r, anchors) then
+            leaveCombatCritical(r)
+            return finish(r, st.battlesThisVisit > 0 and "battles_complete" or "returned_to_city")
+        end
+
+        if st.combatTicks < 24 then
+            st.combatTicks = st.combatTicks + 1
+            r.heartbeat("arena_combat")
+            r.sleep(1500)
+            return
+        end
+
+        leaveCombatCritical(r)
+        r.trace("arena_combat_timeout", { combatTicks = st.combatTicks, battles = st.battlesThisVisit })
+        st.exitReason = "combat_timeout"
+        st.exitTicks = 0
+        return sExit
+    end)
+
+    rt.state(sExit, function(r)
+        leaveCombatCritical(r)
+
+        if nav.isInCity(r, anchors) then
+            return finish(r, st.exitReason or "exited_to_city")
+        end
+
+        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+            r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 550 })
+            st.exitTicks = 0
+            r.resetStagnation()
+            return
+        end
+
+        if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+            if anchors.modal_upgrade_close_x and nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+                reason = "arena_close_challenge_list",
+                afterMs = delay + 600,
+            }) then
+                st.exitTicks = 0
+                return
+            end
+            r.key("back", { afterMs = delay + 600 })
+            st.exitTicks = 0
+            return
+        end
+
+        if nav.isQuickQueueOpen(r, anchors) then
+            nav.closeQuickQueue(r, anchors, delay + 400)
+            st.exitTicks = 0
+            return
+        end
+
+        if nav.isArenaScreen(r, anchors)
+            and anchors.btn_top_left_back_arrow
+            and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_arena_back_arrow", verifiedBackArrow = true }) then
+            st.exitTicks = 0
+            r.resetStagnation()
+            return
+        end
+
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.exitTicks = 0
+            return
+        end
+
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks >= 6 then
+            return finish(r, st.exitReason or "exit_timeout")
+        end
+    end)
+
+    return sEnter, sHub
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_autoloop"] = nil
 package.preload["whiteout.mod_autoloop"] = function(...)
 -- whiteout/mod_autoloop.lua
@@ -17134,6 +18100,7 @@ local modCityOps = require("whiteout.mod_city_ops")
 local modResearch = require("whiteout.mod_research")
 local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
+local modArena = require("whiteout.mod_arena")
 
 local M = {}
 
@@ -17276,21 +18243,31 @@ function M.register(rt, tracker, anchors, opts)
     local maxCycles = tonumber(opts.maxCycles) or 0
     local stopWhenIdle = (opts.stopWhenIdle == true) or (opts.allowExit == true)
 
-    local allowGuide = opts.allowGuide ~= false
-    local allowFurnaceClimb = opts.allowFurnaceClimb ~= false
-    local allowChiefOrders = opts.allowChiefOrders ~= false
-    local allowResearch = opts.allowResearch ~= false
-    local allowTroops = opts.allowTroops ~= false
-    local allowHospital = opts.allowHospital ~= false
-    local allowExplore = opts.allowExplore ~= false
-    local allowHero = opts.allowHero ~= false
-    local allowDaily = opts.allowDaily ~= false
+    local soloMod = (type(rt.getSoloModule) == "function" and rt.getSoloModule()) or nil
+    if soloMod == "" then soloMod = nil end
+    local function allowModule(name, optVal)
+        if soloMod then
+            return soloMod == name
+        end
+        return optVal ~= false
+    end
+    local furnaceOpt = (opts.allowFurnaceClimb ~= nil) and opts.allowFurnaceClimb or opts.allowFurnace
+    local allowGuide = allowModule("guide", opts.allowGuide)
+    local allowFurnaceClimb = allowModule("furnace", furnaceOpt)
+    local allowChiefOrders = allowModule("chief_orders", opts.allowChiefOrders)
+    local allowResearch = allowModule("research", opts.allowResearch)
+    local allowTroops = allowModule("troops", opts.allowTroops)
+    local allowHospital = allowModule("hospital", opts.allowHospital)
+    local allowArena = allowModule("arena", opts.allowArena)
+    local allowExplore = allowModule("explore", opts.allowExplore)
+    local allowHero = allowModule("hero", opts.allowHero)
+    local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
-    local allowBag = opts.allowBag == true
-    local allowSurvivors = opts.allowSurvivors ~= false
-    local allowIntel = opts.allowIntel ~= false
-    local allowGather = opts.allowGather ~= false
+    local allowBag = (soloMod == "bag") or ((not soloMod) and opts.allowBag == true)
+    local allowSurvivors = allowModule("survivors", opts.allowSurvivors)
+    local allowIntel = allowModule("intel", opts.allowIntel)
+    local allowGather = allowModule("gather", opts.allowGather)
     local furnaceClimbSteps = tonumber(opts.furnaceClimbSteps) or 65
 
     local summary = {
@@ -17323,6 +18300,8 @@ function M.register(rt, tracker, anchors, opts)
         worldMarchesSent = 0,
         troopsTrained = 0,
         hospitalHealsStarted = 0,
+        arenaBattles = 0,
+        arenaRewardsClaimed = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -17331,6 +18310,7 @@ function M.register(rt, tracker, anchors, opts)
             research = 0,
             troops = 0,
             hospital = 0,
+            arena = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -17390,6 +18370,7 @@ function M.register(rt, tracker, anchors, opts)
         intel = 210,
         gather = 180,
         explore = 180,
+        arena = 3600,
     }
     if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) ~= "table" then
         _G.GM_AUTOLOOP_COOLDOWNS = {}
@@ -17401,6 +18382,7 @@ function M.register(rt, tracker, anchors, opts)
         guide = { 300, 900, 1800 },
         research = { 600, 1200, 1800 },
         hospital = { 600, 1200, 1800 },
+        arena = { 3600, 10800, 21600 },
         alliance = { 360, 720, 1440 },
         vip = { 360, 720, 1440 },
         furnace = { 300, 600, 1200 },
@@ -17901,6 +18883,27 @@ function M.register(rt, tracker, anchors, opts)
                     resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
                 })
             end
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sArenaEnter, sArenaHub = modArena.registerArenaFlow(rt, tracker, anchors, {
+        prefix = "loop_arena",
+        maxBattles = tonumber(opts.maxArenaBattles) or 2,
+        onDailyDone = function(r, reason)
+            markCooldown("arena", 3600, 21600)
+            emptyUntilTs["arena"] = os.time() + 21600
+            r.trace("arena_daily_done_cooldown", { reason = reason or "daily_done", cooldownSec = 21600 })
+        end,
+        onLocked = function(r, reason)
+            markCooldown("arena", 3600, 21600)
+            emptyUntilTs["arena"] = os.time() + 21600
+            r.trace("arena_locked_cooldown", { reason = reason or "arena_locked", cooldownSec = 21600 })
+        end,
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("arena", 1800, 3600)
+            r.trace("arena_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         nextState = hubState,
         summary = summary,
@@ -18514,12 +19517,23 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
+        local onArenaSubscreen = not cityHudVisible and (
+            nav.isArenaScreen(r, anchors)
+            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
+        )
+        if onArenaSubscreen and allowArena and isReady("arena") then
+            r.resetStagnation()
+            return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
+            and not onArenaSubscreen
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
             and not tracker.needResourceRefill
             and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")
@@ -18966,6 +19980,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "furnace_post_defeat_growth", sFurnaceClimb, "furnace", 25)
         end
 
+        -- Wave 56.42 (ISS-e08d9c03): Exploration / Expedition Arena daily free challenges (low priority below core F25 pillars;
+        -- Quick-Queue gated so Lv.1-6 has 0 overhead, self-gates on Tab 3 `日常` red dot, and locks >=6h when 0/5 or locked!).
+        if allowArena and isReady("arena") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "arena", sArenaEnter, "arena", 1800, 3600)
+        end
+
         -- 3. Idle / Cycle Watch
         cycleCount = cycleCount + 1
         summary.cycles = cycleCount
@@ -19100,12 +20120,12 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.41 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.42 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.41 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 6 Fleet Stabilization Sweep (`ISS-2ff4ea8f` + `ISS-5f5bbe6a` + `ISS-d6d33234` + `ISS-08bae35e`):
--- tighten `btn_troop_train_blue` y1 2080->2150 + guard `barracks_resume` off upgrade modals + close unresponsive upgrade modal cleanly,
--- prioritize `hud_temp_badge`/`frost`/`blizzard` before Pre-QQ snowfield swipes & cap swipes <=2,
--- support `btn_world_search_blue` + 1-tick World Map settle + escalating `guide` backoff on empty `world_returned_city`/`no_action_yield`; 346 anchors, ZERO spend.
+-- Wave 56.42 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 7B (P5 Wave 1 / `ISS-e08d9c03`):
+-- add dedicated zero-spend Exploration/Expedition Arena module `mod_arena.lua` (Quick-Queue Tab 3 `日常` red-dot self-gating entry,
+-- 1-2 free battles per slice, Row 5/Row 4 lowest-power opponent pick, dual SLG `进攻阵容配置` blue `开始战斗` + 5-hero `arenapickpanel` support,
+-- P0 guard off `BtnShop`/`+`/Refresh, >=6h lock when 0/5 or locked), wire `rt.getSoloModule()`, harden `nav.isArenaScreen`; 355 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -19130,6 +20150,7 @@ rt.init({
     onMaxRounds = "succeed",
     maxIdleRounds = MAX_IDLE_ROUNDS,
     tickDelayMs = 350,
+    soloModule = PARAMS.soloModule,
 })
 
 local tracker = nav.createTracker({ actionDelayMs = ACTION_DELAY_MS })
@@ -19142,14 +20163,17 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     guideBudgetRounds = PARAMS.guideBudgetRounds,
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
+    maxArenaBattles = PARAMS.maxArenaBattles,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
+    allowFurnace = PARAMS.allowFurnace,
     allowFurnaceClimb = PARAMS.allowFurnaceClimb,
     allowChiefOrders = PARAMS.allowChiefOrders,
     allowResearch = PARAMS.allowResearch,
     allowTroops = PARAMS.allowTroops,
     allowHospital = PARAMS.allowHospital,
+    allowArena = PARAMS.allowArena,
     allowGuide = PARAMS.allowGuide,
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,

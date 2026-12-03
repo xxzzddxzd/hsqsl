@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.41",
-  "previousVersion": "1.50.40",
-  "verifiedRunId": "mumu2_20261203_120823_95a5",
+  "promotedVersion": "1.50.42",
+  "previousVersion": "1.50.41",
+  "verifiedRunId": "phone_20261203_135236_2d3f",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings.",
-  "promotedAt": "2026-12-03T12:15:53.529Z",
+  "qaNotes": "3-Device Ops Wave 7B Full QA passed on v1.50.42 (new mod_arena.lua, 355 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone 1440x3200 (phone_20261203_135236_2d3f + 135936_d6d2, 2 live SLG Arena battles + default autoloop, 0 issues, 25720->25720 0 spend, resolves ISS-9f29764b) + mumu1 1440x2560 (mumu1_20261203_140413_c65b, natural 16:9 Local 5-Hero Arena battle 381980 vs 287890, 0 issues, 7178 0 spend) + mumu2 720x1280 (mumu2_20261203_140803_d823, 0 issues, 0 Arena FPs/World March exclusion verified, 6122 0 spend). Resolves ISS-e08d9c03.",
+  "promotedAt": "2026-12-03T14:11:52.690Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.22",
-      "previousVersion": "1.50.21",
-      "verifiedRunId": "phone_20261202_130040_8740,mumu2_20261202_131134_cfb4",
-      "verifiedBy": "gmide-qa-watcher (phone+mumu2)",
-      "qaNotes": "Wave 8 v1.50.22 dual-verified on phone (1440x3200, phone_20261202_130040_8740: 0 issues, 0 spend 24347->24347, research_prereq_locked_builder_busy + 600s empty backoff, verdict B, ISS-ef42af76 + ISS-f8f414bf resolved) and mumu2 (720x1280, mumu2_20261202_130750_bf94 + mumu2_20261202_131134_cfb4: 0 issues, 0 spend 3250->3250, world_gather_world_tap_settle -> modal_wilderness_explore_close_x -> wilderness_locked_cooldown 600s + world_gather_done wilderness_locked verdict B, exit_building_drawer_idle safe tap verified, ISS-3baadf30 resolved).",
-      "promotedAt": "2026-12-02T13:17:27.169Z"
-    },
     {
       "action": "promote",
       "version": "1.50.23",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings.",
       "promotedAt": "2026-12-03T12:15:53.529Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.42",
+      "previousVersion": "1.50.41",
+      "verifiedRunId": "phone_20261203_135236_2d3f",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "3-Device Ops Wave 7B Full QA passed on v1.50.42 (new mod_arena.lua, 355 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone 1440x3200 (phone_20261203_135236_2d3f + 135936_d6d2, 2 live SLG Arena battles + default autoloop, 0 issues, 25720->25720 0 spend, resolves ISS-9f29764b) + mumu1 1440x2560 (mumu1_20261203_140413_c65b, natural 16:9 Local 5-Hero Arena battle 381980 vs 287890, 0 issues, 7178 0 spend) + mumu2 720x1280 (mumu2_20261203_140803_d823, 0 issues, 0 Arena FPs/World March exclusion verified, 6122 0 spend). Resolves ISS-e08d9c03.",
+      "promotedAt": "2026-12-03T14:11:52.690Z"
     }
   ]
 }

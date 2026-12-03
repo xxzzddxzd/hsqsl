@@ -853,7 +853,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if opts.anchors and opts.anchors.arena_result_vs_badge
+        -- Wave 56.42 (ISS-e08d9c03): Defer `arena_result_vs_badge` to `mod_arena.lua` while `tracker.inArenaFlow == true`
+        -- so `loop_arena_combat` leaves critical section cleanly and emits `arena_battle_done`.
+        if not tracker.inArenaFlow and opts.anchors and opts.anchors.arena_result_vs_badge
             and r.exists("arena_result_vs_badge", { quiet = true }) then
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
             r.trace("recovery", { reason = "dismiss_arena_result_overlay" })
@@ -882,11 +884,28 @@ function M.isLoadingSplash(r, anchors)
     return r.exists("game_loading_splash_logo", { quiet = true })
 end
 
--- Wave 56.24 (ISS-da9fb8f7): Cross-resolution Exploration Arena (`探险竞技场`) header detector (20:9 + 16:9).
+-- Wave 56.24 (ISS-da9fb8f7) + Wave 56.42 (ISS-e08d9c03): Cross-resolution Exploration/Expedition Arena (`探险竞技场` /
+-- `万国远征竞技场`) detector (`arena_main_banner_marker` + `arena_main_reward_icon` + legacy headers), strictly excluding
+-- City/World HUD, World March/Gather Deploy (`出征`), Explore Hub/Deploy, Hero, Research, and Barracks!
 function M.isArenaScreen(r, anchors)
     if not anchors then return false end
-    return (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true }))
+        or (anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
+        return false
+    end
+    return (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
+        or (anchors.arena_main_reward_icon and r.exists("arena_main_reward_icon", { quiet = true }))
+        or (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
         or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
+        or false
 end
 
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
@@ -949,6 +968,7 @@ function M.isQuickQueueOpen(r, anchors)
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
+        or (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
         or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
         or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))

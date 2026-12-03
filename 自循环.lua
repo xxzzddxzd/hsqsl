@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.41 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.42 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.41 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 6 Fleet Stabilization Sweep (`ISS-2ff4ea8f` + `ISS-5f5bbe6a` + `ISS-d6d33234` + `ISS-08bae35e`):
--- tighten `btn_troop_train_blue` y1 2080->2150 + guard `barracks_resume` off upgrade modals + close unresponsive upgrade modal cleanly,
--- prioritize `hud_temp_badge`/`frost`/`blizzard` before Pre-QQ snowfield swipes & cap swipes <=2,
--- support `btn_world_search_blue` + 1-tick World Map settle + escalating `guide` backoff on empty `world_returned_city`/`no_action_yield`; 346 anchors, ZERO spend.
+-- Wave 56.42 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 7B (P5 Wave 1 / `ISS-e08d9c03`):
+-- add dedicated zero-spend Exploration/Expedition Arena module `mod_arena.lua` (Quick-Queue Tab 3 `日常` red-dot self-gating entry,
+-- 1-2 free battles per slice, Row 5/Row 4 lowest-power opponent pick, dual SLG `进攻阵容配置` blue `开始战斗` + 5-hero `arenapickpanel` support,
+-- P0 guard off `BtnShop`/`+`/Refresh, >=6h lock when 0/5 or locked), wire `rt.getSoloModule()`, harden `nav.isArenaScreen`; 355 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -29,6 +29,7 @@ rt.init({
     onMaxRounds = "succeed",
     maxIdleRounds = MAX_IDLE_ROUNDS,
     tickDelayMs = 350,
+    soloModule = PARAMS.soloModule,
 })
 
 local tracker = nav.createTracker({ actionDelayMs = ACTION_DELAY_MS })
@@ -41,14 +42,17 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     guideBudgetRounds = PARAMS.guideBudgetRounds,
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
+    maxArenaBattles = PARAMS.maxArenaBattles,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
+    allowFurnace = PARAMS.allowFurnace,
     allowFurnaceClimb = PARAMS.allowFurnaceClimb,
     allowChiefOrders = PARAMS.allowChiefOrders,
     allowResearch = PARAMS.allowResearch,
     allowTroops = PARAMS.allowTroops,
     allowHospital = PARAMS.allowHospital,
+    allowArena = PARAMS.allowArena,
     allowGuide = PARAMS.allowGuide,
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
