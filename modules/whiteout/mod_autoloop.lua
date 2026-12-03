@@ -1565,6 +1565,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker.subscreenHandUnblockTries = 0
         tracker.buildingDrawerDismissTries = 0
         tracker.worldOverlayDismissTries = 0
+        tracker.worldExitTries = 0
         if tracker.newSpeedupsHarvested then
             tracker.newSpeedupsHarvested = false
             tracker.speedupsExhausted = false

@@ -133,11 +133,16 @@ M.POPUPS = {
         tapOffset = { 2, 3 },
         attach = "center",
     },
+    -- Wave 56.37 (ISS-cae72b3d): Tighten sim 90->94 + minScore=0.96 + fallback=false + strictRegion=true
+    -- to eliminate 720p World Map neighbor-city diamond-border FP at (621,489)/(611,512) (0/15 FP).
     modal_close_x_mid = {
         mainColor = "0xC5DCFF",
         offsets = "-20|-20|0xBCD1F4,20|20|0xC5DCFF,0|-15|0x6088C3,0|15|0x7B9BC9,-5|0|0xC5DDFF",
         region = { 1180, 1180, 1360, 1380 },
-        similarity = 90,
+        similarity = 94,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 0 },
         attach = "center",
     },
@@ -1999,13 +2004,15 @@ M.CITY_OPS = {
         tapOffset = { 0, 15 },
         attach = "bottom",
     },
+    -- Wave 56.37 (ISS-cae72b3d): Tighten sim 92->93 + strictRegion=true to eliminate 720p World Map FP at (647,516) (0/15 FP).
     modal_overview_close_x = {
         mainColor = "0x648ECD",
         offsets = "-23|46|0xC5DCFF,23|16|0x9EB6DC,-38|-15|0x6288C2,23|46|0xAFC5EB,-30|16|0x7896C4",
         region = { 1314, 1284, 1431, 1401 },
-        similarity = 92,
+        similarity = 93,
         minScore = 0.96,
         fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 15 },
         attach = "center",
     },

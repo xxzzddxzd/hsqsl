@@ -1,9 +1,9 @@
--- whiteout-autoloop v1.50.36 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.37 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.5.0 + whiteout/* library.
--- Wave 56.36 (`1440x3200` + `1440x2560` + `720x1280`): Batch 4 `ISS-5d466209` (`SURVIVOR_ARRIVAL_UNACCEPTED::survivors`):
--- zero-spend Survivor Arrival acceptance (`signal_hud_survivor_arrive_card` + unique `modal_survivor_arrive_banner` +
--- `btn_welcome_survivors_blue` / anchor-relative `欢迎新成员`, Wave 10.27 `survivor_accepted`/`survivors_arrival_accepted`/
--- `hud_survivor_arrive_cleared` + immediate post-acceptance workplace staffing); 330 anchors, ZERO spend.
+-- Wave 56.37 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 2 `ISS-cae72b3d` (`CROSS_SLICE_MACRO_LOOP::autoloop_hub::modal_close_x_mid`):
+-- tighten `modal_close_x_mid` (sim=94/minScore=0.96/strictRegion) & `modal_overview_close_x` (sim=93/strictRegion), fix
+-- World Map `clearDismissGuards` wipe + bounded `maxTries=2` + `not onCityOrWorldHud` guard on dimmed-modal close-X +
+-- `worldExitTries` `hud_city_btn`->`key("back")` escalation + World Map leaf guard in `isQuickQueueOpen`; 330 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

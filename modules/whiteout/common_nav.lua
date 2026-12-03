@@ -149,6 +149,10 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
     end
 
     local tries = (triesMap and triesMap[key]) or 0
+    local maxTries = tonumber(opts.maxTries)
+    if maxTries and tries >= maxTries then
+        return false
+    end
     -- 2. Still visible after Try 1 + 1 settle round -> escalate directly to Android hardware `r.key("back")`!
     if tries >= 1 and opts.escalateKeyBack ~= false then
         local nextTries = tries + 1
@@ -445,7 +449,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
         )
         local onCityOrWorldHud = hasBottomNavHud and M.isOnCityOrWorldHud(r, opts.anchors)
-        if onCityOrWorldHud then
+        -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`isInCity`), NEVER on World Map
+        -- (`hud_city_btn`), so `dismissModalCloseX` settle/retry counters are never wiped to 0 every round on World Map!
+        if hasBottomNavHud and M.isInCity(r, opts.anchors) then
             clearDismissGuards(tracker)
         end
         local hasFurnitureDrawerUi = opts.anchors and (
@@ -650,9 +656,23 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 reason = "dismiss_diamond_confirm_modal",
                 afterMs = delay + 900,
                 resetDialogue = true,
-            }) then
+            }) or (opts.anchors and opts.anchors.modal_upgrade_close_x and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_upgrade_close_x", {
+                reason = "dismiss_diamond_confirm_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            })) or (opts.anchors and opts.anchors.modal_close_x_upper and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_close_x_upper", {
+                reason = "dismiss_diamond_confirm_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            })) then
                 return true
             end
+            r.key("back", { afterMs = delay + 900 })
+            r.trace("recovery", { reason = "dismiss_diamond_confirm_key_back" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
         end
         -- ISS-MUMU2-02 guard: `banner_chapter_reward` is a centered full-screen celebration overlay and
         -- must never false-hit inside subscreens, Hero Detail, Building Sheets, or `野外探索` / high-X preview modals.
@@ -897,6 +917,16 @@ function M.isQuickQueueOpen(r, anchors)
     -- instead of calling M.isVipScreen -> M.isOnCityOrWorldHud -> M.isInCity -> M.isQuickQueueOpen,
     -- which caused an infinite tail-call spin when Blizzard frost occluded `hud_world_btn` while `hud_btn_explore` stayed visible!
     if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
+        return false
+    end
+    -- Wave 56.37 (ISS-cae72b3d / 082034_75ab R14): City Quick-Queue Drawer NEVER coexists with World Map HUD or
+    -- World Search / Gather drawers (`hud_city_btn`, `btn_world_search_blue`, `world_search_drawer_search`,
+    -- `btn_world_gather_blue`). Direct leaf checks prevent 720p `quick_queue_tab_city_active` FP over the left
+    -- World Map `行军` widget without introducing any recursion into `isInCity`!
+    if (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+        or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+        or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+        or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true })) then
         return false
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
@@ -1153,7 +1183,12 @@ end
 function M.tapBackArrowOrKey(r, tracker, anchors, opts)
     opts = opts or {}
     if anchors and M.isOnCityOrWorldHud(r, anchors) then
-        clearDismissGuards(tracker)
+        if M.isInCity(r, anchors) then
+            clearDismissGuards(tracker)
+        elseif tracker then
+            tracker.subscreenBackArrowTries = 0
+            tracker.subscreenHandUnblockTries = 0
+        end
         return false
     end
     local backArrowOk = (opts.verifiedBackArrow == true)
@@ -1254,7 +1289,10 @@ function M.tryBackOrClose(r, tracker, opts)
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
     tracker.lastBackOrCloseOutcome = nil
-    if M.isOnCityOrWorldHud(r, anchors) then
+    local onCityOrWorldHud = M.isOnCityOrWorldHud(r, anchors)
+    -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`isInCity`), NEVER on World Map
+    -- (`hud_city_btn`), so any World Map dismiss retries stay bounded instead of looping at tries=1 forever!
+    if onCityOrWorldHud and M.isInCity(r, anchors) then
         clearDismissGuards(tracker)
     end
 
@@ -1445,17 +1483,25 @@ function M.tryBackOrClose(r, tracker, opts)
             return true
         end
     end
-    if not onIntelMap and not onVipScreen
+    -- Wave 56.37 (ISS-cae72b3d): Centered dimmed-modal close-X anchors (`modal_close_x_upper`, `modal_close_x_mid`,
+    -- `modal_get_more_close_x` without header, `modal_upgrade_close_x`, `modal_overview_close_x`) NEVER coexist with
+    -- bright undimmed City/World HUD (`onCityOrWorldHud`), where `modal_close_x_mid` sits right over paid `首充` (635,449)
+    -- and World Map neighbor-city diamond borders (621,489). Guard all five off `onCityOrWorldHud` and bound `maxTries=2`
+    -- so any unexpected FP still falls through cleanly to `hud_city_btn` / `<` back arrow!
+    if not onCityOrWorldHud and not onIntelMap and not onVipScreen
         and M.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", {
             reason = "close_upper_modal",
             afterMs = delay + 900,
+            maxTries = 2,
         }) then
         return true
     end
-    if M.dismissModalCloseX(r, tracker, anchors, "modal_close_x_mid", {
-        reason = "close_mid_modal",
-        afterMs = delay + 900,
-    }) then
+    if not onCityOrWorldHud and not onIntelMap and not onVipScreen and not onExploreDeploy
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_close_x_mid", {
+            reason = "close_mid_modal",
+            afterMs = delay + 900,
+            maxTries = 2,
+        }) then
         return true
     end
     -- ISS-3071348f guard: on Bag screen (without an open `获取更多` / `警示` overlay), exit cleanly via `<` back arrow
@@ -1469,17 +1515,19 @@ function M.tryBackOrClose(r, tracker, opts)
         end
     end
     -- ISS-3071348f / Wave 56.10 guard: `modal_get_more_close_x` sits at y~142 on 720p / y~290 on 1440x2560 (same row as Bag/Mail blue tabs)
-    -- and can FP on Explore Deploy sky; never fire it on VIP/Explore Deploy or when `<` back arrow is visible UNLESS `modal_get_more_header` is verified!
-    if not onVipScreen and not onExploreDeploy and (not hasTopBackArrow or hasGetMoreHeader) and anchors and anchors.modal_get_more_close_x
+    -- and can FP on Explore Deploy sky; never fire it on VIP/Explore Deploy or when `<` back arrow or bright City/World HUD is visible UNLESS `modal_get_more_header` is verified!
+    if not onVipScreen and not onExploreDeploy and (hasGetMoreHeader or (not onCityOrWorldHud and not hasTopBackArrow))
+        and anchors and anchors.modal_get_more_close_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_get_more_close_x", {
             reason = "close_get_more_modal",
             afterMs = delay + 900,
+            maxTries = 2,
         }) then
         return true
     end
-    -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905): Never tap `modal_upgrade_close_x` on Explore Deploy sky!
+    -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905): Never tap `modal_upgrade_close_x` on Explore Deploy sky or bright City/World HUD!
     -- On forced-tutorial modals like `温度说明` (where spotlight disables `X`), advance tutorial hand (`>>`) FIRST!
-    if not onExploreDeploy and anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+    if not onCityOrWorldHud and not onExploreDeploy and anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
         if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
@@ -1488,14 +1536,16 @@ function M.tryBackOrClose(r, tracker, opts)
             reason = "close_upgrade_modal",
             afterMs = delay + 900,
             verified = true,
+            maxTries = 2,
         }) then
             return true
         end
     end
-    if anchors and anchors.modal_overview_close_x
+    if not onCityOrWorldHud and anchors and anchors.modal_overview_close_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_overview_close_x", {
             reason = "close_overview_modal",
             afterMs = delay + 900,
+            maxTries = 2,
         }) then
         return true
     end
@@ -1608,10 +1658,11 @@ function M.tryBackOrClose(r, tracker, opts)
             end
         end
     end
-    if not M.isOnCityOrWorldHud(r, anchors)
+    if not onCityOrWorldHud
         and M.dismissModalCloseX(r, tracker, anchors, "modal_shortage_close_x", {
             reason = "close_shortage_modal",
             afterMs = delay + 900,
+            maxTries = 2,
         }) then
         return true
     end
@@ -1766,12 +1817,29 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.worldOverlayDismissTries = 0
     end
     local worldExit = opts.worldExitAnchor or "hud_city_btn"
-    if worldExit and anchors and anchors[worldExit] and r.tapAnchor(worldExit, { quiet = true, afterMs = delay + 1200 }) then
-        r.trace("recovery", { reason = "return_from_world_map", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.cameraCenteredOnFurnace = true
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+    if worldExit and anchors and anchors[worldExit] and r.exists(worldExit, { quiet = true }) then
+        tracker.worldExitTries = (tracker.worldExitTries or 0) + 1
+        local attempt = tracker.worldExitTries
+        if attempt >= 3 then
+            -- Wave 56.37 (ISS-cae72b3d): If a World Map tile/neighbor-city popup absorbs two consecutive
+            -- `hud_city_btn` taps, send Android hardware `key("back")` to close the popup cleanly (never blind-tapping
+            -- World Map snow which can select another beast/city!), then retry `hud_city_btn` on the next round.
+            tracker.worldExitTries = 0
+            r.trace("recovery", { reason = "return_from_world_map_key_back", attempt = attempt, streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            r.key("back", { afterMs = delay + 650 })
+            return true
+        end
+        if r.tapAnchor(worldExit, { quiet = true, afterMs = delay + 1200 }) then
+            r.trace("recovery", { reason = "return_from_world_map", attempt = attempt, streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.cameraCenteredOnFurnace = true
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+    else
+        tracker.worldExitTries = 0
     end
     local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
     if not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.36（Wave 56.36 Batch 4 candidate + 330 锚点）：全面闭环跨分辨率新幸存者抵达接纳 ISS-5d466209——新增 2 个 0 误报锚点 signal_hud_survivor_arrive_card（135/135 1440p+720p 主城头像卡）与唯一插画守卫 modal_survivor_arrive_banner（1/1、0/249 FP），优先点击欢迎新成员并突破 900s 无空岗冷却，上报完整 Wave 10.27 遥测（survivor_accepted/survivors_arrival_accepted/hud_survivor_arrive_cleared）并即刻串联新成员上岗分配；严格零耗钻零消费。",
-  "version": "1.50.36",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.37（Wave 56.37 Ops Wave 2 candidate + 330 锚点）：修复 ISS-cae72b3d 720p 野外邻城弹窗 modal_close_x_mid / modal_overview_close_x 菱形蓝边误判（收紧 sim=94/93 + strictRegion 0/17 FP）与 clearDismissGuards 野外清零导致的 autoloop_hub 跨切片死循环，对 5 类暗屏关窗 X 增加明屏主城/野外 HUD 隔离（护航首充禁区）+ maxTries=2 跌落逃生 + hud_city_btn->key(\"back\") 野外脱困，并增加 isQuickQueueOpen 野外锚点叶子隔离（消除 082034_75ab R14 野外误触快捷队列抽屉）；严格零耗钻零消费。",
+  "version": "1.50.37",
   "platform": "android",
   "runtimeVersion": "2.5.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.29（Wave 56.29 candidate：跨切片 4 路轮采 + 铁/煤缺货定向采矿，ISS-cb46ce65）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.37（Wave 56.37 candidate：修复 720p 野外邻城 modal_close_x_mid 死循环与野外快捷队列误判，ISS-cae72b3d）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1029,11 +1029,21 @@
     "dryRunPassed": true,
     "deviceVerified": true,
     "verifiedAt": 1796273665143,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.36 Batch 4 candidate (330 anchors) offline verified",
-    "traceSummary": "Wave 56.36 Batch 4 candidate (ISS-5d466209): zero-spend Survivor Arrival acceptance (signal_hud_survivor_arrive_card 135/135 0 non-City FP + unique modal_survivor_arrive_banner 1/1 0/249 FP + btn_welcome_survivors_blue / exact relative accept), Wave 10.27 telemetry (hud_survivor_arrive_card, survivor_accepted, survivors_arrival_accepted, hud_survivor_arrive_cleared), bypasses 900s no_vacancy cooldown and chains directly into workplace staffing; strictly zero spend",
-    "verifiedRunId": "mumu1_20261203_045619_d67b,mumu2_20261203_050338_f210",
-    "promotedAt": "2026-12-03T05:10:16.202Z",
-    "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
-    "qaNotes": "Wave 10 Batch 4 v1.50.36 dual-verified on mumu1 (1440x2560, mumu1_20261203_045619_d67b: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared -> chained survivors_assigned 16 taps, survivors [S] 22/22 effective actions, 0 FPs, 0 proactive bag, 6238 diamonds +50 vs 6188 baseline, 0 spend, ISS-5d466209 resolved) and mumu2 (720x1280, mumu2_20261203_050338_f210: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, ineffectiveVisitRate=0, 720p survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared visually growing 4/24->24/24 full survivors with top-left card gone, 0 FPs, 0 proactive bag, 5062 diamonds +190 vs 4872 baseline, 0 spend)."
+    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.37 Ops Wave 2 candidate (330 anchors) offline verified",
+    "traceSummary": "Wave 56.37 Ops Wave 2 candidate (ISS-cae72b3d): modal_close_x_mid (sim=94/minScore=0.96/strictRegion 0/17 FP) + modal_overview_close_x (sim=93/strictRegion 0/17 FP) + clearDismissGuards city-only + dimmed modal X guarded off onCityOrWorldHud with maxTries=2 + worldExitTries key_back escalation + isQuickQueueOpen World Map leaf guard; strictly zero spend",
+    "assetZeroSpendAudit": {
+      "checked": true,
+      "gateMode": "warn",
+      "passed": true,
+      "violationCount": 0,
+      "warningCount": 0,
+      "version": "v1.34.19",
+      "violations": [],
+      "warnings": []
+    },
+    "verifiedRunId": "mumu2_20261203_090023_dc69",
+    "promotedAt": "2026-12-03T09:11:18.596Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Full-Track QA passed on mumu2 (mumu2_20261203_090023_dc69, 2/2 cycles, 0 spend) + mumu1 cross-res (mumu1_20261203_090824_83c6, 1/1 cycle, 100% effective, 0 spend). Resolves ISS-cae72b3d."
   }
 }
