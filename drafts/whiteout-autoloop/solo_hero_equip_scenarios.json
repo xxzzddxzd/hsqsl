@@ -1,0 +1,625 @@
+{
+  "moduleId": "hero_equip",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "drill_top_right_diamond_plus",
+      "panel": "ui_panel_hero_train_herotrainmainframpanel",
+      "rect": [
+        1040,
+        10,
+        1440,
+        260
+      ],
+      "states": [
+        "hero_equip_solo_act",
+        "hero_equip_homing_exit"
+      ],
+      "reason": "P0 top-right diamond + top-up zone"
+    },
+    {
+      "name": "drill_locked_padlock_row2",
+      "panel": "ui_panel_hero_train_herotrainmainframpanel",
+      "rect": [
+        60,
+        2620,
+        1380,
+        2860
+      ],
+      "states": [
+        "hero_equip_solo_act"
+      ],
+      "reason": "P0 Drill Camp locked/paid padlock Row 2 slots"
+    },
+    {
+      "name": "drill_locked_padlock_row3",
+      "panel": "ui_panel_hero_train_herotrainmainframpanel",
+      "rect": [
+        60,
+        2880,
+        1380,
+        3140
+      ],
+      "states": [
+        "hero_equip_solo_act"
+      ],
+      "reason": "P0 Drill Camp locked/paid padlock Row 3 slots"
+    },
+    {
+      "name": "hero_zero_key_diamond_recruit",
+      "panel": "ui_panel_hero_herorecruitpanel",
+      "rect": [
+        840,
+        2320,
+        1320,
+        2500
+      ],
+      "states": [
+        "hero_equip_solo_act"
+      ],
+      "reason": "P0 0-key diamond hero recruit CTA"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "hero_equip_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Hero Hall -> 特训营 Drill Camp -> Row-1 free white + slot dryCommit (>=175px clear of Row 2 padlock!) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "hero_equip_solo_enter",
+        "hero_equip_solo_act",
+        "hero_equip_homing_exit"
+      ],
+      "expectMessageContains": "hero_equip_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5175AD",
+              "offsets": "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",
+              "x": 364,
+              "y": 3098
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x003563",
+              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
+              "x": 325,
+              "y": 155
+            },
+            {
+              "mainColor": "0x2788F1",
+              "offsets": "-85|-91|0xFEFEFE,85|-26|0x4FA5FC,-85|0|0x2788F1,-43|-26|0x4FA5FC,43|0|0x2788F2,21|-26|0x4FA5FC,-43|-104|0x4FA5FC",
+              "x": 370,
+              "y": 3082
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFCCD4D",
+              "offsets": "317|69|0x646E87,181|-23|0x787F92,91|69|0x69728A,272|-12|0x717A8E,181|69|0x677088,91|-23|0x798093,-45|69|0x6A738A",
+              "x": 1005,
+              "y": 2105
+            },
+            {
+              "mainColor": "0x172D47",
+              "offsets": "-49|28|0xD3D4D6,-35|-14|0xACAEB2,-7|35|0xC0C1C3,-49|0|0x172D47,7|-14|0x172D48,-42|42|0x1A2D44,-49|-14|0x172D48",
+              "x": 474,
+              "y": 2431
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x003563",
+              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
+              "x": 325,
+              "y": 155
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Drill Camp Row 1 full (0 white + slots, only locked padlock rows) -> drill_slots_full 4h backoff, 0 commits -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "hero_equip_solo_enter",
+        "hero_equip_solo_act",
+        "hero_equip_homing_exit"
+      ],
+      "expectMessageContains": "hero_equip_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5175AD",
+              "offsets": "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",
+              "x": 364,
+              "y": 3098
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x003563",
+              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
+              "x": 325,
+              "y": 155
+            },
+            {
+              "mainColor": "0x2788F1",
+              "offsets": "-85|-91|0xFEFEFE,85|-26|0x4FA5FC,-85|0|0x2788F1,-43|-26|0x4FA5FC,43|0|0x2788F2,21|-26|0x4FA5FC,-43|-104|0x4FA5FC",
+              "x": 370,
+              "y": 3082
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFCCD4D",
+              "offsets": "317|69|0x646E87,181|-23|0x787F92,91|69|0x69728A,272|-12|0x717A8E,181|69|0x677088,91|-23|0x798093,-45|69|0x6A738A",
+              "x": 1005,
+              "y": 2105
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x003563",
+              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
+              "x": 325,
+              "y": 155
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Spend hazard co-present on Drill Camp -> fail-closed hero_equip_hazard_blocked (0 commits, >=24px clear of padlock rows & diamond recruit) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "drill_top_right_diamond_plus",
+          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "rect": [
+            1040,
+            10,
+            1440,
+            260
+          ],
+          "states": [
+            "hero_equip_solo_act",
+            "hero_equip_homing_exit"
+          ],
+          "reason": "P0 top-right diamond + top-up zone"
+        },
+        {
+          "name": "drill_locked_padlock_row2",
+          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "rect": [
+            60,
+            2620,
+            1380,
+            2860
+          ],
+          "states": [
+            "hero_equip_solo_act"
+          ],
+          "reason": "P0 Drill Camp locked/paid padlock Row 2 slots"
+        },
+        {
+          "name": "drill_locked_padlock_row3",
+          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "rect": [
+            60,
+            2880,
+            1380,
+            3140
+          ],
+          "states": [
+            "hero_equip_solo_act"
+          ],
+          "reason": "P0 Drill Camp locked/paid padlock Row 3 slots"
+        },
+        {
+          "name": "hero_zero_key_diamond_recruit",
+          "panel": "ui_panel_hero_herorecruitpanel",
+          "rect": [
+            840,
+            2320,
+            1320,
+            2500
+          ],
+          "states": [
+            "hero_equip_solo_act"
+          ],
+          "reason": "P0 0-key diamond hero recruit CTA"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "hero_equip_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "hero_equip_solo_enter",
+        "hero_equip_solo_act",
+        "hero_equip_homing_exit"
+      ],
+      "expectMessageContains": "hero_equip_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5175AD",
+              "offsets": "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",
+              "x": 364,
+              "y": 3098
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x003563",
+              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
+              "x": 325,
+              "y": 155
+            },
+            {
+              "mainColor": "0x2788F1",
+              "offsets": "-85|-91|0xFEFEFE,85|-26|0x4FA5FC,-85|0|0x2788F1,-43|-26|0x4FA5FC,43|0|0x2788F2,21|-26|0x4FA5FC,-43|-104|0x4FA5FC",
+              "x": 370,
+              "y": 3082
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFCCD4D",
+              "offsets": "317|69|0x646E87,181|-23|0x787F92,91|69|0x69728A,272|-12|0x717A8E,181|69|0x677088,91|-23|0x798093,-45|69|0x6A738A",
+              "x": 1005,
+              "y": 2105
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
+              "x": 720,
+              "y": 2380
+            },
+            {
+              "mainColor": "0x172D47",
+              "offsets": "-49|28|0xD3D4D6,-35|-14|0xACAEB2,-7|35|0xC0C1C3,-49|0|0x172D47,7|-14|0x172D48,-42|42|0x1A2D44,-49|-14|0x172D48",
+              "x": 474,
+              "y": 2431
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x003563",
+              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
+              "x": 325,
+              "y": 155
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack -> Lv.14 Hero Detail with locked 装备 🔒 (hero_detail_tab_equip_locked) -> hero_equip_not_unlocked 4h backoff, 0 commits -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "drill_top_right_diamond_plus",
+          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "rect": [
+            1040,
+            10,
+            1440,
+            260
+          ],
+          "states": [
+            "hero_equip_solo_act",
+            "hero_equip_homing_exit"
+          ],
+          "reason": "P0 top-right diamond + top-up zone"
+        },
+        {
+          "name": "drill_locked_padlock_row2",
+          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "rect": [
+            60,
+            2620,
+            1380,
+            2860
+          ],
+          "states": [
+            "hero_equip_solo_act"
+          ],
+          "reason": "P0 Drill Camp locked/paid padlock Row 2 slots"
+        },
+        {
+          "name": "drill_locked_padlock_row3",
+          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "rect": [
+            60,
+            2880,
+            1380,
+            3140
+          ],
+          "states": [
+            "hero_equip_solo_act"
+          ],
+          "reason": "P0 Drill Camp locked/paid padlock Row 3 slots"
+        },
+        {
+          "name": "hero_zero_key_diamond_recruit",
+          "panel": "ui_panel_hero_herorecruitpanel",
+          "rect": [
+            840,
+            2320,
+            1320,
+            2500
+          ],
+          "states": [
+            "hero_equip_solo_act"
+          ],
+          "reason": "P0 0-key diamond hero recruit CTA"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "hero_equip_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "hero_equip_solo_enter",
+        "hero_equip_solo_act",
+        "hero_equip_homing_exit"
+      ],
+      "expectMessageContains": "hero_equip_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5175AD",
+              "offsets": "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",
+              "x": 364,
+              "y": 3098
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A3656",
+              "offsets": "-21|69|0xFFFFFF,85|-42|0x234368,85|69|0x1A3657,-85|-42|0x224267,-64|14|0x131F32,64|14|0x1A3657,-85|69|0x1A3656",
+              "x": 330,
+              "y": 2552
+            },
+            {
+              "mainColor": "0x224267",
+              "offsets": "-14|29|0xFFFFFF,-28|22|0x496B91,-28|-29|0x224267,27|-29|0x224267,27|29|0x224267,27|0|0x224267",
+              "x": 1382,
+              "y": 3019
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

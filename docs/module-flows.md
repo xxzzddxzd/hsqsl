@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.51`**（Wave 56.51，`gmRuntime v2.6.0`，共 `21` 个核心 Lua 模块、**`368` 个无损视觉锚点**、`24` 个主调度入口 / `29` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 `N_store` / `M_alliance` / `M_gather` 独立深化上线**，已完成 Waves 50–56.51 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.52`**（Wave 56.52，`gmRuntime v2.6.0`，共 `22` 个核心 Lua 模块、**`372` 个无损视觉锚点**、`25` 个主调度入口 / `30` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 `N_store` / `M_alliance` / `M_gather` / `M_hero` 独立深化上线**，已完成 Waves 50–56.52 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,12 +27,12 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.51`）
+## 全局模块总览表（Master Module Overview · `v1.50.52`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.51`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`368` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.52`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`372` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.51 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.52 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.49)** | **W56.49 (P0 `ISS-52d06449`)：严禁 `modal_exit_game_cancel_orange` 在加速/升级/钻石弹窗上触发并收紧 `sim=92/minScore=0.98` (0/500 FP)，彻底杜绝误触黄「立即完成 💎」并熔断加速溢出循环** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已投产(W56.47)** | W56.47 (`ISS-cd8f0967` Col 0 Leaf-First #5)：三端 L3/L4 全绿上线，城市/野外/日常三标签读取与安全跳转已投产 |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.51` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.52` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -1148,18 +1148,34 @@ review_notes: "" # <-- 可批注：连续有多个盟友红包时是否希望一
 
 ---
 
-### 模块 16：英雄大厅：招募、碎片解锁、升级、升星与技能 (`mod_hero.lua`)
+### 模块 16：英雄大厅：招募、养成、特训营共鸣与英雄装备 (`mod_hero.lua` + `mod_hero_equip.lua` / `M_hero`)
 
-- **源文件**：[mod_hero.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_hero.lua)
+- **源文件**：[mod_hero.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_hero.lua) · [mod_hero_equip.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_hero_equip.lua)（Wave 56.52 / `ISS-1ab453ba` 新增特训营共鸣 & 英雄装备深化模块 + 修复全舰队 `[hero]` 零产出）
 - **执行流程链**：
-  `主城检测英雄红点 (signal_hud_hero_red) 或探险战败触发 (postDefeatHeroCheck) → 点底部「英雄」(hud_btn_hero) → 进入「英雄列表」(hero_list_header) → [阶段0·Wave 55 碎片可招募解锁] 优先检测绿色「可招募」卡片 (hero_card_recruitable_green，上限 3 名)，点击并优雅收尾庆祝/揭示动画（仅在真实出现解锁弹窗/揭示时计 hero_shard_unlock；若打开已解锁详情页则直转 sDetail 不虚计）→ [阶段1·招募] 若招募未冷却，兼容双布局点击底部「英雄招募」([Wave 55] btn_hero_recruit_entry_right 适配中后期「特训营」右移布局 / btn_hero_recruit_entry 适配前期居中布局；若确认列表页 2 拍未命中则触发 hero_recruit_entry_miss_fallback 直通养成防饿死) → 在「英雄招募」页 (hero_recruit_screen_marker / _v2) 先点绿色「免费」(btn_recruit_free_green，上限 3 次) → 再用已拥有的白字钥匙抽卡：银钥匙多抽 → 金钥匙多抽 → 银钥匙 x2 → 银钥匙 x1 → [Wave 55 新增] 金钥匙单抽 (btn_recruit_gold_key_x1)（总上限 3 次；[Wave 51 ISS-7d76ab50] 若弹「使用确认」仅在 pendingKeyConfirm=true 且双零钻门控下点 btn_hero_key_confirm_yellow，上限 2 拍断路器 hero_key_confirm_breaker 防死循环）→ 无可抽设招募冷却退回列表 → [阶段2·养成] 点红点英雄头像 (hero_list_red_dot) → 循环浏览最多 4 位英雄：先点带红点蓝色「升级」(btn_hero_levelup_blue / [Wave 55] 720p 兼容 hero_levelup_red_dot，上限 15 次/英雄；遇 EXP「获取更多」立即关 X 并置 heroLevelShortage=true 中止本英雄升级防死循环) → [Wave 55 零盲跳升星] 仅当专用升星按钮红点 (hero_starup_btn_red_dot) 出现且升级红点消除/不足时才进「升星预览」(hero_starup_screen_header)，且仅绿条满格 (hero_starup_bar_full_green) 时点蓝色「升星」(上限 6 次/英雄) → 若「技能」标签有红点 (hero_detail_tab_skill_red) 遍历 6 槽点升级 (btn_hero_skill_upgrade_blue，上限 6 次/英雄，遇「获取更多」关 X 跳下槽) → 点右箭头切下一位 → 回城（有任意养成提升时自动提前解除探险战败锁！）`
+  `主城点底部「英雄」(hud_btn_hero) → [mod_hero] 碎片解锁 → 免费/白字钥匙招募 → 优先点红点英雄 (hero_list_red_dot)，无红点时首访自动点左上 1 号主力英雄卡 (hero_list_top_card_inspect) 捕获绿箭头 XP 升级与技能红点（满级/无资源则触发 hero_all_capped_or_empty 与 900→1800→3600s 阶梯退避）→ [mod_hero_equip] 周期低优先级巡检（>=4h 冷却）：进「特训营」(btn_hero_drill_camp_entry) → 确认 hero_drill_screen_marker → 仅点第 1 排已解锁免费白色「+」槽位 (btn_hero_drill_empty_plus, { commit = true }，P0 严禁下排锁定挂锁付费槽) 或 15 本解锁后装备穿戴强化（15 本前识别 hero_detail_tab_equip_locked 优雅退避）；支持 soloModule="hero_equip" 三段式归位单测`
+
+```yaml
+module: hero_equip
+source: modules/whiteout/mod_hero_equip.lua
+status: stable
+trigger: 周期低优先级巡检（快捷队列已解锁 + 4h 持久化冷却；soloModule="hero_equip" 直入三段式归位单测）
+anchors:
+  - btn_hero_drill_camp_entry (M.HERO, bottom_left)
+  - hero_drill_screen_marker (M.HERO, bottom, 0/499 FP)
+  - btn_hero_drill_empty_plus (M.HERO, bottom Row-1 y=2320..2530, 0/499 FP)
+  - hero_detail_tab_equip_locked (M.HERO, bottom_right, 0/499 FP)
+zero_spend_guard: P0 铁律：仅分配第 1 排已解锁免费白色「+」槽位与 Lv.15+ 免费装备穿戴强化，全不可逆点击带 commit=true，严禁下排锁定挂锁付费槽/升星基金/0 钥匙钻抽
+review_notes: "✅ 已落地（Wave 56.52 / ISS-1ab453ba）：M_hero 特训营共鸣 & 装备模块独立上线并修复全舰队 hero 零产出。"
+```
 
 ```yaml
 module: hero_hall_and_recruit
-source: modules/whiteout/mod_hero.lua (registerFlow & tryFreeOrKeyRecruit)
-trigger: 主城出现 signal_hud_hero_red 或 探险战败后置位 tracker.postDefeatHeroCheck (P15)
+source: modules/whiteout/mod_hero.lua
+status: stable
+trigger: 主城出现 signal_hud_hero_red 或 探险战败后置位 tracker.postDefeatHeroCheck (P15)；特训营/装备低优先级 4h 周期巡检；soloModule="hero_equip" 直入三段式归位单测
 cooldown:
-  hero_module: 120 轮 / 180s
+  hero_module: 120 轮 / 180s（空访指数退避 900→1800→3600s）
+  hero_equip_module: 1800 轮 / 14400s (4h)
   hero_recruit_subcooldown: 无可免费/钥匙抽时设 15 轮 / 180s（follow_guide 让出时设 30 轮 / 120s）
 limits_in_autoloop:
   max_shard_unlocks: 3 # Wave 55: hero_card_recruitable_green 碎片免费解锁

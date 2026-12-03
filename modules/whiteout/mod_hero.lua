@@ -171,6 +171,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         keyConfirmTries = 0,
         recruitAnimTicks = 0,
         levelUpDone = false,
+        topHeroInspected = false,
         heroBrowseCount = 0,
         heroLevelTaps = 0,
         heroLevelShortage = false,
@@ -237,6 +238,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.keyConfirmTries = 0
         st.recruitAnimTicks = 0
         st.levelUpDone = false
+        st.topHeroInspected = false
         st.heroBrowseCount = 0
         st.totalLevelUps = 0
         st.totalStarUps = 0
@@ -269,8 +271,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function finishFlow(r, reason)
         local wasEmpty = (st.freeRecruits == 0 and st.keyRecruits == 0 and st.shardUnlocks == 0
             and st.totalLevelUps == 0 and st.totalStarUps == 0 and st.totalSkillUps == 0)
-        if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason)
+        if wasEmpty then
+            r.trace("hero_all_capped_or_empty", { reason = reason or "hero_complete", topHeroInspected = st.topHeroInspected == true })
+            if type(onEmptyVisit) == "function" then
+                onEmptyVisit(r, reason)
+            end
         end
         resetFlow()
         tracker.inHeroDetail = false
@@ -483,9 +488,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sDetail
             end
 
+            -- Wave 56.52 (Fleet-wide [hero] zero-yield fix: ISS-65ea3ca7 / ISS-0f1f8d75 / ISS-1893659e):
+            -- On Hero List, XP level-up & skill-upgrade heroes display a green `↑` arrow rather than a red dot!
+            -- Tap Top Hero Card #1 once per visit (`topHeroInspected`) to level up & upgrade skills on the carry hero!
+            if not st.topHeroInspected and (r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r)) then
+                st.topHeroInspected = true
+                r.tap(210, 620, { attach = "top_left", label = "hero_list_top_card_inspect", afterMs = delay + 650 })
+                st.heroBrowseCount = 0
+                resetHeroDetailState()
+                r.trace("hero_list_inspect_top_card", {})
+                return sDetail
+            end
+
             if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
                 st.levelUpDone = true
-                r.trace("hero_levelup_none", {})
+                r.trace("hero_levelup_none", { topHeroInspected = st.topHeroInspected == true })
                 st.exitTicks = 0
                 return sExit
             end

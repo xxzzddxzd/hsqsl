@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.51",
-  "previousVersion": "1.50.50",
-  "verifiedRunId": "phone_20261203_204639_8487",
+  "promotedVersion": "1.50.52",
+  "previousVersion": "1.50.51",
+  "verifiedRunId": "phone_20261203_212346_bc92",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 16 (Phase 2 Business Module #3 M_gather standalone mod_gather.lua composing S7_march + S5_queue + mumu2 hygiene ISS-497c2f24 & ISS-dc496ac4) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.51, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 36/36 PASS across all 9 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (live dry_commit_target btn_world_gather_deploy_blue 1099,3072), mumu1, mumu2 (world_search_tab_coal->march_queue_full->City HUD); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 87% effective, mumu2 6712 75% effective). Resolves ISS-8a2498cc, ISS-497c2f24, ISS-dc496ac4.",
-  "promotedAt": "2026-12-03T21:01:28.536Z",
+  "qaNotes": "Ops Wave 17 (Phase 2 Business Module #4 M_hero standalone mod_hero_equip.lua + Fleet [hero] Zero-Yield Sweep) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.52, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 40/40 PASS across all 10 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified Row-1 free white + 724,2448 >170px clear of padlock slots), mumu1 & mumu2 (graceful F9 pre-Drill-Camp exit); L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6712). Resolves ISS-1ab453ba, ISS-65ea3ca7, ISS-0f1f8d75, ISS-1893659e.",
+  "promotedAt": "2026-12-03T21:40:06.448Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.32",
-      "previousVersion": "1.50.31",
-      "verifiedRunId": "mumu2_20261203_015159_2dfb",
-      "verifiedBy": "gmide-qa-watcher (mumu2)",
-      "qaNotes": "Wave 10 v1.50.32 verified on mumu2 (720x1280, mumu2_20261203_015159_2dfb): 2/2 CHECKPOINT_SLICE_DONE (98r, 55a), 0 issues, 0 world_gather_exit_cap, 0 Barracks FP hijack, live 720p gather dispatched (world_search_tab_meat -> world_gather_dispatched=1 + swipe->world_search_tab_iron->queue_full 180s cooldown->clean city return, gather verdict [S] 14/14 effective actions, 0 gather bottlenecks) + 10 missions + 1 hero recruit, strictly 0 diamond spend (+72 earned 4150->4222 across all 4 lossless PNGs, +132 vs 4090 baseline), ISS-fa55e28e resolved.",
-      "promotedAt": "2026-12-03T01:59:04.055Z"
-    },
     {
       "action": "promote",
       "version": "1.50.33",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 16 (Phase 2 Business Module #3 M_gather standalone mod_gather.lua composing S7_march + S5_queue + mumu2 hygiene ISS-497c2f24 & ISS-dc496ac4) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.51, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 36/36 PASS across all 9 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (live dry_commit_target btn_world_gather_deploy_blue 1099,3072), mumu1, mumu2 (world_search_tab_coal->march_queue_full->City HUD); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 87% effective, mumu2 6712 75% effective). Resolves ISS-8a2498cc, ISS-497c2f24, ISS-dc496ac4.",
       "promotedAt": "2026-12-03T21:01:28.536Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.52",
+      "previousVersion": "1.50.51",
+      "verifiedRunId": "phone_20261203_212346_bc92",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 17 (Phase 2 Business Module #4 M_hero standalone mod_hero_equip.lua + Fleet [hero] Zero-Yield Sweep) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.52, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 40/40 PASS across all 10 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified Row-1 free white + 724,2448 >170px clear of padlock slots), mumu1 & mumu2 (graceful F9 pre-Drill-Camp exit); L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6712). Resolves ISS-1ab453ba, ISS-65ea3ca7, ISS-0f1f8d75, ISS-1893659e.",
+      "promotedAt": "2026-12-03T21:40:06.448Z"
     }
   ]
 }

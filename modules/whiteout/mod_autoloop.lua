@@ -17,6 +17,7 @@ local modArena = require("whiteout.mod_arena")
 local modStore = require("whiteout.mod_store")
 local modAlliance = require("whiteout.mod_alliance")
 local modGather = require("whiteout.mod_gather")
+local modHeroEquip = require("whiteout.mod_hero_equip")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -212,6 +213,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "gather" or soloMod == "world_gather" or soloMod == "mod_gather" then
         return modGather.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.52 (ISS-1ab453ba / M_hero): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "hero_equip"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "hero_equip" or soloMod == "mod_hero_equip" then
+        return modHeroEquip.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -229,6 +235,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowStore = allowModule("store", opts.allowStore)
     local allowExplore = allowModule("explore", opts.allowExplore)
     local allowHero = allowModule("hero", opts.allowHero)
+    local allowHeroEquip = allowModule("hero_equip", opts.allowHeroEquip)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -275,6 +282,8 @@ function M.register(rt, tracker, anchors, opts)
         storeFreeRefreshes = 0,
         allianceWarehouseClaims = 0,
         allianceApplies = 0,
+        heroDrillAssigned = 0,
+        heroGearEquipped = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -285,6 +294,7 @@ function M.register(rt, tracker, anchors, opts)
             hospital = 0,
             arena = 0,
             store = 0,
+            hero_equip = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -332,6 +342,7 @@ function M.register(rt, tracker, anchors, opts)
         troops = 180,
         hospital = 300,
         store = 14400,
+        hero_equip = 14400,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -726,12 +737,25 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
         end,
         onEmptyVisit = function(r, reason)
-            local sec, streak = markEmptyBackoff("hero", 180, 300)
+            -- Wave 56.52 (ISS-65ea3ca7 / ISS-0f1f8d75 / ISS-1893659e): Escalate empty/capped hero visits (`900->1800->3600s`)
+            -- after top-card inspection so genuinely XP/key-capped heroes never trigger MODULE_ZERO_YIELD loops!
+            local sec, streak = markEmptyBackoff("hero", 600, 1200, { 900, 1800, 3600 })
             tracker.postDefeatHeroCheck = false
             if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
                 _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
             end
             r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sHeroEquipEnter = modHeroEquip.registerHeroEquipFlow(rt, tracker, anchors, {
+        prefix = "loop_hero_equip",
+        onDone = function(r, reason)
+            markCooldown("hero_equip", 1800, 14400)
+            emptyUntilTs["hero_equip"] = os.time() + 14400
+            r.trace("hero_equip_cooldown_set", { reason = reason, cooldownSec = 14400 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1555,6 +1579,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
         end
 
+        -- Wave 56.52 (M_hero / ISS-1ab453ba): Resume Drill Camp (`英雄特训营`) if already open!
+        if not cityHudVisible and allowHeroEquip and isReady("hero_equip") and modHeroEquip.isDrillCampScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "hero_equip_resume", sHeroEquipEnter, "hero_equip", 1800, 14400)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -2020,6 +2050,11 @@ function M.register(rt, tracker, anchors, opts)
         -- (low priority below core F25 pillars, Quick-Queue gated so Lv.1-6 has 0 overhead, >= 4h cooldown!).
         if allowStore and isReady("store") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "store", sStoreEnter, "store", 1800, 14400)
+        end
+
+        -- Wave 56.52 (M_hero / ISS-1ab453ba): Periodic low-priority Drill Camp / Hero Gear check (>= 4h cooldown!).
+        if allowHeroEquip and isReady("hero_equip") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "hero_equip", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
         -- 3. Idle / Cycle Watch

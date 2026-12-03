@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.51 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.52 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.51 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 16 (Phase 2 Business Module #3, unlocksCount=2: `M_gather` standalone `mod_gather.lua` `ISS-8a2498cc` + `mumu2` `ISS-497c2f24` & `ISS-dc496ac4`):
--- extract & deepen Wilderness Gathering & Beast Hunt into standalone `mod_gather.lua` composing `shared_march` + `shared_queue` (2 lossless 0%-FP anchors `world_search_tab_beast` + `btn_world_auto_hunt_entry`, `{ commit = true }` on every march deploy, PR #48 3-Phase Homing Solo Driver for `soloModule="gather"`),
--- recover 720p Quick-Queue tab switch & add `quick_queue_tab_timeout` furnace backoff (`ISS-497c2f24`), and set Academy-level prereq lock on 3-tab locked tech scans (`ISS-dc496ac4`); 21 modules, 368 anchors, ZERO spend.
+-- Wave 56.52 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 17 (Phase 2 Business Module #4: `M_hero` standalone `mod_hero_equip.lua` `ISS-1ab453ba` + Fleet-wide `[hero]` zero-yield sweep `ISS-65ea3ca7`/`ISS-0f1f8d75`/`ISS-1893659e`):
+-- add standalone `mod_hero_equip.lua` for Drill Camp Resonance (`英雄特训营` Row-1 free `+` slots ONLY, NEVER locked padlock rows!) & Hero Gear (`装备` padlock detection + Lv.15+ safe equip, `{ commit = true }`, `>= 4h` cooldown, PR #48 3-Phase Homing Solo Driver for `soloModule="hero_equip"`),
+-- and fix fleet-wide `[hero]` zero-yield by inspecting Top Hero Card #1 when `hero_list_red_dot` is absent (catching green-arrow XP level-ups & skills!) + escalating capped-visit backoff (`900->1800->3600s`); 22 modules, 372 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -60,6 +60,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowGuide = PARAMS.allowGuide,
     allowExplore = PARAMS.allowExplore,
     allowHero = PARAMS.allowHero,
+    allowHeroEquip = PARAMS.allowHeroEquip,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,
