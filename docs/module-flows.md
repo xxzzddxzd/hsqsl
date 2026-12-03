@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.53`**（Wave 56.53，`gmRuntime v2.6.0`，共 `23` 个核心 Lua 模块、**`375` 个无损视觉锚点**、`26` 个主调度入口 / `31` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 `N_store` / `M_alliance` / `M_gather` / `M_hero` / `N_ranked_events` (`25/39` = 64.1%) 上线**，已完成 Waves 50–56.53 全链路升级与 Lv.1 → Lv.25 全周期闭环）
+> **对应代码基线**：**`whiteout-autoloop v1.50.54`**（Wave 56.54，`gmRuntime v2.6.0`，共 `24` 个核心 Lua 模块、**`380` 个无损视觉锚点**、`27` 个主调度入口 / `32` 个业务与共享子流；**10/10 共享叶子全建成 + Phase 2 六大业务模块 `N_store` / `M_alliance` / `M_gather` / `M_hero` / `N_ranked_events` / `N_auto_rally` (`26/39` = 66.7% 里程碑!) 上线**，已完成 Waves 50–56.54 全链路升级与 Lv.1 → Lv.25 全周期闭环）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,12 +27,12 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.53`）
+## 全局模块总览表（Master Module Overview · `v1.50.54`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.53`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`375` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.54`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`380` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.53 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.54 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.49)** | **W56.49 (P0 `ISS-52d06449`)：严禁 `modal_exit_game_cancel_orange` 在加速/升级/钻石弹窗上触发并收紧 `sim=92/minScore=0.98` (0/500 FP)，彻底杜绝误触黄「立即完成 💎」并熔断加速溢出循环** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已投产(W56.47)** | W56.47 (`ISS-cd8f0967` Col 0 Leaf-First #5)：三端 L3/L4 全绿上线，城市/野外/日常三标签读取与安全跳转已投产 |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.53` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.54` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核与 **`gmIDEv2` Wave 6–14 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -479,6 +479,32 @@ anchors:
   - hazard_turntable_paid_spin_yellow (M.DAILY, bottom_left P0 GUARD ONLY, 1/1 TP, 0/499 FP)
 zero_spend_guard: P0 铁律：仅领免费阶段箱与积分奖，主动跳过黄色付费转盘抽与付费战令/商店（>=24px），全领取带 commit=true
 review_notes: "✅ 已落地（Wave 56.53 / ISS-4baea864）：N_ranked_events 组合 S9_event_claim 建成并通过 PR #48 L1 四场景与 strict 零消费门禁。"
+```
+
+---
+
+### 模块 26：联盟 8 小时自动加入集结开启与定时续期 (`mod_auto_rally.lua` / `N_auto_rally`)
+
+- **源文件**：[mod_auto_rally.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_auto_rally.lua)（Wave 56.54 / Phase 2 #6 / `ISS-6639e52a` — **26 / 39 = 66.7% 里程碑！**）
+- **核心流程与 P0 零耗钻铁律**：
+  - 主城点底部「联盟」(`hud_btn_alliance`) → 「联盟战争」(`btn_alliance_war_tile`) → 底部蓝「自动加入」(`btn_alliance_war_auto_join`) → 识别 `worldmarchautojoinsettingpanel` (`auto_rally_setting_marker`)。
+  - **幂等双态**：未开启时右侧显示亮蓝「开启」(`btn_auto_rally_enable_blue`, `x=1005, y=2580`)，经 `captureEvidence("auto_rally_before_commit")` + `{ commit = true }` 开启并发 `auto_rally_enabled` / `auto_rally_renewed` + 写 7.5h (`27000s`) 持久化续期冷却；已开启时右侧「开启」置灰不命中，绝不误触左侧「停止」钮，直接发 `auto_rally_already_active` + 关 X 退城。
+  - **P0 零消费与容错**：严禁触碰 `BtnShop`、VIP/行军队列雇佣、钻石加速/召回令及左侧「停止」(`>= 24px`)；无盟或低本未解锁优雅发 `auto_rally_no_alliance` / `auto_rally_locked` 退避。
+  - **单测驱动**：`soloModule == "auto_rally"` / `"mod_auto_rally"` 激活 PR #48 三段式归位单测（`homing_to_city` → `auto_rally_solo_enter` → `auto_rally_solo_act` → `auto_rally_homing_exit` → `SUCC_EXIT`）。
+
+```yaml
+module: auto_rally
+source: modules/whiteout/mod_auto_rally.lua
+status: stable
+trigger: 低优先级 7.5h (27000s) 定时巡检续期（soloModule="auto_rally" 直入三段式归位单测）
+anchors:
+  - btn_alliance_war_tile (M.DAILY, top_left, 5/5 TP, 0 FP)
+  - alliance_war_screen_marker (M.DAILY, top_right, 2/2 TP, 0/498 FP)
+  - btn_alliance_war_auto_join (M.DAILY, bottom, 2/2 TP, 0/498 FP)
+  - auto_rally_setting_marker (M.DAILY, center, 1/1 TP, 0/499 FP)
+  - btn_auto_rally_enable_blue (M.DAILY, center, 1/1 TP, 0/499 FP)
+zero_spend_guard: P0 铁律：仅在未开启时点右侧蓝「开启」(commit=true)，已开启绝不点左「停止」，严禁 BtnShop / 钻买体力与行军队列 (>=24px)
+review_notes: "✅ 已落地（Wave 56.54 / ISS-6639e52a）：N_auto_rally 建成推动全模块地图达 26/39 = 66.7% 里程碑！"
 ```
 
 ---

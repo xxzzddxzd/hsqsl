@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.53（Wave 56.53 Ops Wave 18 Phase 2 业务模块 #5 — 25/39 = 64.1% built!: N_ranked_events 周期冲榜与转盘免费领奖模块 mod_ranked_events.lua ISS-4baea864 candidate + 23 模块 + 375 锚点）：新增 mod_ranked_events.lua 组合 shared_event_claim（3 个无损 0% FP 锚点 ranked_event_svs_stage_marker / ranked_event_turntable_marker / hazard_turntable_paid_spin_yellow 主动拦截黄色付费转盘抽，所有免费阶段箱与积分领取带 { commit = true }，>=3h 持久化冷却，soloModule=ranked_events 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.53",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.54（Wave 56.54 Ops Wave 19 — 26/39 = 66.7% 里程碑!: N_auto_rally 联盟 8 小时自动加入集结模块 mod_auto_rally.lua ISS-6639e52a candidate + 24 模块 + 380 锚点）：新增 mod_auto_rally.lua（5 个无损 0% FP 锚点，未开启时经 { commit = true } 点右侧蓝开启并写 7.5h 续期冷却，已开启发 auto_rally_already_active 绝不误触左停止或 BtnShop，无盟/未解锁优雅退避，soloModule=auto_rally 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.54",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.53（Wave 56.53 candidate：N_ranked_events mod_ranked_events.lua，25/39 built）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.54（Wave 56.54 candidate：N_auto_rally mod_auto_rally.lua，26/39 = 66.7% built）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1156,6 +1156,21 @@
     },
     "hazard_turntable_paid_spin_yellow": {
       "bundled": true
+    },
+    "btn_alliance_war_tile": {
+      "bundled": true
+    },
+    "alliance_war_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_war_auto_join": {
+      "bundled": true
+    },
+    "auto_rally_setting_marker": {
+      "bundled": true
+    },
+    "btn_auto_rally_enable_blue": {
+      "bundled": true
     }
   },
   "verification": {
@@ -1176,9 +1191,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261203_215633_d0d8",
-    "promotedAt": "2026-12-03T22:13:13.783Z",
+    "verifiedRunId": "phone_20261203_223024_a9f7",
+    "promotedAt": "2026-12-03T22:45:41.627Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 18 (Phase 2 Business Module #5 N_ranked_events standalone mod_ranked_events.lua composing S9_event_claim) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.53, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 44/44 PASS across all 11 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (P0 hazard_turntable_paid_spin_yellow FIRED LIVE -> turntable_paid_spin_blocked with 0 spin taps), mumu1 & mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 83% effective, mumu1 7228 ISS-66c76a46 resolved, mumu2 6722 100% effective +2 upgrades). Resolves ISS-4baea864 & ISS-66c76a46."
+    "qaNotes": "Ops Wave 19 (Exact Two-Thirds Milestone 26/39 = 66.7%! N_auto_rally standalone mod_auto_rally.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.54, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 48/48 PASS across all 12 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified RIGHT blue 开启 1007,2583 >370px clear of LEFT 停止), mumu1 & mumu2; L4 Live Fire activated real 8h Auto-Join Rally on phone (autoRallyActivations: 1) + L4 back-to-back idempotency (0 taps on LEFT 停止) + L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228 0% empty visits, mumu2 6782->6792 +10💎 exploreWins:1 Furnace Lv.10). Resolves ISS-6639e52a."
   }
 }

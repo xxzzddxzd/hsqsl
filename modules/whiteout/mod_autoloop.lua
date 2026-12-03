@@ -19,6 +19,7 @@ local modAlliance = require("whiteout.mod_alliance")
 local modGather = require("whiteout.mod_gather")
 local modHeroEquip = require("whiteout.mod_hero_equip")
 local modRankedEvents = require("whiteout.mod_ranked_events")
+local modAutoRally = require("whiteout.mod_auto_rally")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -224,6 +225,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "ranked_events" or soloMod == "mod_ranked_events" then
         return modRankedEvents.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.54 (ISS-6639e52a / N_auto_rally): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "auto_rally"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "auto_rally" or soloMod == "mod_auto_rally" then
+        return modAutoRally.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -243,6 +249,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowHero = allowModule("hero", opts.allowHero)
     local allowHeroEquip = allowModule("hero_equip", opts.allowHeroEquip)
     local allowRankedEvents = allowModule("ranked_events", opts.allowRankedEvents)
+    local allowAutoRally = allowModule("auto_rally", opts.allowAutoRally)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -292,6 +299,7 @@ function M.register(rt, tracker, anchors, opts)
         heroDrillAssigned = 0,
         heroGearEquipped = 0,
         rankedEventClaims = 0,
+        autoRallyActivations = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -304,6 +312,7 @@ function M.register(rt, tracker, anchors, opts)
             store = 0,
             hero_equip = 0,
             ranked_events = 0,
+            auto_rally = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -353,6 +362,7 @@ function M.register(rt, tracker, anchors, opts)
         store = 14400,
         hero_equip = 14400,
         ranked_events = 10800,
+        auto_rally = 27000,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -777,6 +787,17 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("ranked_events", 1200, 10800)
             emptyUntilTs["ranked_events"] = os.time() + 10800
             r.trace("ranked_events_cooldown_set", { reason = reason, cooldownSec = 10800 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sAutoRallyEnter = modAutoRally.registerAutoRallyFlow(rt, tracker, anchors, {
+        prefix = "loop_auto_rally",
+        onDone = function(r, reason)
+            markCooldown("auto_rally", 2400, 27000)
+            emptyUntilTs["auto_rally"] = os.time() + 27000
+            r.trace("auto_rally_cooldown_set", { reason = reason, cooldownSec = 27000 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1612,6 +1633,13 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "ranked_events_resume", sRankedEventsEnter, "ranked_events", 1200, 10800)
         end
 
+        -- Wave 56.54 (N_auto_rally / ISS-6639e52a): Resume Alliance War / Auto-Join Settings if already open!
+        if not cityHudVisible and allowAutoRally and isReady("auto_rally")
+            and (modAutoRally.isAutoRallySettingOpen(r, anchors) or modAutoRally.isAllianceWarScreen(r, anchors)) then
+            r.resetStagnation()
+            return dispatchTo(r, "auto_rally_resume", sAutoRallyEnter, "auto_rally", 2400, 27000)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -2087,6 +2115,11 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.53 (N_ranked_events / ISS-4baea864): Low-overhead periodic Ranked Events / Milestones check (>= 3h cooldown!).
         if allowRankedEvents and isReady("ranked_events") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
+        end
+
+        -- Wave 56.54 (N_auto_rally / ISS-6639e52a): Low-overhead 7.5h periodic Auto-Join Rally activation/renewal!
+        if allowAutoRally and isReady("auto_rally") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "auto_rally", sAutoRallyEnter, "auto_rally", 2400, 27000)
         end
 
         -- 3. Idle / Cycle Watch

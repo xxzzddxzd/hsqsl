@@ -1,8 +1,7 @@
--- whiteout-autoloop v1.50.53 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.54 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.53 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 18 (Phase 2 Business Module #5 — 25/39 = 64.1% built!: `N_ranked_events` standalone `mod_ranked_events.lua` `ISS-4baea864`):
--- add standalone `mod_ranked_events.lua` composing `shared_event_claim` (`S9_event_claim`) with 3 lossless 0%-FP anchors (`ranked_event_svs_stage_marker`, `ranked_event_turntable_marker`, `hazard_turntable_paid_spin_yellow` P0 paid-spin shield),
--- `{ commit = true }` on every milestone/chest claim, `>= 3h` persisted cooldown, and PR #48 3-Phase Homing Solo Driver for `soloModule="ranked_events"`; 23 modules, 375 anchors, ZERO spend.
+-- Wave 56.54 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 19 (Two-Thirds Milestone 26/39 = 66.7% built!: `N_auto_rally` standalone `mod_auto_rally.lua` `ISS-6639e52a`):
+-- add standalone `mod_auto_rally.lua` for 8-hour Alliance Auto-Join Rally activation & renewal (`btn_alliance_war_tile` -> `btn_alliance_war_auto_join` -> `auto_rally_setting_marker` -> RIGHT blue `btn_auto_rally_enable_blue` ONLY with `{ commit = true }` + 7.5h `27000s` cooldown, NEVER touching LEFT `停止` or `BtnShop`, graceful `auto_rally_already_active` / `auto_rally_no_alliance` / `auto_rally_locked` backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="auto_rally"`); 24 modules, 380 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -62,6 +61,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowHero = PARAMS.allowHero,
     allowHeroEquip = PARAMS.allowHeroEquip,
     allowRankedEvents = PARAMS.allowRankedEvents,
+    allowAutoRally = PARAMS.allowAutoRally,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

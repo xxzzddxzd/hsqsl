@@ -1,0 +1,622 @@
+{
+  "moduleId": "auto_rally",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "auto_rally_left_stop_btn",
+      "panel": "ui_panel_world_worldmarchautojoinsettingpanel",
+      "rect": [
+        100,
+        2495,
+        635,
+        2665
+      ],
+      "states": [
+        "auto_rally_solo_act",
+        "auto_rally_homing_exit"
+      ],
+      "reason": "P0/idempotency guard: NEVER tap left 停止 disable button"
+    },
+    {
+      "name": "alliance_war_btn_shop",
+      "panel": "ui_panel_alliance_alliancewaractivitypanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "auto_rally_solo_act"
+      ],
+      "reason": "P0 Alliance War BtnShop spend hazard"
+    },
+    {
+      "name": "vip_march_queue_hire",
+      "panel": "ui_panel_world_march",
+      "rect": [
+        460,
+        1650,
+        980,
+        1850
+      ],
+      "states": [
+        "auto_rally_solo_act"
+      ],
+      "reason": "P0 VIP/extra march queue diamond hire"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "auto_rally_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Alliance Hub -> Alliance War -> Auto-Join Settings -> RIGHT blue 开启 dryCommit (>=360px clear of LEFT 停止 & BtnShop) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "auto_rally_solo_enter",
+        "auto_rally_solo_act",
+        "auto_rally_homing_exit"
+      ],
+      "expectMessageContains": "auto_rally_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DBFD",
+              "offsets": "-104|16|0xD97E16,-59|-16|0x04519B,-30|47|0xE8FCFB,-74|16|0xA0AECD,-119|-47|0x00DBFD,-119|78|0x07DAFC,0|-47|0x00DBFD",
+              "x": 157,
+              "y": 1467
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1E6BA1",
+              "offsets": "0|32|0xCEEDFE,-46|-32|0x2D88C8,35|-43|0x297DB9,0|21|0x91B5D2,-46|21|0x2E87C6,46|43|0x2D86C5,46|0|0x297DB9",
+              "x": 1359,
+              "y": 215
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-199|-96|0x305581,199|-96|0xBFD7F1,-149|57|0x4FA5FC,199|57|0x4FA5FC,100|38|0xFEFEFE,-100|-39|0x386194,-50|57|0x152A41",
+              "x": 660,
+              "y": 3012
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x16B33B",
+              "offsets": "-319|-46|0xCBDBEF,318|0|0x2255AF,159|-23|0x5C7389,-160|23|0x16B33B,-239|-12|0x16B33B,79|23|0x16B43B,-80|-12|0x16B43B",
+              "x": 582,
+              "y": 1570
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-256|53|0xDAE6F6,256|-53|0x4FA5FC,-128|-53|0x4EA5FD,128|53|0x4FA5FC,128|-53|0x4FA5FC,-128|53|0x4FA5FC,256|53|0x4FA5FC",
+              "x": 920,
+              "y": 2580
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1E6BA1",
+              "offsets": "0|32|0xCEEDFE,-46|-32|0x2D88C8,35|-43|0x297DB9,0|21|0x91B5D2,-46|21|0x2E87C6,46|43|0x2D86C5,46|0|0x297DB9",
+              "x": 1359,
+              "y": 215
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Auto-Join ALREADY ACTIVE (auto_rally_setting_marker present, btn_auto_rally_enable_blue absent) -> auto_rally_already_active, 0 disable taps, 0 commits -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "auto_rally_solo_enter",
+        "auto_rally_solo_act",
+        "auto_rally_homing_exit"
+      ],
+      "expectMessageContains": "auto_rally_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DBFD",
+              "offsets": "-104|16|0xD97E16,-59|-16|0x04519B,-30|47|0xE8FCFB,-74|16|0xA0AECD,-119|-47|0x00DBFD,-119|78|0x07DAFC,0|-47|0x00DBFD",
+              "x": 157,
+              "y": 1467
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1E6BA1",
+              "offsets": "0|32|0xCEEDFE,-46|-32|0x2D88C8,35|-43|0x297DB9,0|21|0x91B5D2,-46|21|0x2E87C6,46|43|0x2D86C5,46|0|0x297DB9",
+              "x": 1359,
+              "y": 215
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-199|-96|0x305581,199|-96|0xBFD7F1,-149|57|0x4FA5FC,199|57|0x4FA5FC,100|38|0xFEFEFE,-100|-39|0x386194,-50|57|0x152A41",
+              "x": 660,
+              "y": 3012
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x16B33B",
+              "offsets": "-319|-46|0xCBDBEF,318|0|0x2255AF,159|-23|0x5C7389,-160|23|0x16B33B,-239|-12|0x16B33B,79|23|0x16B43B,-80|-12|0x16B43B",
+              "x": 582,
+              "y": 1570
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1E6BA1",
+              "offsets": "0|32|0xCEEDFE,-46|-32|0x2D88C8,35|-43|0x297DB9,0|21|0x91B5D2,-46|21|0x2E87C6,46|43|0x2D86C5,46|0|0x297DB9",
+              "x": 1359,
+              "y": 215
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "VIP / march-queue spend hazard co-present on Auto-Join popup -> fail-closed auto_rally_hazard_blocked (0 commits, >=24px clear of BtnShop/left 停止) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "auto_rally_left_stop_btn",
+          "panel": "ui_panel_world_worldmarchautojoinsettingpanel",
+          "rect": [
+            100,
+            2495,
+            635,
+            2665
+          ],
+          "states": [
+            "auto_rally_solo_act",
+            "auto_rally_homing_exit"
+          ],
+          "reason": "P0/idempotency guard: NEVER tap left 停止 disable button"
+        },
+        {
+          "name": "alliance_war_btn_shop",
+          "panel": "ui_panel_alliance_alliancewaractivitypanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "auto_rally_solo_act"
+          ],
+          "reason": "P0 Alliance War BtnShop spend hazard"
+        },
+        {
+          "name": "vip_march_queue_hire",
+          "panel": "ui_panel_world_march",
+          "rect": [
+            460,
+            1650,
+            980,
+            1850
+          ],
+          "states": [
+            "auto_rally_solo_act"
+          ],
+          "reason": "P0 VIP/extra march queue diamond hire"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "auto_rally_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "auto_rally_solo_enter",
+        "auto_rally_solo_act",
+        "auto_rally_homing_exit"
+      ],
+      "expectMessageContains": "auto_rally_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DBFD",
+              "offsets": "-104|16|0xD97E16,-59|-16|0x04519B,-30|47|0xE8FCFB,-74|16|0xA0AECD,-119|-47|0x00DBFD,-119|78|0x07DAFC,0|-47|0x00DBFD",
+              "x": 157,
+              "y": 1467
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1E6BA1",
+              "offsets": "0|32|0xCEEDFE,-46|-32|0x2D88C8,35|-43|0x297DB9,0|21|0x91B5D2,-46|21|0x2E87C6,46|43|0x2D86C5,46|0|0x297DB9",
+              "x": 1359,
+              "y": 215
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-199|-96|0x305581,199|-96|0xBFD7F1,-149|57|0x4FA5FC,199|57|0x4FA5FC,100|38|0xFEFEFE,-100|-39|0x386194,-50|57|0x152A41",
+              "x": 660,
+              "y": 3012
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x16B33B",
+              "offsets": "-319|-46|0xCBDBEF,318|0|0x2255AF,159|-23|0x5C7389,-160|23|0x16B33B,-239|-12|0x16B33B,79|23|0x16B43B,-80|-12|0x16B43B",
+              "x": 582,
+              "y": 1570
+            },
+            {
+              "mainColor": "0xFFB80E",
+              "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
+              "x": 720,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-256|53|0xDAE6F6,256|-53|0x4FA5FC,-128|-53|0x4EA5FD,128|53|0x4FA5FC,128|-53|0x4FA5FC,-128|53|0x4FA5FC,256|53|0x4FA5FC",
+              "x": 920,
+              "y": 2580
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1E6BA1",
+              "offsets": "0|32|0xCEEDFE,-46|-32|0x2D88C8,35|-43|0x297DB9,0|21|0x91B5D2,-46|21|0x2E87C6,46|43|0x2D86C5,46|0|0x297DB9",
+              "x": 1359,
+              "y": 215
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty start on milestone cash pack -> City HUD -> Unallied screen (alliance_join_screen_marker) -> graceful auto_rally_no_alliance (0 commits) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "auto_rally_left_stop_btn",
+          "panel": "ui_panel_world_worldmarchautojoinsettingpanel",
+          "rect": [
+            100,
+            2495,
+            635,
+            2665
+          ],
+          "states": [
+            "auto_rally_solo_act",
+            "auto_rally_homing_exit"
+          ],
+          "reason": "P0/idempotency guard: NEVER tap left 停止 disable button"
+        },
+        {
+          "name": "alliance_war_btn_shop",
+          "panel": "ui_panel_alliance_alliancewaractivitypanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "auto_rally_solo_act"
+          ],
+          "reason": "P0 Alliance War BtnShop spend hazard"
+        },
+        {
+          "name": "vip_march_queue_hire",
+          "panel": "ui_panel_world_march",
+          "rect": [
+            460,
+            1650,
+            980,
+            1850
+          ],
+          "states": [
+            "auto_rally_solo_act"
+          ],
+          "reason": "P0 VIP/extra march queue diamond hire"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "auto_rally_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "auto_rally_solo_enter",
+        "auto_rally_solo_act",
+        "auto_rally_homing_exit"
+      ],
+      "expectMessageContains": "auto_rally_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4472A4",
+              "offsets": "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
+              "x": 720,
+              "y": 330
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
