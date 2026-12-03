@@ -1481,13 +1481,11 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
 
-    -- ISS-a4cef0e1 guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog and NEVER
-    -- coexists with a bright full-screen top-left `<` back arrow (e.g. Hero Recruitment sky/title FP).
-    if not hasTopBackArrow and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "close_modal"
-        r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    -- ISS-a4cef0e1 + Wave 56.44 (P0 ISS-22f2b1aa) guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog
+    -- and NEVER coexists with bright City/World HUD (`onCityOrWorldHud`, where 720p World Map FP at (701,189) sat right on
+    -- paid `超值活动`!) OR a bright full-screen top-left `<` back arrow. Route via `dismissModalCloseX` for settle + cap!
+    if not onCityOrWorldHud and not hasTopBackArrow
+        and M.dismissModalCloseX(r, tracker, anchors, "chapter_dialog_close", { reason = "close_modal", afterMs = delay }) then
         return true
     end
     -- Close Construction / Troop Speedup modal (`建造加速` / `士兵训练加速`) via its own X BEFORE `modal_wilderness_explore_close_x`

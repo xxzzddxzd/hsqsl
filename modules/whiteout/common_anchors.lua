@@ -543,8 +543,8 @@ M.NAV = {
         mainColor = "0x779AD1",
         offsets = "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC",
         region = { 1311, 490, 1439, 709 },
-        similarity = 90,
-        minScore = 0.95,
+        similarity = 92,
+        minScore = 0.98,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, -9 },
@@ -1263,6 +1263,19 @@ M.DAILY = {
         tapOffset = { -3, -1 },
         attach = "top_left",
     },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free `常规活动` Tab-1 `日历` icon (CJK-independent; 2/2 TP on mumu2, 0/317 FP).
+    events_regular_screen_header_16x9 = {
+        mainColor = "0x1377E7",
+        offsets = "63|7|0xFFE3C3,16|14|0x873606,32|-7|0x8BB5FA,63|-21|0x336399,16|21|0xAD602D,16|-7|0xBED8FF",
+        region = { 72, 88, 191, 196 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 30, 5 },
+        capture = { 720, 1280 },
+        attach = "top_left",
+    },
     btn_event_claim_green = {
         mainColor = "0x26B757",
         offsets = "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
@@ -1271,12 +1284,39 @@ M.DAILY = {
         tapOffset = { -1, 31 },
         attach = "right",
     },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): Cross-res red-dotted green Event milestone `领取` button on cream card
+    -- (`0xFF1E1F` red dot + green fill/bevel + `0xF4E0C1` card; CJK-independent; 3/3 TP on mumu1 1440x2560 & mumu2 720x1280, 0/336 FP across 339 PNGs!).
+    btn_event_claim_green_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "-93|87|0x24B554,13|87|0xF4E0C1,-53|87|0x05831D,-93|0|0x26B757,13|0|0xDA160F,-40|37|0x25B756,0|74|0x129A32",
+        region = { 1140, 850, 1365, 2460 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -135, 42 },
+        capture = { 1440, 2560 },
+        attach = "right",
+    },
     event_tab_inactive_red_dot = {
         mainColor = "0xFF1E1F",
         offsets = "-20|-19|0x336499,19|-19|0x0D1C40,14|5|0x7A4460,-5|-19|0xAF2E39,4|-19|0xDC150D",
         region = { 120, 324, 1325, 408 },
         similarity = 88,
         tapOffset = { -167, 54 },
+        attach = "top",
+    },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free inactive event tab red dot (2/2 TP on mumu2, 0/317 FP).
+    event_tab_inactive_red_dot_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "-18|21|0x336399,13|-13|0x0D1C40,-5|-4|0xFF1E1F,0|-4|0xFF1E1F,0|-9|0xFF1E1F,4|-4|0xFF1E1F",
+        region = { 60, 80, 665, 158 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -87, 25 },
+        capture = { 720, 1280 },
         attach = "top",
     },
     event_milestone_chest_glow = {
@@ -2162,6 +2202,20 @@ M.AUTOLOOP = {
         region = { 1272, 348, 1415, 488 },
         similarity = 88,
         tapOffset = { -42, 34 },
+        attach = "top_right",
+    },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free `常规活动` clipboard + green checkmark + red dot
+    -- (background-free; verified 100% cross-res on both 720p mumu2 & 1440x2560 mumu1 HUDs, strictly above paid `超值活动`).
+    signal_hud_events_regular_red_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "5|40|0xD3E1FE,-34|30|0x52BD3D,0|20|0xE09D33,-23|10|0x87B5C0,5|0|0xFF1E1F,0|5|0xFF1E1F",
+        region = { 626, 97, 719, 184 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -20, 29 },
+        capture = { 720, 1280 },
         attach = "top_right",
     },
     signal_hud_harvest_feast_red = {

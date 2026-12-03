@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.43",
-  "previousVersion": "1.50.42",
-  "verifiedRunId": "phone_20261203_143234_ca54",
+  "promotedVersion": "1.50.44",
+  "previousVersion": "1.50.43",
+  "verifiedRunId": "mumu1_20261203_152922_ac91",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 8 (PR #48 Col 0 Leaf-First #1 S6_formation + ISS-b9e30fc3) PASSED full 4-layer repeatable QA across all 3 resolutions (v1.50.43, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS; L3 dryCommit+captureOnStep DRY_COMMIT_PASS (8 evidence captures, 0 fragile anchors, 0 spend violations) on phone (phone_20261203_143234_ca54), mumu1 (mumu1_20261203_143751_9e2e), mumu2 (mumu2_20261203_144232_ee64); L4 default autoloop 0 issues & 0 spend on all 3 devices (phone 25930->25930, mumu1 7178->7178, mumu2 6172->6172). Resolves ISS-d447b25b & ISS-b9e30fc3.",
-  "promotedAt": "2026-12-03T14:48:55.611Z",
+  "qaNotes": "Ops Wave 9 (Col 0 Leaf-First #2 S9_event_claim + P0 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.44, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS (both suites 8/8); L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_150954_4092), mumu1 (mumu1_20261203_152806_fc02), mumu2 (mumu2_20261203_155329_e806); L4 Live Fire harvested 3 free milestones on mumu1 (+13440 Power, +900 diamond Bag bundles, Epic Hero, 1h Speedup) + L4 Back-to-Back Idempotency (2 actions, 0 mistaps) + clean L4 autoloop 0 spend across all 3 devices (phone 26060->26060, mumu1 7178->7178, mumu2 6192->6192). Resolves ISS-8da85b0b, ISS-22f2b1aa, ISS-6db8ca02, ISS-dd4c4502.",
+  "promotedAt": "2026-12-03T16:03:37.343Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.24",
-      "previousVersion": "1.50.23",
-      "verifiedRunId": "mumu1_20261202_145807_1482",
-      "verifiedBy": "gmide-qa-watcher (mumu1)",
-      "qaNotes": "Wave 10 v1.50.24 verified on mumu1 (1440x2560, mumu1_20261202_145807_1482): 2/2 cycles (122r, 45a), 0 issues, 0 CROSS_SLICE_MACRO_LOOP, cleared forced Arena Defense tutorial in 3 consecutive ticks (r1 Defense -> r2 Quick Deploy -> r3 Save) + won Arena Battle 1 + returned to Furnace Lv.8 City HUD + claimed missions (+80 diamonds 4802->4882, 0 unintended spend across 4 lossless PNGs), 0 FPs on arena_screen_header_16x9 & game_loading_splash_logo, ISS-da9fb8f7 resolved.",
-      "promotedAt": "2026-12-02T15:04:52.704Z"
-    },
     {
       "action": "promote",
       "version": "1.50.25",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 8 (PR #48 Col 0 Leaf-First #1 S6_formation + ISS-b9e30fc3) PASSED full 4-layer repeatable QA across all 3 resolutions (v1.50.43, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS; L3 dryCommit+captureOnStep DRY_COMMIT_PASS (8 evidence captures, 0 fragile anchors, 0 spend violations) on phone (phone_20261203_143234_ca54), mumu1 (mumu1_20261203_143751_9e2e), mumu2 (mumu2_20261203_144232_ee64); L4 default autoloop 0 issues & 0 spend on all 3 devices (phone 25930->25930, mumu1 7178->7178, mumu2 6172->6172). Resolves ISS-d447b25b & ISS-b9e30fc3.",
       "promotedAt": "2026-12-03T14:48:55.611Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.44",
+      "previousVersion": "1.50.43",
+      "verifiedRunId": "mumu1_20261203_152922_ac91",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 9 (Col 0 Leaf-First #2 S9_event_claim + P0 ISS-22f2b1aa + ISS-6db8ca02 + ISS-dd4c4502) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.44, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 4/4 PASS (both suites 8/8); L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_150954_4092), mumu1 (mumu1_20261203_152806_fc02), mumu2 (mumu2_20261203_155329_e806); L4 Live Fire harvested 3 free milestones on mumu1 (+13440 Power, +900 diamond Bag bundles, Epic Hero, 1h Speedup) + L4 Back-to-Back Idempotency (2 actions, 0 mistaps) + clean L4 autoloop 0 spend across all 3 devices (phone 26060->26060, mumu1 7178->7178, mumu2 6192->6192). Resolves ISS-8da85b0b, ISS-22f2b1aa, ISS-6db8ca02, ISS-dd4c4502.",
+      "promotedAt": "2026-12-03T16:03:37.343Z"
     }
   ]
 }

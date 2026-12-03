@@ -247,18 +247,22 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     local st = {
         homingSteps = 0,
+        homingIdleSteps = 0,
         entryTries = 0,
         enterWaitTicks = 0,
         exitSteps = 0,
+        exitIdleSteps = 0,
         outcome = "unknown",
         form = { quickDeployed = false, presetTapped = false, waitTicks = 0 },
     }
 
     local function resetSoloState()
         st.homingSteps = 0
+        st.homingIdleSteps = 0
         st.entryTries = 0
         st.enterWaitTicks = 0
         st.exitSteps = 0
+        st.exitIdleSteps = 0
         st.outcome = "unknown"
         st.form.quickDeployed = false
         st.form.presetTapped = false
@@ -269,6 +273,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     rt.state(sHoming, function(r)
         if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
             st.homingSteps = 0
+            st.homingIdleSteps = 0
             st.entryTries = 0
             st.enterWaitTicks = 0
             if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
@@ -285,7 +290,19 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return
         end
 
-        M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        local _, exitTag = M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        -- Wave 56.44 (ISS-6db8ca02): Arrowless fullscreen splash (e.g. `雇佣队列 [试用15分钟]`, no `<` & no `×`) ->
+        -- after >=1 idle round off City/World HUD, press Android hardware Back without touching any splash CTA!
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
     end)
 
     -- Phase 1a: Entry Driver -> navigate from City HUD into a live Formation screen (Explore Hub -> Battle).
@@ -421,7 +438,17 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return
         end
 
-        M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        local _, exitTag = M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
     end)
 
     return sHoming

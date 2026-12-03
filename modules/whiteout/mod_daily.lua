@@ -12,6 +12,7 @@ local nav = require("whiteout.common_nav")
 local modExplore = require("whiteout.mod_exploration")
 local modHero = require("whiteout.mod_hero")
 local modIntel = require("whiteout.mod_intel")
+local sharedEventClaim = require("whiteout.shared_event_claim")
 
 local M = {}
 
@@ -1282,11 +1283,14 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
-        claimed = 0,
-        chestClaims = 0,
-        tabSwitches = 0,
-        swipedTabs = false,
-        visitedTabXs = {},
+        claim = {
+            claimed = 0,
+            chestClaims = 0,
+            tabSwitches = 0,
+            swipedTabs = false,
+            visitedTabXs = {},
+            startedAt = nil,
+        },
     }
 
     local function resetFlow()
@@ -1294,20 +1298,12 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
-        st.claimed = 0
-        st.chestClaims = 0
-        st.tabSwitches = 0
-        st.swipedTabs = false
-        st.visitedTabXs = {}
-    end
-
-    local function hasVisitedTab(px)
-        for i = 1, #st.visitedTabXs do
-            if math.abs(st.visitedTabXs[i] - px) <= 85 then
-                return true
-            end
-        end
-        return false
+        st.claim.claimed = 0
+        st.claim.chestClaims = 0
+        st.claim.tabSwitches = 0
+        st.claim.swipedTabs = false
+        st.claim.visitedTabXs = {}
+        st.claim.startedAt = nil
     end
 
     local function finishFlow(r, reason)
@@ -1320,17 +1316,20 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+        if sharedEventClaim.isEventHubScreen(r, anchors) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.claim.startedAt = os.time()
             return sClaim
         end
 
-        if anchors.signal_hud_events_regular_red
-            and r.tapAnchor("signal_hud_events_regular_red", { quiet = true, afterMs = delay + 750 }) then
+        local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
+        if hasEntry and entryAnchor
+            and r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 750 }) then
             st.enterMisses = 0
             st.waitTicks = 0
-            r.trace("feature_unlocked", { feature = "regular_events" })
+            st.claim.startedAt = os.time()
+            r.trace("feature_unlocked", { feature = "regular_events", anchor = entryAnchor })
             return sClaim
         end
 
@@ -1351,68 +1350,44 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
-        if anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+        if sharedEventClaim.isEventHubScreen(r, anchors)
+            or (anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
+            or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true })) then
             st.waitTicks = 0
-            -- 1. Strictly FREE green `领取` milestone button ONLY (zero diamonds / zero paid CTAs!)
-            if st.claimed < maxEventClaims and anchors.btn_event_claim_green
-                and r.tapAnchor("btn_event_claim_green", { quiet = true, afterMs = delay + 700 }) then
-                r.resetStagnation()
-                st.claimed = st.claimed + 1
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
-                end
-                r.trace("daily_event_claimed", { count = st.claimed })
+            local status, detail = sharedEventClaim.stepClaim(r, anchors, st.claim, {
+                tracker = tracker,
+                summary = summary,
+                commit = true,
+                delayMs = delay,
+                maxClaims = maxEventClaims,
+                maxTabSwitches = maxTabSwitches,
+                maxDurationSec = tonumber(opts.maxDurationSec) or 45,
+                labelPrefix = "daily_events",
+            })
+
+            if status == "claimed" then
+                r.trace("daily_event_claimed", { count = st.claim.claimed, anchor = detail })
                 return
-            end
-
-            -- 1b. Wave 56 (Gap #05): Ready GLOWING golden milestone reward chests (`最强王国` alliance/stage chests)!
-            --     Strictly matched via golden sunburst halo `event_milestone_chest_glow` (0 hits on unready chests, 0 spend)!
-            if (st.chestClaims or 0) < 6 and st.claimed < maxEventClaims and anchors.event_milestone_chest_glow then
-                local cx, cy, cm = r.find("event_milestone_chest_glow", { quiet = true })
-                if cx and not (tracker.isSameSpot("event_milestone_chest_glow", cx, cy) and tracker.streak >= 2) then
-                    r.resetStagnation()
-                    st.chestClaims = (st.chestClaims or 0) + 1
-                    st.claimed = st.claimed + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
-                    end
-                    tracker.tapMatch(r, anchors, "event_milestone_chest_glow", cx, cy, cm, delay + 800)
-                    r.trace("daily_event_chest_claimed", { count = st.chestClaims, x = cx, y = cy })
-                    return
-                end
-            end
-
-            -- 2. Switch to next unvisited inactive tab showing a red dot
-            if st.tabSwitches < maxTabSwitches and anchors.event_tab_inactive_red_dot then
-                local px, py, m = r.find("event_tab_inactive_red_dot", { quiet = true })
-                if px and not hasVisitedTab(px) then
-                    st.visitedTabXs[#st.visitedTabXs + 1] = px
-                    st.tabSwitches = st.tabSwitches + 1
-                    tracker.tapMatch(r, anchors, "event_tab_inactive_red_dot", px, py, m, delay + 700)
-                    r.trace("daily_event_switch_tab", { tabSwitch = st.tabSwitches, x = px })
-                    return
-                end
-            end
-
-            -- 3. Swipe top tab bar left once to inspect hidden right-side event tabs
-            if not st.swipedTabs and st.tabSwitches < maxTabSwitches then
-                st.swipedTabs = true
-                st.visitedTabXs = {}
-                r.swipe(1200, 420, 300, 420, 350)
-                r.sleep(650)
+            elseif status == "tab_switched" then
+                r.trace("daily_event_switch_tab", { tabSwitch = st.claim.tabSwitches, anchor = detail })
+                return
+            elseif status == "tab_swiped" then
                 r.trace("daily_event_swipe_tabs", {})
                 return
+            elseif status == "dismissed_banner" then
+                return
             end
 
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
-                r.trace("daily_events_done", { claimed = st.claimed, tabSwitches = st.tabSwitches })
-                st.exitTicks = 0
-                return sExit
-            end
+            -- `dry_commit` | `paid_hazard_skipped` | `event_claim_done` | `event_claim_empty`
+            r.trace("daily_events_done", {
+                claimed = st.claim.claimed,
+                tabSwitches = st.claim.tabSwitches,
+                status = status,
+                detail = detail,
+            })
+            nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_events_done" })
+            st.exitTicks = 0
+            return sExit
         end
 
         st.waitTicks = st.waitTicks + 1
@@ -1437,9 +1412,9 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
-            st.exitTicks = 0
-            return
+        local reachedCity = sharedEventClaim.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+        if reachedCity then
+            return finishFlow(r, "events_complete")
         end
 
         st.exitTicks = st.exitTicks + 1

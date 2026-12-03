@@ -2320,8 +2320,8 @@ M.NAV = {
         mainColor = "0x779AD1",
         offsets = "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC",
         region = { 1311, 490, 1439, 709 },
-        similarity = 90,
-        minScore = 0.95,
+        similarity = 92,
+        minScore = 0.98,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, -9 },
@@ -3040,6 +3040,19 @@ M.DAILY = {
         tapOffset = { -3, -1 },
         attach = "top_left",
     },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free `常规活动` Tab-1 `日历` icon (CJK-independent; 2/2 TP on mumu2, 0/317 FP).
+    events_regular_screen_header_16x9 = {
+        mainColor = "0x1377E7",
+        offsets = "63|7|0xFFE3C3,16|14|0x873606,32|-7|0x8BB5FA,63|-21|0x336399,16|21|0xAD602D,16|-7|0xBED8FF",
+        region = { 72, 88, 191, 196 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 30, 5 },
+        capture = { 720, 1280 },
+        attach = "top_left",
+    },
     btn_event_claim_green = {
         mainColor = "0x26B757",
         offsets = "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
@@ -3048,12 +3061,39 @@ M.DAILY = {
         tapOffset = { -1, 31 },
         attach = "right",
     },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): Cross-res red-dotted green Event milestone `领取` button on cream card
+    -- (`0xFF1E1F` red dot + green fill/bevel + `0xF4E0C1` card; CJK-independent; 3/3 TP on mumu1 1440x2560 & mumu2 720x1280, 0/336 FP across 339 PNGs!).
+    btn_event_claim_green_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "-93|87|0x24B554,13|87|0xF4E0C1,-53|87|0x05831D,-93|0|0x26B757,13|0|0xDA160F,-40|37|0x25B756,0|74|0x129A32",
+        region = { 1140, 850, 1365, 2460 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -135, 42 },
+        capture = { 1440, 2560 },
+        attach = "right",
+    },
     event_tab_inactive_red_dot = {
         mainColor = "0xFF1E1F",
         offsets = "-20|-19|0x336499,19|-19|0x0D1C40,14|5|0x7A4460,-5|-19|0xAF2E39,4|-19|0xDC150D",
         region = { 120, 324, 1325, 408 },
         similarity = 88,
         tapOffset = { -167, 54 },
+        attach = "top",
+    },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free inactive event tab red dot (2/2 TP on mumu2, 0/317 FP).
+    event_tab_inactive_red_dot_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "-18|21|0x336399,13|-13|0x0D1C40,-5|-4|0xFF1E1F,0|-4|0xFF1E1F,0|-9|0xFF1E1F,4|-4|0xFF1E1F",
+        region = { 60, 80, 665, 158 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -87, 25 },
+        capture = { 720, 1280 },
         attach = "top",
     },
     event_milestone_chest_glow = {
@@ -3939,6 +3979,20 @@ M.AUTOLOOP = {
         region = { 1272, 348, 1415, 488 },
         similarity = 88,
         tapOffset = { -42, 34 },
+        attach = "top_right",
+    },
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free `常规活动` clipboard + green checkmark + red dot
+    -- (background-free; verified 100% cross-res on both 720p mumu2 & 1440x2560 mumu1 HUDs, strictly above paid `超值活动`).
+    signal_hud_events_regular_red_16x9 = {
+        mainColor = "0xFF1E1F",
+        offsets = "5|40|0xD3E1FE,-34|30|0x52BD3D,0|20|0xE09D33,-23|10|0x87B5C0,5|0|0xFF1E1F,0|5|0xFF1E1F",
+        region = { 626, 97, 719, 184 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -20, 29 },
+        capture = { 720, 1280 },
         attach = "top_right",
     },
     signal_hud_harvest_feast_red = {
@@ -6816,13 +6870,11 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     end
 
-    -- ISS-a4cef0e1 guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog and NEVER
-    -- coexists with a bright full-screen top-left `<` back arrow (e.g. Hero Recruitment sky/title FP).
-    if not hasTopBackArrow and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay }) then
-        tracker.lastBackOrCloseReason = "close_modal"
-        r.trace("recovery", { reason = "close_modal", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    -- ISS-a4cef0e1 + Wave 56.44 (P0 ISS-22f2b1aa) guard: Chapter Tasks / Daily Missions modal is a dimmed center dialog
+    -- and NEVER coexists with bright City/World HUD (`onCityOrWorldHud`, where 720p World Map FP at (701,189) sat right on
+    -- paid `超值活动`!) OR a bright full-screen top-left `<` back arrow. Route via `dismissModalCloseX` for settle + cap!
+    if not onCityOrWorldHud and not hasTopBackArrow
+        and M.dismissModalCloseX(r, tracker, anchors, "chapter_dialog_close", { reason = "close_modal", afterMs = delay }) then
         return true
     end
     -- Close Construction / Troop Speedup modal (`建造加速` / `士兵训练加速`) via its own X BEFORE `modal_wilderness_explore_close_x`
@@ -7631,18 +7683,22 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     local st = {
         homingSteps = 0,
+        homingIdleSteps = 0,
         entryTries = 0,
         enterWaitTicks = 0,
         exitSteps = 0,
+        exitIdleSteps = 0,
         outcome = "unknown",
         form = { quickDeployed = false, presetTapped = false, waitTicks = 0 },
     }
 
     local function resetSoloState()
         st.homingSteps = 0
+        st.homingIdleSteps = 0
         st.entryTries = 0
         st.enterWaitTicks = 0
         st.exitSteps = 0
+        st.exitIdleSteps = 0
         st.outcome = "unknown"
         st.form.quickDeployed = false
         st.form.presetTapped = false
@@ -7653,6 +7709,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     rt.state(sHoming, function(r)
         if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
             st.homingSteps = 0
+            st.homingIdleSteps = 0
             st.entryTries = 0
             st.enterWaitTicks = 0
             if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
@@ -7669,7 +7726,19 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return
         end
 
-        M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        local _, exitTag = M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        -- Wave 56.44 (ISS-6db8ca02): Arrowless fullscreen splash (e.g. `雇佣队列 [试用15分钟]`, no `<` & no `×`) ->
+        -- after >=1 idle round off City/World HUD, press Android hardware Back without touching any splash CTA!
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
     end)
 
     -- Phase 1a: Entry Driver -> navigate from City HUD into a live Formation screen (Explore Hub -> Battle).
@@ -7805,7 +7874,17 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return
         end
 
-        M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        local _, exitTag = M.exitFormation(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
     end)
 
     return sHoming
@@ -10336,6 +10415,622 @@ end
 return M
 end
 
+package.loaded["whiteout.shared_event_claim"] = nil
+package.preload["whiteout.shared_event_claim"] = function(...)
+-- whiteout/shared_event_claim.lua
+-- S9 Shared Event Red-Dot & Free Milestone Reward Claimer (`ISS-8da85b0b`, Wave 56.44 / Ops Wave 9 Col 0 Leaf-First Campaign #2).
+-- Configuration-driven, strictly ZERO-SPEND reusable event claimer & PR #48 3-Phase Homing Solo Driver (`soloModule == "event_claim"`):
+--   - `M.isEventHubScreen(r, anchors)`: cross-res Regular Events detection (`events_regular_screen_header` + `_16x9`).
+--   - `M.hasEventHudEntry(r, anchors)`: cross-res City HUD red-dot entry detection (`signal_hud_events_regular_red` + `_16x9`).
+--   - `M.isPaidPassHazardPresent(r, anchors, opts)`: P0 cash/diamond/top-up/paid-pass hazard detector.
+--   - `M.stepClaim(r, anchors, state, opts)`: scans FREE green claim buttons, FREE glowing milestone chests, and inactive red-dot tabs;
+--     marks every irreversible claim tap with `{ commit = true }` (supporting PR #48 `dryCommit` + `captureEvidence`), enforces paid-column
+--     & `>= 24px` spend-hazard margins, and bounds `maxClaims`, `maxChestClaims`, `maxTabSwitches`, `maxDurationSec`.
+--   - `M.registerSoloTestFlow(rt, tracker, anchors, opts)`: PR #48 3-Phase Homing Solo Driver active ONLY for `soloModule == "event_claim"`.
+-- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO spend / ZERO diamond risk.
+
+local nav = require("whiteout.common_nav")
+
+local M = {}
+
+local DEFAULT_CLAIM_ANCHORS = {
+    "btn_event_claim_green_16x9",
+    "btn_event_claim_green",
+    "btn_claim_green",
+    "btn_mission_claim_green",
+}
+
+local DEFAULT_CHEST_ANCHORS = {
+    "event_milestone_chest_glow",
+}
+
+local DEFAULT_TAB_ANCHORS = {
+    "event_tab_inactive_red_dot",
+    "event_tab_inactive_red_dot_16x9",
+}
+
+local DEFAULT_PAID_HAZARD_ANCHORS = {
+    "modal_cash_shop_header",
+    "modal_first_topup_banner",
+    "modal_first_topup_close_x",
+    "modal_milestone_pack_close_x",
+    "btn_diamond_instant_yellow",
+    "btn_instant_finish_diamond_bottom",
+    "modal_hire_builder_queue",
+}
+
+-- Cross-resolution Regular Events Hub screen check (never true on City/World HUD).
+function M.isEventHubScreen(r, anchors)
+    if not anchors then
+        return false
+    end
+    if nav.isOnCityOrWorldHud(r, anchors) then
+        return false
+    end
+    return (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+        or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
+        or (anchors.btn_event_claim_green_16x9 and r.exists("btn_event_claim_green_16x9", { quiet = true }))
+        or false
+end
+
+-- Cross-resolution City HUD Regular Events red-dot signal check.
+function M.hasEventHudEntry(r, anchors)
+    if not anchors then
+        return false, nil
+    end
+    if anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }) then
+        return true, "signal_hud_events_regular_red"
+    end
+    if anchors.signal_hud_events_regular_red_16x9 and r.exists("signal_hud_events_regular_red_16x9", { quiet = true }) then
+        return true, "signal_hud_events_regular_red_16x9"
+    end
+    return false, nil
+end
+
+-- P0 Paid-Pass / Cash / Diamond hazard detector.
+function M.isPaidPassHazardPresent(r, anchors, opts)
+    if not anchors then
+        return false, nil
+    end
+    opts = opts or {}
+    local list = opts.paidHazardAnchors or DEFAULT_PAID_HAZARD_ANCHORS
+    for i = 1, #list do
+        local name = list[i]
+        if anchors[name] and r.exists(name, { quiet = true }) then
+            return true, name
+        end
+    end
+    return false, nil
+end
+
+local function pointToRectDist(px, py, rect)
+    local x1, y1, x2, y2 = rect[1], rect[2], rect[3], rect[4]
+    local dx = 0
+    if px < x1 then dx = x1 - px elseif px > x2 then dx = px - x2 end
+    local dy = 0
+    if py < y1 then dy = y1 - py elseif py > y2 then dy = py - y2 end
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+local function isSafeClaimTarget(r, tx, ty, opts)
+    opts = opts or {}
+    local sx, sy = r.getScale()
+    sx = sx or 1.0
+    sy = sy or 1.0
+    local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
+
+    -- Hard P0 Battle Pass right-column guard when caller specifies `freeColumnMaxX` (in 1440-base coords).
+    if type(opts.freeColumnMaxX) == "number" then
+        local maxX = opts.freeColumnMaxX * sx
+        if tx > maxX then
+            return false, "paid_pass_right_column"
+        end
+    end
+
+    if type(opts.paidHazardRects) == "table" then
+        for i = 1, #opts.paidHazardRects do
+            local hr = opts.paidHazardRects[i]
+            if type(hr) == "table" and #hr >= 4 then
+                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
+                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                    return false, "paid_hazard_proximity"
+                end
+            end
+        end
+    end
+
+    return true, nil
+end
+
+local function captureBeforeClaim(r, anchorName, tx, ty)
+    if type(r.captureEvidence) ~= "function" then
+        return
+    end
+    local shouldCapture = (type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+        or (type(r.isDryCommit) == "function" and r.isDryCommit())
+    if shouldCapture then
+        r.captureEvidence("event_claim_before_commit", {
+            anchor = anchorName or "",
+            x = tx or 0,
+            y = ty or 0,
+        })
+    end
+end
+
+local function hasVisitedTab(visited, px, sx)
+    local tol = 85 * (sx or 1.0)
+    for i = 1, #visited do
+        if math.abs(visited[i] - px) <= tol then
+            return true
+        end
+    end
+    return false
+end
+
+-- Executes one bounded scan/claim/tab-switch step on an open event screen.
+-- Returns: status ("dry_commit" | "claimed" | "tab_switched" | "tab_swiped" | "dismissed_banner"
+--                  | "paid_hazard_skipped" | "event_claim_done" | "event_claim_empty"), detail.
+function M.stepClaim(r, anchors, state, opts)
+    state = state or {}
+    opts = opts or {}
+    local tracker = opts.tracker
+    local summary = opts.summary
+    local commitFlag = opts.commit ~= false
+    local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
+    local maxClaims = tonumber(opts.maxClaims) or 12
+    local maxChestClaims = tonumber(opts.maxChestClaims) or 6
+    local maxTabSwitches = tonumber(opts.maxTabSwitches) or 4
+    local maxDurationSec = tonumber(opts.maxDurationSec) or 45
+    local labelPrefix = tostring(opts.labelPrefix or "event_claim")
+    local claimAnchors = opts.claimAnchors or DEFAULT_CLAIM_ANCHORS
+    local chestAnchors = opts.chestAnchors or DEFAULT_CHEST_ANCHORS
+    local tabAnchors = opts.tabAnchors or DEFAULT_TAB_ANCHORS
+
+    state.claimed = state.claimed or 0
+    state.chestClaims = state.chestClaims or 0
+    state.tabSwitches = state.tabSwitches or 0
+    state.visitedTabXs = state.visitedTabXs or {}
+    state.startedAt = state.startedAt or os.time()
+
+    -- 0. Hard P0 Paid-Pass / Cash / Diamond Shield
+    local hazardHit, hazardName = M.isPaidPassHazardPresent(r, anchors, opts)
+    if hazardHit then
+        r.trace("event_claim_paid_hazard_skipped", { hazard = hazardName, claimed = state.claimed })
+        return "paid_hazard_skipped", hazardName
+    end
+
+    -- 0b. Slice duration guard
+    if maxDurationSec > 0 and (os.time() - state.startedAt) >= maxDurationSec then
+        local outStatus = state.claimed > 0 and "event_claim_done" or "event_claim_empty"
+        r.trace("event_claim_duration_cap", { elapsedSec = os.time() - state.startedAt, claimed = state.claimed })
+        return outStatus, "duration_cap"
+    end
+
+    -- 1. Dismiss transient reward banners cleanly before scanning next claim
+    if anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }) then
+        r.tap(720, 3050, { attach = "bottom", label = labelPrefix .. "_dismiss_reward", afterMs = delayMs + 350 })
+        r.resetStagnation()
+        return "dismissed_banner", "prompt_tap_to_exit"
+    end
+    if anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true }) then
+        r.tap(720, 3050, { attach = "bottom", label = labelPrefix .. "_dismiss_banner", afterMs = delayMs + 350 })
+        r.resetStagnation()
+        return "dismissed_banner", "banner_chapter_reward"
+    end
+
+    -- 2. Scan strictly FREE green claim buttons (`commit = true` -> dryCommit intercepts safely!)
+    if state.claimed < maxClaims then
+        for i = 1, #claimAnchors do
+            local anchorName = claimAnchors[i]
+            local spec = anchors[anchorName]
+            if spec then
+                local px, py, m = r.find(anchorName, { quiet = true })
+                if px then
+                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx, ty = px + ox * sx, py + oy * sy
+                    local safeOk, unsafeReason = isSafeClaimTarget(r, tx, ty, opts)
+                    if not safeOk then
+                        r.trace("event_claim_paid_hazard_skipped", {
+                            anchor = anchorName,
+                            reason = unsafeReason,
+                            x = math.floor(tx + 0.5),
+                            y = math.floor(ty + 0.5),
+                        })
+                        return "paid_hazard_skipped", unsafeReason
+                    end
+                    if not (tracker and tracker.isSameSpot(anchorName, px, py) and tracker.streak >= 2) then
+                        captureBeforeClaim(r, anchorName, math.floor(tx + 0.5), math.floor(ty + 0.5))
+                        local ok, tag = r.tap(tx, ty, {
+                            raw = true,
+                            commit = commitFlag,
+                            anchor = anchorName,
+                            label = labelPrefix .. "_" .. anchorName,
+                            afterMs = delayMs + 700,
+                        })
+                        if ok then
+                            if tracker and type(tracker.recordTap) == "function" then
+                                tracker.recordTap(anchorName, px, py)
+                            end
+                            r.resetStagnation()
+                            if tag == "dry_commit" then
+                                r.trace("event_claim_dry_commit", { anchor = anchorName, x = math.floor(tx + 0.5), y = math.floor(ty + 0.5) })
+                                return "dry_commit", anchorName
+                            end
+                            state.claimed = state.claimed + 1
+                            if tracker then
+                                tracker.speedupsExhausted = false
+                                tracker.newSpeedupsHarvested = true
+                            end
+                            if summary then
+                                summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
+                            end
+                            r.trace("event_claim_claimed", { anchor = anchorName, count = state.claimed })
+                            return "claimed", anchorName
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- 3. Scan FREE glowing milestone reward chests (`commit = true`!)
+    if state.chestClaims < maxChestClaims and state.claimed < maxClaims then
+        for i = 1, #chestAnchors do
+            local chestName = chestAnchors[i]
+            local spec = anchors[chestName]
+            if spec then
+                local cx, cy, cm = r.find(chestName, { quiet = true })
+                if cx and not (tracker and tracker.isSameSpot(chestName, cx, cy) and tracker.streak >= 2) then
+                    local sx = (cm and cm.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (cm and cm.scaleY) or select(2, r.getScale()) or 1.0
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx, ty = cx + ox * sx, cy + oy * sy
+                    local safeOk, unsafeReason = isSafeClaimTarget(r, tx, ty, opts)
+                    if not safeOk then
+                        r.trace("event_claim_paid_hazard_skipped", { anchor = chestName, reason = unsafeReason })
+                        return "paid_hazard_skipped", unsafeReason
+                    end
+                    captureBeforeClaim(r, chestName, math.floor(tx + 0.5), math.floor(ty + 0.5))
+                    local ok, tag = r.tap(tx, ty, {
+                        raw = true,
+                        commit = commitFlag,
+                        anchor = chestName,
+                        label = labelPrefix .. "_" .. chestName,
+                        afterMs = delayMs + 800,
+                    })
+                    if ok then
+                        if tracker and type(tracker.recordTap) == "function" then
+                            tracker.recordTap(chestName, cx, cy)
+                        end
+                        r.resetStagnation()
+                        if tag == "dry_commit" then
+                            r.trace("event_claim_dry_commit", { anchor = chestName, x = math.floor(tx + 0.5), y = math.floor(ty + 0.5) })
+                            return "dry_commit", chestName
+                        end
+                        state.chestClaims = state.chestClaims + 1
+                        state.claimed = state.claimed + 1
+                        if tracker then
+                            tracker.speedupsExhausted = false
+                            tracker.newSpeedupsHarvested = true
+                        end
+                        if summary then
+                            summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
+                        end
+                        r.trace("event_claim_chest_claimed", { anchor = chestName, count = state.chestClaims, x = cx, y = cy })
+                        return "claimed", chestName
+                    end
+                end
+            end
+        end
+    end
+
+    -- 4. Switch to next unvisited inactive red-dot subtab (cross-res 20:9 + 16:9/720p)
+    if state.tabSwitches < maxTabSwitches then
+        for i = 1, #tabAnchors do
+            local tabName = tabAnchors[i]
+            local spec = anchors[tabName]
+            if spec then
+                local px, py, m = r.find(tabName, { quiet = true })
+                if px then
+                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                    if not hasVisitedTab(state.visitedTabXs, px, sx) then
+                        state.visitedTabXs[#state.visitedTabXs + 1] = px
+                        state.tabSwitches = state.tabSwitches + 1
+                        if tracker then
+                            tracker.tapMatch(r, anchors, tabName, px, py, m, delayMs + 700)
+                        else
+                            local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                            local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                            local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                            r.tap(px + ox * sx, py + oy * sy, { raw = true, anchor = tabName, label = tabName, afterMs = delayMs + 700 })
+                        end
+                        r.resetStagnation()
+                        r.trace("event_claim_switch_tab", { anchor = tabName, tabSwitch = state.tabSwitches, x = px })
+                        return "tab_switched", tabName
+                    end
+                end
+            end
+        end
+    end
+
+    -- 5. Bounded single left-swipe of the top event tab bar to inspect hidden right-side tabs
+    if opts.allowTabSwipe ~= false and not state.swipedTabs and state.tabSwitches < maxTabSwitches then
+        state.swipedTabs = true
+        state.visitedTabXs = {}
+        r.swipe(1200, 420, 300, 420, 350, { attach = "top" })
+        r.sleep(650)
+        r.trace("event_claim_swipe_tabs", {})
+        return "tab_swiped", "tab_bar"
+    end
+
+    -- 6. Graceful completion / empty backoff persistence
+    if state.claimed > 0 then
+        if type(r.persistSet) == "function" then
+            r.persistSet("event_claim_last_done_ts", os.time())
+        end
+        return "event_claim_done", "all_tabs_claimed"
+    end
+
+    if type(r.persistSet) == "function" then
+        r.persistSet("event_claim_last_empty_ts", os.time())
+    end
+    return "event_claim_empty", "no_free_claims"
+end
+
+-- Exits an open Event Hub cleanly back toward City HUD.
+function M.exitEventHub(r, anchors, navMod, tracker, opts)
+    opts = opts or {}
+    local navLib = navMod or nav
+    local delayMs = (tracker and tracker.actionDelayMs) or tonumber(opts.delayMs) or 650
+
+    if navLib.isInCity(r, anchors) and not navLib.isQuickQueueOpen(r, anchors) then
+        return true, "city_hud"
+    end
+    if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        if navLib.tapBackArrowOrKey(r, tracker, anchors, {
+            reason = "exit_event_hub_back_arrow",
+            verifiedBackArrow = true,
+        }) then
+            return false, "back_arrow"
+        end
+    end
+    if navLib.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        return false, "try_back_or_close"
+    end
+    r.sleep(math.min(delayMs, 400))
+    return false, "waiting"
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "event_claim"` or `"shared_event_claim"` ONLY):
+--   Phase 0: `homing_to_city` (<= 8 steps -> confirm clean City HUD or `HOMING_FAILED`)
+--   Phase 1: `event_claim_solo_enter` (City HUD `signal_hud_events_regular_red` / `_16x9` -> Regular Events Hub)
+--   Phase 2: `event_claim_solo_act` (`M.stepClaim(..., { commit = true })`)
+--   Phase 3: `event_claim_homing_exit` (mandatory Post-Homing to clean City HUD -> `SUCC_EXIT`)
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+    local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
+
+    local sHoming = "homing_to_city"
+    local sEnter = "event_claim_solo_enter"
+    local sAct = "event_claim_solo_act"
+    local sExit = "event_claim_homing_exit"
+
+    local st = {
+        homingSteps = 0,
+        homingIdleSteps = 0,
+        enterTries = 0,
+        waitTicks = 0,
+        exitSteps = 0,
+        exitIdleSteps = 0,
+        outcome = "unknown",
+        claim = {
+            claimed = 0,
+            chestClaims = 0,
+            tabSwitches = 0,
+            swipedTabs = false,
+            visitedTabXs = {},
+            startedAt = nil,
+        },
+    }
+
+    local function resetSoloState()
+        st.homingSteps = 0
+        st.homingIdleSteps = 0
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitSteps = 0
+        st.exitIdleSteps = 0
+        st.outcome = "unknown"
+        st.claim.claimed = 0
+        st.claim.chestClaims = 0
+        st.claim.tabSwitches = 0
+        st.claim.swipedTabs = false
+        st.claim.visitedTabXs = {}
+        st.claim.startedAt = nil
+    end
+
+    -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps).
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            st.homingSteps = 0
+            st.homingIdleSteps = 0
+            st.enterTries = 0
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("event_claim_pre_homing_city", { phase = "phase0" })
+            end
+            r.trace("event_claim_homing_ready", {})
+            return sEnter
+        end
+
+        st.homingSteps = st.homingSteps + 1
+        if st.homingSteps > maxPreHomingSteps then
+            r.trace("event_claim_homing_failed", { steps = st.homingSteps })
+            r.fail("HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = M.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+        -- Wave 56.44 (ISS-6db8ca02): Arrowless fullscreen splash (e.g. `雇佣队列 [试用15分钟]`, no `<` & no `×`) ->
+        -- after >=1 idle round off City/World HUD, press Android hardware Back without touching any splash CTA!
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
+    end)
+
+    -- Phase 1: Entry Driver -> enter Regular Events Hub from City HUD.
+    rt.state(sEnter, function(r)
+        if M.isEventHubScreen(r, anchors) then
+            st.waitTicks = 0
+            st.claim.startedAt = os.time()
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("event_claim_hub_entered", {})
+            end
+            return sAct
+        end
+
+        local hasEntry, entryAnchor = M.hasEventHudEntry(r, anchors)
+        if hasEntry and entryAnchor and st.enterTries < 2 then
+            if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 750 }) then
+                st.enterTries = st.enterTries + 1
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("event_claim_enter_regular_events", { anchor = entryAnchor })
+                return sAct
+            end
+        end
+
+        if nav.isInCity(r, anchors) then
+            st.outcome = "event_claim_empty"
+            if type(r.persistSet) == "function" then
+                r.persistSet("event_claim_last_empty_ts", os.time())
+            end
+            r.trace("event_claim_empty", { reason = "no_red_dot_on_hud" })
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "event_claim_empty"
+            r.trace("event_claim_empty", { reason = "entry_wait_timeout" })
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 2: Shared Event Claimer execution (`commit = true` -> dryCommit intercepts safely!).
+    rt.state(sAct, function(r)
+        if M.isEventHubScreen(r, anchors)
+            or (anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
+            or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true }))
+            or select(1, M.isPaidPassHazardPresent(r, anchors, opts)) then
+            st.waitTicks = 0
+            local status, detail = M.stepClaim(r, anchors, st.claim, {
+                tracker = tracker,
+                commit = true,
+                delayMs = delay,
+                maxClaims = tonumber(opts.maxEventClaims) or 12,
+                maxTabSwitches = tonumber(opts.maxTabSwitches) or 4,
+                maxDurationSec = tonumber(opts.maxDurationSec) or 45,
+                freeColumnMaxX = opts.freeColumnMaxX,
+                paidHazardRects = opts.paidHazardRects,
+                allowTabSwipe = opts.allowTabSwipe,
+                labelPrefix = "event_claim_solo",
+            })
+
+            if status == "dry_commit" then
+                st.outcome = "dry_commit"
+                st.exitSteps = 0
+                return sExit
+            elseif status == "paid_hazard_skipped" then
+                st.outcome = "paid_hazard_skipped"
+                st.exitSteps = 0
+                return sExit
+            elseif status == "event_claim_done" or status == "event_claim_empty" then
+                st.outcome = status
+                r.trace(status, { claimed = st.claim.claimed, tabSwitches = st.claim.tabSwitches, detail = detail })
+                st.exitSteps = 0
+                return sExit
+            end
+            return
+        end
+
+        if nav.isInCity(r, anchors) then
+            st.outcome = st.claim.claimed > 0 and "event_claim_done" or "event_claim_empty"
+            st.exitSteps = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = st.claim.claimed > 0 and "event_claim_done" or "event_claim_empty"
+            st.exitSteps = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 3: Post-Homing -> mandatory return to clean City HUD (0 residual modals) before SUCC_EXIT!
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local finalOutcome = st.outcome
+            local claimedCount = st.claim.claimed
+            local tabCount = st.claim.tabSwitches
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("event_claim_post_homing_city", { outcome = finalOutcome, claimed = claimedCount })
+            end
+            r.trace("event_claim_solo_done", {
+                outcome = finalOutcome,
+                claimed = claimedCount,
+                tabSwitches = tabCount,
+            })
+            resetSoloState()
+            r.succeed("event_claim_solo_complete")
+            return
+        end
+
+        st.exitSteps = st.exitSteps + 1
+        if st.exitSteps > maxPostHomingSteps then
+            r.trace("event_claim_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+            resetSoloState()
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = M.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sHoming
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_daily"] = nil
 package.preload["whiteout.mod_daily"] = function(...)
 -- whiteout/mod_daily.lua
@@ -10352,6 +11047,7 @@ local nav = require("whiteout.common_nav")
 local modExplore = require("whiteout.mod_exploration")
 local modHero = require("whiteout.mod_hero")
 local modIntel = require("whiteout.mod_intel")
+local sharedEventClaim = require("whiteout.shared_event_claim")
 
 local M = {}
 
@@ -11622,11 +12318,14 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
-        claimed = 0,
-        chestClaims = 0,
-        tabSwitches = 0,
-        swipedTabs = false,
-        visitedTabXs = {},
+        claim = {
+            claimed = 0,
+            chestClaims = 0,
+            tabSwitches = 0,
+            swipedTabs = false,
+            visitedTabXs = {},
+            startedAt = nil,
+        },
     }
 
     local function resetFlow()
@@ -11634,20 +12333,12 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
-        st.claimed = 0
-        st.chestClaims = 0
-        st.tabSwitches = 0
-        st.swipedTabs = false
-        st.visitedTabXs = {}
-    end
-
-    local function hasVisitedTab(px)
-        for i = 1, #st.visitedTabXs do
-            if math.abs(st.visitedTabXs[i] - px) <= 85 then
-                return true
-            end
-        end
-        return false
+        st.claim.claimed = 0
+        st.claim.chestClaims = 0
+        st.claim.tabSwitches = 0
+        st.claim.swipedTabs = false
+        st.claim.visitedTabXs = {}
+        st.claim.startedAt = nil
     end
 
     local function finishFlow(r, reason)
@@ -11660,17 +12351,20 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+        if sharedEventClaim.isEventHubScreen(r, anchors) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.claim.startedAt = os.time()
             return sClaim
         end
 
-        if anchors.signal_hud_events_regular_red
-            and r.tapAnchor("signal_hud_events_regular_red", { quiet = true, afterMs = delay + 750 }) then
+        local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
+        if hasEntry and entryAnchor
+            and r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 750 }) then
             st.enterMisses = 0
             st.waitTicks = 0
-            r.trace("feature_unlocked", { feature = "regular_events" })
+            st.claim.startedAt = os.time()
+            r.trace("feature_unlocked", { feature = "regular_events", anchor = entryAnchor })
             return sClaim
         end
 
@@ -11691,68 +12385,44 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
-        if anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+        if sharedEventClaim.isEventHubScreen(r, anchors)
+            or (anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
+            or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true })) then
             st.waitTicks = 0
-            -- 1. Strictly FREE green `领取` milestone button ONLY (zero diamonds / zero paid CTAs!)
-            if st.claimed < maxEventClaims and anchors.btn_event_claim_green
-                and r.tapAnchor("btn_event_claim_green", { quiet = true, afterMs = delay + 700 }) then
-                r.resetStagnation()
-                st.claimed = st.claimed + 1
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
-                end
-                r.trace("daily_event_claimed", { count = st.claimed })
+            local status, detail = sharedEventClaim.stepClaim(r, anchors, st.claim, {
+                tracker = tracker,
+                summary = summary,
+                commit = true,
+                delayMs = delay,
+                maxClaims = maxEventClaims,
+                maxTabSwitches = maxTabSwitches,
+                maxDurationSec = tonumber(opts.maxDurationSec) or 45,
+                labelPrefix = "daily_events",
+            })
+
+            if status == "claimed" then
+                r.trace("daily_event_claimed", { count = st.claim.claimed, anchor = detail })
                 return
-            end
-
-            -- 1b. Wave 56 (Gap #05): Ready GLOWING golden milestone reward chests (`最强王国` alliance/stage chests)!
-            --     Strictly matched via golden sunburst halo `event_milestone_chest_glow` (0 hits on unready chests, 0 spend)!
-            if (st.chestClaims or 0) < 6 and st.claimed < maxEventClaims and anchors.event_milestone_chest_glow then
-                local cx, cy, cm = r.find("event_milestone_chest_glow", { quiet = true })
-                if cx and not (tracker.isSameSpot("event_milestone_chest_glow", cx, cy) and tracker.streak >= 2) then
-                    r.resetStagnation()
-                    st.chestClaims = (st.chestClaims or 0) + 1
-                    st.claimed = st.claimed + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.eventsClaimed = (summary.eventsClaimed or 0) + 1
-                    end
-                    tracker.tapMatch(r, anchors, "event_milestone_chest_glow", cx, cy, cm, delay + 800)
-                    r.trace("daily_event_chest_claimed", { count = st.chestClaims, x = cx, y = cy })
-                    return
-                end
-            end
-
-            -- 2. Switch to next unvisited inactive tab showing a red dot
-            if st.tabSwitches < maxTabSwitches and anchors.event_tab_inactive_red_dot then
-                local px, py, m = r.find("event_tab_inactive_red_dot", { quiet = true })
-                if px and not hasVisitedTab(px) then
-                    st.visitedTabXs[#st.visitedTabXs + 1] = px
-                    st.tabSwitches = st.tabSwitches + 1
-                    tracker.tapMatch(r, anchors, "event_tab_inactive_red_dot", px, py, m, delay + 700)
-                    r.trace("daily_event_switch_tab", { tabSwitch = st.tabSwitches, x = px })
-                    return
-                end
-            end
-
-            -- 3. Swipe top tab bar left once to inspect hidden right-side event tabs
-            if not st.swipedTabs and st.tabSwitches < maxTabSwitches then
-                st.swipedTabs = true
-                st.visitedTabXs = {}
-                r.swipe(1200, 420, 300, 420, 350)
-                r.sleep(650)
+            elseif status == "tab_switched" then
+                r.trace("daily_event_switch_tab", { tabSwitch = st.claim.tabSwitches, anchor = detail })
+                return
+            elseif status == "tab_swiped" then
                 r.trace("daily_event_swipe_tabs", {})
                 return
+            elseif status == "dismissed_banner" then
+                return
             end
 
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
-                r.trace("daily_events_done", { claimed = st.claimed, tabSwitches = st.tabSwitches })
-                st.exitTicks = 0
-                return sExit
-            end
+            -- `dry_commit` | `paid_hazard_skipped` | `event_claim_done` | `event_claim_empty`
+            r.trace("daily_events_done", {
+                claimed = st.claim.claimed,
+                tabSwitches = st.claim.tabSwitches,
+                status = status,
+                detail = detail,
+            })
+            nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_events_done" })
+            st.exitTicks = 0
+            return sExit
         end
 
         st.waitTicks = st.waitTicks + 1
@@ -11777,9 +12447,9 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
-            st.exitTicks = 0
-            return
+        local reachedCity = sharedEventClaim.exitEventHub(r, anchors, nav, tracker, { delayMs = delay })
+        if reachedCity then
+            return finishFlow(r, "events_complete")
         end
 
         st.exitTicks = st.exitTicks + 1
@@ -18549,6 +19219,7 @@ local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local sharedFormation = require("whiteout.shared_formation")
+local sharedEventClaim = require("whiteout.shared_event_claim")
 
 local M = {}
 
@@ -18697,6 +19368,11 @@ function M.register(rt, tracker, anchors, opts)
     -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
     if soloMod == "formation" or soloMod == "shared_formation" then
         return sharedFormation.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "event_claim"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "event_claim" or soloMod == "shared_event_claim" then
+        return sharedEventClaim.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then
@@ -19592,6 +20268,11 @@ function M.register(rt, tracker, anchors, opts)
         standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        -- Wave 56.44 (ISS-7e28ab1f): Reset runtime cross-module stagnation buffer on clean hub dispatches
+        -- so healthy consecutive Quick-Queue dispatches (`furnace -> research -> troops`) never false-fire period-2 oscillation!
+        if type(r.resetStagnation) == "function" then
+            r.resetStagnation()
+        end
         if customCooldown ~= false then
             markCooldown(countKey or key, customCooldown, customPersistSec)
         end
@@ -19771,8 +20452,7 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.explore_battle_defeat_return_city
                 and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         local onRegularEventsQuick = not cityHudVisible
-            and anchors.events_regular_screen_header
-            and r.exists("events_regular_screen_header", { quiet = true })
+            and sharedEventClaim.isEventHubScreen(r, anchors)
         local onArenaScreenQuick = not cityHudVisible and nav.isArenaScreen(r, anchors)
         if onArenaScreenQuick then
             tracker.inArenaFlow = true
@@ -19857,7 +20537,19 @@ function M.register(rt, tracker, anchors, opts)
         local inBuildingDrawer = not cityHudVisible
             and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
                 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
-        local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer and (
+        -- Wave 56.44 (ISS-dd4c4502): Compute construction/upgrade sheet BEFORE `onHeroScreen` & `barracks_resume` so
+        -- F9 new-building `建造里程碑` sheets (`btn_building_header_upgrade` / `btn_prereq_goto_blue` + blue `建造`)
+        -- can NEVER be misclassified by `btn_hero_recruit_entry` or `btn_troop_train_blue`!
+        local onConstructionOrUpgradeSheet = not cityHudVisible and (
+            nav.isConstructionSheet(r, anchors)
+            or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+            or (anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+        )
+        local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer
+            and not onConstructionOrUpgradeSheet and (
             (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (hasTopBackArrow and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
@@ -19999,12 +20691,11 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
         end
 
-        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f guard: NEVER dispatch `barracks_resume` from City HUD,
-        -- an under-construction building sheet, an open Building Upgrade Modal, or Hospital!
-        local onUpgradeModal = (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
-            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
-        if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer and not onConstructionSheet
-            and not onUpgradeModal and not nav.isHospitalScreen(r, anchors)
+        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f / Wave 56.44 (ISS-dd4c4502) guard: NEVER dispatch `barracks_resume`
+        -- from City HUD, an under-construction building sheet, an F9 `建造里程碑` / Building Upgrade sheet, or Hospital!
+        if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer
+            and not onConstructionSheet and not onConstructionOrUpgradeSheet
+            and not nav.isHospitalScreen(r, anchors)
             and allowGuide and isReady("barracks")
             and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
@@ -20033,7 +20724,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not cityHudVisible and allowDaily and isReady("events")
-            and anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+            and sharedEventClaim.isEventHubScreen(r, anchors) then
             return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
         end
 
@@ -20386,9 +21077,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
         end
 
-        -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot
+        -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot (cross-res 20:9 + 16:9/720p!)
         if allowDaily and isReady("events")
-            and anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }) then
+            and select(1, sharedEventClaim.hasEventHudEntry(r, anchors)) then
             return dispatchTo(r, "events", sEventsEnter, "events", 120)
         end
 
@@ -20495,7 +21186,7 @@ function M.register(rt, tracker, anchors, opts)
                 (anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
                     or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
             consider("events", allowDaily,
-                anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }))
+                select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
             consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
             consider("alliance", allowDaily,
@@ -20573,12 +21264,13 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.43 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.44 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.43 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 8 (Col 0 Leaf-First Campaign #1: `S6_formation` `ISS-d447b25b` + `mumu2` `ISS-b9e30fc3`):
--- add shared hero/troop formation primitive `shared_formation.lua` (`detectMode`, `stepDeployAndCommit` with `dryCommit`/`captureEvidence`, `exitFormation`,
--- and PR #48 3-Phase Homing Solo Driver for `soloModule="formation"`), refactor `mod_arena` & `mod_exploration` to consume `shared_formation`,
--- fix `mod_daily` Alliance Shop/Chest/Tech/Help 720p back-arrow stagnation via `nav.tapBackArrowOrKey` + clean `sExit`; 13 modules, 355 anchors, ZERO spend.
+-- Wave 56.44 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 9 (Col 0 Leaf-First Campaign #2: `S9_event_claim` `ISS-8da85b0b` + P0 `mumu2` `ISS-22f2b1aa`):
+-- add shared zero-spend event reward claimer `shared_event_claim.lua` (`isEventHubScreen`, `hasEventHudEntry`, `isPaidPassHazardPresent`,
+-- `stepClaim` with `dryCommit`/`captureEvidence` + paid-column/`>=24px` shield, `exitEventHub`, PR #48 3-Phase Homing Solo Driver for `soloModule="event_claim"`),
+-- add 4 cross-res 16:9/720p Regular Events anchors (`events_regular_screen_header_16x9`, `btn_event_claim_green_16x9`, `event_tab_inactive_red_dot_16x9`, `signal_hud_events_regular_red_16x9`),
+-- refactor `mod_daily.registerEventsFlow`, and P0-guard `chapter_dialog_close` off bright City/World HUD (`ISS-22f2b1aa`); 14 modules, 359 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

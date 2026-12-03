@@ -1,9 +1,10 @@
--- whiteout-autoloop v1.50.43 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.44 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.43 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 8 (Col 0 Leaf-First Campaign #1: `S6_formation` `ISS-d447b25b` + `mumu2` `ISS-b9e30fc3`):
--- add shared hero/troop formation primitive `shared_formation.lua` (`detectMode`, `stepDeployAndCommit` with `dryCommit`/`captureEvidence`, `exitFormation`,
--- and PR #48 3-Phase Homing Solo Driver for `soloModule="formation"`), refactor `mod_arena` & `mod_exploration` to consume `shared_formation`,
--- fix `mod_daily` Alliance Shop/Chest/Tech/Help 720p back-arrow stagnation via `nav.tapBackArrowOrKey` + clean `sExit`; 13 modules, 355 anchors, ZERO spend.
+-- Wave 56.44 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 9 (Col 0 Leaf-First Campaign #2: `S9_event_claim` `ISS-8da85b0b` + P0 `mumu2` `ISS-22f2b1aa`):
+-- add shared zero-spend event reward claimer `shared_event_claim.lua` (`isEventHubScreen`, `hasEventHudEntry`, `isPaidPassHazardPresent`,
+-- `stepClaim` with `dryCommit`/`captureEvidence` + paid-column/`>=24px` shield, `exitEventHub`, PR #48 3-Phase Homing Solo Driver for `soloModule="event_claim"`),
+-- add 4 cross-res 16:9/720p Regular Events anchors (`events_regular_screen_header_16x9`, `btn_event_claim_green_16x9`, `event_tab_inactive_red_dot_16x9`, `signal_hud_events_regular_red_16x9`),
+-- refactor `mod_daily.registerEventsFlow`, and P0-guard `chapter_dialog_close` off bright City/World HUD (`ISS-22f2b1aa`); 14 modules, 359 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

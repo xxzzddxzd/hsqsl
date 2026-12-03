@@ -15,6 +15,7 @@ local modIntel = require("whiteout.mod_intel")
 local modHospital = require("whiteout.mod_hospital")
 local modArena = require("whiteout.mod_arena")
 local sharedFormation = require("whiteout.shared_formation")
+local sharedEventClaim = require("whiteout.shared_event_claim")
 
 local M = {}
 
@@ -163,6 +164,11 @@ function M.register(rt, tracker, anchors, opts)
     -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
     if soloMod == "formation" or soloMod == "shared_formation" then
         return sharedFormation.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "event_claim"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "event_claim" or soloMod == "shared_event_claim" then
+        return sharedEventClaim.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then
@@ -1058,6 +1064,11 @@ function M.register(rt, tracker, anchors, opts)
         standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        -- Wave 56.44 (ISS-7e28ab1f): Reset runtime cross-module stagnation buffer on clean hub dispatches
+        -- so healthy consecutive Quick-Queue dispatches (`furnace -> research -> troops`) never false-fire period-2 oscillation!
+        if type(r.resetStagnation) == "function" then
+            r.resetStagnation()
+        end
         if customCooldown ~= false then
             markCooldown(countKey or key, customCooldown, customPersistSec)
         end
@@ -1237,8 +1248,7 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.explore_battle_defeat_return_city
                 and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         local onRegularEventsQuick = not cityHudVisible
-            and anchors.events_regular_screen_header
-            and r.exists("events_regular_screen_header", { quiet = true })
+            and sharedEventClaim.isEventHubScreen(r, anchors)
         local onArenaScreenQuick = not cityHudVisible and nav.isArenaScreen(r, anchors)
         if onArenaScreenQuick then
             tracker.inArenaFlow = true
@@ -1323,7 +1333,19 @@ function M.register(rt, tracker, anchors, opts)
         local inBuildingDrawer = not cityHudVisible
             and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
                 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
-        local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer and (
+        -- Wave 56.44 (ISS-dd4c4502): Compute construction/upgrade sheet BEFORE `onHeroScreen` & `barracks_resume` so
+        -- F9 new-building `建造里程碑` sheets (`btn_building_header_upgrade` / `btn_prereq_goto_blue` + blue `建造`)
+        -- can NEVER be misclassified by `btn_hero_recruit_entry` or `btn_troop_train_blue`!
+        local onConstructionOrUpgradeSheet = not cityHudVisible and (
+            nav.isConstructionSheet(r, anchors)
+            or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+            or (anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+        )
+        local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer
+            and not onConstructionOrUpgradeSheet and (
             (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (hasTopBackArrow and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
@@ -1465,12 +1487,11 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
         end
 
-        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f guard: NEVER dispatch `barracks_resume` from City HUD,
-        -- an under-construction building sheet, an open Building Upgrade Modal, or Hospital!
-        local onUpgradeModal = (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
-            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
-        if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer and not onConstructionSheet
-            and not onUpgradeModal and not nav.isHospitalScreen(r, anchors)
+        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f / Wave 56.44 (ISS-dd4c4502) guard: NEVER dispatch `barracks_resume`
+        -- from City HUD, an under-construction building sheet, an F9 `建造里程碑` / Building Upgrade sheet, or Hospital!
+        if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer
+            and not onConstructionSheet and not onConstructionOrUpgradeSheet
+            and not nav.isHospitalScreen(r, anchors)
             and allowGuide and isReady("barracks")
             and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
@@ -1499,7 +1520,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if not cityHudVisible and allowDaily and isReady("events")
-            and anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }) then
+            and sharedEventClaim.isEventHubScreen(r, anchors) then
             return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
         end
 
@@ -1852,9 +1873,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
         end
 
-        -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot
+        -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot (cross-res 20:9 + 16:9/720p!)
         if allowDaily and isReady("events")
-            and anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }) then
+            and select(1, sharedEventClaim.hasEventHudEntry(r, anchors)) then
             return dispatchTo(r, "events", sEventsEnter, "events", 120)
         end
 
@@ -1961,7 +1982,7 @@ function M.register(rt, tracker, anchors, opts)
                 (anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
                     or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
             consider("events", allowDaily,
-                anchors.signal_hud_events_regular_red and r.exists("signal_hud_events_regular_red", { quiet = true }))
+                select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
             consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
             consider("alliance", allowDaily,
