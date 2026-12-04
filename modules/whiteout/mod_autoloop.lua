@@ -427,7 +427,7 @@ function M.register(rt, tracker, anchors, opts)
         furnace = 210,
         bag_refill = 210,
         bag = 180,
-        chief_orders = 240,
+        chief_orders = 900,
         research = 210,
         troops = 180,
         hospital = 300,
@@ -452,8 +452,8 @@ function M.register(rt, tracker, anchors, opts)
         alliance = 180,
         hero = 180,
         hero_recruit = 180,
-        events = 180,
-        intel = 210,
+        events = 300,
+        intel = 1500,
         gather = 180,
         explore = 180,
         arena = 3600,
@@ -464,7 +464,8 @@ function M.register(rt, tracker, anchors, opts)
     local emptyUntilTs = {}
     local emptyStreak = {}
     local EMPTY_BACKOFF_SCHEDULE = {
-        intel = { 300, 900, 1800 },
+        intel = { 1500, 2700, 3600 },
+        events = { 2700, 3600, 5400 },
         guide = { 300, 900, 1800 },
         research = { 600, 1200, 1800 },
         hospital = { 600, 1200, 1800 },
@@ -475,7 +476,7 @@ function M.register(rt, tracker, anchors, opts)
         troops = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
-        chief_orders = { 300, 600, 1200 },
+        chief_orders = { 3600, 5400, 7200 },
         bag = { 300, 600, 1200 },
         missions = { 300, 600, 1200 },
         explore = { 300, 600, 1200 },
@@ -532,6 +533,13 @@ function M.register(rt, tracker, anchors, opts)
                 setEmptyUntil("intel", math.max(tonumber(emptyUntilTs["intel"]) or 0, intelEmptySaved))
             else
                 nav.persistDelete(rt, "intel_empty_until_ts")
+            end
+        end
+        local storeDoneSaved = tonumber(nav.persistGet(rt, "store_last_done_ts"))
+        if type(storeDoneSaved) == "number" and storeDoneSaved > 0 then
+            local storeUntil = storeDoneSaved + 14400
+            if os.time() < storeUntil then
+                setEmptyUntil("store", math.max(tonumber(emptyUntilTs["store"]) or 0, storeUntil))
             end
         end
     end
@@ -833,6 +841,14 @@ function M.register(rt, tracker, anchors, opts)
 
     local sEventsEnter = modDaily.registerEventsFlow(rt, tracker, anchors, {
         prefix = "loop_events",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("events", 1350, 2700)
+            r.trace("events_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        onClaimed = function(r, claimedCount)
+            clearEmptyLock("events", true)
+            r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0 })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -853,7 +869,7 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
         onEmptyVisit = function(r, reason)
-            local sec, streak = markEmptyBackoff("intel", 180, 300)
+            local sec, streak = markEmptyBackoff("intel", 750, 1500)
             r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
             -- Wave 56.7/56.9 (ISS-19123920 / ISS-33938588): Escalating cross-slice coupled backoff (300s -> 900s -> 1800s)
             -- when Intel exits empty right after `follow_guide` handed off a Lighthouse quest (`完成3项情报 (2/3)`).
@@ -1214,7 +1230,7 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
         maxEnacts = 4,
         onEmptyVisit = function(r, reason)
-            local sec, streak = markEmptyBackoff("chief_orders", 180, 300)
+            local sec, streak = markEmptyBackoff("chief_orders", 1800, 3600)
             r.trace("chief_orders_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         isConstructionBusy = function()

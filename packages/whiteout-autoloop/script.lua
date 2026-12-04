@@ -2483,9 +2483,9 @@ attach = "top",
 survivors_panel_overview_marker = {
 mainColor = "0xD97471",
 offsets = "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6",
-region = { 79, 939, 1126, 1081 },
-similarity = 88,
-minScore = 0.95,
+region = { 555, 975, 650, 1065 },
+similarity = 93,
+minScore = 0.97,
 fallback = false,
 strictRegion = true,
 tapOffset = { 0, -10 },
@@ -2600,11 +2600,13 @@ attach = "bottom_right",
 alliance_join_screen_marker = {
 mainColor = "0x4472A4",
 offsets = "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
-region = { 504, 180, 936, 481 },
-similarity = 92,
-minScore = 0.96,
+region = { 660, 175, 780, 390 },
+similarity = 94,
+minScore = 0.98,
 fallback = false,
+strictRegion = true,
 tapOffset = { -36, 13 },
+capture = { 1440, 3200 },
 attach = "top",
 },
 modal_alliance_welcome_banner = {
@@ -2706,14 +2708,14 @@ tapOffset = { 0, 0 },
 attach = "top_left",
 },
 alliance_chest_screen_header_16x9 = {
-mainColor = "0x134370",
-offsets = "57|-34|0xFFFFFF,-43|-8|0x0F233A,57|26|0x144068,-14|-43|0x103E6A,14|26|0x154774,-43|9|0x12385F,57|-8|0xFFFFFF",
-region = { 304, 14, 496, 141 },
+mainColor = "0xF9D23D",
+offsets = "-34|52|0x88C4FF,11|52|0x5A4C57,11|-10|0x07BAD0,-11|0|0xC07E25,-6|42|0xFEF9B6",
+region = { 79, 524, 174, 795 },
 similarity = 90,
-minScore = 0.90,
+minScore = 0.95,
 fallback = false,
 strictRegion = true,
-tapOffset = { 14, -8 },
+tapOffset = { -8, 13 },
 capture = { 1440, 2560 },
 attach = "top_left",
 },
@@ -6199,16 +6201,43 @@ end
 else
 tracker.dialogueStreak = 0
 end
+local function tapHeaderOrMatchedCloseX(headerName, waitMs)
+if not (opts.anchors and opts.anchors[headerName]) then return false end
+local hx, hy, hm = r.find(headerName, { quiet = true })
+if not hx then return false end
+local safeSy = (hm and hm.scaleY and hm.scaleY > 0) and hm.scaleY or (select(2, r.getScale()) or 1.0)
+local yBand = 60 * safeSy
+for _, closeName in ipairs({ "modal_upgrade_close_x", "modal_close_x_mid" }) do
+if opts.anchors[closeName] then
+local cx, cy = r.find(closeName, { quiet = true })
+if cx and math.abs(cy - hy) <= yBand then
+if r.tapAnchor(closeName, { quiet = true, afterMs = waitMs }) then
+return true, closeName
+end
+end
+end
+end
+if r.tapAnchor(headerName, { quiet = true, afterMs = waitMs }) then
+return true, headerName
+end
+return false, nil
+end
+local onTrialsPopup = opts.anchors and (
+(opts.anchors.trials_task_popup_marker and r.exists("trials_task_popup_marker", { quiet = true }))
+or (opts.anchors.trials_achievement_popup_marker and r.exists("trials_achievement_popup_marker", { quiet = true }))
+)
 local onRegularEvents = opts.anchors and opts.anchors.events_regular_screen_header
 and r.exists("events_regular_screen_header", { quiet = true })
-if not hasTopBackArrow and not onRegularEvents and opts.anchors and opts.anchors.modal_hire_builder_queue
-and r.tapAnchor("modal_hire_builder_queue", { quiet = true, afterMs = delay + 300 }) then
-r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal" })
+if not hasTopBackArrow and not onRegularEvents and not onTrialsPopup then
+local dismissedHire, hireVia = tapHeaderOrMatchedCloseX("modal_hire_builder_queue", delay + 300)
+if dismissedHire then
+r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal", via = hireVia })
 tracker.builderQueueFull = true
 tracker.resetStreak()
 tracker.noActionRounds = 0
 tracker.dialogueStreak = 0
 return true
+end
 end
 local onCityOrTutorial = opts.anchors and (
 (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
@@ -6217,15 +6246,18 @@ or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = tru
 or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
 or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
 or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
+or onTrialsPopup
 )
-if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
-and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
-r.trace("recovery", { reason = "dismiss_march_queue_full_modal" })
+if not onCityOrTutorial then
+local dismissedMarch, marchVia = tapHeaderOrMatchedCloseX("modal_march_queue_full_header", delay + 300)
+if dismissedMarch then
+r.trace("recovery", { reason = "dismiss_march_queue_full_modal", via = marchVia })
 tracker.marchQueueFull = true
 tracker.resetStreak()
 tracker.noActionRounds = 0
 tracker.dialogueStreak = 0
 return true
+end
 end
 if opts.anchors and opts.anchors.tutorial_hand_ur_emblem_info
 and not M.isOnCityOrWorldHud(r, opts.anchors) then
@@ -6264,6 +6296,9 @@ return true
 end
 local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
 and r.exists("checkin_7day_banner", { quiet = true })
+local onCityOrWorldHudNow = opts.anchors and M.isOnCityOrWorldHud(r, opts.anchors) or false
+local onFavoritesPanelNow = opts.anchors and opts.anchors.favorites_panel_screen_marker
+and r.exists("favorites_panel_screen_marker", { quiet = true }) or false
 local inSubscreen = opts.anchors and (
 M.isVipScreen(r, opts.anchors)
 or M.isBagScreen(r, opts.anchors)
@@ -6280,7 +6315,8 @@ or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable
 or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
 or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+or (not onCityOrWorldHudNow and not onFavoritesPanelNow
+and opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
 or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
 or (opts.anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
 or (opts.anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
@@ -6299,14 +6335,15 @@ or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue
 or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
 or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
 or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
-or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+or (not onCityOrWorldHudNow and opts.anchors.survivors_panel_overview_marker
+and r.exists("survivors_panel_overview_marker", { quiet = true }))
 or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
 or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
 or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
 or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
 or (opts.anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
 or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
-or (opts.anchors.favorites_panel_screen_marker and r.exists("favorites_panel_screen_marker", { quiet = true }))
+or onFavoritesPanelNow
 or (opts.anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
 or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
 or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))
@@ -13028,6 +13065,8 @@ opts = opts or {}
 local prefix = opts.prefix or "daily_events"
 local nextState = opts.nextState
 local summary = opts.summary
+local onEmptyVisit = opts.onEmptyVisit
+local onClaimed = opts.onClaimed
 local maxEventClaims = tonumber(opts.maxEventClaims) or 12
 local maxTabSwitches = tonumber(opts.maxTabSwitches) or 4
 local delay = tracker.actionDelayMs
@@ -13061,12 +13100,19 @@ st.claim.visitedTabXs = {}
 st.claim.startedAt = nil
 end
 local function finishFlow(r, reason)
+local claimedCount = (st.claim and st.claim.claimed) or 0
+local finalReason = reason or "events_complete"
+if claimedCount == 0 and type(onEmptyVisit) == "function" then
+onEmptyVisit(r, finalReason)
+elseif claimedCount > 0 and type(onClaimed) == "function" then
+onClaimed(r, claimedCount)
+end
 resetFlow()
 tracker.resetStreak()
 if nextState then
 return nextState
 end
-r.succeed(reason or "events_complete")
+r.succeed(finalReason)
 end
 rt.state(sEnter, function(r)
 if sharedEventClaim.isEventHubScreen(r, anchors) then
@@ -17965,6 +18011,7 @@ enterTicks = 0,
 shelfTicks = 0,
 detailTicks = 0,
 exitTicks = 0,
+backSettleTicks = 0,
 triedRush = false,
 triedInstantProd = false,
 triedFestivities = false,
@@ -17978,6 +18025,7 @@ st.enterTicks = 0
 st.shelfTicks = 0
 st.detailTicks = 0
 st.exitTicks = 0
+st.backSettleTicks = 0
 st.triedRush = false
 st.triedInstantProd = false
 st.triedFestivities = false
@@ -18179,22 +18227,37 @@ rt.state(sExit, function(r)
 if nav.isInCity(r, anchors) then
 return finishFlow(r, st.enactedCount > 0 and "chief_order_enacted" or "chief_order_checked")
 end
+if st.backSettleTicks > 0 and not nav.isOnCityOrWorldHud(r, anchors) then
+st.backSettleTicks = st.backSettleTicks - 1
+r.heartbeat("chief_order_city_return_settle")
+r.sleep(450)
+return
+end
 if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
 st.exitTicks = 0
 return
 end
 if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "chief_order_exit_back_arrow" }) then
+st.backSettleTicks = 3
 st.exitTicks = 0
 return
 end
 if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+st.backSettleTicks = 2
 st.exitTicks = 0
 return
 end
 st.exitTicks = st.exitTicks + 1
-if st.exitTicks >= 8 then
+if st.exitTicks == 4 or st.exitTicks == 7 then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+st.backSettleTicks = 3
+return
+end
+if st.exitTicks >= 10 then
 return finishFlow(r, "chief_order_exit_timeout")
 end
+r.sleep(450)
 end)
 return sEnter
 end
@@ -21131,6 +21194,7 @@ local function finish(r, reason)
 local finalReason = reason or st.outcome or "store_done"
 local trades = st.vendor.trades
 local refreshes = st.vendor.freeRefreshes
+nav.persistSet(r, "store_last_done_ts", os.time())
 r.trace("store_done", { reason = finalReason, trades = trades, freeRefreshes = refreshes })
 if type(onDone) == "function" then
 onDone(r, finalReason, trades, refreshes)
@@ -21147,15 +21211,19 @@ return sAct
 end
 if select(1, sharedShop.isCurrencyHazardPresent(r, anchors, opts)) then
 st.outcome = "hazard_blocked"
+nav.persistSet(r, "store_last_done_ts", os.time())
 st.exitTicks = 0
 return sExit
 end
 if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+local lastStoreTs = tonumber(nav.persistGet(r, "store_last_done_ts")) or 0
+if lastStoreTs > 0 and (os.time() - lastStoreTs) < 14400 then
+st.outcome = "store_cooldown_skip"
+return finish(r, "store_cooldown_skip")
+end
 if st.enterTries >= 1 then
 st.outcome = "store_not_unlocked"
-if type(r.persistSet) == "function" then
-r.persistSet("store_last_done_ts", os.time())
-end
+nav.persistSet(r, "store_last_done_ts", os.time())
 return finish(r, "store_not_unlocked")
 end
 st.enterTries = st.enterTries + 1
@@ -21166,12 +21234,17 @@ r.trace("store_enter_tap_hud", { attempt = st.enterTries })
 return
 end
 st.waitTicks = st.waitTicks + 1
-if st.waitTicks >= 3 then
+local maxWait = (st.enterTries >= 1) and 8 or 3
+if st.waitTicks >= maxWait then
 st.outcome = "store_non_vendor_abort"
+nav.persistSet(r, "store_last_done_ts", os.time())
 st.exitTicks = 0
 return sExit
 end
-r.sleep(350)
+if st.enterTries >= 1 and st.waitTicks == 4 then
+r.heartbeat("store_open_transition")
+end
+r.sleep(450)
 end)
 rt.state(sAct, function(r)
 local status, detail = M.stepVendorStore(r, anchors, tracker, st.vendor, {
@@ -28196,7 +28269,7 @@ local PERSIST_TTL_SEC = {
 furnace = 210,
 bag_refill = 210,
 bag = 180,
-chief_orders = 240,
+chief_orders = 900,
 research = 210,
 troops = 180,
 hospital = 300,
@@ -28221,8 +28294,8 @@ harvest_feast = 240,
 alliance = 180,
 hero = 180,
 hero_recruit = 180,
-events = 180,
-intel = 210,
+events = 300,
+intel = 1500,
 gather = 180,
 explore = 180,
 arena = 3600,
@@ -28231,7 +28304,8 @@ local persistedCooldowns = {}
 local emptyUntilTs = {}
 local emptyStreak = {}
 local EMPTY_BACKOFF_SCHEDULE = {
-intel = { 300, 900, 1800 },
+intel = { 1500, 2700, 3600 },
+events = { 2700, 3600, 5400 },
 guide = { 300, 900, 1800 },
 research = { 600, 1200, 1800 },
 hospital = { 600, 1200, 1800 },
@@ -28242,7 +28316,7 @@ furnace = { 300, 600, 1200 },
 troops = { 300, 600, 1200 },
 gather = { 300, 600, 1200 },
 hero = { 300, 600, 1200 },
-chief_orders = { 300, 600, 1200 },
+chief_orders = { 3600, 5400, 7200 },
 bag = { 300, 600, 1200 },
 missions = { 300, 600, 1200 },
 explore = { 300, 600, 1200 },
@@ -28299,6 +28373,13 @@ tracker.intelEmptyUntilTs = intelEmptySaved
 setEmptyUntil("intel", math.max(tonumber(emptyUntilTs["intel"]) or 0, intelEmptySaved))
 else
 nav.persistDelete(rt, "intel_empty_until_ts")
+end
+end
+local storeDoneSaved = tonumber(nav.persistGet(rt, "store_last_done_ts"))
+if type(storeDoneSaved) == "number" and storeDoneSaved > 0 then
+local storeUntil = storeDoneSaved + 14400
+if os.time() < storeUntil then
+setEmptyUntil("store", math.max(tonumber(emptyUntilTs["store"]) or 0, storeUntil))
 end
 end
 end
@@ -28579,6 +28660,14 @@ summary = summary,
 })
 local sEventsEnter = modDaily.registerEventsFlow(rt, tracker, anchors, {
 prefix = "loop_events",
+onEmptyVisit = function(r, reason)
+local sec, streak = markEmptyBackoff("events", 1350, 2700)
+r.trace("events_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+end,
+onClaimed = function(r, claimedCount)
+clearEmptyLock("events", true)
+r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0 })
+end,
 nextState = hubState,
 summary = summary,
 })
@@ -28596,7 +28685,7 @@ local sIntelEnter = modIntel.registerFlow(rt, tracker, anchors, {
 prefix = "loop_intel",
 maxTasks = tonumber(opts.maxIntelTasks) or 6,
 onEmptyVisit = function(r, reason)
-local sec, streak = markEmptyBackoff("intel", 180, 300)
+local sec, streak = markEmptyBackoff("intel", 750, 1500)
 r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
 local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
 if type(handoffTs) == "number" and (os.time() - handoffTs) <= 90 then
@@ -28929,7 +29018,7 @@ nextState = hubState,
 summary = summary,
 maxEnacts = 4,
 onEmptyVisit = function(r, reason)
-local sec, streak = markEmptyBackoff("chief_orders", 180, 300)
+local sec, streak = markEmptyBackoff("chief_orders", 1800, 3600)
 r.trace("chief_orders_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
 end,
 isConstructionBusy = function()

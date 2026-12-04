@@ -2391,6 +2391,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         shelfTicks = 0,
         detailTicks = 0,
         exitTicks = 0,
+        backSettleTicks = 0,
         triedRush = false,
         triedInstantProd = false,
         triedFestivities = false,
@@ -2405,6 +2406,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         st.shelfTicks = 0
         st.detailTicks = 0
         st.exitTicks = 0
+        st.backSettleTicks = 0
         st.triedRush = false
         st.triedInstantProd = false
         st.triedFestivities = false
@@ -2618,22 +2620,37 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, st.enactedCount > 0 and "chief_order_enacted" or "chief_order_checked")
         end
+        if st.backSettleTicks > 0 and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.backSettleTicks = st.backSettleTicks - 1
+            r.heartbeat("chief_order_city_return_settle")
+            r.sleep(450)
+            return
+        end
         if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             st.exitTicks = 0
             return
         end
         if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "chief_order_exit_back_arrow" }) then
+            st.backSettleTicks = 3
             st.exitTicks = 0
             return
         end
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            st.backSettleTicks = 2
             st.exitTicks = 0
             return
         end
         st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 8 then
+        if st.exitTicks == 4 or st.exitTicks == 7 then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+            st.backSettleTicks = 3
+            return
+        end
+        if st.exitTicks >= 10 then
             return finishFlow(r, "chief_order_exit_timeout")
         end
+        r.sleep(450)
     end)
 
     return sEnter

@@ -1,10 +1,8 @@
--- whiteout-autoloop v1.50.63 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.64 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.63 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 28 (`N_trials` standalone `mod_trials.lua` `ISS-34fee430` — 34/39 = 87.2% built + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- add standalone `mod_trials.lua` (Endless Trial / `无尽试炼` free rewards & trial orchestrator) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`), `shared_formation` (`S6_formation`), and `shared_event_claim` (`S9_event_claim`),
--- with 5 new 0%-FP lossless `M.TRIALS` anchors (`trials_tab_icon` 3-res, `trials_subpanel_achievement_trophy`, `trials_btn_daily_task`, `trials_task_popup_marker`, `trials_achievement_popup_marker`),
--- bi-directional safe tab-bar swipe (`x: 990->220` / `220->990`, `y=408/290`, `>=50px` clear of top-right diamond shop!), P0 hard zero-spend exclusion (`>= 24px`), safe `每日挑战` & `单次伤害成就` inspection (`{ commit = true }` + `captureEvidence`),
--- exact deduplicated telemetry (`trial_battle_started`/`trial_reward_claimed` OR `trials_not_open`/`trials_attempts_done`/`trials_locked` + 4h `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="trials"`); 32 modules, 407 anchors, ZERO spend.
+-- Wave 56.64 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 29 (`ISS-fc7e3f2e` F15->F19 Patrol Efficiency & Cross-Res Anchor Hygiene — 34/39 = 87.2% built + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- eliminate repeated zero-yield patrol churn via disk-backed `rt.persist` backoff for `events` (`45m->60m->90m` on `claimed==0`/`empty_exit`, auto-resets on real claim), `chief_orders` (`60m->90m->120m` + paced `sExit` settle & `key:back` escalation fixing `mumu1` `chief_order_exit_timeout`), `store` (immediate `4h` `store_last_done_ts` on `store_non_vendor_abort` + startup restore + 8-tick cold settle), and `intel` (`25m` post-complete + `25m->45m->60m` empty backoff);
+-- harden 3 QA-logged cross-screen FP anchors (`survivors_panel_overview_marker` tightened around `(602,1020)` + HUD guard -> 0 FP on World Map, `alliance_join_screen_marker` explicit `capture`+`strictRegion` centered `(720,330)` + HUD/Favorites guard -> 0 FP on 720p `收藏夹`, `alliance_chest_screen_header_16x9` re-extracted on static progress-bar-free Golden Key -> 7/7 TP across all 3 resolutions & 0/543 FP); 32 modules, 407 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

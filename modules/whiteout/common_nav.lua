@@ -568,21 +568,51 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         else
             tracker.dialogueStreak = 0
         end
+        -- Wave 56.64 (ISS-ab975f71): Generic blue-header modal dismissers (`modal_hire_builder_queue` /
+        -- `modal_march_queue_full_header`) MUST prefer an actually matched close-X (`modal_upgrade_close_x` /
+        -- `modal_close_x_mid` within `<= 60px` scaled y-band of the header) over a hardcoded narrower-modal `tapOffset`!
+        local function tapHeaderOrMatchedCloseX(headerName, waitMs)
+            if not (opts.anchors and opts.anchors[headerName]) then return false end
+            local hx, hy, hm = r.find(headerName, { quiet = true })
+            if not hx then return false end
+            local safeSy = (hm and hm.scaleY and hm.scaleY > 0) and hm.scaleY or (select(2, r.getScale()) or 1.0)
+            local yBand = 60 * safeSy
+            for _, closeName in ipairs({ "modal_upgrade_close_x", "modal_close_x_mid" }) do
+                if opts.anchors[closeName] then
+                    local cx, cy = r.find(closeName, { quiet = true })
+                    if cx and math.abs(cy - hy) <= yBand then
+                        if r.tapAnchor(closeName, { quiet = true, afterMs = waitMs }) then
+                            return true, closeName
+                        end
+                    end
+                end
+            end
+            if r.tapAnchor(headerName, { quiet = true, afterMs = waitMs }) then
+                return true, headerName
+            end
+            return false, nil
+        end
+        local onTrialsPopup = opts.anchors and (
+            (opts.anchors.trials_task_popup_marker and r.exists("trials_task_popup_marker", { quiet = true }))
+            or (opts.anchors.trials_achievement_popup_marker and r.exists("trials_achievement_popup_marker", { quiet = true }))
+        )
         -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
         -- Wave 54 (Gap #13): Real `雇佣队列` is a dimmed overlay modal and NEVER coexists with `<` back arrow or Regular Events (`常规活动`).
         local onRegularEvents = opts.anchors and opts.anchors.events_regular_screen_header
             and r.exists("events_regular_screen_header", { quiet = true })
-        if not hasTopBackArrow and not onRegularEvents and opts.anchors and opts.anchors.modal_hire_builder_queue
-            and r.tapAnchor("modal_hire_builder_queue", { quiet = true, afterMs = delay + 300 }) then
-            r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal" })
-            tracker.builderQueueFull = true
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+        if not hasTopBackArrow and not onRegularEvents and not onTrialsPopup then
+            local dismissedHire, hireVia = tapHeaderOrMatchedCloseX("modal_hire_builder_queue", delay + 300)
+            if dismissedHire then
+                r.trace("recovery", { reason = "dismiss_hire_builder_queue_modal", via = hireVia })
+                tracker.builderQueueFull = true
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
         end
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
-        -- ISS-9e170137 guard: march queue modals only appear on World Map, NEVER on City HUD or during forced tutorial hands!
+        -- ISS-9e170137 + ISS-ab975f71 guard: march queue modals only appear on World Map, NEVER on City HUD, forced tutorial hands, or Endless Trial popups!
         local onCityOrTutorial = opts.anchors and (
             (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
@@ -590,15 +620,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
             or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
             or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
+            or onTrialsPopup
         )
-        if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
-            and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
-            r.trace("recovery", { reason = "dismiss_march_queue_full_modal" })
-            tracker.marchQueueFull = true
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+        if not onCityOrTutorial then
+            local dismissedMarch, marchVia = tapHeaderOrMatchedCloseX("modal_march_queue_full_header", delay + 300)
+            if dismissedMarch then
+                r.trace("recovery", { reason = "dismiss_march_queue_full_modal", via = marchVia })
+                tracker.marchQueueFull = true
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
         end
         -- Wave 56.62 (ISS-1dd9d8ab): Lv.14+ `赤铜饰章I` Decoration Collection forced Step-4 top-right tutorial hand
         -- pointing at the highlighted `!` info button while `<` & `key:back` are disabled by the game.
@@ -643,6 +676,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         end
         local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
             and r.exists("checkin_7day_banner", { quiet = true })
+        local onCityOrWorldHudNow = opts.anchors and M.isOnCityOrWorldHud(r, opts.anchors) or false
+        local onFavoritesPanelNow = opts.anchors and opts.anchors.favorites_panel_screen_marker
+            and r.exists("favorites_panel_screen_marker", { quiet = true }) or false
         local inSubscreen = opts.anchors and (
             M.isVipScreen(r, opts.anchors)
             or M.isBagScreen(r, opts.anchors)
@@ -659,7 +695,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-            or (opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+            or (not onCityOrWorldHudNow and not onFavoritesPanelNow
+                and opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
             or (opts.anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
             or (opts.anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
@@ -678,14 +715,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
-            or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+            or (not onCityOrWorldHudNow and opts.anchors.survivors_panel_overview_marker
+                and r.exists("survivors_panel_overview_marker", { quiet = true }))
             or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
             or (opts.anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
             or (opts.anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
             or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
-            or (opts.anchors.favorites_panel_screen_marker and r.exists("favorites_panel_screen_marker", { quiet = true }))
+            or onFavoritesPanelNow
             or (opts.anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
             or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
             or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))

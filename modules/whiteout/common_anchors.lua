@@ -858,15 +858,15 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "top",
     },
-    -- Wave 56.34 (ISS-12bb7ae0): Unique `幸存者状态` -> `分配总览` panel guard (100% un-dimmed `生病中` red icon + overview fill;
-    -- zero spend-panel collision per hsqsl_meta `ui_panel_firecrystalcard_survivorspanel` risk=safe, spendButtons=[]).
-    -- Verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    -- Wave 56.34 (ISS-12bb7ae0) + Wave 56.64 (ISS-fc7e3f2e): Unique `幸存者状态` -> `分配总览` panel guard;
+    -- tightened region `{ 555, 975, 650, 1065 }` + `similarity = 93, minScore = 0.97` around empirical `(602, 1020)`
+    -- (`1440x2560` / `(602, 1340)` @ `1440x3200` / `(301, 510)` @ `720x1280`), eliminating World Map HUD FP at `x = 728`!
     survivors_panel_overview_marker = {
         mainColor = "0xD97471",
         offsets = "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6",
-        region = { 79, 939, 1126, 1081 },
-        similarity = 88,
-        minScore = 0.95,
+        region = { 555, 975, 650, 1065 },
+        similarity = 93,
+        minScore = 0.97,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, -10 },
@@ -984,14 +984,19 @@ M.DAILY = {
         tapOffset = { -10, 5 },
         attach = "bottom_right",
     },
+    -- Wave 56.64 (ISS-fc7e3f2e): Added explicit `capture = { 1440, 3200 }` + `strictRegion = true` + tightened centered region
+    -- `{ 660, 175, 780, 390 }` + `similarity = 94, minScore = 0.98` around real `(720, 330)` (`(720, 192)` @ 16:9),
+    -- eliminating 720p `收藏夹` FP `(275, 220)` (`x=550, y=440` @ 1440) and World Map FPs (`x=587/876`)!
     alliance_join_screen_marker = {
         mainColor = "0x4472A4",
         offsets = "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
-        region = { 504, 180, 936, 481 },
-        similarity = 92,
-        minScore = 0.96,
+        region = { 660, 175, 780, 390 },
+        similarity = 94,
+        minScore = 0.98,
         fallback = false,
+        strictRegion = true,
         tapOffset = { -36, 13 },
+        capture = { 1440, 3200 },
         attach = "top",
     },
     -- Wave 56.30 (ce54/cycle_2_after.png): Lv.7 first-time `加入联盟` (`首次入盟奖励: 200💎`) welcome modal (no X, ignores key back!).
@@ -1103,17 +1108,18 @@ M.DAILY = {
         tapOffset = { 0, 0 },
         attach = "top_left",
     },
-    -- Wave 56.38 Iter 3 (ISS-e11cbf93): 100% static `宝箱` top-left title bar (replaces animated golden chest rays;
-    -- 1/1 TP on w3_mumu1_alliance_chests.png, 0/62 FP across 63 3-res PNGs including Tech/Help/Shop/Hub).
+    -- Wave 56.64 (ISS-fc7e3f2e): Re-extracted on 100% static, progress-bar-free, CJK-independent Golden Key (`x <= 158`)
+    -- from `w3_mumu1_alliance_chests.png` & `mumu1_20261204_041656_422b/cycle_1_before.png` (`1440x2560`), eliminating ALL 12
+    -- dark-navy title bar FPs on 720p `科技研究` `(171, 54)` & `常规活动` `(196, 50)`!
     alliance_chest_screen_header_16x9 = {
-        mainColor = "0x134370",
-        offsets = "57|-34|0xFFFFFF,-43|-8|0x0F233A,57|26|0x144068,-14|-43|0x103E6A,14|26|0x154774,-43|9|0x12385F,57|-8|0xFFFFFF",
-        region = { 304, 14, 496, 141 },
+        mainColor = "0xF9D23D",
+        offsets = "-34|52|0x88C4FF,11|52|0x5A4C57,11|-10|0x07BAD0,-11|0|0xC07E25,-6|42|0xFEF9B6",
+        region = { 79, 524, 174, 795 },
         similarity = 90,
-        minScore = 0.90,
+        minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 14, -8 },
+        tapOffset = { -8, 13 },
         capture = { 1440, 2560 },
         attach = "top_left",
     },

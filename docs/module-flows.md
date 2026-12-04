@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.63`**（Wave 56.63，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`407` 个无损视觉锚点**、`35` 个主调度入口 / `40` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十四大业务模块 **34 / 39 = 87.2% 建成 + 127 runtime edges！**）
+> **对应代码基线**：**`whiteout-autoloop v1.50.64`**（Wave 56.64，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`407` 个无损视觉锚点**、`35` 个主调度入口 / `40` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十四大业务模块 **34 / 39 = 87.2% 建成 + 127 runtime edges** + Wave 29 F15→F19 巡检退避提效与 3 跨屏误触锚点硬化！）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,9 +27,9 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.63`）
+## 全局模块总览表（Master Module Overview · `v1.50.64`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.63`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.64`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
 > 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`407` 锚点）
 
 | 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.60 演进 / 待确认点 |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.63` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.64` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈（Wave 56.64 新增 `events` `45m→90m`、`chief_orders` `60m→120m` + 退城缓冲、`store` 4h 失败即刻持久化、`intel` `25m→60m` 持久化退避，并硬化 `survivors_panel_overview_marker` / `alliance_join_screen_marker` / `alliance_chest_screen_header_16x9` 零跨屏误触）。
 
 ```mermaid
 flowchart LR

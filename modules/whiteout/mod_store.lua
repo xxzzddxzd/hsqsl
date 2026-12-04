@@ -252,6 +252,7 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         local finalReason = reason or st.outcome or "store_done"
         local trades = st.vendor.trades
         local refreshes = st.vendor.freeRefreshes
+        nav.persistSet(r, "store_last_done_ts", os.time())
         r.trace("store_done", { reason = finalReason, trades = trades, freeRefreshes = refreshes })
         if type(onDone) == "function" then
             onDone(r, finalReason, trades, refreshes)
@@ -269,15 +270,19 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         end
         if select(1, sharedShop.isCurrencyHazardPresent(r, anchors, opts)) then
             st.outcome = "hazard_blocked"
+            nav.persistSet(r, "store_last_done_ts", os.time())
             st.exitTicks = 0
             return sExit
         end
         if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local lastStoreTs = tonumber(nav.persistGet(r, "store_last_done_ts")) or 0
+            if lastStoreTs > 0 and (os.time() - lastStoreTs) < 14400 then
+                st.outcome = "store_cooldown_skip"
+                return finish(r, "store_cooldown_skip")
+            end
             if st.enterTries >= 1 then
                 st.outcome = "store_not_unlocked"
-                if type(r.persistSet) == "function" then
-                    r.persistSet("store_last_done_ts", os.time())
-                end
+                nav.persistSet(r, "store_last_done_ts", os.time())
                 return finish(r, "store_not_unlocked")
             end
             st.enterTries = st.enterTries + 1
@@ -288,12 +293,17 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
             return
         end
         st.waitTicks = st.waitTicks + 1
-        if st.waitTicks >= 3 then
+        local maxWait = (st.enterTries >= 1) and 8 or 3
+        if st.waitTicks >= maxWait then
             st.outcome = "store_non_vendor_abort"
+            nav.persistSet(r, "store_last_done_ts", os.time())
             st.exitTicks = 0
             return sExit
         end
-        r.sleep(350)
+        if st.enterTries >= 1 and st.waitTicks == 4 then
+            r.heartbeat("store_open_transition")
+        end
+        r.sleep(450)
     end)
 
     rt.state(sAct, function(r)

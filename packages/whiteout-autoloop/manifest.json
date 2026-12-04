@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.63（Wave 56.63 Ops Wave 28 — 34/39 = 87.2% built + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0!: N_trials mod_trials.lua ISS-34fee430 + ISS-154f6143 candidate + 32 模块 + 407 锚点）：新增独立无尽试炼免费领奖与战斗编排模块 mod_trials.lua（组合 common_nav S1/S2 + shared_formation S6 + shared_event_claim S9，5 个 0%-FP 无损 M.TRIALS 锚点，安全双向滑动顶部标签栏 x:220..990 y=408/290 >=50px 严距右上钻石栏直达无尽试炼，安全巡检每日挑战 { commit = true } 与单次伤害成就免费领取，免误伤 modal_get_more_header，自动解卡首次进入无尽试炼 tutorial_hand_dl 教学手并经 hud_city_btn + 4 拍缓冲安全回城，720p 严防常规活动误入编队，火晶2级未开放/无奖励优雅退避 trials_not_open/trials_locked + 4h rt.persist 冷却，soloModule=trials 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.63",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.64（Wave 56.64 Ops Wave 29 — ISS-fc7e3f2e + ISS-ab975f71 F15->F19 巡检提效与跨屏误触锚点硬化 + 34/39 = 87.2% + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 407 锚点）：全量通过 rt.persist 消除高频空跑轮询（events 45m->60m->90m、chief_orders 60m->90m->120m + 退城缓冲与 key:back 升级、store 4h 失败即刻持久化 + 8 拍冷开、intel 25m->45m->60m）；硬化 3 个跨屏误触锚点（survivors_panel_overview_marker / alliance_join_screen_marker / alliance_chest_screen_header_16x9 7/7 TP 0/543 FP）；修复 ISS-ab975f71 蓝色标题栏关窗器优先点击同 y 带真实匹配的 modal_upgrade_close_x 并排除无尽试炼弹窗误判；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.64",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.63（Wave 56.63 candidate：N_trials 34/39 = 87.2% + 127 runtime edges + ISS-154f6143，Clean-VM 0 globals）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.64（Wave 56.64 candidate：F15->F19 巡检提效 + 3 跨屏误触锚点硬化 + ISS-ab975f71，Clean-VM 0 globals）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1259,7 +1259,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796364072786,
+    "verifiedAt": 1796367164090,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1268,15 +1268,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 992271,
-      "uncompactedBytes": 1524002,
-      "savedBytes": 531731,
-      "savedPct": 34.89,
-      "jsonPayloadBytes": 1040458,
+      "rawBytes": 995544,
+      "uncompactedBytes": 1529167,
+      "savedBytes": 533623,
+      "savedPct": 34.9,
+      "jsonPayloadBytes": 1043866,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 49.61,
+      "utilizationPct": 49.78,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1289,9 +1289,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261204_061922_a275",
-    "promotedAt": "2026-12-04T06:22:59.177Z",
+    "verifiedRunId": "mumu1_20261204_070101_321b",
+    "promotedAt": "2026-12-04T07:05:18.624Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 28 v1.50.63 (34/39 = 87.2%, 127 runtime edges, 407 lossless anchors, 81 golden corpus PNGs, Wave 43 compacted 992KB / 49.6% engine budget, Clean-VM 0 globals) N_trials (mod_trials.lua) + ISS-154f6143 (无尽试炼 first-time tutorial hand) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (ac5e DRY_COMMIT_PASS 109px + 699c live PASS 113px + a275 0 issues, 2,072,145 Power Research Lv.11), mumu1 16:9 (32c0 DRY_COMMIT_PASS 43px + 7afc live PASS 41px + 1626 0 issues, ISS-154f6143 resolved, 1,148,740 Power), mumu2 720p (c233 live tutorial escape + 3b03 DRY_COMMIT_PASS 375px + 8f24 0 issues, 736,089 Power). ZERO ECONNRESET across all runs; exact 0 diamonds spent across all 3 devices. Resolves ISS-34fee430 (hsqsl#24) & ISS-154f6143 (hsqsl#25)."
+    "qaNotes": "Ops Wave 29 v1.50.64 (F15->F19 Patrol Efficiency & 3-Anchor Hygiene + ISS-ab975f71 matched close-X fix, 995KB compacted / 49.8% engine budget, Clean-VM 0 globals, 82 golden corpus PNGs) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP across all 3 hardened anchors + crossSliceGlobalCount=0; L4 2-cycle independent QA PASS across phone (2645: events 45m/intel 60m/chief_orders/store backoffs, 0 World Map FPs, 2,082,465 Power Embassy Lv.14 Research Lv.12), mumu2 (fd83: live Round-1 ISS-ab975f71 escape & resolved, chief_orders 2h, 0 常规活动 FPs, ineff 0.222, 737,433 Power), mumu1 (321b: events 45m, real dismiss_march_queue_full_modal via modal_upgrade_close_x, survivors/alliance_chest TP-only 0 FP, ineff 0.286, 1,150,696 Power). 6/6 cycles ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-fc7e3f2e (hsqsl#26) & ISS-ab975f71 (hsqsl#27)."
   }
 }

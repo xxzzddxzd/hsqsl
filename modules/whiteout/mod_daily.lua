@@ -774,6 +774,8 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     local prefix = opts.prefix or "daily_events"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
+    local onClaimed = opts.onClaimed
     local maxEventClaims = tonumber(opts.maxEventClaims) or 12
     local maxTabSwitches = tonumber(opts.maxTabSwitches) or 4
     local delay = tracker.actionDelayMs
@@ -811,12 +813,19 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local claimedCount = (st.claim and st.claim.claimed) or 0
+        local finalReason = reason or "events_complete"
+        if claimedCount == 0 and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        elseif claimedCount > 0 and type(onClaimed) == "function" then
+            onClaimed(r, claimedCount)
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
             return nextState
         end
-        r.succeed(reason or "events_complete")
+        r.succeed(finalReason)
     end
 
     rt.state(sEnter, function(r)
