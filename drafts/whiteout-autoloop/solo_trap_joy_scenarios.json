@@ -1,0 +1,559 @@
+{
+  "moduleId": "trap_joy",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "trap_event_shop_top_right",
+      "panel": "ui_panel_trap_alliancetrapmainpanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "trap_joy_solo_act"
+      ],
+      "reason": "P0 Alliance Event top-right shop / diamond zone"
+    },
+    {
+      "name": "trap_diamond_arrow_buy",
+      "panel": "ui_panel_trap_intensifytrappopuppanel",
+      "rect": [
+        460,
+        1550,
+        980,
+        1750
+      ],
+      "states": [
+        "trap_joy_solo_act"
+      ],
+      "reason": "P0 diamond arrow / teleport purchase CTA"
+    },
+    {
+      "name": "trap_r4_officer_start",
+      "panel": "ui_panel_trap_alliancetrapmainpanel",
+      "rect": [
+        460,
+        2860,
+        980,
+        3060
+      ],
+      "states": [
+        "trap_joy_solo_act"
+      ],
+      "reason": "P0 officer-safety guard: NEVER tap R4/R5 Start Bear Trap trigger"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "trap_joy_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Alliance Hub -> Alliance Territory -> Tab 3 特殊建筑 -> Bear Trap free reward dryCommit (>=24px clear of event shop / diamond arrow / R4 start) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "trap_joy_solo_enter",
+        "trap_joy_solo_act",
+        "trap_joy_homing_exit"
+      ],
+      "expectMessageContains": "trap_joy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DAFC",
+              "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
+              "x": 165,
+              "y": 1742
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x8CC8FC",
+              "offsets": "92|-92|0x2C395F,138|23|0xFEFEFE,-23|-115|0x808DA6,46|-46|0x3F5990,138|-161|0x8FC9FE,46|-161|0x8DC8FD,115|-46|0xD1D9EA",
+              "x": 215,
+              "y": 815
+            },
+            {
+              "mainColor": "0x26B757",
+              "offsets": "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
+              "x": 1160,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Bear Trap in cooldown (trap_special_building_icon + trap_cooldown_timer_marker, 0 free claims) -> trap_not_open + joy_not_open 3h rt.persist backoff, 0 commits -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "trap_joy_solo_enter",
+        "trap_joy_solo_act",
+        "trap_joy_homing_exit"
+      ],
+      "expectMessageContains": "trap_joy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DAFC",
+              "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
+              "x": 165,
+              "y": 1742
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x8CC8FC",
+              "offsets": "92|-92|0x2C395F,138|23|0xFEFEFE,-23|-115|0x808DA6,46|-46|0x3F5990,138|-161|0x8FC9FE,46|-161|0x8DC8FD,115|-46|0xD1D9EA",
+              "x": 215,
+              "y": 815
+            },
+            {
+              "mainColor": "0xFF5A0D",
+              "offsets": "-195|89|0xC9E5FF,-195|-53|0x13436E,117|89|0xC9E5FF,117|-53|0xC9E5FF,-78|89|0xC9E5FF,-78|-35|0xC9E5FF,78|18|0xCAE5FF",
+              "x": 600,
+              "y": 780
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Diamond arrow/teleport spend hazard co-present on Bear Trap -> fail-closed trap_joy_hazard_blocked (0 commits, >=24px clear of hazards) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "trap_event_shop_top_right",
+          "panel": "ui_panel_trap_alliancetrapmainpanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "trap_joy_solo_act"
+          ],
+          "reason": "P0 Alliance Event top-right shop / diamond zone"
+        },
+        {
+          "name": "trap_diamond_arrow_buy",
+          "panel": "ui_panel_trap_intensifytrappopuppanel",
+          "rect": [
+            460,
+            1550,
+            980,
+            1750
+          ],
+          "states": [
+            "trap_joy_solo_act"
+          ],
+          "reason": "P0 diamond arrow / teleport purchase CTA"
+        },
+        {
+          "name": "trap_r4_officer_start",
+          "panel": "ui_panel_trap_alliancetrapmainpanel",
+          "rect": [
+            460,
+            2860,
+            980,
+            3060
+          ],
+          "states": [
+            "trap_joy_solo_act"
+          ],
+          "reason": "P0 officer-safety guard: NEVER tap R4/R5 Start Bear Trap trigger"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "trap_joy_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "trap_joy_solo_enter",
+        "trap_joy_solo_act",
+        "trap_joy_homing_exit"
+      ],
+      "expectMessageContains": "trap_joy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DAFC",
+              "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
+              "x": 165,
+              "y": 1742
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A171B",
+              "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
+              "x": 705,
+              "y": 1185
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x8CC8FC",
+              "offsets": "92|-92|0x2C395F,138|23|0xFEFEFE,-23|-115|0x808DA6,46|-46|0x3F5990,138|-161|0x8FC9FE,46|-161|0x8DC8FD,115|-46|0xD1D9EA",
+              "x": 215,
+              "y": 815
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
+              "x": 380,
+              "y": 2412
+            },
+            {
+              "mainColor": "0x26B757",
+              "offsets": "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
+              "x": 1160,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty milestone cash pack X -> City HUD -> Unallied screen (alliance_join_screen_marker) -> graceful trap_joy_locked (0 commits) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "trap_event_shop_top_right",
+          "panel": "ui_panel_trap_alliancetrapmainpanel",
+          "rect": [
+            1150,
+            220,
+            1430,
+            340
+          ],
+          "states": [
+            "trap_joy_solo_act"
+          ],
+          "reason": "P0 Alliance Event top-right shop / diamond zone"
+        },
+        {
+          "name": "trap_diamond_arrow_buy",
+          "panel": "ui_panel_trap_intensifytrappopuppanel",
+          "rect": [
+            460,
+            1550,
+            980,
+            1750
+          ],
+          "states": [
+            "trap_joy_solo_act"
+          ],
+          "reason": "P0 diamond arrow / teleport purchase CTA"
+        },
+        {
+          "name": "trap_r4_officer_start",
+          "panel": "ui_panel_trap_alliancetrapmainpanel",
+          "rect": [
+            460,
+            2860,
+            980,
+            3060
+          ],
+          "states": [
+            "trap_joy_solo_act"
+          ],
+          "reason": "P0 officer-safety guard: NEVER tap R4/R5 Start Bear Trap trigger"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "trap_joy_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "trap_joy_solo_enter",
+        "trap_joy_solo_act",
+        "trap_joy_homing_exit"
+      ],
+      "expectMessageContains": "trap_joy_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4472A4",
+              "offsets": "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
+              "x": 720,
+              "y": 330
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

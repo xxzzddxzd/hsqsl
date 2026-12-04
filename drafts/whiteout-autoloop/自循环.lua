@@ -1,7 +1,8 @@
--- whiteout-autoloop v1.50.57 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.58 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.57 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 22 (`ISS-d8736dfa` — `gmEngine 1.4.0` Clean-VM Readiness: `crossSliceGlobalCount: 17 -> 0`!):
--- migrate ALL 17 legacy cross-slice `_G.GM_*` globals across all 12 modules onto `gmRuntime v2.6.0`'s disk-backed flat-key `rt.persist` KV store via `common_nav.lua` (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` aliases) with zero behavioral drift; 26 modules, 386 anchors, ZERO spend.
+-- Wave 56.58 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 23 (Phase 2 Business Module #9 — 29/39 = 74.4% built + 106 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!: `N_trap_joy` standalone `mod_trap_joy.lua` `ISS-40ad78c1`):
+-- add standalone `mod_trap_joy.lua` composing `common_nav` (`rt.persist`), `shared_march` (`S7_march`), and `shared_event_claim` (`S9_event_claim`) with 2 new 0%-FP Bear Trap anchors (`trap_special_building_icon`, `trap_cooldown_timer_marker`),
+-- claiming free Bear Trap / Crazy Joe rewards & owned arrows (`{ commit = true }`), never triggering R4/R5 officer start or event shops (`>=24px`), graceful `trap_not_open` / `joy_not_open` / `trap_joy_locked` 3h `rt.persist` backoff, and PR #48 3-Phase Homing Solo Driver for `soloModule="trap_joy"`; 27 modules, 388 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -64,6 +65,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowAutoRally = PARAMS.allowAutoRally,
     allowBankEmbassy = PARAMS.allowBankEmbassy,
     allowPlayer = PARAMS.allowPlayer,
+    allowTrapJoy = PARAMS.allowTrapJoy,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

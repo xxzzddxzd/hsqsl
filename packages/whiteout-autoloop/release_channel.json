@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.57",
-  "previousVersion": "1.50.56",
-  "verifiedRunId": "phone_20261204_001136_2542",
+  "promotedVersion": "1.50.58",
+  "previousVersion": "1.50.57",
+  "verifiedRunId": "phone_20261204_003823_24f5",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 22 (ISS-d8736dfa gmEngine 1.4.0 Clean-VM Readiness: crossSliceGlobalCount 17->0, gmEngine140Readiness.ready=true) PASSED full offline + 3-device live QA (v1.50.57, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): 3-VM isolated lua5.2 rt.persist round-trip 14/14 keys PASS, L1 56/56 PASS across all 14 solo suites; live back-to-back cross-slice rt.persist cooldown persistence verified on phone (ac90->2542: furnace/research/troops 0 re-entries), 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 27283->27283 1,915,296 Power, mumu1 7328->7328 1,051,355 Power, mumu2 6987). Resolves ISS-d8736dfa.",
-  "promotedAt": "2026-12-04T00:22:48.131Z",
+  "qaNotes": "Ops Wave 23 (Phase 2 Business Module #9 N_trap_joy standalone mod_trap_joy.lua + 720p Homing Hardening ISS-233d8285 & ISS-3dba9b43) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.58, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings, gmEngine140Readiness.ready=true crossSliceGlobalCount=0): L1 60/60 PASS across all 15 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Bear Trap trap_special_building_icon->trap_not_open+joy_not_open), mumu1, & mumu2 (live repro escaping Intel Preview modal + Intel Map with 0 FP loops!); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 27323 1,932,355 Power, mumu1 7413 1,080,181 Power, mumu2 6987 696,952 Power). Resolves ISS-40ad78c1, ISS-233d8285, ISS-3dba9b43.",
+  "promotedAt": "2026-12-04T01:11:59.849Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.38",
-      "previousVersion": "1.50.37",
-      "verifiedRunId": "mumu1_20261203_101311_b48a",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Full-Track QA passed on mumu1 (mumu1_20261203_101311_b48a, 2/2 cycles, 11/11 visits 0% ineffective, 0 diamond spend 6248->6248) + mumu2 720p cross-res check (mumu2_20261203_101912_a50e, 0 v1.50.38 regressions, 0 diamond spend 5202->5202). Resolves ISS-2bc52212, ISS-e11cbf93, ISS-234451dd.",
-      "promotedAt": "2026-12-03T10:23:18.680Z"
-    },
     {
       "action": "promote",
       "version": "1.50.39",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 22 (ISS-d8736dfa gmEngine 1.4.0 Clean-VM Readiness: crossSliceGlobalCount 17->0, gmEngine140Readiness.ready=true) PASSED full offline + 3-device live QA (v1.50.57, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): 3-VM isolated lua5.2 rt.persist round-trip 14/14 keys PASS, L1 56/56 PASS across all 14 solo suites; live back-to-back cross-slice rt.persist cooldown persistence verified on phone (ac90->2542: furnace/research/troops 0 re-entries), 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 27283->27283 1,915,296 Power, mumu1 7328->7328 1,051,355 Power, mumu2 6987). Resolves ISS-d8736dfa.",
       "promotedAt": "2026-12-04T00:22:48.131Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.58",
+      "previousVersion": "1.50.57",
+      "verifiedRunId": "phone_20261204_003823_24f5",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 23 (Phase 2 Business Module #9 N_trap_joy standalone mod_trap_joy.lua + 720p Homing Hardening ISS-233d8285 & ISS-3dba9b43) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.58, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings, gmEngine140Readiness.ready=true crossSliceGlobalCount=0): L1 60/60 PASS across all 15 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Bear Trap trap_special_building_icon->trap_not_open+joy_not_open), mumu1, & mumu2 (live repro escaping Intel Preview modal + Intel Map with 0 FP loops!); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 27323 1,932,355 Power, mumu1 7413 1,080,181 Power, mumu2 6987 696,952 Power). Resolves ISS-40ad78c1, ISS-233d8285, ISS-3dba9b43.",
+      "promotedAt": "2026-12-04T01:11:59.849Z"
     }
   ]
 }

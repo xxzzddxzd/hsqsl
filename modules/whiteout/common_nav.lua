@@ -133,6 +133,8 @@ local function clearDismissGuards(tracker)
     tracker._exitDialogSettleRound = -99
     tracker._dismissAnchorTries = {}
     tracker._dismissLastRound = {}
+    tracker._qqCloseTries = 0
+    tracker._closeXStreak = 0
 end
 
 -- Wave 56.16: Post-tap 1-round settle guard + deterministic Android hardware `r.key("back")` escalation for modal close-X anchors.
@@ -1030,14 +1032,24 @@ function M.isQuickQueueOpen(r, anchors)
     if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
         return false
     end
-    -- Wave 56.37 (ISS-cae72b3d / 082034_75ab R14): City Quick-Queue Drawer NEVER coexists with World Map HUD or
-    -- World Search / Gather drawers (`hud_city_btn`, `btn_world_search_blue`, `world_search_drawer_search`,
-    -- `btn_world_gather_blue`). Direct leaf checks prevent 720p `quick_queue_tab_city_active` FP over the left
-    -- World Map `行军` widget without introducing any recursion into `isInCity`!
+    -- Wave 56.37 (ISS-cae72b3d) + Wave 56.58 (mumu2 ISS-233d8285): City Quick-Queue Drawer NEVER coexists with
+    -- World Map HUD, World Search/Gather drawers, or Intel Mission Preview modal (`btn_intel_goto_view_blue`).
     if (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
         or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
         or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
-        or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true })) then
+        or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
+        or (anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true })) then
+        return false
+    end
+    -- Wave 56.58 (mumu2 ISS-233d8285): Real Left Quick-Queue Drawer leaves bottom City HUD visible (or shows drawer marker/close arrow);
+    -- never let a tab-header color hit over a dimmed modal (without City HUD or drawer chrome) spoof Quick-Queue!
+    local hasDrawerOrCityCue = (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
+        or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
+        or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
+        or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+        or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+        or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+    if not hasDrawerOrCityCue then
         return false
     end
     return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
@@ -1459,12 +1471,17 @@ function M.tryBackOrClose(r, tracker, opts)
     end
 
     if M.isQuickQueueOpen(r, anchors) then
-        M.closeQuickQueue(r, anchors, delay)
-        tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
-        r.trace("recovery", { reason = "close_quick_queue_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
-        return true
+        -- Wave 56.58 (mumu2 ISS-233d8285): Cap consecutive Quick-Queue close taps at <= 2 before falling
+        -- through to `key: back` so no modal FP can ever spin `quick_queue_close_fixed` 8x to `HOMING_FAILED`!
+        tracker._qqCloseTries = (tracker._qqCloseTries or 0) + 1
+        if tracker._qqCloseTries <= 2 then
+            M.closeQuickQueue(r, anchors, delay)
+            tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
+            r.trace("recovery", { reason = "close_quick_queue_drawer", tries = tracker._qqCloseTries, streak = tracker.streak, noAction = tracker.noActionRounds })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
     end
 
     -- Wave 53 (ISS-8a8f3bb5): Close `获取更多` modal via its verified top-right X FIRST, BEFORE
@@ -1685,13 +1702,18 @@ function M.tryBackOrClose(r, tracker, opts)
         }) then
         return true
     end
-    -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905): Never tap `modal_upgrade_close_x` on Explore Deploy sky or bright City/World HUD!
-    -- On forced-tutorial modals like `温度说明` (where spotlight disables `X`), advance tutorial hand (`>>`) FIRST!
-    if not onCityOrWorldHud and not onExploreDeploy and anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+    -- Wave 55.3 (ISS-e7cd9104) + Wave 56.10 (ISS-cf0a4905) + Wave 56.58 (mumu2 ISS-3dba9b43):
+    -- Never tap `modal_upgrade_close_x` on Explore Deploy sky, bright City/World HUD, OR full-screen Lighthouse Intel Map
+    -- (`onIntelMap`, where snowy mountain ridges on 720p `issue_cd0f1a940a.png` spoof X while `<` back arrow is visible!);
+    -- also cap consecutive generic close-X taps at <= 2 (`tracker._closeXStreak`) so homing always falls through to `<` / `key: back`!
+    if not onCityOrWorldHud and not onExploreDeploy and not onIntelMap
+        and (tracker._closeXStreak or 0) < 2
+        and anchors and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
         if M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
             tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
             return true
         end
+        tracker._closeXStreak = (tracker._closeXStreak or 0) + 1
         if M.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
             reason = "close_upgrade_modal",
             afterMs = delay + 900,

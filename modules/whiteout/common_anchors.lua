@@ -1367,6 +1367,32 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "top_left",
     },
+    -- Wave 56.58 (Ops Wave 23 / N_trap_joy / ISS-40ad78c1): Bear Trap (狩猎陷阱) anchors extracted from lossless 1440x3200 PNG
+    -- (`p5_phone_trap_joy_04_special.png`); BOTH verified 1/1 TP, 0/499 FP across 500 3-res PNGs!
+    trap_special_building_icon = {
+        mainColor = "0x8CC8FC",
+        offsets = "92|-92|0x2C395F,138|23|0xFEFEFE,-23|-115|0x808DA6,46|-46|0x3F5990,138|-161|0x8FC9FE,46|-161|0x8DC8FD,115|-46|0xD1D9EA",
+        region = { 69, 669, 361, 961 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 46, -69 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    trap_cooldown_timer_marker = {
+        mainColor = "0xFF5A0D",
+        offsets = "-195|89|0xC9E5FF,-195|-53|0x13436E,117|89|0xC9E5FF,117|-53|0xC9E5FF,-78|89|0xC9E5FF,-78|-35|0xC9E5FF,78|18|0xCAE5FF",
+        region = { 364, 664, 836, 896 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -39, 18 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
     -- Wave 56.38 (ISS-e11cbf93): Widen y1 145->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_shop_screen_header = {
         mainColor = "0x1BACED",
@@ -3770,15 +3796,17 @@ M.HOSPITAL = {
 M.ARENA = {
     -- Left Quick-Queue Drawer Tab 3 (`日常`) active bright-blue header (`OverviewSubPanel/Panel/View/TabController/BtnTab3`).
     -- Widened y1=780 to cover 16:9 ~64px upward shift (consistent with `quick_queue_tab_city_active`).
+    -- Wave 56.58 (mumu2 ISS-233d8285): Tightened with opaque adjacent dark-navy `野外` tab (`0x064C85`/`0x1E5186`)
+    -- and dark divider seam (`0x0F224A`) so light-blue modal headers (`issue_8223681d07.png` `狩猎野兽 Lv2`) yield 0 FP!
     quick_queue_tab_daily_active = {
-        mainColor = "0x4997D7",
-        offsets = "24|36|0xFFFFFF,-99|63|0x72B2E4,98|-9|0x4594D4,-74|-9|0x4595D4,-50|36|0x5FA6DD,98|63|0x72B2E5",
-        region = { 584, 780, 891, 990 },
+        mainColor = "0x5CA4DD",
+        offsets = "-152|-36|0x064C85,151|-36|0x4895D5,-76|36|0x0F224A,75|36|0x75B4E5,-152|36|0x1E5186,75|-36|0x4796D4,151|36|0x75B3E5",
+        region = { 435, 760, 900, 1010 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -3, 27 },
+        tapOffset = { 72, 5 },
         capture = { 1440, 3200 },
         attach = "left",
     },
