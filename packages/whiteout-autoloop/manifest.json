@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.67（Wave 56.67 Ops Wave 32 — ISS-7e6af9af / hsqsl#33 解决三大 Wave 45 宏观瓶颈 + Section 3.6 标准探针 + 第 2 行绿色批量补给 + 34/39 = 87.2% + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 416 锚点）：(1) EXPLORE_DEFEAT_CHURN 实装 rt.persist 连败指数退避 5m->15m->30m->1h->2h->4h、胜利清零/英雄养成减半解锁并上报 explore_defeat_cooldown；(2) IDLE_REWARD_OVERCLAIM 实装 >=2.5h (9000s) rt.persist 挂机宝箱防过领间隔并上报 explore_chest_claimed；(3) RESEARCH_TAB_STARVATION 提升 MAX_SCROLLS_PER_TAB 至 4、新增无图标依赖的 research_node_locked_grey 探测并确认科研院前置锁并逐 Tab 上报 research_tab_scan_summary；(4) 拓宽 btn_get_more_batch_green_large (y1=1500) 一步领空第 2 行 1K 免费批量包（如 ×224 木材，严距黄色购买并使用 155px）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.67",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.68（Wave 56.68 Ops Wave 33 — ISS-0fef1ed4 / hsqsl#34 Wave 46 声明式经济策略图谱与全链路运行时消费门禁 + 保留用户 Dashboard Tab 6 gmide.economy.json 全加速禁用配置 + 34/39 = 87.2% + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 416 锚点）：(1) 打包内嵌 _G.GM_ECONOMY_POLICY（P0 现金/霜星/钻石永久 hard_forbidden）；(2) shared_accel/mod_accel_ops/mod_city_ops/mod_research/mod_guide/mod_autoloop 全链路加速零泄漏门禁与防弹窗弹跳早退；(3) shared_shop/mod_store/mod_city_ops/mod_research/mod_hero/mod_hero_equip 接入 rt.canSpend/rt.commitSpend；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.68",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.67（Wave 56.67 candidate：三大宏观瓶颈治理 + Section 3.6 探针 + 第2行绿批补给 + 416 锚点，Clean-VM 0 globals）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.68（Wave 56.68 candidate：Wave 46 经济策略图谱与全链路加速/商店/补给/英雄 rt.canSpend/rt.commitSpend 门禁，Clean-VM 0 globals）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + tiered exponential battle defeat cooldown + >=2.5h idle chest cadence, FREE Chief Orders, Furnace-First Building climb, Academy Research with 4-scroll Tab 1 scan & grey prereq probe, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Lv.15+ Hero Gear & Exclusive Gear (mod_hero_equip), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1286,7 +1286,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796374545166,
+    "verifiedAt": 1796380851019,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1295,15 +1295,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1019990,
-      "uncompactedBytes": 1569159,
-      "savedBytes": 549169,
-      "savedPct": 35,
-      "jsonPayloadBytes": 1069425,
+      "rawBytes": 1080024,
+      "uncompactedBytes": 1645053,
+      "savedBytes": 565029,
+      "savedPct": 34.35,
+      "jsonPayloadBytes": 1133860,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 50.99,
+      "utilizationPct": 54.07,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1316,9 +1316,18 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu2_20261204_091226_2962",
-    "promotedAt": "2026-12-04T09:17:07.182Z",
+    "economyPolicy": {
+      "schemaVersion": "1.0",
+      "gameId": "whiteout",
+      "policyHash": "81c8d3a8c31a9c82",
+      "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.economy.json",
+      "allowedCount": 107,
+      "deniedCount": 1670,
+      "hardForbiddenCount": 22
+    },
+    "verifiedRunId": "mumu2_20261204_104400_bc11",
+    "promotedAt": "2026-12-04T10:51:52.799Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 32 v1.50.67 (3 Wave 45 macro bottlenecks EXPLORE_DEFEAT_CHURN/IDLE_REWARD_OVERCLAIM/RESEARCH_TAB_STARVATION + Section 3.6 telemetry probes + widened Row-2 btn_get_more_batch_green_large, 416 anchors, 1,019KB compacted / 51.0% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (research_node_locked_grey 21/21 TP, btn_get_more_batch_green_large 2/2 TP 0/548 FP) + crossSliceGlobalCount=0; L4 independent 3-device 2-cycle QA PASS (6/6 cycles 0 issues & ZERO ECONNRESET): mumu1 (0eb9: ineff 0.0, MAX_SCROLLS=4 + research_node_locked_grey x3 + research_tab_scan_summary Tab 1&2, 1,166,905 Power), phone (b679: deepEmpty 0, explore_defeat_cooldown probe + persisted restore, Embassy Lv.14->15 upgrading!, 2,146,686 Power +24.9K, 27,613 diamonds +90), mumu2 (2962: LIVE 720p researchStarts=1 via btn_research_start_blue_720p + research_tab_scan_summary started + LIVE 720p btn_get_more_batch_green_large, 774,720 Power +25.3K Research Lv.7, 7,157 diamonds +20). Exact 0 diamonds spent across all 3 devices. Resolves ISS-7e6af9af (hsqsl#33)."
+    "qaNotes": "Ops Wave 33 v1.50.68 dual-device QA PASS: mumu1 1440x2560 (mumu1_20261204_102452_82e2: 2/2 cycles, 0 issues, speedupsUsed=0, Diamonds 7518->7518) + mumu2 720x1280 (mumu2_20261204_104400_bc11: 2/2 cycles, 0 issues, live economy_spend_blocked speedup.train / edge_policy_denied hardForbidden=false, speedupsUsed=0, Diamonds 7157->7157, Power +4455, ISS-858a1306 fixed & resolved). policyHash=81c8d3a8c31a9c82 (user verbatim gmide.economy.json), 0 ECONOMY_POLICY_VIOLATION."
   }
 }

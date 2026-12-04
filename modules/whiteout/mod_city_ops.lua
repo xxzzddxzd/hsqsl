@@ -13,6 +13,45 @@ local modGather = require("whiteout.mod_gather")
 
 local M = {}
 
+local function isBuildSpeedupAllowed(r, context, emitOnBlock, anchorLabel)
+    local nodeId, edgeId = sharedAccel.resolveSpeedupPolicyTarget({ queueLine = "build" })
+    local ctx = tostring(context or "city_ops")
+    local allowed, reason, meta = r.canSpend(nodeId, { edgeId = edgeId, context = ctx })
+    if not allowed and emitOnBlock then
+        r.trace("economy_spend_blocked", {
+            item = nodeId,
+            edge = edgeId or "",
+            reason = reason or "policy_denied",
+            hardForbidden = (meta and meta.hardForbidden == true) or false,
+            context = ctx,
+            anchor = anchorLabel or "btn_speedup_use_blue",
+        })
+    end
+    return allowed, reason, meta
+end
+
+local function resolveShortageBoxNode(detectedRes, tier)
+    local res = (detectedRes == "iron" or detectedRes == "coal" or detectedRes == "wood") and detectedRes or "meat"
+    local suffix = (tier == "large") and "box_10k" or "box_1k"
+    return "resource." .. res .. "." .. suffix, res
+end
+
+local function resolveBagCratePolicy(crateAnchor)
+    local key = tostring(crateAnchor or "")
+    local res = "meat"
+    if string.find(key, "iron", 1, true) then
+        res = "iron"
+    elseif string.find(key, "coal", 1, true) then
+        res = "coal"
+    elseif string.find(key, "wood", 1, true) then
+        res = "wood"
+    end
+    local isLarge = string.find(key, "10k", 1, true) ~= nil
+    local nodeId = "resource." .. res .. "." .. (isLarge and "box_10k" or "box_1k")
+    local edgeId = isLarge and ("edge:" .. res .. "_box_10k->" .. res) or nil
+    return nodeId, edgeId
+end
+
 -- Executes one atomic Lv.7+ city building upgrade / prerequisite climb / troop training step if visible.
 -- Returns true if an action was executed, false otherwise.
 function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
@@ -56,8 +95,9 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         local batchUses = tracker.getMoreBatchUsesInVisit or 0
         local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
             and r.exists("btn_diamond_instant_yellow", { quiet = true })
-        -- Wave 56.66 (Ops Wave 31): Raise zero-diamond green refill caps (batchUses < 8 / streak < 6, large < 16, small < 12)
-        -- so 26K+ Iron/Coal shortages (e.g. Embassy Lv.15 / Furnace Lv.16 with 600+ free 1K bags!) finish in one clean visit!
+        local policyDeniedBox = false
+        local boxResHint = detectedShortage or tracker.lastShortageResource
+        -- Wave 56.66 (Ops Wave 31) + Wave 46 economy policy gate: zero-diamond green refill caps gated by `r.commitSpend`!
         -- Strictly green-only free bags — NEVER yellow `购买并使用`, NEVER bottom `一键补齐所有`, NEVER `前往`!
         if not hasYellowDiamondOverlay and batchUses < 8 then
             for _, batchSpec in ipairs({
@@ -67,48 +107,80 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 if anchors[batchSpec.anchor] then
                     local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
                     if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-                        tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
-                        r.resetStagnation()
-                        tracker.getMoreBatchUsesInVisit = batchUses + 1
-                        if summary then
-                            summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
-                        end
-                        r.trace("shortage_batch_refill", {
-                            source = "city_ops",
-                            anchor = batchSpec.anchor,
-                            tier = batchSpec.tier,
-                            batchUses = tracker.getMoreBatchUsesInVisit,
-                            count = summary and summary.bagItemsUsed or 1,
+                        local boxNodeId = resolveShortageBoxNode(boxResHint, batchSpec.tier)
+                        local ok, tag = r.commitSpend(boxNodeId, batchSpec.anchor, {
+                            context = "shortage_refill",
+                            quiet = true,
+                            label = batchSpec.anchor,
+                            afterMs = delay + 150,
                         })
-                        tracker.lastCityOpsAction = "progress"
-                        return true
+                        if ok then
+                            tracker.recordTap(batchSpec.anchor, bx, by)
+                            r.resetStagnation()
+                            tracker.getMoreBatchUsesInVisit = batchUses + 1
+                            if summary then
+                                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                            end
+                            r.trace("shortage_batch_refill", {
+                                source = "city_ops",
+                                anchor = batchSpec.anchor,
+                                item = boxNodeId,
+                                tier = batchSpec.tier,
+                                batchUses = tracker.getMoreBatchUsesInVisit,
+                                count = summary and summary.bagItemsUsed or 1,
+                            })
+                            tracker.lastCityOpsAction = "progress"
+                            return true
+                        elseif tag and tag ~= "anchor_not_found" then
+                            policyDeniedBox = true
+                        end
                     end
                 end
             end
         end
         if not hasYellowDiamondOverlay and getMoreUses < 16 and anchors.btn_get_more_use_green_large
-            and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 420) }) then
-            r.resetStagnation()
-            tracker.getMoreUsesInVisit = getMoreUses + 1
-            if summary then
-                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            and r.exists("btn_get_more_use_green_large", { quiet = true }) then
+            local boxNodeId = resolveShortageBoxNode(boxResHint, "large")
+            local ok, tag = r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
+                context = "shortage_refill",
+                quiet = true,
+                afterMs = math.min(delay, 420),
+            })
+            if ok then
+                r.resetStagnation()
+                tracker.getMoreUsesInVisit = getMoreUses + 1
+                if summary then
+                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                end
+                r.trace("city_ops_get_more_use_green", { tier = "large", item = boxNodeId, uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            elseif tag and tag ~= "anchor_not_found" then
+                policyDeniedBox = true
             end
-            r.trace("city_ops_get_more_use_green", { tier = "large", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
-            tracker.lastCityOpsAction = "progress"
-            return true
         end
         if not hasYellowDiamondOverlay and getMoreUses < 12 and anchors.btn_get_more_use_green
-            and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 420) }) then
-            r.resetStagnation()
-            tracker.getMoreUsesInVisit = getMoreUses + 1
-            if summary then
-                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            and r.exists("btn_get_more_use_green", { quiet = true }) then
+            local boxNodeId = resolveShortageBoxNode(boxResHint, "small")
+            local ok, tag = r.commitSpend(boxNodeId, "btn_get_more_use_green", {
+                context = "shortage_refill",
+                quiet = true,
+                afterMs = math.min(delay, 420),
+            })
+            if ok then
+                r.resetStagnation()
+                tracker.getMoreUsesInVisit = getMoreUses + 1
+                if summary then
+                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                end
+                r.trace("city_ops_get_more_use_green", { tier = "small", item = boxNodeId, uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            elseif tag and tag ~= "anchor_not_found" then
+                policyDeniedBox = true
             end
-            r.trace("city_ops_get_more_use_green", { tier = "small", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
-            tracker.lastCityOpsAction = "progress"
-            return true
         end
-        local stillHasGreenBags = not hasYellowDiamondOverlay and (
+        local stillHasGreenBags = (not policyDeniedBox) and (not hasYellowDiamondOverlay) and (
             (anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
             or (anchors.btn_get_more_batch_green and r.exists("btn_get_more_batch_green", { quiet = true }))
             or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
@@ -124,7 +196,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 r.trace("city_ops_get_more_visit_cap", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
                 tracker.lastCityOpsAction = "progress"
             else
-                r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+                if policyDeniedBox then
+                    r.trace("city_ops_get_more_policy_denied", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+                end
+                r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, policyDenied = policyDeniedBox })
                 tracker.getMoreExhausted = true
                 tracker.needResourceRefill = true
                 tracker.lastCityOpsAction = "get_more_close_empty"
@@ -273,6 +348,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             local accelState = { uses = 0 }
             accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
                 summary = summary,
+                queueLine = "build",
+                context = "city_ops",
                 commit = true,
                 maxUses = 1,
                 sameSpotStreakCap = 12,
@@ -528,12 +605,21 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
             local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
-                tracker.inSpeedupModal = true
-                tracker.radialSpeedupJustTapped = true
-                tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
-                r.trace("city_ops_radial_speedup", {})
-                tracker.lastCityOpsAction = "radial_speedup"
-                return true
+                local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "city_ops", true, "btn_building_radial_speedup")
+                if not buildSpOk then
+                    tracker.speedupsExhausted = true
+                    r.trace("city_ops_speedup_policy_skipped", {
+                        anchor = "btn_building_radial_speedup",
+                        reason = buildSpReason or "policy_denied",
+                    })
+                else
+                    tracker.inSpeedupModal = true
+                    tracker.radialSpeedupJustTapped = true
+                    tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
+                    r.trace("city_ops_radial_speedup", {})
+                    tracker.lastCityOpsAction = "radial_speedup"
+                    return true
+                end
             end
         end
 
@@ -572,13 +658,30 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sAct, function(r)
-        if nav.isConstructionSheet(r, anchors) then
+        if anchors.barracks_training_progress_bar
+            and r.exists("barracks_training_progress_bar", { quiet = true }) then
+            local canTrainSp, spReason, spMeta = r.canSpend("speedup.train", {
+                edgeId = "edge:speedup.train->troop_power",
+                context = "barracks",
+            })
+            if not canTrainSp then
+                r.trace("economy_spend_blocked", {
+                    item = "speedup.train",
+                    edge = "edge:speedup.train->troop_power",
+                    reason = spReason or "policy_denied",
+                    hardForbidden = (spMeta and spMeta.hardForbidden == true) or false,
+                    context = "barracks",
+                    anchor = "btn_speedup_use_blue",
+                })
+            end
+            r.trace("barracks_already_training", {
+                source = "training_progress_bar",
+                speedupPolicyAllowed = canTrainSp == true,
+            })
             st.exitTicks = 0
             return sExit
         end
-        if anchors.barracks_training_progress_bar
-            and r.exists("barracks_training_progress_bar", { quiet = true }) then
-            r.trace("barracks_already_training", { source = "training_progress_bar" })
+        if nav.isConstructionSheet(r, anchors) then
             st.exitTicks = 0
             return sExit
         end
@@ -658,6 +761,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         refillMode = false,
         selectedResource = false,
+        selectedCrateAnchor = nil,
         maxTapped = false,
         checkedOtherTab = false,
         crateStep = 1,
@@ -694,6 +798,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.refillMode = false
         st.selectedResource = false
+        st.selectedCrateAnchor = nil
         st.maxTapped = false
         st.checkedOtherTab = false
         st.crateStep = 1
@@ -780,7 +885,22 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
                     r.trace("bag_resource_max_selected", {})
                     return
                 end
-                if r.tapAnchor(inlineUseAnchor, { quiet = true, afterMs = delay + 800 }) then
+                local bagNodeId, bagEdgeId, bagCtx
+                if st.selectedResource then
+                    bagNodeId, bagEdgeId = resolveBagCratePolicy(st.selectedCrateAnchor)
+                    bagCtx = st.refillMode and "bag_refill" or "proactive_bag"
+                else
+                    bagNodeId = "item.alliance_chest"
+                    bagEdgeId = nil
+                    bagCtx = "bag_chest"
+                end
+                local ok, tag = r.commitSpend(bagNodeId, inlineUseAnchor, {
+                    edgeId = bagEdgeId,
+                    context = bagCtx,
+                    quiet = true,
+                    afterMs = delay + 800,
+                })
+                if ok then
                     r.resetStagnation()
                     st.used = st.used + 1
                     if st.selectedResource then
@@ -788,14 +908,21 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
                         tracker.resourcesRefilled = true
                     end
                     st.selectedResource = false
+                    st.selectedCrateAnchor = nil
                     st.maxTapped = false
                     st.idleTicks = 0
                     tracker.speedupsExhausted = false
                     if summary then
                         summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
                     end
-                    r.trace("bag_item_used", { count = st.used, refillUsed = st.refillUsed, mode = inlineUseAnchor })
+                    r.trace("bag_item_used", { count = st.used, refillUsed = st.refillUsed, mode = inlineUseAnchor, item = bagNodeId })
                     return
+                elseif tag and tag ~= "anchor_not_found" then
+                    st.selectedResource = false
+                    st.selectedCrateAnchor = nil
+                    st.maxTapped = false
+                    st.idleTicks = st.idleTicks + 1
+                    r.trace("bag_policy_denied", { item = bagNodeId, edge = bagEdgeId or "", context = bagCtx, reason = tag })
                 end
             end
         end
@@ -808,6 +935,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
                 st.crateStep = st.crateStep + 1
                 if anchors[key] and r.tapAnchor(key, { quiet = true, afterMs = delay + 550 }) then
                     st.selectedResource = true
+                    st.selectedCrateAnchor = key
                     st.maxTapped = false
                     st.idleTicks = 0
                     r.resetStagnation()
@@ -830,15 +958,24 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
 
         -- 4. Legacy / popup blue `使用` button fallback (non-refill chest/gift tab only)
         if not st.refillMode and anchors.btn_bag_use_blue
-            and r.tapAnchor("btn_bag_use_blue", { quiet = true, afterMs = delay + 550 }) then
-            r.resetStagnation()
-            st.used = st.used + 1
-            tracker.speedupsExhausted = false
-            if summary then
-                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            and r.exists("btn_bag_use_blue", { quiet = true }) then
+            local ok, tag = r.commitSpend("item.alliance_chest", "btn_bag_use_blue", {
+                context = "bag_chest",
+                quiet = true,
+                afterMs = delay + 550,
+            })
+            if ok then
+                r.resetStagnation()
+                st.used = st.used + 1
+                tracker.speedupsExhausted = false
+                if summary then
+                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                end
+                r.trace("bag_item_used", { count = st.used, mode = "modal", item = "item.alliance_chest" })
+                return
+            elseif tag and tag ~= "anchor_not_found" then
+                r.trace("bag_policy_denied", { item = "item.alliance_chest", context = "bag_chest", reason = tag })
             end
-            r.trace("bag_item_used", { count = st.used, mode = "modal" })
-            return
         end
 
         st.idleTicks = st.idleTicks + 1
@@ -1709,20 +1846,29 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         return sAct
                     end
                 end
-                -- Builder 1 has NO red dot -> actively constructing! Jump once if free speedups/help may exist.
+                -- Builder 1 has NO red dot -> actively constructing! Jump once ONLY if build speedups are policy-allowed & unexhausted.
                 if not tracker.speedupsExhausted and not st.jumpedBusyBuilder then
-                    st.openPhase = 0
-                    st.missTicks = 0
-                    st.jumpedBusyBuilder = true
-                    st.jumpedViaQuickQueue = true
-                    tracker.cameraCenteredOnFurnace = false
-                    tracker.cameraCenteredOnBuilding = true
-                    r.trace("furnace_climb_qq_builder1_speedup_check", {})
-                    if not (anchors.quick_queue_builder1_busy_go
-                        and r.tapAnchor("quick_queue_builder1_busy_go", { quiet = true, afterMs = delay + 750 })) then
-                        r.tap(810, 1138, { attach = "left", label = "qq_builder1_busy_jump", afterMs = delay + 750 })
+                    local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "quick_queue_builder1_busy_go")
+                    if buildSpOk then
+                        st.openPhase = 0
+                        st.missTicks = 0
+                        st.jumpedBusyBuilder = true
+                        st.jumpedViaQuickQueue = true
+                        tracker.cameraCenteredOnFurnace = false
+                        tracker.cameraCenteredOnBuilding = true
+                        r.trace("furnace_climb_qq_builder1_speedup_check", {})
+                        if not (anchors.quick_queue_builder1_busy_go
+                            and r.tapAnchor("quick_queue_builder1_busy_go", { quiet = true, afterMs = delay + 750 })) then
+                            r.tap(810, 1138, { attach = "left", label = "qq_builder1_busy_jump", afterMs = delay + 750 })
+                        end
+                        return sAct
+                    else
+                        tracker.speedupsExhausted = true
+                        r.trace("furnace_climb_speedup_policy_skipped", {
+                            source = "quick_queue_builder1_busy",
+                            reason = buildSpReason or "policy_denied",
+                        })
                     end
-                    return sAct
                 end
                 nav.closeQuickQueue(r, anchors, delay + 300)
                 tracker.furnaceBusyWaitingSpeedup = true
@@ -2012,14 +2158,27 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             or (not hasTopBackArrow and (tracker.speedupsExhausted or st.radialSpeedupTried)
                 and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
         if inProgress then
-            if not tracker.speedupsExhausted and not st.speedupOpened
-                and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
-                    or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
-                st.speedupOpened = true
-                st.missTicks = 0
-                tracker.resetStreak()
-                r.trace("furnace_climb_open_speedup", {})
-                return
+            if not tracker.speedupsExhausted and not st.speedupOpened then
+                local hasSheetSpeedupBtn = (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
+                    or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
+                if hasSheetSpeedupBtn then
+                    local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "btn_furnace_speedup_bottom_right")
+                    if buildSpOk
+                        and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
+                            or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
+                        st.speedupOpened = true
+                        st.missTicks = 0
+                        tracker.resetStreak()
+                        r.trace("furnace_climb_open_speedup", {})
+                        return
+                    elseif not buildSpOk then
+                        tracker.speedupsExhausted = true
+                        r.trace("furnace_climb_speedup_policy_skipped", {
+                            source = "in_progress_sheet",
+                            reason = buildSpReason or "policy_denied",
+                        })
+                    end
+                end
             end
             r.trace("furnace_climb_queue_busy", { exhausted = tracker.speedupsExhausted == true })
             tracker.furnaceBusyWaitingSpeedup = true
@@ -2030,15 +2189,32 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 2b. Standalone bottom-right `加速` button on Furnace/building sheet when speedups remain
+        -- 2b. Standalone bottom-right `加速` button on Furnace/building sheet when speedups remain & policy allows
         if not tracker.speedupsExhausted and not st.speedupOpened
             and anchors.btn_furnace_speedup_bottom_right
-            and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }) then
-            st.speedupOpened = true
-            st.missTicks = 0
-            tracker.resetStreak()
-            r.trace("furnace_climb_open_speedup_sheet", {})
-            return
+            and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }) then
+            local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "btn_furnace_speedup_bottom_right")
+            if buildSpOk
+                and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }) then
+                st.speedupOpened = true
+                st.missTicks = 0
+                tracker.resetStreak()
+                r.trace("furnace_climb_open_speedup_sheet", {})
+                return
+            elseif not buildSpOk then
+                tracker.speedupsExhausted = true
+                r.trace("furnace_climb_speedup_policy_skipped", {
+                    source = "standalone_sheet",
+                    reason = buildSpReason or "policy_denied",
+                })
+                r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "policy_denied" })
+                tracker.furnaceBusyWaitingSpeedup = true
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                st.exitTicks = 0
+                return sExit
+            end
         end
 
         -- 3. Forced tutorial pointer or radial `升级` button (never while yellow diamond instant-finish is up!)

@@ -19,6 +19,45 @@ local DEFAULT_FREE_USE_ANCHORS = {
     "btn_speedup_use_blue",
 }
 
+local SPEEDUP_PURPOSE_POLICY = {
+    build = { group = "speedup.build", edge = "edge:speedup.build->building_upgrade" },
+    construction = { group = "speedup.build", edge = "edge:speedup.build->building_upgrade" },
+    furnace = { group = "speedup.build", edge = "edge:speedup.build->building_upgrade" },
+    research = { group = "speedup.research", edge = "edge:speedup.research->tech_research" },
+    tech = { group = "speedup.research", edge = "edge:speedup.research->tech_research" },
+    academy = { group = "speedup.research", edge = "edge:speedup.research->tech_research" },
+    heal = { group = "speedup.heal", edge = "edge:speedup.heal->troop_healed" },
+    hospital = { group = "speedup.heal", edge = "edge:speedup.heal->troop_healed" },
+    train = { group = "speedup.train", edge = "edge:speedup.train->troop_power" },
+    troops = { group = "speedup.train", edge = "edge:speedup.train->troop_power" },
+    barracks = { group = "speedup.train", edge = "edge:speedup.train->troop_power" },
+    general = { group = "speedup.general", edge = "edge:speedup.general->building_upgrade" },
+    march = { group = "speedup.march", edge = "edge:speedup.march->wilderness_loot" },
+    expert = { group = "speedup.expert", edge = "edge:speedup.expert->expert_learning" },
+    dragon_march = { group = "speedup.dragon_march", edge = "edge:speedup.dragon_march->wilderness_loot" },
+}
+
+-- Resolves canonical Wave 46 economy policy nodeId & edgeId for a speedup purpose/queueLine + optional durationTier.
+function M.resolveSpeedupPolicyTarget(opts)
+    opts = opts or {}
+    local rawPurpose = tostring(opts.purpose or opts.queueLine or "build"):lower()
+    local spec = SPEEDUP_PURPOSE_POLICY[rawPurpose] or SPEEDUP_PURPOSE_POLICY.build
+    local nodeId = opts.speedupNodeId and tostring(opts.speedupNodeId) or nil
+    if not nodeId or nodeId == "" then
+        local tier = opts.durationTier and tostring(opts.durationTier) or nil
+        if tier and tier ~= "" then
+            nodeId = spec.group .. "." .. tier
+        else
+            nodeId = spec.group
+        end
+    end
+    local edgeId = opts.speedupEdgeId ~= nil and opts.speedupEdgeId or spec.edge
+    if edgeId == "" then
+        edgeId = nil
+    end
+    return nodeId, edgeId, rawPurpose
+end
+
 local DEFAULT_BLOCKING_HAZARD_ANCHORS = {
     "modal_cash_shop_header",
     "modal_first_topup_banner",
@@ -153,8 +192,8 @@ local function captureBeforeCommit(r, anchorName, tx, ty)
     end
 end
 
--- Executes one bounded free-speedup step inside an open Speedup modal (`commit = true`!).
--- Returns: status ("dry_commit" | "used" | "accel_done" | "accel_no_free_coupons" | "accel_hazard_blocked" | "waiting"), detail.
+-- Executes one bounded free-speedup step inside an open Speedup modal (`commit = true`!, Wave 46 `rt.canSpend`/`rt.commitSpend`).
+-- Returns: status ("dry_commit" | "used" | "accel_done" | "accel_no_free_coupons" | "accel_policy_denied" | "accel_hazard_blocked" | "waiting"), detail.
 function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
     state = state or {}
     opts = opts or {}
@@ -199,7 +238,38 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
         return "accel_done", "max_uses_reached"
     end
 
-    -- 4. Positive Whitelist Free Coupon Use (`btn_speedup_use_blue`, `{ commit = true }`)
+    -- 3b. Wave 46 Declarative Economy Policy Gate (FAIL-CLOSED BEFORE tapping `btn_speedup_use_blue`!)
+    local speedupNodeId, speedupEdgeId, purposeKey = M.resolveSpeedupPolicyTarget(opts)
+    local spendCtx = tostring(opts.context or opts.labelPrefix or purposeKey or "accel")
+    local canUse, denyReason, denyMeta = r.canSpend(speedupNodeId, {
+        edgeId = speedupEdgeId,
+        context = spendCtx,
+    })
+    if not canUse then
+        local reasonStr = denyReason or "policy_denied"
+        local isHardForbidden = (denyMeta and denyMeta.hardForbidden == true) or false
+        r.trace("economy_spend_blocked", {
+            item = speedupNodeId,
+            edge = speedupEdgeId or "",
+            reason = reasonStr,
+            hardForbidden = isHardForbidden,
+            context = spendCtx,
+            anchor = freeUseAnchors[1] or "btn_speedup_use_blue",
+        })
+        r.trace("accel_policy_denied", {
+            item = speedupNodeId,
+            edge = speedupEdgeId or "",
+            purpose = purposeKey,
+            reason = reasonStr,
+            hardForbidden = isHardForbidden,
+        })
+        if type(r.persistSet) == "function" then
+            r.persistSet("accel_last_policy_denied_ts", os.time())
+        end
+        return "accel_policy_denied", reasonStr
+    end
+
+    -- 4. Positive Whitelist Free Coupon Use (`btn_speedup_use_blue`, `rt.commitSpend` + `{ commit = true }`)
     for i = 1, #freeUseAnchors do
         local anchorName = freeUseAnchors[i]
         local spec = anchors and anchors[anchorName]
@@ -224,13 +294,25 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
                         return "accel_hazard_blocked", unsafeReason
                     end
                     captureBeforeCommit(r, anchorName, math.floor(tx + 0.5), math.floor(ty + 0.5))
-                    local ok, tag = r.tap(tx, ty, {
-                        raw = true,
-                        commit = commitFlag,
-                        anchor = anchorName,
-                        label = labelPrefix .. "_" .. anchorName,
-                        afterMs = afterUseMs,
-                    })
+                    local ok, tag
+                    if commitFlag then
+                        ok, tag = r.commitSpend(speedupNodeId, anchorName, {
+                            edgeId = speedupEdgeId,
+                            context = spendCtx,
+                            quiet = true,
+                            anchor = anchorName,
+                            label = labelPrefix .. "_" .. anchorName,
+                            afterMs = afterUseMs,
+                        })
+                    else
+                        ok, tag = r.tap(tx, ty, {
+                            raw = true,
+                            commit = false,
+                            anchor = anchorName,
+                            label = labelPrefix .. "_" .. anchorName,
+                            afterMs = afterUseMs,
+                        })
+                    end
                     if ok then
                         if tracker and type(tracker.recordTap) == "function" then
                             tracker.recordTap(anchorName, px, py)
@@ -239,6 +321,7 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
                         if tag == "dry_commit" then
                             r.trace("accel_dry_commit", {
                                 anchor = anchorName,
+                                item = speedupNodeId,
                                 x = math.floor(tx + 0.5),
                                 y = math.floor(ty + 0.5),
                             })
@@ -250,10 +333,19 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
                         end
                         r.trace("accel_used_free_coupon", {
                             anchor = anchorName,
+                            item = speedupNodeId,
                             uses = state.uses,
                             total = summary and summary.speedupsUsed or state.uses,
                         })
                         return "used", anchorName
+                    elseif commitFlag and tag and tag ~= "anchor_not_found" then
+                        r.trace("accel_policy_denied", {
+                            item = speedupNodeId,
+                            edge = speedupEdgeId or "",
+                            purpose = purposeKey,
+                            reason = tag,
+                        })
+                        return "accel_policy_denied", tag
                     end
                 end
             end
@@ -514,7 +606,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         })
 
         if status == "dry_commit" or status == "used" or status == "accel_done"
-            or status == "accel_no_free_coupons" or status == "accel_hazard_blocked" then
+            or status == "accel_no_free_coupons" or status == "accel_policy_denied" or status == "accel_hazard_blocked" then
             st.outcome = status
             r.trace("accel_solo_act_finish", { outcome = status, detail = detail, uses = st.accel.uses })
             st.exitSteps = 0

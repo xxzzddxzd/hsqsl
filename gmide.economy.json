@@ -1,0 +1,36 @@
+{
+  "$schema": "gm://contracts/economy-policy",
+  "schemaVersion": "1.0",
+  "gameId": "whiteout",
+  "packageName": "com.gof.global",
+  "extends": "whiteout-default",
+  "updatedAt": "2026-12-04T10:05:41.997Z",
+  "updatedBy": "dashboard",
+  "defaults": {
+    "unknownPolicy": "deny",
+    "hardForbiddenLocked": true
+  },
+  "rules": {
+    "speedup.research": {
+      "decision": "deny"
+    },
+    "speedup.heal": {
+      "decision": "deny"
+    },
+    "speedup.expert": {
+      "decision": "deny"
+    },
+    "speedup.train": {
+      "decision": "deny"
+    },
+    "speedup.build": {
+      "decision": "deny"
+    },
+    "speedup.general": {
+      "decision": "deny"
+    }
+  },
+  "edgeRules": {},
+  "customNodes": [],
+  "customEdges": []
+}

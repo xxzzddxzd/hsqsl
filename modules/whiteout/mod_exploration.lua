@@ -18,8 +18,40 @@ function M.isInLiveCombat(r, anchors)
         or (anchors.explore_combat_auto_btn and r.exists("explore_combat_auto_btn", { quiet = true }))
 end
 
+-- Wave 56.68 (`ISS-858a1306` / `hsqsl#35`): Structural non-combat guard — real live Exploration combat NEVER displays
+-- Barracks (`barracks_screen_marker` / `barracks_training_progress_bar`), top-left `<` back arrow, upgrade close-X, or City/World HUD!
+local function isNonCombatUiPresent(r, anchors)
+    if not anchors then
+        return false
+    end
+    if nav.isOnCityOrWorldHud(r, anchors) then
+        return true
+    end
+    if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+        or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true })) then
+        return true
+    end
+    return false
+end
+
+local function findSkillTutorialTip(r, anchors)
+    if isNonCombatUiPresent(r, anchors) then
+        return nil, nil, nil
+    end
+    if anchors and not anchors.explore_skill_tutorial_tip then
+        return nil, nil, nil
+    end
+    return r.find("explore_skill_tutorial_tip", { quiet = true })
+end
+
 function M.isActive(r, anchors, tracker)
     if tracker and tracker.inArenaFlow then
+        return false
+    end
+    if anchors and ((anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))) then
         return false
     end
     local hasFightStart = (not anchors or anchors.btn_explore_fight_start)
@@ -27,7 +59,7 @@ function M.isActive(r, anchors, tracker)
     local hasNextStage = (not anchors or anchors.btn_explore_next_stage)
         and r.exists("btn_explore_next_stage", { quiet = true })
     return M.isInLiveCombat(r, anchors)
-        or r.exists("explore_skill_tutorial_tip", { quiet = true })
+        or (select(1, findSkillTutorialTip(r, anchors)) ~= nil)
         or r.exists("explore_battle_defeat_banner", { quiet = true })
         or (anchors and anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         or r.exists("btn_explore_return_city", { quiet = true })
@@ -154,8 +186,8 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. In-combat tutorial skill prompt
-        local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
+        -- 2. In-combat tutorial skill prompt (strictly gated off Barracks / back-arrow / modal screens!)
+        local px, py, m = findSkillTutorialTip(r, anchors)
         if px then
             st.combatTicks = 0
             st.postCombatNoUiTicks = 0
@@ -454,7 +486,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isInLiveCombat(r, anchors)
             or r.exists("btn_explore_return_city", { quiet = true })
             or r.exists("btn_explore_next_stage", { quiet = true })
-            or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
+            or (select(1, findSkillTutorialTip(r, anchors)) ~= nil) then
             st.enterMisses = 0
             st.combatTicks = 0
             tracker.inExploreCombat = true
@@ -709,7 +741,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isInLiveCombat(r, anchors)
             or r.exists("btn_explore_return_city", { quiet = true })
             or r.exists("btn_explore_next_stage", { quiet = true })
-            or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
+            or (select(1, findSkillTutorialTip(r, anchors)) ~= nil) then
             st.combatTicks = 0
             tracker.inExploreCombat = true
             return sCombat
@@ -756,7 +788,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return handleDefeat(r, "combat_defeat_banner", false)
         end
 
-        local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
+        local px, py, m = findSkillTutorialTip(r, anchors)
         if px then
             st.postCombatNoUiTicks = 0
             tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 500)

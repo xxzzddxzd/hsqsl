@@ -9,6 +9,13 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
+local function resolveKeySpendTarget(keyAnchor)
+    if string.find(tostring(keyAnchor or ""), "gold", 1, true) then
+        return "item.gold_key", "edge:gold_key->hero_shard"
+    end
+    return "item.silver_key", "edge:silver_key->hero_shard"
+end
+
 -- Detects whether the current screen is Hero Recruitment (`英雄招募`) across 1440x3200, 1440x2560, and 720x1280.
 function M.isOnRecruitScreen(r, anchors)
     return (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
@@ -85,15 +92,25 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
         if (tracker.guideKeyRecruits or 0) < cap then
             for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] then
-                    local px, py, m = r.find(keyAnchor, { quiet = true })
+                    local px, py = r.find(keyAnchor, { quiet = true })
                     if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
-                        tracker.guideKeyRecruits = (tracker.guideKeyRecruits or 0) + 1
-                        tracker.guidePendingKeyConfirm = true
-                        tracker.guideKeyConfirmTries = 0
-                        r.resetStagnation()
-                        tracker.tapMatch(r, anchors, keyAnchor, px, py, m, tracker.actionDelayMs + 1500)
-                        r.trace("guide_hero_key_recruit", { anchor = keyAnchor, count = tracker.guideKeyRecruits })
-                        return true
+                        local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
+                        local ok, tag = r.commitSpend(keyNode, keyAnchor, {
+                            edgeId = keyEdge,
+                            context = "hero_recruit",
+                            quiet = true,
+                            label = keyAnchor,
+                            afterMs = tracker.actionDelayMs + 1500,
+                        })
+                        if ok then
+                            tracker.recordTap(keyAnchor, px, py)
+                            tracker.guideKeyRecruits = (tracker.guideKeyRecruits or 0) + 1
+                            tracker.guidePendingKeyConfirm = (tag ~= "dry_commit")
+                            tracker.guideKeyConfirmTries = 0
+                            r.resetStagnation()
+                            r.trace("guide_hero_key_recruit", { anchor = keyAnchor, item = keyNode, count = tracker.guideKeyRecruits })
+                            return true
+                        end
                     end
                 end
             end
@@ -103,15 +120,24 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
     return false
 end
 
--- Attempts a single hero level-up tap ONLY when red-dot proves XP is sufficient & below level cap.
+-- Attempts a single hero level-up tap ONLY when red-dot proves XP is sufficient & policy allows `item.hero_xp`.
 function M.tryLevelUpRedDot(r, tracker, anchors)
     if r.exists("hero_levelup_red_dot", { quiet = true }) then
-        local px, py, m = r.find("btn_hero_levelup_blue", { quiet = true })
+        local px, py = r.find("btn_hero_levelup_blue", { quiet = true })
         if px then
             if not (tracker.isSameSpot("btn_hero_levelup_blue", px, py) and tracker.streak >= 8) then
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_hero_levelup_blue", px, py, m, tracker.actionDelayMs)
-                return true
+                local ok = r.commitSpend("item.hero_xp", "btn_hero_levelup_blue", {
+                    edgeId = "edge:hero_xp->hero_growth",
+                    context = "hero_level_up",
+                    quiet = true,
+                    label = "btn_hero_levelup_blue",
+                    afterMs = tracker.actionDelayMs,
+                })
+                if ok then
+                    tracker.recordTap("btn_hero_levelup_blue", px, py)
+                    r.resetStagnation()
+                    return true
+                end
             end
         end
     end
@@ -579,16 +605,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.keyConfirmTries = 0
             for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
-                    if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
+                    local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
+                    local ok, tag = r.commitSpend(keyNode, keyAnchor, {
+                        edgeId = keyEdge,
+                        context = "hero_recruit",
+                        quiet = true,
+                        label = keyAnchor,
+                        afterMs = delay + 1200,
+                    })
+                    if ok then
                         st.keyRecruits = st.keyRecruits + 1
-                        st.pendingKeyConfirm = true
+                        st.pendingKeyConfirm = (tag ~= "dry_commit")
                         st.keyConfirmTries = 0
                         st.recruitAnimTicks = 0
                         r.resetStagnation()
                         if summary then
                             summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
                         end
-                        r.trace("hero_key_recruit", { anchor = keyAnchor, count = st.keyRecruits })
+                        r.trace("hero_key_recruit", { anchor = keyAnchor, item = keyNode, count = st.keyRecruits })
                         return
                     end
                 end
@@ -829,8 +863,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local hasLevelUpRedDot = anchors.hero_levelup_red_dot
             and r.exists("hero_levelup_red_dot", { quiet = true })
         if hasLevelUpRedDot and not st.heroLevelShortage and st.heroLevelTaps < maxLevelUpsPerHero then
-            if (anchors.btn_hero_levelup_blue and r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }))
-                or r.tapAnchor("hero_levelup_red_dot", { quiet = true, afterMs = delay }) then
+            local lvlAnchor = (anchors.btn_hero_levelup_blue and r.exists("btn_hero_levelup_blue", { quiet = true }))
+                and "btn_hero_levelup_blue" or "hero_levelup_red_dot"
+            local ok, tag = r.commitSpend("item.hero_xp", lvlAnchor, {
+                edgeId = "edge:hero_xp->hero_growth",
+                context = "hero_level_up",
+                quiet = true,
+                afterMs = delay,
+            })
+            if ok then
                 r.resetStagnation()
                 st.heroLevelTaps = st.heroLevelTaps + 1
                 st.totalLevelUps = st.totalLevelUps + 1
@@ -838,8 +879,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if summary then
                     summary.heroLevelUps = st.totalLevelUps
                 end
-                r.trace("hero_level_up", { heroTaps = st.heroLevelTaps, total = st.totalLevelUps })
+                r.trace("hero_level_up", { heroTaps = st.heroLevelTaps, total = st.totalLevelUps, item = "item.hero_xp" })
                 return
+            elseif tag and tag ~= "anchor_not_found" then
+                st.heroLevelShortage = true
+                st.heroLevelTaps = maxLevelUpsPerHero
+                r.trace("hero_level_up_policy_denied", { item = "item.hero_xp", reason = tag })
             end
         end
 

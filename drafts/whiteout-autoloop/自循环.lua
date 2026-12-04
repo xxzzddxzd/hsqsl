@@ -1,10 +1,10 @@
--- whiteout-autoloop v1.50.67 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.68 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.67 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 32 (`ISS-7e6af9af` / `hsqsl#33` — Resolve 3 Wave 45 Macro Bottlenecks + Section 3.6 Probes + Row-2 Green Batch Refill — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- (1) `EXPLORE_DEFEAT_CHURN`: replace flat 300s defeat cooldown with tiered `rt.persist` exponential backoff (`5m->15m->30m->1h->2h->4h`), reset on victory / step-down on hero upgrades, emit `explore_defeat_cooldown { cooldownSec, defeatStreak }`;
--- (2) `IDLE_REWARD_OVERCLAIM`: enforce `>= 2.5h` (`9000s`) `rt.persist` `explore_last_chest_ts` interval & gate `explore_red`, emit `explore_chest_claimed { elapsedSinceLastSec, cooldownSec }`;
--- (3) `RESEARCH_TAB_STARVATION`: raise `MAX_SCROLLS_PER_TAB` `2 -> 4`, add icon-free `research_node_locked_grey` (`415 -> 416` anchors) to probe/confirm grey Academy-locked Tab 1 nodes, emit `research_tab_scan_summary` on every tab scan;
--- (4) Bonus Row-2 1-tap green batch refill (`btn_get_more_batch_green_large` `y1: 1780 -> 1320`, 0% FP on yellow `购买并使用`); 32 modules, 416 anchors, ZERO spend.
+-- Wave 56.68 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 33 (`ISS-0fef1ed4` / `hsqsl#34` + `ISS-858a1306` / `hsqsl#35` — Wave 46 Declarative Game Economy Policy Graph & Runtime Consumer Integration + Barracks `explore_skill_tutorial_tip` P0-Adjacent FP Elimination — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- (1) Embeds Git-tracked `gmide.economy.json` (`_G.GM_ECONOMY_POLICY`, P0 hard-locks on cash/Frost Star/Diamond + user Dashboard rules verbatim) into self-contained packages;
+-- (2) Zero-Leakage Speedup Policy Gate (`rt.canSpend`/`rt.commitSpend` + anti-stall early-exit) across `shared_accel.lua`, `mod_accel_ops.lua`, `mod_city_ops.lua`, `mod_research.lua`, `mod_guide.lua`, and `mod_autoloop.lua`;
+-- (3) Shop & Shortage & Hero Consumer Gates across `shared_shop.lua` (`currency.alliance_coin` + per-destination edges), `mod_store.lua` (`resource.meat` safe trades, 0-cost free refresh preserved), `mod_city_ops.lua`/`mod_research.lua` (`resource.*.box_10k/1k` shortage refills & Bag crates), `mod_hero.lua` (`item.silver_key`/`item.gold_key`/`item.hero_xp`), and `mod_hero_equip.lua` (`item.hero_gear_stone` stone-consuming enhance);
+-- (4) `ISS-858a1306` (`hsqsl#35`): Hardens `explore_skill_tutorial_tip` (`sim=93/minScore=0.96/strictRegion=true/fallback=false/capture={1440,3200}`, 0 FP on 720p Barracks) + adds structural Barracks/back-arrow/modal guards in `mod_exploration.lua` & `mod_autoloop.lua` + Barracks busy `speedup.train` policy audit & clean `<` exit; 32 modules, 416 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

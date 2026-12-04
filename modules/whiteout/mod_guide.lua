@@ -1055,15 +1055,45 @@ function M.register(rt, tracker, anchors, opts)
             return "follow_guide"
         end
 
-        -- Try FREE item speedup (`建造加速` -> `一键使用`/`使用`) at most once per visit before backing out to City
-        if not speedupTried
-            and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
-                or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
-            speedupTried = true
-            tracker.inSpeedupModal = true
-            tracker.resetStreak()
-            r.trace("wait_construction_try_free_speedup", {})
-            return
+        -- Try FREE item speedup (`建造加速` -> `一键使用`/`使用`) at most once per visit if economy policy allows!
+        if not speedupTried then
+            local hasGuideSpeedupBtn = (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
+                or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
+            if hasGuideSpeedupBtn then
+                local canSp, spReason, spMeta = r.canSpend("speedup.build", {
+                    edgeId = "edge:speedup.build->building_upgrade",
+                    context = "guide",
+                })
+                if not canSp then
+                    speedupTried = true
+                    tracker.speedupsExhausted = true
+                    r.trace("economy_spend_blocked", {
+                        item = "speedup.build",
+                        edge = "edge:speedup.build->building_upgrade",
+                        reason = spReason or "policy_denied",
+                        hardForbidden = (spMeta and spMeta.hardForbidden == true) or false,
+                        context = "guide",
+                        anchor = "btn_furnace_speedup_bottom_right",
+                    })
+                    r.trace("wait_construction_speedup_policy_skipped", { reason = spReason or "policy_denied" })
+                    if returnState then
+                        waitExiting = true
+                        waitExitTicks = 1
+                        if type(onConstructionBusy) == "function" then
+                            onConstructionBusy(r)
+                        end
+                        nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+                        return
+                    end
+                elseif (anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
+                    or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 })) then
+                    speedupTried = true
+                    tracker.inSpeedupModal = true
+                    tracker.resetStreak()
+                    r.trace("wait_construction_try_free_speedup", {})
+                    return
+                end
+            end
         end
 
         tracker.waitTicks = tracker.waitTicks + 1

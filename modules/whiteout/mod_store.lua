@@ -114,9 +114,12 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
         return "waiting", "vendor_screen_not_visible"
     end
 
-    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe`, `{ commit = true }`!)
+    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe`, Wave 46 `rt.commitSpend`!)
     --    Re-scans fresh every single tick because buying immediately replaces the slot with a random new item!
     if state.trades < maxTrades then
+        local spendNode = tostring(opts.currencyNodeId or "resource.meat")
+        local spendEdge = opts.edgeId
+        local spendCtx = tostring(opts.context or "nomadic_merchant")
         local slotAnchors = opts.safeResourceSlotAnchors or SAFE_RESOURCE_SLOT_ANCHORS
         for i = 1, #slotAnchors do
             local slotAnchor = slotAnchors[i]
@@ -124,6 +127,30 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
             if spec then
                 local px, py, m = r.find(slotAnchor, { quiet = true })
                 if px then
+                    local canTrade, denyReason, denyMeta = r.canSpend(spendNode, {
+                        edgeId = spendEdge,
+                        context = spendCtx,
+                    })
+                    if not canTrade then
+                        r.trace("economy_spend_blocked", {
+                            item = spendNode,
+                            edge = spendEdge or "",
+                            reason = denyReason or "policy_denied",
+                            hardForbidden = (denyMeta and denyMeta.hardForbidden == true) or false,
+                            context = spendCtx,
+                            anchor = slotAnchor,
+                        })
+                        r.trace("store_policy_denied", {
+                            item = spendNode,
+                            edge = spendEdge or "",
+                            anchor = slotAnchor,
+                            reason = denyReason or "policy_denied",
+                        })
+                        if type(r.persistSet) == "function" then
+                            r.persistSet("store_last_done_ts", os.time())
+                        end
+                        return "store_empty", "policy_denied"
+                    end
                     local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
                     local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
                     local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
@@ -147,13 +174,25 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                             y = math.floor(ty + 0.5),
                         })
                     end
-                    local ok, tag = r.tap(tx, ty, {
-                        raw = true,
-                        commit = commitFlag,
-                        anchor = slotAnchor,
-                        label = labelPrefix .. "_" .. slotAnchor,
-                        afterMs = delayMs + 950,
-                    })
+                    local ok, tag
+                    if commitFlag then
+                        ok, tag = r.commitSpend(spendNode, slotAnchor, {
+                            edgeId = spendEdge,
+                            context = spendCtx,
+                            quiet = true,
+                            anchor = slotAnchor,
+                            label = labelPrefix .. "_" .. slotAnchor,
+                            afterMs = delayMs + 950,
+                        })
+                    else
+                        ok, tag = r.tap(tx, ty, {
+                            raw = true,
+                            commit = false,
+                            anchor = slotAnchor,
+                            label = labelPrefix .. "_" .. slotAnchor,
+                            afterMs = delayMs + 950,
+                        })
+                    end
                     if ok then
                         if tracker and type(tracker.recordTap) == "function" then
                             tracker.recordTap(slotAnchor, px, py)
@@ -162,6 +201,7 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                         if tag == "dry_commit" then
                             r.trace("store_trade_dry_commit", {
                                 anchor = slotAnchor,
+                                item = spendNode,
                                 x = math.floor(tx + 0.5),
                                 y = math.floor(ty + 0.5),
                             })
@@ -173,10 +213,22 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                         end
                         r.trace("store_trade_resource_ok", {
                             anchor = slotAnchor,
+                            item = spendNode,
                             trades = state.trades,
                             total = summary and summary.storeTrades or state.trades,
                         })
                         return "bought_resource_slot", slotAnchor
+                    elseif commitFlag and tag and tag ~= "anchor_not_found" then
+                        r.trace("store_policy_denied", {
+                            item = spendNode,
+                            edge = spendEdge or "",
+                            anchor = slotAnchor,
+                            reason = tag,
+                        })
+                        if type(r.persistSet) == "function" then
+                            r.persistSet("store_last_done_ts", os.time())
+                        end
+                        return "store_empty", "policy_denied"
                     end
                 end
             end

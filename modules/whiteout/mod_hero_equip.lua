@@ -371,6 +371,22 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
                 if spec then
                     local px, py, m = r.find(ea, { quiet = true })
                     if px then
+                        local canEnh, enhReason, enhMeta = r.canSpend("item.hero_gear_stone", {
+                            edgeId = "edge:hero_gear_stone->hero_growth",
+                            context = "hero_gear_enhance",
+                        })
+                        if not canEnh then
+                            r.trace("economy_spend_blocked", {
+                                item = "item.hero_gear_stone",
+                                edge = "edge:hero_gear_stone->hero_growth",
+                                reason = enhReason or "policy_denied",
+                                hardForbidden = (enhMeta and enhMeta.hardForbidden == true) or false,
+                                context = "hero_gear_enhance",
+                                anchor = ea,
+                            })
+                            r.trace("hero_equip_enhance_policy_denied", { anchor = ea, reason = enhReason or "policy_denied" })
+                            break
+                        end
                         local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
                         local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
                         local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
@@ -394,17 +410,29 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
                                 y = math.floor(ty + 0.5),
                             })
                         end
-                        local ok, tag = r.tap(tx, ty, {
-                            raw = true,
-                            commit = commitFlag,
-                            anchor = ea,
-                            label = labelPrefix .. "_enhance_" .. ea,
-                            afterMs = delayMs + 750,
-                        })
+                        local ok, tag
+                        if commitFlag then
+                            ok, tag = r.commitSpend("item.hero_gear_stone", ea, {
+                                edgeId = "edge:hero_gear_stone->hero_growth",
+                                context = "hero_gear_enhance",
+                                quiet = true,
+                                anchor = ea,
+                                label = labelPrefix .. "_enhance_" .. ea,
+                                afterMs = delayMs + 750,
+                            })
+                        else
+                            ok, tag = r.tap(tx, ty, {
+                                raw = true,
+                                commit = false,
+                                anchor = ea,
+                                label = labelPrefix .. "_enhance_" .. ea,
+                                afterMs = delayMs + 750,
+                            })
+                        end
                         if ok then
                             r.resetStagnation()
                             if tag == "dry_commit" then
-                                r.trace("hero_equip_dry_commit", { anchor = ea })
+                                r.trace("hero_equip_dry_commit", { anchor = ea, item = "item.hero_gear_stone" })
                                 return "dry_commit", ea
                             end
                             state.gearEnhanced = state.gearEnhanced + 1
@@ -412,7 +440,7 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
                                 summary.heroGearUpgrades = (summary.heroGearUpgrades or 0) + 1
                             end
                             nav.persistSet(r, "hero_equip_ts", os.time())
-                            r.trace("hero_equip_enhanced", { anchor = ea, count = state.gearEnhanced })
+                            r.trace("hero_equip_enhanced", { anchor = ea, item = "item.hero_gear_stone", count = state.gearEnhanced })
                             return "gear_enhanced", ea
                         end
                     end

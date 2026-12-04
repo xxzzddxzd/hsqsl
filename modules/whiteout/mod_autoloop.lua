@@ -156,11 +156,12 @@ local WORLD_MAP_ONLY_ANCHORS = {
     world_search_drawer_search = true,
 }
 
-local function anyExists(r, anchors, names, skipRadial, skipWorldMap)
+local function anyExists(r, anchors, names, skipRadial, skipWorldMap, skipSkillTip)
     for i = 1, #names do
         local name = names[i]
         if (not skipRadial or not RADIAL_ANCHORS[name])
             and (not skipWorldMap or not WORLD_MAP_ONLY_ANCHORS[name])
+            and (not skipSkillTip or name ~= "explore_skill_tutorial_tip")
             and anchors[name] and r.exists(name, { quiet = true }) then
             return true
         end
@@ -1790,12 +1791,16 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
                 or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
                 or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
+        local onBarracksSubscreen = not cityHudVisible and (
+            (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+            or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        )
         local onResearchModal = anchors.research_screen_marker
             and r.exists("research_screen_marker", { quiet = true })
             and anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
         if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
-            and not onResearchModal and not tracker.needResourceRefill
+            and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
             and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
@@ -1834,10 +1839,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "gather_resume", sWorldGatherEnter, "gather", 120)
         end
 
+        local suppressSkillTip = hasTopBackArrow or onBarracksSubscreen
+            or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
         local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-        local onExploreScreen = not cityHudVisible and not onChatScreen
-            and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS)
+        local onExploreScreen = not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+            and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip)
         -- Wave 56.10 (ISS-cf0a4905): When ALREADY on Explore Deploy (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
         -- immediately resume exploration (unless `exploreDefeatLocked` or `inArenaFlow`) BEFORE generic modal-close recovery
         -- (`modal_upgrade_close_x` FP on battlefield sky!), resetting stagnation cleanly!
@@ -1973,13 +1980,15 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
         end
 
-        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f / Wave 56.44 (ISS-dd4c4502) guard: NEVER dispatch `barracks_resume`
-        -- from City HUD, an under-construction building sheet, an F9 `建造里程碑` / Building Upgrade sheet, or Hospital!
+        -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f / Wave 56.44 (ISS-dd4c4502) + Wave 56.68 (ISS-858a1306) guard:
+        -- NEVER dispatch `barracks_resume` from City HUD, Hospital, or a non-Barracks construction/upgrade sheet;
+        -- DO dispatch when verified `onBarracksSubscreen` (`barracks_screen_marker` / `barracks_training_progress_bar`) is visible
+        -- so active training screens (`矛兵营 训练中`) exit cleanly via `btn_top_left_back_arrow` instead of falling through!
         if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer
-            and not onConstructionSheet and not onConstructionOrUpgradeSheet
             and not nav.isHospitalScreen(r, anchors)
+            and (onBarracksSubscreen or (not onConstructionSheet and not onConstructionOrUpgradeSheet))
             and allowGuide and isReady("barracks")
-            and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
+            and (onBarracksSubscreen or anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow)) then
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
         end
 
@@ -2037,10 +2046,14 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
         end
 
-        if not cityHudVisible and not onChatScreen and allowExplore and not exploreDefeatLocked and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
+        if not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+            and allowExplore and not exploreDefeatLocked and isReady("explore")
+            and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
-        elseif not cityHudVisible and not onChatScreen and allowGuide and not exploreDefeatLocked and isReady("guide") and modExplore.isActive(r, anchors, tracker) then
+        elseif not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+            and allowGuide and not exploreDefeatLocked and isReady("guide")
+            and modExplore.isActive(r, anchors, tracker) then
             return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
         end
 
@@ -2199,21 +2212,27 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldExitTries = 0
         if tracker.newSpeedupsHarvested then
             tracker.newSpeedupsHarvested = false
-            tracker.speedupsExhausted = false
-            clearEmptyLock("furnace")
-            -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): Do NOT call `clearEmptyLock("hero")` on city speedup harvests!
-            -- Speedups never unlock hero EXP/stars/skills; wiping `hero` lock/streak caused repeat empty visits on phone & mumu1.
-            if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
-                nav.persistDelete(r, "construction_busy_until_ts")
-                r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
-            end
-            if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
-                clearEmptyLock("guide")
-                clearCooldown("guide")
-            end
-            if tracker.furnaceBusyWaitingSpeedup then
-                tracker.furnaceBusyWaitingSpeedup = false
-                clearCooldown("furnace")
+            local buildSpeedupAllowed = select(1, r.canSpend("speedup.build", {
+                edgeId = "edge:speedup.build->building_upgrade",
+                context = "autoloop",
+            }))
+            if buildSpeedupAllowed then
+                tracker.speedupsExhausted = false
+                clearEmptyLock("furnace")
+                -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): Do NOT call `clearEmptyLock("hero")` on city speedup harvests!
+                -- Speedups never unlock hero EXP/stars/skills; wiping `hero` lock/streak caused repeat empty visits on phone & mumu1.
+                if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
+                    nav.persistDelete(r, "construction_busy_until_ts")
+                    r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
+                end
+                if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
+                    clearEmptyLock("guide")
+                    clearCooldown("guide")
+                end
+                if tracker.furnaceBusyWaitingSpeedup then
+                    tracker.furnaceBusyWaitingSpeedup = false
+                    clearCooldown("furnace")
+                end
             end
         end
 

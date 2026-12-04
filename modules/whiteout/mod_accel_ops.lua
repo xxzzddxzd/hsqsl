@@ -222,29 +222,87 @@ local function isHospitalHealingActive(r, anchors)
     return false
 end
 
+local ALL_ACCEL_LINES = { "hospital", "build", "research", "troops" }
+
+function M.isQueueLineAllowedByPolicy(r, line, context)
+    local nodeId, edgeId = sharedAccel.resolveSpeedupPolicyTarget({ queueLine = line })
+    local ctx = tostring(context or "accel_ops")
+    local ok, reason, meta = r.canSpend(nodeId, { edgeId = edgeId, context = ctx })
+    return ok, reason, meta, nodeId, edgeId
+end
+
+function M.isAnySpeedupLineAllowed(r, context)
+    local lastReason, lastMeta, lastNode, lastEdge = nil, nil, "speedup.build", "edge:speedup.build->building_upgrade"
+    for i = 1, #ALL_ACCEL_LINES do
+        local line = ALL_ACCEL_LINES[i]
+        local ok, reason, meta, nodeId, edgeId = M.isQueueLineAllowedByPolicy(r, line, context)
+        if ok then
+            return true, line, nil, nil, nodeId, edgeId
+        end
+        if line == "build" then
+            lastReason, lastMeta, lastNode, lastEdge = reason, meta, nodeId, edgeId
+        end
+    end
+    return false, nil, lastReason, lastMeta, lastNode, lastEdge
+end
+
 -- Selects highest-priority active queue from Tab 1 (`城镇`) Quick-Queue snapshot:
 --   Priority 1: Hospital (handled directly via Hospital active check / City HUD bubble)
 --   Priority 2: Construction / Furnace (`builder1 == "busy"`)
 --   Priority 3: Academy Research (`quick_queue_research_busy_go`, strictly NOT idle!)
 --   Priority 4: Barracks Troops (`quick_queue_troop_busy_go`, strictly NOT idle/done & >= 26px below Builder 2 Hire!)
-function M.selectQuickQueueCandidate(r, anchors, tried)
+function M.selectQuickQueueCandidate(r, anchors, tried, opts)
     tried = tried or {}
+    opts = opts or {}
+    local respectPolicy = opts.respectPolicy == true
+    local spendCtx = tostring(opts.context or "accel_ops")
     local snap = sharedQueue.readCitySnapshot(r, anchors)
-    if not tried.build and snap.builder1 == "busy" and snap.builder1Anchor then
+
+    local function allowLine(line, rowAnchor)
+        if not respectPolicy then
+            return true
+        end
+        local ok, reason, meta, nodeId, edgeId = M.isQueueLineAllowedByPolicy(r, line, spendCtx)
+        if ok then
+            return true
+        end
+        local logKey = line .. "_policy_logged"
+        if not tried[logKey] then
+            tried[logKey] = true
+            r.trace("economy_spend_blocked", {
+                item = nodeId,
+                edge = edgeId or "",
+                reason = reason or "policy_denied",
+                hardForbidden = (meta and meta.hardForbidden == true) or false,
+                context = spendCtx,
+                anchor = rowAnchor or "btn_speedup_use_blue",
+            })
+            r.trace("accel_ops_queue_policy_skipped", {
+                queue = line,
+                item = nodeId,
+                reason = reason or "policy_denied",
+            })
+        end
+        return false
+    end
+
+    if not tried.build and snap.builder1 == "busy" and snap.builder1Anchor and allowLine("build", snap.builder1Anchor) then
         return "build", snap.builder1Anchor, snap
     end
-    if not tried.research and snap.research == "busy" and snap.researchAnchor == "quick_queue_research_busy_go" then
+    if not tried.research and snap.research == "busy" and snap.researchAnchor == "quick_queue_research_busy_go"
+        and allowLine("research", "quick_queue_research_busy_go") then
         return "research", "quick_queue_research_busy_go", snap
     end
-    if not tried.troops and snap.troops == "busy" and snap.troopsAnchor == "quick_queue_troop_busy_go" then
+    if not tried.troops and snap.troops == "busy" and snap.troopsAnchor == "quick_queue_troop_busy_go"
+        and allowLine("troops", "quick_queue_troop_busy_go") then
         return "troops", "quick_queue_troop_busy_go", snap
     end
     return nil, nil, snap
 end
 
 -- Executes ONE bounded free-speedup step inside an open Speedup modal (`commit = true`!), delegating strictly to `shared_accel`.
--- Emits exact Wave 39 telemetry: `accel_ops_speedup_used` + per-line `accel_ops_<line>_boosted`, OR `accel_ops_no_speedups` / `accel_ops_hazard_blocked`.
--- Returns: status ("dry_commit" | "used" | "done" | "no_speedups" | "hazard_blocked" | "waiting"), detail.
+-- Emits exact Wave 39 telemetry: `accel_ops_speedup_used` + per-line `accel_ops_<line>_boosted`, OR `accel_ops_no_speedups` / `accel_ops_policy_denied` / `accel_ops_hazard_blocked`.
+-- Returns: status ("dry_commit" | "used" | "done" | "no_speedups" | "policy_denied" | "hazard_blocked" | "waiting"), detail.
 function M.stepAccelOps(r, anchors, tracker, state, opts)
     state = state or {}
     opts = opts or {}
@@ -322,6 +380,8 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
     -- 5. Strictly delegate free blue speedup tap to `shared_accel` (`S8_accel`, `{ commit = true }`, `>= 24px` exclusion!)
     local status, detail = sharedAccel.stepAccelerate(r, anchors, nav, tracker, state.accel, {
         summary = summary,
+        queueLine = queueLine,
+        context = opts.context or "accel_ops",
         commit = commitFlag,
         maxUses = maxUses,
         delayMs = delayMs,
@@ -371,6 +431,16 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
             uses = state.uses,
         })
         return "hazard_blocked", detail
+    end
+
+    if status == "accel_policy_denied" then
+        nav.persistSet(r, "accel_ops_done_ts", os.time())
+        r.trace("accel_ops_policy_denied", {
+            queue = queueLine,
+            reason = detail or "policy_denied",
+            cooldownSec = ACCEL_OPS_EMPTY_COOLDOWN_SEC,
+        })
+        return "policy_denied", detail
     end
 
     if status == "accel_no_free_coupons" then
@@ -464,6 +534,32 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 46 Economy Policy Pre-Check (ANTI-STALL): if ALL 4 speedup lines are policy-denied, emit
+        -- `economy_spend_blocked` once, persist 60m cooldown, and exit cleanly without opening Quick-Queue or any modal!
+        local anyLineAllowed, _, allDenyReason, allDenyMeta, allDenyNode, allDenyEdge = M.isAnySpeedupLineAllowed(r, "accel_ops")
+        if not anyLineAllowed then
+            st.outcome = "policy_denied"
+            nav.persistSet(r, "accel_ops_done_ts", os.time())
+            r.trace("economy_spend_blocked", {
+                item = allDenyNode,
+                edge = allDenyEdge or "",
+                reason = allDenyReason or "policy_denied",
+                hardForbidden = (allDenyMeta and allDenyMeta.hardForbidden == true) or false,
+                context = "accel_ops",
+                anchor = "btn_speedup_use_blue",
+            })
+            r.trace("accel_ops_policy_denied", {
+                queue = "all",
+                reason = allDenyReason or "policy_denied",
+                cooldownSec = ACCEL_OPS_EMPTY_COOLDOWN_SEC,
+            })
+            if nav.isInCity(r, anchors) and not sharedQueue.isDrawerOpen(r, anchors) then
+                return finish(r, "accel_ops_policy_denied")
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
         if select(1, sharedAccel.isAccelModalOpen(r, anchors, opts)) then
             st.work.activeQueue = st.activeQueue or "build"
             st.waitTicks = 0
@@ -472,7 +568,8 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
 
         -- Priority 1 (Hospital): Already inside Hospital screen -> check for active healing speedup!
         if nav.isHospitalScreen(r, anchors) then
-            if isHospitalHealingActive(r, anchors) then
+            if select(1, M.isQueueLineAllowedByPolicy(r, "hospital", "accel_ops"))
+                and isHospitalHealingActive(r, anchors) then
                 st.activeQueue = "hospital"
                 st.work.activeQueue = "hospital"
                 local opened, tag = tryOpenSpeedupModalFromBuilding(r, anchors, delay, opts)
@@ -486,7 +583,7 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
                     return sExit
                 end
             end
-            -- Hospital open with no active healing timer -> mark tried and back out cleanly to check Build/Research/Troops!
+            -- Hospital open with no active healing timer (or heal speedups policy-denied) -> back out cleanly!
             st.tried.hospital = true
             nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "accel_ops_hospital_not_healing" })
             return
@@ -524,7 +621,10 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
                 sharedQueue.switchTab(r, anchors, "city", { delayMs = delay })
                 return
             end
-            local line, rowAnchor = M.selectQuickQueueCandidate(r, anchors, st.tried)
+            local line, rowAnchor = M.selectQuickQueueCandidate(r, anchors, st.tried, {
+                respectPolicy = true,
+                context = "accel_ops",
+            })
             if line and rowAnchor then
                 local jStatus = sharedQueue.jumpToQueueRow(r, anchors, rowAnchor, {
                     commit = false,
@@ -548,7 +648,7 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
                     return sExit
                 end
             end
-            -- None of the 4 queues are active -> emit `accel_ops_no_active_queue` & exit cleanly!
+            -- None of the 4 allowed queues are active -> emit `accel_ops_no_active_queue` & exit cleanly!
             st.outcome = "no_active_queue"
             nav.persistSet(r, "accel_ops_done_ts", os.time())
             r.trace("accel_ops_no_active_queue", { cooldownSec = ACCEL_OPS_EMPTY_COOLDOWN_SEC })
@@ -559,8 +659,9 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
 
         -- On City HUD:
         if nav.isInCity(r, anchors) and not st.jumpedQueue then
-            -- Priority 1 check: if City Hospital wounded/healing bubble is visible and untried, inspect once
+            -- Priority 1 check: if City Hospital wounded/healing bubble is visible, untried & heal speedups allowed, inspect once
             if not st.tried.hospital and not st.hospitalBubbleTapped
+                and select(1, M.isQueueLineAllowedByPolicy(r, "hospital", "accel_ops"))
                 and anchors.signal_city_hospital_wounded_bubble
                 and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
                 st.hospitalBubbleTapped = true
@@ -618,7 +719,8 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
             st.waitTicks = 0
             return
         end
-        if status == "dry_commit" or status == "done" or status == "no_speedups" or status == "hazard_blocked" then
+        if status == "dry_commit" or status == "done" or status == "no_speedups"
+            or status == "policy_denied" or status == "hazard_blocked" then
             st.outcome = status
             r.trace("accel_ops_act_finish", {
                 queue = st.activeQueue or "unknown",
@@ -916,7 +1018,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         })
 
         if status == "dry_commit" or status == "used" or status == "done"
-            or status == "no_speedups" or status == "hazard_blocked" then
+            or status == "no_speedups" or status == "policy_denied" or status == "hazard_blocked" then
             st.outcome = status
             r.trace("accel_ops_solo_act_finish", {
                 queue = st.activeQueue or "build",

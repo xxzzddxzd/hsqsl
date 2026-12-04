@@ -38,6 +38,21 @@ local DEFAULT_SHOP_ITEM_ANCHORS = {
     "alliance_shop_item_1h_research",
 }
 
+local DEFAULT_ITEM_EDGE_MAP = {
+    alliance_shop_item_5m_build = "edge:alliance_coin->speedup.build.5m",
+    alliance_shop_item_1h_build = "edge:alliance_coin->speedup.build.1h",
+    alliance_shop_item_1h_research = "edge:alliance_coin->speedup.research.1h",
+}
+
+local function resolveShopSpendPolicy(itemKey, opts)
+    opts = opts or {}
+    local currencyNodeId = tostring(opts.currencyNodeId or "currency.alliance_coin")
+    local edgeMap = type(opts.itemEdgeMap) == "table" and opts.itemEdgeMap or DEFAULT_ITEM_EDGE_MAP
+    local edgeId = (itemKey and edgeMap[itemKey]) or opts.defaultEdgeId or nil
+    local spendCtx = tostring(opts.context or opts.labelPrefix or "alliance_shop")
+    return currencyNodeId, edgeId, spendCtx
+end
+
 -- Checks if any supported Shop screen is currently visible (strictly false on City/World HUD).
 function M.isShopScreen(r, anchors, opts)
     if not anchors then
@@ -331,24 +346,61 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
         return "shop_insufficient_tokens", "key_back"
     end
 
-    -- 2. Confirm Purchase Modal (`确定购买`): STRICT POSITIVE CURRENCY WHITELIST VERIFICATION + `{ commit = true }`!
+    -- 2. Confirm Purchase Modal (`确定购买`): STRICT POSITIVE CURRENCY WHITELIST VERIFICATION + Wave 46 `rt.commitSpend`!
     local hasConfirm, confirmHeader = M.isConfirmModalOpen(r, anchors, opts)
     if hasConfirm then
         state.opened = true
         if state.confirmTries < 1 and state.bought < maxBuys and not state.insufficientTokens then
             local buyAnchor, tx, ty, px, py = M.verifySlotCurrency(r, anchors, opts)
             if buyAnchor then
+                local currencyNodeId, itemEdgeId, spendCtx = resolveShopSpendPolicy(state.lastItemKey, opts)
+                local canBuy, denyReason, denyMeta = r.canSpend(currencyNodeId, {
+                    edgeId = itemEdgeId,
+                    context = spendCtx,
+                })
+                if not canBuy then
+                    r.trace("economy_spend_blocked", {
+                        item = currencyNodeId,
+                        edge = itemEdgeId or "",
+                        reason = denyReason or "policy_denied",
+                        hardForbidden = (denyMeta and denyMeta.hardForbidden == true) or false,
+                        context = spendCtx,
+                        anchor = buyAnchor,
+                    })
+                    r.trace("shop_policy_denied", {
+                        item = state.lastItemKey or "",
+                        currency = currencyNodeId,
+                        edge = itemEdgeId or "",
+                        reason = denyReason or "policy_denied",
+                    })
+                    state.confirmTries = 0
+                    state.itemIdx = state.itemIdx + 1
+                    closeConfirmModal(r, anchors, delayMs)
+                    return "confirm_closed", "policy_denied"
+                end
                 captureBeforeCommit(r, "shop_before_commit", buyAnchor, math.floor(tx + 0.5), math.floor(ty + 0.5), {
                     item = state.lastItemKey or "",
                     confirmHeader = confirmHeader or "",
                 })
-                local ok, tag = r.tap(tx, ty, {
-                    raw = true,
-                    commit = commitFlag,
-                    anchor = buyAnchor,
-                    label = labelPrefix .. "_" .. buyAnchor,
-                    afterMs = delayMs + 750,
-                })
+                local ok, tag
+                if commitFlag then
+                    ok, tag = r.commitSpend(currencyNodeId, buyAnchor, {
+                        edgeId = itemEdgeId,
+                        context = spendCtx,
+                        quiet = true,
+                        anchor = buyAnchor,
+                        label = labelPrefix .. "_" .. buyAnchor,
+                        afterMs = delayMs + 750,
+                    })
+                else
+                    ok, tag = r.tap(tx, ty, {
+                        raw = true,
+                        commit = false,
+                        anchor = buyAnchor,
+                        label = labelPrefix .. "_" .. buyAnchor,
+                        afterMs = delayMs + 750,
+                    })
+                end
                 if ok then
                     if tracker and type(tracker.recordTap) == "function" then
                         tracker.recordTap(buyAnchor, px, py)
@@ -358,6 +410,8 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
                         r.trace("shop_dry_commit", {
                             anchor = buyAnchor,
                             item = state.lastItemKey or "",
+                            currency = currencyNodeId,
+                            edge = itemEdgeId or "",
                             x = math.floor(tx + 0.5),
                             y = math.floor(ty + 0.5),
                         })
@@ -376,9 +430,22 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
                         anchor = buyAnchor,
                         count = state.bought,
                         item = state.lastItemKey or "",
+                        currency = currencyNodeId,
+                        edge = itemEdgeId or "",
                         secondaryTab = state.secondaryTabChecked,
                     })
                     return "bought", buyAnchor
+                elseif commitFlag and tag and tag ~= "anchor_not_found" then
+                    r.trace("shop_policy_denied", {
+                        item = state.lastItemKey or "",
+                        currency = currencyNodeId,
+                        edge = itemEdgeId or "",
+                        reason = tag,
+                    })
+                    state.confirmTries = 0
+                    state.itemIdx = state.itemIdx + 1
+                    closeConfirmModal(r, anchors, delayMs)
+                    return "confirm_closed", "policy_denied"
                 end
             else
                 -- FAIL-CLOSED: Unrecognized / non-whitelisted currency -> NEVER tap buy! Close modal & skip!
@@ -417,7 +484,31 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
             while state.bought < maxBuys and state.itemIdx <= #itemAnchors do
                 local itemKey = itemAnchors[state.itemIdx]
                 local shouldSkip = (type(opts.skipItemFn) == "function" and opts.skipItemFn(itemKey, state))
+                local currencyNodeId, itemEdgeId, spendCtx = resolveShopSpendPolicy(itemKey, opts)
+                local policyOk, policyReason, policyMeta = true, nil, nil
+                if not shouldSkip then
+                    policyOk, policyReason, policyMeta = r.canSpend(currencyNodeId, {
+                        edgeId = itemEdgeId,
+                        context = spendCtx,
+                    })
+                end
                 if shouldSkip then
+                    state.itemIdx = state.itemIdx + 1
+                elseif not policyOk then
+                    r.trace("economy_spend_blocked", {
+                        item = currencyNodeId,
+                        edge = itemEdgeId or "",
+                        reason = policyReason or "policy_denied",
+                        hardForbidden = (policyMeta and policyMeta.hardForbidden == true) or false,
+                        context = spendCtx,
+                        anchor = itemKey,
+                    })
+                    r.trace("shop_policy_skipped", {
+                        item = itemKey,
+                        currency = currencyNodeId,
+                        edge = itemEdgeId or "",
+                        reason = policyReason or "policy_denied",
+                    })
                     state.itemIdx = state.itemIdx + 1
                 elseif anchors[itemKey] then
                     local px, py, m = r.find(itemKey, { quiet = true })

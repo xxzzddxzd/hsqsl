@@ -378,24 +378,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sTree, function(r)
-        -- 0a. FREE Research Speedup modal (`加速`) -> tap ONLY safe blue `使用` (ZERO diamonds, never `立即完成` or `获取更多`!)
+        -- 0a. FREE Research Speedup modal (`加速`) -> Wave 46 `r.commitSpend("speedup.research", ...)` (ZERO diamonds!)
         if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
                 and r.exists("btn_diamond_instant_yellow", { quiet = true })
+            local researchSpeedupPolicyDenied = false
             if not hasYellowDiamondOverlay and st.speedupsUsed < MAX_FREE_RESEARCH_SPEEDUPS
                 and anchors.btn_speedup_use_blue
-                and r.tapAnchor("btn_speedup_use_blue", { quiet = true, afterMs = math.min(delay, 420) }) then
-                st.speedupsUsed = st.speedupsUsed + 1
-                r.resetStagnation()
-                if summary then
-                    summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
+                and r.exists("btn_speedup_use_blue", { quiet = true }) then
+                local ok, tag = r.commitSpend("speedup.research", "btn_speedup_use_blue", {
+                    edgeId = "edge:speedup.research->tech_research",
+                    context = "research",
+                    quiet = true,
+                    afterMs = math.min(delay, 420),
+                })
+                if ok then
+                    st.speedupsUsed = st.speedupsUsed + 1
+                    r.resetStagnation()
+                    if summary then
+                        summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
+                    end
+                    r.trace("speedup_item_used", { source = "research", item = "speedup.research", count = st.speedupsUsed })
+                    return
+                elseif tag and tag ~= "anchor_not_found" then
+                    researchSpeedupPolicyDenied = true
+                    r.trace("research_speedup_policy_denied", { item = "speedup.research", reason = tag })
                 end
-                r.trace("speedup_item_used", { source = "research", count = st.speedupsUsed })
-                return
             end
             if anchors.modal_upgrade_close_x
                 and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
-                r.trace("research_speedup_close", { used = st.speedupsUsed })
+                r.trace("research_speedup_close", { used = st.speedupsUsed, policyDenied = researchSpeedupPolicyDenied })
                 st.exitTicks = 0
                 return sExit
             end
@@ -432,45 +444,72 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
                 and r.exists("btn_diamond_instant_yellow", { quiet = true })
+            local boxRes = (detectedRes == "iron" or detectedRes == "coal") and detectedRes
+                or ((tracker.lastShortageResource == "iron" or tracker.lastShortageResource == "coal") and tracker.lastShortageResource)
+                or "meat"
             if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
                 for _, batchSpec in ipairs({
-                    { anchor = "btn_get_more_batch_green_large", tier = "large" },
-                    { anchor = "btn_get_more_batch_green", tier = "all" },
+                    { anchor = "btn_get_more_batch_green_large", tier = "large", suffix = "box_10k" },
+                    { anchor = "btn_get_more_batch_green", tier = "all", suffix = "box_1k" },
                 }) do
                     if anchors[batchSpec.anchor] then
-                        local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
+                        local bx, by = r.find(batchSpec.anchor, { quiet = true })
                         if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-                            tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
-                            st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
-                            r.resetStagnation()
-                            if summary then
-                                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
-                            end
-                            r.trace("shortage_batch_refill", {
-                                source = "research",
-                                anchor = batchSpec.anchor,
-                                tier = batchSpec.tier,
-                                batchUses = st.getMoreBatchUses,
+                            local boxNodeId = "resource." .. boxRes .. "." .. batchSpec.suffix
+                            local ok = r.commitSpend(boxNodeId, batchSpec.anchor, {
+                                context = "shortage_refill",
+                                quiet = true,
+                                label = batchSpec.anchor,
+                                afterMs = delay + 150,
                             })
-                            r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, uses = st.getMoreBatchUses })
-                            return
+                            if ok then
+                                tracker.recordTap(batchSpec.anchor, bx, by)
+                                st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
+                                r.resetStagnation()
+                                if summary then
+                                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                                end
+                                r.trace("shortage_batch_refill", {
+                                    source = "research",
+                                    anchor = batchSpec.anchor,
+                                    item = boxNodeId,
+                                    tier = batchSpec.tier,
+                                    batchUses = st.getMoreBatchUses,
+                                })
+                                r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, item = boxNodeId, uses = st.getMoreBatchUses })
+                                return
+                            end
                         end
                     end
                 end
             end
             if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
-                and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
-                st.getMoreUses = st.getMoreUses + 1
-                r.resetStagnation()
-                r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
-                return
+                and r.exists("btn_get_more_use_green_large", { quiet = true }) then
+                local boxNodeId = "resource." .. boxRes .. ".box_10k"
+                if r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
+                    context = "shortage_refill",
+                    quiet = true,
+                    afterMs = math.min(delay, 480),
+                }) then
+                    st.getMoreUses = st.getMoreUses + 1
+                    r.resetStagnation()
+                    r.trace("research_get_more_use_green", { tier = "large", item = boxNodeId, uses = st.getMoreUses })
+                    return
+                end
             end
             if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
-                and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
-                st.getMoreUses = st.getMoreUses + 1
-                r.resetStagnation()
-                r.trace("research_get_more_use_green", { tier = "small", uses = st.getMoreUses })
-                return
+                and r.exists("btn_get_more_use_green", { quiet = true }) then
+                local boxNodeId = "resource." .. boxRes .. ".box_1k"
+                if r.commitSpend(boxNodeId, "btn_get_more_use_green", {
+                    context = "shortage_refill",
+                    quiet = true,
+                    afterMs = math.min(delay, 480),
+                }) then
+                    st.getMoreUses = st.getMoreUses + 1
+                    r.resetStagnation()
+                    r.trace("research_get_more_use_green", { tier = "small", item = boxNodeId, uses = st.getMoreUses })
+                    return
+                end
             end
             if anchors.modal_get_more_close_x
                 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then

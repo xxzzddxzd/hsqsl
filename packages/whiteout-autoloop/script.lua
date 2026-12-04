@@ -1146,6 +1146,210 @@ tapOpts.label = tapOpts.label or name
 tapOpts.anchor = tapOpts.anchor or name
 return rt.tapRaw(px + ox * sx, py + oy * sy, tapOpts)
 end
+rt._economySpendCounts = {}
+local function getRawEconomyPolicy()
+local base = type(_G.GM_ECONOMY_POLICY) == "table" and _G.GM_ECONOMY_POLICY or nil
+local ov = type(_G.SKILL_PARAMS) == "table" and type(_G.SKILL_PARAMS.economyPolicy) == "table"
+and _G.SKILL_PARAMS.economyPolicy or nil
+if not base and not ov then return nil end
+return base, ov
+end
+local function isPolicyHardForbidden(nodeId, base, ov)
+local parents = (base and type(base.parents) == "table") and base.parents
+or ((ov and type(ov.parents) == "table") and ov.parents or nil)
+local baseHf = base and type(base.hardForbidden) == "table" and base.hardForbidden or nil
+local ovHf = ov and type(ov.hardForbidden) == "table" and ov.hardForbidden or nil
+local cur = nodeId
+local guard = 0
+while cur and guard < 16 do
+guard = guard + 1
+if (baseHf and baseHf[cur] == true) or (ovHf and ovHf[cur] == true) then
+return true
+end
+cur = parents and parents[cur] or nil
+end
+return false
+end
+function rt.getEconomyPolicy()
+local base, ov = getRawEconomyPolicy()
+if not base and not ov then return nil end
+return {
+schemaVersion = (base and base.schemaVersion) or (ov and ov.schemaVersion) or "1.0",
+gameId = (base and base.gameId) or (ov and ov.gameId) or "unknown",
+policyHash = (base and base.policyHash) or (ov and ov.policyHash) or "",
+unknownPolicy = (ov and ov.unknownPolicy) or (base and base.unknownPolicy) or "deny",
+hasOverride = ov ~= nil,
+}
+end
+function rt.canSpend(nodeId, opts)
+opts = opts or {}
+local id = tostring(nodeId or "")
+if id == "" then
+return false, "missing_node_id", { hardForbidden = false }
+end
+local base, ov = getRawEconomyPolicy()
+if not base and not ov then
+if opts.allowWhenUnconfigured == true then
+return true, "unconfigured_allowed", { hardForbidden = false }
+end
+return false, "no_economy_policy", { hardForbidden = false }
+end
+if isPolicyHardForbidden(id, base, ov) then
+return false, "hard_forbidden", { hardForbidden = true, nodeId = id }
+end
+local qty = tonumber(opts.qty) or 1
+if qty < 0 then qty = 0 end
+local edgeId = opts.edgeId and tostring(opts.edgeId) or nil
+local edgeRule = nil
+if edgeId then
+local baseEdge = base and type(base.edges) == "table" and base.edges[edgeId] or nil
+local ovEdge = ov and type(ov.edges) == "table" and ov.edges[edgeId] or nil
+if (baseEdge and (baseEdge.hf == true or baseEdge.d == "hard_forbidden"))
+or (ovEdge and (ovEdge.hf == true or ovEdge.d == "hard_forbidden")) then
+return false, "hard_forbidden", { hardForbidden = true, nodeId = id, edgeId = edgeId }
+end
+edgeRule = ovEdge or baseEdge
+if edgeRule and edgeRule.d == "deny" then
+return false, "edge_policy_denied", { hardForbidden = false, nodeId = id, edgeId = edgeId }
+end
+if edgeRule and edgeRule.m ~= nil then
+local edgeSpent = rt._economySpendCounts["edge:" .. edgeId] or 0
+if (edgeSpent + qty) > tonumber(edgeRule.m) then
+return false, "edge_max_per_run_exceeded", { hardForbidden = false, nodeId = id, edgeId = edgeId, maxPerRun = tonumber(edgeRule.m), spent = edgeSpent }
+end
+end
+end
+local parents = (base and type(base.parents) == "table") and base.parents
+or ((ov and type(ov.parents) == "table") and ov.parents or nil)
+local decision = nil
+local reserveMinQty = nil
+local maxPerRun = nil
+local allowedContexts = nil
+local resolvedFrom = nil
+local cur = id
+local guard = 0
+while cur and guard < 16 do
+guard = guard + 1
+local ovRule = ov and type(ov.nodes) == "table" and ov.nodes[cur] or nil
+local baseRule = base and type(base.nodes) == "table" and base.nodes[cur] or nil
+local r = ovRule or baseRule
+if type(r) == "table" then
+if r.d == "hard_forbidden" then
+return false, "hard_forbidden", { hardForbidden = true, nodeId = id, resolvedFrom = cur }
+end
+if not decision and (r.d == "allow" or r.d == "deny") then
+decision = r.d
+resolvedFrom = cur
+end
+if reserveMinQty == nil and r.r ~= nil then
+reserveMinQty = tonumber(r.r)
+end
+if maxPerRun == nil and r.m ~= nil then
+maxPerRun = tonumber(r.m)
+end
+if allowedContexts == nil and type(r.c) == "table" then
+allowedContexts = r.c
+end
+elseif type(r) == "string" and (r == "allow" or r == "deny") and not decision then
+decision = r
+resolvedFrom = cur
+end
+cur = parents and parents[cur] or nil
+end
+if not decision then
+local fallback = (ov and ov.unknownPolicy) or (base and base.unknownPolicy) or "deny"
+decision = (fallback == "allow") and "allow" or "deny"
+resolvedFrom = "unknownPolicy"
+end
+local meta = {
+hardForbidden = false,
+nodeId = id,
+edgeId = edgeId,
+decision = decision,
+resolvedFrom = resolvedFrom,
+reserveMinQty = reserveMinQty,
+maxPerRun = maxPerRun,
+}
+if decision ~= "allow" then
+return false, (resolvedFrom == "unknownPolicy") and "unknown_item_fail_closed" or "policy_denied", meta
+end
+if reserveMinQty ~= nil and opts.currentStock ~= nil then
+local stock = tonumber(opts.currentStock) or 0
+local spendCost = tonumber(opts.costQty) or qty
+if (stock - spendCost) < reserveMinQty then
+meta.currentStock = stock
+meta.costQty = spendCost
+return false, "below_reserve_min_qty", meta
+end
+end
+if maxPerRun ~= nil then
+local spent = rt._economySpendCounts[id] or 0
+if (spent + qty) > maxPerRun then
+meta.spent = spent
+return false, "max_per_run_exceeded", meta
+end
+end
+if type(allowedContexts) == "table" then
+local ctx = tostring(opts.context or "")
+if ctx == "" or allowedContexts[ctx] ~= true then
+meta.context = ctx
+return false, "context_not_allowed", meta
+end
+end
+return true, "allowed", meta
+end
+function rt.recordSpend(nodeId, opts)
+opts = opts or {}
+local id = tostring(nodeId or "")
+local qty = tonumber(opts.qty) or 1
+if qty < 0 then qty = 0 end
+rt._economySpendCounts[id] = (rt._economySpendCounts[id] or 0) + qty
+if opts.edgeId then
+local ek = "edge:" .. tostring(opts.edgeId)
+rt._economySpendCounts[ek] = (rt._economySpendCounts[ek] or 0) + qty
+end
+rt.trace("economy_spend", {
+item = id,
+edge = opts.edgeId or "",
+qty = qty,
+totalSpent = rt._economySpendCounts[id],
+context = opts.context or "",
+anchor = opts.anchor or "",
+dryCommit = rt.isDryCommit(),
+})
+return rt._economySpendCounts[id]
+end
+function rt.commitSpend(nodeId, anchorOrName, opts)
+opts = opts or {}
+local allowed, reason, meta = rt.canSpend(nodeId, opts)
+local anchorLabel = type(anchorOrName) == "string" and anchorOrName or (opts.label or opts.anchor or "spend_target")
+if not allowed then
+rt.trace("economy_spend_blocked", {
+item = tostring(nodeId or ""),
+edge = opts.edgeId or "",
+reason = reason,
+hardForbidden = (meta and meta.hardForbidden == true) or false,
+context = opts.context or "",
+anchor = anchorLabel,
+})
+return false, reason, meta
+end
+local tapOpts = {}
+for k, v in pairs(opts) do tapOpts[k] = v end
+tapOpts.commit = true
+tapOpts.label = tapOpts.label or ("spend_" .. tostring(nodeId or anchorLabel))
+local tapped = rt.tapAnchor(anchorOrName, tapOpts)
+if not tapped then
+return false, "anchor_not_found", meta
+end
+rt.recordSpend(nodeId, {
+edgeId = opts.edgeId,
+qty = opts.qty or 1,
+context = opts.context or "",
+anchor = anchorLabel,
+})
+return true, rt.isDryCommit() and "dry_commit" or "spent", meta
+end
 function rt.swipe(x1, y1, x2, y2, durationMs, opts)
 checkStop()
 releaseScreen()
@@ -1639,6 +1843,16 @@ return true, ""
 end
 return rt
 end
+_G.GM_ECONOMY_POLICY = {
+schemaVersion = "1.0",
+gameId = "whiteout",
+policyHash = "81c8d3a8c31a9c82",
+unknownPolicy = "deny",
+hardForbidden = {["cat.cash_premium"]=true,["currency.real_cash"]=true,["currency.frost_star"]=true,["currency.diamond"]=true,["currency.diamond_instant"]=true,["group.cash.vouchers"]=true,["item.paid_gift_packs"]=true,["item.620098"]=true,["item.620099"]=true,["item.620100"]=true,["item.620101"]=true,["item.620102"]=true,["item.620103"]=true,["item.620104"]=true,["item.620105"]=true,["item.620107"]=true,["item.620120"]=true,["item.620121"]=true,["item.620122"]=true,["item.620123"]=true,["item.620124"]=true,["item.620125"]=true,["item.620126"]=true},
+parents = {["currency.real_cash"]="cat.cash_premium",["currency.frost_star"]="cat.cash_premium",["currency.diamond"]="cat.cash_premium",["currency.diamond_instant"]="currency.diamond",["resource.meat"]="cat.basic_resource",["resource.meat.box_1k"]="resource.meat",["resource.meat.box_10k"]="resource.meat",["resource.meat.box_100k"]="resource.meat",["resource.wood"]="cat.basic_resource",["resource.wood.box_1k"]="resource.wood",["resource.wood.box_10k"]="resource.wood",["resource.wood.box_100k"]="resource.wood",["resource.coal"]="cat.basic_resource",["resource.coal.box_1k"]="resource.coal",["resource.coal.box_10k"]="resource.coal",["resource.coal.box_100k"]="resource.coal",["resource.iron"]="cat.basic_resource",["resource.iron.box_1k"]="resource.iron",["resource.iron.box_10k"]="resource.iron",["resource.iron.box_100k"]="resource.iron",["resource.steel"]="cat.basic_resource",["currency.alliance_coin"]="cat.token_currency",["currency.arena_coin"]="cat.token_currency",["currency.life_essence"]="cat.token_currency",["currency.foundry_coin"]="cat.token_currency",["currency.canyon_coin"]="cat.token_currency",["currency.sunfire_token"]="cat.token_currency",["currency.fishing_token"]="cat.token_currency",["currency.event_token"]="cat.token_currency",["currency.vip_point"]="cat.token_currency",["currency.chief_stamina"]="cat.token_currency",["item.stamina_can_10"]="currency.chief_stamina",["item.stamina_can_50"]="currency.chief_stamina",["item.stamina_can_120"]="currency.chief_stamina",["speedup.general"]="cat.speedup",["speedup.general.1m"]="speedup.general",["speedup.general.5m"]="speedup.general",["speedup.general.1h"]="speedup.general",["speedup.general.3h"]="speedup.general",["speedup.general.8h"]="speedup.general",["speedup.general.24h"]="speedup.general",["speedup.build"]="cat.speedup",["speedup.build.1m"]="speedup.build",["speedup.build.5m"]="speedup.build",["speedup.build.1h"]="speedup.build",["speedup.build.3h"]="speedup.build",["speedup.build.8h"]="speedup.build",["speedup.build.24h"]="speedup.build",["speedup.train"]="cat.speedup",["speedup.train.1m"]="speedup.train",["speedup.train.5m"]="speedup.train",["speedup.train.1h"]="speedup.train",["speedup.train.3h"]="speedup.train",["speedup.train.8h"]="speedup.train",["speedup.train.24h"]="speedup.train",["speedup.research"]="cat.speedup",["speedup.research.1m"]="speedup.research",["speedup.research.5m"]="speedup.research",["speedup.research.1h"]="speedup.research",["speedup.research.3h"]="speedup.research",["speedup.research.8h"]="speedup.research",["speedup.research.24h"]="speedup.research",["speedup.heal"]="cat.speedup",["speedup.heal.1m"]="speedup.heal",["speedup.heal.5m"]="speedup.heal",["speedup.heal.1h"]="speedup.heal",["speedup.heal.3h"]="speedup.heal",["speedup.heal.8h"]="speedup.heal",["speedup.heal.24h"]="speedup.heal",["speedup.expert"]="cat.speedup",["speedup.expert.1m"]="speedup.expert",["speedup.expert.5m"]="speedup.expert",["speedup.expert.1h"]="speedup.expert",["speedup.expert.3h"]="speedup.expert",["speedup.expert.8h"]="speedup.expert",["speedup.expert.24h"]="speedup.expert",["speedup.march"]="cat.speedup",["speedup.march.25pct"]="speedup.march",["speedup.march.50pct"]="speedup.march",["speedup.dragon_march"]="cat.speedup",["speedup.dragon_march.25pct"]="speedup.dragon_march",["speedup.dragon_march.50pct"]="speedup.dragon_march",["item.silver_key"]="cat.consumable_item",["item.gold_key"]="cat.consumable_item",["item.hero_xp"]="cat.consumable_item",["item.hero_shard"]="cat.consumable_item",["item.hero_gear_stone"]="cat.consumable_item",["item.chief_gear_mat"]="cat.consumable_item",["item.pet_food"]="cat.consumable_item",["item.alliance_chest"]="cat.consumable_item",["item.teleport"]="cat.consumable_item",["item.shield"]="cat.consumable_item",["item.rename_card"]="cat.consumable_item",["outcome.building_upgrade"]="cat.outcome",["outcome.troop_power"]="cat.outcome",["outcome.tech_research"]="cat.outcome",["outcome.troop_healed"]="cat.outcome",["outcome.expert_learning"]="cat.outcome",["outcome.hero_growth"]="cat.outcome",["outcome.chief_growth"]="cat.outcome",["outcome.pet_growth"]="cat.outcome",["outcome.island_prosperity"]="cat.outcome",["outcome.wilderness_loot"]="cat.outcome",["group.cash.vouchers"]="currency.real_cash",["group.resource.packs"]="cat.basic_resource",["item.paid_gift_packs"]="currency.real_cash",["res.500"]="cat.basic_resource",["res.501"]="cat.basic_resource",["res.502"]="cat.basic_resource",["res.503"]="cat.basic_resource",["res.504"]="cat.basic_resource",["res.505"]="cat.basic_resource",["res.506"]="cat.basic_resource",["res.507"]="cat.basic_resource",["res.508"]="cat.basic_resource",["res.509"]="cat.basic_resource",["res.510"]="cat.basic_resource",["item.100001"]="group.resource.packs",["item.100002"]="group.resource.packs",["item.100003"]="group.resource.packs",["item.100004"]="group.resource.packs",["item.100011"]="resource.meat",["item.100015"]="resource.meat",["item.100021"]="resource.wood",["item.100025"]="resource.wood",["item.100031"]="resource.coal",["item.100035"]="resource.coal",["item.100041"]="resource.iron",["item.100045"]="resource.iron",["item.100051"]="group.resource.packs",["item.100052"]="group.resource.packs",["item.100053"]="group.resource.packs",["item.100054"]="group.resource.packs",["item.100055"]="group.resource.packs",["item.100061"]="group.resource.packs",["item.100071"]="item.hero_xp",["item.100072"]="item.hero_xp",["item.100073"]="item.hero_xp",["item.100074"]="item.hero_xp",["item.100111"]="resource.meat",["item.100112"]="resource.meat",["item.100113"]="resource.meat",["item.100114"]="resource.meat",["item.100115"]="resource.meat",["item.100121"]="resource.wood",["item.100122"]="resource.wood",["item.100123"]="resource.wood",["item.100124"]="resource.wood",["item.100125"]="resource.wood",["item.100131"]="resource.coal",["item.100132"]="resource.coal",["item.100133"]="resource.coal",["item.100134"]="resource.coal",["item.100135"]="resource.coal",["item.100141"]="resource.iron",["item.100142"]="resource.iron",["item.100143"]="resource.iron",["item.100144"]="resource.iron",["item.100145"]="resource.iron",["item.620000"]="currency.vip_point",["item.620001"]="currency.vip_point",["item.620002"]="currency.vip_point",["item.620003"]="currency.vip_point",["item.620004"]="currency.vip_point",["item.620005"]="currency.vip_point",["item.620006"]="currency.vip_point",["item.620098"]="group.cash.vouchers",["item.620099"]="group.cash.vouchers",["item.620100"]="group.cash.vouchers",["item.620101"]="group.cash.vouchers",["item.620102"]="group.cash.vouchers",["item.620103"]="group.cash.vouchers",["item.620104"]="group.cash.vouchers",["item.620105"]="group.cash.vouchers",["item.620107"]="group.cash.vouchers",["item.620120"]="group.cash.vouchers",["item.620121"]="group.cash.vouchers",["item.620122"]="group.cash.vouchers",["item.620123"]="group.cash.vouchers",["item.620124"]="group.cash.vouchers",["item.620125"]="group.cash.vouchers",["item.620126"]="group.cash.vouchers",["item.620152"]="group.resource.packs",["item.620165"]="group.resource.packs",["item.620237"]="group.resource.packs",["item.620238"]="group.resource.packs",["item.620286"]="group.resource.packs",["item.620301"]="group.resource.packs",["chest.alliance.90101"]="item.alliance_chest",["chest.alliance.90102"]="item.alliance_chest",["chest.alliance.90103"]="item.alliance_chest",["chest.alliance.90104"]="item.alliance_chest",["chest.alliance.90105"]="item.alliance_chest",["chest.alliance.90201"]="item.alliance_chest",["chest.alliance.90202"]="item.alliance_chest",["chest.alliance.90203"]="item.alliance_chest",["chest.alliance.90204"]="item.alliance_chest",["chest.alliance.90205"]="item.alliance_chest",["chest.alliance.90301"]="item.alliance_chest",["chest.alliance.90302"]="item.alliance_chest",["chest.alliance.90303"]="item.alliance_chest",["chest.alliance.90304"]="item.alliance_chest",["chest.alliance.90305"]="item.alliance_chest",["chest.alliance.90306"]="item.alliance_chest"},
+nodes = {["cat.cash_premium"]={d="hard_forbidden",m=0},["cat.basic_resource"]={d="allow"},["cat.token_currency"]={d="deny"},["cat.speedup"]={d="deny"},["cat.consumable_item"]={d="deny"},["cat.outcome"]={d="allow"},["currency.real_cash"]={d="hard_forbidden",m=0},["currency.frost_star"]={d="hard_forbidden",m=0},["currency.diamond"]={d="hard_forbidden",m=0},["currency.diamond_instant"]={d="hard_forbidden",m=0},["resource.meat"]={d="allow"},["resource.meat.box_1k"]={d="allow"},["resource.meat.box_10k"]={d="allow"},["resource.meat.box_100k"]={d="allow"},["resource.wood"]={d="allow"},["resource.wood.box_1k"]={d="allow"},["resource.wood.box_10k"]={d="allow"},["resource.wood.box_100k"]={d="allow"},["resource.coal"]={d="allow"},["resource.coal.box_1k"]={d="allow"},["resource.coal.box_10k"]={d="allow"},["resource.coal.box_100k"]={d="allow"},["resource.iron"]={d="allow"},["resource.iron.box_1k"]={d="allow"},["resource.iron.box_10k"]={d="allow"},["resource.iron.box_100k"]={d="allow"},["resource.steel"]={d="allow"},["currency.alliance_coin"]={d="allow"},["currency.arena_coin"]={d="deny"},["currency.life_essence"]={d="deny"},["currency.foundry_coin"]={d="deny"},["currency.canyon_coin"]={d="deny"},["currency.sunfire_token"]={d="deny"},["currency.fishing_token"]={d="deny"},["currency.event_token"]={d="deny"},["currency.vip_point"]={d="allow"},["currency.chief_stamina"]={d="allow"},["item.stamina_can_10"]={d="deny"},["item.stamina_can_50"]={d="deny"},["item.stamina_can_120"]={d="deny"},["speedup.general"]={d="deny"},["speedup.general.1m"]={d="deny"},["speedup.general.5m"]={d="deny"},["speedup.general.1h"]={d="deny"},["speedup.general.3h"]={d="deny"},["speedup.general.8h"]={d="deny"},["speedup.general.24h"]={d="deny"},["speedup.build"]={d="deny"},["speedup.build.1m"]={d="deny"},["speedup.build.5m"]={d="deny"},["speedup.build.1h"]={d="deny"},["speedup.build.3h"]={d="deny"},["speedup.build.8h"]={d="deny"},["speedup.build.24h"]={d="deny"},["speedup.train"]={d="deny"},["speedup.train.1m"]={d="deny"},["speedup.train.5m"]={d="deny"},["speedup.train.1h"]={d="deny"},["speedup.train.3h"]={d="deny"},["speedup.train.8h"]={d="deny"},["speedup.train.24h"]={d="deny"},["speedup.research"]={d="deny"},["speedup.research.1m"]={d="deny"},["speedup.research.5m"]={d="deny"},["speedup.research.1h"]={d="deny"},["speedup.research.3h"]={d="deny"},["speedup.research.8h"]={d="deny"},["speedup.research.24h"]={d="deny"},["speedup.heal"]={d="deny"},["speedup.heal.1m"]={d="deny"},["speedup.heal.5m"]={d="deny"},["speedup.heal.1h"]={d="deny"},["speedup.heal.3h"]={d="deny"},["speedup.heal.8h"]={d="deny"},["speedup.heal.24h"]={d="deny"},["speedup.expert"]={d="deny"},["speedup.expert.1m"]={d="deny"},["speedup.expert.5m"]={d="deny"},["speedup.expert.1h"]={d="deny"},["speedup.expert.3h"]={d="deny"},["speedup.expert.8h"]={d="deny"},["speedup.expert.24h"]={d="deny"},["speedup.march"]={d="deny"},["speedup.march.25pct"]={d="deny"},["speedup.march.50pct"]={d="deny"},["speedup.dragon_march"]={d="deny"},["speedup.dragon_march.25pct"]={d="deny"},["speedup.dragon_march.50pct"]={d="deny"},["item.silver_key"]={d="allow"},["item.gold_key"]={d="allow"},["item.hero_xp"]={d="allow"},["item.hero_shard"]={d="deny"},["item.hero_gear_stone"]={d="deny"},["item.chief_gear_mat"]={d="deny"},["item.pet_food"]={d="deny"},["item.alliance_chest"]={d="allow"},["item.teleport"]={d="deny"},["item.shield"]={d="deny"},["item.rename_card"]={d="deny"},["group.cash.vouchers"]={d="hard_forbidden",m=0},["group.resource.packs"]={d="allow"},["item.paid_gift_packs"]={d="hard_forbidden",m=0},["res.500"]={d="allow"},["res.501"]={d="allow"},["res.502"]={d="allow"},["res.503"]={d="allow"},["res.504"]={d="allow"},["res.505"]={d="allow"},["res.506"]={d="allow"},["res.507"]={d="allow"},["res.508"]={d="allow"},["res.509"]={d="allow"},["res.510"]={d="allow"},["item.100001"]={d="allow"},["item.100002"]={d="allow"},["item.100003"]={d="allow"},["item.100004"]={d="allow"},["item.100011"]={d="allow"},["item.100015"]={d="allow"},["item.100021"]={d="allow"},["item.100025"]={d="allow"},["item.100031"]={d="allow"},["item.100035"]={d="allow"},["item.100041"]={d="allow"},["item.100045"]={d="allow"},["item.100051"]={d="allow"},["item.100052"]={d="allow"},["item.100053"]={d="allow"},["item.100054"]={d="allow"},["item.100055"]={d="allow"},["item.100061"]={d="allow"},["item.100071"]={d="allow"},["item.100072"]={d="allow"},["item.100073"]={d="allow"},["item.100074"]={d="allow"},["item.100111"]={d="allow"},["item.100112"]={d="allow"},["item.100113"]={d="allow"},["item.100114"]={d="allow"},["item.100115"]={d="allow"},["item.100121"]={d="allow"},["item.100122"]={d="allow"},["item.100123"]={d="allow"},["item.100124"]={d="allow"},["item.100125"]={d="allow"},["item.100131"]={d="allow"},["item.100132"]={d="allow"},["item.100133"]={d="allow"},["item.100134"]={d="allow"},["item.100135"]={d="allow"},["item.100141"]={d="allow"},["item.100142"]={d="allow"},["item.100143"]={d="allow"},["item.100144"]={d="allow"},["item.100145"]={d="allow"},["item.620000"]={d="allow"},["item.620001"]={d="allow"},["item.620002"]={d="allow"},["item.620003"]={d="allow"},["item.620004"]={d="allow"},["item.620005"]={d="allow"},["item.620006"]={d="allow"},["item.620098"]={d="hard_forbidden",m=0},["item.620099"]={d="hard_forbidden",m=0},["item.620100"]={d="hard_forbidden",m=0},["item.620101"]={d="hard_forbidden",m=0},["item.620102"]={d="hard_forbidden",m=0},["item.620103"]={d="hard_forbidden",m=0},["item.620104"]={d="hard_forbidden",m=0},["item.620105"]={d="hard_forbidden",m=0},["item.620107"]={d="hard_forbidden",m=0},["item.620120"]={d="hard_forbidden",m=0},["item.620121"]={d="hard_forbidden",m=0},["item.620122"]={d="hard_forbidden",m=0},["item.620123"]={d="hard_forbidden",m=0},["item.620124"]={d="hard_forbidden",m=0},["item.620125"]={d="hard_forbidden",m=0},["item.620126"]={d="hard_forbidden",m=0},["item.620152"]={d="allow"},["item.620165"]={d="allow"},["item.620237"]={d="allow"},["item.620238"]={d="allow"},["item.620286"]={d="allow"},["item.620301"]={d="allow"},["chest.alliance.90101"]={d="allow"},["chest.alliance.90102"]={d="allow"},["chest.alliance.90103"]={d="allow"},["chest.alliance.90104"]={d="allow"},["chest.alliance.90105"]={d="allow"},["chest.alliance.90201"]={d="allow"},["chest.alliance.90202"]={d="allow"},["chest.alliance.90203"]={d="allow"},["chest.alliance.90204"]={d="allow"},["chest.alliance.90205"]={d="allow"},["chest.alliance.90301"]={d="allow"},["chest.alliance.90302"]={d="allow"},["chest.alliance.90303"]={d="allow"},["chest.alliance.90304"]={d="allow"},["chest.alliance.90305"]={d="allow"},["chest.alliance.90306"]={d="allow"}},
+edges = {["edge:real_cash->frost_star"]={d="hard_forbidden",f="currency.real_cash",t="currency.frost_star",hf=true,m=0},["edge:real_cash->diamond"]={d="hard_forbidden",f="currency.real_cash",t="currency.diamond",hf=true,m=0},["edge:frost_star->diamond"]={d="hard_forbidden",f="currency.frost_star",t="currency.diamond",hf=true,m=0},["edge:diamond->diamond_instant"]={d="hard_forbidden",f="currency.diamond",t="currency.diamond_instant",hf=true,m=0},["edge:diamond->vip_point"]={d="hard_forbidden",f="currency.diamond",t="currency.vip_point",hf=true,m=0},["edge:diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:diamond->item.teleport"]={d="hard_forbidden",f="currency.diamond",t="item.teleport",hf=true,m=0},["edge:diamond_instant->outcome.building_upgrade"]={d="hard_forbidden",f="currency.diamond_instant",t="outcome.building_upgrade",hf=true,m=0},["edge:alliance_coin->speedup.build.5m"]={d="allow",f="currency.alliance_coin",t="speedup.build.5m"},["edge:alliance_coin->speedup.build.1h"]={d="allow",f="currency.alliance_coin",t="speedup.build.1h"},["edge:alliance_coin->speedup.research.1h"]={d="allow",f="currency.alliance_coin",t="speedup.research.1h"},["edge:alliance_coin->item.teleport"]={d="deny",f="currency.alliance_coin",t="item.teleport"},["edge:alliance_coin->item.stamina_can_50"]={d="deny",f="currency.alliance_coin",t="item.stamina_can_50"},["edge:alliance_coin->currency.vip_point"]={d="deny",f="currency.alliance_coin",t="currency.vip_point"},["edge:arena_coin->item.hero_gear_stone"]={d="deny",f="currency.arena_coin",t="item.hero_gear_stone"},["edge:arena_coin->item.hero_shard"]={d="deny",f="currency.arena_coin",t="item.hero_shard"},["edge:life_essence->outcome.island_prosperity"]={d="deny",f="currency.life_essence",t="outcome.island_prosperity"},["edge:foundry_coin->item.chief_gear_mat"]={d="deny",f="currency.foundry_coin",t="item.chief_gear_mat"},["edge:foundry_coin->speedup.general.1h"]={d="deny",f="currency.foundry_coin",t="speedup.general.1h"},["edge:canyon_coin->item.chief_gear_mat"]={d="deny",f="currency.canyon_coin",t="item.chief_gear_mat"},["edge:event_token->speedup.general.1h"]={d="deny",f="currency.event_token",t="speedup.general.1h"},["edge:event_token->item.hero_shard"]={d="deny",f="currency.event_token",t="item.hero_shard"},["edge:meat->vendor_speedup_build_5m"]={d="allow",f="resource.meat",t="speedup.build.5m"},["edge:meat->vendor_wood"]={d="allow",f="resource.meat",t="resource.wood"},["edge:meat_box_10k->meat"]={d="deny",f="resource.meat.box_10k",t="resource.meat"},["edge:wood_box_10k->wood"]={d="deny",f="resource.wood.box_10k",t="resource.wood"},["edge:coal_box_10k->coal"]={d="deny",f="resource.coal.box_10k",t="resource.coal"},["edge:iron_box_10k->iron"]={d="deny",f="resource.iron.box_10k",t="resource.iron"},["edge:meat->building_upgrade"]={d="allow",f="resource.meat",t="outcome.building_upgrade"},["edge:wood->building_upgrade"]={d="allow",f="resource.wood",t="outcome.building_upgrade"},["edge:coal->building_upgrade"]={d="allow",f="resource.coal",t="outcome.building_upgrade"},["edge:iron->troop_power"]={d="allow",f="resource.iron",t="outcome.troop_power"},["edge:steel->tech_research"]={d="allow",f="resource.steel",t="outcome.tech_research"},["edge:speedup.build->building_upgrade"]={d="deny",f="speedup.build",t="outcome.building_upgrade"},["edge:speedup.train->troop_power"]={d="deny",f="speedup.train",t="outcome.troop_power"},["edge:speedup.research->tech_research"]={d="deny",f="speedup.research",t="outcome.tech_research"},["edge:speedup.heal->troop_healed"]={d="deny",f="speedup.heal",t="outcome.troop_healed"},["edge:speedup.general->building_upgrade"]={d="deny",f="speedup.general",t="outcome.building_upgrade"},["edge:speedup.general->tech_research"]={d="deny",f="speedup.general",t="outcome.tech_research"},["edge:speedup.general->troop_power"]={d="deny",f="speedup.general",t="outcome.troop_power"},["edge:speedup.march->wilderness_loot"]={d="deny",f="speedup.march",t="outcome.wilderness_loot"},["edge:speedup.expert->expert_learning"]={d="deny",f="speedup.expert",t="outcome.expert_learning"},["edge:speedup.dragon_march->wilderness_loot"]={d="deny",f="speedup.dragon_march",t="outcome.wilderness_loot"},["edge:stamina_can_10->stamina"]={d="deny",f="item.stamina_can_10",t="currency.chief_stamina"},["edge:stamina_can_50->stamina"]={d="deny",f="item.stamina_can_50",t="currency.chief_stamina"},["edge:stamina_can_120->stamina"]={d="deny",f="item.stamina_can_120",t="currency.chief_stamina"},["edge:stamina->wilderness_loot"]={d="allow",f="currency.chief_stamina",t="outcome.wilderness_loot"},["edge:wilderness_loot->meat_box_10k"]={d="allow",f="outcome.wilderness_loot",t="resource.meat.box_10k"},["edge:wilderness_loot->speedup.general.5m"]={d="allow",f="outcome.wilderness_loot",t="speedup.general.5m"},["edge:wilderness_loot->hero_shard"]={d="allow",f="outcome.wilderness_loot",t="item.hero_shard"},["edge:wilderness_loot->alliance_chest"]={d="allow",f="outcome.wilderness_loot",t="item.alliance_chest"},["edge:alliance_chest->diamond"]={d="allow",f="item.alliance_chest",t="currency.diamond"},["edge:alliance_chest->vip_point"]={d="allow",f="item.alliance_chest",t="currency.vip_point"},["edge:alliance_chest->speedup.general.5m"]={d="allow",f="item.alliance_chest",t="speedup.general.5m"},["edge:alliance_chest->stamina_can_10"]={d="allow",f="item.alliance_chest",t="item.stamina_can_10"},["edge:silver_key->hero_shard"]={d="allow",f="item.silver_key",t="item.hero_shard"},["edge:silver_key->speedup.general.5m"]={d="allow",f="item.silver_key",t="speedup.general.5m"},["edge:gold_key->hero_shard"]={d="allow",f="item.gold_key",t="item.hero_shard"},["edge:hero_xp->hero_growth"]={d="allow",f="item.hero_xp",t="outcome.hero_growth"},["edge:hero_shard->hero_growth"]={d="deny",f="item.hero_shard",t="outcome.hero_growth"},["edge:hero_gear_stone->hero_growth"]={d="deny",f="item.hero_gear_stone",t="outcome.hero_growth"},["edge:vip_point->chief_growth"]={d="allow",f="currency.vip_point",t="outcome.chief_growth"},["edge:chief_gear_mat->chief_growth"]={d="deny",f="item.chief_gear_mat",t="outcome.chief_growth"},["edge:pet_food->pet_growth"]={d="deny",f="item.pet_food",t="outcome.pet_growth"},["edge:meta:store:701:currency.diamond->item.100113"]={d="hard_forbidden",f="currency.diamond",t="item.100113",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100123"]={d="hard_forbidden",f="currency.diamond",t="item.100123",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100133"]={d="hard_forbidden",f="currency.diamond",t="item.100133",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100143"]={d="hard_forbidden",f="currency.diamond",t="item.100143",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500222"]={d="hard_forbidden",f="currency.diamond",t="item.500222",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.5m",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500221"]={d="hard_forbidden",f="currency.diamond",t="item.500221",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100073"]={d="hard_forbidden",f="currency.diamond",t="item.100073",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500231"]={d="hard_forbidden",f="currency.diamond",t="item.500231",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.3h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.3h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500200"]={d="hard_forbidden",f="currency.diamond",t="item.500200",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500210"]={d="hard_forbidden",f="currency.diamond",t="item.500210",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301601"]={d="hard_forbidden",f="currency.diamond",t="item.301601",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301501"]={d="hard_forbidden",f="currency.diamond",t="item.301501",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.8h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.8h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500220"]={d="hard_forbidden",f="currency.diamond",t="item.500220",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301401"]={d="hard_forbidden",f="currency.diamond",t="item.301401",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301301"]={d="hard_forbidden",f="currency.diamond",t="item.301301",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500240"]={d="hard_forbidden",f="currency.diamond",t="item.500240",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301201"]={d="hard_forbidden",f="currency.diamond",t="item.301201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301701"]={d="hard_forbidden",f="currency.diamond",t="item.301701",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.610104"]={d="hard_forbidden",f="currency.diamond",t="item.610104",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.570310"]={d="hard_forbidden",f="currency.diamond",t="item.570310",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600047"]={d="hard_forbidden",f="currency.diamond",t="item.600047",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600022"]={d="hard_forbidden",f="currency.diamond",t="item.600022",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600023"]={d="hard_forbidden",f="currency.diamond",t="item.600023",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600024"]={d="hard_forbidden",f="currency.diamond",t="item.600024",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.620000"]={d="hard_forbidden",f="currency.diamond",t="item.620000",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.610101"]={d="hard_forbidden",f="currency.diamond",t="item.610101",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.meat"]={d="hard_forbidden",f="currency.diamond",t="resource.meat",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.wood"]={d="hard_forbidden",f="currency.diamond",t="resource.wood",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.coal"]={d="hard_forbidden",f="currency.diamond",t="resource.coal",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.iron"]={d="hard_forbidden",f="currency.diamond",t="resource.iron",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.1h",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.610110"]={d="hard_forbidden",f="currency.diamond",t="item.610110",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.silver_key"]={d="hard_forbidden",f="currency.diamond",t="item.silver_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.gold_key"]={d="hard_forbidden",f="currency.diamond",t="item.gold_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600011"]={d="hard_forbidden",f="currency.diamond",t="item.600011",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600046"]={d="hard_forbidden",f="currency.diamond",t="item.600046",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0}},
+}
 package.loaded["whiteout.common_anchors"] = nil
 package.preload["whiteout.common_anchors"] = function(...)
 local M = {}
@@ -3570,8 +3784,12 @@ explore_skill_tutorial_tip = {
 mainColor = "0x16517B",
 offsets = "-302|-32|0xD5F0FF,182|-16|0x597C99,-181|16|0xBDD8E8,-241|-8|0x8EAAC0,61|0|0x6D96B3,121|-16|0x19527B",
 region = { 360, 2540, 1080, 2670 },
-similarity = 88,
+similarity = 93,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
 tapOffset = { -60, 335 },
+capture = { 1440, 3200 },
 attach = "bottom",
 },
 btn_explore_return_city = {
@@ -8165,8 +8383,36 @@ end
 return (anchors.explore_combat_pause_btn and r.exists("explore_combat_pause_btn", { quiet = true }))
 or (anchors.explore_combat_auto_btn and r.exists("explore_combat_auto_btn", { quiet = true }))
 end
+local function isNonCombatUiPresent(r, anchors)
+if not anchors then
+return false
+end
+if nav.isOnCityOrWorldHud(r, anchors) then
+return true
+end
+if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true })) then
+return true
+end
+return false
+end
+local function findSkillTutorialTip(r, anchors)
+if isNonCombatUiPresent(r, anchors) then
+return nil, nil, nil
+end
+if anchors and not anchors.explore_skill_tutorial_tip then
+return nil, nil, nil
+end
+return r.find("explore_skill_tutorial_tip", { quiet = true })
+end
 function M.isActive(r, anchors, tracker)
 if tracker and tracker.inArenaFlow then
+return false
+end
+if anchors and ((anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))) then
 return false
 end
 local hasFightStart = (not anchors or anchors.btn_explore_fight_start)
@@ -8174,7 +8420,7 @@ and r.exists("btn_explore_fight_start", { quiet = true })
 local hasNextStage = (not anchors or anchors.btn_explore_next_stage)
 and r.exists("btn_explore_next_stage", { quiet = true })
 return M.isInLiveCombat(r, anchors)
-or r.exists("explore_skill_tutorial_tip", { quiet = true })
+or (select(1, findSkillTutorialTip(r, anchors)) ~= nil)
 or r.exists("explore_battle_defeat_banner", { quiet = true })
 or (anchors and anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
 or r.exists("btn_explore_return_city", { quiet = true })
@@ -8288,7 +8534,7 @@ r.trace("explore_guide_battle_start", {})
 return
 end
 end
-local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
+local px, py, m = findSkillTutorialTip(r, anchors)
 if px then
 st.combatTicks = 0
 st.postCombatNoUiTicks = 0
@@ -8551,7 +8797,7 @@ end
 if M.isInLiveCombat(r, anchors)
 or r.exists("btn_explore_return_city", { quiet = true })
 or r.exists("btn_explore_next_stage", { quiet = true })
-or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
+or (select(1, findSkillTutorialTip(r, anchors)) ~= nil) then
 st.enterMisses = 0
 st.combatTicks = 0
 tracker.inExploreCombat = true
@@ -8768,7 +9014,7 @@ end
 if M.isInLiveCombat(r, anchors)
 or r.exists("btn_explore_return_city", { quiet = true })
 or r.exists("btn_explore_next_stage", { quiet = true })
-or r.exists("explore_skill_tutorial_tip", { quiet = true }) then
+or (select(1, findSkillTutorialTip(r, anchors)) ~= nil) then
 st.combatTicks = 0
 tracker.inExploreCombat = true
 return sCombat
@@ -8808,7 +9054,7 @@ end
 if hasDefeatModal(r) then
 return handleDefeat(r, "combat_defeat_banner", false)
 end
-local px, py, m = r.find("explore_skill_tutorial_tip", { quiet = true })
+local px, py, m = findSkillTutorialTip(r, anchors)
 if px then
 st.postCombatNoUiTicks = 0
 tracker.tapMatch(r, anchors, "explore_skill_tutorial_tip", px, py, m, delay + 500)
@@ -8953,6 +9199,12 @@ package.loaded["whiteout.mod_hero"] = nil
 package.preload["whiteout.mod_hero"] = function(...)
 local nav = require("whiteout.common_nav")
 local M = {}
+local function resolveKeySpendTarget(keyAnchor)
+if string.find(tostring(keyAnchor or ""), "gold", 1, true) then
+return "item.gold_key", "edge:gold_key->hero_shard"
+end
+return "item.silver_key", "edge:silver_key->hero_shard"
+end
 function M.isOnRecruitScreen(r, anchors)
 return (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
 or (anchors.hero_recruit_screen_marker_v2 and r.exists("hero_recruit_screen_marker_v2", { quiet = true }))
@@ -9017,15 +9269,25 @@ tracker.guideKeyConfirmTries = 0
 if (tracker.guideKeyRecruits or 0) < cap then
 for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_gold_key_x1" }) do
 if anchors[keyAnchor] then
-local px, py, m = r.find(keyAnchor, { quiet = true })
+local px, py = r.find(keyAnchor, { quiet = true })
 if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
+local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
+local ok, tag = r.commitSpend(keyNode, keyAnchor, {
+edgeId = keyEdge,
+context = "hero_recruit",
+quiet = true,
+label = keyAnchor,
+afterMs = tracker.actionDelayMs + 1500,
+})
+if ok then
+tracker.recordTap(keyAnchor, px, py)
 tracker.guideKeyRecruits = (tracker.guideKeyRecruits or 0) + 1
-tracker.guidePendingKeyConfirm = true
+tracker.guidePendingKeyConfirm = (tag ~= "dry_commit")
 tracker.guideKeyConfirmTries = 0
 r.resetStagnation()
-tracker.tapMatch(r, anchors, keyAnchor, px, py, m, tracker.actionDelayMs + 1500)
-r.trace("guide_hero_key_recruit", { anchor = keyAnchor, count = tracker.guideKeyRecruits })
+r.trace("guide_hero_key_recruit", { anchor = keyAnchor, item = keyNode, count = tracker.guideKeyRecruits })
 return true
+end
 end
 end
 end
@@ -9035,12 +9297,21 @@ return false
 end
 function M.tryLevelUpRedDot(r, tracker, anchors)
 if r.exists("hero_levelup_red_dot", { quiet = true }) then
-local px, py, m = r.find("btn_hero_levelup_blue", { quiet = true })
+local px, py = r.find("btn_hero_levelup_blue", { quiet = true })
 if px then
 if not (tracker.isSameSpot("btn_hero_levelup_blue", px, py) and tracker.streak >= 8) then
+local ok = r.commitSpend("item.hero_xp", "btn_hero_levelup_blue", {
+edgeId = "edge:hero_xp->hero_growth",
+context = "hero_level_up",
+quiet = true,
+label = "btn_hero_levelup_blue",
+afterMs = tracker.actionDelayMs,
+})
+if ok then
+tracker.recordTap("btn_hero_levelup_blue", px, py)
 r.resetStagnation()
-tracker.tapMatch(r, anchors, "btn_hero_levelup_blue", px, py, m, tracker.actionDelayMs)
 return true
+end
 end
 end
 end
@@ -9458,16 +9729,24 @@ st.pendingKeyConfirm = false
 st.keyConfirmTries = 0
 for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1", "btn_recruit_gold_key_x1" }) do
 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
-if r.tapAnchor(keyAnchor, { quiet = true, afterMs = delay + 1200 }) then
+local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
+local ok, tag = r.commitSpend(keyNode, keyAnchor, {
+edgeId = keyEdge,
+context = "hero_recruit",
+quiet = true,
+label = keyAnchor,
+afterMs = delay + 1200,
+})
+if ok then
 st.keyRecruits = st.keyRecruits + 1
-st.pendingKeyConfirm = true
+st.pendingKeyConfirm = (tag ~= "dry_commit")
 st.keyConfirmTries = 0
 st.recruitAnimTicks = 0
 r.resetStagnation()
 if summary then
 summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
 end
-r.trace("hero_key_recruit", { anchor = keyAnchor, count = st.keyRecruits })
+r.trace("hero_key_recruit", { anchor = keyAnchor, item = keyNode, count = st.keyRecruits })
 return
 end
 end
@@ -9678,8 +9957,15 @@ end
 local hasLevelUpRedDot = anchors.hero_levelup_red_dot
 and r.exists("hero_levelup_red_dot", { quiet = true })
 if hasLevelUpRedDot and not st.heroLevelShortage and st.heroLevelTaps < maxLevelUpsPerHero then
-if (anchors.btn_hero_levelup_blue and r.tapAnchor("btn_hero_levelup_blue", { quiet = true, afterMs = delay }))
-or r.tapAnchor("hero_levelup_red_dot", { quiet = true, afterMs = delay }) then
+local lvlAnchor = (anchors.btn_hero_levelup_blue and r.exists("btn_hero_levelup_blue", { quiet = true }))
+and "btn_hero_levelup_blue" or "hero_levelup_red_dot"
+local ok, tag = r.commitSpend("item.hero_xp", lvlAnchor, {
+edgeId = "edge:hero_xp->hero_growth",
+context = "hero_level_up",
+quiet = true,
+afterMs = delay,
+})
+if ok then
 r.resetStagnation()
 st.heroLevelTaps = st.heroLevelTaps + 1
 st.totalLevelUps = st.totalLevelUps + 1
@@ -9687,8 +9973,12 @@ st.detailWait = 0
 if summary then
 summary.heroLevelUps = st.totalLevelUps
 end
-r.trace("hero_level_up", { heroTaps = st.heroLevelTaps, total = st.totalLevelUps })
+r.trace("hero_level_up", { heroTaps = st.heroLevelTaps, total = st.totalLevelUps, item = "item.hero_xp" })
 return
+elseif tag and tag ~= "anchor_not_found" then
+st.heroLevelShortage = true
+st.heroLevelTaps = maxLevelUpsPerHero
+r.trace("hero_level_up_policy_denied", { item = "item.hero_xp", reason = tag })
 end
 end
 if not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r) then
@@ -10935,6 +11225,19 @@ local DEFAULT_SHOP_ITEM_ANCHORS = {
 "alliance_shop_item_1h_build",
 "alliance_shop_item_1h_research",
 }
+local DEFAULT_ITEM_EDGE_MAP = {
+alliance_shop_item_5m_build = "edge:alliance_coin->speedup.build.5m",
+alliance_shop_item_1h_build = "edge:alliance_coin->speedup.build.1h",
+alliance_shop_item_1h_research = "edge:alliance_coin->speedup.research.1h",
+}
+local function resolveShopSpendPolicy(itemKey, opts)
+opts = opts or {}
+local currencyNodeId = tostring(opts.currencyNodeId or "currency.alliance_coin")
+local edgeMap = type(opts.itemEdgeMap) == "table" and opts.itemEdgeMap or DEFAULT_ITEM_EDGE_MAP
+local edgeId = (itemKey and edgeMap[itemKey]) or opts.defaultEdgeId or nil
+local spendCtx = tostring(opts.context or opts.labelPrefix or "alliance_shop")
+return currencyNodeId, edgeId, spendCtx
+end
 function M.isShopScreen(r, anchors, opts)
 if not anchors then
 return false
@@ -11195,17 +11498,54 @@ state.opened = true
 if state.confirmTries < 1 and state.bought < maxBuys and not state.insufficientTokens then
 local buyAnchor, tx, ty, px, py = M.verifySlotCurrency(r, anchors, opts)
 if buyAnchor then
+local currencyNodeId, itemEdgeId, spendCtx = resolveShopSpendPolicy(state.lastItemKey, opts)
+local canBuy, denyReason, denyMeta = r.canSpend(currencyNodeId, {
+edgeId = itemEdgeId,
+context = spendCtx,
+})
+if not canBuy then
+r.trace("economy_spend_blocked", {
+item = currencyNodeId,
+edge = itemEdgeId or "",
+reason = denyReason or "policy_denied",
+hardForbidden = (denyMeta and denyMeta.hardForbidden == true) or false,
+context = spendCtx,
+anchor = buyAnchor,
+})
+r.trace("shop_policy_denied", {
+item = state.lastItemKey or "",
+currency = currencyNodeId,
+edge = itemEdgeId or "",
+reason = denyReason or "policy_denied",
+})
+state.confirmTries = 0
+state.itemIdx = state.itemIdx + 1
+closeConfirmModal(r, anchors, delayMs)
+return "confirm_closed", "policy_denied"
+end
 captureBeforeCommit(r, "shop_before_commit", buyAnchor, math.floor(tx + 0.5), math.floor(ty + 0.5), {
 item = state.lastItemKey or "",
 confirmHeader = confirmHeader or "",
 })
-local ok, tag = r.tap(tx, ty, {
-raw = true,
-commit = commitFlag,
+local ok, tag
+if commitFlag then
+ok, tag = r.commitSpend(currencyNodeId, buyAnchor, {
+edgeId = itemEdgeId,
+context = spendCtx,
+quiet = true,
 anchor = buyAnchor,
 label = labelPrefix .. "_" .. buyAnchor,
 afterMs = delayMs + 750,
 })
+else
+ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = false,
+anchor = buyAnchor,
+label = labelPrefix .. "_" .. buyAnchor,
+afterMs = delayMs + 750,
+})
+end
 if ok then
 if tracker and type(tracker.recordTap) == "function" then
 tracker.recordTap(buyAnchor, px, py)
@@ -11215,6 +11555,8 @@ if tag == "dry_commit" then
 r.trace("shop_dry_commit", {
 anchor = buyAnchor,
 item = state.lastItemKey or "",
+currency = currencyNodeId,
+edge = itemEdgeId or "",
 x = math.floor(tx + 0.5),
 y = math.floor(ty + 0.5),
 })
@@ -11233,9 +11575,22 @@ r.trace("shop_bought_whitelisted", {
 anchor = buyAnchor,
 count = state.bought,
 item = state.lastItemKey or "",
+currency = currencyNodeId,
+edge = itemEdgeId or "",
 secondaryTab = state.secondaryTabChecked,
 })
 return "bought", buyAnchor
+elseif commitFlag and tag and tag ~= "anchor_not_found" then
+r.trace("shop_policy_denied", {
+item = state.lastItemKey or "",
+currency = currencyNodeId,
+edge = itemEdgeId or "",
+reason = tag,
+})
+state.confirmTries = 0
+state.itemIdx = state.itemIdx + 1
+closeConfirmModal(r, anchors, delayMs)
+return "confirm_closed", "policy_denied"
 end
 else
 local errReason = tx
@@ -11269,7 +11624,31 @@ if not state.insufficientTokens then
 while state.bought < maxBuys and state.itemIdx <= #itemAnchors do
 local itemKey = itemAnchors[state.itemIdx]
 local shouldSkip = (type(opts.skipItemFn) == "function" and opts.skipItemFn(itemKey, state))
+local currencyNodeId, itemEdgeId, spendCtx = resolveShopSpendPolicy(itemKey, opts)
+local policyOk, policyReason, policyMeta = true, nil, nil
+if not shouldSkip then
+policyOk, policyReason, policyMeta = r.canSpend(currencyNodeId, {
+edgeId = itemEdgeId,
+context = spendCtx,
+})
+end
 if shouldSkip then
+state.itemIdx = state.itemIdx + 1
+elseif not policyOk then
+r.trace("economy_spend_blocked", {
+item = currencyNodeId,
+edge = itemEdgeId or "",
+reason = policyReason or "policy_denied",
+hardForbidden = (policyMeta and policyMeta.hardForbidden == true) or false,
+context = spendCtx,
+anchor = itemKey,
+})
+r.trace("shop_policy_skipped", {
+item = itemKey,
+currency = currencyNodeId,
+edge = itemEdgeId or "",
+reason = policyReason or "policy_denied",
+})
 state.itemIdx = state.itemIdx + 1
 elseif anchors[itemKey] then
 local px, py, m = r.find(itemKey, { quiet = true })
@@ -14344,6 +14723,42 @@ local M = {}
 local DEFAULT_FREE_USE_ANCHORS = {
 "btn_speedup_use_blue",
 }
+local SPEEDUP_PURPOSE_POLICY = {
+build = { group = "speedup.build", edge = "edge:speedup.build->building_upgrade" },
+construction = { group = "speedup.build", edge = "edge:speedup.build->building_upgrade" },
+furnace = { group = "speedup.build", edge = "edge:speedup.build->building_upgrade" },
+research = { group = "speedup.research", edge = "edge:speedup.research->tech_research" },
+tech = { group = "speedup.research", edge = "edge:speedup.research->tech_research" },
+academy = { group = "speedup.research", edge = "edge:speedup.research->tech_research" },
+heal = { group = "speedup.heal", edge = "edge:speedup.heal->troop_healed" },
+hospital = { group = "speedup.heal", edge = "edge:speedup.heal->troop_healed" },
+train = { group = "speedup.train", edge = "edge:speedup.train->troop_power" },
+troops = { group = "speedup.train", edge = "edge:speedup.train->troop_power" },
+barracks = { group = "speedup.train", edge = "edge:speedup.train->troop_power" },
+general = { group = "speedup.general", edge = "edge:speedup.general->building_upgrade" },
+march = { group = "speedup.march", edge = "edge:speedup.march->wilderness_loot" },
+expert = { group = "speedup.expert", edge = "edge:speedup.expert->expert_learning" },
+dragon_march = { group = "speedup.dragon_march", edge = "edge:speedup.dragon_march->wilderness_loot" },
+}
+function M.resolveSpeedupPolicyTarget(opts)
+opts = opts or {}
+local rawPurpose = tostring(opts.purpose or opts.queueLine or "build"):lower()
+local spec = SPEEDUP_PURPOSE_POLICY[rawPurpose] or SPEEDUP_PURPOSE_POLICY.build
+local nodeId = opts.speedupNodeId and tostring(opts.speedupNodeId) or nil
+if not nodeId or nodeId == "" then
+local tier = opts.durationTier and tostring(opts.durationTier) or nil
+if tier and tier ~= "" then
+nodeId = spec.group .. "." .. tier
+else
+nodeId = spec.group
+end
+end
+local edgeId = opts.speedupEdgeId ~= nil and opts.speedupEdgeId or spec.edge
+if edgeId == "" then
+edgeId = nil
+end
+return nodeId, edgeId, rawPurpose
+end
 local DEFAULT_BLOCKING_HAZARD_ANCHORS = {
 "modal_cash_shop_header",
 "modal_first_topup_banner",
@@ -14489,6 +14904,35 @@ end
 r.trace("accel_done", { uses = state.uses, reason = "max_uses_reached" })
 return "accel_done", "max_uses_reached"
 end
+local speedupNodeId, speedupEdgeId, purposeKey = M.resolveSpeedupPolicyTarget(opts)
+local spendCtx = tostring(opts.context or opts.labelPrefix or purposeKey or "accel")
+local canUse, denyReason, denyMeta = r.canSpend(speedupNodeId, {
+edgeId = speedupEdgeId,
+context = spendCtx,
+})
+if not canUse then
+local reasonStr = denyReason or "policy_denied"
+local isHardForbidden = (denyMeta and denyMeta.hardForbidden == true) or false
+r.trace("economy_spend_blocked", {
+item = speedupNodeId,
+edge = speedupEdgeId or "",
+reason = reasonStr,
+hardForbidden = isHardForbidden,
+context = spendCtx,
+anchor = freeUseAnchors[1] or "btn_speedup_use_blue",
+})
+r.trace("accel_policy_denied", {
+item = speedupNodeId,
+edge = speedupEdgeId or "",
+purpose = purposeKey,
+reason = reasonStr,
+hardForbidden = isHardForbidden,
+})
+if type(r.persistSet) == "function" then
+r.persistSet("accel_last_policy_denied_ts", os.time())
+end
+return "accel_policy_denied", reasonStr
+end
 for i = 1, #freeUseAnchors do
 local anchorName = freeUseAnchors[i]
 local spec = anchors and anchors[anchorName]
@@ -14513,13 +14957,25 @@ y = math.floor(ty + 0.5),
 return "accel_hazard_blocked", unsafeReason
 end
 captureBeforeCommit(r, anchorName, math.floor(tx + 0.5), math.floor(ty + 0.5))
-local ok, tag = r.tap(tx, ty, {
-raw = true,
-commit = commitFlag,
+local ok, tag
+if commitFlag then
+ok, tag = r.commitSpend(speedupNodeId, anchorName, {
+edgeId = speedupEdgeId,
+context = spendCtx,
+quiet = true,
 anchor = anchorName,
 label = labelPrefix .. "_" .. anchorName,
 afterMs = afterUseMs,
 })
+else
+ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = false,
+anchor = anchorName,
+label = labelPrefix .. "_" .. anchorName,
+afterMs = afterUseMs,
+})
+end
 if ok then
 if tracker and type(tracker.recordTap) == "function" then
 tracker.recordTap(anchorName, px, py)
@@ -14528,6 +14984,7 @@ r.resetStagnation()
 if tag == "dry_commit" then
 r.trace("accel_dry_commit", {
 anchor = anchorName,
+item = speedupNodeId,
 x = math.floor(tx + 0.5),
 y = math.floor(ty + 0.5),
 })
@@ -14539,10 +14996,19 @@ summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
 end
 r.trace("accel_used_free_coupon", {
 anchor = anchorName,
+item = speedupNodeId,
 uses = state.uses,
 total = summary and summary.speedupsUsed or state.uses,
 })
 return "used", anchorName
+elseif commitFlag and tag and tag ~= "anchor_not_found" then
+r.trace("accel_policy_denied", {
+item = speedupNodeId,
+edge = speedupEdgeId or "",
+purpose = purposeKey,
+reason = tag,
+})
+return "accel_policy_denied", tag
 end
 end
 end
@@ -14763,7 +15229,7 @@ paidHazardRects = opts.paidHazardRects,
 labelPrefix = "accel_solo",
 })
 if status == "dry_commit" or status == "used" or status == "accel_done"
-or status == "accel_no_free_coupons" or status == "accel_hazard_blocked" then
+or status == "accel_no_free_coupons" or status == "accel_policy_denied" or status == "accel_hazard_blocked" then
 st.outcome = status
 r.trace("accel_solo_act_finish", { outcome = status, detail = detail, uses = st.accel.uses })
 st.exitSteps = 0
@@ -16051,6 +16517,42 @@ local sharedAccel = require("whiteout.shared_accel")
 local sharedQueue = require("whiteout.shared_queue")
 local modGather = require("whiteout.mod_gather")
 local M = {}
+local function isBuildSpeedupAllowed(r, context, emitOnBlock, anchorLabel)
+local nodeId, edgeId = sharedAccel.resolveSpeedupPolicyTarget({ queueLine = "build" })
+local ctx = tostring(context or "city_ops")
+local allowed, reason, meta = r.canSpend(nodeId, { edgeId = edgeId, context = ctx })
+if not allowed and emitOnBlock then
+r.trace("economy_spend_blocked", {
+item = nodeId,
+edge = edgeId or "",
+reason = reason or "policy_denied",
+hardForbidden = (meta and meta.hardForbidden == true) or false,
+context = ctx,
+anchor = anchorLabel or "btn_speedup_use_blue",
+})
+end
+return allowed, reason, meta
+end
+local function resolveShortageBoxNode(detectedRes, tier)
+local res = (detectedRes == "iron" or detectedRes == "coal" or detectedRes == "wood") and detectedRes or "meat"
+local suffix = (tier == "large") and "box_10k" or "box_1k"
+return "resource." .. res .. "." .. suffix, res
+end
+local function resolveBagCratePolicy(crateAnchor)
+local key = tostring(crateAnchor or "")
+local res = "meat"
+if string.find(key, "iron", 1, true) then
+res = "iron"
+elseif string.find(key, "coal", 1, true) then
+res = "coal"
+elseif string.find(key, "wood", 1, true) then
+res = "wood"
+end
+local isLarge = string.find(key, "10k", 1, true) ~= nil
+local nodeId = "resource." .. res .. "." .. (isLarge and "box_10k" or "box_1k")
+local edgeId = isLarge and ("edge:" .. res .. "_box_10k->" .. res) or nil
+return nodeId, edgeId
+end
 function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
 local delay = tracker.actionDelayMs
 local skipTrain = type(opts) == "table" and opts.skipTrain == true
@@ -16082,6 +16584,8 @@ local getMoreUses = tracker.getMoreUsesInVisit or 0
 local batchUses = tracker.getMoreBatchUsesInVisit or 0
 local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
+local policyDeniedBox = false
+local boxResHint = detectedShortage or tracker.lastShortageResource
 if not hasYellowDiamondOverlay and batchUses < 8 then
 for _, batchSpec in ipairs({
 { anchor = "btn_get_more_batch_green_large", tier = "large" },
@@ -16090,7 +16594,15 @@ for _, batchSpec in ipairs({
 if anchors[batchSpec.anchor] then
 local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
 if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
+local boxNodeId = resolveShortageBoxNode(boxResHint, batchSpec.tier)
+local ok, tag = r.commitSpend(boxNodeId, batchSpec.anchor, {
+context = "shortage_refill",
+quiet = true,
+label = batchSpec.anchor,
+afterMs = delay + 150,
+})
+if ok then
+tracker.recordTap(batchSpec.anchor, bx, by)
 r.resetStagnation()
 tracker.getMoreBatchUsesInVisit = batchUses + 1
 if summary then
@@ -16099,39 +16611,63 @@ end
 r.trace("shortage_batch_refill", {
 source = "city_ops",
 anchor = batchSpec.anchor,
+item = boxNodeId,
 tier = batchSpec.tier,
 batchUses = tracker.getMoreBatchUsesInVisit,
 count = summary and summary.bagItemsUsed or 1,
 })
 tracker.lastCityOpsAction = "progress"
 return true
+elseif tag and tag ~= "anchor_not_found" then
+policyDeniedBox = true
+end
 end
 end
 end
 end
 if not hasYellowDiamondOverlay and getMoreUses < 16 and anchors.btn_get_more_use_green_large
-and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 420) }) then
+and r.exists("btn_get_more_use_green_large", { quiet = true }) then
+local boxNodeId = resolveShortageBoxNode(boxResHint, "large")
+local ok, tag = r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
+context = "shortage_refill",
+quiet = true,
+afterMs = math.min(delay, 420),
+})
+if ok then
 r.resetStagnation()
 tracker.getMoreUsesInVisit = getMoreUses + 1
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
-r.trace("city_ops_get_more_use_green", { tier = "large", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+r.trace("city_ops_get_more_use_green", { tier = "large", item = boxNodeId, uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
 tracker.lastCityOpsAction = "progress"
 return true
+elseif tag and tag ~= "anchor_not_found" then
+policyDeniedBox = true
+end
 end
 if not hasYellowDiamondOverlay and getMoreUses < 12 and anchors.btn_get_more_use_green
-and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 420) }) then
+and r.exists("btn_get_more_use_green", { quiet = true }) then
+local boxNodeId = resolveShortageBoxNode(boxResHint, "small")
+local ok, tag = r.commitSpend(boxNodeId, "btn_get_more_use_green", {
+context = "shortage_refill",
+quiet = true,
+afterMs = math.min(delay, 420),
+})
+if ok then
 r.resetStagnation()
 tracker.getMoreUsesInVisit = getMoreUses + 1
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
-r.trace("city_ops_get_more_use_green", { tier = "small", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+r.trace("city_ops_get_more_use_green", { tier = "small", item = boxNodeId, uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
 tracker.lastCityOpsAction = "progress"
 return true
+elseif tag and tag ~= "anchor_not_found" then
+policyDeniedBox = true
 end
-local stillHasGreenBags = not hasYellowDiamondOverlay and (
+end
+local stillHasGreenBags = (not policyDeniedBox) and (not hasYellowDiamondOverlay) and (
 (anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
 or (anchors.btn_get_more_batch_green and r.exists("btn_get_more_batch_green", { quiet = true }))
 or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
@@ -16146,7 +16682,10 @@ if stillHasGreenBags then
 r.trace("city_ops_get_more_visit_cap", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
 tracker.lastCityOpsAction = "progress"
 else
-r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+if policyDeniedBox then
+r.trace("city_ops_get_more_policy_denied", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+end
+r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, policyDenied = policyDeniedBox })
 tracker.getMoreExhausted = true
 tracker.needResourceRefill = true
 tracker.lastCityOpsAction = "get_more_close_empty"
@@ -16284,6 +16823,8 @@ else
 local accelState = { uses = 0 }
 accelStatus = sharedAccel.stepAccelerate(r, anchors, nav, tracker, accelState, {
 summary = summary,
+queueLine = "build",
+context = "city_ops",
 commit = true,
 maxUses = 1,
 sameSpotStreakCap = 12,
@@ -16506,12 +17047,21 @@ and r.exists("btn_building_radial_train", { quiet = true })
 if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
 local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
 if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "city_ops", true, "btn_building_radial_speedup")
+if not buildSpOk then
+tracker.speedupsExhausted = true
+r.trace("city_ops_speedup_policy_skipped", {
+anchor = "btn_building_radial_speedup",
+reason = buildSpReason or "policy_denied",
+})
+else
 tracker.inSpeedupModal = true
 tracker.radialSpeedupJustTapped = true
 tracker.tapMatch(r, anchors, "btn_building_radial_speedup", px, py, m, delay + 550)
 r.trace("city_ops_radial_speedup", {})
 tracker.lastCityOpsAction = "radial_speedup"
 return true
+end
 end
 end
 if not skipTrain and not inCityHud and anchors.btn_building_radial_train then
@@ -16543,13 +17093,30 @@ if nextState then return nextState end
 r.succeed("barracks_complete")
 end
 rt.state(sAct, function(r)
-if nav.isConstructionSheet(r, anchors) then
+if anchors.barracks_training_progress_bar
+and r.exists("barracks_training_progress_bar", { quiet = true }) then
+local canTrainSp, spReason, spMeta = r.canSpend("speedup.train", {
+edgeId = "edge:speedup.train->troop_power",
+context = "barracks",
+})
+if not canTrainSp then
+r.trace("economy_spend_blocked", {
+item = "speedup.train",
+edge = "edge:speedup.train->troop_power",
+reason = spReason or "policy_denied",
+hardForbidden = (spMeta and spMeta.hardForbidden == true) or false,
+context = "barracks",
+anchor = "btn_speedup_use_blue",
+})
+end
+r.trace("barracks_already_training", {
+source = "training_progress_bar",
+speedupPolicyAllowed = canTrainSp == true,
+})
 st.exitTicks = 0
 return sExit
 end
-if anchors.barracks_training_progress_bar
-and r.exists("barracks_training_progress_bar", { quiet = true }) then
-r.trace("barracks_already_training", { source = "training_progress_bar" })
+if nav.isConstructionSheet(r, anchors) then
 st.exitTicks = 0
 return sExit
 end
@@ -16617,6 +17184,7 @@ refillUsed = 0,
 exitTicks = 0,
 refillMode = false,
 selectedResource = false,
+selectedCrateAnchor = nil,
 maxTapped = false,
 checkedOtherTab = false,
 crateStep = 1,
@@ -16651,6 +17219,7 @@ st.refillUsed = 0
 st.exitTicks = 0
 st.refillMode = false
 st.selectedResource = false
+st.selectedCrateAnchor = nil
 st.maxTapped = false
 st.checkedOtherTab = false
 st.crateStep = 1
@@ -16727,7 +17296,22 @@ r.resetStagnation()
 r.trace("bag_resource_max_selected", {})
 return
 end
-if r.tapAnchor(inlineUseAnchor, { quiet = true, afterMs = delay + 800 }) then
+local bagNodeId, bagEdgeId, bagCtx
+if st.selectedResource then
+bagNodeId, bagEdgeId = resolveBagCratePolicy(st.selectedCrateAnchor)
+bagCtx = st.refillMode and "bag_refill" or "proactive_bag"
+else
+bagNodeId = "item.alliance_chest"
+bagEdgeId = nil
+bagCtx = "bag_chest"
+end
+local ok, tag = r.commitSpend(bagNodeId, inlineUseAnchor, {
+edgeId = bagEdgeId,
+context = bagCtx,
+quiet = true,
+afterMs = delay + 800,
+})
+if ok then
 r.resetStagnation()
 st.used = st.used + 1
 if st.selectedResource then
@@ -16735,14 +17319,21 @@ st.refillUsed = st.refillUsed + 1
 tracker.resourcesRefilled = true
 end
 st.selectedResource = false
+st.selectedCrateAnchor = nil
 st.maxTapped = false
 st.idleTicks = 0
 tracker.speedupsExhausted = false
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
-r.trace("bag_item_used", { count = st.used, refillUsed = st.refillUsed, mode = inlineUseAnchor })
+r.trace("bag_item_used", { count = st.used, refillUsed = st.refillUsed, mode = inlineUseAnchor, item = bagNodeId })
 return
+elseif tag and tag ~= "anchor_not_found" then
+st.selectedResource = false
+st.selectedCrateAnchor = nil
+st.maxTapped = false
+st.idleTicks = st.idleTicks + 1
+r.trace("bag_policy_denied", { item = bagNodeId, edge = bagEdgeId or "", context = bagCtx, reason = tag })
 end
 end
 end
@@ -16752,6 +17343,7 @@ local key = CRATE_ANCHORS[st.crateStep]
 st.crateStep = st.crateStep + 1
 if anchors[key] and r.tapAnchor(key, { quiet = true, afterMs = delay + 550 }) then
 st.selectedResource = true
+st.selectedCrateAnchor = key
 st.maxTapped = false
 st.idleTicks = 0
 r.resetStagnation()
@@ -16770,15 +17362,24 @@ r.trace("bag_switch_other_tab", {})
 return
 end
 if not st.refillMode and anchors.btn_bag_use_blue
-and r.tapAnchor("btn_bag_use_blue", { quiet = true, afterMs = delay + 550 }) then
+and r.exists("btn_bag_use_blue", { quiet = true }) then
+local ok, tag = r.commitSpend("item.alliance_chest", "btn_bag_use_blue", {
+context = "bag_chest",
+quiet = true,
+afterMs = delay + 550,
+})
+if ok then
 r.resetStagnation()
 st.used = st.used + 1
 tracker.speedupsExhausted = false
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
-r.trace("bag_item_used", { count = st.used, mode = "modal" })
+r.trace("bag_item_used", { count = st.used, mode = "modal", item = "item.alliance_chest" })
 return
+elseif tag and tag ~= "anchor_not_found" then
+r.trace("bag_policy_denied", { item = "item.alliance_chest", context = "bag_chest", reason = tag })
+end
 end
 st.idleTicks = st.idleTicks + 1
 if st.idleTicks >= 2 then
@@ -17568,6 +18169,8 @@ return sAct
 end
 end
 if not tracker.speedupsExhausted and not st.jumpedBusyBuilder then
+local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "quick_queue_builder1_busy_go")
+if buildSpOk then
 st.openPhase = 0
 st.missTicks = 0
 st.jumpedBusyBuilder = true
@@ -17580,6 +18183,13 @@ and r.tapAnchor("quick_queue_builder1_busy_go", { quiet = true, afterMs = delay 
 r.tap(810, 1138, { attach = "left", label = "qq_builder1_busy_jump", afterMs = delay + 750 })
 end
 return sAct
+else
+tracker.speedupsExhausted = true
+r.trace("furnace_climb_speedup_policy_skipped", {
+source = "quick_queue_builder1_busy",
+reason = buildSpReason or "policy_denied",
+})
+end
 end
 nav.closeQuickQueue(r, anchors, delay + 300)
 tracker.furnaceBusyWaitingSpeedup = true
@@ -17825,7 +18435,12 @@ or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { qu
 or (not hasTopBackArrow and (tracker.speedupsExhausted or st.radialSpeedupTried)
 and anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
 if inProgress then
-if not tracker.speedupsExhausted and not st.speedupOpened
+if not tracker.speedupsExhausted and not st.speedupOpened then
+local hasSheetSpeedupBtn = (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
+or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
+if hasSheetSpeedupBtn then
+local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "btn_furnace_speedup_bottom_right")
+if buildSpOk
 and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
 or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
 st.speedupOpened = true
@@ -17833,6 +18448,14 @@ st.missTicks = 0
 tracker.resetStreak()
 r.trace("furnace_climb_open_speedup", {})
 return
+elseif not buildSpOk then
+tracker.speedupsExhausted = true
+r.trace("furnace_climb_speedup_policy_skipped", {
+source = "in_progress_sheet",
+reason = buildSpReason or "policy_denied",
+})
+end
+end
 end
 r.trace("furnace_climb_queue_busy", { exhausted = tracker.speedupsExhausted == true })
 tracker.furnaceBusyWaitingSpeedup = true
@@ -17844,12 +18467,29 @@ return sExit
 end
 if not tracker.speedupsExhausted and not st.speedupOpened
 and anchors.btn_furnace_speedup_bottom_right
+and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }) then
+local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "btn_furnace_speedup_bottom_right")
+if buildSpOk
 and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }) then
 st.speedupOpened = true
 st.missTicks = 0
 tracker.resetStreak()
 r.trace("furnace_climb_open_speedup_sheet", {})
 return
+elseif not buildSpOk then
+tracker.speedupsExhausted = true
+r.trace("furnace_climb_speedup_policy_skipped", {
+source = "standalone_sheet",
+reason = buildSpReason or "policy_denied",
+})
+r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "policy_denied" })
+tracker.furnaceBusyWaitingSpeedup = true
+if type(onBusy) == "function" then
+onBusy()
+end
+st.exitTicks = 0
+return sExit
+end
 end
 if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_tutorial_hand") then
 return
@@ -19661,14 +20301,44 @@ return maybeYield(r, "construction_done")
 end
 return "follow_guide"
 end
-if not speedupTried
-and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
-or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
+if not speedupTried then
+local hasGuideSpeedupBtn = (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
+or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
+if hasGuideSpeedupBtn then
+local canSp, spReason, spMeta = r.canSpend("speedup.build", {
+edgeId = "edge:speedup.build->building_upgrade",
+context = "guide",
+})
+if not canSp then
+speedupTried = true
+tracker.speedupsExhausted = true
+r.trace("economy_spend_blocked", {
+item = "speedup.build",
+edge = "edge:speedup.build->building_upgrade",
+reason = spReason or "policy_denied",
+hardForbidden = (spMeta and spMeta.hardForbidden == true) or false,
+context = "guide",
+anchor = "btn_furnace_speedup_bottom_right",
+})
+r.trace("wait_construction_speedup_policy_skipped", { reason = spReason or "policy_denied" })
+if returnState then
+waitExiting = true
+waitExitTicks = 1
+if type(onConstructionBusy) == "function" then
+onConstructionBusy(r)
+end
+nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+return
+end
+elseif (anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
+or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 })) then
 speedupTried = true
 tracker.inSpeedupModal = true
 tracker.resetStreak()
 r.trace("wait_construction_try_free_speedup", {})
 return
+end
+end
 end
 tracker.waitTicks = tracker.waitTicks + 1
 if returnState and tracker.waitTicks >= 2 then
@@ -20031,20 +20701,32 @@ rt.state(sTree, function(r)
 if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
 local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
+local researchSpeedupPolicyDenied = false
 if not hasYellowDiamondOverlay and st.speedupsUsed < MAX_FREE_RESEARCH_SPEEDUPS
 and anchors.btn_speedup_use_blue
-and r.tapAnchor("btn_speedup_use_blue", { quiet = true, afterMs = math.min(delay, 420) }) then
+and r.exists("btn_speedup_use_blue", { quiet = true }) then
+local ok, tag = r.commitSpend("speedup.research", "btn_speedup_use_blue", {
+edgeId = "edge:speedup.research->tech_research",
+context = "research",
+quiet = true,
+afterMs = math.min(delay, 420),
+})
+if ok then
 st.speedupsUsed = st.speedupsUsed + 1
 r.resetStagnation()
 if summary then
 summary.speedupsUsed = (summary.speedupsUsed or 0) + 1
 end
-r.trace("speedup_item_used", { source = "research", count = st.speedupsUsed })
+r.trace("speedup_item_used", { source = "research", item = "speedup.research", count = st.speedupsUsed })
 return
+elseif tag and tag ~= "anchor_not_found" then
+researchSpeedupPolicyDenied = true
+r.trace("research_speedup_policy_denied", { item = "speedup.research", reason = tag })
+end
 end
 if anchors.modal_upgrade_close_x
 and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
-r.trace("research_speedup_close", { used = st.speedupsUsed })
+r.trace("research_speedup_close", { used = st.speedupsUsed, policyDenied = researchSpeedupPolicyDenied })
 st.exitTicks = 0
 return sExit
 end
@@ -20076,15 +20758,26 @@ r.trace("shortage_resource_detected", { resource = detectedRes, source = "resear
 end
 local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
+local boxRes = (detectedRes == "iron" or detectedRes == "coal") and detectedRes
+or ((tracker.lastShortageResource == "iron" or tracker.lastShortageResource == "coal") and tracker.lastShortageResource)
+or "meat"
 if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
 for _, batchSpec in ipairs({
-{ anchor = "btn_get_more_batch_green_large", tier = "large" },
-{ anchor = "btn_get_more_batch_green", tier = "all" },
+{ anchor = "btn_get_more_batch_green_large", tier = "large", suffix = "box_10k" },
+{ anchor = "btn_get_more_batch_green", tier = "all", suffix = "box_1k" },
 }) do
 if anchors[batchSpec.anchor] then
-local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
+local bx, by = r.find(batchSpec.anchor, { quiet = true })
 if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
+local boxNodeId = "resource." .. boxRes .. "." .. batchSpec.suffix
+local ok = r.commitSpend(boxNodeId, batchSpec.anchor, {
+context = "shortage_refill",
+quiet = true,
+label = batchSpec.anchor,
+afterMs = delay + 150,
+})
+if ok then
+tracker.recordTap(batchSpec.anchor, bx, by)
 st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
 r.resetStagnation()
 if summary then
@@ -20093,28 +20786,44 @@ end
 r.trace("shortage_batch_refill", {
 source = "research",
 anchor = batchSpec.anchor,
+item = boxNodeId,
 tier = batchSpec.tier,
 batchUses = st.getMoreBatchUses,
 })
-r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, uses = st.getMoreBatchUses })
+r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, item = boxNodeId, uses = st.getMoreBatchUses })
 return
+end
 end
 end
 end
 end
 if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
-and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
+and r.exists("btn_get_more_use_green_large", { quiet = true }) then
+local boxNodeId = "resource." .. boxRes .. ".box_10k"
+if r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
+context = "shortage_refill",
+quiet = true,
+afterMs = math.min(delay, 480),
+}) then
 st.getMoreUses = st.getMoreUses + 1
 r.resetStagnation()
-r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
+r.trace("research_get_more_use_green", { tier = "large", item = boxNodeId, uses = st.getMoreUses })
 return
 end
+end
 if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
-and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
+and r.exists("btn_get_more_use_green", { quiet = true }) then
+local boxNodeId = "resource." .. boxRes .. ".box_1k"
+if r.commitSpend(boxNodeId, "btn_get_more_use_green", {
+context = "shortage_refill",
+quiet = true,
+afterMs = math.min(delay, 480),
+}) then
 st.getMoreUses = st.getMoreUses + 1
 r.resetStagnation()
-r.trace("research_get_more_use_green", { tier = "small", uses = st.getMoreUses })
+r.trace("research_get_more_use_green", { tier = "small", item = boxNodeId, uses = st.getMoreUses })
 return
+end
 end
 if anchors.modal_get_more_close_x
 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
@@ -21332,6 +22041,9 @@ if not nav.isStoreScreen(r, anchors) then
 return "waiting", "vendor_screen_not_visible"
 end
 if state.trades < maxTrades then
+local spendNode = tostring(opts.currencyNodeId or "resource.meat")
+local spendEdge = opts.edgeId
+local spendCtx = tostring(opts.context or "nomadic_merchant")
 local slotAnchors = opts.safeResourceSlotAnchors or SAFE_RESOURCE_SLOT_ANCHORS
 for i = 1, #slotAnchors do
 local slotAnchor = slotAnchors[i]
@@ -21339,6 +22051,30 @@ local spec = anchors and anchors[slotAnchor]
 if spec then
 local px, py, m = r.find(slotAnchor, { quiet = true })
 if px then
+local canTrade, denyReason, denyMeta = r.canSpend(spendNode, {
+edgeId = spendEdge,
+context = spendCtx,
+})
+if not canTrade then
+r.trace("economy_spend_blocked", {
+item = spendNode,
+edge = spendEdge or "",
+reason = denyReason or "policy_denied",
+hardForbidden = (denyMeta and denyMeta.hardForbidden == true) or false,
+context = spendCtx,
+anchor = slotAnchor,
+})
+r.trace("store_policy_denied", {
+item = spendNode,
+edge = spendEdge or "",
+anchor = slotAnchor,
+reason = denyReason or "policy_denied",
+})
+if type(r.persistSet) == "function" then
+r.persistSet("store_last_done_ts", os.time())
+end
+return "store_empty", "policy_denied"
+end
 local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
 local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
 local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
@@ -21362,13 +22098,25 @@ x = math.floor(tx + 0.5),
 y = math.floor(ty + 0.5),
 })
 end
-local ok, tag = r.tap(tx, ty, {
-raw = true,
-commit = commitFlag,
+local ok, tag
+if commitFlag then
+ok, tag = r.commitSpend(spendNode, slotAnchor, {
+edgeId = spendEdge,
+context = spendCtx,
+quiet = true,
 anchor = slotAnchor,
 label = labelPrefix .. "_" .. slotAnchor,
 afterMs = delayMs + 950,
 })
+else
+ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = false,
+anchor = slotAnchor,
+label = labelPrefix .. "_" .. slotAnchor,
+afterMs = delayMs + 950,
+})
+end
 if ok then
 if tracker and type(tracker.recordTap) == "function" then
 tracker.recordTap(slotAnchor, px, py)
@@ -21377,6 +22125,7 @@ r.resetStagnation()
 if tag == "dry_commit" then
 r.trace("store_trade_dry_commit", {
 anchor = slotAnchor,
+item = spendNode,
 x = math.floor(tx + 0.5),
 y = math.floor(ty + 0.5),
 })
@@ -21388,10 +22137,22 @@ summary.storeTrades = (summary.storeTrades or 0) + 1
 end
 r.trace("store_trade_resource_ok", {
 anchor = slotAnchor,
+item = spendNode,
 trades = state.trades,
 total = summary and summary.storeTrades or state.trades,
 })
 return "bought_resource_slot", slotAnchor
+elseif commitFlag and tag and tag ~= "anchor_not_found" then
+r.trace("store_policy_denied", {
+item = spendNode,
+edge = spendEdge or "",
+anchor = slotAnchor,
+reason = tag,
+})
+if type(r.persistSet) == "function" then
+r.persistSet("store_last_done_ts", os.time())
+end
+return "store_empty", "policy_denied"
 end
 end
 end
@@ -22009,6 +22770,22 @@ local spec = anchors and anchors[ea]
 if spec then
 local px, py, m = r.find(ea, { quiet = true })
 if px then
+local canEnh, enhReason, enhMeta = r.canSpend("item.hero_gear_stone", {
+edgeId = "edge:hero_gear_stone->hero_growth",
+context = "hero_gear_enhance",
+})
+if not canEnh then
+r.trace("economy_spend_blocked", {
+item = "item.hero_gear_stone",
+edge = "edge:hero_gear_stone->hero_growth",
+reason = enhReason or "policy_denied",
+hardForbidden = (enhMeta and enhMeta.hardForbidden == true) or false,
+context = "hero_gear_enhance",
+anchor = ea,
+})
+r.trace("hero_equip_enhance_policy_denied", { anchor = ea, reason = enhReason or "policy_denied" })
+break
+end
 local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
 local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
 local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
@@ -22032,17 +22809,29 @@ x = math.floor(tx + 0.5),
 y = math.floor(ty + 0.5),
 })
 end
-local ok, tag = r.tap(tx, ty, {
-raw = true,
-commit = commitFlag,
+local ok, tag
+if commitFlag then
+ok, tag = r.commitSpend("item.hero_gear_stone", ea, {
+edgeId = "edge:hero_gear_stone->hero_growth",
+context = "hero_gear_enhance",
+quiet = true,
 anchor = ea,
 label = labelPrefix .. "_enhance_" .. ea,
 afterMs = delayMs + 750,
 })
+else
+ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = false,
+anchor = ea,
+label = labelPrefix .. "_enhance_" .. ea,
+afterMs = delayMs + 750,
+})
+end
 if ok then
 r.resetStagnation()
 if tag == "dry_commit" then
-r.trace("hero_equip_dry_commit", { anchor = ea })
+r.trace("hero_equip_dry_commit", { anchor = ea, item = "item.hero_gear_stone" })
 return "dry_commit", ea
 end
 state.gearEnhanced = state.gearEnhanced + 1
@@ -22050,7 +22839,7 @@ if summary then
 summary.heroGearUpgrades = (summary.heroGearUpgrades or 0) + 1
 end
 nav.persistSet(r, "hero_equip_ts", os.time())
-r.trace("hero_equip_enhanced", { anchor = ea, count = state.gearEnhanced })
+r.trace("hero_equip_enhanced", { anchor = ea, item = "item.hero_gear_stone", count = state.gearEnhanced })
 return "gear_enhanced", ea
 end
 end
@@ -26400,16 +27189,69 @@ return true
 end
 return false
 end
-function M.selectQuickQueueCandidate(r, anchors, tried)
+local ALL_ACCEL_LINES = { "hospital", "build", "research", "troops" }
+function M.isQueueLineAllowedByPolicy(r, line, context)
+local nodeId, edgeId = sharedAccel.resolveSpeedupPolicyTarget({ queueLine = line })
+local ctx = tostring(context or "accel_ops")
+local ok, reason, meta = r.canSpend(nodeId, { edgeId = edgeId, context = ctx })
+return ok, reason, meta, nodeId, edgeId
+end
+function M.isAnySpeedupLineAllowed(r, context)
+local lastReason, lastMeta, lastNode, lastEdge = nil, nil, "speedup.build", "edge:speedup.build->building_upgrade"
+for i = 1, #ALL_ACCEL_LINES do
+local line = ALL_ACCEL_LINES[i]
+local ok, reason, meta, nodeId, edgeId = M.isQueueLineAllowedByPolicy(r, line, context)
+if ok then
+return true, line, nil, nil, nodeId, edgeId
+end
+if line == "build" then
+lastReason, lastMeta, lastNode, lastEdge = reason, meta, nodeId, edgeId
+end
+end
+return false, nil, lastReason, lastMeta, lastNode, lastEdge
+end
+function M.selectQuickQueueCandidate(r, anchors, tried, opts)
 tried = tried or {}
+opts = opts or {}
+local respectPolicy = opts.respectPolicy == true
+local spendCtx = tostring(opts.context or "accel_ops")
 local snap = sharedQueue.readCitySnapshot(r, anchors)
-if not tried.build and snap.builder1 == "busy" and snap.builder1Anchor then
+local function allowLine(line, rowAnchor)
+if not respectPolicy then
+return true
+end
+local ok, reason, meta, nodeId, edgeId = M.isQueueLineAllowedByPolicy(r, line, spendCtx)
+if ok then
+return true
+end
+local logKey = line .. "_policy_logged"
+if not tried[logKey] then
+tried[logKey] = true
+r.trace("economy_spend_blocked", {
+item = nodeId,
+edge = edgeId or "",
+reason = reason or "policy_denied",
+hardForbidden = (meta and meta.hardForbidden == true) or false,
+context = spendCtx,
+anchor = rowAnchor or "btn_speedup_use_blue",
+})
+r.trace("accel_ops_queue_policy_skipped", {
+queue = line,
+item = nodeId,
+reason = reason or "policy_denied",
+})
+end
+return false
+end
+if not tried.build and snap.builder1 == "busy" and snap.builder1Anchor and allowLine("build", snap.builder1Anchor) then
 return "build", snap.builder1Anchor, snap
 end
-if not tried.research and snap.research == "busy" and snap.researchAnchor == "quick_queue_research_busy_go" then
+if not tried.research and snap.research == "busy" and snap.researchAnchor == "quick_queue_research_busy_go"
+and allowLine("research", "quick_queue_research_busy_go") then
 return "research", "quick_queue_research_busy_go", snap
 end
-if not tried.troops and snap.troops == "busy" and snap.troopsAnchor == "quick_queue_troop_busy_go" then
+if not tried.troops and snap.troops == "busy" and snap.troopsAnchor == "quick_queue_troop_busy_go"
+and allowLine("troops", "quick_queue_troop_busy_go") then
 return "troops", "quick_queue_troop_busy_go", snap
 end
 return nil, nil, snap
@@ -26474,6 +27316,8 @@ uses = state.uses,
 end
 local status, detail = sharedAccel.stepAccelerate(r, anchors, nav, tracker, state.accel, {
 summary = summary,
+queueLine = queueLine,
+context = opts.context or "accel_ops",
 commit = commitFlag,
 maxUses = maxUses,
 delayMs = delayMs,
@@ -26520,6 +27364,15 @@ hazard = detail or "shared_accel_hazard",
 uses = state.uses,
 })
 return "hazard_blocked", detail
+end
+if status == "accel_policy_denied" then
+nav.persistSet(r, "accel_ops_done_ts", os.time())
+r.trace("accel_ops_policy_denied", {
+queue = queueLine,
+reason = detail or "policy_denied",
+cooldownSec = ACCEL_OPS_EMPTY_COOLDOWN_SEC,
+})
+return "policy_denied", detail
 end
 if status == "accel_no_free_coupons" then
 nav.persistSet(r, "accel_ops_done_ts", os.time())
@@ -26602,13 +27455,37 @@ r.trace("accel_ops_hazard_blocked", { phase = "enter", hazard = hazardName })
 st.exitTicks = 0
 return sExit
 end
+local anyLineAllowed, _, allDenyReason, allDenyMeta, allDenyNode, allDenyEdge = M.isAnySpeedupLineAllowed(r, "accel_ops")
+if not anyLineAllowed then
+st.outcome = "policy_denied"
+nav.persistSet(r, "accel_ops_done_ts", os.time())
+r.trace("economy_spend_blocked", {
+item = allDenyNode,
+edge = allDenyEdge or "",
+reason = allDenyReason or "policy_denied",
+hardForbidden = (allDenyMeta and allDenyMeta.hardForbidden == true) or false,
+context = "accel_ops",
+anchor = "btn_speedup_use_blue",
+})
+r.trace("accel_ops_policy_denied", {
+queue = "all",
+reason = allDenyReason or "policy_denied",
+cooldownSec = ACCEL_OPS_EMPTY_COOLDOWN_SEC,
+})
+if nav.isInCity(r, anchors) and not sharedQueue.isDrawerOpen(r, anchors) then
+return finish(r, "accel_ops_policy_denied")
+end
+st.exitTicks = 0
+return sExit
+end
 if select(1, sharedAccel.isAccelModalOpen(r, anchors, opts)) then
 st.work.activeQueue = st.activeQueue or "build"
 st.waitTicks = 0
 return sAct
 end
 if nav.isHospitalScreen(r, anchors) then
-if isHospitalHealingActive(r, anchors) then
+if select(1, M.isQueueLineAllowedByPolicy(r, "hospital", "accel_ops"))
+and isHospitalHealingActive(r, anchors) then
 st.activeQueue = "hospital"
 st.work.activeQueue = "hospital"
 local opened, tag = tryOpenSpeedupModalFromBuilding(r, anchors, delay, opts)
@@ -26655,7 +27532,10 @@ and r.exists("quick_queue_tab_city_inactive", { quiet = true }) then
 sharedQueue.switchTab(r, anchors, "city", { delayMs = delay })
 return
 end
-local line, rowAnchor = M.selectQuickQueueCandidate(r, anchors, st.tried)
+local line, rowAnchor = M.selectQuickQueueCandidate(r, anchors, st.tried, {
+respectPolicy = true,
+context = "accel_ops",
+})
 if line and rowAnchor then
 local jStatus = sharedQueue.jumpToQueueRow(r, anchors, rowAnchor, {
 commit = false,
@@ -26688,6 +27568,7 @@ return sExit
 end
 if nav.isInCity(r, anchors) and not st.jumpedQueue then
 if not st.tried.hospital and not st.hospitalBubbleTapped
+and select(1, M.isQueueLineAllowedByPolicy(r, "hospital", "accel_ops"))
 and anchors.signal_city_hospital_wounded_bubble
 and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
 st.hospitalBubbleTapped = true
@@ -26740,7 +27621,8 @@ if status == "used" then
 st.waitTicks = 0
 return
 end
-if status == "dry_commit" or status == "done" or status == "no_speedups" or status == "hazard_blocked" then
+if status == "dry_commit" or status == "done" or status == "no_speedups"
+or status == "policy_denied" or status == "hazard_blocked" then
 st.outcome = status
 r.trace("accel_ops_act_finish", {
 queue = st.activeQueue or "unknown",
@@ -27007,7 +27889,7 @@ delayMs = delay,
 paidHazardRects = opts.paidHazardRects,
 })
 if status == "dry_commit" or status == "used" or status == "done"
-or status == "no_speedups" or status == "hazard_blocked" then
+or status == "no_speedups" or status == "policy_denied" or status == "hazard_blocked" then
 st.outcome = status
 r.trace("accel_ops_solo_act_finish", {
 queue = st.activeQueue or "build",
@@ -28729,11 +29611,12 @@ btn_world_beast_attack_orange = true,
 world_beast_card_cta = true,
 world_search_drawer_search = true,
 }
-local function anyExists(r, anchors, names, skipRadial, skipWorldMap)
+local function anyExists(r, anchors, names, skipRadial, skipWorldMap, skipSkillTip)
 for i = 1, #names do
 local name = names[i]
 if (not skipRadial or not RADIAL_ANCHORS[name])
 and (not skipWorldMap or not WORLD_MAP_ONLY_ANCHORS[name])
+and (not skipSkillTip or name ~= "explore_skill_tutorial_tip")
 and anchors[name] and r.exists(name, { quiet = true }) then
 return true
 end
@@ -30210,12 +31093,16 @@ and (tracker.inHeroDetail == true
 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
 or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
 or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
+local onBarracksSubscreen = not cityHudVisible and (
+(anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+)
 local onResearchModal = anchors.research_screen_marker
 and r.exists("research_screen_marker", { quiet = true })
 and anchors.btn_research_start_blue
 and r.exists("btn_research_start_blue", { quiet = true })
 if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
-and not onResearchModal and not tracker.needResourceRefill
+and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
 and allowFurnaceClimb and isReady("furnace")
 and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
 return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
@@ -30250,10 +31137,12 @@ or (anchors.btn_world_gather_deploy_blue and hasTopBackArrow
 and r.exists("btn_world_gather_deploy_blue", { quiet = true }))) then
 return dispatchTo(r, "gather_resume", sWorldGatherEnter, "gather", 120)
 end
+local suppressSkillTip = hasTopBackArrow or onBarracksSubscreen
+or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
 local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-local onExploreScreen = not cityHudVisible and not onChatScreen
-and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS)
+local onExploreScreen = not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip)
 if tracker.inArenaFlow and not cityHudVisible and not onChatScreen
 and anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }) then
 if not tracker.arenaQuickDeployed
@@ -30352,10 +31241,10 @@ r.resetStagnation()
 return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
 end
 if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer
-and not onConstructionSheet and not onConstructionOrUpgradeSheet
 and not nav.isHospitalScreen(r, anchors)
+and (onBarracksSubscreen or (not onConstructionSheet and not onConstructionOrUpgradeSheet))
 and allowGuide and isReady("barracks")
-and anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow) then
+and (onBarracksSubscreen or anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow)) then
 return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
 end
 local onResearchTree = anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
@@ -30403,10 +31292,14 @@ or anyExists(r, anchors, INTEL_SUBSCREEN_ANCHORS)
 or (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))) then
 return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
 end
-if not cityHudVisible and not onChatScreen and allowExplore and not exploreDefeatLocked and isReady("explore") and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS) then
+if not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+and allowExplore and not exploreDefeatLocked and isReady("explore")
+and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
 r.resetStagnation()
 return dispatchTo(r, "explore_resume", sExpEnter, "explore")
-elseif not cityHudVisible and not onChatScreen and allowGuide and not exploreDefeatLocked and isReady("guide") and modExplore.isActive(r, anchors, tracker) then
+elseif not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+and allowGuide and not exploreDefeatLocked and isReady("guide")
+and modExplore.isActive(r, anchors, tracker) then
 return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
 end
 if not cityHudVisible and not onBagScreen and not onVipScreen and not onHeroScreen
@@ -30540,6 +31433,11 @@ tracker.worldOverlayDismissTries = 0
 tracker.worldExitTries = 0
 if tracker.newSpeedupsHarvested then
 tracker.newSpeedupsHarvested = false
+local buildSpeedupAllowed = select(1, r.canSpend("speedup.build", {
+edgeId = "edge:speedup.build->building_upgrade",
+context = "autoloop",
+}))
+if buildSpeedupAllowed then
 tracker.speedupsExhausted = false
 clearEmptyLock("furnace")
 if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
@@ -30553,6 +31451,7 @@ end
 if tracker.furnaceBusyWaitingSpeedup then
 tracker.furnaceBusyWaitingSpeedup = false
 clearCooldown("furnace")
+end
 end
 end
 if tracker.resourcesRefilled then

@@ -1992,12 +1992,18 @@ M.EXPLORATION = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.68 (`ISS-858a1306` / `hsqsl#35`): Tightened `sim=88 -> 93`, `minScore=0.96`, `fallback=false`, `strictRegion=true`,
+    -- explicit `capture={1440,3200}` -> 0 FP on 720p Barracks training progress card (which previously tapped yellow `立即完成 💎`).
     explore_skill_tutorial_tip = {
         mainColor = "0x16517B",
         offsets = "-302|-32|0xD5F0FF,182|-16|0x597C99,-181|16|0xBDD8E8,-241|-8|0x8EAAC0,61|0|0x6D96B3,121|-16|0x19527B",
         region = { 360, 2540, 1080, 2670 },
-        similarity = 88,
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -60, 335 },
+        capture = { 1440, 3200 },
         attach = "bottom",
     },
     btn_explore_return_city = {
