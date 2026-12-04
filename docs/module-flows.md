@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.65`**（Wave 56.65，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`414` 个无损视觉锚点**、`35` 个主调度入口 / `40` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十四大业务模块 **34 / 39 = 87.2% 建成 + 133 runtime edges** + Wave 30 Lv.15+ 英雄装备 `英雄装备`/`专属装备激活` 实证闭环！）
+> **对应代码基线**：**`whiteout-autoloop v1.50.66`**（Wave 56.66，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`415` 个无损视觉锚点**、`35` 个主调度入口 / `40` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十四大业务模块 **34 / 39 = 87.2% 建成 + 133 runtime edges** + Wave 31 720p `research` 解锁与 `获取更多` 免费绿包补给修通升炉 F16！）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,10 +27,10 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.65`）
+## 全局模块总览表（Master Module Overview · `v1.50.66`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.65`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`414` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.66`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`415` 锚点）
 
 | 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.60 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.65` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈（Wave 56.65 升级 `mod_hero_equip.lua` 为实证 Lv.15+ 英雄装备 `快速穿戴`/`专属装备激活`/免费经验强化闭环，严禁左侧 `一键脱下` 与 `穿戴列表` `前往获取`，完整保留 Lv.<15 `equip_tab_padlock_lv15` 6h 退避）。
+`whiteout-autoloop v1.50.66` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈（Wave 56.66 新增 720p/三分辨率时钟+蓝底 `btn_research_start_blue_720p` 严距左侧黄色 `立即完成` 解锁 `mumu2` 科技研究，并拓宽 `btn_get_more_use_green_large` 至第 2 行 `1K` 免费资源包 + `stillHasGreenBags` 护栏彻底消除过早 `bag_exhausted` 假退避）。
 
 ```mermaid
 flowchart LR

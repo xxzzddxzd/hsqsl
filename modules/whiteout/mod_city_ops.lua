@@ -56,14 +56,17 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         local batchUses = tracker.getMoreBatchUsesInVisit or 0
         local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
             and r.exists("btn_diamond_instant_yellow", { quiet = true })
-        if not hasYellowDiamondOverlay and batchUses < 4 then
+        -- Wave 56.66 (Ops Wave 31): Raise zero-diamond green refill caps (batchUses < 8 / streak < 6, large < 16, small < 12)
+        -- so 26K+ Iron/Coal shortages (e.g. Embassy Lv.15 / Furnace Lv.16 with 600+ free 1K bags!) finish in one clean visit!
+        -- Strictly green-only free bags — NEVER yellow `购买并使用`, NEVER bottom `一键补齐所有`, NEVER `前往`!
+        if not hasYellowDiamondOverlay and batchUses < 8 then
             for _, batchSpec in ipairs({
                 { anchor = "btn_get_more_batch_green_large", tier = "large" },
                 { anchor = "btn_get_more_batch_green", tier = "all" },
             }) do
                 if anchors[batchSpec.anchor] then
                     local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
-                    if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 2) then
+                    if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
                         tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
                         r.resetStagnation()
                         tracker.getMoreBatchUsesInVisit = batchUses + 1
@@ -83,37 +86,49 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 end
             end
         end
-        if not hasYellowDiamondOverlay and getMoreUses < 6 and anchors.btn_get_more_use_green_large
-            and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
+        if not hasYellowDiamondOverlay and getMoreUses < 16 and anchors.btn_get_more_use_green_large
+            and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 420) }) then
             r.resetStagnation()
             tracker.getMoreUsesInVisit = getMoreUses + 1
             if summary then
                 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
             end
-            r.trace("city_ops_get_more_use_green", { tier = "large", count = summary and summary.bagItemsUsed or 1 })
+            r.trace("city_ops_get_more_use_green", { tier = "large", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
             tracker.lastCityOpsAction = "progress"
             return true
         end
-        if not hasYellowDiamondOverlay and getMoreUses < 2 and anchors.btn_get_more_use_green
-            and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
+        if not hasYellowDiamondOverlay and getMoreUses < 12 and anchors.btn_get_more_use_green
+            and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 420) }) then
             r.resetStagnation()
             tracker.getMoreUsesInVisit = getMoreUses + 1
             if summary then
                 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
             end
-            r.trace("city_ops_get_more_use_green", { tier = "small", count = summary and summary.bagItemsUsed or 1 })
+            r.trace("city_ops_get_more_use_green", { tier = "small", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
             tracker.lastCityOpsAction = "progress"
             return true
         end
+        local stillHasGreenBags = not hasYellowDiamondOverlay and (
+            (anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
+            or (anchors.btn_get_more_batch_green and r.exists("btn_get_more_batch_green", { quiet = true }))
+            or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
+            or (anchors.btn_get_more_use_green and r.exists("btn_get_more_use_green", { quiet = true }))
+        )
         if anchors.modal_get_more_close_x
             and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
-            r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
             tracker.getMoreUsesInVisit = 0
             tracker.getMoreBatchUsesInVisit = 0
-            tracker.getMoreExhausted = true
-            tracker.needResourceRefill = true
             tracker.resetStreak()
-            tracker.lastCityOpsAction = "get_more_close_empty"
+            if stillHasGreenBags then
+                -- Per-visit safety cap reached while FREE green bags STILL exist -> do NOT falsely mark bag exhaustion!
+                r.trace("city_ops_get_more_visit_cap", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
+                tracker.lastCityOpsAction = "progress"
+            else
+                r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+                tracker.getMoreExhausted = true
+                tracker.needResourceRefill = true
+                tracker.lastCityOpsAction = "get_more_close_empty"
+            end
             return true
         end
     else

@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.65 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.66 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.65 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 30 (`ISS-bc51e6f5` Lv.15+ Unlocked Hero Gear `英雄装备` & Exclusive Gear `专属装备激活` in `mod_hero_equip.lua` — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- upgrade `mod_hero_equip.lua` from Lv.14 placeholder to real empirically verified Lv.15 Hero Gear (`ui_panel_hero_heroequipsubpanel`: safe right-side `快速穿戴` `BtnQuickLoad` strictly `>=348px` clear of left P0 `一键脱下` `BtnUnload`, free `专属装备激活` `激活` shards, bounded free XP `强化`, `穿戴列表` immediate `BtnClose` never tapping `前往获取`), preserving 100% Lv.<15 `equip_tab_padlock_lv15` `hero_equip_not_unlocked` (`6h` `rt.persist` backoff) on `mumu1`/`mumu2`;
--- add 7 deterministic 0%-FP lossless `M.HERO` Lv.15 Hero Gear anchors (`407 -> 414` anchors); 32 modules, 414 anchors, ZERO spend.
+-- Wave 56.66 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 31 (`ISS-74ed1516` / `hsqsl#31` + `ISS-66092718` — `mumu2` 720p `research` Unlock + Lead `phone` `Get More` Bag Refill Fix to Unlock Embassy Lv.15 & Furnace Lv.16 — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- add 3-res clock+blue `btn_research_start_blue_720p` (`414 -> 415` anchors, strictly right half `x >= 0.48*W` clear of left yellow `立即完成 💎`) + flicker-resilient `mod_research.lua` `sEnter` (`sleep(400)` + left-edge fallback);
+-- widen `btn_get_more_use_green_large` region `y1: 1620 -> 1320` to cover Row 2 `1K` green bags (`609` free `1K铁矿`), raise safe zero-spend green refill caps (`batchUses<8 / streak<6`, `large<16`, `small<12`), and add `stillHasGreenBags` guard in `mod_city_ops.lua` so per-visit caps never falsely set `tracker.getMoreExhausted = true`; 32 modules, 415 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

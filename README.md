@@ -8,7 +8,7 @@
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 32 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 414 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.65 Lv.15+ 英雄装备 7 锚点、Wave 56.64 3 跨屏硬化锚点、Wave 56.63 无尽试炼 `M.TRIALS` 5 锚点、Wave 56.62 跨日统筹 `M.MACRO_PLAN` 5 锚点）
+│   ├── common_anchors.lua             # 415 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.66 `btn_research_start_blue_720p` 与 `btn_get_more_use_green_large` 第2行 `1K` 拓宽、Wave 56.65 Lv.15+ 英雄装备 7 锚点、Wave 56.64 3 跨屏硬化锚点）
 │   ├── common_nav.lua                 # 全局打断与通用返回/导航 + **Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` 桥接，全仓 `crossSliceGlobalCount = 0`)**
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather`、`mod_bank_embassy` 与 `mod_accel_ops` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
@@ -47,7 +47,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.65 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.65 Lv.15+ 英雄装备与专属装备闭环）
+    ├── whiteout-autoloop/             # v1.50.66 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.66 720p 科研解锁 + `获取更多` 免费绿包补给修通升炉 F16）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -59,7 +59,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.65`，内嵌 `gmRuntime v2.6.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.66`，内嵌 `gmRuntime v2.6.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

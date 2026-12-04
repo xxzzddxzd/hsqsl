@@ -3525,10 +3525,12 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.66 (Ops Wave 31): Widened y1 from 1620 -> 1320 so Row 2 `1K` green `使用` (y=1465 on phone 54bc PNG, 609 free 1K Iron bags!)
+    -- is covered alongside Row 3 `10K` (strictly below Row 1 `100` at y=1178 and strictly green 0x26B756 — 0% FP on yellow 购买并使用!).
     btn_get_more_use_green_large = {
         mainColor = "0x26B756",
         offsets = "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3",
-        region = { 964, 1620, 1355, 2140 },
+        region = { 964, 1320, 1355, 2140 },
         similarity = 88,
         tapOffset = { 0, -25 },
         attach = "right",
@@ -3695,6 +3697,21 @@ M.RESEARCH = {
         region = { 860, 2240, 1170, 2405 },
         similarity = 88,
         tapOffset = { 0, 60 },
+        attach = "center",
+    },
+    -- Wave 56.66 (Ops Wave 31 / ISS-66092718 + ISS-74ed1516): 0.5x/3-res safe blue `研究` + orange-cream clock icon anchor
+    -- extracted from mumu2 720x1280 `4f81/cycle_1_after.png` (`武器特训I`); strictly right half `x >= 390` (>= 780 @ 1440w),
+    -- spans 2..5-row tech modals (`y = 845..1065`), 0% collision with left yellow `立即完成 💎`!
+    btn_research_start_blue_720p = {
+        mainColor = "0x4FA5FC",
+        offsets = "-17|8|0xC45C5C,-9|4|0xFFF0D0,5|23|0x4FA5FC,-31|-8|0x4FA5FC,-31|23|0x4FA5FC",
+        region = { 390, 845, 540, 1020 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 43, -8 },
+        capture = { 720, 1280 },
         attach = "center",
     },
     btn_research_alliance_help_blue = {

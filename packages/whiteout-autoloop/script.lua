@@ -5038,7 +5038,7 @@ attach = "center",
 btn_get_more_use_green_large = {
 mainColor = "0x26B756",
 offsets = "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3",
-region = { 964, 1620, 1355, 2140 },
+region = { 964, 1320, 1355, 2140 },
 similarity = 88,
 tapOffset = { 0, -25 },
 attach = "right",
@@ -5200,6 +5200,18 @@ offsets = "48|53|0x182B44,-96|-8|0x99E2FF,-24|38|0x787878,48|7|0x4693E1,48|30|0x
 region = { 860, 2240, 1170, 2405 },
 similarity = 88,
 tapOffset = { 0, 60 },
+attach = "center",
+},
+btn_research_start_blue_720p = {
+mainColor = "0x4FA5FC",
+offsets = "-17|8|0xC45C5C,-9|4|0xFFF0D0,5|23|0x4FA5FC,-31|-8|0x4FA5FC,-31|23|0x4FA5FC",
+region = { 390, 845, 540, 1020 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 43, -8 },
+capture = { 720, 1280 },
 attach = "center",
 },
 btn_research_alliance_help_blue = {
@@ -16028,14 +16040,14 @@ local getMoreUses = tracker.getMoreUsesInVisit or 0
 local batchUses = tracker.getMoreBatchUsesInVisit or 0
 local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
-if not hasYellowDiamondOverlay and batchUses < 4 then
+if not hasYellowDiamondOverlay and batchUses < 8 then
 for _, batchSpec in ipairs({
 { anchor = "btn_get_more_batch_green_large", tier = "large" },
 { anchor = "btn_get_more_batch_green", tier = "all" },
 }) do
 if anchors[batchSpec.anchor] then
 local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
-if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 2) then
+if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
 tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
 r.resetStagnation()
 tracker.getMoreBatchUsesInVisit = batchUses + 1
@@ -16055,37 +16067,48 @@ end
 end
 end
 end
-if not hasYellowDiamondOverlay and getMoreUses < 6 and anchors.btn_get_more_use_green_large
-and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
+if not hasYellowDiamondOverlay and getMoreUses < 16 and anchors.btn_get_more_use_green_large
+and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 420) }) then
 r.resetStagnation()
 tracker.getMoreUsesInVisit = getMoreUses + 1
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
-r.trace("city_ops_get_more_use_green", { tier = "large", count = summary and summary.bagItemsUsed or 1 })
+r.trace("city_ops_get_more_use_green", { tier = "large", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
 tracker.lastCityOpsAction = "progress"
 return true
 end
-if not hasYellowDiamondOverlay and getMoreUses < 2 and anchors.btn_get_more_use_green
-and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
+if not hasYellowDiamondOverlay and getMoreUses < 12 and anchors.btn_get_more_use_green
+and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 420) }) then
 r.resetStagnation()
 tracker.getMoreUsesInVisit = getMoreUses + 1
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
-r.trace("city_ops_get_more_use_green", { tier = "small", count = summary and summary.bagItemsUsed or 1 })
+r.trace("city_ops_get_more_use_green", { tier = "small", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
 tracker.lastCityOpsAction = "progress"
 return true
 end
+local stillHasGreenBags = not hasYellowDiamondOverlay and (
+(anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
+or (anchors.btn_get_more_batch_green and r.exists("btn_get_more_batch_green", { quiet = true }))
+or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
+or (anchors.btn_get_more_use_green and r.exists("btn_get_more_use_green", { quiet = true }))
+)
 if anchors.modal_get_more_close_x
 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
-r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
 tracker.getMoreUsesInVisit = 0
 tracker.getMoreBatchUsesInVisit = 0
+tracker.resetStreak()
+if stillHasGreenBags then
+r.trace("city_ops_get_more_visit_cap", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
+tracker.lastCityOpsAction = "progress"
+else
+r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
 tracker.getMoreExhausted = true
 tracker.needResourceRefill = true
-tracker.resetStreak()
 tracker.lastCityOpsAction = "get_more_close_empty"
+end
 return true
 end
 else
@@ -19890,21 +19913,32 @@ return finish(r, "research_qq_timeout")
 end
 return
 end
-if nav.isInCity(r, anchors) and nav.hasQuickQueueTab(r, anchors) then
+if nav.isInCity(r, anchors) then
 st.phase = st.phase + 1
-if st.phase <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
-r.trace("research_open_quick_queue", {})
+if st.phase <= 3 and nav.hasQuickQueueTab(r, anchors) and nav.openQuickQueue(r, anchors, delay + 600) then
+r.trace("research_open_quick_queue", { attempt = st.phase })
 return
 end
+if st.phase == 3 or st.phase == 5 then
+r.tap(20, 1360, { attach = "left", label = "research_open_quick_queue_edge", afterMs = delay + 600 })
+r.resetStagnation()
+r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
+return
+end
+if st.phase >= 6 then
 return finish(r, "quick_queue_unavailable")
+end
+r.sleep(400)
+return
 end
 if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
 return
 end
 st.phase = st.phase + 1
-if st.phase >= 4 then
+if st.phase >= 6 then
 return finish(r, "research_enter_timeout")
 end
+r.sleep(400)
 end)
 rt.state(sTree, function(r)
 if anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }) then
@@ -19955,14 +19989,14 @@ r.trace("shortage_resource_detected", { resource = detectedRes, source = "resear
 end
 local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
-if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 4 then
+if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
 for _, batchSpec in ipairs({
 { anchor = "btn_get_more_batch_green_large", tier = "large" },
 { anchor = "btn_get_more_batch_green", tier = "all" },
 }) do
 if anchors[batchSpec.anchor] then
 local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
-if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 2) then
+if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
 tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
 st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
 r.resetStagnation()
@@ -19981,14 +20015,14 @@ end
 end
 end
 end
-if not hasYellowDiamondOverlay and st.getMoreUses < 6 and anchors.btn_get_more_use_green_large
+if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
 and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
 st.getMoreUses = st.getMoreUses + 1
 r.resetStagnation()
 r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
 return
 end
-if not hasYellowDiamondOverlay and st.getMoreUses < 6 and anchors.btn_get_more_use_green
+if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
 and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
 st.getMoreUses = st.getMoreUses + 1
 r.resetStagnation()
@@ -20016,14 +20050,29 @@ local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
 local onTechDetailModal = anchors.modal_upgrade_close_x
 and r.exists("modal_upgrade_close_x", { quiet = true })
-if onTechDetailModal and not hasDiamondOverlay and anchors.btn_research_start_blue then
-local px, py, m = r.find("btn_research_start_blue", { quiet = true })
-if px and st.startAttempts < 3 and not (tracker.isSameSpot("btn_research_start_blue", px, py) and tracker.streak >= 3) then
-tracker.tapMatch(r, anchors, "btn_research_start_blue", px, py, m, delay + 750)
+if onTechDetailModal and not hasDiamondOverlay and st.startAttempts < 3 then
+local devW = 1440
+if type(getScreenSize) == "function" then
+local gw = select(1, getScreenSize())
+if type(gw) == "number" and gw > 0 then devW = gw end
+end
+local startAnchor, px, py, m = nil, nil, nil, nil
+for _, candName in ipairs({ "btn_research_start_blue", "btn_research_start_blue_720p" }) do
+if anchors[candName] then
+local fx, fy, fm = r.find(candName, { quiet = true })
+if fx and fx >= (0.48 * devW) then
+startAnchor, px, py, m = candName, fx, fy, fm
+break
+end
+end
+end
+if px and startAnchor and not (tracker.isSameSpot(startAnchor, px, py) and tracker.streak >= 3) then
+tracker.tapMatch(r, anchors, startAnchor, px, py, m, delay + 750)
 st.startPending = true
 st.startAttempts = st.startAttempts + 1
 r.resetStagnation()
 r.trace("research_start_tapped", {
+anchor = startAnchor,
 attempt = st.startAttempts,
 tab = st.currentTab,
 scroll = st.scrollIdx,

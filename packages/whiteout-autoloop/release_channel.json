@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.65",
-  "previousVersion": "1.50.64",
-  "verifiedRunId": "phone_20261204_074226_4117",
+  "promotedVersion": "1.50.66",
+  "previousVersion": "1.50.65",
+  "verifiedRunId": "phone_20261204_082645_fa34",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 30 v1.50.65 (Live-Unlocked Lv.15+ Hero Gear & Exclusive Gear in mod_hero_equip.lua, 414 anchors, 133 runtime edges, 86 golden corpus PNGs, 1,012KB compacted / 50.6% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 7/7 new anchors 0.00% FP + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (a341 DRY_COMMIT_PASS 226px + 4117 live Molly 雪精灵 activation heroGearUpgrades=1 exact +30,000 Power -> 2,116,857! + 2783 idempotent PASS + 6f47 autoloop 100% effective 0 issues, ISS-fa642302 resolved), mumu1 Lv.<15 (74d6 DRY_COMMIT_PASS hero_equip_not_unlocked 6h CD 92px + c191 autoloop 0% ineff 0 issues, ISS-90aa4b44 resolved, 1,151,674 Power), mumu2 Lv.10 (8e90 DRY_COMMIT_PASS 379px + 8bb3 autoloop 0 issues, 748,489 Power Research Lv.6, +50 diamonds). ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-bc51e6f5 (hsqsl#28), ISS-90aa4b44 (hsqsl#29), & ISS-fa642302 (hsqsl#30).",
-  "promotedAt": "2026-12-04T07:58:42.336Z",
+  "qaNotes": "Ops Wave 31 v1.50.66 (mumu2 720p research unlock via btn_research_start_blue_720p + Lead phone widened Row-2 btn_get_more_use_green_large & stillHasGreenBags guard, 415 anchors, 1,014KB compacted / 50.7% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (btn_research_start_blue_720p 8/8 TP 0/542 FP, btn_get_more_use_green_large 6/6 TP 0/544 FP) + crossSliceGlobalCount=0; L4 independent 3-device QA PASS (7/7 cycles 0 issues & ZERO ECONNRESET): mumu2 (0e07: eff 0.5, Academy upgrading Lv.7, btn_research_start_blue_720p 2/2 TP 0/78 FP, 749,401 Power, 7,137 diamonds +100), phone (c605+fa34: eff 1.0 ineff 0.0, bagItemsUsed 29, shortageBatchRefills 2, resource_shortage 0, exploreWins 1, 2,121,745 Power, 27,523 diamonds +60), mumu1 (954b: ineff 0.2, 0 cross-res FPs, 1,162,705 Power +11K, 7,518 diamonds). Exact 0 diamonds spent across all 3 devices. Resolves ISS-74ed1516 (hsqsl#31) & ISS-66092718.",
+  "promotedAt": "2026-12-04T08:36:31.960Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.46",
-      "previousVersion": "1.50.45",
-      "verifiedRunId": "mumu1_20261203_174244_03ca",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 11 (Col 0 Leaf-First #4 S8_accel / shared_accel.lua + ISS-59b89693 + ISS-9253d345) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.46, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 16/16 PASS across all 4 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (phone_20261203_172238_cc11), mumu1 (mumu1_20261203_174037_2dad btn_speedup_use_blue 1011,1583), mumu2 (mumu2_20261203_174813_1821 btn_speedup_use_blue 507,791); L4 Live Fire & Default Autoloop consumed 17 real free blue speedups (+5 upgrades) with exact 0 diamond spend across all 3 devices (phone 26110->26110, mumu1 7228->7228 timer 03:28:55->02:27:24, mumu2 6582->6582 100% effective actions). Resolves ISS-c957a416, ISS-59b89693, ISS-9253d345.",
-      "promotedAt": "2026-12-03T17:54:47.406Z"
-    },
     {
       "action": "promote",
       "version": "1.50.47",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 30 v1.50.65 (Live-Unlocked Lv.15+ Hero Gear & Exclusive Gear in mod_hero_equip.lua, 414 anchors, 133 runtime edges, 86 golden corpus PNGs, 1,012KB compacted / 50.6% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 7/7 new anchors 0.00% FP + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (a341 DRY_COMMIT_PASS 226px + 4117 live Molly 雪精灵 activation heroGearUpgrades=1 exact +30,000 Power -> 2,116,857! + 2783 idempotent PASS + 6f47 autoloop 100% effective 0 issues, ISS-fa642302 resolved), mumu1 Lv.<15 (74d6 DRY_COMMIT_PASS hero_equip_not_unlocked 6h CD 92px + c191 autoloop 0% ineff 0 issues, ISS-90aa4b44 resolved, 1,151,674 Power), mumu2 Lv.10 (8e90 DRY_COMMIT_PASS 379px + 8bb3 autoloop 0 issues, 748,489 Power Research Lv.6, +50 diamonds). ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-bc51e6f5 (hsqsl#28), ISS-90aa4b44 (hsqsl#29), & ISS-fa642302 (hsqsl#30).",
       "promotedAt": "2026-12-04T07:58:42.336Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.66",
+      "previousVersion": "1.50.65",
+      "verifiedRunId": "phone_20261204_082645_fa34",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 31 v1.50.66 (mumu2 720p research unlock via btn_research_start_blue_720p + Lead phone widened Row-2 btn_get_more_use_green_large & stillHasGreenBags guard, 415 anchors, 1,014KB compacted / 50.7% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (btn_research_start_blue_720p 8/8 TP 0/542 FP, btn_get_more_use_green_large 6/6 TP 0/544 FP) + crossSliceGlobalCount=0; L4 independent 3-device QA PASS (7/7 cycles 0 issues & ZERO ECONNRESET): mumu2 (0e07: eff 0.5, Academy upgrading Lv.7, btn_research_start_blue_720p 2/2 TP 0/78 FP, 749,401 Power, 7,137 diamonds +100), phone (c605+fa34: eff 1.0 ineff 0.0, bagItemsUsed 29, shortageBatchRefills 2, resource_shortage 0, exploreWins 1, 2,121,745 Power, 27,523 diamonds +60), mumu1 (954b: ineff 0.2, 0 cross-res FPs, 1,162,705 Power +11K, 7,518 diamonds). Exact 0 diamonds spent across all 3 devices. Resolves ISS-74ed1516 (hsqsl#31) & ISS-66092718.",
+      "promotedAt": "2026-12-04T08:36:31.960Z"
     }
   ]
 }

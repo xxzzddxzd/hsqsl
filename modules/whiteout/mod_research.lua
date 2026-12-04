@@ -299,23 +299,34 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- Clean City HUD: open Left Quick-Queue Drawer
-        if nav.isInCity(r, anchors) and nav.hasQuickQueueTab(r, anchors) then
+        -- Clean City HUD: open Left Quick-Queue Drawer (Wave 56.66: resilient to 1-frame Quick-Queue flicker on 720p!)
+        if nav.isInCity(r, anchors) then
             st.phase = st.phase + 1
-            if st.phase <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
-                r.trace("research_open_quick_queue", {})
+            if st.phase <= 3 and nav.hasQuickQueueTab(r, anchors) and nav.openQuickQueue(r, anchors, delay + 600) then
+                r.trace("research_open_quick_queue", { attempt = st.phase })
                 return
             end
-            return finish(r, "quick_queue_unavailable")
+            if st.phase == 3 or st.phase == 5 then
+                r.tap(20, 1360, { attach = "left", label = "research_open_quick_queue_edge", afterMs = delay + 600 })
+                r.resetStagnation()
+                r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
+                return
+            end
+            if st.phase >= 6 then
+                return finish(r, "quick_queue_unavailable")
+            end
+            r.sleep(400)
+            return
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             return
         end
         st.phase = st.phase + 1
-        if st.phase >= 4 then
+        if st.phase >= 6 then
             return finish(r, "research_enter_timeout")
         end
+        r.sleep(400)
     end)
 
     rt.state(sTree, function(r)
@@ -373,14 +384,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
                 and r.exists("btn_diamond_instant_yellow", { quiet = true })
-            if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 4 then
+            if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
                 for _, batchSpec in ipairs({
                     { anchor = "btn_get_more_batch_green_large", tier = "large" },
                     { anchor = "btn_get_more_batch_green", tier = "all" },
                 }) do
                     if anchors[batchSpec.anchor] then
                         local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
-                        if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 2) then
+                        if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
                             tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
                             st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
                             r.resetStagnation()
@@ -399,14 +410,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     end
                 end
             end
-            if not hasYellowDiamondOverlay and st.getMoreUses < 6 and anchors.btn_get_more_use_green_large
+            if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
                 and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
                 st.getMoreUses = st.getMoreUses + 1
                 r.resetStagnation()
                 r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
                 return
             end
-            if not hasYellowDiamondOverlay and st.getMoreUses < 6 and anchors.btn_get_more_use_green
+            if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
                 and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
                 st.getMoreUses = st.getMoreUses + 1
                 r.resetStagnation()
@@ -432,20 +443,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 2. Tech detail modal has safe blue `研究` button (strictly gated on `modal_upgrade_close_x` AND no diamond
-        --    instant-finish!) -> START RESEARCH (ZERO diamonds!), then stay in sTree 1 tick to catch `获取更多` / `联盟互助`!
+        -- 2. Tech detail modal has safe blue `研究` button (strictly gated on `modal_upgrade_close_x`, no diamond
+        --    instant-finish, AND strictly right half `px >= 0.48 * devW` so left yellow `立即完成` can NEVER be tapped!)
+        --    Wave 56.66 (ISS-66092718 / ISS-74ed1516): supports BOTH `btn_research_start_blue` AND 0.5x/3-res clock+blue `btn_research_start_blue_720p`!
         local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
             and r.exists("btn_diamond_instant_yellow", { quiet = true })
         local onTechDetailModal = anchors.modal_upgrade_close_x
             and r.exists("modal_upgrade_close_x", { quiet = true })
-        if onTechDetailModal and not hasDiamondOverlay and anchors.btn_research_start_blue then
-            local px, py, m = r.find("btn_research_start_blue", { quiet = true })
-            if px and st.startAttempts < 3 and not (tracker.isSameSpot("btn_research_start_blue", px, py) and tracker.streak >= 3) then
-                tracker.tapMatch(r, anchors, "btn_research_start_blue", px, py, m, delay + 750)
+        if onTechDetailModal and not hasDiamondOverlay and st.startAttempts < 3 then
+            local devW = 1440
+            if type(getScreenSize) == "function" then
+                local gw = select(1, getScreenSize())
+                if type(gw) == "number" and gw > 0 then devW = gw end
+            end
+            local startAnchor, px, py, m = nil, nil, nil, nil
+            for _, candName in ipairs({ "btn_research_start_blue", "btn_research_start_blue_720p" }) do
+                if anchors[candName] then
+                    local fx, fy, fm = r.find(candName, { quiet = true })
+                    if fx and fx >= (0.48 * devW) then
+                        startAnchor, px, py, m = candName, fx, fy, fm
+                        break
+                    end
+                end
+            end
+            if px and startAnchor and not (tracker.isSameSpot(startAnchor, px, py) and tracker.streak >= 3) then
+                tracker.tapMatch(r, anchors, startAnchor, px, py, m, delay + 750)
                 st.startPending = true
                 st.startAttempts = st.startAttempts + 1
                 r.resetStagnation()
                 r.trace("research_start_tapped", {
+                    anchor = startAnchor,
                     attempt = st.startAttempts,
                     tab = st.currentTab,
                     scroll = st.scrollIdx,
