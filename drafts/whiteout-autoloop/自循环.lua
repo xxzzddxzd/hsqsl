@@ -1,10 +1,10 @@
--- whiteout-autoloop v1.50.62 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.63 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.62 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 27 (`N_macro_plan` standalone `mod_macro_plan.lua` `ISS-20d3cdcd` — 33/39 = 84.6% built + 122 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- add standalone `mod_macro_plan.lua` (L4 Cross-Day Event Center & Resource Hoard/Push Strategy Orchestrator) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`), `shared_event_claim` (`S9_event_claim`), and read-only advisory integration in `mod_accel_ops` & `mod_autoloop`,
--- with 3 new 0%-FP lossless `M.MACRO_PLAN` anchors (`hud_btn_events_regular` red-dot-free 3-res 4/4 TP 0/18 subscreen FP, `event_calendar_tab_icon` 8/8 TP 0/492 FP, `event_calendar_today_pill_marker` 5/5 TP 0/495 FP),
--- P0 hard zero-spend exclusion (`>= 24px` clear of `超值活动`, top-right diamond `+`/Cash Shop, SvS shop cart, Lucky Wheel yellow paid spins, and `BtnCompleteNow`), safe Event Calendar sync (`{ commit = true }` + `captureEvidence`),
--- single deduplicated `macro_plan_dispatched` + `macro_plan_theme_applied` / `macro_plan_standby` / `macro_plan_locked` telemetry with 45m–60m `rt.persist` policy/cooldown, and PR #48 3-Phase Homing Solo Driver (`soloModule="macro_plan"`); 31 modules, 399 anchors, ZERO spend.
+-- Wave 56.63 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 28 (`N_trials` standalone `mod_trials.lua` `ISS-34fee430` — 34/39 = 87.2% built + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- add standalone `mod_trials.lua` (Endless Trial / `无尽试炼` free rewards & trial orchestrator) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`), `shared_formation` (`S6_formation`), and `shared_event_claim` (`S9_event_claim`),
+-- with 5 new 0%-FP lossless `M.TRIALS` anchors (`trials_tab_icon` 3-res, `trials_subpanel_achievement_trophy`, `trials_btn_daily_task`, `trials_task_popup_marker`, `trials_achievement_popup_marker`),
+-- bi-directional safe tab-bar swipe (`x: 990->220` / `220->990`, `y=408/290`, `>=50px` clear of top-right diamond shop!), P0 hard zero-spend exclusion (`>= 24px`), safe `每日挑战` & `单次伤害成就` inspection (`{ commit = true }` + `captureEvidence`),
+-- exact deduplicated telemetry (`trial_battle_started`/`trial_reward_claimed` OR `trials_not_open`/`trials_attempts_done`/`trials_locked` + 4h `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="trials"`); 32 modules, 407 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -74,6 +74,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowAccelOps = PARAMS.allowAccelOps,
     allowFavorites = PARAMS.allowFavorites,
     allowMacroPlan = PARAMS.allowMacroPlan,
+    allowTrials = PARAMS.allowTrials,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

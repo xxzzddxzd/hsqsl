@@ -688,6 +688,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.favorites_panel_screen_marker and r.exists("favorites_panel_screen_marker", { quiet = true }))
             or (opts.anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
             or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
+            or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))
             or M.isHospitalScreen(r, opts.anchors)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs

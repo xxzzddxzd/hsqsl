@@ -27,6 +27,7 @@ local modMercDuel = require("whiteout.mod_merc_duel")
 local modAccelOps = require("whiteout.mod_accel_ops")
 local modFavorites = require("whiteout.mod_favorites")
 local modMacroPlan = require("whiteout.mod_macro_plan")
+local modTrials = require("whiteout.mod_trials")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -272,6 +273,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "macro_plan" or soloMod == "mod_macro_plan" then
         return modMacroPlan.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.63 (ISS-34fee430 / N_trials): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "trials"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "trials" or soloMod == "endlesstrial" or soloMod == "mod_trials" then
+        return modTrials.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -299,6 +305,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowAccelOps = allowModule("accel_ops", opts.allowAccelOps)
     local allowFavorites = allowModule("favorites", opts.allowFavorites)
     local allowMacroPlan = allowModule("macro_plan", opts.allowMacroPlan)
+    local allowTrials = allowModule("trials", opts.allowTrials)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -356,6 +363,7 @@ function M.register(rt, tracker, anchors, opts)
         accelOpsBoosts = 0,
         favoritesJumps = 0,
         macroPlanDispatches = 0,
+        trialRunsCompleted = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -376,6 +384,7 @@ function M.register(rt, tracker, anchors, opts)
             accel_ops = 0,
             favorites = 0,
             macro_plan = 0,
+            trials = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -433,6 +442,7 @@ function M.register(rt, tracker, anchors, opts)
         accel_ops = 1800,
         favorites = 14400,
         macro_plan = 2700,
+        trials = 14400,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -1007,6 +1017,17 @@ function M.register(rt, tracker, anchors, opts)
             setEmptyUntil("macro_plan", os.time() + ttl)
             summary.macroPlanPolicy = modMacroPlan.getPolicySnapshot(r)
             r.trace("macro_plan_cooldown_set", { reason = reason, synced = synced or 0, cooldownSec = ttl })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sTrialsEnter = modTrials.registerTrialsFlow(rt, tracker, anchors, {
+        prefix = "loop_trials",
+        onDone = function(r, reason, actions)
+            markCooldown("trials", 1800, 14400)
+            setEmptyUntil("trials", os.time() + 14400)
+            r.trace("trials_cooldown_set", { reason = reason, actions = actions or 0, cooldownSec = 14400 })
         end,
         nextState = hubState,
         summary = summary,
@@ -2405,6 +2426,11 @@ function M.register(rt, tracker, anchors, opts)
         -- (Quick-Queue gated with `rt.persist` policy/cooldown so core F25 loops never stall or starve!).
         if allowMacroPlan and isReady("macro_plan") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "macro_plan", sMacroPlanEnter, "macro_plan", 1350, 2700)
+        end
+
+        -- Wave 56.63 (N_trials / ISS-34fee430): Low-overhead 4h Endless Trial (`无尽试炼`) free rewards & trial check!
+        if allowTrials and isReady("trials") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "trials", sTrialsEnter, "trials", 1800, 14400)
         end
 
         -- 3. Idle / Cycle Watch

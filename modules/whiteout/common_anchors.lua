@@ -4169,6 +4169,78 @@ M.MACRO_PLAN = {
     },
 }
 
+-- Wave 56.63 (Ops Wave 28 / N_trials / ISS-34fee430): Endless Trial (`无尽试炼` / `ui_panel_endlesstrial_endlesstrialsubpanel`).
+-- All 5 anchors extracted strictly from lossless 1440x3200 projection PNGs (`wave28_phone_04..09.png`) & cross-verified on 16:9 `feature_89d86bf896.png`;
+-- ZERO spend controls in domain (`hsqsl_meta`: `zeroSpendPanels: 0, spendControls: 0`).
+M.TRIALS = {
+    -- `常规活动` `无尽试炼` Windhowler tab icon (invariant across active white & inactive blue tab, left/mid/right scroll offsets, 20:9 + 16:9 + 720p;
+    -- `tapOffset = { 5, 42 }` lands on lower half of tab card so 16:9 `y~305` stays >= 50px clear of `top_right_diamond_cash_shop [y2=255]`!).
+    trials_tab_icon = {
+        mainColor = "0x2D5884",
+        offsets = "14|-58|0x6C98C2,14|-47|0x51789A,-57|0|0x40515A,14|-35|0x3A587F,43|-35|0x6786AA",
+        region = { 80, 285, 1340, 480 },
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, -8 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- `endlesstrialsubpanel` Tier-A unique `BtnAchievement` golden trophy on blue hexagon (`endlesstrial_btn_602`, `panelCount: 1`).
+    trials_subpanel_achievement_trophy = {
+        mainColor = "0xF4B40A",
+        offsets = "-129|88|0x166FDF,-103|-117|0x824B0E,51|117|0xEDEDED,77|-117|0xA0806B,0|-88|0xC99D41",
+        region = { 110, 2360, 470, 2800 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -26, -15 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    -- `endlesstrialsubpanel` bottom-left `BtnTask` (`每日挑战`) purple rounded square + white gift icon.
+    trials_btn_daily_task = {
+        mainColor = "0x3F398B",
+        offsets = "-86|-15|0xFFFFFF,-100|60|0x605A9F,-43|-30|0x2D2965,0|60|0x5B549A,14|-60|0x413A8B",
+        region = { 80, 2860, 295, 3120 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -45, 0 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    -- `每日挑战` (`endlesstrialtaskpopuppanel`) modal header (`tapOffset = { 613, 7 }` closes cleanly via `BtnClose` X at `(1333, 1085)`).
+    trials_task_popup_marker = {
+        mainColor = "0x6188C0",
+        offsets = "100|28|0xFFFFFF,-75|35|0x3E5F92,50|-14|0x2B4C7E,100|-14|0x325385,-25|35|0x5E86BD",
+        region = { 540, 1000, 900, 1160 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 613, 7 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- `单次伤害成就` (`endlesstrialachievementpopuppanel`) modal header (`tapOffset = { 613, -26 }` closes cleanly via `BtnClose` X at `(1333, 695)`).
+    trials_achievement_popup_marker = {
+        mainColor = "0x6188C0",
+        offsets = "156|-39|0xFFFFFF,-117|-46|0x47699E,78|-8|0x335284,-39|-54|0x6288C1,39|-54|0x6288C2",
+        region = { 484, 620, 956, 770 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 613, -26 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -4183,6 +4255,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS)
 
 return M

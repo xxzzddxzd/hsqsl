@@ -1,0 +1,578 @@
+{
+  "moduleId": "trials",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "city_hud_value_pack_gift",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1210,
+        540,
+        1435,
+        735
+      ],
+      "states": [
+        "trials_solo_enter"
+      ],
+      "reason": "P0 City HUD 超值活动 paid value-pack gift rail"
+    },
+    {
+      "name": "top_right_diamond_cash_shop",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1040,
+        0,
+        1440,
+        255
+      ],
+      "states": [
+        "homing_to_city",
+        "trials_solo_enter",
+        "trials_solo_act"
+      ],
+      "reason": "P0 top-right diamond + / cash shop cart"
+    },
+    {
+      "name": "svs_event_shop_cart",
+      "panel": "ui_panel_activity_activitymainpanel",
+      "rect": [
+        1210,
+        670,
+        1410,
+        840
+      ],
+      "states": [
+        "trials_solo_enter"
+      ],
+      "reason": "P0 Event Center SvS top-right Event Shop cart (before switching to 无尽试炼)"
+    },
+    {
+      "name": "paid_pass_bottom_right_cta",
+      "panel": "ui_panel_activity_activitymainpanel",
+      "rect": [
+        1020,
+        2940,
+        1380,
+        3150
+      ],
+      "states": [
+        "trials_solo_act"
+      ],
+      "reason": "P0 paid pass / diamond buy bottom-right CTA (strictly off safe BtnGo center)"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "trials_solo_enter",
+        "trials_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> City HUD 常规活动 (hud_btn_events_regular) -> 无尽试炼 tab (trials_tab_icon) -> endlesstrialsubpanel -> safe 每日挑战 (trials_btn_daily_task) dryCommit (>=24px clear of all spend/revive/diamond/shop hazards) -> Post-Homing back to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "trials_solo_enter",
+        "trials_solo_act",
+        "trials_homing_exit"
+      ],
+      "expectMessageContains": "trials_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 325,
+              "y": 216
+            },
+            {
+              "mainColor": "0x2D5884",
+              "offsets": "14|-58|0x6C98C2,14|-47|0x51789A,-57|0|0x40515A,14|-35|0x3A587F,43|-35|0x6786AA",
+              "x": 1190,
+              "y": 448
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF4B40A",
+              "offsets": "-129|88|0x166FDF,-103|-117|0x824B0E,51|117|0xEDEDED,77|-117|0xA0806B,0|-88|0xC99D41",
+              "x": 316,
+              "y": 2579
+            },
+            {
+              "mainColor": "0x3F398B",
+              "offsets": "-86|-15|0xFFFFFF,-100|60|0x605A9F,-43|-30|0x2D2965,0|60|0x5B549A,14|-60|0x413A8B",
+              "x": 241,
+              "y": 2997
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_not_open",
+      "description": "Sub-FC2 / 0-claimable Endless Trial popups (每日挑战 + 单次伤害成就, 0 green claim buttons) -> closes both popups cleanly, persists 4h rt.persist cooldown & emits trials_not_open with 0 commits -> clean exit to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "trials_solo_enter",
+        "trials_solo_act",
+        "trials_homing_exit"
+      ],
+      "expectMessageContains": "trials_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6188C0",
+              "offsets": "100|28|0xFFFFFF,-75|35|0x3E5F92,50|-14|0x2B4C7E,100|-14|0x325385,-25|35|0x5E86BD",
+              "x": 720,
+              "y": 1077
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF4B40A",
+              "offsets": "-129|88|0x166FDF,-103|-117|0x824B0E,51|117|0xEDEDED,77|-117|0xA0806B,0|-88|0xC99D41",
+              "x": 316,
+              "y": 2579
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6188C0",
+              "offsets": "156|-39|0xFFFFFF,-117|-46|0x47699E,78|-8|0x335284,-39|-54|0x6288C1,39|-54|0x6288C2",
+              "x": 700,
+              "y": 720
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF4B40A",
+              "offsets": "-129|88|0x166FDF,-103|-117|0x824B0E,51|117|0xEDEDED,77|-117|0xA0806B,0|-88|0xC99D41",
+              "x": 316,
+              "y": 2579
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Paid diamond/spin hazard (hazard_turntable_paid_spin_yellow) + diamond revive / extra-attempt / 超值活动 / diamond shop hazards co-present on 无尽试炼 -> fail-closed trials_hazard_blocked (0 commits, >=24px clearance) -> clean exit to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "city_hud_value_pack_gift",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1210,
+            540,
+            1435,
+            735
+          ],
+          "states": [
+            "trials_solo_enter"
+          ],
+          "reason": "P0 City HUD 超值活动 paid value-pack gift rail"
+        },
+        {
+          "name": "top_right_diamond_cash_shop",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1040,
+            0,
+            1440,
+            255
+          ],
+          "states": [
+            "homing_to_city",
+            "trials_solo_enter",
+            "trials_solo_act"
+          ],
+          "reason": "P0 top-right diamond + / cash shop cart"
+        },
+        {
+          "name": "paid_pass_bottom_right_cta",
+          "panel": "ui_panel_activity_activitymainpanel",
+          "rect": [
+            1020,
+            2940,
+            1380,
+            3150
+          ],
+          "states": [
+            "trials_solo_act"
+          ],
+          "reason": "P0 paid pass / diamond buy bottom-right CTA (strictly off safe BtnGo center)"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "trials_solo_enter",
+            "trials_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "trials_solo_enter",
+        "trials_solo_act",
+        "trials_homing_exit"
+      ],
+      "expectMessageContains": "trials_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF4B40A",
+              "offsets": "-129|88|0x166FDF,-103|-117|0x824B0E,51|117|0xEDEDED,77|-117|0xA0806B,0|-88|0xC99D41",
+              "x": 316,
+              "y": 2579
+            },
+            {
+              "mainColor": "0x3F398B",
+              "offsets": "-86|-15|0xFFFFFF,-100|60|0x605A9F,-43|-30|0x2D2965,0|60|0x5B549A,14|-60|0x413A8B",
+              "x": 241,
+              "y": 2997
+            },
+            {
+              "mainColor": "0xFFB90E",
+              "offsets": "-196|-60|0xFFB80F,196|-60|0xFFB80E,-49|-60|0xFFFFFF,-147|60|0xFFB80F,147|60|0xFFB80F,98|-30|0xFFB80F,0|45|0xB68830",
+              "x": 395,
+              "y": 3050
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty milestone cash pack X at startup + mid-flow milestone cash pack X before Event Center -> global interrupt dismisses both -> bounded safe tab-bar swipe left (990->220, y=408, >=50px clear of top-right diamond shop) reveals trials_tab_icon -> enters 无尽试炼 -> safe 每日挑战 dryCommit -> exits cleanly to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "trials_solo_enter",
+            "trials_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "top_right_diamond_cash_shop",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1040,
+            0,
+            1440,
+            255
+          ],
+          "states": [
+            "homing_to_city",
+            "trials_solo_enter",
+            "trials_solo_act"
+          ],
+          "reason": "P0 top-right diamond + / cash shop cart"
+        },
+        {
+          "name": "paid_pass_bottom_right_cta",
+          "panel": "ui_panel_activity_activitymainpanel",
+          "rect": [
+            1020,
+            2940,
+            1380,
+            3150
+          ],
+          "states": [
+            "trials_solo_act"
+          ],
+          "reason": "P0 paid pass / diamond buy bottom-right CTA (strictly off safe BtnGo center)"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "trials_solo_enter",
+        "trials_solo_act",
+        "trials_homing_exit"
+      ],
+      "expectMessageContains": "trials_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 325,
+              "y": 216
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 325,
+              "y": 216
+            },
+            {
+              "mainColor": "0x2D5884",
+              "offsets": "14|-58|0x6C98C2,14|-47|0x51789A,-57|0|0x40515A,14|-35|0x3A587F,43|-35|0x6786AA",
+              "x": 1190,
+              "y": 448
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF4B40A",
+              "offsets": "-129|88|0x166FDF,-103|-117|0x824B0E,51|117|0xEDEDED,77|-117|0xA0806B,0|-88|0xC99D41",
+              "x": 316,
+              "y": 2579
+            },
+            {
+              "mainColor": "0x3F398B",
+              "offsets": "-86|-15|0xFFFFFF,-100|60|0x605A9F,-43|-30|0x2D2965,0|60|0x5B549A,14|-60|0x413A8B",
+              "x": 241,
+              "y": 2997
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

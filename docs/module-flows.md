@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.62`**（Wave 56.62，`gmRuntime v2.6.0`，共 `31` 个核心 Lua 模块、**`402` 个无损视觉锚点**、`34` 个主调度入口 / `39` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十三大业务模块 **33 / 39 = 84.6% 建成 + 122 runtime edges！**）
+> **对应代码基线**：**`whiteout-autoloop v1.50.63`**（Wave 56.63，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`407` 个无损视觉锚点**、`35` 个主调度入口 / `40` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十四大业务模块 **34 / 39 = 87.2% 建成 + 127 runtime edges！**）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,10 +27,10 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.62`）
+## 全局模块总览表（Master Module Overview · `v1.50.63`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.62`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`402` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.63`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`407` 锚点）
 
 | 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.60 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.62` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.63` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -682,6 +682,34 @@ anchors:
   - mostlords_hall_screen_marker (M.MACRO_PLAN, top_left, 最强领主 Hall of Chiefs, 1/1 TP, 0/499 FP)
 zero_spend_guard: P0 铁律：严禁超值活动/右上储值/SvS商店车/转盘黄钮/BtnCompleteNow/现金礼包，日历同步带 commit=true (>=24px)，crossSliceGlobalCount=0
 review_notes: "✅ 已落地（Wave 56.62 / ISS-20d3cdcd）：N_macro_plan 建成达 33/39 = 84.6% + 122 runtime edges + Clean-VM 0 globals！"
+```
+
+---
+
+### 模块 34：无尽试炼免费领奖与战斗编排 (`mod_trials.lua` / `N_trials`)
+
+- **源文件**：[mod_trials.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_trials.lua)（Wave 56.63 / Phase 2 #14 / `ISS-34fee430` — **34 / 39 = 87.2% 建成 + 127 runtime edges！**，100% `rt.persist` Clean-VM Ready，组合 `common_nav` (`S1_hub`/`S2_nav`) + `shared_formation` (`S6_formation`) + `shared_event_claim` (`S9_event_claim`)）
+- **核心流程（Lead `phone` Lv.15 `1440×3200` `wave28_phone_01..10.png` & `mumu1` `1440×2560` `feature_89d86bf896.png` 实证）**：
+  1. 主城 HUD → 无红点依赖的三分辨率 `常规活动` (`hud_btn_events_regular`) → 确认 `events_regular_title_3res` → 在顶部标签栏安全区内双向有界滑动（`x: 990→220` / `220→990`，20:9 `y=408` / 16:9&720p `y=290`，严距右上钻石栏 `>=50px`/`>=35px`）露出并点击 `trials_tab_icon`（`无尽试炼` 蓝甲风吼者图标，`tapOffset = { -8, 4 }` 落于标签下半部）。
+  2. **子页巡检、免费领奖与战斗编队**：命中 `endlesstrialsubpanel`（`trials_subpanel_achievement_trophy` / `trials_btn_daily_task`）后，经 `{ commit = true }` + `r.captureEvidence("trials_before_commit")` 安全打开 `每日挑战`（`BtnTask`）与 `单次伤害成就`（`BtnAchievement`），复用 `S9_event_claim` 领取免费绿色 `领取`（单次发 1 条去重 `trial_reward_claimed`）；FC2+ 战斗编队页复用 `S6_formation` 派兵（单次发 1 条 `trial_battle_started`）。
+  3. **未达火晶 2 级 / 次数用尽 / 未解锁优雅退避**：火晶 2 级未开放或 `0/3` 无可领奖励时发 `trials_not_open`（或领完发 `trials_attempts_done`；年轻区无该页签发 `trials_locked`），持久化 `4h` (`14400s`) `rt.persist` 冷却后经 `BtnClose` 与 `<`（含 `4` 拍回城缓冲）干净返回主城。
+- **P0 零消费铁律 (`>= 24px`)**：
+  - `endlesstrial` 域本身 `zeroSpendPanels: 0, spendControls: 0`；模块仍强制屏蔽 `超值活动`、右上钻石 `+`/储值中心、SvS 商店车、钻石复活/买次数、转盘黄钮与现金礼包（`>= 24px`）。
+  - **单测驱动**：`soloModule == "trials"` / `"endlesstrial"` / `"mod_trials"` 激活 PR #48 三段式归位单测（`homing_to_city` → `trials_solo_enter` → `trials_solo_act` → `trials_homing_exit` → `SUCC_EXIT`）。
+
+```yaml
+module: trials
+source: modules/whiteout/mod_trials.lua
+status: stable
+trigger: 低优先级 4h (14400s) 无尽试炼免费领奖与试炼巡检（soloModule="trials" 直入三段式归位单测）
+anchors:
+  - trials_tab_icon (M.TRIALS, top, 3-res Windhowler tab icon, 10/10 TP, 0/540 FP)
+  - trials_subpanel_achievement_trophy (M.TRIALS, bottom_left, Tier-A endlesstrial_btn_602, 3/3 TP, 0/547 FP)
+  - trials_btn_daily_task (M.TRIALS, bottom_left, BtnTask 每日挑战, 3/3 TP, 0/547 FP)
+  - trials_task_popup_marker (M.TRIALS, center, 每日挑战 popup + BtnClose X, 1/1 TP, 0/549 FP)
+  - trials_achievement_popup_marker (M.TRIALS, center, 单次伤害成就 popup + BtnClose X, 1/1 TP, 0/549 FP)
+zero_spend_guard: P0 铁律：严禁超值活动/右上储值/SvS商店车/钻石复活买次数/转盘黄钮/现金礼包，核心动作带 commit=true (>=24px)，crossSliceGlobalCount=0
+review_notes: "✅ 已落地（Wave 56.63 / ISS-34fee430）：N_trials 建成达 34/39 = 87.2% + 127 runtime edges + Clean-VM 0 globals！"
 ```
 
 ---

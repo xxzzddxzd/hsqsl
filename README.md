@@ -7,8 +7,8 @@
 ```text
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
-├── modules/whiteout/                  # 31 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 402 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.62 跨日统筹 `M.MACRO_PLAN` 5 锚点 + `ISS-1dd9d8ab` `tutorial_hand_ur_emblem_info` 强制教学解卡锚点、Wave 56.61 野外收藏夹 `M.FAVORITES` 4 锚点、Wave 56.60 四线加速 2 锚点）
+├── modules/whiteout/                  # 32 个共享业务与基础模块（Lua 5.2.4）
+│   ├── common_anchors.lua             # 407 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.63 无尽试炼 `M.TRIALS` 5 锚点 `trials_tab_icon` / `trials_subpanel_achievement_trophy` / `trials_btn_daily_task` / `trials_task_popup_marker` / `trials_achievement_popup_marker`、Wave 56.62 跨日统筹 `M.MACRO_PLAN` 5 锚点 + `tutorial_hand_ur_emblem_info`）
 │   ├── common_nav.lua                 # 全局打断与通用返回/导航 + **Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` 桥接，全仓 `crossSliceGlobalCount = 0`)**
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather`、`mod_bank_embassy` 与 `mod_accel_ops` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
@@ -16,7 +16,7 @@
 │   ├── shared_accel.lua               # S8 通用免费加速弹窗安全加速器共享原语
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费领奖原语
 │   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语
-│   ├── mod_autoloop.lua               # 「自循环」感知调度器（支持 `rt.getSoloModule()` 十九大三段式归位单测 `formation`/`event_claim`/`shop`/`accel`/`queue`/`march`/`store`/`alliance`/`gather`/`hero_equip`/`ranked_events`/`auto_rally`/`bank_embassy`/`player`/`trap_joy`/`merc_duel`/`accel_ops`/`favorites`/`macro_plan`）
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（支持 `rt.getSoloModule()` 二十大三段式归位单测 `formation`/`event_claim`/`shop`/`accel`/`queue`/`march`/`store`/`alliance`/`gather`/`hero_equip`/`ranked_events`/`auto_rally`/`bank_embassy`/`player`/`trap_joy`/`merc_duel`/`accel_ops`/`favorites`/`macro_plan`/`trials`）
 │   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.50）
 │   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.51）
 │   ├── mod_hero_equip.lua             # M_hero 英雄特训营共鸣与英雄装备深化模块（Wave 56.52）
@@ -28,7 +28,8 @@
 │   ├── mod_merc_duel.lua              # N_merc_duel 雇佣兵荣耀与联盟争霸赛/联盟对决模块（Wave 56.59）
 │   ├── mod_accel_ops.lua              # N_accel_ops 四线免费加速闭环模块（Wave 56.60 Phase 2 #11 `ISS-ae4942b2`）
 │   ├── mod_favorites.lua              # N_favorites 野外坐标收藏夹巡检与安全跳转模块（Wave 56.61 Phase 2 #12 `ISS-d710ef55`）
-│   ├── mod_macro_plan.lua             # N_macro_plan L4 跨日活动统筹与资源囤/冲策略编排模块（Wave 56.62 Phase 2 #13 `ISS-20d3cdcd` — **33/39 = 84.6% + 122 runtime edges！**：组合 `common_nav` + `shared_event_claim` 并为 `mod_accel_ops`/`mod_autoloop` 提供只读策略接口 `getStrategy`/`shouldHoardSpeedups`/`isPushTarget`，新增 3 个 0%-FP 无损 `M.MACRO_PLAN` 锚点 `hud_btn_events_regular`/`event_calendar_tab_icon`/`event_calendar_today_pill_marker`，安全探测限时冲榜主题并经 `{ commit = true }` + `captureEvidence` 同步日历，无冲榜期自动回落 `normal_growth` 绝不饿死 F25，P0 硬禁超值活动/右上储值/SvS商店车/转盘黄钮/`BtnCompleteNow` (`>=24px`)，单条去重 `macro_plan_dispatched` + `45m–60m` `rt.persist` 持久化，内置 `soloModule="macro_plan"` 三段式归位单测驱动）
+│   ├── mod_macro_plan.lua             # N_macro_plan L4 跨日活动统筹与资源囤/冲策略编排模块（Wave 56.62 Phase 2 #13 `ISS-20d3cdcd`）
+│   ├── mod_trials.lua                 # N_trials 无尽试炼免费领奖与试炼编排模块（Wave 56.63 Phase 2 #14 `ISS-34fee430` — **34/39 = 87.2% + 127 runtime edges！**：组合 `common_nav` + `shared_formation` + `shared_event_claim`，新增 5 个 0%-FP 无损 `M.TRIALS` 锚点，安全双向滑动顶部标签栏 (`x: 220..990, y=408/290`) 直达 `无尽试炼`，安全巡检 `每日挑战` (`{ commit = true }`) 与 `单次伤害成就` 免费领奖，火晶 2 级未开放/无奖励优雅退避 `trials_not_open`/`trials_locked` + 4h `rt.persist` 冷却，内置 `soloModule="trials"` 三段式归位单测驱动）
 │   ├── mod_city_ops.lua               # 城内建设、熔炉优先（Pre-QQ 优先点温度标牌回炉 + Wave 56.51 `ISS-497c2f24` 720p 快捷队列城镇页回切 + 闲置建队空加速即刻发 `furnace_climb_queue_busy` 让出 + 加速溢出撤回熔断）、快捷队列、幸存者抵达接纳、野外采集兼容重导出（主体已独立至 `mod_gather.lua`）、领主指令、按需零钻批量补货与队列加速（复用 `shared_accel`）
 │   ├── mod_hospital.lua               # 医务所伤兵免费治疗（Wave 56.40 P4 Pilot `ISS-c46e8c68`：主城伤兵气泡/子页恢复 → `快速选择` → 免费蓝色 `治疗` → 自动回城顺手点免费联盟互助气泡；零伤兵指数退避 `600→1200→1800s`、治疗中忙态保护、缺货零钻批量补货/唤醒采集；P0 严禁点击黄色 `立即完成`）
 │   ├── mod_arena.lua                  # 探险/万国远征竞技场每日免费挑战（Wave 56.42–43 `ISS-e08d9c03` + `S6_formation`：左侧快捷队列 Tab 3「日常」红点自门控直达 `ArenaMainPanel` → 跳过首访对话/强制防守 → 挑底部第 5/4 行低战力对手 → 复用 `shared_formation` 双兼容 SLG `进攻阵容配置` 蓝「开始战斗」与 5 英雄布阵且支持 `dryCommit` 预演，单趟限 `<=2` 场；`0/5` 或未解锁直锁 `>=6h`；P0 严禁点 `BtnShop`、`+` 与刷新）
@@ -46,7 +47,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.62 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-autoloop/             # v1.50.63 — 主力「自循环」自包含脚本（script.lua + manifest.json）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -58,7 +59,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.62`，内嵌 `gmRuntime v2.6.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.63`，内嵌 `gmRuntime v2.6.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性
