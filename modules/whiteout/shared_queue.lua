@@ -75,8 +75,8 @@ local function isSafeQueueJumpTarget(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -380,6 +380,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         cityRead = false,
         dailyTapped = false,
         dailyRead = false,
+        dailyTabWaitTicks = 0,
         cityJumpAnchor = nil,
         waitTicks = 0,
         exitSteps = 0,
@@ -394,6 +395,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.cityRead = false
         st.dailyTapped = false
         st.dailyRead = false
+        st.dailyTabWaitTicks = 0
         st.cityJumpAnchor = nil
         st.waitTicks = 0
         st.exitSteps = 0
@@ -410,6 +412,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             st.cityRead = false
             st.dailyTapped = false
             st.dailyRead = false
+            st.dailyTabWaitTicks = 0
             st.cityJumpAnchor = nil
             st.waitTicks = 0
             if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
@@ -457,9 +460,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if not M.hasQuickQueueTab(r, anchors) then
                 st.outcome = "queue_not_unlocked"
-                if type(r.persistSet) == "function" then
-                    r.persistSet("queue_not_unlocked_ts", os.time())
-                end
+                nav.persistSet(r, "queue_not_unlocked_ts", os.time())
                 r.trace("queue_not_unlocked", { reason = "hud_quick_queue_tab_absent" })
                 st.exitSteps = 0
                 return sExit
@@ -529,6 +530,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             -- Switch to Tab 3 (`日常`) to inspect Daily queues!
             M.switchTab(r, anchors, "daily", { delayMs = delay })
             st.dailyTapped = true
+            st.dailyTabWaitTicks = 0
             return
         end
 
@@ -536,12 +538,13 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if not st.dailyRead then
             local dailySnap = M.readDailySnapshot(r, anchors)
             if not dailySnap.tabActive and st.dailyTapped then
-                st.waitTicks = st.waitTicks + 1
-                if st.waitTicks < 2 then
+                st.dailyTabWaitTicks = st.dailyTabWaitTicks + 1
+                if st.dailyTabWaitTicks < 2 then
                     r.sleep(350)
                     return
                 end
             end
+            st.dailyTabWaitTicks = 0
             st.dailyRead = true
             r.trace("queue_snapshot_daily", {
                 tabActive = dailySnap.tabActive,

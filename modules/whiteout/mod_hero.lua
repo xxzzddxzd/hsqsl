@@ -677,9 +677,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.resetStagnation()
                 if not st.storyBoxTapped then
                     st.storyBoxTapped = true
-                    local scale = (sm and sm.scale) or 1
-                    local boxX = math.floor(sx - 144 * scale + 0.5)
-                    local boxY = math.floor(sy + 484 * scale + 0.5)
+                    local scaleX = (sm and sm.scaleX) or select(1, r.getScale()) or 1
+                    local scaleY = (sm and sm.scaleY) or select(2, r.getScale()) or 1
+                    local boxX = math.floor(sx - 144 * scaleX + 0.5)
+                    local boxY = math.floor(sy + 484 * scaleY + 0.5)
                     r.tap(boxX, boxY, { raw = true, label = "hero_story_box_claim", afterMs = delay + 650 })
                     st.storyClaimed = st.storyClaimed + 1
                     r.trace("hero_story_checked", { count = st.storyClaimed, tabSwitch = st.storyTabSwitches, boxX = boxX, boxY = boxY })

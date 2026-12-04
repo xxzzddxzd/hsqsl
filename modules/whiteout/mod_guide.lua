@@ -236,9 +236,9 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- Priority 0c (ISS-94249dc2): Exploration Defeat screen or active cross-slice defeat lock (`_G.GM_EXPLORE_DEFEAT_UNTIL_TS`) ->
+        -- Priority 0c (ISS-94249dc2): Exploration Defeat screen or active cross-slice defeat lock (`rt.persist` `explore_defeat_until_ts`) ->
         -- dismiss defeat screen (if visible), exit Explore Hub/Deploy cleanly via `<` (NEVER tapping battle or tutorial hands!),
-        -- persist 300s lock, and yield `explore_defeat_cooldown` to autoloop_hub so Hero/Bag/Building/Daily can run first!
+        -- escalate exponential defeat backoff via `nav.recordExploreDefeat`, and yield `explore_defeat_cooldown` to autoloop_hub!
         if (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
             or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true })) then
             if not (anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
@@ -246,15 +246,11 @@ function M.register(rt, tracker, anchors, opts)
                 r.tapAnchor("btn_confirm_blue", { quiet = true, afterMs = delay + 750 })
             end
             r.resetStagnation()
-            local targetUntil = os.time() + 300
-            local curDefeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
-            if curDefeatUntil < targetUntil then
-                nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
-                curDefeatUntil = targetUntil
-            end
-            tracker.exploreDefeated = false
-            tracker.inExploreCombat = false
-            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = math.max(0, curDefeatUntil - os.time()) })
+            local cdSec = select(1, nav.recordExploreDefeat(r, {
+                tracker = tracker,
+                source = "follow_guide_defeat_banner",
+            }))
+            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = cdSec })
             if returnState then
                 return maybeYield(r, "explore_defeat_cooldown")
             end

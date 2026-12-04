@@ -35,7 +35,8 @@ local ACCEL_OPS_BLOCKING_HAZARDS = {
     "modal_hire_builder_queue",
     "modal_get_more_header",
     "btn_diamond_instant_yellow",
-    "btn_buy_use_yellow",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
 }
 
 local RADIAL_SPEEDUP_ANCHORS = {
@@ -49,6 +50,13 @@ local LINE_BOOST_EVENT = {
     build = "accel_ops_build_boosted",
     research = "accel_ops_research_boosted",
     troops = "accel_ops_troops_boosted",
+}
+
+local LINE_ECONOMY_ITEM = {
+    hospital = "speedup.heal",
+    build = "speedup.build",
+    research = "speedup.research",
+    troops = "speedup.train",
 }
 
 local function pointToRectDist(px, py, rect)
@@ -123,8 +131,8 @@ local function isSafeRadialOrSheetTarget(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -328,6 +336,8 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
         afterUseMs = math.min(delayMs, 420),
         sameSpotStreakCap = 12,
         paidHazardRects = opts.paidHazardRects,
+        economyItemId = opts.economyItemId or LINE_ECONOMY_ITEM[queueLine] or "speedup.general",
+        economyContext = "accel",
         labelPrefix = "accel_ops_" .. queueLine,
     })
 

@@ -8,7 +8,7 @@
 -- P0 ZERO-SPEND IRON LAW (NON-NEGOTIABLE):
 --   1. STRICTLY NEVER taps `alliancewaractivitypanel:BtnShop`, VIP/march-queue hire, diamond speedups, recall items, or LEFT `停止` button (`>= 24px` guard!).
 --   2. EVERY irreversible activation tap (`btn_auto_rally_enable_blue`) passes `{ commit = true }` + `r.captureEvidence("auto_rally_before_commit")`!
---   3. Persists 7.5h (`27000s`) renewal cooldown via `r.persistSet("auto_rally_enabled_ts", os.time())`.
+--   3. Persists 7.5h (`27000s`) renewal cooldown via `nav.persistSet(r, "auto_rally_enabled_ts", os.time())`.
 --   4. PR #48 3-Phase Homing Solo Driver (`M.registerSoloTestFlow`) active strictly when `soloModule == "auto_rally"` or `"mod_auto_rally"`.
 -- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
 
@@ -26,9 +26,11 @@ local AUTO_RALLY_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
+    "modal_get_more_header",
     "modal_hire_builder_queue",
     "modal_march_queue_full_header",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
 }
 
 local function pointToRectDist(px, py, rect)
@@ -61,20 +63,24 @@ local function isSafeAutoRallyTap(r, tx, ty, opts)
     local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
 
     -- Hard P0 guard #1: NEVER touch top-right diamond `+` / shop corner (`x >= 1040, y <= 260`).
-    if tx >= (1040 * sx) and ty <= (260 * sy) then
+    local topRightX, topRightY = r.mapPoint(1040, 260, "top_right")
+    if tx >= topRightX and ty <= topRightY then
         return false, "top_right_diamond_plus_zone"
     end
-    -- Hard P0 guard #2: Inside Auto-Join popup, NEVER tap LEFT `停止` button (`x <= 645, y >= 2470`).
-    if opts.inSettingPopup and tx <= (645 * sx) and ty >= (2470 * sy) then
-        return false, "left_stop_disable_button_guard"
+    -- Hard P0 guard #2: Inside Auto-Join popup (center-anchored), NEVER tap LEFT `停止` button (`x <= 645, y >= 2470`).
+    if opts.inSettingPopup then
+        local stopMaxX, stopMinY = r.mapPoint(645, 2470, "center")
+        if tx <= stopMaxX and ty >= stopMinY then
+            return false, "left_stop_disable_button_guard"
+        end
     end
 
     if type(opts.paidHazardRects) == "table" then
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -130,9 +136,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
     end
 
     if isUnalliedScreen(r, anchors) then
-        if type(r.persistSet) == "function" then
-            r.persistSet("auto_rally_enabled_ts", os.time())
-        end
+        nav.persistSet(r, "auto_rally_enabled_ts", os.time())
         r.trace("auto_rally_no_alliance", {})
         return "no_alliance", "unallied"
     end
@@ -168,7 +172,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
                         y = math.floor(ty + 0.5),
                     })
                 end
-                local prevTs = (type(r.persistGet) == "function") and (tonumber(r.persistGet("auto_rally_enabled_ts")) or 0) or 0
+                local prevTs = tonumber(nav.persistGet(r, "auto_rally_enabled_ts")) or 0
                 local ok, tag = r.tap(tx, ty, {
                     raw = true,
                     commit = commitFlag,
@@ -190,9 +194,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
                     if summary then
                         summary.autoRallyActivations = (summary.autoRallyActivations or 0) + 1
                     end
-                    if type(r.persistSet) == "function" then
-                        r.persistSet("auto_rally_enabled_ts", os.time())
-                    end
+                    nav.persistSet(r, "auto_rally_enabled_ts", os.time())
                     local evt = prevTs > 0 and "auto_rally_renewed" or "auto_rally_enabled"
                     r.trace(evt, {
                         count = state.activations,
@@ -204,9 +206,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
         end
 
         -- Already Active! Do NOT tap left `停止`; persist 7.5h cooldown & close popup cleanly!
-        if type(r.persistSet) == "function" then
-            r.persistSet("auto_rally_enabled_ts", os.time())
-        end
+        nav.persistSet(r, "auto_rally_enabled_ts", os.time())
         r.trace("auto_rally_already_active", { cooldownSec = AUTO_RALLY_RENEW_SEC })
         return "already_active", "enable_btn_inactive"
     end
@@ -220,9 +220,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
             r.trace("auto_rally_open_setting", {})
             return "opened_setting", "btn_alliance_war_auto_join"
         end
-        if type(r.persistSet) == "function" then
-            r.persistSet("auto_rally_enabled_ts", os.time())
-        end
+        nav.persistSet(r, "auto_rally_enabled_ts", os.time())
         r.trace("auto_rally_locked", { reason = "auto_join_btn_absent" })
         return "locked", "auto_join_btn_absent"
     end

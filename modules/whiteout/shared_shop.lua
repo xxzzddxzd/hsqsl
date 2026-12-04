@@ -21,7 +21,16 @@ local DEFAULT_CURRENCY_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
+    "modal_get_more_header",
     "modal_hire_builder_queue",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
+}
+
+local SHOP_ITEM_ECONOMY_EDGE = {
+    alliance_shop_item_5m_build = "edge:alliance_coin->speedup.build.5m",
+    alliance_shop_item_1h_build = "edge:alliance_coin->speedup.build.1h",
+    alliance_shop_item_1h_research = "edge:alliance_coin->speedup.research.1h",
 }
 
 local DEFAULT_CONFIRM_HEADER_ANCHORS = {
@@ -84,7 +93,8 @@ function M.isCurrencyHazardPresent(r, anchors, opts)
     local list = opts.currencyHazardAnchors or DEFAULT_CURRENCY_HAZARD_ANCHORS
     for i = 1, #list do
         local name = list[i]
-        if anchors[name] and r.exists(name, { quiet = true }) then
+        if not (opts.ignoreGetMoreModal == true and name == "modal_get_more_header")
+            and anchors[name] and r.exists(name, { quiet = true }) then
             return true, name
         end
     end
@@ -108,7 +118,8 @@ local function isSafeShopPoint(r, tx, ty, opts)
     local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
 
     -- Hard P0 guard: NEVER touch the top-right currency `+` buy/top-up corner (`x >= 1270, y <= 240` @ 1440w).
-    if tx >= (1270 * sx) and ty <= (240 * sy) then
+    local topRightX, topRightY = r.mapPoint(1270, 240, "top_right")
+    if tx >= topRightX and ty <= topRightY then
         return false, "top_right_currency_plus_zone"
     end
 
@@ -116,8 +127,8 @@ local function isSafeShopPoint(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -299,7 +310,12 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
     state.insufficientTokens = state.insufficientTokens == true
 
     -- 0. Hard P0 Currency / Spend Hazard Shield (FAIL-CLOSED!)
-    local hazardHit, hazardName = M.isCurrencyHazardPresent(r, anchors, opts)
+    --    When `state.opened` is true, allow Step 1 immediately below to roll back speculative buy count and
+    --    dismiss `modal_get_more_header` cleanly (`shop_insufficient_tokens`), while keeping ALL cash/diamond hazards armed!
+    local hazardHit, hazardName = M.isCurrencyHazardPresent(r, anchors, {
+        currencyHazardAnchors = opts.currencyHazardAnchors,
+        ignoreGetMoreModal = state.opened == true,
+    })
     if hazardHit then
         r.trace("shop_hazard_blocked", { hazard = hazardName, bought = state.bought })
         return "shop_hazard_blocked", hazardName
@@ -342,13 +358,33 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
                     item = state.lastItemKey or "",
                     confirmHeader = confirmHeader or "",
                 })
-                local ok, tag = r.tap(tx, ty, {
-                    raw = true,
-                    commit = commitFlag,
+                local economyItemId = opts.economyItemId or "currency.alliance_coin"
+                local economyEdgeId = opts.economyEdgeId or SHOP_ITEM_ECONOMY_EDGE[state.lastItemKey or ""]
+                local ok, tag = nav.commitSpend(r, economyItemId, {
+                    edgeId = economyEdgeId,
+                    context = opts.economyContext or "shop",
                     anchor = buyAnchor,
-                    label = labelPrefix .. "_" .. buyAnchor,
-                    afterMs = delayMs + 750,
+                    tapFn = function()
+                        return r.tap(tx, ty, {
+                            raw = true,
+                            commit = commitFlag,
+                            anchor = buyAnchor,
+                            label = labelPrefix .. "_" .. buyAnchor,
+                            afterMs = delayMs + 750,
+                        })
+                    end,
                 })
+                if not ok and tag ~= "tap_failed" then
+                    r.trace("shop_hazard_blocked", {
+                        reason = "economy_policy:" .. tostring(tag),
+                        item = state.lastItemKey or "",
+                        anchor = buyAnchor,
+                    })
+                    state.confirmTries = 0
+                    state.itemIdx = state.itemIdx + 1
+                    closeConfirmModal(r, anchors, delayMs)
+                    return "shop_hazard_blocked", "economy_policy:" .. tostring(tag)
+                end
                 if ok then
                     if tracker and type(tracker.recordTap) == "function" then
                         tracker.recordTap(buyAnchor, px, py)
@@ -481,14 +517,10 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
 
         -- 6. Shop scan finished cleanly -> persist cooldown timestamp & return semantic status!
         if state.bought > 0 then
-            if type(r.persistSet) == "function" then
-                r.persistSet("shop_last_done_ts", os.time())
-            end
+            nav.persistSet(r, "shop_last_done_ts", os.time())
             return "shop_daily_done", "bought_complete"
         end
-        if type(r.persistSet) == "function" then
-            r.persistSet("shop_last_empty_ts", os.time())
-        end
+        nav.persistSet(r, "shop_last_empty_ts", os.time())
         return "shop_empty", state.insufficientTokens and "insufficient_tokens" or "no_whitelisted_items"
     end
 
@@ -661,9 +693,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true })) then
             st.outcome = "no_alliance"
-            if type(r.persistSet) == "function" then
-                r.persistSet("shop_solo_no_alliance_ts", os.time())
-            end
+            nav.persistSet(r, "shop_solo_no_alliance_ts", os.time())
             r.trace("shop_locked", { reason = "no_alliance" })
             st.exitSteps = 0
             return sExit
@@ -682,9 +712,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if st.enterTries >= 2 then
                 st.outcome = "shop_locked"
-                if type(r.persistSet) == "function" then
-                    r.persistSet("shop_solo_locked_ts", os.time())
-                end
+                nav.persistSet(r, "shop_solo_locked_ts", os.time())
                 r.trace("shop_locked", { reason = "alliance_entry_unavailable" })
                 st.exitSteps = 0
                 return sExit

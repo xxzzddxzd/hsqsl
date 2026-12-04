@@ -76,25 +76,30 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     local function triggerHookDefeat(r, source, alreadyEmittedDefeat)
-        local targetUntil = os.time() + 300
-        local curUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
-        if curUntil < targetUntil then
-            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
-            curUntil = targetUntil
-        end
         if not alreadyEmittedDefeat then
             r.trace("explore_battle_defeat", { source = source or "guide_explore_hook" })
         end
         tracker.exploreDefeated = false
-        tracker.exploreDefeatRound = tracker.totalRounds or 0
-        -- Wave 55 dedup: when `opts.onDefeat` (autoloop `recordExploreDefeat`) is registered, let it be the SOLE
-        -- emitter of `explore_defeat_cooldown` so ONE defeat NEVER double-increments `exploreDefeats`!
+        -- Wave 55 dedup: when `opts.onDefeat` (autoloop `recordExploreDefeat`) is registered, let it handle
+        -- local cooldown/hero-check arming and delegate to `nav.recordExploreDefeat` only if not already recorded!
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
         else
+            local cdSec
+            if tracker.exploreDefeatRecorded then
+                tracker.exploreDefeatRecorded = false
+                local curUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+                cdSec = math.max(0, curUntil - os.time())
+            else
+                cdSec = select(1, nav.recordExploreDefeat(r, {
+                    tracker = tracker,
+                    source = source or "guide_explore_hook",
+                }))
+                tracker.exploreDefeatRecorded = false
+            end
             r.trace("guide_explore_defeat_cooldown", {
                 source = source or "guide_explore_hook",
-                cooldownSec = math.max(0, curUntil - os.time()),
+                cooldownSec = cdSec,
                 combatTicks = st.combatTicks,
             })
         end
@@ -413,24 +418,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
         else
-            local streak = (tonumber(nav.persistGet(r, "explore_defeat_streak")) or 0) + 1
-            nav.persistSet(r, "explore_defeat_streak", streak)
-            local sched = { 300, 900, 1800, 3600, 7200, 14400 }
-            local cdSec = sched[math.min(streak, #sched)]
-            local targetUntil = os.time() + cdSec
-            if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
-                nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+            if tracker.exploreDefeatRecorded then
+                tracker.exploreDefeatRecorded = false
+                if summary then
+                    summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
+                end
+            else
+                nav.recordExploreDefeat(r, {
+                    tracker = tracker,
+                    source = source or "flow",
+                    summary = summary,
+                })
+                tracker.exploreDefeatRecorded = false
             end
-            tracker.exploreDefeatRound = tracker.totalRounds or 0
-            if summary then
-                summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
-            end
-            r.trace("explore_defeat_cooldown", {
-                source = source or "flow",
-                cooldownSec = cdSec,
-                defeatStreak = streak,
-                defeats = summary and summary.exploreDefeats or streak,
-            })
         end
         st.exitTicks = 0
         if nav.isInCity(r, anchors) then

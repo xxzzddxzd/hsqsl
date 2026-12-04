@@ -6,7 +6,7 @@
 -- P0 ZERO-SPEND IRON LAW (NON-NEGOTIABLE):
 --   1. STRICTLY NEVER taps `BtnReName` pencil icon (`[1180..1340, 1765..1920]` — diamond rename!), top-right diamond `+`, diamond stamina purchase, paid frames/packs, or diamond material refills (`>= 24px` guard!).
 --   2. EVERY irreversible Chief Gear upgrade / free profile claim tap passes `{ commit = true }` + `r.captureEvidence("player_before_commit")`!
---   3. Persists `>= 6h` (`21600s`) cooldown via `r.persistSet("player_done_ts", os.time())`.
+--   3. Persists `>= 6h` (`21600s`) cooldown via `nav.persistSet(r, "player_done_ts", os.time())`.
 --   4. PR #48 3-Phase Homing Solo Driver (`M.registerSoloTestFlow`) active strictly when `soloModule == "player"` or `"mod_player"`.
 -- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
 
@@ -23,9 +23,10 @@ local PLAYER_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
     "modal_get_more_header",
     "modal_hire_builder_queue",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
 }
 
 local function pointToRectDist(px, py, rect)
@@ -58,12 +59,13 @@ local function isSafePlayerTap(r, tx, ty, opts)
     local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
 
     -- Hard P0 guard #1: NEVER touch top-right diamond `+` / cash shop cart (`x >= 1040, y <= 340`).
-    if tx >= (1040 * sx) and ty <= (340 * sy) then
+    local topRightX, topRightY = r.mapPoint(1040, 340, "top_right")
+    if tx >= topRightX and ty <= topRightY then
         return false, "top_right_diamond_plus_zone"
     end
-    -- Hard P0 guard #2: NEVER touch `BtnReName` pencil icon on `领主档案` (`[1180..1340, 1765..1920]` — diamond rename!).
-    local renameRect = { 1180 * sx, 1765 * sy, 1340 * sx, 1920 * sy }
-    if pointToRectDist(tx, ty, renameRect) < safeMargin then
+    -- Hard P0 guard #2: NEVER touch `BtnReName` pencil icon on `领主档案` (`[1180..1340, 1765..1920]`, center-anchored — diamond rename!).
+    local renameRect = nav.mapRect(r, { 1180, 1765, 1340, 1920, "center" })
+    if renameRect and pointToRectDist(tx, ty, renameRect) < safeMargin then
         return false, "btn_rename_diamond_guard"
     end
 
@@ -71,8 +73,8 @@ local function isSafePlayerTap(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -165,9 +167,7 @@ function M.stepPlayerProfile(r, anchors, tracker, state, opts)
     end
 
     -- 2. Pre-F22 (Chief Gear locked) or all free profile actions capped -> persist 6h cooldown & exit cleanly!
-    if type(r.persistSet) == "function" then
-        r.persistSet("player_done_ts", os.time())
-    end
+    nav.persistSet(r, "player_done_ts", os.time())
     r.trace("player_profile_checked", { upgrades = state.upgrades })
     r.trace("player_gear_locked", { cooldownSec = PLAYER_COOLDOWN_SEC })
     return "gear_locked", "pre_f22_or_capped"

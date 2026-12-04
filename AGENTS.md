@@ -47,7 +47,7 @@
 
 - **Deterministic Lossless Anchors (`modules/whiteout/common_anchors.lua`)**:
   - Never hand-guess hex colors. Every anchor MUST be extracted via `anchor_extract` from a lossless `projection` PNG, declare explicit `capture` and 9-zone `attach` (plus `strictRegion` where needed for 16:9 / 0.5× safety), and pass two-tier `anchor_batch_verify` (Tier 1 exploratory `maxImages: 60–80`; Tier 2 single full-corpus lock before packaging). No ad-hoc Python PNG scanners.
-  - All Lua code MUST be strictly Lua 5.2.4 compatible and use `gmRuntime v2.5.0` primitives (`rt.checkpoint`, `rt.beginCritical`/`endCritical`, structured `[GM_TRACE]` telemetry).
+  - All Lua code MUST be strictly Lua 5.2.4 compatible and use `gmRuntime v2.6.0` primitives (`rt.persist`, `rt.commitSpend` / Economy Policy Gate, `rt.checkpoint`, `rt.beginCritical`/`endCritical`, structured `[GM_TRACE]` telemetry).
 - **Telemetry & Progression Hygiene**:
   - Preserve structured `[GM_TRACE]` events and module yield/backoff counters so `gm-tool --progression-report`, `gm-tool --fleet-status`, and `PROGRESSION_BOTTLENECK` soft tickets remain accurate.
   - Monitor/inbox state lives in `gmIDE/v2/workspace/monitor/<target>/` (never committed into `hsqsl/`).

@@ -136,8 +136,8 @@ local function isSafeMarchTarget(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -175,9 +175,7 @@ function M.tryFreeStaminaCan(r, anchors, state, opts)
 
     local freeAnchors = opts.freeStaminaAnchors
     if type(freeAnchors) ~= "table" or #freeAnchors == 0 then
-        if type(r.persistSet) == "function" then
-            r.persistSet("march_stamina_low_ts", os.time())
-        end
+        nav.persistSet(r, "march_stamina_low_ts", os.time())
         r.trace("march_stamina_low_no_free", { reason = "no_free_can_whitelist" })
         return "no_free_stamina", "no_free_can_whitelist"
     end
@@ -224,9 +222,7 @@ function M.tryFreeStaminaCan(r, anchors, state, opts)
         end
     end
 
-    if type(r.persistSet) == "function" then
-        r.persistSet("march_stamina_low_ts", os.time())
-    end
+    nav.persistSet(r, "march_stamina_low_ts", os.time())
     r.trace("march_stamina_low_no_free", { reason = "no_free_can_visible" })
     return "no_free_stamina", "no_free_can_visible"
 end
@@ -246,9 +242,7 @@ function M.stepMarchDeploy(r, anchors, navMod, tracker, state, opts)
 
     -- 0. Wilderness locked check
     if M.isWildernessLocked(r, anchors, tracker) then
-        if type(r.persistSet) == "function" then
-            r.persistSet("march_wilderness_locked_ts", os.time())
-        end
+        nav.persistSet(r, "march_wilderness_locked_ts", os.time())
         r.trace("march_wilderness_locked", {})
         return "wilderness_locked", "wilderness_locked"
     end

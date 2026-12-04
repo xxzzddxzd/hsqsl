@@ -3476,7 +3476,7 @@ M.CITY_OPS = {
         attach = "center",
     },
     -- Wave 56.29 (ISS-cb46ce65): Shortage-resource icon anchors inside `获取更多` (`modal_get_more_header`) to drive
-    -- shortage-targeted World Gather (`_G.GM_LAST_SHORTAGE_RESOURCE`). Verified 1/1 (score=1.00), 0/249 FPs across all 3 res!
+    -- shortage-targeted World Gather (`rt.persist` `last_shortage_resource`). Verified 1/1 (score=1.00), 0/249 FPs across all 3 res!
     get_more_res_iron = {
         mainColor = "0x3D4C62",
         offsets = "54|-72|0xDDDED7,-53|-54|0x888E92,71|0|0xB6BABC,-18|-89|0x6C7378,-35|-54|0x1F2121,-53|35|0xCFD2D3,54|-36|0x4B5E6E",

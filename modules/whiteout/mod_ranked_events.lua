@@ -8,7 +8,7 @@
 --   1. STRICTLY skips top-right Cash Top-Up (`储值`), Value Packs (`超值活动`), `宝石大师礼包`, `首充`, locked right-column Battle Pass,
 --      `最强王国` top-right shop cart, `幸运币补给` supply shop, and yellow paid Lucky Wheel spin buttons (`>= 24px` exclusion!).
 --   2. EVERY irreversible milestone / chest claim tap passes `{ commit = true }` + `r.captureEvidence("ranked_events_before_commit")`!
---   3. Persists `>= 3h` (`10800s`) cooldown via `r.persistSet("ranked_events_done_ts", os.time())` once all active milestones are claimed or none are active.
+--   3. Persists `>= 3h` (`10800s`) cooldown via `nav.persistSet(r, "ranked_events_done_ts", os.time())` once all active milestones are claimed or none are active.
 --   4. PR #48 3-Phase Homing Solo Driver (`M.registerSoloTestFlow`) active strictly when `soloModule == "ranked_events"` or `"mod_ranked_events"`.
 -- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
 
@@ -42,17 +42,19 @@ local RANKED_PAID_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
+    "modal_get_more_header",
     "modal_hire_builder_queue",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
 }
 
--- Static P0 exclusion rectangles (1440x3200 baseline) covering top-right diamond +, SvS shop cart,
--- Lucky Wheel paid supply chest, and bottom yellow paid spin bar!
+-- Static P0 exclusion rectangles (1440x3200 baseline, attach-tagged for 20:9 / 16:9 / 720p cross-res mapping!)
+-- covering top-right diamond +, SvS shop cart, Lucky Wheel paid supply chest, and bottom yellow paid spin bar!
 local DEFAULT_RANKED_HAZARD_RECTS = {
-    { 1040, 10, 1440, 260 },    -- top-right diamond + top-up
-    { 1210, 670, 1410, 840 },   -- SvS top-right shop cart
-    { 60, 760, 290, 990 },      -- Lucky Wheel paid coin supply chest
-    { 90, 2935, 1350, 3160 },   -- Lucky Wheel bottom yellow paid spin buttons
+    { 1040, 10, 1440, 260, "top_right" },  -- top-right diamond + top-up
+    { 1210, 670, 1410, 840, "top_right" }, -- SvS top-right shop cart
+    { 60, 760, 290, 990, "top_left" },     -- Lucky Wheel paid coin supply chest
+    { 90, 2935, 1350, 3160, "bottom" },    -- Lucky Wheel bottom yellow paid spin buttons
 }
 
 function M.isRankedEventScreen(r, anchors)
@@ -96,7 +98,8 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
     local maxTabSwitches = tonumber(opts.maxTabSwitches) or 5
     local labelPrefix = tostring(opts.labelPrefix or "ranked_events")
 
-    state.claims = state.claims or 0
+    state.claimed = state.claimed or state.claims or 0
+    state.claims = state.claimed
     state.chestClaims = state.chestClaims or 0
     state.tabSwitches = state.tabSwitches or 0
     state.paidTabsSkipped = state.paidTabsSkipped or 0
@@ -106,7 +109,7 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
         paidHazardAnchors = opts.paidHazardAnchors or RANKED_PAID_HAZARD_ANCHORS,
     })
     if hazardHit then
-        r.trace("ranked_events_paid_tab_skipped", { reason = hazardName, claims = state.claims })
+        r.trace("ranked_events_paid_tab_skipped", { reason = hazardName, claimed = state.claimed })
         return "hazard_blocked", hazardName
     end
 
@@ -136,6 +139,7 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
     end
 
     -- 2. Delegate free green claims, glowing milestone chests, and inactive red-dot tab switching cleanly to `shared_event_claim.stepClaim`!
+    local prevChestClaims = state.chestClaims or 0
     local status, detail = sharedEventClaim.stepClaim(r, anchors, state, {
         summary = summary,
         commit = commitFlag,
@@ -151,6 +155,7 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
         minSafeMarginPx = tonumber(opts.minSafeMarginPx) or 24,
         labelPrefix = labelPrefix,
     })
+    state.claims = state.claimed or 0
 
     if status == "dry_commit" then
         if type(r.captureEvidence) == "function" then
@@ -162,33 +167,31 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
         if summary then
             summary.rankedEventClaims = (summary.rankedEventClaims or 0) + 1
         end
+        if (state.chestClaims or 0) > prevChestClaims then
+            r.trace("milestone_chest_claimed", {
+                anchor = detail,
+                count = state.chestClaims,
+                claimed = state.claimed,
+                total = summary and summary.rankedEventClaims or state.claimed,
+            })
+            return "claimed_chest", detail
+        end
         r.trace("ranked_event_claimed", {
             anchor = detail,
-            count = state.claims,
-            total = summary and summary.rankedEventClaims or state.claims,
+            count = state.claimed,
+            chests = state.chestClaims,
+            total = summary and summary.rankedEventClaims or state.claimed,
         })
         return "claimed", detail
-    elseif status == "claimed_chest" then
-        if summary then
-            summary.rankedEventClaims = (summary.rankedEventClaims or 0) + 1
-        end
-        r.trace("milestone_chest_claimed", {
-            anchor = detail,
-            count = state.chestClaims,
-            total = summary and summary.rankedEventClaims or state.chestClaims,
-        })
-        return "claimed_chest", detail
-    elseif status == "switched_tab" then
+    elseif status == "tab_switched" or status == "tab_swiped" or status == "dismissed_banner" then
         return "switched_tab", detail
-    elseif status == "hazard_blocked" then
-        r.trace("ranked_events_paid_tab_skipped", { reason = detail })
+    elseif status == "paid_hazard_skipped" then
+        r.trace("ranked_events_paid_tab_skipped", { reason = detail, claimed = state.claimed })
         return "hazard_blocked", detail
-    elseif status == "done" then
-        if type(r.persistSet) == "function" then
-            r.persistSet("ranked_events_done_ts", os.time())
-        end
-        if (state.claims + state.chestClaims) > 0 then
-            r.trace("ranked_events_all_claimed", { claims = state.claims, chests = state.chestClaims })
+    elseif status == "event_claim_done" or status == "event_claim_empty" then
+        nav.persistSet(r, "ranked_events_done_ts", os.time())
+        if (state.claimed or 0) > 0 then
+            r.trace("ranked_events_all_claimed", { claimed = state.claimed, chests = state.chestClaims })
         else
             r.trace("ranked_events_none_active", { tabSwitches = state.tabSwitches })
         end
@@ -216,7 +219,7 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         outcome = "unknown",
-        claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
+        claim = { claimed = 0, claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0, visitedTabXs = {}, swipedTabs = false, startedAt = nil },
     }
 
     local function resetFlow()
@@ -224,15 +227,19 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.outcome = "unknown"
+        st.claim.claimed = 0
         st.claim.claims = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
         st.claim.paidTabsSkipped = 0
+        st.claim.visitedTabXs = {}
+        st.claim.swipedTabs = false
+        st.claim.startedAt = nil
     end
 
     local function finish(r, reason)
         local finalReason = reason or st.outcome or "ranked_events_done"
-        local total = st.claim.claims + st.claim.chestClaims
+        local total = math.max(st.claim.claimed or 0, st.claim.chestClaims or 0)
         r.trace("ranked_events_done", { reason = finalReason, claimed = total })
         if type(onDone) == "function" then
             onDone(r, finalReason, total)
@@ -259,9 +266,7 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
                     return
                 end
             end
-            if type(r.persistSet) == "function" then
-                r.persistSet("ranked_events_done_ts", os.time())
-            end
+            nav.persistSet(r, "ranked_events_done_ts", os.time())
             r.trace("ranked_events_none_active", { reason = "no_hud_red_dot" })
             return finish(r, "ranked_events_none_active")
         end
@@ -340,7 +345,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         exitSteps = 0,
         exitIdleSteps = 0,
         outcome = "unknown",
-        claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
+        claim = { claimed = 0, claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0, visitedTabXs = {}, swipedTabs = false, startedAt = nil },
     }
 
     local function resetSoloState()
@@ -351,10 +356,14 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.exitSteps = 0
         st.exitIdleSteps = 0
         st.outcome = "unknown"
+        st.claim.claimed = 0
         st.claim.claims = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
         st.claim.paidTabsSkipped = 0
+        st.claim.visitedTabXs = {}
+        st.claim.swipedTabs = false
+        st.claim.startedAt = nil
     end
 
     -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).
@@ -415,9 +424,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 end
             end
             st.outcome = "ranked_events_none_active"
-            if type(r.persistSet) == "function" then
-                r.persistSet("ranked_events_done_ts", os.time())
-            end
+            nav.persistSet(r, "ranked_events_done_ts", os.time())
             r.trace("ranked_events_none_active", { reason = "no_hud_red_dot" })
             st.exitSteps = 0
             return sExit

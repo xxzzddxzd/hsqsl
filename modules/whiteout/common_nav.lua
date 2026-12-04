@@ -48,6 +48,225 @@ function M.persistAll(r)
     return out
 end
 
+-- Cross-resolution rectangle mapper (`1440x3200` design rect -> actual device rect).
+-- Supports `{ x1, y1, x2, y2, attach? }` or `{ x1, y1, x2, y2, attach = "..." }`.
+-- Always normalizes `rx1 <= rx2`, `ry1 <= ry2` so geometric spend shields stay accurate across 20:9, 16:9, and 720p.
+function M.mapRect(r, rect, defaultAttach)
+    if type(rect) ~= "table" or #rect < 4 then return nil end
+    local attach = rect[5] or rect.attach or defaultAttach or "top_left"
+    local x1, y1, x2, y2
+    if type(r) == "table" and type(r.mapPoint) == "function" then
+        x1, y1 = r.mapPoint(rect[1], rect[2], attach)
+        x2, y2 = r.mapPoint(rect[3], rect[4], attach)
+    else
+        local sx, sy = 1.0, 1.0
+        if type(r) == "table" and type(r.getScale) == "function" then
+            local gx, gy = r.getScale()
+            sx = gx or 1.0
+            sy = gy or 1.0
+        end
+        x1, y1 = rect[1] * sx, rect[2] * sy
+        x2, y2 = rect[3] * sx, rect[4] * sy
+    end
+    if x1 > x2 then x1, x2 = x2, x1 end
+    if y1 > y2 then y1, y2 = y2, y1 end
+    return { x1, y1, x2, y2 }
+end
+
+-- Built-in P0 hard-forbidden spend ID filter (defense-in-depth even when running on older runtimes without `r.commitSpend`).
+local function isHardForbiddenSpendId(itemId)
+    local low = string.lower(tostring(itemId or ""))
+    low = low:match("^%s*(.-)%s*$") or ""
+    if low == "" then return true end
+    if low == "currency.diamond" or low == "currency.diamond_instant"
+        or low == "currency.frost_star" or low == "currency.real_cash"
+        or low == "cat.cash_premium" then
+        return true
+    end
+    if low:find("diamond", 1, true) or low:find("frost_star", 1, true)
+        or low:find("real_cash", 1, true) or low:find("cash_pack", 1, true)
+        or low:find("topup", 1, true) or low:find("recharge", 1, true) then
+        return true
+    end
+    return false
+end
+
+local function buildSpendGateOpts(itemId, opts)
+    local gateOpts = {}
+    if type(opts) == "table" then
+        for k, v in pairs(opts) do
+            gateOpts[k] = v
+        end
+    end
+    -- Safe non-P0 resources/free speedups/basic trades default `allowWhenUnconfigured = true` so
+    -- unconfigured / solo dry-run builds keep working seamlessly, while P0 IDs are ALWAYS hard-blocked!
+    if isHardForbiddenSpendId(itemId) then
+        gateOpts.allowWhenUnconfigured = false
+    elseif gateOpts.allowWhenUnconfigured == nil then
+        gateOpts.allowWhenUnconfigured = true
+    end
+    return gateOpts
+end
+
+function M.canSpend(r, itemId, opts)
+    opts = opts or {}
+    local id = tostring(itemId or "")
+    if isHardForbiddenSpendId(id) then
+        local meta = { hardForbidden = true, nodeId = id }
+        if opts.traceOnBlock ~= false and type(r) == "table" and type(r.trace) == "function" then
+            r.trace("economy_spend_blocked", {
+                item = id,
+                edge = opts.edgeId or "",
+                reason = "hard_forbidden",
+                hardForbidden = true,
+                context = opts.context or "",
+                anchor = opts.anchor or "",
+            })
+        end
+        return false, "hard_forbidden", meta
+    end
+    local gateOpts = buildSpendGateOpts(id, opts)
+    if type(r) == "table" and type(r.canSpend) == "function" then
+        local allowed, reason, meta = r.canSpend(id, gateOpts)
+        if not allowed and opts.traceOnBlock ~= false and type(r.trace) == "function" then
+            r.trace("economy_spend_blocked", {
+                item = id,
+                edge = gateOpts.edgeId or "",
+                reason = reason or "policy_denied",
+                hardForbidden = (type(meta) == "table" and meta.hardForbidden == true) or false,
+                context = gateOpts.context or "",
+                anchor = gateOpts.anchor or "",
+            })
+        end
+        return allowed, reason, meta
+    end
+    return true, "runtime_unconfigured_safe_allowed", { hardForbidden = false, nodeId = id }
+end
+
+function M.recordSpend(r, itemId, opts)
+    opts = opts or {}
+    if type(r) == "table" and type(r.recordSpend) == "function" then
+        return r.recordSpend(tostring(itemId or ""), {
+            edgeId = opts.edgeId,
+            qty = opts.qty or 1,
+            context = opts.context or "",
+            anchor = opts.anchor or "",
+        })
+    end
+    return 0
+end
+
+-- Unified Economy Policy Gate helper for `hsqsl` spend/consumption commit sites:
+--   - If `opts.tapFn` is provided: checks `M.canSpend` first, runs `opts.tapFn()`, and calls `M.recordSpend` on tap.
+--   - Else if `opts.anchor` is provided and `r.commitSpend` exists: delegates to `r.commitSpend(itemId, opts.anchor, gateOpts)`.
+--   - Else if `opts.anchor` is provided on older runtimes: checks `M.canSpend`, calls `r.tapAnchor`, then `M.recordSpend`.
+--   - Else (gate-only call without anchor/tapFn): checks `M.canSpend` (and records if `opts.record == true`).
+function M.commitSpend(r, itemId, opts)
+    opts = opts or {}
+    local id = tostring(itemId or "")
+    if isHardForbiddenSpendId(id) then
+        local meta = { hardForbidden = true, nodeId = id }
+        if opts.traceOnBlock ~= false and type(r) == "table" and type(r.trace) == "function" then
+            r.trace("economy_spend_blocked", {
+                item = id,
+                edge = opts.edgeId or "",
+                reason = "hard_forbidden",
+                hardForbidden = true,
+                context = opts.context or "",
+                anchor = opts.anchor or "",
+            })
+        end
+        return false, "hard_forbidden", meta
+    end
+    local gateOpts = buildSpendGateOpts(id, opts)
+    if type(opts.tapFn) == "function" then
+        local allowed, reason, meta = M.canSpend(r, id, gateOpts)
+        if not allowed then
+            return false, reason, meta
+        end
+        local ok, tag = opts.tapFn()
+        if not ok then
+            return false, tag or "tap_failed", meta
+        end
+        M.recordSpend(r, id, gateOpts)
+        return true, tag or "spent", meta
+    end
+    if opts.anchor ~= nil then
+        if type(r) == "table" and type(r.commitSpend) == "function" then
+            return r.commitSpend(id, opts.anchor, gateOpts)
+        end
+        local allowed, reason, meta = M.canSpend(r, id, gateOpts)
+        if not allowed then
+            return false, reason, meta
+        end
+        if type(r) == "table" and type(r.tapAnchor) == "function" then
+            local ok, tag = r.tapAnchor(opts.anchor, gateOpts)
+            if not ok then
+                return false, "anchor_not_found", meta
+            end
+            M.recordSpend(r, id, gateOpts)
+            return true, tag or "spent", meta
+        end
+        return false, "tap_anchor_unavailable", meta
+    end
+    local allowed, reason, meta = M.canSpend(r, id, gateOpts)
+    if not allowed then
+        return false, reason, meta
+    end
+    if opts.record == true then
+        M.recordSpend(r, id, gateOpts)
+    end
+    return true, reason, meta
+end
+
+-- Tiered exponential explore defeat backoff (`5m -> 15m -> 30m -> 1h -> 2h -> 4h`) persisted in `rt.persist`.
+-- Shared across `common_nav` global interrupts, `mod_guide`, `mod_exploration`, and `mod_autoloop` so defeats
+-- caught right before a Clean-VM slice boundary still escalate properly!
+M.EXPLORE_DEFEAT_BACKOFF_SCHEDULE = { 300, 900, 1800, 3600, 7200, 14400 }
+
+function M.recordExploreDefeat(r, opts)
+    opts = opts or {}
+    local tracker = opts.tracker
+    local minCd = opts.minCooldownSec ~= nil and tonumber(opts.minCooldownSec) or 300
+    local streak = (tonumber(M.persistGet(r, "explore_defeat_streak")) or 0) + 1
+    M.persistSet(r, "explore_defeat_streak", streak)
+    local sched = M.EXPLORE_DEFEAT_BACKOFF_SCHEDULE
+    local schedSec = sched[math.min(streak, #sched)]
+    local cdSec = (minCd > 0) and math.max(minCd, schedSec) or 0
+    local nowTs = os.time()
+    local targetUntil = cdSec > 0 and (nowTs + cdSec) or 0
+    local curUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0
+    if targetUntil > curUntil then
+        M.persistSet(r, "explore_defeat_until_ts", targetUntil)
+        curUntil = targetUntil
+    end
+    local remSec = (curUntil > nowTs) and math.max(1, curUntil - nowTs) or cdSec
+    if tracker then
+        tracker.exploreDefeatRound = tracker.totalRounds or 0
+        tracker.exploreDefeatRecorded = true
+        if opts.keepDefeatedFlag ~= true then
+            tracker.exploreDefeated = false
+        end
+        tracker.inExploreCombat = false
+    end
+    if opts.summary then
+        opts.summary.exploreDefeats = (opts.summary.exploreDefeats or 0) + 1
+    end
+    if opts.emitTrace ~= false and type(r) == "table" and type(r.trace) == "function" then
+        local payload = {
+            source = opts.source or "unknown",
+            cooldownSec = remSec,
+            defeatStreak = streak,
+        }
+        if opts.cooldownRounds ~= nil then payload.cooldownRounds = opts.cooldownRounds end
+        if opts.guideCooldownRounds ~= nil then payload.guideCooldownRounds = opts.guideCooldownRounds end
+        if opts.summary then payload.defeats = opts.summary.exploreDefeats end
+        if opts.round ~= nil then payload.round = opts.round end
+        r.trace("explore_defeat_cooldown", payload)
+    end
+    return remSec, streak, curUntil
+end
+
 function M.createTracker(opts)
     opts = opts or {}
     local tracker = {
@@ -665,11 +884,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             r.trace("recovery", { reason = "dismiss_explore_defeat_return_city" })
             tracker.exploreDefeated = true
             tracker.inExploreCombat = false
-            tracker.exploreDefeatRound = tracker.totalRounds or 0
-            local targetUntil = os.time() + 300
-            if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
-                M.persistSet(r, "explore_defeat_until_ts", targetUntil)
-            end
+            M.recordExploreDefeat(r, {
+                tracker = tracker,
+                source = "global_interrupt",
+                keepDefeatedFlag = true,
+            })
             r.resetStagnation()
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -788,12 +1007,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             if tracker.inExploreCombat then
                 tracker.inExploreCombat = false
                 tracker.exploreDefeated = true
-                tracker.exploreDefeatRound = tracker.totalRounds or 0
-                local targetUntil = os.time() + 300
-                if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
-                    M.persistSet(r, "explore_defeat_until_ts", targetUntil)
-                end
                 r.trace("explore_battle_defeat", { source = "global_interrupt_confirm_blue" })
+                M.recordExploreDefeat(r, {
+                    tracker = tracker,
+                    source = "global_interrupt_confirm_blue",
+                    keepDefeatedFlag = true,
+                })
             end
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -1937,11 +2156,11 @@ function M.tryBackOrClose(r, tracker, opts)
         r.trace("explore_battle_defeat", { source = "try_back_or_close" })
         r.trace("recovery", { reason = "exit_explore_defeat", streak = tracker.streak, noAction = tracker.noActionRounds })
         tracker.exploreDefeated = true
-        tracker.exploreDefeatRound = tracker.totalRounds or 0
-        local targetUntil = os.time() + 300
-        if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
-            M.persistSet(r, "explore_defeat_until_ts", targetUntil)
-        end
+        M.recordExploreDefeat(r, {
+            tracker = tracker,
+            source = "try_back_or_close",
+            keepDefeatedFlag = true,
+        })
         r.resetStagnation()
         tracker.resetStreak()
         tracker.noActionRounds = 0

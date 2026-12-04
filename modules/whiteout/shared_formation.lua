@@ -329,9 +329,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             end
             -- Idempotent / unavailable state: Explore Hub has no battle CTA -> record persist cooldown & exit cleanly!
             st.outcome = "empty"
-            if type(r.persistSet) == "function" then
-                r.persistSet("formation_solo_empty_ts", os.time())
-            end
+            nav.persistSet(r, "formation_solo_empty_ts", os.time())
             r.trace("formation_solo_empty", { reason = "explore_battle_unavailable" })
             st.exitSteps = 0
             return sExit
@@ -340,9 +338,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if st.entryTries >= 2 then
                 st.outcome = "empty"
-                if type(r.persistSet) == "function" then
-                    r.persistSet("formation_solo_empty_ts", os.time())
-                end
+                nav.persistSet(r, "formation_solo_empty_ts", os.time())
                 r.trace("formation_solo_empty", { reason = "entry_unavailable" })
                 st.exitSteps = 0
                 return sExit
@@ -355,9 +351,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 return
             end
             st.outcome = "empty"
-            if type(r.persistSet) == "function" then
-                r.persistSet("formation_solo_empty_ts", os.time())
-            end
+            nav.persistSet(r, "formation_solo_empty_ts", os.time())
             r.trace("formation_solo_empty", { reason = "no_explore_hud_button" })
             st.exitSteps = 0
             return sExit
@@ -406,9 +400,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
         if status == "timeout" then
             st.outcome = "empty"
-            if type(r.persistSet) == "function" then
-                r.persistSet("formation_solo_empty_ts", os.time())
-            end
+            nav.persistSet(r, "formation_solo_empty_ts", os.time())
             r.trace("formation_solo_empty", { reason = "formation_timeout" })
             st.exitSteps = 0
             return sExit

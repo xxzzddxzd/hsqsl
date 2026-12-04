@@ -73,6 +73,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         prereqJumpTab = 0,
         prereqJumpScroll = 0,
         prereqJumpBand = 0,
+        prereqJumpAnchor = nil,
         prereqJumpX = 0,
         prereqJumpY = 0,
         jumpingToAcademy = false,
@@ -105,6 +106,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.prereqJumpTab = 0
         st.prereqJumpScroll = 0
         st.prereqJumpBand = 0
+        st.prereqJumpAnchor = nil
         st.prereqJumpX = 0
         st.prereqJumpY = 0
         st.jumpingToAcademy = false
@@ -430,6 +432,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 nav.persistSet(r, "last_shortage_ts", os.time())
                 r.trace("shortage_resource_detected", { resource = detectedRes, source = "research" })
             end
+            local refillItemId = detectedRes == "iron" and "resource.iron.box_1k"
+                or (detectedRes == "coal" and "resource.coal.box_1k" or "cat.basic_resource")
+            local refillPolicyBlocked = false
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
                 and r.exists("btn_diamond_instant_yellow", { quiet = true })
             if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
@@ -440,42 +445,95 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     if anchors[batchSpec.anchor] then
                         local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
                         if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-                            tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
-                            st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
-                            r.resetStagnation()
-                            if summary then
-                                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
-                            end
-                            r.trace("shortage_batch_refill", {
-                                source = "research",
+                            local spentOk, spentTag = nav.commitSpend(r, refillItemId, {
+                                context = "research",
                                 anchor = batchSpec.anchor,
-                                tier = batchSpec.tier,
-                                batchUses = st.getMoreBatchUses,
+                                tapFn = function()
+                                    return tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
+                                end,
                             })
-                            r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, uses = st.getMoreBatchUses })
-                            return
+                            if spentOk then
+                                st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
+                                r.resetStagnation()
+                                if summary then
+                                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                                end
+                                r.trace("shortage_batch_refill", {
+                                    source = "research",
+                                    anchor = batchSpec.anchor,
+                                    tier = batchSpec.tier,
+                                    batchUses = st.getMoreBatchUses,
+                                })
+                                r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, uses = st.getMoreBatchUses })
+                                return
+                            elseif spentTag ~= "tap_failed" then
+                                refillPolicyBlocked = true
+                                break
+                            end
                         end
                     end
                 end
             end
-            if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
-                and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) }) then
-                st.getMoreUses = st.getMoreUses + 1
-                r.resetStagnation()
-                r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
-                return
+            if not hasYellowDiamondOverlay and not refillPolicyBlocked and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
+                and r.exists("btn_get_more_use_green_large", { quiet = true }) then
+                local spentOk, spentTag = nav.commitSpend(r, refillItemId, {
+                    context = "research",
+                    anchor = "btn_get_more_use_green_large",
+                    tapFn = function()
+                        return r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 480) })
+                    end,
+                })
+                if spentOk then
+                    st.getMoreUses = st.getMoreUses + 1
+                    r.resetStagnation()
+                    r.trace("research_get_more_use_green", { tier = "large", uses = st.getMoreUses })
+                    return
+                elseif spentTag ~= "tap_failed" then
+                    refillPolicyBlocked = true
+                end
             end
-            if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
-                and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) }) then
-                st.getMoreUses = st.getMoreUses + 1
-                r.resetStagnation()
-                r.trace("research_get_more_use_green", { tier = "small", uses = st.getMoreUses })
-                return
+            if not hasYellowDiamondOverlay and not refillPolicyBlocked and st.getMoreUses < 12 and anchors.btn_get_more_use_green
+                and r.exists("btn_get_more_use_green", { quiet = true }) then
+                local spentOk, spentTag = nav.commitSpend(r, refillItemId, {
+                    context = "research",
+                    anchor = "btn_get_more_use_green",
+                    tapFn = function()
+                        return r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 480) })
+                    end,
+                })
+                if spentOk then
+                    st.getMoreUses = st.getMoreUses + 1
+                    r.resetStagnation()
+                    r.trace("research_get_more_use_green", { tier = "small", uses = st.getMoreUses })
+                    return
+                elseif spentTag ~= "tap_failed" then
+                    refillPolicyBlocked = true
+                end
             end
+            local stillHasGreenBags = not hasYellowDiamondOverlay and not refillPolicyBlocked and (
+                (anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
+                or (anchors.btn_get_more_batch_green and r.exists("btn_get_more_batch_green", { quiet = true }))
+                or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
+                or (anchors.btn_get_more_use_green and r.exists("btn_get_more_use_green", { quiet = true }))
+            )
             if anchors.modal_get_more_close_x
                 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
+                local usedInVisit = st.getMoreUses
+                local batchUsesInVisit = st.getMoreBatchUses or 0
+                st.getMoreUses = 0
+                st.getMoreBatchUses = 0
+                tracker.resetStreak()
+                if stillHasGreenBags then
+                    -- Per-visit safety cap reached while FREE green bags STILL exist -> do NOT falsely mark resource shortage!
+                    r.trace("research_get_more_visit_cap", {
+                        usedInVisit = usedInVisit,
+                        batchUses = batchUsesInVisit,
+                        stillHasGreenBags = true,
+                    })
+                    return
+                end
                 tracker.needResourceRefill = true
-                r.trace("research_resource_shortage", { usedInVisit = st.getMoreUses, batchUses = st.getMoreBatchUses or 0 })
+                r.trace("research_resource_shortage", { usedInVisit = usedInVisit, batchUses = batchUsesInVisit })
                 st.exitTicks = 0
                 return sExit
             end
@@ -561,6 +619,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.prereqJumpTab = st.lastNode.tab
                     st.prereqJumpScroll = st.lastNode.scroll or 0
                     st.prereqJumpBand = st.lastNode.band or 0
+                    st.prereqJumpAnchor = st.lastNode.anchor or "research_node_unmaxed"
                     st.prereqJumpX = st.lastNode.x
                     st.prereqJumpY = st.lastNode.y
                 end
@@ -613,9 +672,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     })
                     return
                 end
-                -- Re-find via `research_node_unmaxed` + `tracker.tapMatch` to honor cross-res scaling and `tapOffset`!
-                local jx, jy, jm = nil, nil, nil
-                if anchors.research_node_unmaxed then
+                -- Re-find via `research_node_unmaxed` OR `research_node_locked_grey` + `tracker.tapMatch`
+                -- so cross-res scaling and `tapOffset` (e.g. `{-60, -137}` for grey locked nodes!) are ALWAYS honored!
+                local jx, jy, jm, jAnchor = nil, nil, nil, nil
+                if st.prereqJumpAnchor == "research_node_locked_grey" and anchors.research_node_locked_grey then
+                    jx, jy, jm = r.find("research_node_locked_grey", { quiet = true })
+                    if jx then jAnchor = "research_node_locked_grey" end
+                end
+                if not jx and anchors.research_node_unmaxed then
                     if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
                         jx, jy, jm = r.find("research_node_unmaxed", {
                             quiet = true,
@@ -625,28 +689,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     if not jx then
                         jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
                     end
+                    if jx then jAnchor = "research_node_unmaxed" end
+                end
+                if not jx and anchors.research_node_locked_grey then
+                    jx, jy, jm = r.find("research_node_locked_grey", { quiet = true })
+                    if jx then jAnchor = "research_node_locked_grey" end
                 end
                 r.resetStagnation()
-                if jx then
+                if jx and jAnchor then
                     r.trace("research_reopen_prereq_for_jump", {
                         tab = st.currentTab,
                         scroll = st.scrollIdx,
                         band = st.prereqJumpBand,
+                        anchor = jAnchor,
                         x = jx,
                         y = jy,
                         retry = st.jumpRetries,
                     })
-                    tracker.tapMatch(r, anchors, "research_node_unmaxed", jx, jy, jm, delay + 600)
+                    tracker.tapMatch(r, anchors, jAnchor, jx, jy, jm, delay + 600)
                 else
+                    local fbAnchor = st.prereqJumpAnchor or "research_node_unmaxed"
                     r.trace("research_reopen_prereq_for_jump", {
                         tab = st.currentTab,
                         scroll = st.scrollIdx,
+                        anchor = fbAnchor,
                         x = st.prereqJumpX,
                         y = st.prereqJumpY,
                         retry = st.jumpRetries,
                         fallback = true,
                     })
-                    r.tap(st.prereqJumpX, st.prereqJumpY, { raw = true, label = "research_prereq_reopen", afterMs = delay + 600 })
+                    tracker.tapMatch(r, anchors, fbAnchor, st.prereqJumpX, st.prereqJumpY, nil, delay + 600)
                 end
                 return
             end
@@ -672,7 +744,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     curTabStats.candidates = curTabStats.candidates + 1
                     curTabStats.tapped = curTabStats.tapped + 1
                 end
-                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, x = nx, y = ny, key = nodeKey }
+                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, anchor = "research_node_unmaxed", x = nx, y = ny, key = nodeKey }
                 st.startPending = false
                 st.startAttempts = 0
                 st.getMoreUses = 0
@@ -704,9 +776,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     -- probe it ONCE immediately while it's in the live viewport!
                     if st.scrollIdx >= 2 then
                         curTabStats.greyTapped = true
+                        curTabStats.candidates = curTabStats.candidates + 1
                         curTabStats.tapped = curTabStats.tapped + 1
                         st.triedCount = st.triedCount + 1
-                        st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = 0, x = gx, y = gy, key = "grey:" .. tostring(st.currentTab) }
+                        st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = 0, anchor = "research_node_locked_grey", x = gx, y = gy, key = "grey:" .. tostring(st.currentTab) }
                         st.startPending = false
                         st.startAttempts = 0
                         r.resetStagnation()
@@ -734,6 +807,33 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     attach = "center",
                     label = "research_scroll_down_" .. tostring(st.currentTab) .. "_" .. tostring(st.scrollIdx),
                     afterMs = delay + 550,
+                })
+                return
+            end
+
+            -- Before leaving this tab: if 0 bright nodes were tapped and a grey locked node was seen in this viewport,
+            -- probe `curTabStats.greyNode` cleanly once to confirm Academy prerequisite lock!
+            if curTabStats and curTabStats.tapped == 0 and not curTabStats.greyTapped
+                and curTabStats.greyNode and curTabStats.greyNode.scroll == st.scrollIdx
+                and anchors.research_node_locked_grey then
+                local gn = curTabStats.greyNode
+                curTabStats.greyTapped = true
+                curTabStats.candidates = curTabStats.candidates + 1
+                curTabStats.tapped = curTabStats.tapped + 1
+                st.triedCount = st.triedCount + 1
+                st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = 0, anchor = "research_node_locked_grey", x = gn.x, y = gn.y, key = "grey:" .. tostring(st.currentTab) }
+                st.startPending = false
+                st.startAttempts = 0
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "research_node_locked_grey", gn.x, gn.y, gn.m, delay + 600)
+                r.trace("research_visual_node_tap", {
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                    band = 0,
+                    kind = "grey_locked_probe",
+                    x = gn.x,
+                    y = gn.y,
+                    tried = st.triedCount,
                 })
                 return
             end
@@ -767,19 +867,30 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     tapResearchTab(r, tabTap)
                     return
                 end
-                if st.scrollIdx == (st.prereqJumpScroll or 0) and anchors.research_node_unmaxed then
-                    local jx, jy, jm = nil, nil, nil
-                    if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
-                        jx, jy, jm = r.find("research_node_unmaxed", {
-                            quiet = true,
-                            region = VISUAL_SCAN_BANDS[st.prereqJumpBand],
-                        })
+                if st.scrollIdx == (st.prereqJumpScroll or 0) then
+                    local jx, jy, jm, jAnchor = nil, nil, nil, nil
+                    if st.prereqJumpAnchor == "research_node_locked_grey" and anchors.research_node_locked_grey then
+                        jx, jy, jm = r.find("research_node_locked_grey", { quiet = true })
+                        if jx then jAnchor = "research_node_locked_grey" end
                     end
-                    if not jx then
-                        jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
+                    if not jx and anchors.research_node_unmaxed then
+                        if st.prereqJumpBand and VISUAL_SCAN_BANDS[st.prereqJumpBand] then
+                            jx, jy, jm = r.find("research_node_unmaxed", {
+                                quiet = true,
+                                region = VISUAL_SCAN_BANDS[st.prereqJumpBand],
+                            })
+                        end
+                        if not jx then
+                            jx, jy, jm = r.find("research_node_unmaxed", { quiet = true })
+                        end
+                        if jx then jAnchor = "research_node_unmaxed" end
                     end
-                    if jx then
-                        tracker.tapMatch(r, anchors, "research_node_unmaxed", jx, jy, jm, delay + 600)
+                    if not jx and anchors.research_node_locked_grey then
+                        jx, jy, jm = r.find("research_node_locked_grey", { quiet = true })
+                        if jx then jAnchor = "research_node_locked_grey" end
+                    end
+                    if jx and jAnchor then
+                        tracker.tapMatch(r, anchors, jAnchor, jx, jy, jm, delay + 600)
                         return
                     end
                 end
@@ -793,7 +904,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- (even if `btn_prereq_goto_blue` y1=2000 missed on 720p). Apply a 1800s prereq lock so `guide_research_screen_handoff`
             -- does not bounce `research` back in prematurely!
             local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= st.triedCount)
-                or (st.triedCount >= 3 and not st.started))
+                or (st.triedCount >= 3 and not st.startedAny))
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true

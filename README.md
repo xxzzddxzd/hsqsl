@@ -1,6 +1,6 @@
 # 寒霜启示录（Whiteout Survival / `com.gof.global`）gmIDEv2 自动化脚本库
 
-基于 **gmIDEv2** 架构（**Lua 5.2.4** + **`gmRuntime v2.4.0`** 微内核 + 无损 `projection` 9 区域跨分辨率多点找色锚点）构建的《寒霜启示录》模块化与自包含自动化脚本集合。
+基于 **gmIDEv2** 架构（**Lua 5.2.4** + **`gmRuntime v2.6.0`** 微内核 + 无损 `projection` 9 区域跨分辨率多点找色锚点）构建的《寒霜启示录》模块化与自包含自动化脚本集合。
 
 ## 目录结构
 
@@ -9,7 +9,7 @@
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 32 个共享业务与基础模块（Lua 5.2.4）
 │   ├── common_anchors.lua             # 416 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.67 `research_node_locked_grey` 与 `btn_get_more_batch_green_large` 第2行拓宽、Wave 56.66 `btn_research_start_blue_720p`、Wave 56.65 Lv.15+ 英雄装备 7 锚点）
-│   ├── common_nav.lua                 # 全局打断与通用返回/导航 + **Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` 桥接，全仓 `crossSliceGlobalCount = 0`)**
+│   ├── common_nav.lua                 # 全局打断与通用返回/导航 + **Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All`，全仓 `crossSliceGlobalCount = 0`)** + 跨分辨率矩形映射 (`nav.mapRect`) + 经济策略消费闸门 (`nav.commitSpend`) + 探险战败指数退避 (`nav.recordExploreDefeat`)
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather`、`mod_bank_embassy` 与 `mod_accel_ops` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
 │   ├── shared_march.lua               # S7 通用野外行军、免费体力罐头与集结派兵共享原语
@@ -46,7 +46,7 @@
 │   ├── whiteout-daily/                # 日常清扫
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
-└── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
+└── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + 全部模块）
     ├── whiteout-autoloop/             # v1.50.67 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.67 探险退避/挂机宝箱/科研Tab1深扫/Section 3.6 探针/第2行绿批补给）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
@@ -67,6 +67,6 @@
 - **零付费/零钻石硬安全红线**：严格不点击任何消耗钻石或现金的按钮（建造加速/二队雇佣/资源购买/商店付费项均通过显式锚点与护栏隔离，储值中心 P0 即时返回退出）。
 - **跨分辨率与多端适配**：
   - 基准分辨率：`1440×3200`（20:9 实体机）
-  - 跨分辨率适配：`1440×2560`（16:9 MuMu 模拟器）与 `720×1280`（0.5x 低分辨率模拟器），基于 `gmRuntime v2.4.0` 短边缩放锁定 + 9 区域 `attach` 映射 + 缩放感知 `margin`/`strictRegion` 与跨分辨率防误触护栏（已在 Day-0 新号与中后期账号验证）
+  - 跨分辨率适配：`1440×2560`（16:9 MuMu 模拟器）与 `720×1280`（0.5x 低分辨率模拟器），基于 `gmRuntime v2.6.0` 短边缩放锁定 + 9 区域 `attach` 映射 + 缩放感知 `margin`/`strictRegion` 与跨分辨率防误触护栏（已在 Day-0 新号与中后期账号验证）
 - **确定性自愈与断网恢复**：内置 `无网络 -> 重新连接`、`客服支持 WebView` 逃逸、`储值中心` P0 逃逸、`暴风雪` / `野外探索` / `聊天` 弹窗与子界面退出、探险战败冷却、退出循环上限、K=8 环形视觉停滞检测（Stagnation Watchdog）与 `[GM_TRACE]` 结构化遥测。
 - **Lua 5.2.4 严格合规**：全部源码与打包产物通过真实 `lua5.2` 语法编译与 `lua_lint_52` 静态检查（0 error / 0 warning）。

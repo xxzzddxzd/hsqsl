@@ -7,7 +7,7 @@
 --   2. HARD PROHIBITION: NEVER taps yellow `购买并使用` (Buy & Use), yellow `立即完成 💎` (`btn_instant_finish_diamond_bottom`,
 --      `btn_diamond_instant_yellow`), or any coordinate in the modal's bottom-left yellow diamond button band (`>= 24px` margin enforced!).
 --   3. FAIL-CLOSED: on zero free coupons (`modal_speedup_empty_prompt` or missing `btn_speedup_use_blue`) or any blocking
---      diamond/cash hazard (`accel_hazard_blocked`), emits semantic trace, persists cooldown via `r.persistSet`, and cleanly exits!
+--      diamond/cash hazard (`accel_hazard_blocked`), emits semantic trace, persists cooldown via `nav.persistSet`, and cleanly exits!
 -- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk.
 
 local nav = require("whiteout.common_nav")
@@ -25,6 +25,10 @@ local DEFAULT_BLOCKING_HAZARD_ANCHORS = {
     "modal_first_topup_close_x",
     "modal_milestone_pack_close_x",
     "modal_hire_builder_queue",
+    "modal_get_more_header",
+    "btn_diamond_instant_yellow",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + left-half geometric shield.
 }
 
 local BUSY_QUEUE_GO_ANCHORS = {
@@ -127,8 +131,8 @@ local function isSafeAccelTarget(r, tx, ty, anchors, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -183,18 +187,14 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
 
     -- 2. Explicit Empty Prompt ("背包中没有加速道具。"): NEVER touch blue `获取更多` or yellow `立即完成 💎`!
     if kind == "empty_prompt" then
-        if type(r.persistSet) == "function" then
-            r.persistSet("accel_last_empty_ts", os.time())
-        end
+        nav.persistSet(r, "accel_last_empty_ts", os.time())
         r.trace("accel_no_free_coupons", { reason = "empty_prompt", uses = state.uses })
         return "accel_no_free_coupons", "empty_prompt"
     end
 
     -- 3. Bound check
     if state.uses >= maxUses then
-        if type(r.persistSet) == "function" then
-            r.persistSet("accel_last_done_ts", os.time())
-        end
+        nav.persistSet(r, "accel_last_done_ts", os.time())
         r.trace("accel_done", { uses = state.uses, reason = "max_uses_reached" })
         return "accel_done", "max_uses_reached"
     end
@@ -224,13 +224,27 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
                         return "accel_hazard_blocked", unsafeReason
                     end
                     captureBeforeCommit(r, anchorName, math.floor(tx + 0.5), math.floor(ty + 0.5))
-                    local ok, tag = r.tap(tx, ty, {
-                        raw = true,
-                        commit = commitFlag,
+                    local economyItemId = opts.economyItemId or "speedup.general"
+                    local ok, tag = nav.commitSpend(r, economyItemId, {
+                        context = opts.economyContext or "accel",
                         anchor = anchorName,
-                        label = labelPrefix .. "_" .. anchorName,
-                        afterMs = afterUseMs,
+                        tapFn = function()
+                            return r.tap(tx, ty, {
+                                raw = true,
+                                commit = commitFlag,
+                                anchor = anchorName,
+                                label = labelPrefix .. "_" .. anchorName,
+                                afterMs = afterUseMs,
+                            })
+                        end,
                     })
+                    if not ok and tag ~= "tap_failed" then
+                        r.trace("accel_hazard_blocked", {
+                            anchor = anchorName,
+                            reason = "economy_policy:" .. tostring(tag),
+                        })
+                        return "accel_hazard_blocked", "economy_policy:" .. tostring(tag)
+                    end
                     if ok then
                         if tracker and type(tracker.recordTap) == "function" then
                             tracker.recordTap(anchorName, px, py)
@@ -261,9 +275,7 @@ function M.stepAccelerate(r, anchors, navMod, tracker, state, opts)
     end
 
     -- 5. FAIL-CLOSED: Modal open, but no whitelisted free blue `使用` button found (0 free coupons / yellow Buy & Use only!)
-    if type(r.persistSet) == "function" then
-        r.persistSet("accel_last_empty_ts", os.time())
-    end
+    nav.persistSet(r, "accel_last_empty_ts", os.time())
     r.trace("accel_no_free_coupons", { reason = "no_free_button", uses = state.uses })
     return "accel_no_free_coupons", "no_free_button"
 end
@@ -463,9 +475,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             end
             -- No busy queue found -> close Quick-Queue & gracefully exit!
             st.outcome = "accel_no_active_queue"
-            if type(r.persistSet) == "function" then
-                r.persistSet("accel_last_empty_ts", os.time())
-            end
+            nav.persistSet(r, "accel_last_empty_ts", os.time())
             r.trace("accel_no_active_queue", { reason = "no_busy_queue_in_drawer" })
             sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
             st.exitSteps = 0

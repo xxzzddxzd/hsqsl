@@ -35,7 +35,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
         -- Wave 56.29 (ISS-cb46ce65): Identify exact missing resource inside `获取更多` (`铁矿`/`煤矿`) and persist
-        -- across slices in `_G.GM_LAST_SHORTAGE_RESOURCE` so World Gather immediately targets the bottleneck resource!
+        -- across slices via `rt.persist` (`last_shortage_resource`) so World Gather immediately targets the bottleneck resource!
         local detectedShortage = nil
         if anchors.get_more_res_iron and r.exists("get_more_res_iron", { quiet = true }) then
             detectedShortage = "iron"
@@ -52,6 +52,9 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 r.trace("shortage_resource_detected", { resource = detectedShortage, source = "city_ops" })
             end
         end
+        local refillItemId = detectedShortage == "iron" and "resource.iron.box_1k"
+            or (detectedShortage == "coal" and "resource.coal.box_1k" or "cat.basic_resource")
+        local refillPolicyBlocked = false
         local getMoreUses = tracker.getMoreUsesInVisit or 0
         local batchUses = tracker.getMoreBatchUsesInVisit or 0
         local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -67,48 +70,81 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 if anchors[batchSpec.anchor] then
                     local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
                     if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-                        tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
-                        r.resetStagnation()
-                        tracker.getMoreBatchUsesInVisit = batchUses + 1
-                        if summary then
-                            summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
-                        end
-                        r.trace("shortage_batch_refill", {
-                            source = "city_ops",
+                        local spentOk, spentTag = nav.commitSpend(r, refillItemId, {
+                            context = "city_ops",
                             anchor = batchSpec.anchor,
-                            tier = batchSpec.tier,
-                            batchUses = tracker.getMoreBatchUsesInVisit,
-                            count = summary and summary.bagItemsUsed or 1,
+                            tapFn = function()
+                                return tracker.tapMatch(r, anchors, batchSpec.anchor, bx, by, bm, delay + 150)
+                            end,
                         })
-                        tracker.lastCityOpsAction = "progress"
-                        return true
+                        if spentOk then
+                            r.resetStagnation()
+                            tracker.getMoreBatchUsesInVisit = batchUses + 1
+                            if summary then
+                                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                            end
+                            r.trace("shortage_batch_refill", {
+                                source = "city_ops",
+                                anchor = batchSpec.anchor,
+                                tier = batchSpec.tier,
+                                batchUses = tracker.getMoreBatchUsesInVisit,
+                                count = summary and summary.bagItemsUsed or 1,
+                            })
+                            tracker.lastCityOpsAction = "progress"
+                            return true
+                        elseif spentTag ~= "tap_failed" then
+                            refillPolicyBlocked = true
+                            break
+                        end
                     end
                 end
             end
         end
-        if not hasYellowDiamondOverlay and getMoreUses < 16 and anchors.btn_get_more_use_green_large
-            and r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 420) }) then
-            r.resetStagnation()
-            tracker.getMoreUsesInVisit = getMoreUses + 1
-            if summary then
-                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+        if not hasYellowDiamondOverlay and not refillPolicyBlocked and getMoreUses < 16 and anchors.btn_get_more_use_green_large
+            and r.exists("btn_get_more_use_green_large", { quiet = true }) then
+            local spentOk, spentTag = nav.commitSpend(r, refillItemId, {
+                context = "city_ops",
+                anchor = "btn_get_more_use_green_large",
+                tapFn = function()
+                    return r.tapAnchor("btn_get_more_use_green_large", { quiet = true, afterMs = math.min(delay, 420) })
+                end,
+            })
+            if spentOk then
+                r.resetStagnation()
+                tracker.getMoreUsesInVisit = getMoreUses + 1
+                if summary then
+                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                end
+                r.trace("city_ops_get_more_use_green", { tier = "large", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            elseif spentTag ~= "tap_failed" then
+                refillPolicyBlocked = true
             end
-            r.trace("city_ops_get_more_use_green", { tier = "large", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
-            tracker.lastCityOpsAction = "progress"
-            return true
         end
-        if not hasYellowDiamondOverlay and getMoreUses < 12 and anchors.btn_get_more_use_green
-            and r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 420) }) then
-            r.resetStagnation()
-            tracker.getMoreUsesInVisit = getMoreUses + 1
-            if summary then
-                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+        if not hasYellowDiamondOverlay and not refillPolicyBlocked and getMoreUses < 12 and anchors.btn_get_more_use_green
+            and r.exists("btn_get_more_use_green", { quiet = true }) then
+            local spentOk, spentTag = nav.commitSpend(r, refillItemId, {
+                context = "city_ops",
+                anchor = "btn_get_more_use_green",
+                tapFn = function()
+                    return r.tapAnchor("btn_get_more_use_green", { quiet = true, afterMs = math.min(delay, 420) })
+                end,
+            })
+            if spentOk then
+                r.resetStagnation()
+                tracker.getMoreUsesInVisit = getMoreUses + 1
+                if summary then
+                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                end
+                r.trace("city_ops_get_more_use_green", { tier = "small", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            elseif spentTag ~= "tap_failed" then
+                refillPolicyBlocked = true
             end
-            r.trace("city_ops_get_more_use_green", { tier = "small", uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
-            tracker.lastCityOpsAction = "progress"
-            return true
         end
-        local stillHasGreenBags = not hasYellowDiamondOverlay and (
+        local stillHasGreenBags = not hasYellowDiamondOverlay and not refillPolicyBlocked and (
             (anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
             or (anchors.btn_get_more_batch_green and r.exists("btn_get_more_batch_green", { quiet = true }))
             or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
@@ -426,7 +462,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
             r.trace("city_ops_furnace_or_building_upgrade", {
                 count = summary and summary.cityUpgradesStarted or 1,
-                anchor = "btn_furnace_speedup_left_half_720p",
+                anchor = "btn_furnace_speedup_left_half",
             })
             tracker.lastCityOpsAction = "progress"
             return true
@@ -457,8 +493,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 2b. Building Upgrade Modal (`盾兵营` / `大使馆` / `城墙` etc.): tap blue `升级` on right side ONLY
-    local onResearchStartModal = anchors.btn_research_start_blue
-        and r.exists("btn_research_start_blue", { quiet = true })
+    local onResearchStartModal = (anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true }))
+        or (anchors.btn_research_start_blue_720p and r.exists("btn_research_start_blue_720p", { quiet = true }))
     if not tracker.getMoreExhausted and not onResearchStartModal and anchors.btn_modal_upgrade_blue then
         local px, py, m = r.find("btn_modal_upgrade_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_modal_upgrade_blue", px, py) and tracker.streak >= 2) then
@@ -658,11 +694,24 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         refillMode = false,
         selectedResource = false,
+        lastCrateAnchor = nil,
         maxTapped = false,
         checkedOtherTab = false,
         crateStep = 1,
         idleTicks = 0,
         markerMissTicks = 0,
+    }
+
+    local BAG_CRATE_ECONOMY_ITEM = {
+        bag_item_meat_10k = "resource.meat.box_10k",
+        bag_item_wood_10k = "resource.wood.box_10k",
+        bag_item_coal_10k = "resource.coal.box_10k",
+        bag_item_coal_1k = "resource.coal.box_1k",
+        bag_item_coal_100 = "resource.coal.box_1k",
+        bag_item_iron_10k = "resource.iron.box_10k",
+        bag_item_iron_1k = "resource.iron.box_1k",
+        bag_item_iron_100 = "resource.iron.box_1k",
+        bag_item_res_chest_10k = "cat.basic_resource",
     }
 
     local CRATE_ANCHORS = {
@@ -694,6 +743,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.refillMode = false
         st.selectedResource = false
+        st.lastCrateAnchor = nil
         st.maxTapped = false
         st.checkedOtherTab = false
         st.crateStep = 1
@@ -780,7 +830,15 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
                     r.trace("bag_resource_max_selected", {})
                     return
                 end
-                if r.tapAnchor(inlineUseAnchor, { quiet = true, afterMs = delay + 800 }) then
+                local bagItemId = BAG_CRATE_ECONOMY_ITEM[st.lastCrateAnchor or ""] or "cat.basic_resource"
+                local spentOk = select(1, nav.commitSpend(r, bagItemId, {
+                    context = "bag",
+                    anchor = inlineUseAnchor,
+                    tapFn = function()
+                        return r.tapAnchor(inlineUseAnchor, { quiet = true, afterMs = delay + 800 })
+                    end,
+                }))
+                if spentOk then
                     r.resetStagnation()
                     st.used = st.used + 1
                     if st.selectedResource then
@@ -788,6 +846,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
                         tracker.resourcesRefilled = true
                     end
                     st.selectedResource = false
+                    st.lastCrateAnchor = nil
                     st.maxTapped = false
                     st.idleTicks = 0
                     tracker.speedupsExhausted = false
@@ -808,6 +867,7 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
                 st.crateStep = st.crateStep + 1
                 if anchors[key] and r.tapAnchor(key, { quiet = true, afterMs = delay + 550 }) then
                     st.selectedResource = true
+                    st.lastCrateAnchor = key
                     st.maxTapped = false
                     st.idleTicks = 0
                     r.resetStagnation()
@@ -830,15 +890,24 @@ function M.registerBagFlow(rt, tracker, anchors, opts)
 
         -- 4. Legacy / popup blue `使用` button fallback (non-refill chest/gift tab only)
         if not st.refillMode and anchors.btn_bag_use_blue
-            and r.tapAnchor("btn_bag_use_blue", { quiet = true, afterMs = delay + 550 }) then
-            r.resetStagnation()
-            st.used = st.used + 1
-            tracker.speedupsExhausted = false
-            if summary then
-                summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+            and r.exists("btn_bag_use_blue", { quiet = true }) then
+            local spentOk = select(1, nav.commitSpend(r, "cat.basic_resource", {
+                context = "bag",
+                anchor = "btn_bag_use_blue",
+                tapFn = function()
+                    return r.tapAnchor("btn_bag_use_blue", { quiet = true, afterMs = delay + 550 })
+                end,
+            }))
+            if spentOk then
+                r.resetStagnation()
+                st.used = st.used + 1
+                tracker.speedupsExhausted = false
+                if summary then
+                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
+                end
+                r.trace("bag_item_used", { count = st.used, mode = "modal" })
+                return
             end
-            r.trace("bag_item_used", { count = st.used, mode = "modal" })
-            return
         end
 
         st.idleTicks = st.idleTicks + 1

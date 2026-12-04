@@ -1,10 +1,10 @@
--- whiteout-autoloop v1.50.67 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.68 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.67 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 32 (`ISS-7e6af9af` / `hsqsl#33` — Resolve 3 Wave 45 Macro Bottlenecks + Section 3.6 Probes + Row-2 Green Batch Refill — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- (1) `EXPLORE_DEFEAT_CHURN`: replace flat 300s defeat cooldown with tiered `rt.persist` exponential backoff (`5m->15m->30m->1h->2h->4h`), reset on victory / step-down on hero upgrades, emit `explore_defeat_cooldown { cooldownSec, defeatStreak }`;
--- (2) `IDLE_REWARD_OVERCLAIM`: enforce `>= 2.5h` (`9000s`) `rt.persist` `explore_last_chest_ts` interval & gate `explore_red`, emit `explore_chest_claimed { elapsedSinceLastSec, cooldownSec }`;
--- (3) `RESEARCH_TAB_STARVATION`: raise `MAX_SCROLLS_PER_TAB` `2 -> 4`, add icon-free `research_node_locked_grey` (`415 -> 416` anchors) to probe/confirm grey Academy-locked Tab 1 nodes, emit `research_tab_scan_summary` on every tab scan;
--- (4) Bonus Row-2 1-tap green batch refill (`btn_get_more_batch_green_large` `y1: 1780 -> 1320`, 0% FP on yellow `购买并使用`); 32 modules, 416 anchors, ZERO spend.
+-- Wave 56.68 (`1440x3200` + `1440x2560` + `720x1280`): Code Review Hardening (`P0/P1/P2` — 32 modules, 416 anchors, Clean-VM 0 globals, ZERO spend):
+-- (1) P0 Spend Guards: fixed `hazard_turntable_paid_spin_yellow`, removed dangling undefined `btn_buy_use_yellow` across 11 modules & armed `btn_diamond_instant_yellow` + `modal_get_more_header` across all hazard tables;
+-- (2) Economy Policy Gate: wired `nav.commitSpend` (14 commit sites) to `gmRuntime` `rt.commitSpend` + canonical `economyGraph.js` IDs;
+-- (3) 16:9 Cross-Res Geometric Shields: migrated Drill Camp / Lucky Wheel / BtnReName / Auto-Rally / Merc Duel & all 17 `paidHazardRects` loops to `nav.mapRect` / `r.mapPoint(..., attach)`;
+-- (4) Logic & Refactor: fixed `mod_ranked_events` status contract, `mod_hero_equip` post-tap verification, `shared_queue` daily tab loop, `mod_store` cooldown lockout, `mod_hero` 720p scaleX/scaleY, `mod_research`/`mod_city_ops`/`mod_autoloop` regressions, migrated 39 direct `r.persist*` calls to `nav.persist*`, & cut `mod_autoloop` Lua 5.2 peak locals (`124 -> 52/200`) and upvalues (`120 -> 49`).
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

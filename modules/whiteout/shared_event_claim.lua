@@ -37,6 +37,7 @@ local DEFAULT_PAID_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
+    "modal_get_more_header",
     "modal_hire_builder_queue",
 }
 
@@ -112,8 +113,8 @@ local function isSafeClaimTarget(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -350,15 +351,11 @@ function M.stepClaim(r, anchors, state, opts)
 
     -- 6. Graceful completion / empty backoff persistence
     if state.claimed > 0 then
-        if type(r.persistSet) == "function" then
-            r.persistSet("event_claim_last_done_ts", os.time())
-        end
+        nav.persistSet(r, "event_claim_last_done_ts", os.time())
         return "event_claim_done", "all_tabs_claimed"
     end
 
-    if type(r.persistSet) == "function" then
-        r.persistSet("event_claim_last_empty_ts", os.time())
-    end
+    nav.persistSet(r, "event_claim_last_empty_ts", os.time())
     return "event_claim_empty", "no_free_claims"
 end
 
@@ -496,9 +493,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
         if nav.isInCity(r, anchors) then
             st.outcome = "event_claim_empty"
-            if type(r.persistSet) == "function" then
-                r.persistSet("event_claim_last_empty_ts", os.time())
-            end
+            nav.persistSet(r, "event_claim_last_empty_ts", os.time())
             r.trace("event_claim_empty", { reason = "no_red_dot_on_hud" })
             st.exitSteps = 0
             return sExit

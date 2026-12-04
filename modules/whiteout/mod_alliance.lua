@@ -59,8 +59,8 @@ local function isSafeAllianceTap(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -92,18 +92,12 @@ function M.isWarehouseModalOpen(r, anchors)
 end
 
 local function isWarehouseCooldownReady(r)
-    if type(r.persistGet) ~= "function" then
-        return true
-    end
-    local lastTs = tonumber(r.persistGet("alliance_warehouse_ts")) or 0
+    local lastTs = tonumber(nav.persistGet(r, "alliance_warehouse_ts")) or 0
     return (os.time() - lastTs) >= WAREHOUSE_COOLDOWN_SEC
 end
 
 local function isApplyCooldownReady(r)
-    if type(r.persistGet) ~= "function" then
-        return true
-    end
-    local lastTs = tonumber(r.persistGet("alliance_apply_ts")) or 0
+    local lastTs = tonumber(nav.persistGet(r, "alliance_apply_ts")) or 0
     return (os.time() - lastTs) >= APPLY_COOLDOWN_SEC
 end
 
@@ -170,9 +164,7 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
                         if summary then
                             summary.allianceWarehouseClaims = (summary.allianceWarehouseClaims or 0) + 1
                         end
-                        if type(r.persistSet) == "function" then
-                            r.persistSet("alliance_warehouse_ts", os.time())
-                        end
+                        nav.persistSet(r, "alliance_warehouse_ts", os.time())
                         r.trace("alliance_warehouse_claimed", {
                             anchor = name,
                             total = summary and summary.allianceWarehouseClaims or 1,
@@ -185,9 +177,7 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
 
         -- Read-only / already claimed / empty Warehouse -> persist 12h cooldown & close modal cleanly!
         state.warehouseDone = true
-        if type(r.persistSet) == "function" then
-            r.persistSet("alliance_warehouse_ts", os.time())
-        end
+        nav.persistSet(r, "alliance_warehouse_ts", os.time())
         r.trace("alliance_warehouse_empty", { inWarehouse = inWarehouse })
         if inWarehouse and anchors.modal_upgrade_close_x then
             r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delayMs + 400 })
@@ -205,9 +195,7 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
             return "opened_warehouse", "btn_alliance_territory_warehouse"
         end
         state.warehouseDone = true
-        if type(r.persistSet) == "function" then
-            r.persistSet("alliance_warehouse_ts", os.time())
-        end
+        nav.persistSet(r, "alliance_warehouse_ts", os.time())
         r.trace("alliance_warehouse_locked", { reason = "warehouse_btn_absent" })
         return "empty", "warehouse_locked"
     end
@@ -276,9 +264,7 @@ function M.stepUnalliedAutoApply(r, anchors, tracker, state, opts)
                     summary.allianceStatus = "joined"
                     summary.allianceApplies = (summary.allianceApplies or 0) + 1
                 end
-                if type(r.persistSet) == "function" then
-                    r.persistSet("alliance_apply_ts", os.time())
-                end
+                nav.persistSet(r, "alliance_apply_ts", os.time())
                 r.trace("alliance_apply_sent", { total = summary and summary.allianceApplies or 1 })
                 r.trace("daily_alliance_status", { status = "joined_open" })
                 return "applied", "btn_alliance_join_green"
@@ -286,9 +272,7 @@ function M.stepUnalliedAutoApply(r, anchors, tracker, state, opts)
         end
     end
 
-    if type(r.persistSet) == "function" then
-        r.persistSet("alliance_apply_ts", os.time())
-    end
+    nav.persistSet(r, "alliance_apply_ts", os.time())
     return "empty", "no_join_button"
 end
 

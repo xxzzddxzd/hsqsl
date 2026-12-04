@@ -34,10 +34,11 @@ local TRIALS_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
     "modal_get_more_header",
     "modal_hire_builder_queue",
     "hazard_turntable_paid_spin_yellow",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
 }
 
 -- On verified `每日挑战` / `单次伤害成就` popups (`endlesstrial` has 0 spend controls), omit generic blue `modal_get_more_header`
@@ -49,7 +50,6 @@ local TRIALS_POPUP_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
     "modal_hire_builder_queue",
     "hazard_turntable_paid_spin_yellow",
 }
@@ -147,8 +147,8 @@ local function isSafeTrialsTap(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end

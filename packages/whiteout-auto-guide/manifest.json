@@ -3,10 +3,10 @@
   "channel": "stable",
   "id": "whiteout-auto-guide",
   "name": "寒霜启示录-主线推进",
-  "description": "寒霜启示录主线推进技能 v2.52.36（Wave 56.36 candidate + 330 锚点）：同步新幸存者抵达自动接纳与 Wave 10.27 遥测（ISS-5d466209），严格零耗钻。",
-  "version": "2.52.36",
+  "description": "寒霜启示录主线推进 v2.52.37（Wave 56.68 Clean-VM 重打：升级 gmRuntime v2.6.0、Clean-VM 0 globals、416 锚点同步、P0 零消费与跨分辨率加固）。",
+  "version": "2.52.37",
   "platform": "android",
-  "runtimeVersion": "2.5.0",
+  "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
   "app": {
     "packageName": "com.gof.global"
@@ -161,6 +161,9 @@
     "hud_temp_badge_frost": {
       "bundled": true
     },
+    "hud_temp_badge_blizzard": {
+      "bundled": true
+    },
     "btn_temp_info_goto_furnace": {
       "bundled": true
     },
@@ -216,6 +219,9 @@
       "bundled": true
     },
     "tutorial_hand_ul": {
+      "bundled": true
+    },
+    "tutorial_hand_ur_emblem_info": {
       "bundled": true
     },
     "quest_scroll_icon": {
@@ -326,6 +332,9 @@
     "modal_alliance_welcome_banner": {
       "bundled": true
     },
+    "modal_alliance_switch_close_x": {
+      "bundled": true
+    },
     "btn_alliance_join_green": {
       "bundled": true
     },
@@ -341,10 +350,16 @@
     "alliance_help_screen_header": {
       "bundled": true
     },
+    "alliance_help_screen_header_16x9": {
+      "bundled": true
+    },
     "btn_alliance_help_all_green": {
       "bundled": true
     },
     "alliance_chest_screen_header": {
+      "bundled": true
+    },
+    "alliance_chest_screen_header_16x9": {
       "bundled": true
     },
     "btn_alliance_chest_claim_all_green": {
@@ -356,7 +371,13 @@
     "alliance_chest_tab_gifts_inactive": {
       "bundled": true
     },
+    "alliance_chest_tab_loot_inactive": {
+      "bundled": true
+    },
     "alliance_tech_screen_header": {
+      "bundled": true
+    },
+    "alliance_tech_screen_header_16x9": {
       "bundled": true
     },
     "alliance_tech_recommend_thumb": {
@@ -365,7 +386,67 @@
     "btn_alliance_shop_tile": {
       "bundled": true
     },
+    "btn_alliance_territory_tile": {
+      "bundled": true
+    },
+    "alliance_territory_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_territory_warehouse": {
+      "bundled": true
+    },
+    "alliance_warehouse_modal_marker": {
+      "bundled": true
+    },
+    "btn_alliance_war_tile": {
+      "bundled": true
+    },
+    "alliance_war_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_war_auto_join": {
+      "bundled": true
+    },
+    "auto_rally_setting_marker": {
+      "bundled": true
+    },
+    "btn_auto_rally_enable_blue": {
+      "bundled": true
+    },
+    "city_buff_screen_marker": {
+      "bundled": true
+    },
+    "btn_qq_daily_todo_claim_green": {
+      "bundled": true
+    },
+    "btn_city_embassy_help_bubble": {
+      "bundled": true
+    },
+    "hud_chief_avatar_top_left": {
+      "bundled": true
+    },
+    "player_main_screen_marker": {
+      "bundled": true
+    },
+    "player_troops_overview_marker": {
+      "bundled": true
+    },
+    "trap_special_building_icon": {
+      "bundled": true
+    },
+    "trap_cooldown_timer_marker": {
+      "bundled": true
+    },
+    "alliance_duel_tab_icon": {
+      "bundled": true
+    },
+    "alliance_duel_screen_marker": {
+      "bundled": true
+    },
     "alliance_shop_screen_header": {
+      "bundled": true
+    },
+    "alliance_shop_screen_header_16x9": {
       "bundled": true
     },
     "alliance_shop_confirm_header": {
@@ -389,13 +470,31 @@
     "events_regular_screen_header": {
       "bundled": true
     },
+    "events_regular_screen_header_16x9": {
+      "bundled": true
+    },
     "btn_event_claim_green": {
+      "bundled": true
+    },
+    "btn_event_claim_green_16x9": {
       "bundled": true
     },
     "event_tab_inactive_red_dot": {
       "bundled": true
     },
+    "event_tab_inactive_red_dot_16x9": {
+      "bundled": true
+    },
     "event_milestone_chest_glow": {
+      "bundled": true
+    },
+    "ranked_event_svs_stage_marker": {
+      "bundled": true
+    },
+    "ranked_event_turntable_marker": {
+      "bundled": true
+    },
+    "hazard_turntable_paid_spin_yellow": {
       "bundled": true
     },
     "btn_alliance_tech_donate_blue": {
@@ -584,10 +683,25 @@
     "hero_detail_tab_attr": {
       "bundled": true
     },
+    "hero_detail_tab_attr_3tab": {
+      "bundled": true
+    },
     "hero_detail_next_arrow": {
       "bundled": true
     },
     "hero_detail_next_arrow_720p": {
+      "bundled": true
+    },
+    "btn_hero_story_icon": {
+      "bundled": true
+    },
+    "btn_hero_story_red": {
+      "bundled": true
+    },
+    "modal_hero_story_close_x": {
+      "bundled": true
+    },
+    "hero_story_tab_red_dot": {
       "bundled": true
     },
     "btn_hero_detail_recruit_blue": {
@@ -623,6 +737,39 @@
     "btn_hero_skill_upgrade_blue": {
       "bundled": true
     },
+    "btn_hero_drill_camp_entry": {
+      "bundled": true
+    },
+    "hero_drill_screen_marker": {
+      "bundled": true
+    },
+    "btn_hero_drill_empty_plus": {
+      "bundled": true
+    },
+    "hero_detail_tab_equip_locked": {
+      "bundled": true
+    },
+    "hero_detail_tab_equip_unlocked": {
+      "bundled": true
+    },
+    "hero_equip_subpanel_marker": {
+      "bundled": true
+    },
+    "hero_equip_btn_quick_load_grey": {
+      "bundled": true
+    },
+    "hero_equip_exclusive_red_dot": {
+      "bundled": true
+    },
+    "hero_equip_exclusive_popup_marker": {
+      "bundled": true
+    },
+    "hero_equip_exclusive_btn_activate": {
+      "bundled": true
+    },
+    "hero_equip_wear_list_popup_marker": {
+      "bundled": true
+    },
     "signal_hud_mail_badge": {
       "bundled": true
     },
@@ -648,6 +795,9 @@
       "bundled": true
     },
     "signal_hud_events_regular_red": {
+      "bundled": true
+    },
+    "signal_hud_events_regular_red_16x9": {
       "bundled": true
     },
     "signal_hud_harvest_feast_red": {
@@ -764,6 +914,12 @@
     "world_search_tab_meat": {
       "bundled": true
     },
+    "world_search_tab_beast": {
+      "bundled": true
+    },
+    "btn_world_auto_hunt_entry": {
+      "bundled": true
+    },
     "btn_world_search_level_minus": {
       "bundled": true
     },
@@ -840,6 +996,12 @@
       "bundled": true
     },
     "quick_queue_research_idle_go": {
+      "bundled": true
+    },
+    "quick_queue_troop_busy_go": {
+      "bundled": true
+    },
+    "quick_queue_research_busy_go": {
       "bundled": true
     },
     "btn_bag_inline_use_blue": {
@@ -962,6 +1124,9 @@
     "btn_research_start_blue": {
       "bundled": true
     },
+    "btn_research_start_blue_720p": {
+      "bundled": true
+    },
     "btn_research_alliance_help_blue": {
       "bundled": true
     },
@@ -969,6 +1134,9 @@
       "bundled": true
     },
     "research_node_unmaxed": {
+      "bundled": true
+    },
+    "research_node_locked_grey": {
       "bundled": true
     },
     "hud_world_btn_intel": {
@@ -1021,19 +1189,133 @@
     },
     "intel_battle_victory_banner": {
       "bundled": true
+    },
+    "hospital_screen_marker": {
+      "bundled": true
+    },
+    "btn_hospital_quick_select_blue": {
+      "bundled": true
+    },
+    "btn_hospital_cure_blue": {
+      "bundled": true
+    },
+    "signal_city_hospital_wounded_bubble": {
+      "bundled": true
+    },
+    "quick_queue_tab_daily_active": {
+      "bundled": true
+    },
+    "quick_queue_arena_icon": {
+      "bundled": true
+    },
+    "quick_queue_arena_go_red": {
+      "bundled": true
+    },
+    "arena_main_banner_marker": {
+      "bundled": true
+    },
+    "arena_main_reward_icon": {
+      "bundled": true
+    },
+    "btn_arena_fight_swords_row4": {
+      "bundled": true
+    },
+    "btn_arena_fight_swords_row5": {
+      "bundled": true
+    },
+    "arena_slg_formation_marker": {
+      "bundled": true
+    },
+    "btn_arena_slg_fight_blue": {
+      "bundled": true
+    },
+    "store_vendor_screen_marker": {
+      "bundled": true
+    },
+    "btn_store_vendor_free_refresh": {
+      "bundled": true
+    },
+    "store_vendor_price_meat_safe": {
+      "bundled": true
+    },
+    "world_btn_favorites_star": {
+      "bundled": true
+    },
+    "favorites_panel_screen_marker": {
+      "bundled": true
+    },
+    "favorites_bookmark_row_jump": {
+      "bundled": true
+    },
+    "favorites_empty_marker": {
+      "bundled": true
+    },
+    "hud_btn_events_regular": {
+      "bundled": true
+    },
+    "event_calendar_tab_icon": {
+      "bundled": true
+    },
+    "event_calendar_today_pill_marker": {
+      "bundled": true
+    },
+    "events_regular_title_3res": {
+      "bundled": true
+    },
+    "mostlords_hall_screen_marker": {
+      "bundled": true
+    },
+    "trials_tab_icon": {
+      "bundled": true
+    },
+    "trials_subpanel_achievement_trophy": {
+      "bundled": true
+    },
+    "trials_btn_daily_task": {
+      "bundled": true
+    },
+    "trials_task_popup_marker": {
+      "bundled": true
+    },
+    "trials_achievement_popup_marker": {
+      "bundled": true
     }
   },
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": true,
-    "deviceVerified": true,
-    "verifiedAt": 1796273666006,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.36 Batch 4 candidate (330 anchors) offline verified",
-    "traceSummary": "Wave 56.36 Batch 4 candidate (ISS-5d466209): zero-spend Survivor Arrival acceptance (signal_hud_survivor_arrive_card 135/135 0 non-City FP + unique modal_survivor_arrive_banner 1/1 0/249 FP + btn_welcome_survivors_blue / exact relative accept), Wave 10.27 telemetry (hud_survivor_arrive_card, survivor_accepted, survivors_arrival_accepted, hud_survivor_arrive_cleared), bypasses 900s no_vacancy cooldown and chains directly into workplace staffing; strictly zero spend",
-    "verifiedRunId": "mumu1_20261203_045619_d67b,mumu2_20261203_050338_f210",
-    "promotedAt": "2026-12-03T05:10:16.532Z",
-    "promotedBy": "gmide-qa-watcher (mumu1+mumu2)",
-    "qaNotes": "Wave 10 Batch 4 v1.50.36 dual-verified on mumu1 (1440x2560, mumu1_20261203_045619_d67b: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared -> chained survivors_assigned 16 taps, survivors [S] 22/22 effective actions, 0 FPs, 0 proactive bag, 6238 diamonds +50 vs 6188 baseline, 0 spend, ISS-5d466209 resolved) and mumu2 (720x1280, mumu2_20261203_050338_f210: 2/2 CHECKPOINT_SLICE_DONE, 0 issues, bottlenecksCount=0, ineffectiveVisitRate=0, 720p survivor_accepted + survivors_arrival_accepted + hud_survivor_arrive_cleared visually growing 4/24->24/24 full survivors with top-left card gone, 0 FPs, 0 proactive bag, 5062 diamonds +190 vs 4872 baseline, 0 spend)."
+    "dryRunPassed": false,
+    "deviceVerified": false,
+    "verifiedAt": 1796382164083,
+    "verifiedDevice": "",
+    "traceSummary": "Host L2 verified (lua5.2 compile + strictZeroSpend 0/0 + Clean-VM 0 globals); awaiting live device QA.",
+    "gmEngine140Readiness": {
+      "ready": true,
+      "crossSliceGlobalCount": 0,
+      "crossSliceGlobals": []
+    },
+    "bundleBudget": {
+      "rawBytes": 545965,
+      "uncompactedBytes": 835035,
+      "savedBytes": 289070,
+      "savedPct": 34.62,
+      "jsonPayloadBytes": 572059,
+      "engineMaxBytes": 2097152,
+      "warnBytes": 1500000,
+      "criticalBytes": 1850000,
+      "utilizationPct": 27.28,
+      "status": "ok"
+    },
+    "assetZeroSpendAudit": {
+      "checked": false,
+      "gateMode": "strict",
+      "passed": true,
+      "violationCount": 0,
+      "warningCount": 0,
+      "version": null,
+      "skippedReason": "GM_ASSET_META_DIR_UNAVAILABLE",
+      "violations": [],
+      "warnings": []
+    }
   }
 }

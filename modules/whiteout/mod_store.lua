@@ -43,7 +43,8 @@ local function isSafeStoreTap(r, tx, ty, opts)
     local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
 
     -- Hard P0 guard: NEVER touch top-right diamond balance / `+` top-up corner (`x >= 1040, y <= 260` @ 1440w).
-    if tx >= (1040 * sx) and ty <= (260 * sy) then
+    local topRightX, topRightY = r.mapPoint(1040, 260, "top_right")
+    if tx >= topRightX and ty <= topRightY then
         return false, "top_right_diamond_plus_zone"
     end
 
@@ -51,8 +52,8 @@ local function isSafeStoreTap(r, tx, ty, opts)
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -147,13 +148,36 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                             y = math.floor(ty + 0.5),
                         })
                     end
-                    local ok, tag = r.tap(tx, ty, {
-                        raw = true,
-                        commit = commitFlag,
+                    local slotItemId = "resource.meat"
+                    local lowSlot = string.lower(tostring(slotAnchor or ""))
+                    if lowSlot:find("wood", 1, true) then
+                        slotItemId = "resource.wood"
+                    elseif lowSlot:find("coal", 1, true) then
+                        slotItemId = "resource.coal"
+                    elseif lowSlot:find("iron", 1, true) then
+                        slotItemId = "resource.iron"
+                    end
+                    local ok, tag = nav.commitSpend(r, opts.economyItemId or slotItemId, {
+                        context = opts.economyContext or "store",
                         anchor = slotAnchor,
-                        label = labelPrefix .. "_" .. slotAnchor,
-                        afterMs = delayMs + 950,
+                        tapFn = function()
+                            return r.tap(tx, ty, {
+                                raw = true,
+                                commit = commitFlag,
+                                anchor = slotAnchor,
+                                label = labelPrefix .. "_" .. slotAnchor,
+                                afterMs = delayMs + 950,
+                            })
+                        end,
                     })
+                    if not ok and tag ~= "tap_failed" then
+                        r.trace("shop_hazard_blocked", {
+                            module = "store",
+                            reason = "economy_policy:" .. tostring(tag),
+                            anchor = slotAnchor,
+                        })
+                        return "hazard_blocked", "economy_policy:" .. tostring(tag)
+                    end
                     if ok then
                         if tracker and type(tracker.recordTap) == "function" then
                             tracker.recordTap(slotAnchor, px, py)
@@ -207,9 +231,7 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
     end
 
     -- 4. Exhausted all safe resource trades & free refreshes -> persist long >= 4h cooldown & finish cleanly!
-    if type(r.persistSet) == "function" then
-        r.persistSet("store_last_done_ts", os.time())
-    end
+    nav.persistSet(r, "store_last_done_ts", os.time())
     if state.trades > 0 or state.freeRefreshes > 0 then
         return "store_done", "trades_or_refresh_complete"
     end
@@ -252,7 +274,9 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         local finalReason = reason or st.outcome or "store_done"
         local trades = st.vendor.trades
         local refreshes = st.vendor.freeRefreshes
-        nav.persistSet(r, "store_last_done_ts", os.time())
+        if finalReason ~= "store_cooldown_skip" then
+            nav.persistSet(r, "store_last_done_ts", os.time())
+        end
         r.trace("store_done", { reason = finalReason, trades = trades, freeRefreshes = refreshes })
         if type(onDone) == "function" then
             onDone(r, finalReason, trades, refreshes)
@@ -435,9 +459,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if st.enterTries >= 1 then
                 st.outcome = "store_not_unlocked"
-                if type(r.persistSet) == "function" then
-                    r.persistSet("store_last_done_ts", os.time())
-                end
+                nav.persistSet(r, "store_last_done_ts", os.time())
                 r.trace("store_not_unlocked", { reason = "vendor_screen_did_not_open" })
                 st.exitSteps = 0
                 return sExit

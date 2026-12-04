@@ -32,9 +32,10 @@ local HERO_SPEND_HAZARDS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
     "modal_get_more_header",
     "modal_hire_builder_queue",
+    -- Note: dedicated `btn_buy_use_yellow` anchor requires live-device `anchor_extract`;
+    -- covered today by `btn_diamond_instant_yellow` + `modal_get_more_header` + geometric guards.
 }
 
 -- On verified `专属装备激活` / `穿戴列表` popups, omit generic blue `modal_get_more_header` while keeping ALL
@@ -46,7 +47,6 @@ local HERO_POPUP_SPEND_HAZARDS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
-    "btn_buy_use_yellow",
     "modal_hire_builder_queue",
 }
 
@@ -113,17 +113,21 @@ local function isSafeHeroEquipTap(r, tx, ty, opts)
         end
     end
 
-    -- Hard P0 guard #3: On Drill Camp, NEVER tap Rows 2-3 locked grey padlock 🔒 slots (`y >= 2600` @ 3200h).
-    if opts.inDrillCamp and ty >= (2600 * sy) then
-        return false, "drill_locked_padlock_row"
+    -- Hard P0 guard #3: On Drill Camp (`hero_drill_screen_marker` is bottom-anchored), NEVER tap Rows 2-3
+    -- locked grey padlock 🔒 slots (`y >= 2600` @ 3200h -> bottom-mapped cleanly across 20:9, 16:9, and 720p!).
+    if opts.inDrillCamp then
+        local _, lockRowY = r.mapPoint(720, 2600, "bottom")
+        if ty >= lockRowY then
+            return false, "drill_locked_padlock_row"
+        end
     end
 
     if type(opts.paidHazardRects) == "table" then
         for i = 1, #opts.paidHazardRects do
             local hr = opts.paidHazardRects[i]
             if type(hr) == "table" and #hr >= 4 then
-                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
-                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                local scaled = nav.mapRect(r, hr, hr[5] or hr.attach or "top_left")
+                if scaled and pointToRectDist(tx, ty, scaled) < safeMargin then
                     return false, "paid_hazard_proximity"
                 end
             end
@@ -251,13 +255,26 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
                         y = math.floor(ty + 0.5),
                     })
                 end
-                local ok, tag = r.tap(tx, ty, {
-                    raw = true,
-                    commit = commitFlag,
+                local ok, tag = nav.commitSpend(r, opts.equipEconomyItemId or "outcome.hero_growth", {
+                    context = "hero_equip",
                     anchor = "hero_equip_exclusive_btn_activate",
-                    label = labelPrefix .. "_activate_exclusive_gear",
-                    afterMs = delayMs + 950,
+                    tapFn = function()
+                        return r.tap(tx, ty, {
+                            raw = true,
+                            commit = commitFlag,
+                            anchor = "hero_equip_exclusive_btn_activate",
+                            label = labelPrefix .. "_activate_exclusive_gear",
+                            afterMs = delayMs + 950,
+                        })
+                    end,
                 })
+                if not ok and tag ~= "tap_failed" then
+                    r.trace("hero_equip_hazard_blocked", {
+                        reason = "economy_policy:" .. tostring(tag),
+                        anchor = "hero_equip_exclusive_btn_activate",
+                    })
+                    return "hazard_blocked", "economy_policy:" .. tostring(tag)
+                end
                 if ok then
                     r.resetStagnation()
                     if tag == "dry_commit" then
@@ -301,44 +318,22 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
     if M.isHeroEquipSubpanelOpen(r, anchors) then
         local quickLoadDisabled = anchors.hero_equip_btn_quick_load_grey
             and r.exists("hero_equip_btn_quick_load_grey", { quiet = true })
-        if not quickLoadDisabled and not state.quickLoadTried then
-            local qx, qy = r.mapPoint(1033, 2865, "bottom_right")
-            local safeOk, unsafeReason = isSafeHeroEquipTap(r, qx, qy, {
-                inGearTab = true,
-                minSafeMarginPx = opts.minSafeMarginPx,
-                paidHazardRects = opts.paidHazardRects,
-            })
-            if not safeOk then
-                r.trace("hero_equip_hazard_blocked", { reason = unsafeReason, anchor = "btn_quick_load" })
-                return "hazard_blocked", unsafeReason
-            end
-            if type(r.captureEvidence) == "function"
-                and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
-                    or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
-                r.captureEvidence("hero_equip_before_commit", {
-                    anchor = "hero_equip_btn_quick_load",
-                    x = math.floor(qx + 0.5),
-                    y = math.floor(qy + 0.5),
-                })
-            end
-            local ok, tag = r.tap(qx, qy, {
-                raw = true,
-                commit = commitFlag,
-                anchor = "hero_equip_btn_quick_load",
-                label = labelPrefix .. "_btn_quick_load",
-                afterMs = delayMs + 850,
-            })
-            if ok then
-                r.resetStagnation()
-                if tag == "dry_commit" then
-                    r.trace("hero_equip_dry_commit", {
-                        anchor = "hero_equip_btn_quick_load",
-                        x = math.floor(qx + 0.5),
-                        y = math.floor(qy + 0.5),
-                    })
-                    return "dry_commit", "hero_equip_btn_quick_load"
-                end
-                state.quickLoadTried = true
+        state.equipSubpanelStableTicks = (state.equipSubpanelStableTicks or 0) + 1
+
+        -- Post-tap verification for `快速穿戴`: ONLY credit `heroGearUpgrades` / `heroGearEquipped` once the
+        -- next frame confirms `hero_equip_btn_quick_load_grey` appeared (or positive anchor cleared) — prevents
+        -- blind taps on lag frames from falsely clearing `explore_defeat_until_ts`!
+        local quickLoadActiveAnchor = type(opts.quickLoadActiveAnchor) == "string"
+            and opts.quickLoadActiveAnchor
+            or (anchors["hero_equip_btn_quick_load"] and "hero_equip_btn_quick_load" or nil)
+        if state.quickLoadVerifyPending then
+            state.quickLoadVerifyPending = false
+            local activeGone = quickLoadActiveAnchor and anchors[quickLoadActiveAnchor]
+                and not r.exists(quickLoadActiveAnchor, { quiet = true })
+            local dotCleared = state.quickLoadHadExclusiveDot == true
+                and not (anchors.hero_equip_exclusive_red_dot
+                    and r.exists("hero_equip_exclusive_red_dot", { quiet = true }))
+            if quickLoadDisabled or activeGone or dotCleared then
                 state.gearEquipped = state.gearEquipped + 1
                 if summary then
                     summary.heroGearEquipped = (summary.heroGearEquipped or 0) + 1
@@ -348,9 +343,99 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
                 r.trace("hero_gear_equipped", {
                     anchor = "hero_equip_btn_quick_load",
                     kind = "quick_load",
+                    verified = true,
                     count = state.gearEquipped,
                 })
                 return "gear_equipped", "hero_equip_btn_quick_load"
+            end
+            r.trace("hero_equip_quick_load_unverified", {
+                quickLoadDisabled = quickLoadDisabled == true,
+            })
+        end
+
+        if not quickLoadDisabled and not state.quickLoadTried then
+            local qx, qy = nil, nil
+            if quickLoadActiveAnchor and anchors[quickLoadActiveAnchor] then
+                -- Positive lossless anchor present: require positive match (never blind-tap!).
+                local px, py, m = r.find(quickLoadActiveAnchor, { quiet = true })
+                if px then
+                    local spec = anchors[quickLoadActiveAnchor]
+                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    qx, qy = px + ox * sx, py + oy * sy
+                end
+            else
+                -- Positive `hero_equip_btn_quick_load` anchor not yet extracted: guard against transition frames
+                -- by requiring the `装备` subpanel to stay settled for >= 2 ticks before tapping!
+                if state.equipSubpanelStableTicks < 2 then
+                    r.sleep(250)
+                    return "quick_load_settling", "wait_subpanel_settle"
+                end
+                qx, qy = r.mapPoint(1033, 2865, "bottom_right")
+            end
+
+            if qx and qy then
+                local safeOk, unsafeReason = isSafeHeroEquipTap(r, qx, qy, {
+                    inGearTab = true,
+                    minSafeMarginPx = opts.minSafeMarginPx,
+                    paidHazardRects = opts.paidHazardRects,
+                })
+                if not safeOk then
+                    r.trace("hero_equip_hazard_blocked", { reason = unsafeReason, anchor = "btn_quick_load" })
+                    return "hazard_blocked", unsafeReason
+                end
+                if type(r.captureEvidence) == "function"
+                    and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                        or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                    r.captureEvidence("hero_equip_before_commit", {
+                        anchor = "hero_equip_btn_quick_load",
+                        x = math.floor(qx + 0.5),
+                        y = math.floor(qy + 0.5),
+                    })
+                end
+                state.quickLoadHadExclusiveDot = (anchors.hero_equip_exclusive_red_dot
+                    and r.exists("hero_equip_exclusive_red_dot", { quiet = true })) == true
+                local ok, tag = nav.commitSpend(r, opts.equipEconomyItemId or "outcome.hero_growth", {
+                    context = "hero_equip",
+                    anchor = "hero_equip_btn_quick_load",
+                    tapFn = function()
+                        return r.tap(qx, qy, {
+                            raw = true,
+                            commit = commitFlag,
+                            anchor = "hero_equip_btn_quick_load",
+                            label = labelPrefix .. "_btn_quick_load",
+                            afterMs = delayMs + 850,
+                        })
+                    end,
+                })
+                if not ok and tag ~= "tap_failed" then
+                    r.trace("hero_equip_hazard_blocked", {
+                        reason = "economy_policy:" .. tostring(tag),
+                        anchor = "hero_equip_btn_quick_load",
+                    })
+                    return "hazard_blocked", "economy_policy:" .. tostring(tag)
+                end
+                if ok then
+                    r.resetStagnation()
+                    if tag == "dry_commit" then
+                        r.trace("hero_equip_dry_commit", {
+                            anchor = "hero_equip_btn_quick_load",
+                            x = math.floor(qx + 0.5),
+                            y = math.floor(qy + 0.5),
+                        })
+                        return "dry_commit", "hero_equip_btn_quick_load"
+                    end
+                    state.quickLoadTried = true
+                    state.quickLoadVerifyPending = true
+                    r.trace("hero_equip_quick_load_tapped", {
+                        anchor = "hero_equip_btn_quick_load",
+                        x = math.floor(qx + 0.5),
+                        y = math.floor(qy + 0.5),
+                    })
+                    return "quick_load_pending", "hero_equip_btn_quick_load"
+                end
             end
         end
 
@@ -394,13 +479,26 @@ function M.stepDrillOrEquip(r, anchors, tracker, state, opts)
                                 y = math.floor(ty + 0.5),
                             })
                         end
-                        local ok, tag = r.tap(tx, ty, {
-                            raw = true,
-                            commit = commitFlag,
+                        local ok, tag = nav.commitSpend(r, opts.economyItemId or "item.hero_gear_stone", {
+                            context = "hero_equip",
                             anchor = ea,
-                            label = labelPrefix .. "_enhance_" .. ea,
-                            afterMs = delayMs + 750,
+                            tapFn = function()
+                                return r.tap(tx, ty, {
+                                    raw = true,
+                                    commit = commitFlag,
+                                    anchor = ea,
+                                    label = labelPrefix .. "_enhance_" .. ea,
+                                    afterMs = delayMs + 750,
+                                })
+                            end,
                         })
+                        if not ok and tag ~= "tap_failed" then
+                            r.trace("hero_equip_hazard_blocked", {
+                                reason = "economy_policy:" .. tostring(tag),
+                                anchor = ea,
+                            })
+                            return "hazard_blocked", "economy_policy:" .. tostring(tag)
+                        end
                         if ok then
                             r.resetStagnation()
                             if tag == "dry_commit" then
@@ -587,6 +685,9 @@ function M.registerHeroEquipFlow(rt, tracker, anchors, opts)
             gearEnhanced = 0,
             equipTabTapped = false,
             quickLoadTried = false,
+            quickLoadVerifyPending = false,
+            quickLoadHadExclusiveDot = false,
+            equipSubpanelStableTicks = 0,
             exclusiveChecked = false,
             exclusiveActivated = false,
         },
@@ -607,6 +708,9 @@ function M.registerHeroEquipFlow(rt, tracker, anchors, opts)
         st.work.gearEnhanced = 0
         st.work.equipTabTapped = false
         st.work.quickLoadTried = false
+        st.work.quickLoadVerifyPending = false
+        st.work.quickLoadHadExclusiveDot = false
+        st.work.equipSubpanelStableTicks = 0
         st.work.exclusiveChecked = false
         st.work.exclusiveActivated = false
     end
@@ -717,7 +821,8 @@ function M.registerHeroEquipFlow(rt, tracker, anchors, opts)
             delayMs = delay,
             labelPrefix = "hero_equip",
         })
-        if status == "tab_switched" or status == "popup_opened" or status == "popup_closed" or status == "gear_enhanced" then
+        if status == "tab_switched" or status == "popup_opened" or status == "popup_closed"
+            or status == "gear_enhanced" or status == "quick_load_settling" or status == "quick_load_pending" then
             st.waitTicks = 0
             return
         end
@@ -818,6 +923,9 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             gearEnhanced = 0,
             equipTabTapped = false,
             quickLoadTried = false,
+            quickLoadVerifyPending = false,
+            quickLoadHadExclusiveDot = false,
+            equipSubpanelStableTicks = 0,
             exclusiveChecked = false,
             exclusiveActivated = false,
         },
@@ -841,6 +949,9 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.work.gearEnhanced = 0
         st.work.equipTabTapped = false
         st.work.quickLoadTried = false
+        st.work.quickLoadVerifyPending = false
+        st.work.quickLoadHadExclusiveDot = false
+        st.work.equipSubpanelStableTicks = 0
         st.work.exclusiveChecked = false
         st.work.exclusiveActivated = false
     end
@@ -986,7 +1097,8 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             paidHazardRects = opts.paidHazardRects,
             labelPrefix = "hero_equip_solo",
         })
-        if status == "tab_switched" or status == "popup_opened" or status == "popup_closed" or status == "gear_enhanced" then
+        if status == "tab_switched" or status == "popup_opened" or status == "popup_closed"
+            or status == "gear_enhanced" or status == "quick_load_settling" or status == "quick_load_pending" then
             st.waitTicks = 0
             return
         end
