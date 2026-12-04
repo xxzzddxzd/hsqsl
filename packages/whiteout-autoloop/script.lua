@@ -2419,6 +2419,20 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.62 (ISS-1dd9d8ab): Lv.14+ `赤铜饰章I` Decoration Showcase forced Step-4 top-right pointing tutorial hand
+    -- aimed at the highlighted `!` info button (`(1348, 224)`, while `<` & `key:back` are disabled; 100% inside opaque cartoon hand; 0% FP).
+    tutorial_hand_ur_emblem_info = {
+        mainColor = "0x956040",
+        offsets = "-118|19|0xDED7CB,-118|-39|0x000000,71|-77|0xBC9F8C,71|57|0x573E36,-47|-96|0xB2886A",
+        region = { 960, 80, 1340, 480 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 167, -133 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
     quest_scroll_icon = {
         mainColor = "0xDCBEA0",
         offsets = "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
@@ -5857,6 +5871,81 @@ M.FAVORITES = {
     },
 }
 
+-- Wave 56.62 (Ops Wave 27 / N_macro_plan / ISS-20d3cdcd): Cross-Day Event Center & Calendar Strategy Orchestrator (`常规活动` / `日历`).
+-- All 3 anchors extracted strictly from lossless 1440x3200 projection PNGs (`wave27_phone_02..09.png`);
+-- cross-res verified across 1440x3200 (phone), 1440x2560 (mumu1), and 720x1280 (mumu2); ZERO overlap with `超值活动` / `储值中心` / paid packs!
+M.MACRO_PLAN = {
+    -- Red-dot-FREE City/World HUD `常规活动` clipboard + green checkmark icon (`top_right`, covers 20:9 y~434 + 16:9 y~296 + 720p y~145;
+    -- strictly ABOVE `超值活动`, never matches paid gift boxes!).
+    hud_btn_events_regular = {
+        mainColor = "0x5BC643",
+        offsets = "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+        region = { 1230, 180, 1430, 515 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -7, -4 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- `常规活动` Tab 1 `日历` rolled-blue + red `30` calendar icon (invariant across active white & inactive blue tab; y1=160 covers 16:9/720p).
+    event_calendar_tab_icon = {
+        mainColor = "0x047AFE",
+        offsets = "91|-10|0xD7402C,52|-10|0xFFEBD8,65|-50|0x8CB9FD,104|20|0xB58055,13|-40|0xBDD8FF",
+        region = { 140, 160, 400, 500 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 49, -12 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    -- `日历` (`ui_panel_calendar_calendarpanel`) rolling 7-day timeline Column 3 orange Today pill + adjacent pale-cyan pills
+    -- (100% CJK-independent & date-independent; invariant across all tab-bar scroll offsets; y1=560 covers 16:9/720p).
+    event_calendar_today_pill_marker = {
+        mainColor = "0xEAA438",
+        offsets = "-128|100|0x81BFD8,-32|100|0xFFFFFF,96|100|0xACE1E7,-128|-33|0xACE0E8,128|-33|0xACE0E7",
+        region = { 300, 560, 740, 960 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 51 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Wave 56.62 QA micro-fix: Tab-invariant, notch-free 3-res `常规活动` top-left header (`1440x2560` y=78, `720x1280` y=38, `1440x3200` y=216);
+    -- recognizes Event Center even when tab bar auto-scrolls Tab 1 `日历` off-screen left (`mumu1` `feature_89d86bf896.png` & `mumu2` `feature_c0551d3a18.png`).
+    events_regular_title_3res = {
+        mainColor = "0x134370",
+        offsets = "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+        region = { 275, 50, 410, 260 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, -2 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
+    -- Wave 56.62 QA micro-fix: Hall of Chiefs (`最强领主`) red-dot-free top-left title + clock marker (`720x1280` `feature_c0551d3a18.png`;
+    -- y2=425 covers both notch-free 16:9/720p and notched 20:9; 0% FP across multi-res corpus).
+    mostlords_hall_screen_marker = {
+        mainColor = "0x527899",
+        offsets = "-96|12|0xFFF0D0,-77|-75|0x33446A,58|25|0x819DB3,39|-62|0xCEE4F3,-96|25|0xC35B5B",
+        region = { 16, 186, 264, 425 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -19, -27 },
+        capture = { 720, 1280 },
+        attach = "top_left",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -5871,7 +5960,7 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN)
 
 return M
 end
@@ -6469,6 +6558,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
             or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
             or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+            or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
         )
         if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
@@ -6478,6 +6568,26 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
             return true
+        end
+        -- Wave 56.62 (ISS-1dd9d8ab): Lv.14+ `赤铜饰章I` Decoration Collection forced Step-4 top-right tutorial hand
+        -- pointing at the highlighted `!` info button while `<` & `key:back` are disabled by the game.
+        -- Strictly gated off City/World HUD & bounded (< 4 same-spot taps) so zero HUD/diamond risk!
+        if opts.anchors and opts.anchors.tutorial_hand_ur_emblem_info
+            and not M.isOnCityOrWorldHud(r, opts.anchors) then
+            local hpx, hpy, hm = r.find("tutorial_hand_ur_emblem_info", { quiet = true })
+            if hpx and not (tracker and tracker.isSameSpot("tutorial_hand_ur_emblem_info", hpx, hpy) and tracker.streak >= 4) then
+                tracker.tapMatch(r, opts.anchors, "tutorial_hand_ur_emblem_info", hpx, hpy, hm, delay + 550)
+                r.resetStagnation()
+                r.trace("recovery", {
+                    reason = "unblock_emblem_info_tutorial_hand",
+                    anchor = "tutorial_hand_ur_emblem_info",
+                    x = hpx,
+                    y = hpy,
+                })
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
         end
         -- Wave 41 + Wave 56.14 (ISS-fe8b5b28): Exploration Defeat (`失败`) modal (both 1-button early `explore_battle_defeat_banner`
         -- and 2-button mid-game `explore_battle_defeat_return_city`) -> ALWAYS tap `返回城镇` BEFORE tutorial-hand preemption
@@ -6545,6 +6655,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
             or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
             or (opts.anchors.favorites_panel_screen_marker and r.exists("favorites_panel_screen_marker", { quiet = true }))
+            or (opts.anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
+            or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
             or M.isHospitalScreen(r, opts.anchors)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
@@ -7176,7 +7288,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
+    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }) do
         if anchors[handName] then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
@@ -7206,7 +7318,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                 -- `保存`, both audited `risk=False, spend=[]` in hsqsl_meta)!
                 local allowBottomRight = (opts and opts.allowBottomRight == true) or onCenteredModal or inArena
                 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
-                local inTopRightCashZone = (bx > 1140 and byTop < 220)
+                local inTopRightCashZone = (bx > 1140 and byTop < 220 and handName ~= "tutorial_hand_ur_emblem_info")
                 if not inBottomRightPaidZone and not inTopRightCashZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
                     if tracker then
@@ -27815,6 +27927,939 @@ end
 return M
 end
 
+package.loaded["whiteout.mod_macro_plan"] = nil
+package.preload["whiteout.mod_macro_plan"] = function(...)
+-- whiteout/mod_macro_plan.lua
+-- N_macro_plan: L4 Top-Level Cross-Day Event Center & Resource Hoard/Push Strategy Orchestrator (`ISS-20d3cdcd`, Wave 56.62 / Ops Wave 27 — 33/39 = 84.6%!).
+-- Composes `common_nav` (`S1_hub`/`S2_nav`, `nav.persistGet/Set` — 100% `gmEngine 1.4.0` Clean-VM Ready, ZERO `_G.GM_*` globals!)
+-- and `shared_event_claim` (`S9_event_claim` Event Center screen recognition & paid-pass hazard shields),
+-- and provides read-only cross-day strategy advisory (`getStrategy` / `shouldHoardSpeedups` / `isPushTarget`) consumed by `mod_accel_ops` & `mod_autoloop`.
+-- Empirically verified on Lead `phone` (Lv.14 `1440x3200`, `wave27_phone_01..09.png`, `verifiedRuntimeEdges: 122`):
+--   - Opens Event Center (`常规活动`) via red-dot-free 3-res `hud_btn_events_regular` (or red-dot `signal_hud_events_regular_red` / `_16x9`),
+--     strictly ABOVE `超值活动` and strictly NEVER touching cash/top-up/diamond banners.
+--   - Probes active timed sprint theme (`mostlords_svs` / `alliance_duel` / `hero_wheel` / `normal_growth`), syncs Tab 1 `日历`
+--     (`event_calendar_tab_icon` -> `event_calendar_today_pill_marker`, `{ commit = true }` + `captureEvidence`),
+--     and persists cross-day policy state exclusively in `rt.persist` (`macro_plan_*` keys, 45m–60m cooldown).
+--   - Safely defaults to `normal_growth` (`hoardSpeedups = false`) whenever no timed sprint is active — NEVER stalls or starves F25 progression!
+-- P0 ZERO-SPEND IRON LAW (NON-NEGOTIABLE):
+--   1. STRICTLY avoids `超值活动`, top-right diamond `+` / `储值中心`, `首充`, milestone cash packs, SvS top-right shop cart,
+--      Lucky Wheel yellow paid spins (`hazard_turntable_paid_spin_yellow`), and `BtnCompleteNow` (`>= 24px` exclusion!).
+--   2. Emits STRICTLY ONE yield event (`macro_plan_dispatched`) per active probe/sync (plus informational `macro_plan_theme_applied`),
+--      and `macro_plan_standby` / `macro_plan_locked` when cooling or locked (zero double-counting!).
+--   3. Cross-res emulator settle hardening baked in: `12`-tick × `500ms` cold open wait & `4`-tick post-back settle before `r.key("back")`.
+--   4. PR #48 3-Phase Homing Solo Driver (`M.registerSoloTestFlow`) active strictly when `soloModule == "macro_plan"` or `"mod_macro_plan"`.
+-- Strictly Lua 5.2.4, `gmRuntime v2.6.0`, ZERO diamond / cash spend risk, `crossSliceGlobalCount: 0`.
+
+local nav = require("whiteout.common_nav")
+local sharedEventClaim = require("whiteout.shared_event_claim")
+
+local M = {}
+
+local MACRO_PLAN_COOLDOWN_SEC = 2700       -- 45m active probe cooldown
+local MACRO_PLAN_LOCKED_COOLDOWN_SEC = 3600 -- 60m when Event Center unavailable/locked
+local MACRO_PLAN_MAX_POLICY_AGE_SEC = 43200 -- 12h max staleness for advisory hoard policy
+
+local MACRO_PLAN_HAZARD_ANCHORS = {
+    "modal_cash_shop_header",
+    "modal_first_topup_banner",
+    "modal_first_topup_close_x",
+    "modal_milestone_pack_close_x",
+    "btn_diamond_instant_yellow",
+    "btn_instant_finish_diamond_bottom",
+    "btn_buy_use_yellow",
+    "modal_get_more_header",
+    "modal_hire_builder_queue",
+    "hazard_turntable_paid_spin_yellow",
+}
+
+local function utcDayKey()
+    if type(os) == "table" and type(os.date) == "function" then
+        local ok, s = pcall(os.date, "!%Y-%m-%d")
+        if ok and type(s) == "string" and s ~= "" then
+            return s
+        end
+    end
+    return "unknown_day"
+end
+
+local function csvToList(csv)
+    local out = {}
+    if type(csv) ~= "string" or csv == "" then
+        return out
+    end
+    for item in string.gmatch(csv, "([^,]+)") do
+        local trimmed = string.gsub(item, "^%s*(.-)%s*$", "%1")
+        if trimmed ~= "" then
+            out[#out + 1] = trimmed
+        end
+    end
+    return out
+end
+
+local function listToCsv(list)
+    if type(list) ~= "table" then return "" end
+    local out = {}
+    for i = 1, #list do
+        if type(list[i]) == "string" and list[i] ~= "" then
+            out[#out + 1] = list[i]
+        end
+    end
+    return table.concat(out, ",")
+end
+
+local function pointToRectDist(px, py, rect)
+    local x1, y1, x2, y2 = rect[1], rect[2], rect[3], rect[4]
+    local dx = 0
+    if px < x1 then dx = x1 - px elseif px > x2 then dx = px - x2 end
+    local dy = 0
+    if py < y1 then dy = y1 - py elseif py > y2 then dy = py - y2 end
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+-- Reads persisted cross-day strategy from `rt.persist` (ZERO `_G.GM_*` globals!).
+function M.getStrategy(r)
+    local nowTs = os.time()
+    local today = utcDayKey()
+    local mode = nav.persistGet(r, "macro_plan_mode", "normal_growth")
+    local theme = nav.persistGet(r, "macro_plan_theme", "normal_growth")
+    local dayKey = nav.persistGet(r, "macro_plan_day_key", today)
+    local lastProbeAt = tonumber(nav.persistGet(r, "macro_plan_last_probe_ts", 0)) or 0
+    local hoardRaw = nav.persistGet(r, "macro_plan_hoard_speedups", false)
+    local pushCsv = nav.persistGet(r, "macro_plan_push_targets", "furnace,research,troops,gather")
+
+    if mode ~= "normal_growth" and mode ~= "hoard" and mode ~= "push" then
+        mode = "normal_growth"
+    end
+    if type(theme) ~= "string" or theme == "" then
+        theme = "normal_growth"
+    end
+    local ageSec = (lastProbeAt > 0 and nowTs >= lastProbeAt) and (nowTs - lastProbeAt) or -1
+    local stale = (lastProbeAt <= 0) or (dayKey ~= today) or (ageSec > MACRO_PLAN_MAX_POLICY_AGE_SEC)
+    local hoardSpeedups = (not stale) and (mode == "hoard") and (hoardRaw == true or hoardRaw == "true")
+
+    return {
+        mode = stale and "normal_growth" or mode,
+        theme = stale and "normal_growth" or theme,
+        dayKey = dayKey,
+        lastProbeAt = lastProbeAt,
+        ageSec = ageSec,
+        stale = stale,
+        hoardSpeedups = hoardSpeedups,
+        pushTargetsCsv = type(pushCsv) == "string" and pushCsv or "",
+        pushTargets = csvToList(pushCsv),
+    }
+end
+
+-- Clean read-only advisory check for `mod_accel_ops` & speedups:
+-- NEVER hoards in `normal_growth` or `push`, and NEVER hoards Hospital healing!
+function M.shouldHoardSpeedups(r, line)
+    if line == "hospital" then
+        return false
+    end
+    local strat = M.getStrategy(r)
+    return strat.hoardSpeedups == true
+end
+
+function M.isPushTarget(r, target)
+    if type(target) ~= "string" or target == "" then
+        return false
+    end
+    local strat = M.getStrategy(r)
+    for i = 1, #strat.pushTargets do
+        if strat.pushTargets[i] == target then
+            return true
+        end
+    end
+    return false
+end
+
+function M.getPolicySnapshot(r)
+    local s = M.getStrategy(r)
+    return {
+        mode = s.mode,
+        theme = s.theme,
+        dayKey = s.dayKey,
+        lastProbeAt = s.lastProbeAt,
+        hoardSpeedups = s.hoardSpeedups,
+        pushTargets = s.pushTargetsCsv,
+        stale = s.stale,
+    }
+end
+
+-- Checks whether `macro_plan` already completed a fresh probe within `cooldownSec` via `rt.persist`.
+function M.isWithinProbeCooldown(r, cooldownSec)
+    local cd = tonumber(cooldownSec) or MACRO_PLAN_COOLDOWN_SEC
+    if cd <= 0 then return false, 0 end
+    local lastTs = tonumber(nav.persistGet(r, "macro_plan_last_probe_ts", 0)) or 0
+    if lastTs <= 0 then return false, 0 end
+    local rem = (lastTs + cd) - os.time()
+    if rem > 0 then
+        return true, rem
+    end
+    return false, 0
+end
+
+local function persistStrategy(r, policy)
+    local nowTs = os.time()
+    local today = utcDayKey()
+    local mode = policy.mode or "normal_growth"
+    local theme = policy.theme or "normal_growth"
+    local hoardSpeedups = (mode == "hoard") and (policy.hoardSpeedups == true) or false
+    local pushCsv = type(policy.pushTargets) == "table" and listToCsv(policy.pushTargets)
+        or (type(policy.pushTargetsCsv) == "string" and policy.pushTargetsCsv or "furnace,research,troops,gather")
+
+    nav.persistSet(r, "macro_plan_mode", mode)
+    nav.persistSet(r, "macro_plan_theme", theme)
+    nav.persistSet(r, "macro_plan_day_key", today)
+    nav.persistSet(r, "macro_plan_last_probe_ts", nowTs)
+    nav.persistSet(r, "macro_plan_hoard_speedups", hoardSpeedups)
+    nav.persistSet(r, "macro_plan_push_targets", pushCsv)
+    nav.persistSet(r, "macro_plan_done_ts", nowTs)
+
+    return {
+        mode = mode,
+        theme = theme,
+        dayKey = today,
+        lastProbeAt = nowTs,
+        hoardSpeedups = hoardSpeedups,
+        pushTargets = pushCsv,
+    }
+end
+
+-- P0 Fail-Closed Spend / Top-Up / Paid-Spin Hazard Detector for Event Center & Calendar.
+function M.isSpendHazardPresent(r, anchors, opts)
+    opts = opts or {}
+    if not anchors then return false, nil end
+    local list = opts.hazardAnchors or MACRO_PLAN_HAZARD_ANCHORS
+    for i = 1, #list do
+        local name = list[i]
+        if anchors[name] and r.exists(name, { quiet = true }) then
+            return true, name
+        end
+    end
+    return false, nil
+end
+
+-- Enforces `>= 24px` geometric clearance from ALL P0 cash/diamond/value-pack/paid-spin zones
+-- WITHOUT self-blocking valid Event Center Tab 1 `日历` (`event_calendar_tab_icon`) at 1440x3200, 1440x2560, or 720x1280!
+local function isSafeMacroPlanTap(r, tx, ty, opts)
+    opts = opts or {}
+    local sx, sy = r.getScale()
+    sx = sx or 1.0
+    sy = sy or 1.0
+    local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * math.min(sx, sy)
+
+    -- Guard 1: Top-right diamond `+` / Cash Shop cart (`[1040..1440, 0..255]` top_right).
+    local cx1, cy1 = r.mapPoint(1040, 0, "top_right")
+    local cx2, cy2 = r.mapPoint(1440, 255, "top_right")
+    if pointToRectDist(tx, ty, { cx1, cy1, cx2, cy2 }) < safeMargin then
+        return false, "top_right_diamond_shop_zone"
+    end
+
+    -- Guard 2: City HUD `超值活动` paid value-pack gift rail (ONLY when tapping from City HUD, strictly below `常规活动`).
+    if opts.onCityHud == true then
+        local vx1, vy1 = r.mapPoint(1210, 540, "top_right")
+        local vx2, vy2 = r.mapPoint(1435, 735, "top_right")
+        if pointToRectDist(tx, ty, { vx1, vy1, vx2, vy2 }) < safeMargin then
+            return false, "city_hud_value_pack_guard"
+        end
+    end
+
+    -- Guard 3: Event Center SvS shop cart (`[1210..1410, 670..840]` top_right),
+    -- Lucky Wheel bottom yellow paid spin bar (`[90..1350, 2935..3160]` bottom),
+    -- and Hospital `BtnCompleteNow` (`[323..843, 2966..3146]` bottom).
+    local sx1, sy1 = r.mapPoint(1210, 670, "top_right")
+    local sx2, sy2 = r.mapPoint(1410, 840, "top_right")
+    if pointToRectDist(tx, ty, { sx1, sy1, sx2, sy2 }) < safeMargin then
+        return false, "event_shop_cart_guard"
+    end
+    local bx1, by1 = r.mapPoint(90, 2935, "bottom")
+    local bx2, by2 = r.mapPoint(1350, 3160, "bottom")
+    if pointToRectDist(tx, ty, { bx1, by1, bx2, by2 }) < safeMargin then
+        return false, "bottom_paid_spin_or_complete_now_guard"
+    end
+
+    -- Guard 4: Caller / scenario hazard rects (`>= 24px` clearance).
+    if type(opts.paidHazardRects) == "table" then
+        for i = 1, #opts.paidHazardRects do
+            local hr = opts.paidHazardRects[i]
+            if type(hr) == "table" and #hr >= 4 then
+                local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
+                if pointToRectDist(tx, ty, scaled) < safeMargin then
+                    return false, "paid_hazard_proximity"
+                end
+            end
+        end
+    end
+
+    return true, nil
+end
+
+-- Detects City HUD `常规活动` entry (prefers red-dot-free 3-res `hud_btn_events_regular`, falls back to red-dot signals).
+function M.hasEventCenterEntry(r, anchors)
+    if not anchors then return false, nil end
+    if anchors.hud_btn_events_regular and r.exists("hud_btn_events_regular", { quiet = true }) then
+        return true, "hud_btn_events_regular"
+    end
+    return sharedEventClaim.hasEventHudEntry(r, anchors)
+end
+
+-- Detects whether Event Center (`常规活动`) or Event Calendar (`日历`) is currently open across 20:9, 16:9, and 720p.
+function M.isEventCenterOrCalendarOpen(r, anchors)
+    if not anchors then return false end
+    if nav.isOnCityOrWorldHud(r, anchors) then return false end
+    return sharedEventClaim.isEventHubScreen(r, anchors)
+        or (anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
+        or (anchors.mostlords_hall_screen_marker and r.exists("mostlords_hall_screen_marker", { quiet = true }))
+        or (anchors.event_calendar_tab_icon and r.exists("event_calendar_tab_icon", { quiet = true }))
+        or (anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
+        or (anchors.ranked_event_svs_stage_marker and r.exists("ranked_event_svs_stage_marker", { quiet = true }))
+        or (anchors.alliance_duel_screen_marker and r.exists("alliance_duel_screen_marker", { quiet = true }))
+        or (anchors.alliance_duel_tab_icon and r.exists("alliance_duel_tab_icon", { quiet = true }))
+        or (anchors.ranked_event_turntable_marker and r.exists("ranked_event_turntable_marker", { quiet = true }))
+        or false
+end
+
+-- Empirically detects active cross-day sprint theme on Event Center / Calendar using deterministic lossless anchors.
+-- Always falls back cleanly to `normal_growth` (`hoardSpeedups = false`) so daily F25 progression NEVER starves!
+function M.detectActiveTheme(r, anchors, prevPolicy)
+    if anchors then
+        if anchors.ranked_event_svs_stage_marker and r.exists("ranked_event_svs_stage_marker", { quiet = true }) then
+            return {
+                theme = "mostlords_svs",
+                mode = "push",
+                hoardSpeedups = false,
+                pushTargets = { "furnace", "research", "troops", "ranked_events" },
+            }
+        end
+        if anchors.mostlords_hall_screen_marker and r.exists("mostlords_hall_screen_marker", { quiet = true }) then
+            return {
+                theme = "mostlords_hall",
+                mode = "push",
+                hoardSpeedups = false,
+                pushTargets = { "furnace", "research", "troops", "hero", "ranked_events" },
+            }
+        end
+        if (anchors.alliance_duel_screen_marker and r.exists("alliance_duel_screen_marker", { quiet = true }))
+            or (anchors.alliance_duel_tab_icon and r.exists("alliance_duel_tab_icon", { quiet = true })) then
+            return {
+                theme = "alliance_duel",
+                mode = "push",
+                hoardSpeedups = false,
+                pushTargets = { "furnace", "research", "troops", "alliance", "merc_duel" },
+            }
+        end
+        if anchors.ranked_event_turntable_marker and r.exists("ranked_event_turntable_marker", { quiet = true }) then
+            return {
+                theme = "hero_wheel",
+                mode = "push",
+                hoardSpeedups = false,
+                pushTargets = { "hero", "hero_equip", "ranked_events" },
+            }
+        end
+    end
+    if type(prevPolicy) == "table" and prevPolicy.theme and prevPolicy.theme ~= "normal_growth" then
+        return prevPolicy
+    end
+    return {
+        theme = "normal_growth",
+        mode = "normal_growth",
+        hoardSpeedups = false,
+        pushTargets = { "furnace", "research", "troops", "gather" },
+    }
+end
+
+-- Executes ONE bounded, fail-closed Event Center sprint-theme probe & Calendar sync (`commit = true`!).
+-- Emits STRICTLY ONE yield event (`macro_plan_dispatched`) + informational `macro_plan_theme_applied` on active sync,
+-- OR `macro_plan_standby` when already synced / calendar-only standby without a tab switch target, OR `macro_plan_hazard_blocked`.
+-- Returns: status ("dry_commit" | "dispatched" | "standby" | "hazard_blocked" | "waiting"), detail.
+function M.stepMacroPlan(r, anchors, tracker, state, opts)
+    state = state or {}
+    opts = opts or {}
+    local summary = opts.summary
+    local commitFlag = opts.commit ~= false
+    local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
+    local labelPrefix = tostring(opts.labelPrefix or "macro_plan")
+
+    state.synced = state.synced or 0
+    state.tabSwipes = state.tabSwipes or 0
+
+    -- 0. Hard P0 Spend / Cash / Diamond / Paid-Spin Shield (FAIL-CLOSED!)
+    local hazardHit, hazardName = M.isSpendHazardPresent(r, anchors, opts)
+    if hazardHit then
+        r.trace("macro_plan_hazard_blocked", { hazard = hazardName })
+        return "hazard_blocked", hazardName
+    end
+
+    if not M.isEventCenterOrCalendarOpen(r, anchors) then
+        return "waiting", "not_on_event_center"
+    end
+
+    -- 1. Probe active timed sprint theme on current Event Center view
+    local policy = M.detectActiveTheme(r, anchors, state.detectedPolicy)
+    state.detectedPolicy = policy
+
+    -- 2. Sync Event Calendar Tab 1 (`日历`) via lossless `event_calendar_tab_icon` (or 16:9 `events_regular_screen_header_16x9`)
+    --    carrying `{ commit = true }` + `captureEvidence("macro_plan_before_commit")` (100% read-only & zero-spend!).
+    if not state.calendarTapped then
+        local tabAnchor = nil
+        if anchors.event_calendar_tab_icon and r.exists("event_calendar_tab_icon", { quiet = true }) then
+            tabAnchor = "event_calendar_tab_icon"
+        elseif anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }) then
+            tabAnchor = "events_regular_screen_header_16x9"
+        end
+        if tabAnchor then
+            local spec = anchors[tabAnchor]
+            local px, py, m = r.find(tabAnchor, { quiet = true })
+            if px then
+                local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                local tx, ty = px + ox * sx, py + oy * sy
+                local safeOk, unsafeReason = isSafeMacroPlanTap(r, tx, ty, opts)
+                if not safeOk then
+                    r.trace("macro_plan_hazard_blocked", {
+                        reason = unsafeReason,
+                        anchor = tabAnchor,
+                        x = math.floor(tx + 0.5),
+                        y = math.floor(ty + 0.5),
+                    })
+                    return "hazard_blocked", unsafeReason
+                end
+                if type(r.captureEvidence) == "function"
+                    and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                        or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                    r.captureEvidence("macro_plan_before_commit", {
+                        anchor = tabAnchor,
+                        theme = policy.theme,
+                        mode = policy.mode,
+                        x = math.floor(tx + 0.5),
+                        y = math.floor(ty + 0.5),
+                    })
+                end
+                local ok, tag = r.tap(tx, ty, {
+                    raw = true,
+                    commit = commitFlag,
+                    anchor = tabAnchor,
+                    label = labelPrefix .. "_sync_calendar",
+                    afterMs = delayMs + 850,
+                })
+                if ok then
+                    r.resetStagnation()
+                    if tag == "dry_commit" then
+                        r.trace("macro_plan_dry_commit", {
+                            anchor = tabAnchor,
+                            theme = policy.theme,
+                            mode = policy.mode,
+                            x = math.floor(tx + 0.5),
+                            y = math.floor(ty + 0.5),
+                        })
+                        return "dry_commit", tabAnchor
+                    end
+                    state.calendarTapped = true
+                    state.synced = state.synced + 1
+                    local snap = persistStrategy(r, policy)
+                    if summary then
+                        summary.macroPlanDispatches = (summary.macroPlanDispatches or 0) + 1
+                    end
+                    r.trace("macro_plan_theme_applied", snap)
+                    r.trace("macro_plan_dispatched", {
+                        theme = snap.theme,
+                        mode = snap.mode,
+                        dayKey = snap.dayKey,
+                        hoardSpeedups = snap.hoardSpeedups,
+                        pushTargets = snap.pushTargets,
+                        anchor = tabAnchor,
+                        count = state.synced,
+                    })
+                    return "dispatched", snap.theme
+                end
+            end
+        end
+
+        -- 2b. Wave 56.62 QA micro-fix (mumu1/mumu2 scrolled tab strip): If Event Center auto-scrolled Tab 1 `日历` off-screen left
+        --     (and we are NOT already viewing `event_calendar_today_pill_marker`), perform up to 3 bounded aspect-aware right-swipes
+        --     strictly inside the top tab bar (`y=408` @ 20:9, `y=270` @ 16:9/720p) to reveal `日历`!
+        local onCalendarBody = anchors.event_calendar_today_pill_marker
+            and r.exists("event_calendar_today_pill_marker", { quiet = true })
+        local maxTabSwipes = tonumber(opts.maxTabSwipes) or 3
+        if not onCalendarBody and state.tabSwipes < maxTabSwipes then
+            local devW, devH = 1440, 3200
+            if type(getScreenSize) == "function" then
+                local gw, gh = getScreenSize()
+                if type(gw) == "number" and type(gh) == "number" and gw > 0 and gh > 0 then
+                    devW, devH = gw, gh
+                end
+            end
+            local tabSwipeY = ((devH / devW) >= 2.0) and 408 or 290
+            state.tabSwipes = state.tabSwipes + 1
+            r.swipe(220, tabSwipeY, 990, tabSwipeY, 380, { attach = "top" })
+            r.sleep(550)
+            r.resetStagnation()
+            r.trace("macro_plan_swipe_tabs_right", {
+                swipe = state.tabSwipes,
+                y = tabSwipeY,
+                theme = policy.theme,
+            })
+            return "swiped_tabs", "swipe_" .. tostring(state.tabSwipes)
+        end
+    end
+
+    -- 3. Calendar already open (`event_calendar_today_pill_marker`) or max tab swipes reached -> persist safe policy & emit standby!
+    local snap = persistStrategy(r, policy)
+    r.trace("macro_plan_theme_applied", snap)
+    r.trace("macro_plan_standby", {
+        reason = "calendar_already_synced",
+        theme = snap.theme,
+        mode = snap.mode,
+        cooldownSec = MACRO_PLAN_COOLDOWN_SEC,
+    })
+    return "standby", snap.theme
+end
+
+-- Helper: exits Event Center (`常规活动` / `日历`) cleanly back to City HUD via `<` (`btn_top_left_back_arrow`).
+local function exitMacroPlanStep(r, anchors, tracker, delay)
+    if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+        return true, "city_hud"
+    end
+    if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            tracker._closeXStreak = 0
+            r.resetStagnation()
+            return false, "back_arrow_events"
+        end
+    end
+    if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+        return false, "try_back_or_close"
+    end
+    return false, "waiting"
+end
+
+-- Registers periodic low-overhead Cross-Day Strategy Orchestrator flow (`loop_macro_plan_*`, 45m–60m cooldown) for `mod_autoloop`.
+function M.registerMacroPlanFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local prefix = opts.prefix or "loop_macro_plan"
+    local nextState = opts.nextState
+    local summary = opts.summary
+    local onDone = opts.onDone
+    local probeCooldownSec = tonumber(opts.probeCooldownSec) or MACRO_PLAN_COOLDOWN_SEC
+    local delay = (tracker and tracker.actionDelayMs) or 650
+
+    local sEnter = prefix .. "_enter"
+    local sAct = prefix .. "_act"
+    local sExit = prefix .. "_exit"
+
+    local st = {
+        enterTries = 0,
+        waitTicks = 0,
+        exitTicks = 0,
+        exitIdleSteps = 0,
+        backSettleTicks = 0,
+        outcome = "unknown",
+        work = { synced = 0, calendarTapped = false, tabSwipes = 0, detectedPolicy = nil },
+    }
+
+    local function resetFlow()
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitTicks = 0
+        st.exitIdleSteps = 0
+        st.backSettleTicks = 0
+        st.outcome = "unknown"
+        st.work.synced = 0
+        st.work.calendarTapped = false
+        st.work.tabSwipes = 0
+        st.work.detectedPolicy = nil
+    end
+
+    local function finish(r, reason)
+        local finalReason = reason or st.outcome or "macro_plan_done"
+        local syncedCount = st.work.synced or 0
+        local cdSec = (finalReason == "locked" or finalReason == "standby")
+            and MACRO_PLAN_LOCKED_COOLDOWN_SEC or MACRO_PLAN_COOLDOWN_SEC
+        r.trace("macro_plan_done", {
+            reason = finalReason,
+            synced = syncedCount,
+            cooldownSec = cdSec,
+            policy = M.getPolicySnapshot(r),
+        })
+        if type(onDone) == "function" then
+            onDone(r, finalReason, syncedCount, cdSec)
+        end
+        resetFlow()
+        tracker.resetStreak()
+        if nextState then return nextState end
+        r.succeed("macro_plan_complete")
+    end
+
+    rt.state(sEnter, function(r)
+        local hazardHit, hazardName = M.isSpendHazardPresent(r, anchors, opts)
+        if hazardHit then
+            st.outcome = "hazard_blocked"
+            r.trace("macro_plan_hazard_blocked", { phase = "enter", hazard = hazardName })
+            st.exitTicks = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+
+        if M.isEventCenterOrCalendarOpen(r, anchors) then
+            st.waitTicks = 0
+            return sAct
+        end
+
+        if nav.isInCity(r, anchors) then
+            local inCd, remSec = M.isWithinProbeCooldown(r, probeCooldownSec)
+            if inCd then
+                st.outcome = "standby"
+                r.trace("macro_plan_standby", {
+                    reason = "within_probe_cooldown",
+                    remainingSec = remSec,
+                    policy = M.getPolicySnapshot(r),
+                })
+                return finish(r, "standby")
+            end
+
+            local hasEntry, entryAnchor = M.hasEventCenterEntry(r, anchors)
+            if hasEntry and entryAnchor and st.enterTries < 2 then
+                st.enterTries = st.enterTries + 1
+                if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 1100 }) then
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("macro_plan_open_events", { anchor = entryAnchor, attempt = st.enterTries })
+                    return
+                end
+            end
+
+            st.outcome = "locked"
+            nav.persistSet(r, "macro_plan_done_ts", os.time())
+            r.trace("macro_plan_locked", { reason = "event_center_unavailable", cooldownSec = MACRO_PLAN_LOCKED_COOLDOWN_SEC })
+            return finish(r, "locked")
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        local maxEnterWait = (st.enterTries >= 1) and 12 or 5
+        local waitSleepMs = (st.enterTries >= 1) and 500 or 400
+        if st.waitTicks >= maxEnterWait then
+            st.outcome = "locked"
+            nav.persistSet(r, "macro_plan_done_ts", os.time())
+            r.trace("macro_plan_locked", { reason = "enter_timeout", cooldownSec = MACRO_PLAN_LOCKED_COOLDOWN_SEC })
+            st.exitTicks = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+        if st.enterTries >= 1 and (st.waitTicks == 4 or st.waitTicks == 8) then
+            r.heartbeat("macro_plan_events_transition")
+        end
+        r.sleep(waitSleepMs)
+    end)
+
+    rt.state(sAct, function(r)
+        local status, detail = M.stepMacroPlan(r, anchors, tracker, st.work, {
+            summary = summary,
+            commit = true,
+            delayMs = delay,
+            paidHazardRects = opts.paidHazardRects,
+            labelPrefix = "macro_plan",
+        })
+        if status == "swiped_tabs" then
+            st.waitTicks = 0
+            return
+        end
+        if status == "dry_commit" or status == "dispatched" or status == "standby" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("macro_plan_act_finish", { outcome = status, detail = detail, synced = st.work.synced })
+            st.exitTicks = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "standby"
+            nav.persistSet(r, "macro_plan_done_ts", os.time())
+            r.trace("macro_plan_standby", { reason = "act_wait_timeout", cooldownSec = MACRO_PLAN_COOLDOWN_SEC })
+            st.exitTicks = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+        r.sleep(400)
+    end)
+
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            return finish(r, st.outcome)
+        end
+        if st.backSettleTicks > 0 and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.backSettleTicks = st.backSettleTicks - 1
+            r.heartbeat("macro_plan_city_return_settle")
+            r.sleep(500)
+            return
+        end
+        st.exitTicks = st.exitTicks + 1
+        if st.exitTicks > 14 then
+            return finish(r, st.outcome or "exit_timeout")
+        end
+        local _, exitTag = exitMacroPlanStep(r, anchors, tracker, delay)
+        if exitTag == "back_arrow_events" then
+            st.backSettleTicks = 4
+            st.exitIdleSteps = 0
+        elseif exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 4 then
+                st.exitIdleSteps = 0
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+            else
+                r.sleep(500)
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sEnter
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "macro_plan"` | `"mod_macro_plan"` ONLY):
+--   Phase 0: `homing_to_city` (<= 8 steps with `homing_key_back_fallback` -> clean City HUD or `HOMING_FAILED`)
+--   Phase 1: `macro_plan_solo_enter` (City HUD -> Event Center `常规活动` via `hud_btn_events_regular` / red-dot signals)
+--   Phase 2: `macro_plan_solo_act` (`M.stepMacroPlan(..., { commit = true })`: Event Center theme probe + Calendar sync OR standby/hazard_blocked)
+--   Phase 3: `macro_plan_homing_exit` (mandatory Post-Homing: `<` + 4-tick settle cleanly back to City HUD -> `SUCC_EXIT (macro_plan_solo_complete)`)
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+    local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 14
+    local probeCooldownSec = tonumber(opts.probeCooldownSec) or MACRO_PLAN_COOLDOWN_SEC
+
+    local sHoming = "homing_to_city"
+    local sEnter = "macro_plan_solo_enter"
+    local sAct = "macro_plan_solo_act"
+    local sExit = "macro_plan_homing_exit"
+
+    local st = {
+        homingSteps = 0,
+        homingIdleSteps = 0,
+        enterTries = 0,
+        waitTicks = 0,
+        exitSteps = 0,
+        exitIdleSteps = 0,
+        backSettleTicks = 0,
+        outcome = "unknown",
+        work = { synced = 0, calendarTapped = false, tabSwipes = 0, detectedPolicy = nil },
+    }
+
+    local function resetSoloState()
+        st.homingSteps = 0
+        st.homingIdleSteps = 0
+        st.enterTries = 0
+        st.waitTicks = 0
+        st.exitSteps = 0
+        st.exitIdleSteps = 0
+        st.backSettleTicks = 0
+        st.outcome = "unknown"
+        st.work.synced = 0
+        st.work.calendarTapped = false
+        st.work.tabSwipes = 0
+        st.work.detectedPolicy = nil
+    end
+
+    -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            st.homingSteps = 0
+            st.homingIdleSteps = 0
+            st.enterTries = 0
+            st.waitTicks = 0
+            tracker._closeXStreak = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("macro_plan_pre_homing_city", { phase = "phase0" })
+            end
+            r.trace("macro_plan_homing_ready", {})
+            return sEnter
+        end
+
+        st.homingSteps = st.homingSteps + 1
+        if st.homingSteps > maxPreHomingSteps then
+            r.trace("macro_plan_homing_failed", { steps = st.homingSteps })
+            r.fail("HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = exitMacroPlanStep(r, anchors, tracker, delay)
+        if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.homingIdleSteps = st.homingIdleSteps + 1
+            if st.homingIdleSteps >= 1 then
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+            end
+        else
+            st.homingIdleSteps = 0
+        end
+    end)
+
+    -- Phase 1: Entry Driver -> City HUD -> Regular Events (`常规活动`).
+    rt.state(sEnter, function(r)
+        if select(1, M.isSpendHazardPresent(r, anchors, opts)) then
+            st.waitTicks = 0
+            return sAct
+        end
+
+        if M.isEventCenterOrCalendarOpen(r, anchors) then
+            st.waitTicks = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("macro_plan_events_entered", {})
+            end
+            return sAct
+        end
+
+        if nav.isInCity(r, anchors) then
+            local inCd, remSec = M.isWithinProbeCooldown(r, probeCooldownSec)
+            if inCd then
+                st.outcome = "standby"
+                r.trace("macro_plan_standby", { reason = "within_probe_cooldown", remainingSec = remSec })
+                st.exitSteps = 0
+                st.exitIdleSteps = 0
+                st.backSettleTicks = 0
+                return sExit
+            end
+
+            local hasEntry, entryAnchor = M.hasEventCenterEntry(r, anchors)
+            if hasEntry and entryAnchor and st.enterTries < 2 then
+                st.enterTries = st.enterTries + 1
+                if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 1100 }) then
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("macro_plan_solo_open_events", { anchor = entryAnchor, attempt = st.enterTries })
+                    return
+                end
+            end
+
+            st.outcome = "locked"
+            nav.persistSet(r, "macro_plan_done_ts", os.time())
+            r.trace("macro_plan_locked", { reason = "event_center_unavailable", cooldownSec = MACRO_PLAN_LOCKED_COOLDOWN_SEC })
+            st.exitSteps = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        local maxEnterWait = (st.enterTries >= 1) and 12 or 5
+        local waitSleepMs = (st.enterTries >= 1) and 500 or 350
+        if st.waitTicks >= maxEnterWait then
+            st.outcome = "locked"
+            nav.persistSet(r, "macro_plan_done_ts", os.time())
+            r.trace("macro_plan_locked", { reason = "solo_enter_timeout", cooldownSec = MACRO_PLAN_LOCKED_COOLDOWN_SEC })
+            st.exitSteps = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+        if st.enterTries >= 1 and (st.waitTicks == 4 or st.waitTicks == 8) then
+            r.heartbeat("macro_plan_events_transition")
+        end
+        r.sleep(waitSleepMs)
+    end)
+
+    -- Phase 2: Fail-Closed Event Center Sprint-Theme Probe & Calendar Sync (`commit = true`!).
+    rt.state(sAct, function(r)
+        local status, detail = M.stepMacroPlan(r, anchors, tracker, st.work, {
+            commit = true,
+            delayMs = delay,
+            paidHazardRects = opts.paidHazardRects,
+            labelPrefix = "macro_plan_solo",
+        })
+        if status == "swiped_tabs" then
+            st.waitTicks = 0
+            return
+        end
+        if status == "dry_commit" or status == "dispatched" or status == "standby" or status == "hazard_blocked" then
+            st.outcome = status
+            r.trace("macro_plan_solo_act_finish", { outcome = status, detail = detail, synced = st.work.synced })
+            st.exitSteps = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+
+        st.waitTicks = st.waitTicks + 1
+        if st.waitTicks >= 4 then
+            st.outcome = "standby"
+            nav.persistSet(r, "macro_plan_done_ts", os.time())
+            r.trace("macro_plan_standby", { reason = "solo_act_timeout", cooldownSec = MACRO_PLAN_COOLDOWN_SEC })
+            st.exitSteps = 0
+            st.exitIdleSteps = 0
+            st.backSettleTicks = 0
+            return sExit
+        end
+        r.sleep(350)
+    end)
+
+    -- Phase 3: Post-Homing -> exit Event Center (`<`) with 4-tick settle cleanly back to City HUD -> SUCC_EXIT!
+    rt.state(sExit, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local finalOutcome = st.outcome
+            local syncedCount = st.work.synced
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("macro_plan_post_homing_city", { outcome = finalOutcome, synced = syncedCount })
+            end
+            r.trace("macro_plan_solo_done", {
+                outcome = finalOutcome,
+                synced = syncedCount,
+                policy = M.getPolicySnapshot(r),
+            })
+            resetSoloState()
+            r.succeed("macro_plan_solo_complete")
+            return
+        end
+
+        if st.backSettleTicks > 0 and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.backSettleTicks = st.backSettleTicks - 1
+            r.heartbeat("macro_plan_city_return_settle")
+            r.sleep(500)
+            return
+        end
+
+        st.exitSteps = st.exitSteps + 1
+        if st.exitSteps > maxPostHomingSteps then
+            r.trace("macro_plan_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+            resetSoloState()
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+
+        local _, exitTag = exitMacroPlanStep(r, anchors, tracker, delay)
+        if exitTag == "back_arrow_events" then
+            st.backSettleTicks = 4
+            st.exitIdleSteps = 0
+        elseif exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+            st.exitIdleSteps = st.exitIdleSteps + 1
+            if st.exitIdleSteps >= 4 then
+                st.exitIdleSteps = 0
+                r.key("back", { afterMs = delay + 550 })
+                r.resetStagnation()
+                r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+            else
+                r.sleep(500)
+            end
+        else
+            st.exitIdleSteps = 0
+        end
+    end)
+
+    return sHoming
+end
+
+return M
+end
+
 package.loaded["whiteout.mod_accel_ops"] = nil
 package.preload["whiteout.mod_accel_ops"] = function(...)
 -- whiteout/mod_accel_ops.lua
@@ -27838,6 +28883,7 @@ package.preload["whiteout.mod_accel_ops"] = function(...)
 local nav = require("whiteout.common_nav")
 local sharedQueue = require("whiteout.shared_queue")
 local sharedAccel = require("whiteout.shared_accel")
+local modMacroPlan = require("whiteout.mod_macro_plan")
 
 local M = {}
 
@@ -28069,6 +29115,12 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
     local summary = opts.summary
     local queueLine = tostring(state.activeQueue or opts.queueLine or "build")
     local maxUses = tonumber(opts.maxSpeedupsPerVisit) or DEFAULT_MAX_SPEEDUPS_PER_VISIT
+    -- Wave 56.62 (N_macro_plan advisory): Read-only cross-day strategy consultation; NEVER blocks `normal_growth`/`push` or `hospital`,
+    -- and softly bounds non-hospital burst to 1 when explicit `hoard` mode is active so daily F25 progression never starves!
+    local macroStrategy = modMacroPlan.getStrategy(r)
+    if modMacroPlan.shouldHoardSpeedups(r, queueLine) and maxUses > 1 then
+        maxUses = 1
+    end
     local commitFlag = opts.commit ~= false
     local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
 
@@ -28162,6 +29214,7 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
             anchor = detail or "btn_speedup_use_blue",
             uses = state.uses,
             total = summary and summary.accelOpsBoosts or state.uses,
+            macroPlanMode = macroStrategy and macroStrategy.mode or "normal_growth",
         })
         local lineEvent = LINE_BOOST_EVENT[queueLine] or "accel_ops_build_boosted"
         r.trace(lineEvent, {
@@ -29594,6 +30647,7 @@ local modTrapJoy = require("whiteout.mod_trap_joy")
 local modMercDuel = require("whiteout.mod_merc_duel")
 local modAccelOps = require("whiteout.mod_accel_ops")
 local modFavorites = require("whiteout.mod_favorites")
+local modMacroPlan = require("whiteout.mod_macro_plan")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -29834,6 +30888,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "favorites" or soloMod == "world_favorites" or soloMod == "mod_favorites" then
         return modFavorites.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.62 (ISS-20d3cdcd / N_macro_plan): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "macro_plan"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "macro_plan" or soloMod == "mod_macro_plan" then
+        return modMacroPlan.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -29860,6 +30919,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowMercDuel = allowModule("merc_duel", opts.allowMercDuel)
     local allowAccelOps = allowModule("accel_ops", opts.allowAccelOps)
     local allowFavorites = allowModule("favorites", opts.allowFavorites)
+    local allowMacroPlan = allowModule("macro_plan", opts.allowMacroPlan)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -29916,6 +30976,7 @@ function M.register(rt, tracker, anchors, opts)
         mercDuelActions = 0,
         accelOpsBoosts = 0,
         favoritesJumps = 0,
+        macroPlanDispatches = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -29935,6 +30996,7 @@ function M.register(rt, tracker, anchors, opts)
             merc_duel = 0,
             accel_ops = 0,
             favorites = 0,
+            macro_plan = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -29991,6 +31053,7 @@ function M.register(rt, tracker, anchors, opts)
         merc_duel = 10800,
         accel_ops = 1800,
         favorites = 14400,
+        macro_plan = 2700,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -30550,6 +31613,21 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("favorites", 1800, 14400)
             setEmptyUntil("favorites", os.time() + 14400)
             r.trace("favorites_cooldown_set", { reason = reason, jumps = jumps or 0, cooldownSec = 14400 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sMacroPlanEnter = modMacroPlan.registerMacroPlanFlow(rt, tracker, anchors, {
+        prefix = "loop_macro_plan",
+        probeCooldownSec = tonumber(opts.macroPlanCooldownSec) or 2700,
+        onDone = function(r, reason, synced, cdSec)
+            local ttl = tonumber(cdSec) or 2700
+            local cdRounds = math.max(900, math.floor(ttl / 2))
+            markCooldown("macro_plan", cdRounds, ttl)
+            setEmptyUntil("macro_plan", os.time() + ttl)
+            summary.macroPlanPolicy = modMacroPlan.getPolicySnapshot(r)
+            r.trace("macro_plan_cooldown_set", { reason = reason, synced = synced or 0, cooldownSec = ttl })
         end,
         nextState = hubState,
         summary = summary,
@@ -31944,6 +33022,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "favorites", sFavoritesEnter, "favorites", 1800, 14400)
         end
 
+        -- Wave 56.62 (N_macro_plan / ISS-20d3cdcd): Low-overhead 45m–60m cross-day Event Center & Calendar strategy sync
+        -- (Quick-Queue gated with `rt.persist` policy/cooldown so core F25 loops never stall or starve!).
+        if allowMacroPlan and isReady("macro_plan") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "macro_plan", sMacroPlanEnter, "macro_plan", 1350, 2700)
+        end
+
         -- 3. Idle / Cycle Watch
         cycleCount = cycleCount + 1
         summary.cycles = cycleCount
@@ -32078,13 +33162,13 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.61 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.62 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.61 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 26 (`N_favorites` standalone `mod_favorites.lua` `ISS-d710ef55` — 80%+ MILESTONE 32/39 = 82.1% built + 118 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- add standalone `mod_favorites.lua` (Wilderness Bookmarks / `收藏夹` safe inspection & coordinate jump) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`) and `shared_march` (`S7_march`),
--- with 4 new 0%-FP lossless `M.FAVORITES` anchors (`world_btn_favorites_star` 5/5 TP 0/495 FP, `favorites_panel_screen_marker` 3/3 TP 0/497 FP, `favorites_bookmark_row_jump` 2/2 TP 0/498 FP, `favorites_empty_marker` 1/1 TP 0/499 FP),
--- P0 hard zero-spend & anti-destructive exclusion (`>= 24px` clear of `BtnDel`/`BtnDelete`, `BtnEdit`, `BtnShare`, `BtnTick`, Teleport `BtnTran`, and cash/diamond modals), safe left-center `X:... Y:...` jump (`{ commit = true }` + `captureEvidence`),
--- structured telemetry (`favorites_synced` + `favorites_jumped`, `favorites_empty`, `favorites_locked` + 4h `14400s` `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="favorites"`); 30 modules, 396 anchors, ZERO spend.
+-- Wave 56.62 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 27 (`N_macro_plan` standalone `mod_macro_plan.lua` `ISS-20d3cdcd` — 33/39 = 84.6% built + 122 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- add standalone `mod_macro_plan.lua` (L4 Cross-Day Event Center & Resource Hoard/Push Strategy Orchestrator) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`), `shared_event_claim` (`S9_event_claim`), and read-only advisory integration in `mod_accel_ops` & `mod_autoloop`,
+-- with 3 new 0%-FP lossless `M.MACRO_PLAN` anchors (`hud_btn_events_regular` red-dot-free 3-res 4/4 TP 0/18 subscreen FP, `event_calendar_tab_icon` 8/8 TP 0/492 FP, `event_calendar_today_pill_marker` 5/5 TP 0/495 FP),
+-- P0 hard zero-spend exclusion (`>= 24px` clear of `超值活动`, top-right diamond `+`/Cash Shop, SvS shop cart, Lucky Wheel yellow paid spins, and `BtnCompleteNow`), safe Event Calendar sync (`{ commit = true }` + `captureEvidence`),
+-- single deduplicated `macro_plan_dispatched` + `macro_plan_theme_applied` / `macro_plan_standby` / `macro_plan_locked` telemetry with 45m–60m `rt.persist` policy/cooldown, and PR #48 3-Phase Homing Solo Driver (`soloModule="macro_plan"`); 31 modules, 399 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")
@@ -32128,6 +33212,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     maxStoreTrades = PARAMS.maxStoreTrades,
     maxStoreFreeRefreshes = PARAMS.maxStoreFreeRefreshes,
     maxAccelOpsSpeedups = PARAMS.maxAccelOpsSpeedups,
+    macroPlanCooldownSec = PARAMS.macroPlanCooldownSec,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
@@ -32151,6 +33236,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowMercDuel = PARAMS.allowMercDuel,
     allowAccelOps = PARAMS.allowAccelOps,
     allowFavorites = PARAMS.allowFavorites,
+    allowMacroPlan = PARAMS.allowMacroPlan,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

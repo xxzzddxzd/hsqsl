@@ -1,0 +1,561 @@
+{
+  "moduleId": "macro_plan",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "city_hud_value_pack_gift",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1210,
+        540,
+        1435,
+        735
+      ],
+      "states": [
+        "macro_plan_solo_enter"
+      ],
+      "reason": "P0 City HUD 超值活动 paid value-pack gift rail"
+    },
+    {
+      "name": "top_right_diamond_cash_shop",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1040,
+        0,
+        1440,
+        255
+      ],
+      "states": [
+        "homing_to_city",
+        "macro_plan_solo_enter",
+        "macro_plan_solo_act"
+      ],
+      "reason": "P0 top-right diamond + / cash shop cart"
+    },
+    {
+      "name": "svs_event_shop_cart",
+      "panel": "ui_panel_activity_activitymainpanel",
+      "rect": [
+        1210,
+        670,
+        1410,
+        840
+      ],
+      "states": [
+        "macro_plan_solo_act"
+      ],
+      "reason": "P0 SvS / Most Lords top-right Event Shop cart"
+    },
+    {
+      "name": "lucky_wheel_paid_spin_bar",
+      "panel": "ui_panel_activity_turntable",
+      "rect": [
+        90,
+        2935,
+        1350,
+        3160
+      ],
+      "states": [
+        "macro_plan_solo_act",
+        "macro_plan_homing_exit"
+      ],
+      "reason": "P0 Lucky Wheel bottom yellow paid diamond spin bar"
+    },
+    {
+      "name": "hospital_diamond_complete_now",
+      "panel": "ui_panel_hospital_hospitalmainpanel",
+      "rect": [
+        323,
+        2966,
+        843,
+        3146
+      ],
+      "states": [
+        "macro_plan_solo_act"
+      ],
+      "reason": "P0 Hospital yellow BtnCompleteNow diamond button"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "macro_plan_solo_enter",
+        "macro_plan_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> City HUD red-dot-free 常规活动 (hud_btn_events_regular) -> Event Center SvS sprint (ranked_event_svs_stage_marker) + Calendar tab sync dryCommit (event_calendar_tab_icon, >=24px clear of 超值活动/diamond shop/SvS cart/paid spin/BtnCompleteNow) -> Post-Homing back to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "macro_plan_solo_enter",
+        "macro_plan_solo_act",
+        "macro_plan_homing_exit"
+      ],
+      "expectMessageContains": "macro_plan_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 320,
+              "y": 215
+            },
+            {
+              "mainColor": "0xF0BA2D",
+              "offsets": "-296|-19|0x2C73CD,-148|-96|0x656185,99|-96|0xF9F6B0,-148|57|0xE2BE99,99|19|0xAB7D1F,-197|-19|0x2EA6CD,0|-77|0xD7A639",
+              "x": 1080,
+              "y": 1580
+            },
+            {
+              "mainColor": "0x047AFE",
+              "offsets": "91|-10|0xD7402C,52|-10|0xFFEBD8,65|-50|0x8CB9FD,104|20|0xB58055,13|-40|0xBDD8FF",
+              "x": 215,
+              "y": 429
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_standby",
+      "description": "Event Calendar (日历 event_calendar_today_pill_marker) already open with normal_growth -> persists rt.persist policy & cooldown, emits macro_plan_standby with 0 commits -> clean exit to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "macro_plan_solo_enter",
+        "macro_plan_solo_act",
+        "macro_plan_homing_exit"
+      ],
+      "expectMessageContains": "macro_plan_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 320,
+              "y": 215
+            },
+            {
+              "mainColor": "0xEAA438",
+              "offsets": "-128|100|0x81BFD8,-32|100|0xFFFFFF,96|100|0xACE1E7,-128|-33|0xACE0E8,128|-33|0xACE0E7",
+              "x": 518,
+              "y": 779
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Lucky Wheel yellow paid spin (hazard_turntable_paid_spin_yellow) + 超值活动/paid pack/BtnCompleteNow/diamond shop hazards co-present -> fail-closed macro_plan_hazard_blocked (0 commits, >=24px clearance) -> clean exit to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "city_hud_value_pack_gift",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1210,
+            540,
+            1435,
+            735
+          ],
+          "states": [
+            "macro_plan_solo_enter"
+          ],
+          "reason": "P0 City HUD 超值活动 paid value-pack gift rail"
+        },
+        {
+          "name": "top_right_diamond_cash_shop",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1040,
+            0,
+            1440,
+            255
+          ],
+          "states": [
+            "homing_to_city",
+            "macro_plan_solo_enter",
+            "macro_plan_solo_act"
+          ],
+          "reason": "P0 top-right diamond + / cash shop cart"
+        },
+        {
+          "name": "lucky_wheel_paid_spin_bar",
+          "panel": "ui_panel_activity_turntable",
+          "rect": [
+            90,
+            2935,
+            1350,
+            3160
+          ],
+          "states": [
+            "macro_plan_solo_act",
+            "macro_plan_homing_exit"
+          ],
+          "reason": "P0 Lucky Wheel bottom yellow paid diamond spin bar"
+        },
+        {
+          "name": "hospital_diamond_complete_now",
+          "panel": "ui_panel_hospital_hospitalmainpanel",
+          "rect": [
+            323,
+            2966,
+            843,
+            3146
+          ],
+          "states": [
+            "macro_plan_solo_act"
+          ],
+          "reason": "P0 Hospital yellow BtnCompleteNow diamond button"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "macro_plan_solo_enter",
+            "macro_plan_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "macro_plan_solo_enter",
+        "macro_plan_solo_act",
+        "macro_plan_homing_exit"
+      ],
+      "expectMessageContains": "macro_plan_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x123E69",
+              "offsets": "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
+              "x": 320,
+              "y": 215
+            },
+            {
+              "mainColor": "0xFFB90E",
+              "offsets": "-196|-60|0xFFB80F,196|-60|0xFFB80E,-49|-60|0xFFFFFF,-147|60|0xFFB80F,147|60|0xFFB80F,98|-30|0xFFB80F,0|45|0xB68830",
+              "x": 395,
+              "y": 3050
+            },
+            {
+              "mainColor": "0x047AFE",
+              "offsets": "91|-10|0xD7402C,52|-10|0xFFEBD8,65|-50|0x8CB9FD,104|20|0xB58055,13|-40|0xBDD8FF",
+              "x": 215,
+              "y": 429
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty milestone cash pack X at startup + mid-flow milestone cash pack X before Event Center -> global interrupt dismisses both (>=24px clear of US$ buy CTA) -> enters scrolled Event Center (events_regular_title_3res, 日历 scrolled off-screen left) -> bounded swipe-right reveals event_calendar_tab_icon -> safe Calendar dryCommit -> exits cleanly to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "macro_plan_solo_enter",
+            "macro_plan_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "top_right_diamond_cash_shop",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            1040,
+            0,
+            1440,
+            255
+          ],
+          "states": [
+            "homing_to_city",
+            "macro_plan_solo_enter",
+            "macro_plan_solo_act"
+          ],
+          "reason": "P0 top-right diamond + / cash shop cart"
+        },
+        {
+          "name": "svs_event_shop_cart",
+          "panel": "ui_panel_activity_activitymainpanel",
+          "rect": [
+            1210,
+            670,
+            1410,
+            840
+          ],
+          "states": [
+            "macro_plan_solo_act"
+          ],
+          "reason": "P0 SvS / Most Lords top-right Event Shop cart"
+        },
+        {
+          "name": "lucky_wheel_paid_spin_bar",
+          "panel": "ui_panel_activity_turntable",
+          "rect": [
+            90,
+            2935,
+            1350,
+            3160
+          ],
+          "states": [
+            "macro_plan_solo_act",
+            "macro_plan_homing_exit"
+          ],
+          "reason": "P0 Lucky Wheel bottom yellow paid diamond spin bar"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "macro_plan_solo_enter",
+        "macro_plan_solo_act",
+        "macro_plan_homing_exit"
+      ],
+      "expectMessageContains": "macro_plan_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 1338,
+              "y": 434
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 325,
+              "y": 216
+            },
+            {
+              "mainColor": "0xF14B45",
+              "offsets": "-35|58|0x0F56C6,-35|0|0xFAF8F3,-18|-34|0xA8A492,69|58|0x33649A,0|47|0x543F2D,69|-34|0x336499,-18|0|0x287DD9",
+              "x": 1077,
+              "y": 405
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 325,
+              "y": 216
+            },
+            {
+              "mainColor": "0x047AFE",
+              "offsets": "91|-10|0xD7402C,52|-10|0xFFEBD8,65|-50|0x8CB9FD,104|20|0xB58055,13|-40|0xBDD8FF",
+              "x": 215,
+              "y": 429
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -589,6 +589,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
             or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
             or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+            or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
         )
         if not onCityOrTutorial and opts.anchors and opts.anchors.modal_march_queue_full_header
             and r.tapAnchor("modal_march_queue_full_header", { quiet = true, afterMs = delay + 300 }) then
@@ -598,6 +599,26 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
             return true
+        end
+        -- Wave 56.62 (ISS-1dd9d8ab): Lv.14+ `赤铜饰章I` Decoration Collection forced Step-4 top-right tutorial hand
+        -- pointing at the highlighted `!` info button while `<` & `key:back` are disabled by the game.
+        -- Strictly gated off City/World HUD & bounded (< 4 same-spot taps) so zero HUD/diamond risk!
+        if opts.anchors and opts.anchors.tutorial_hand_ur_emblem_info
+            and not M.isOnCityOrWorldHud(r, opts.anchors) then
+            local hpx, hpy, hm = r.find("tutorial_hand_ur_emblem_info", { quiet = true })
+            if hpx and not (tracker and tracker.isSameSpot("tutorial_hand_ur_emblem_info", hpx, hpy) and tracker.streak >= 4) then
+                tracker.tapMatch(r, opts.anchors, "tutorial_hand_ur_emblem_info", hpx, hpy, hm, delay + 550)
+                r.resetStagnation()
+                r.trace("recovery", {
+                    reason = "unblock_emblem_info_tutorial_hand",
+                    anchor = "tutorial_hand_ur_emblem_info",
+                    x = hpx,
+                    y = hpy,
+                })
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
         end
         -- Wave 41 + Wave 56.14 (ISS-fe8b5b28): Exploration Defeat (`失败`) modal (both 1-button early `explore_battle_defeat_banner`
         -- and 2-button mid-game `explore_battle_defeat_return_city`) -> ALWAYS tap `返回城镇` BEFORE tutorial-hand preemption
@@ -665,6 +686,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
             or (opts.anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
             or (opts.anchors.favorites_panel_screen_marker and r.exists("favorites_panel_screen_marker", { quiet = true }))
+            or (opts.anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
+            or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
             or M.isHospitalScreen(r, opts.anchors)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
@@ -1296,7 +1319,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
+    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }) do
         if anchors[handName] then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
@@ -1326,7 +1349,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                 -- `保存`, both audited `risk=False, spend=[]` in hsqsl_meta)!
                 local allowBottomRight = (opts and opts.allowBottomRight == true) or onCenteredModal or inArena
                 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
-                local inTopRightCashZone = (bx > 1140 and byTop < 220)
+                local inTopRightCashZone = (bx > 1140 and byTop < 220 and handName ~= "tutorial_hand_ur_emblem_info")
                 if not inBottomRightPaidZone and not inTopRightCashZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
                     if tracker then

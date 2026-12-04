@@ -26,6 +26,7 @@ local modTrapJoy = require("whiteout.mod_trap_joy")
 local modMercDuel = require("whiteout.mod_merc_duel")
 local modAccelOps = require("whiteout.mod_accel_ops")
 local modFavorites = require("whiteout.mod_favorites")
+local modMacroPlan = require("whiteout.mod_macro_plan")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -266,6 +267,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "favorites" or soloMod == "world_favorites" or soloMod == "mod_favorites" then
         return modFavorites.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.62 (ISS-20d3cdcd / N_macro_plan): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "macro_plan"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "macro_plan" or soloMod == "mod_macro_plan" then
+        return modMacroPlan.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -292,6 +298,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowMercDuel = allowModule("merc_duel", opts.allowMercDuel)
     local allowAccelOps = allowModule("accel_ops", opts.allowAccelOps)
     local allowFavorites = allowModule("favorites", opts.allowFavorites)
+    local allowMacroPlan = allowModule("macro_plan", opts.allowMacroPlan)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -348,6 +355,7 @@ function M.register(rt, tracker, anchors, opts)
         mercDuelActions = 0,
         accelOpsBoosts = 0,
         favoritesJumps = 0,
+        macroPlanDispatches = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -367,6 +375,7 @@ function M.register(rt, tracker, anchors, opts)
             merc_duel = 0,
             accel_ops = 0,
             favorites = 0,
+            macro_plan = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -423,6 +432,7 @@ function M.register(rt, tracker, anchors, opts)
         merc_duel = 10800,
         accel_ops = 1800,
         favorites = 14400,
+        macro_plan = 2700,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -982,6 +992,21 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("favorites", 1800, 14400)
             setEmptyUntil("favorites", os.time() + 14400)
             r.trace("favorites_cooldown_set", { reason = reason, jumps = jumps or 0, cooldownSec = 14400 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sMacroPlanEnter = modMacroPlan.registerMacroPlanFlow(rt, tracker, anchors, {
+        prefix = "loop_macro_plan",
+        probeCooldownSec = tonumber(opts.macroPlanCooldownSec) or 2700,
+        onDone = function(r, reason, synced, cdSec)
+            local ttl = tonumber(cdSec) or 2700
+            local cdRounds = math.max(900, math.floor(ttl / 2))
+            markCooldown("macro_plan", cdRounds, ttl)
+            setEmptyUntil("macro_plan", os.time() + ttl)
+            summary.macroPlanPolicy = modMacroPlan.getPolicySnapshot(r)
+            r.trace("macro_plan_cooldown_set", { reason = reason, synced = synced or 0, cooldownSec = ttl })
         end,
         nextState = hubState,
         summary = summary,
@@ -2374,6 +2399,12 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.61 (N_favorites / ISS-d710ef55): Low-overhead 4h periodic Wilderness Bookmarks (`收藏夹`) check!
         if allowFavorites and isReady("favorites") and worldUnlocked and not wildernessLocked and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "favorites", sFavoritesEnter, "favorites", 1800, 14400)
+        end
+
+        -- Wave 56.62 (N_macro_plan / ISS-20d3cdcd): Low-overhead 45m–60m cross-day Event Center & Calendar strategy sync
+        -- (Quick-Queue gated with `rt.persist` policy/cooldown so core F25 loops never stall or starve!).
+        if allowMacroPlan and isReady("macro_plan") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "macro_plan", sMacroPlanEnter, "macro_plan", 1350, 2700)
         end
 
         -- 3. Idle / Cycle Watch

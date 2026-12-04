@@ -1,10 +1,10 @@
--- whiteout-autoloop v1.50.61 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.62 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.61 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 26 (`N_favorites` standalone `mod_favorites.lua` `ISS-d710ef55` — 80%+ MILESTONE 32/39 = 82.1% built + 118 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- add standalone `mod_favorites.lua` (Wilderness Bookmarks / `收藏夹` safe inspection & coordinate jump) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`) and `shared_march` (`S7_march`),
--- with 4 new 0%-FP lossless `M.FAVORITES` anchors (`world_btn_favorites_star` 5/5 TP 0/495 FP, `favorites_panel_screen_marker` 3/3 TP 0/497 FP, `favorites_bookmark_row_jump` 2/2 TP 0/498 FP, `favorites_empty_marker` 1/1 TP 0/499 FP),
--- P0 hard zero-spend & anti-destructive exclusion (`>= 24px` clear of `BtnDel`/`BtnDelete`, `BtnEdit`, `BtnShare`, `BtnTick`, Teleport `BtnTran`, and cash/diamond modals), safe left-center `X:... Y:...` jump (`{ commit = true }` + `captureEvidence`),
--- structured telemetry (`favorites_synced` + `favorites_jumped`, `favorites_empty`, `favorites_locked` + 4h `14400s` `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="favorites"`); 30 modules, 396 anchors, ZERO spend.
+-- Wave 56.62 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 27 (`N_macro_plan` standalone `mod_macro_plan.lua` `ISS-20d3cdcd` — 33/39 = 84.6% built + 122 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- add standalone `mod_macro_plan.lua` (L4 Cross-Day Event Center & Resource Hoard/Push Strategy Orchestrator) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`), `shared_event_claim` (`S9_event_claim`), and read-only advisory integration in `mod_accel_ops` & `mod_autoloop`,
+-- with 3 new 0%-FP lossless `M.MACRO_PLAN` anchors (`hud_btn_events_regular` red-dot-free 3-res 4/4 TP 0/18 subscreen FP, `event_calendar_tab_icon` 8/8 TP 0/492 FP, `event_calendar_today_pill_marker` 5/5 TP 0/495 FP),
+-- P0 hard zero-spend exclusion (`>= 24px` clear of `超值活动`, top-right diamond `+`/Cash Shop, SvS shop cart, Lucky Wheel yellow paid spins, and `BtnCompleteNow`), safe Event Calendar sync (`{ commit = true }` + `captureEvidence`),
+-- single deduplicated `macro_plan_dispatched` + `macro_plan_theme_applied` / `macro_plan_standby` / `macro_plan_locked` telemetry with 45m–60m `rt.persist` policy/cooldown, and PR #48 3-Phase Homing Solo Driver (`soloModule="macro_plan"`); 31 modules, 399 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -49,6 +49,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     maxStoreTrades = PARAMS.maxStoreTrades,
     maxStoreFreeRefreshes = PARAMS.maxStoreFreeRefreshes,
     maxAccelOpsSpeedups = PARAMS.maxAccelOpsSpeedups,
+    macroPlanCooldownSec = PARAMS.macroPlanCooldownSec,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
@@ -72,6 +73,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowMercDuel = PARAMS.allowMercDuel,
     allowAccelOps = PARAMS.allowAccelOps,
     allowFavorites = PARAMS.allowFavorites,
+    allowMacroPlan = PARAMS.allowMacroPlan,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

@@ -19,6 +19,7 @@
 local nav = require("whiteout.common_nav")
 local sharedQueue = require("whiteout.shared_queue")
 local sharedAccel = require("whiteout.shared_accel")
+local modMacroPlan = require("whiteout.mod_macro_plan")
 
 local M = {}
 
@@ -250,6 +251,12 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
     local summary = opts.summary
     local queueLine = tostring(state.activeQueue or opts.queueLine or "build")
     local maxUses = tonumber(opts.maxSpeedupsPerVisit) or DEFAULT_MAX_SPEEDUPS_PER_VISIT
+    -- Wave 56.62 (N_macro_plan advisory): Read-only cross-day strategy consultation; NEVER blocks `normal_growth`/`push` or `hospital`,
+    -- and softly bounds non-hospital burst to 1 when explicit `hoard` mode is active so daily F25 progression never starves!
+    local macroStrategy = modMacroPlan.getStrategy(r)
+    if modMacroPlan.shouldHoardSpeedups(r, queueLine) and maxUses > 1 then
+        maxUses = 1
+    end
     local commitFlag = opts.commit ~= false
     local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
 
@@ -343,6 +350,7 @@ function M.stepAccelOps(r, anchors, tracker, state, opts)
             anchor = detail or "btn_speedup_use_blue",
             uses = state.uses,
             total = summary and summary.accelOpsBoosts or state.uses,
+            macroPlanMode = macroStrategy and macroStrategy.mode or "normal_growth",
         })
         local lineEvent = LINE_BOOST_EVENT[queueLine] or "accel_ops_build_boosted"
         r.trace(lineEvent, {

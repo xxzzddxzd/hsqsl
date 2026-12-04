@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.61",
-  "previousVersion": "1.50.60",
-  "verifiedRunId": "mumu1_20261204_034333_c57a",
+  "promotedVersion": "1.50.62",
+  "previousVersion": "1.50.61",
+  "verifiedRunId": "phone_20261204_050625_8c8e",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 26 v1.50.61 80%+ Milestone (32/39 = 82.1%, 118 runtime edges, Clean-VM 0 globals) N_favorites (mod_favorites.lua) 3-device L1-L4 verified: L1 72/72 solo suites PASS; L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (phone_20261204_031206_ecb8 DRY_COMMIT_PASS + phone_20261204_031330_083c live jump PASS + phone_20261204_031453_d616 59r/46a 0 issues, 4 PNGs archived -> 71 golden corpus), mumu2 720p (mumu2_20261204_033633_5dfc DRY_COMMIT_PASS + mumu2_20261204_033750_de3f live jump PASS favoritesJumps=1 + mumu2_20261204_033855_fafb 45r/32a 0 issues), mumu1 16:9 (mumu1_20261204_034152_b25d cold World enter + empty-state + clean City return DRY_COMMIT_PASS + mumu1_20261204_034333_c57a 52r/31a 0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. Resolves ISS-d710ef55.",
-  "promotedAt": "2026-12-04T03:47:02.788Z",
+  "qaNotes": "Ops Wave 27 v1.50.62 (33/39 = 84.6%, 122 runtime edges, 402 anchors, 77 golden corpus PNGs, Clean-VM 0 globals) N_macro_plan (mod_macro_plan.lua) + ISS-1dd9d8ab (emblem tutorial hand) 3-device L1-L4 verified: L1 --solo-dry-test-all 76/76 PASS across 19 suites (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (ecbe DRY_COMMIT_PASS + 5cd7 live macroPlanDispatches=1 + ed84 & 8c8e ISS-1dd9d8ab live Round-1 escape, phone crossed 2,029,725 Power!), mumu1 16:9 (c000 DRY_COMMIT_PASS 41px + 2054 live macroPlanDispatches=1 today_pill 39px + 6ced 0 issues), mumu2 720p (5301 DRY_COMMIT_PASS mostlords_hall + daff live macroPlanDispatches=1 + e417 100% effective 0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. Resolves ISS-20d3cdcd (hsqsl#21) & ISS-1dd9d8ab (hsqsl#22).",
+  "promotedAt": "2026-12-04T05:10:14.810Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.42",
-      "previousVersion": "1.50.41",
-      "verifiedRunId": "phone_20261203_135236_2d3f",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "3-Device Ops Wave 7B Full QA passed on v1.50.42 (new mod_arena.lua, 355 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone 1440x3200 (phone_20261203_135236_2d3f + 135936_d6d2, 2 live SLG Arena battles + default autoloop, 0 issues, 25720->25720 0 spend, resolves ISS-9f29764b) + mumu1 1440x2560 (mumu1_20261203_140413_c65b, natural 16:9 Local 5-Hero Arena battle 381980 vs 287890, 0 issues, 7178 0 spend) + mumu2 720x1280 (mumu2_20261203_140803_d823, 0 issues, 0 Arena FPs/World March exclusion verified, 6122 0 spend). Resolves ISS-e08d9c03.",
-      "promotedAt": "2026-12-03T14:11:52.690Z"
-    },
     {
       "action": "promote",
       "version": "1.50.43",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 26 v1.50.61 80%+ Milestone (32/39 = 82.1%, 118 runtime edges, Clean-VM 0 globals) N_favorites (mod_favorites.lua) 3-device L1-L4 verified: L1 72/72 solo suites PASS; L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (phone_20261204_031206_ecb8 DRY_COMMIT_PASS + phone_20261204_031330_083c live jump PASS + phone_20261204_031453_d616 59r/46a 0 issues, 4 PNGs archived -> 71 golden corpus), mumu2 720p (mumu2_20261204_033633_5dfc DRY_COMMIT_PASS + mumu2_20261204_033750_de3f live jump PASS favoritesJumps=1 + mumu2_20261204_033855_fafb 45r/32a 0 issues), mumu1 16:9 (mumu1_20261204_034152_b25d cold World enter + empty-state + clean City return DRY_COMMIT_PASS + mumu1_20261204_034333_c57a 52r/31a 0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. Resolves ISS-d710ef55.",
       "promotedAt": "2026-12-04T03:47:02.788Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.62",
+      "previousVersion": "1.50.61",
+      "verifiedRunId": "phone_20261204_050625_8c8e",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 27 v1.50.62 (33/39 = 84.6%, 122 runtime edges, 402 anchors, 77 golden corpus PNGs, Clean-VM 0 globals) N_macro_plan (mod_macro_plan.lua) + ISS-1dd9d8ab (emblem tutorial hand) 3-device L1-L4 verified: L1 --solo-dry-test-all 76/76 PASS across 19 suites (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (ecbe DRY_COMMIT_PASS + 5cd7 live macroPlanDispatches=1 + ed84 & 8c8e ISS-1dd9d8ab live Round-1 escape, phone crossed 2,029,725 Power!), mumu1 16:9 (c000 DRY_COMMIT_PASS 41px + 2054 live macroPlanDispatches=1 today_pill 39px + 6ced 0 issues), mumu2 720p (5301 DRY_COMMIT_PASS mostlords_hall + daff live macroPlanDispatches=1 + e417 100% effective 0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. Resolves ISS-20d3cdcd (hsqsl#21) & ISS-1dd9d8ab (hsqsl#22).",
+      "promotedAt": "2026-12-04T05:10:14.810Z"
     }
   ]
 }

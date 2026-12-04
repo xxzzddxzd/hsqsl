@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.61`**（Wave 56.61，`gmRuntime v2.6.0`，共 `30` 个核心 Lua 模块、**`396` 个无损视觉锚点**、`33` 个主调度入口 / `38` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十二大业务模块 **32 / 39 = 82.1% 突破 80%+ 里程碑 + 118 runtime edges！**）
+> **对应代码基线**：**`whiteout-autoloop v1.50.62`**（Wave 56.62，`gmRuntime v2.6.0`，共 `31` 个核心 Lua 模块、**`402` 个无损视觉锚点**、`34` 个主调度入口 / `39` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十三大业务模块 **33 / 39 = 84.6% 建成 + 122 runtime edges！**）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,10 +27,10 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.61`）
+## 全局模块总览表（Master Module Overview · `v1.50.62`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.61`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`396` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.62`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`402` 锚点）
 
 | 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.60 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.61` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.62` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -653,6 +653,35 @@ anchors:
   - favorites_empty_marker (M.FAVORITES, center, 1/1 TP, 0/499 FP)
 zero_spend_guard: P0 铁律：严禁 BtnDel/BtnDelete 误删、BtnTran 迁城、BtnEdit/BtnShare/BtnTick 及任何钻石/现金弹窗，跳转带 commit=true (>=24px)，crossSliceGlobalCount=0
 review_notes: "✅ 已落地（Wave 56.61 / ISS-d710ef55）：N_favorites 突破 80%+ 里程碑达 32/39 = 82.1% + 118 runtime edges + Clean-VM 0 globals！"
+```
+
+---
+
+### 模块 33：跨日活动统筹与资源囤/冲策略编排 (`mod_macro_plan.lua` / `N_macro_plan`)
+
+- **源文件**：[mod_macro_plan.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_macro_plan.lua)（Wave 56.62 / Phase 2 #13 / `ISS-20d3cdcd` — **33 / 39 = 84.6% 建成 + 122 runtime edges！**，100% `rt.persist` Clean-VM Ready，组合 `common_nav` (`S1_hub`/`S2_nav`) + `shared_event_claim` (`S9_event_claim`)，并向 `mod_accel_ops` 与 `mod_autoloop` 暴露只读策略接口 `getStrategy` / `shouldHoardSpeedups` / `isPushTarget` / `getPolicySnapshot`）
+- **核心流程（Lead `phone` `1440×3200` `wave27_phone_01..09.png` 实证）**：
+  1. 主城 HUD → 无红点依赖的三分辨率 `常规活动` 入口 `hud_btn_events_regular`（严格位于 `超值活动` 上方；同时兼容 `signal_hud_events_regular_red`/`_16x9`）→ 冷开活动中心给足 `12` 拍×`500ms` 过渡等待。
+  2. **限时冲榜主题探测与日历同步**：跨 20:9 / 16:9 / 720p 无刘海全页签由 `events_regular_title_3res` 识别常规活动页，按无损视觉锚点探测当期主题（`最强王国` `mostlords_svs` / `最强领主` `mostlords_hall` / `联盟争霸赛` `alliance_duel` / `幸运大转盘` `hero_wheel` / 默认 `normal_growth`）；若顶部标签栏自动右滚隐藏了 Tab 1 `日历`，按屏幕纵横比在标签栏内有界右滑最多 `3` 次（`x: 220→990`，20:9 `y=408` / 16:9&720p `y=290`，严距右上钻石栏 `>=50px`/`>=35px`）露出 `日历`，再经 `{ commit = true }` + `r.captureEvidence("macro_plan_before_commit")` 安全点击 `event_calendar_tab_icon` 完成跨日策略同步。
+  3. **跨日策略持久化与防饿死保障**：全量通过 `rt.persist` 写入 `macro_plan_mode` / `macro_plan_theme` / `macro_plan_day_key` / `macro_plan_last_probe_ts` / `macro_plan_hoard_speedups` / `macro_plan_push_targets` / `macro_plan_done_ts`（`45m–60m` 冷却）；无冲榜期自动落回 `normal_growth`（`hoardSpeedups = false`），`mod_accel_ops` 只读参考且绝不阻塞日常 F25 与医务所治疗。
+  4. **精确去重遥测与安全退城**：单次同步仅发 1 条 `macro_plan_dispatched`（配审计事件 `macro_plan_theme_applied`）；冷却/已同步发 `macro_plan_standby`；活动中心未解锁发 `macro_plan_locked`；退出 `<` 含 `4` 拍×`500ms` 回城缓冲绝不提前触发 `key: back` 退出窗。
+- **P0 零消费铁律 (`>= 24px`)**：
+  - 严禁触碰 `超值活动` (`[1210..1435, 540..735]`)、右上钻石 `+`/储值中心 (`[1040..1440, 0..255]`)、`最强王国` 右上活动商店车 (`[1210..1410, 670..840]`)、幸运大转盘底栏黄钮 (`hazard_turntable_paid_spin_yellow`)、`BtnCompleteNow` 以及一切现金礼包。
+  - **单测驱动**：`soloModule == "macro_plan"` / `"mod_macro_plan"` 激活 PR #48 三段式归位单测（`homing_to_city` → `macro_plan_solo_enter` → `macro_plan_solo_act` → `macro_plan_homing_exit` → `SUCC_EXIT`）。
+
+```yaml
+module: macro_plan
+source: modules/whiteout/mod_macro_plan.lua
+status: stable
+trigger: 低优先级 45m–60m (2700s–3600s) 跨日活动中心与日历策略同步（soloModule="macro_plan" 直入三段式归位单测）
+anchors:
+  - hud_btn_events_regular (M.MACRO_PLAN, top_right, red-dot-free 3-res, 4/4 TP, 0/18 subscreen FP)
+  - event_calendar_tab_icon (M.MACRO_PLAN, top_left, 8/8 TP, 0/492 FP)
+  - event_calendar_today_pill_marker (M.MACRO_PLAN, top, 5/5 TP, 0/495 FP)
+  - events_regular_title_3res (M.MACRO_PLAN, top_left, 3-res tab-invariant 常规活动 header, 19/19 TP, 0/481 FP)
+  - mostlords_hall_screen_marker (M.MACRO_PLAN, top_left, 最强领主 Hall of Chiefs, 1/1 TP, 0/499 FP)
+zero_spend_guard: P0 铁律：严禁超值活动/右上储值/SvS商店车/转盘黄钮/BtnCompleteNow/现金礼包，日历同步带 commit=true (>=24px)，crossSliceGlobalCount=0
+review_notes: "✅ 已落地（Wave 56.62 / ISS-20d3cdcd）：N_macro_plan 建成达 33/39 = 84.6% + 122 runtime edges + Clean-VM 0 globals！"
 ```
 
 ---

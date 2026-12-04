@@ -642,6 +642,20 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.62 (ISS-1dd9d8ab): Lv.14+ `赤铜饰章I` Decoration Showcase forced Step-4 top-right pointing tutorial hand
+    -- aimed at the highlighted `!` info button (`(1348, 224)`, while `<` & `key:back` are disabled; 100% inside opaque cartoon hand; 0% FP).
+    tutorial_hand_ur_emblem_info = {
+        mainColor = "0x956040",
+        offsets = "-118|19|0xDED7CB,-118|-39|0x000000,71|-77|0xBC9F8C,71|57|0x573E36,-47|-96|0xB2886A",
+        region = { 960, 80, 1340, 480 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 167, -133 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
     quest_scroll_icon = {
         mainColor = "0xDCBEA0",
         offsets = "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
@@ -4080,6 +4094,81 @@ M.FAVORITES = {
     },
 }
 
+-- Wave 56.62 (Ops Wave 27 / N_macro_plan / ISS-20d3cdcd): Cross-Day Event Center & Calendar Strategy Orchestrator (`常规活动` / `日历`).
+-- All 3 anchors extracted strictly from lossless 1440x3200 projection PNGs (`wave27_phone_02..09.png`);
+-- cross-res verified across 1440x3200 (phone), 1440x2560 (mumu1), and 720x1280 (mumu2); ZERO overlap with `超值活动` / `储值中心` / paid packs!
+M.MACRO_PLAN = {
+    -- Red-dot-FREE City/World HUD `常规活动` clipboard + green checkmark icon (`top_right`, covers 20:9 y~434 + 16:9 y~296 + 720p y~145;
+    -- strictly ABOVE `超值活动`, never matches paid gift boxes!).
+    hud_btn_events_regular = {
+        mainColor = "0x5BC643",
+        offsets = "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+        region = { 1230, 180, 1430, 515 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -7, -4 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- `常规活动` Tab 1 `日历` rolled-blue + red `30` calendar icon (invariant across active white & inactive blue tab; y1=160 covers 16:9/720p).
+    event_calendar_tab_icon = {
+        mainColor = "0x047AFE",
+        offsets = "91|-10|0xD7402C,52|-10|0xFFEBD8,65|-50|0x8CB9FD,104|20|0xB58055,13|-40|0xBDD8FF",
+        region = { 140, 160, 400, 500 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 49, -12 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    -- `日历` (`ui_panel_calendar_calendarpanel`) rolling 7-day timeline Column 3 orange Today pill + adjacent pale-cyan pills
+    -- (100% CJK-independent & date-independent; invariant across all tab-bar scroll offsets; y1=560 covers 16:9/720p).
+    event_calendar_today_pill_marker = {
+        mainColor = "0xEAA438",
+        offsets = "-128|100|0x81BFD8,-32|100|0xFFFFFF,96|100|0xACE1E7,-128|-33|0xACE0E8,128|-33|0xACE0E7",
+        region = { 300, 560, 740, 960 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 51 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Wave 56.62 QA micro-fix: Tab-invariant, notch-free 3-res `常规活动` top-left header (`1440x2560` y=78, `720x1280` y=38, `1440x3200` y=216);
+    -- recognizes Event Center even when tab bar auto-scrolls Tab 1 `日历` off-screen left (`mumu1` `feature_89d86bf896.png` & `mumu2` `feature_c0551d3a18.png`).
+    events_regular_title_3res = {
+        mainColor = "0x134370",
+        offsets = "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+        region = { 275, 50, 410, 260 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, -2 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
+    -- Wave 56.62 QA micro-fix: Hall of Chiefs (`最强领主`) red-dot-free top-left title + clock marker (`720x1280` `feature_c0551d3a18.png`;
+    -- y2=425 covers both notch-free 16:9/720p and notched 20:9; 0% FP across multi-res corpus).
+    mostlords_hall_screen_marker = {
+        mainColor = "0x527899",
+        offsets = "-96|12|0xFFF0D0,-77|-75|0x33446A,58|25|0x819DB3,39|-62|0xCEE4F3,-96|25|0xC35B5B",
+        region = { 16, 186, 264, 425 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -19, -27 },
+        capture = { 720, 1280 },
+        attach = "top_left",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -4094,6 +4183,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN)
 
 return M
