@@ -595,6 +595,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         local onTrialsPopup = opts.anchors and (
             (opts.anchors.trials_task_popup_marker and r.exists("trials_task_popup_marker", { quiet = true }))
             or (opts.anchors.trials_achievement_popup_marker and r.exists("trials_achievement_popup_marker", { quiet = true }))
+            or (opts.anchors.hero_equip_exclusive_popup_marker and r.exists("hero_equip_exclusive_popup_marker", { quiet = true }))
+            or (opts.anchors.hero_equip_wear_list_popup_marker and r.exists("hero_equip_wear_list_popup_marker", { quiet = true }))
         )
         -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
         -- Wave 54 (Gap #13): Real `雇佣队列` is a dimmed overlay modal and NEVER coexists with `<` back arrow or Regular Events (`常规活动`).
@@ -727,6 +729,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.event_calendar_today_pill_marker and r.exists("event_calendar_today_pill_marker", { quiet = true }))
             or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
             or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))
+            or (opts.anchors.hero_equip_subpanel_marker and r.exists("hero_equip_subpanel_marker", { quiet = true }))
+            or (opts.anchors.hero_equip_exclusive_popup_marker and r.exists("hero_equip_exclusive_popup_marker", { quiet = true }))
             or M.isHospitalScreen(r, opts.anchors)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs

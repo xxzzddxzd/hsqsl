@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.64",
-  "previousVersion": "1.50.63",
-  "verifiedRunId": "mumu1_20261204_070101_321b",
+  "promotedVersion": "1.50.65",
+  "previousVersion": "1.50.64",
+  "verifiedRunId": "phone_20261204_074226_4117",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 29 v1.50.64 (F15->F19 Patrol Efficiency & 3-Anchor Hygiene + ISS-ab975f71 matched close-X fix, 995KB compacted / 49.8% engine budget, Clean-VM 0 globals, 82 golden corpus PNGs) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP across all 3 hardened anchors + crossSliceGlobalCount=0; L4 2-cycle independent QA PASS across phone (2645: events 45m/intel 60m/chief_orders/store backoffs, 0 World Map FPs, 2,082,465 Power Embassy Lv.14 Research Lv.12), mumu2 (fd83: live Round-1 ISS-ab975f71 escape & resolved, chief_orders 2h, 0 常规活动 FPs, ineff 0.222, 737,433 Power), mumu1 (321b: events 45m, real dismiss_march_queue_full_modal via modal_upgrade_close_x, survivors/alliance_chest TP-only 0 FP, ineff 0.286, 1,150,696 Power). 6/6 cycles ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-fc7e3f2e (hsqsl#26) & ISS-ab975f71 (hsqsl#27).",
-  "promotedAt": "2026-12-04T07:05:18.624Z",
+  "qaNotes": "Ops Wave 30 v1.50.65 (Live-Unlocked Lv.15+ Hero Gear & Exclusive Gear in mod_hero_equip.lua, 414 anchors, 133 runtime edges, 86 golden corpus PNGs, 1,012KB compacted / 50.6% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 7/7 new anchors 0.00% FP + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (a341 DRY_COMMIT_PASS 226px + 4117 live Molly 雪精灵 activation heroGearUpgrades=1 exact +30,000 Power -> 2,116,857! + 2783 idempotent PASS + 6f47 autoloop 100% effective 0 issues, ISS-fa642302 resolved), mumu1 Lv.<15 (74d6 DRY_COMMIT_PASS hero_equip_not_unlocked 6h CD 92px + c191 autoloop 0% ineff 0 issues, ISS-90aa4b44 resolved, 1,151,674 Power), mumu2 Lv.10 (8e90 DRY_COMMIT_PASS 379px + 8bb3 autoloop 0 issues, 748,489 Power Research Lv.6, +50 diamonds). ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-bc51e6f5 (hsqsl#28), ISS-90aa4b44 (hsqsl#29), & ISS-fa642302 (hsqsl#30).",
+  "promotedAt": "2026-12-04T07:58:42.336Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.45",
-      "previousVersion": "1.50.44",
-      "verifiedRunId": "mumu1_20261203_163530_7e26",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 10 (Col 0 Leaf-First #3 S10_shop / shared_shop.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.45, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 12/12 PASS across all 3 solo suites (shop/formation/event_claim); L3 dryCommit+captureOnStep DRY_COMMIT_PASS with P0 visual currency audit on phone (phone_20261203_162145_44e5 fail-closed verified live), mumu1 (mumu1_20261203_163530_7e26 btn_alliance_shop_buy_coin 704,1660), mumu2 (mumu2_20261203_164555_c0be btn_alliance_shop_buy_coin 353,832); L4 Live Fire + Default Autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26060->26060, mumu1 7228->7228, mumu2 6192->6192). Resolves ISS-c0330fb1, ISS-7e28ab1f, ISS-90b4b9ac.",
-      "promotedAt": "2026-12-03T16:58:11.407Z"
-    },
     {
       "action": "promote",
       "version": "1.50.46",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 29 v1.50.64 (F15->F19 Patrol Efficiency & 3-Anchor Hygiene + ISS-ab975f71 matched close-X fix, 995KB compacted / 49.8% engine budget, Clean-VM 0 globals, 82 golden corpus PNGs) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP across all 3 hardened anchors + crossSliceGlobalCount=0; L4 2-cycle independent QA PASS across phone (2645: events 45m/intel 60m/chief_orders/store backoffs, 0 World Map FPs, 2,082,465 Power Embassy Lv.14 Research Lv.12), mumu2 (fd83: live Round-1 ISS-ab975f71 escape & resolved, chief_orders 2h, 0 常规活动 FPs, ineff 0.222, 737,433 Power), mumu1 (321b: events 45m, real dismiss_march_queue_full_modal via modal_upgrade_close_x, survivors/alliance_chest TP-only 0 FP, ineff 0.286, 1,150,696 Power). 6/6 cycles ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-fc7e3f2e (hsqsl#26) & ISS-ab975f71 (hsqsl#27).",
       "promotedAt": "2026-12-04T07:05:18.624Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.65",
+      "previousVersion": "1.50.64",
+      "verifiedRunId": "phone_20261204_074226_4117",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 30 v1.50.65 (Live-Unlocked Lv.15+ Hero Gear & Exclusive Gear in mod_hero_equip.lua, 414 anchors, 133 runtime edges, 86 golden corpus PNGs, 1,012KB compacted / 50.6% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 7/7 new anchors 0.00% FP + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (a341 DRY_COMMIT_PASS 226px + 4117 live Molly 雪精灵 activation heroGearUpgrades=1 exact +30,000 Power -> 2,116,857! + 2783 idempotent PASS + 6f47 autoloop 100% effective 0 issues, ISS-fa642302 resolved), mumu1 Lv.<15 (74d6 DRY_COMMIT_PASS hero_equip_not_unlocked 6h CD 92px + c191 autoloop 0% ineff 0 issues, ISS-90aa4b44 resolved, 1,151,674 Power), mumu2 Lv.10 (8e90 DRY_COMMIT_PASS 379px + 8bb3 autoloop 0 issues, 748,489 Power Research Lv.6, +50 diamonds). ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-bc51e6f5 (hsqsl#28), ISS-90aa4b44 (hsqsl#29), & ISS-fa642302 (hsqsl#30).",
+      "promotedAt": "2026-12-04T07:58:42.336Z"
     }
   ]
 }

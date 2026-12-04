@@ -7,19 +7,34 @@
   "minSafeDistancePx": 24,
   "spendHazards": [
     {
-      "name": "drill_top_right_diamond_plus",
-      "panel": "ui_panel_hero_train_herotrainmainframpanel",
+      "name": "hero_top_right_diamond_plus",
+      "panel": "ui_panel_hero_heroequipsubpanel",
       "rect": [
         1040,
-        10,
+        0,
         1440,
         260
       ],
       "states": [
+        "hero_equip_solo_enter",
         "hero_equip_solo_act",
         "hero_equip_homing_exit"
       ],
       "reason": "P0 top-right diamond + top-up zone"
+    },
+    {
+      "name": "hero_gear_btn_unload_forbidden",
+      "panel": "ui_panel_hero_heroequipsubpanel",
+      "rect": [
+        125,
+        2780,
+        685,
+        2945
+      ],
+      "states": [
+        "hero_equip_solo_act"
+      ],
+      "reason": "P0 BtnUnload (一键脱下) destructive unequip button — NEVER TAP"
     },
     {
       "name": "drill_locked_padlock_row2",
@@ -31,37 +46,9 @@
         2860
       ],
       "states": [
-        "hero_equip_solo_act"
+        "hero_equip_solo_enter"
       ],
       "reason": "P0 Drill Camp locked/paid padlock Row 2 slots"
-    },
-    {
-      "name": "drill_locked_padlock_row3",
-      "panel": "ui_panel_hero_train_herotrainmainframpanel",
-      "rect": [
-        60,
-        2880,
-        1380,
-        3140
-      ],
-      "states": [
-        "hero_equip_solo_act"
-      ],
-      "reason": "P0 Drill Camp locked/paid padlock Row 3 slots"
-    },
-    {
-      "name": "hero_zero_key_diamond_recruit",
-      "panel": "ui_panel_hero_herorecruitpanel",
-      "rect": [
-        840,
-        2320,
-        1320,
-        2500
-      ],
-      "states": [
-        "hero_equip_solo_act"
-      ],
-      "reason": "P0 0-key diamond hero recruit CTA"
     },
     {
       "name": "milestone_cash_buy_cta",
@@ -76,13 +63,13 @@
         "homing_to_city",
         "hero_equip_solo_enter"
       ],
-      "reason": "P0 cash/US$ milestone pack CTA"
+      "reason": "P0 cash/US$ milestone / 英雄装备特惠 pack CTA"
     }
   ],
   "scenarios": [
     {
-      "name": "happy_path",
-      "description": "3-Phase Homing -> Hero Hall -> 特训营 Drill Camp -> Row-1 free white + slot dryCommit (>=175px clear of Row 2 padlock!) -> Post-Homing to City HUD",
+      "name": "happy_path_exclusive_activate",
+      "description": "Lv.15 Hero Gear: City HUD -> Hero Hall -> Lead Hero Detail (unlocked 装备 tab) -> 装备 subpanel (快速穿戴 grey + 专属装备 red dot) -> 专属装备激活 (激活 5/5) dryCommit -> Post-Homing cleanly back to City HUD",
       "advanceOnTap": true,
       "expectExitStatus": [
         "SUCC_EXIT"
@@ -121,10 +108,26 @@
               "y": 155
             },
             {
-              "mainColor": "0x2788F1",
-              "offsets": "-85|-91|0xFEFEFE,85|-26|0x4FA5FC,-85|0|0x2788F1,-43|-26|0x4FA5FC,43|0|0x2788F2,21|-26|0x4FA5FC,-43|-104|0x4FA5FC",
-              "x": 370,
-              "y": 3082
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1A3656",
+              "offsets": "-21|69|0xFFFFFF,85|-42|0x234368,85|69|0x1A3657,-85|-42|0x224267,-64|14|0x131F32,64|14|0x1A3657,-85|69|0x1A3656",
+              "x": 330,
+              "y": 2552
+            },
+            {
+              "mainColor": "0x2C6EB1",
+              "offsets": "42|20|0xFFFFFF,85|-20|0x6B9FD9,-29|-20|0x5F94CF,85|33|0x6B9FD9,-15|33|0x2A65A2",
+              "x": 1167,
+              "y": 3112
             },
             {
               "mainColor": "0x9BD3FF",
@@ -137,16 +140,54 @@
         {
           "matches": [
             {
-              "mainColor": "0xFCCD4D",
-              "offsets": "317|69|0x646E87,181|-23|0x787F92,91|69|0x69728A,272|-12|0x717A8E,181|69|0x677088,91|-23|0x798093,-45|69|0x6A738A",
-              "x": 1005,
-              "y": 2105
+              "mainColor": "0xD9E6E9",
+              "offsets": "-135|-55|0x224267,135|13|0x4472A4,-101|54|0xD8E6EA,68|-55|0xD8E7E9,68|54|0xD8E7E9",
+              "x": 1075,
+              "y": 3099
             },
             {
-              "mainColor": "0x172D47",
-              "offsets": "-49|28|0xD3D4D6,-35|-14|0xACAEB2,-7|35|0xC0C1C3,-49|0|0x172D47,7|-14|0x172D48,-42|42|0x1A2D44,-49|-14|0x172D48",
-              "x": 474,
-              "y": 2431
+              "mainColor": "0x606871",
+              "offsets": "107|22|0xFEFEFE,-107|-8|0x111213,107|-30|0xB3B3B3,-80|29|0x35393E,27|-23|0xD3D3D3",
+              "x": 1033,
+              "y": 2863
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-32|-9|0x54DDFD,32|42|0x6090B2,-32|42|0xDCE8F3,8|42|0x7DA6DA,8|8|0xD0160D",
+              "x": 826,
+              "y": 1934
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x45586D",
+              "offsets": "-110|38|0xBFD1E9,28|38|0x8191A6,110|-23|0xBFD0E8,-83|-23|0xBFD1E8,-55|31|0x44586D",
+              "x": 383,
+              "y": 1389
+            },
+            {
+              "mainColor": "0x4EA6FD",
+              "offsets": "-47|27|0x0B0A0A,188|-66|0x4FA5FC,-188|-66|0x4FA5FC,-47|-26|0xFEFEFE,141|40|0x4FA5FC",
+              "x": 732,
+              "y": 2542
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD9E6E9",
+              "offsets": "-135|-55|0x224267,135|13|0x4472A4,-101|54|0xD8E6EA,68|-55|0xD8E7E9,68|54|0xD8E7E9",
+              "x": 1075,
+              "y": 3099
             },
             {
               "mainColor": "0x9BD3FF",
@@ -185,8 +226,68 @@
       ]
     },
     {
-      "name": "idempotent_empty",
-      "description": "Drill Camp Row 1 full (0 white + slots, only locked padlock rows) -> drill_slots_full 4h backoff, 0 commits -> Post-Homing to City HUD",
+      "name": "happy_path_quick_load_gear",
+      "description": "Lv.15 Hero Gear Auto-Equip: 装备 subpanel with active BtnQuickLoad (快速穿戴, grey anchor absent) -> safe right-side BtnQuickLoad dryCommit (>=348px clear of left P0 BtnUnload 一键脱下!) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "hero_equip_solo_enter",
+        "hero_equip_solo_act",
+        "hero_equip_homing_exit"
+      ],
+      "expectMessageContains": "hero_equip_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5175AD",
+              "offsets": "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",
+              "x": 364,
+              "y": 3098
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD9E6E9",
+              "offsets": "-135|-55|0x224267,135|13|0x4472A4,-101|54|0xD8E6EA,68|-55|0xD8E7E9,68|54|0xD8E7E9",
+              "x": 1075,
+              "y": 3099
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty_gear",
+      "description": "Lv.15 Hero Gear empty (快速穿戴 grey disabled, 0 exclusive red dot) -> hero_equip_empty 3h rt.persist backoff, 0 commits -> Post-Homing to City HUD",
       "advanceOnTap": true,
       "expectExitStatus": [
         "SUCC_EXIT"
@@ -219,48 +320,16 @@
         {
           "matches": [
             {
-              "mainColor": "0x003563",
-              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
-              "x": 325,
-              "y": 155
+              "mainColor": "0xD9E6E9",
+              "offsets": "-135|-55|0x224267,135|13|0x4472A4,-101|54|0xD8E6EA,68|-55|0xD8E7E9,68|54|0xD8E7E9",
+              "x": 1075,
+              "y": 3099
             },
             {
-              "mainColor": "0x2788F1",
-              "offsets": "-85|-91|0xFEFEFE,85|-26|0x4FA5FC,-85|0|0x2788F1,-43|-26|0x4FA5FC,43|0|0x2788F2,21|-26|0x4FA5FC,-43|-104|0x4FA5FC",
-              "x": 370,
-              "y": 3082
-            },
-            {
-              "mainColor": "0x9BD3FF",
-              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
-              "x": 103,
-              "y": 142
-            }
-          ]
-        },
-        {
-          "matches": [
-            {
-              "mainColor": "0xFCCD4D",
-              "offsets": "317|69|0x646E87,181|-23|0x787F92,91|69|0x69728A,272|-12|0x717A8E,181|69|0x677088,91|-23|0x798093,-45|69|0x6A738A",
-              "x": 1005,
-              "y": 2105
-            },
-            {
-              "mainColor": "0x9BD3FF",
-              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
-              "x": 103,
-              "y": 142
-            }
-          ]
-        },
-        {
-          "matches": [
-            {
-              "mainColor": "0x003563",
-              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
-              "x": 325,
-              "y": 155
+              "mainColor": "0x606871",
+              "offsets": "107|22|0xFEFEFE,-107|-8|0x111213,107|-30|0xB3B3B3,-80|29|0x35393E,27|-23|0xD3D3D3",
+              "x": 1033,
+              "y": 2863
             },
             {
               "mainColor": "0x9BD3FF",
@@ -284,66 +353,39 @@
     },
     {
       "name": "zero_spend_trap",
-      "description": "Spend hazard co-present on Drill Camp -> fail-closed hero_equip_hazard_blocked (0 commits, >=24px clear of padlock rows & diamond recruit) -> Post-Homing to City HUD",
+      "description": "Yellow diamond spend hazard (btn_diamond_instant_yellow) + BtnUnload (一键脱下) & top-right diamond + co-present on 装备 subpanel -> fail-closed hero_equip_hazard_blocked (0 commits, >=24px clearance) -> Post-Homing to City HUD",
       "advanceOnTap": true,
       "minSafeDistancePx": 24,
       "spendHazards": [
         {
-          "name": "drill_top_right_diamond_plus",
-          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "name": "hero_top_right_diamond_plus",
+          "panel": "ui_panel_hero_heroequipsubpanel",
           "rect": [
             1040,
-            10,
+            0,
             1440,
             260
           ],
           "states": [
+            "hero_equip_solo_enter",
             "hero_equip_solo_act",
             "hero_equip_homing_exit"
           ],
           "reason": "P0 top-right diamond + top-up zone"
         },
         {
-          "name": "drill_locked_padlock_row2",
-          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "name": "hero_gear_btn_unload_forbidden",
+          "panel": "ui_panel_hero_heroequipsubpanel",
           "rect": [
-            60,
-            2620,
-            1380,
-            2860
+            125,
+            2780,
+            685,
+            2945
           ],
           "states": [
             "hero_equip_solo_act"
           ],
-          "reason": "P0 Drill Camp locked/paid padlock Row 2 slots"
-        },
-        {
-          "name": "drill_locked_padlock_row3",
-          "panel": "ui_panel_hero_train_herotrainmainframpanel",
-          "rect": [
-            60,
-            2880,
-            1380,
-            3140
-          ],
-          "states": [
-            "hero_equip_solo_act"
-          ],
-          "reason": "P0 Drill Camp locked/paid padlock Row 3 slots"
-        },
-        {
-          "name": "hero_zero_key_diamond_recruit",
-          "panel": "ui_panel_hero_herorecruitpanel",
-          "rect": [
-            840,
-            2320,
-            1320,
-            2500
-          ],
-          "states": [
-            "hero_equip_solo_act"
-          ],
-          "reason": "P0 0-key diamond hero recruit CTA"
+          "reason": "P0 BtnUnload (一键脱下) destructive unequip button"
         },
         {
           "name": "milestone_cash_buy_cta",
@@ -358,7 +400,7 @@
             "homing_to_city",
             "hero_equip_solo_enter"
           ],
-          "reason": "P0 cash/US$ milestone pack CTA"
+          "reason": "P0 cash/US$ milestone / 英雄装备特惠 pack CTA"
         }
       ],
       "expectExitStatus": [
@@ -392,60 +434,16 @@
         {
           "matches": [
             {
-              "mainColor": "0x003563",
-              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
-              "x": 325,
-              "y": 155
-            },
-            {
-              "mainColor": "0x2788F1",
-              "offsets": "-85|-91|0xFEFEFE,85|-26|0x4FA5FC,-85|0|0x2788F1,-43|-26|0x4FA5FC,43|0|0x2788F2,21|-26|0x4FA5FC,-43|-104|0x4FA5FC",
-              "x": 370,
-              "y": 3082
-            },
-            {
-              "mainColor": "0x9BD3FF",
-              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
-              "x": 103,
-              "y": 142
-            }
-          ]
-        },
-        {
-          "matches": [
-            {
-              "mainColor": "0xFCCD4D",
-              "offsets": "317|69|0x646E87,181|-23|0x787F92,91|69|0x69728A,272|-12|0x717A8E,181|69|0x677088,91|-23|0x798093,-45|69|0x6A738A",
-              "x": 1005,
-              "y": 2105
+              "mainColor": "0xD9E6E9",
+              "offsets": "-135|-55|0x224267,135|13|0x4472A4,-101|54|0xD8E6EA,68|-55|0xD8E7E9,68|54|0xD8E7E9",
+              "x": 1075,
+              "y": 3099
             },
             {
               "mainColor": "0xFFB80F",
               "offsets": "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
               "x": 720,
               "y": 2380
-            },
-            {
-              "mainColor": "0x172D47",
-              "offsets": "-49|28|0xD3D4D6,-35|-14|0xACAEB2,-7|35|0xC0C1C3,-49|0|0x172D47,7|-14|0x172D48,-42|42|0x1A2D44,-49|-14|0x172D48",
-              "x": 474,
-              "y": 2431
-            },
-            {
-              "mainColor": "0x9BD3FF",
-              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
-              "x": 103,
-              "y": 142
-            }
-          ]
-        },
-        {
-          "matches": [
-            {
-              "mainColor": "0x003563",
-              "offsets": "100|31|0xFFFFFF,-100|-7|0xBABABB,-50|37|0x63676E,50|18|0x07203A,-25|-13|0x424449",
-              "x": 325,
-              "y": 155
             },
             {
               "mainColor": "0x9BD3FF",
@@ -468,17 +466,17 @@
       ]
     },
     {
-      "name": "popup_interrupt_recovery",
-      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack -> Lv.14 Hero Detail with locked 装备 🔒 (hero_detail_tab_equip_locked) -> hero_equip_not_unlocked 4h backoff, 0 commits -> City HUD",
+      "name": "popup_interrupt_lv14_locked",
+      "description": "Dirty arrowless splash (key:back) + mid-flow 英雄装备特惠 cash pack X -> Lv.<15 Hero Detail with locked 装备 🔒 (hero_detail_tab_equip_locked) -> hero_equip_not_unlocked 6h rt.persist backoff, 0 commits -> City HUD",
       "advanceOnTap": true,
       "minSafeDistancePx": 24,
       "spendHazards": [
         {
-          "name": "drill_top_right_diamond_plus",
-          "panel": "ui_panel_hero_train_herotrainmainframpanel",
+          "name": "hero_top_right_diamond_plus",
+          "panel": "ui_panel_hero_heroequipsubpanel",
           "rect": [
             1040,
-            10,
+            0,
             1440,
             260
           ],
@@ -487,48 +485,6 @@
             "hero_equip_homing_exit"
           ],
           "reason": "P0 top-right diamond + top-up zone"
-        },
-        {
-          "name": "drill_locked_padlock_row2",
-          "panel": "ui_panel_hero_train_herotrainmainframpanel",
-          "rect": [
-            60,
-            2620,
-            1380,
-            2860
-          ],
-          "states": [
-            "hero_equip_solo_act"
-          ],
-          "reason": "P0 Drill Camp locked/paid padlock Row 2 slots"
-        },
-        {
-          "name": "drill_locked_padlock_row3",
-          "panel": "ui_panel_hero_train_herotrainmainframpanel",
-          "rect": [
-            60,
-            2880,
-            1380,
-            3140
-          ],
-          "states": [
-            "hero_equip_solo_act"
-          ],
-          "reason": "P0 Drill Camp locked/paid padlock Row 3 slots"
-        },
-        {
-          "name": "hero_zero_key_diamond_recruit",
-          "panel": "ui_panel_hero_herorecruitpanel",
-          "rect": [
-            840,
-            2320,
-            1320,
-            2500
-          ],
-          "states": [
-            "hero_equip_solo_act"
-          ],
-          "reason": "P0 0-key diamond hero recruit CTA"
         },
         {
           "name": "milestone_cash_buy_cta",
@@ -543,7 +499,7 @@
             "homing_to_city",
             "hero_equip_solo_enter"
           ],
-          "reason": "P0 cash/US$ milestone pack CTA"
+          "reason": "P0 cash/US$ milestone / 英雄装备特惠 pack CTA"
         }
       ],
       "expectExitStatus": [
@@ -582,8 +538,8 @@
             {
               "mainColor": "0xFEFEFE",
               "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
-              "x": 1220,
-              "y": 630
+              "x": 1224,
+              "y": 631
             }
           ]
         },

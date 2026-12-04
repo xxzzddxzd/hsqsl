@@ -2474,6 +2474,100 @@ M.HERO = {
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
+    -- Wave 56.65 (Ops Wave 30 / ISS-bc51e6f5): Lv.15+ Unlocked Hero Gear (`装备`) Tab, Subpanel, Exclusive Gear & Wear List anchors
+    -- extracted strictly from lossless 1440x3200 projection PNGs (`wave30_phone_03..12.png`), 0% FP across 550 multi-res corpus PNGs!
+    -- Inactive blue `装备` tab on Hero Detail (no padlock 🔒; taps `(1190, 3115)` to open `ui_panel_hero_heroequipsubpanel`).
+    hero_detail_tab_equip_unlocked = {
+        mainColor = "0x2C6EB1",
+        offsets = "42|20|0xFFFFFF,85|-20|0x6B9FD9,-29|-20|0x5F94CF,85|33|0x6B9FD9,-15|33|0x2A65A2",
+        region = { 1099, 3066, 1291, 3171 },
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 23, 3 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Active white `装备` tab (`ui_panel_hero_heroequipsubpanel` screen guard; invariant across 0..4 filled gear slots).
+    hero_equip_subpanel_marker = {
+        mainColor = "0xD9E6E9",
+        offsets = "-135|-55|0x224267,135|13|0x4472A4,-101|54|0xD8E6EA,68|-55|0xD8E7E9,68|54|0xD8E7E9",
+        region = { 869, 3006, 1281, 3191 },
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 105, 11 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Disabled grey `快速穿戴` (`BtnQuickLoad`) button on `ui_panel_hero_heroequipsubpanel` (`[869..1201, 2806..2921]`, strictly right of P0 `BtnUnload`);
+    -- when `hero_equip_subpanel_marker` is present and THIS anchor is absent, `BtnQuickLoad` is active & safe to tap!
+    hero_equip_btn_quick_load_grey = {
+        mainColor = "0x606871",
+        offsets = "107|22|0xFEFEFE,-107|-8|0x111213,107|-30|0xB3B3B3,-80|29|0x35393E,27|-23|0xD3D3D3",
+        region = { 869, 2806, 1201, 2921 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -2, 1 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Exclusive Gear (`专属装备`) red notification dot on `ui_panel_hero_heroequipsubpanel` (`tapOffset = { -100, 108 }` -> `(720, 2045)` icon center).
+    hero_equip_exclusive_red_dot = {
+        mainColor = "0xFF1E1F",
+        offsets = "-32|-9|0x54DDFD,32|42|0x6090B2,-32|42|0xDCE8F3,8|42|0x7DA6DA,8|8|0xD0160D",
+        region = { 759, 1882, 881, 2008 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -100, 108 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- `专属装备激活` popup `◆ 装备属性` marker (hero-invariant across all SSR heroes; `tapOffset = { 963, -647 }` aligns with `BtnClose` X at `(1269, 750)` when matched at `(306, 1397)`).
+    hero_equip_exclusive_popup_marker = {
+        mainColor = "0x45586D",
+        offsets = "-110|38|0xBFD1E9,28|38|0x8191A6,110|-23|0xBFD0E8,-83|-23|0xBFD1E8,-55|31|0x44586D",
+        region = { 134, 1344, 476, 1461 },
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 963, -647 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- `专属装备激活` blue free `激活` button (uses free hero exclusive gear shards, e.g. `5/5`, 0 diamonds!).
+    hero_equip_exclusive_btn_activate = {
+        mainColor = "0x4EA6FD",
+        offsets = "-47|27|0x0B0A0A,188|-66|0x4FA5FC,-188|-66|0x4FA5FC,-47|-26|0xFEFEFE,141|40|0x4FA5FC",
+        region = { 439, 2449, 1001, 2631 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -13 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- `穿戴列表` popup `没有可穿戴的装备` snowflake marker (`tapOffset = { 660, -724 }` aligns with `BtnClose` X at `(1265, 897)` when matched at `(605, 1621)`, NEVER tapping `前往获取`!).
+    hero_equip_wear_list_popup_marker = {
+        mainColor = "0x427AB6",
+        offsets = "195|16|0xF9FAFD,-78|48|0xB9CBEB,78|40|0xDBE7F8,117|-16|0xB9CCEB,-78|-16|0xB9CCEB",
+        region = { 484, 1579, 956, 1701 },
+        similarity = 93,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 660, -724 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
 }
 
 M.AUTOLOOP = {

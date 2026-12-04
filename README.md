@@ -8,7 +8,7 @@
 .
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 32 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 407 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；Wave 56.64 硬化 `survivors_panel_overview_marker`/`alliance_join_screen_marker`/`alliance_chest_screen_header_16x9` 零跨屏误触，含 Wave 56.63 无尽试炼 `M.TRIALS` 5 锚点、Wave 56.62 跨日统筹 `M.MACRO_PLAN` 5 锚点 + `tutorial_hand_ur_emblem_info`）
+│   ├── common_anchors.lua             # 414 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.65 Lv.15+ 英雄装备 7 锚点、Wave 56.64 3 跨屏硬化锚点、Wave 56.63 无尽试炼 `M.TRIALS` 5 锚点、Wave 56.62 跨日统筹 `M.MACRO_PLAN` 5 锚点）
 │   ├── common_nav.lua                 # 全局打断与通用返回/导航 + **Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` 桥接，全仓 `crossSliceGlobalCount = 0`)**
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather`、`mod_bank_embassy` 与 `mod_accel_ops` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
@@ -19,7 +19,7 @@
 │   ├── mod_autoloop.lua               # 「自循环」感知调度器（支持 `rt.getSoloModule()` 二十大三段式归位单测 `formation`/`event_claim`/`shop`/`accel`/`queue`/`march`/`store`/`alliance`/`gather`/`hero_equip`/`ranked_events`/`auto_rally`/`bank_embassy`/`player`/`trap_joy`/`merc_duel`/`accel_ops`/`favorites`/`macro_plan`/`trials`）
 │   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.50）
 │   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.51）
-│   ├── mod_hero_equip.lua             # M_hero 英雄特训营共鸣与英雄装备深化模块（Wave 56.52）
+│   ├── mod_hero_equip.lua             # M_hero Lv.15+ 英雄装备（`快速穿戴`/`专属装备激活`/免费经验强化，严禁 `一键脱下` 与 `前往获取`，完整兼容 Lv.<15 `equip_tab_padlock_lv15` 6h 退避）与特训营共鸣模块（Wave 56.52 + Wave 56.65 `ISS-bc51e6f5`）
 │   ├── mod_ranked_events.lua          # N_ranked_events 周期冲榜（最强王国/发展冲刺）与转盘免费领奖模块（Wave 56.53）
 │   ├── mod_auto_rally.lua             # N_auto_rally 联盟 8 小时自动加入集结开启与定时续期模块（Wave 56.54）
 │   ├── mod_bank_embassy.lua           # N_bank_embassy 大使馆互助、快捷队列日常待办绿勾免费领与银行零存钻护栏模块（Wave 56.55）
@@ -47,7 +47,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.64 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.64 F15→F19 巡检提效与零跨屏误触锚点硬化）
+    ├── whiteout-autoloop/             # v1.50.65 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.65 Lv.15+ 英雄装备与专属装备闭环）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -59,7 +59,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.64`，内嵌 `gmRuntime v2.6.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.65`，内嵌 `gmRuntime v2.6.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

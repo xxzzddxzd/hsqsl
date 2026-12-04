@@ -1,8 +1,8 @@
--- whiteout-autoloop v1.50.64 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.65 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.64 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 29 (`ISS-fc7e3f2e` F15->F19 Patrol Efficiency & Cross-Res Anchor Hygiene — 34/39 = 87.2% built + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- eliminate repeated zero-yield patrol churn via disk-backed `rt.persist` backoff for `events` (`45m->60m->90m` on `claimed==0`/`empty_exit`, auto-resets on real claim), `chief_orders` (`60m->90m->120m` + paced `sExit` settle & `key:back` escalation fixing `mumu1` `chief_order_exit_timeout`), `store` (immediate `4h` `store_last_done_ts` on `store_non_vendor_abort` + startup restore + 8-tick cold settle), and `intel` (`25m` post-complete + `25m->45m->60m` empty backoff);
--- harden 3 QA-logged cross-screen FP anchors (`survivors_panel_overview_marker` tightened around `(602,1020)` + HUD guard -> 0 FP on World Map, `alliance_join_screen_marker` explicit `capture`+`strictRegion` centered `(720,330)` + HUD/Favorites guard -> 0 FP on 720p `收藏夹`, `alliance_chest_screen_header_16x9` re-extracted on static progress-bar-free Golden Key -> 7/7 TP across all 3 resolutions & 0/543 FP); 32 modules, 407 anchors, ZERO spend.
+-- Wave 56.65 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 30 (`ISS-bc51e6f5` Lv.15+ Unlocked Hero Gear `英雄装备` & Exclusive Gear `专属装备激活` in `mod_hero_equip.lua` — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- upgrade `mod_hero_equip.lua` from Lv.14 placeholder to real empirically verified Lv.15 Hero Gear (`ui_panel_hero_heroequipsubpanel`: safe right-side `快速穿戴` `BtnQuickLoad` strictly `>=348px` clear of left P0 `一键脱下` `BtnUnload`, free `专属装备激活` `激活` shards, bounded free XP `强化`, `穿戴列表` immediate `BtnClose` never tapping `前往获取`), preserving 100% Lv.<15 `equip_tab_padlock_lv15` `hero_equip_not_unlocked` (`6h` `rt.persist` backoff) on `mumu1`/`mumu2`;
+-- add 7 deterministic 0%-FP lossless `M.HERO` Lv.15 Hero Gear anchors (`407 -> 414` anchors); 32 modules, 414 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

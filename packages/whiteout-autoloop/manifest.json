@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.64（Wave 56.64 Ops Wave 29 — ISS-fc7e3f2e + ISS-ab975f71 F15->F19 巡检提效与跨屏误触锚点硬化 + 34/39 = 87.2% + 127 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 407 锚点）：全量通过 rt.persist 消除高频空跑轮询（events 45m->60m->90m、chief_orders 60m->90m->120m + 退城缓冲与 key:back 升级、store 4h 失败即刻持久化 + 8 拍冷开、intel 25m->45m->60m）；硬化 3 个跨屏误触锚点（survivors_panel_overview_marker / alliance_join_screen_marker / alliance_chest_screen_header_16x9 7/7 TP 0/543 FP）；修复 ISS-ab975f71 蓝色标题栏关窗器优先点击同 y 带真实匹配的 modal_upgrade_close_x 并排除无尽试炼弹窗误判；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.64",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.65（Wave 56.65 Ops Wave 30 — ISS-bc51e6f5 + ISS-fa642302 Lv.15+ 解锁英雄装备与专属装备实证闭环 + 34/39 = 87.2% + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 414 锚点）：升级 mod_hero_equip.lua 告别 Lv.14 占位，实证支持 Lv.15+ 英雄装备子页（右侧安全快速穿戴 BtnQuickLoad 严距左侧 P0 一键脱下 BtnUnload >=348px、专属装备免费碎片激活 激活 5/5、有界免费经验强化、穿戴列表/专属装备激活关窗优先点击真实匹配的 modal_upgrade_close_x 并校准 fallback tapOffset），新增 7 个 0%-FP 无损 M.HERO 锚点，完整保留 Lv.<15 equip_tab_padlock_lv15 6h rt.persist 优雅退避；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.65",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.64（Wave 56.64 candidate：F15->F19 巡检提效 + 3 跨屏误触锚点硬化 + ISS-ab975f71，Clean-VM 0 globals）",
-    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.65（Wave 56.65 candidate：Lv.15+ 英雄装备 & 专属装备闭环 + ISS-fa642302 + 414 锚点 + 133 runtime edges，Clean-VM 0 globals）",
+    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Lv.15+ Hero Gear & Exclusive Gear (mod_hero_equip), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -749,6 +749,27 @@
     "hero_detail_tab_equip_locked": {
       "bundled": true
     },
+    "hero_detail_tab_equip_unlocked": {
+      "bundled": true
+    },
+    "hero_equip_subpanel_marker": {
+      "bundled": true
+    },
+    "hero_equip_btn_quick_load_grey": {
+      "bundled": true
+    },
+    "hero_equip_exclusive_red_dot": {
+      "bundled": true
+    },
+    "hero_equip_exclusive_popup_marker": {
+      "bundled": true
+    },
+    "hero_equip_exclusive_btn_activate": {
+      "bundled": true
+    },
+    "hero_equip_wear_list_popup_marker": {
+      "bundled": true
+    },
     "signal_hud_mail_badge": {
       "bundled": true
     },
@@ -1259,7 +1280,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796367164090,
+    "verifiedAt": 1796369886733,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1268,15 +1289,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 995544,
-      "uncompactedBytes": 1529167,
-      "savedBytes": 533623,
-      "savedPct": 34.9,
-      "jsonPayloadBytes": 1043866,
+      "rawBytes": 1012454,
+      "uncompactedBytes": 1555538,
+      "savedBytes": 543084,
+      "savedPct": 34.91,
+      "jsonPayloadBytes": 1061588,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 49.78,
+      "utilizationPct": 50.62,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1289,9 +1310,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "mumu1_20261204_070101_321b",
-    "promotedAt": "2026-12-04T07:05:18.624Z",
+    "verifiedRunId": "phone_20261204_074226_4117",
+    "promotedAt": "2026-12-04T07:58:42.336Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 29 v1.50.64 (F15->F19 Patrol Efficiency & 3-Anchor Hygiene + ISS-ab975f71 matched close-X fix, 995KB compacted / 49.8% engine budget, Clean-VM 0 globals, 82 golden corpus PNGs) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP across all 3 hardened anchors + crossSliceGlobalCount=0; L4 2-cycle independent QA PASS across phone (2645: events 45m/intel 60m/chief_orders/store backoffs, 0 World Map FPs, 2,082,465 Power Embassy Lv.14 Research Lv.12), mumu2 (fd83: live Round-1 ISS-ab975f71 escape & resolved, chief_orders 2h, 0 常规活动 FPs, ineff 0.222, 737,433 Power), mumu1 (321b: events 45m, real dismiss_march_queue_full_modal via modal_upgrade_close_x, survivors/alliance_chest TP-only 0 FP, ineff 0.286, 1,150,696 Power). 6/6 cycles ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-fc7e3f2e (hsqsl#26) & ISS-ab975f71 (hsqsl#27)."
+    "qaNotes": "Ops Wave 30 v1.50.65 (Live-Unlocked Lv.15+ Hero Gear & Exclusive Gear in mod_hero_equip.lua, 414 anchors, 133 runtime edges, 86 golden corpus PNGs, 1,012KB compacted / 50.6% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 7/7 new anchors 0.00% FP + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (a341 DRY_COMMIT_PASS 226px + 4117 live Molly 雪精灵 activation heroGearUpgrades=1 exact +30,000 Power -> 2,116,857! + 2783 idempotent PASS + 6f47 autoloop 100% effective 0 issues, ISS-fa642302 resolved), mumu1 Lv.<15 (74d6 DRY_COMMIT_PASS hero_equip_not_unlocked 6h CD 92px + c191 autoloop 0% ineff 0 issues, ISS-90aa4b44 resolved, 1,151,674 Power), mumu2 Lv.10 (8e90 DRY_COMMIT_PASS 379px + 8bb3 autoloop 0 issues, 748,489 Power Research Lv.6, +50 diamonds). ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-bc51e6f5 (hsqsl#28), ISS-90aa4b44 (hsqsl#29), & ISS-fa642302 (hsqsl#30)."
   }
 }

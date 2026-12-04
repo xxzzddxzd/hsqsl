@@ -354,6 +354,7 @@ function M.register(rt, tracker, anchors, opts)
         allianceApplies = 0,
         heroDrillAssigned = 0,
         heroGearEquipped = 0,
+        heroGearUpgrades = 0,
         rankedEventClaims = 0,
         autoRallyActivations = 0,
         bankEmbassyActions = 0,
@@ -923,10 +924,12 @@ function M.register(rt, tracker, anchors, opts)
 
     local sHeroEquipEnter = modHeroEquip.registerHeroEquipFlow(rt, tracker, anchors, {
         prefix = "loop_hero_equip",
-        onDone = function(r, reason)
-            markCooldown("hero_equip", 1800, 14400)
-            setEmptyUntil("hero_equip", os.time() + 14400)
-            r.trace("hero_equip_cooldown_set", { reason = reason, cooldownSec = 14400 })
+        onDone = function(r, reason, _drillAssigned, _gearActions, cdSec)
+            local ttl = tonumber(cdSec) or 10800
+            local cdRounds = math.max(900, math.floor(ttl / 2))
+            markCooldown("hero_equip", cdRounds, ttl)
+            setEmptyUntil("hero_equip", os.time() + ttl)
+            r.trace("hero_equip_cooldown_set", { reason = reason, cooldownSec = ttl })
         end,
         nextState = hubState,
         summary = summary,
