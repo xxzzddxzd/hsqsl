@@ -2854,6 +2854,21 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 56.59 (mumu2 ISS-cf427795): When `welcome_modal_interrupt` already tapped `btn_welcome_survivors_blue`,
+        -- honor `tracker.survivorsJustAccepted` immediately instead of spinning 6x `survivors_arrive_wait` into timeout!
+        if tracker.survivorsJustAccepted then
+            tracker.survivorsJustAccepted = false
+            st.arriveAcceptTapped = true
+            st.acceptedArrival = true
+            if summary then
+                summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+            end
+            r.trace("survivors_arrival_accepted", { source = "welcome_modal_interrupt_sync" })
+            if type(onArrivalAccepted) == "function" then
+                onArrivalAccepted(r)
+            end
+        end
+
         -- Back on City HUD after accepting arrival -> verify clearance & immediately chain into workplace staffing!
         if st.arriveAcceptTapped and nav.isInCity(r, anchors) then
             if not hasArriveCard(r) then

@@ -23,6 +23,7 @@ local modAutoRally = require("whiteout.mod_auto_rally")
 local modBankEmbassy = require("whiteout.mod_bank_embassy")
 local modPlayer = require("whiteout.mod_player")
 local modTrapJoy = require("whiteout.mod_trap_joy")
+local modMercDuel = require("whiteout.mod_merc_duel")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -248,6 +249,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "trap_joy" or soloMod == "mod_trap_joy" then
         return modTrapJoy.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.59 (ISS-fd177f37 / N_merc_duel): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "merc_duel"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "merc_duel" or soloMod == "mod_merc_duel" then
+        return modMercDuel.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -271,6 +277,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowBankEmbassy = allowModule("bank_embassy", opts.allowBankEmbassy)
     local allowPlayer = allowModule("player", opts.allowPlayer)
     local allowTrapJoy = allowModule("trap_joy", opts.allowTrapJoy)
+    local allowMercDuel = allowModule("merc_duel", opts.allowMercDuel)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -324,6 +331,7 @@ function M.register(rt, tracker, anchors, opts)
         bankEmbassyActions = 0,
         playerUpgrades = 0,
         trapJoyActions = 0,
+        mercDuelActions = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -340,6 +348,7 @@ function M.register(rt, tracker, anchors, opts)
             bank_embassy = 0,
             player = 0,
             trap_joy = 0,
+            merc_duel = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -393,6 +402,7 @@ function M.register(rt, tracker, anchors, opts)
         bank_embassy = 14400,
         player = 21600,
         trap_joy = 10800,
+        merc_duel = 10800,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -916,6 +926,17 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("trap_joy", 1200, 10800)
             setEmptyUntil("trap_joy", os.time() + 10800)
             r.trace("trap_joy_cooldown_set", { reason = reason, cooldownSec = 10800 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sMercDuelEnter = modMercDuel.registerMercDuelFlow(rt, tracker, anchors, {
+        prefix = "loop_merc_duel",
+        onDone = function(r, reason)
+            markCooldown("merc_duel", 1200, 10800)
+            setEmptyUntil("merc_duel", os.time() + 10800)
+            r.trace("merc_duel_cooldown_set", { reason = reason, cooldownSec = 10800 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1783,6 +1804,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "trap_joy_resume", sTrapJoyEnter, "trap_joy", 1200, 10800)
         end
 
+        -- Wave 56.59 (N_merc_duel / ISS-fd177f37): Resume Alliance Duel / Mercenary screen if already open!
+        if not cityHudVisible and allowMercDuel and isReady("merc_duel") and modMercDuel.isMercDuelScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "merc_duel_resume", sMercDuelEnter, "merc_duel", 1200, 10800)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -2280,6 +2307,11 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.58 (N_trap_joy / ISS-40ad78c1): Low-overhead 3h periodic Bear Trap & Crazy Joe check!
         if allowTrapJoy and isReady("trap_joy") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "trap_joy", sTrapJoyEnter, "trap_joy", 1200, 10800)
+        end
+
+        -- Wave 56.59 (N_merc_duel / ISS-fd177f37): Low-overhead 3h periodic Mercenary & Alliance Duel check!
+        if allowMercDuel and isReady("merc_duel") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
         end
 
         -- 3. Idle / Cycle Watch

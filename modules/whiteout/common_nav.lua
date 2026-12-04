@@ -739,6 +739,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             and r.exists("modal_survivor_arrive_banner", { quiet = true })
         if not inSubscreen and not onHeroDetail and not onBuildingSheet and not onSurvivorArriveModal
             and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+            tracker.survivorsJustAccepted = true
             r.trace("survivor_accepted", { source = "welcome_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0

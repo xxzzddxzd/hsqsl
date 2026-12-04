@@ -1393,6 +1393,32 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "top_left",
     },
+    -- Wave 56.59 (Ops Wave 24 / N_merc_duel / ISS-fd177f37 — 30/39 = 76.9%!): Alliance Duel / Championship anchors
+    -- extracted from lossless 1440x3200 PNGs (`p5_phone_merc_duel_01..02.png`); verified 0% FP across 500 3-res PNGs!
+    alliance_duel_tab_icon = {
+        mainColor = "0xF14B45",
+        offsets = "-35|58|0x0F56C6,-35|0|0xFAF8F3,-18|-34|0xA8A492,69|58|0x33649A,0|47|0x543F2D,69|-34|0x336499,-18|0|0x287DD9",
+        region = { 964, 324, 1191, 486 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 2, 17 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    alliance_duel_screen_marker = {
+        mainColor = "0x831C16",
+        offsets = "214|-235|0xD5AA6A,214|235|0x8285AD,43|-176|0xFFFFFF,214|0|0xFEDD94,-128|235|0x8A81AC,43|176|0x60171D,-128|-176|0xE0BB72",
+        region = { 464, 1064, 976, 1756 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 43, 0 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
     -- Wave 56.38 (ISS-e11cbf93): Widen y1 145->55 (+ strictRegion) to match 16:9 no-notch top header bar (y~95).
     alliance_shop_screen_header = {
         mainColor = "0x1BACED",

@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.58",
-  "previousVersion": "1.50.57",
-  "verifiedRunId": "phone_20261204_003823_24f5",
+  "promotedVersion": "1.50.59",
+  "previousVersion": "1.50.58",
+  "verifiedRunId": "phone_20261204_013534_3efb",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 23 (Phase 2 Business Module #9 N_trap_joy standalone mod_trap_joy.lua + 720p Homing Hardening ISS-233d8285 & ISS-3dba9b43) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.58, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings, gmEngine140Readiness.ready=true crossSliceGlobalCount=0): L1 60/60 PASS across all 15 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Bear Trap trap_special_building_icon->trap_not_open+joy_not_open), mumu1, & mumu2 (live repro escaping Intel Preview modal + Intel Map with 0 FP loops!); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 27323 1,932,355 Power, mumu1 7413 1,080,181 Power, mumu2 6987 696,952 Power). Resolves ISS-40ad78c1, ISS-233d8285, ISS-3dba9b43.",
-  "promotedAt": "2026-12-04T01:11:59.849Z",
+  "qaNotes": "Ops Wave 24 v1.50.59 (N_merc_duel ISS-fd177f37 + mumu2 ISS-cf427795 + ISS-8f518cf4): 4/4 solo_merc_duel_scenarios (64/64 total), crossSliceGlobalCount=0, GM_ASSET_ZERO_SPEND_GATE=strict pass; independent L2 QA verified L3+L4 across phone (phone_20261204_013534_3efb + phone_20261204_013700_a986, Power +1,392, 0 spend), mumu1 (mumu1_20261204_014152_bc52 + mumu1_20261204_014255_21b8, 0 spend), mumu2 (mumu2_20261204_014711_4654 + mumu2_20261204_014807_d89d, 2c, 0 spend); 2 Merc/Duel PNGs archived to golden_corpus (62 total).",
+  "promotedAt": "2026-12-04T01:53:43.607Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.39",
-      "previousVersion": "1.50.38",
-      "verifiedRunId": "mumu1_20261203_111035_40fd",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "3-Device P3 Full QA passed on v1.50.39 (GM_ASSET_ZERO_SPEND_GATE=strict, 0 violations/warnings): phone (phone_20261203_104436_ac5a, heroStarUps=5, 0 spend) + mumu1 (mumu1_20261203_111035_40fd, hero 1/1 S, 4 free 100-diamond Story chests claimed, 0 spend) + mumu2 (mumu2_20261203_111355_5255, 0 issues, 0 spend). Closes ISS-16463c7d & ISS-e84b937d.",
-      "promotedAt": "2026-12-03T11:17:20.110Z"
-    },
     {
       "action": "promote",
       "version": "1.50.40",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 23 (Phase 2 Business Module #9 N_trap_joy standalone mod_trap_joy.lua + 720p Homing Hardening ISS-233d8285 & ISS-3dba9b43) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.58, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings, gmEngine140Readiness.ready=true crossSliceGlobalCount=0): L1 60/60 PASS across all 15 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Bear Trap trap_special_building_icon->trap_not_open+joy_not_open), mumu1, & mumu2 (live repro escaping Intel Preview modal + Intel Map with 0 FP loops!); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 27323 1,932,355 Power, mumu1 7413 1,080,181 Power, mumu2 6987 696,952 Power). Resolves ISS-40ad78c1, ISS-233d8285, ISS-3dba9b43.",
       "promotedAt": "2026-12-04T01:11:59.849Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.59",
+      "previousVersion": "1.50.58",
+      "verifiedRunId": "phone_20261204_013534_3efb",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 24 v1.50.59 (N_merc_duel ISS-fd177f37 + mumu2 ISS-cf427795 + ISS-8f518cf4): 4/4 solo_merc_duel_scenarios (64/64 total), crossSliceGlobalCount=0, GM_ASSET_ZERO_SPEND_GATE=strict pass; independent L2 QA verified L3+L4 across phone (phone_20261204_013534_3efb + phone_20261204_013700_a986, Power +1,392, 0 spend), mumu1 (mumu1_20261204_014152_bc52 + mumu1_20261204_014255_21b8, 0 spend), mumu2 (mumu2_20261204_014711_4654 + mumu2_20261204_014807_d89d, 2c, 0 spend); 2 Merc/Duel PNGs archived to golden_corpus (62 total).",
+      "promotedAt": "2026-12-04T01:53:43.607Z"
     }
   ]
 }

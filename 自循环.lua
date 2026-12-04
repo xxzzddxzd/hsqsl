@@ -1,8 +1,9 @@
--- whiteout-autoloop v1.50.58 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.59 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.58 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 23 (Phase 2 Business Module #9 — 29/39 = 74.4% built + 106 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!: `N_trap_joy` standalone `mod_trap_joy.lua` `ISS-40ad78c1`):
--- add standalone `mod_trap_joy.lua` composing `common_nav` (`rt.persist`), `shared_march` (`S7_march`), and `shared_event_claim` (`S9_event_claim`) with 2 new 0%-FP Bear Trap anchors (`trap_special_building_icon`, `trap_cooldown_timer_marker`),
--- claiming free Bear Trap / Crazy Joe rewards & owned arrows (`{ commit = true }`), never triggering R4/R5 officer start or event shops (`>=24px`), graceful `trap_not_open` / `joy_not_open` / `trap_joy_locked` 3h `rt.persist` backoff, and PR #48 3-Phase Homing Solo Driver for `soloModule="trap_joy"`; 27 modules, 388 anchors, ZERO spend.
+-- Wave 56.59 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 24 (THREE-QUARTERS MILESTONE 30/39 = 76.9% built + 109 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!: `N_merc_duel` standalone `mod_merc_duel.lua` `ISS-fd177f37` + `mumu2` `ISS-cf427795`):
+-- add standalone `mod_merc_duel.lua` composing `common_nav` (`rt.persist`), `shared_march` (`S7_march`), and `shared_event_claim` (`S9_event_claim`) with 2 new 0%-FP Alliance Duel anchors (`alliance_duel_tab_icon`, `alliance_duel_screen_marker`),
+-- claiming free Alliance Duel / Mercenary rewards (`{ commit = true }`), blocking Event Shop cart (`[100..255, 2240..2410]`) / diamond stamina / Lucky Wheel paid spins, graceful `merc_not_open`/`duel_not_open` 3h `rt.persist` backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="merc_duel"`,
+-- and fix `mumu2` `ISS-cf427795` by syncing `tracker.survivorsJustAccepted` from `welcome_modal_interrupt` into `loop_survivors_arrive` (0 wasted heartbeat ticks); 28 modules, 390 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -66,6 +67,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowBankEmbassy = PARAMS.allowBankEmbassy,
     allowPlayer = PARAMS.allowPlayer,
     allowTrapJoy = PARAMS.allowTrapJoy,
+    allowMercDuel = PARAMS.allowMercDuel,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

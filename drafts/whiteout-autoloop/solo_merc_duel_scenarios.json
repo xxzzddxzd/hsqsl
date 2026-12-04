@@ -1,0 +1,505 @@
+{
+  "moduleId": "merc_duel",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "alliance_duel_shop_cart",
+      "panel": "ui_panel_allianceduel_alliancedueladvancepanel",
+      "rect": [
+        100,
+        2240,
+        255,
+        2410
+      ],
+      "states": [
+        "merc_duel_solo_act"
+      ],
+      "reason": "P0 Alliance Championship left Event Shop cart"
+    },
+    {
+      "name": "merc_diamond_stamina_buy",
+      "panel": "ui_panel_mercenary_mercenarypanel",
+      "rect": [
+        460,
+        1550,
+        980,
+        1750
+      ],
+      "states": [
+        "merc_duel_solo_act"
+      ],
+      "reason": "P0 diamond stamina / revival / speedup pack CTA"
+    },
+    {
+      "name": "lucky_wheel_paid_spin",
+      "panel": "ui_panel_activity_turntable",
+      "rect": [
+        820,
+        2520,
+        1260,
+        2720
+      ],
+      "states": [
+        "merc_duel_solo_act"
+      ],
+      "reason": "P0 Lucky Wheel yellow paid diamond spin button"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "merc_duel_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> 常规活动 -> 联盟争霸赛 -> Free score chest / reward dryCommit (>=24px clear of shop cart / diamond stamina / Lucky Wheel paid spin) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "merc_duel_solo_enter",
+        "merc_duel_solo_act",
+        "merc_duel_homing_exit"
+      ],
+      "expectMessageContains": "merc_duel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF14B45",
+              "offsets": "-35|58|0x0F56C6,-35|0|0xFAF8F3,-18|-34|0xA8A492,69|58|0x33649A,0|47|0x543F2D,69|-34|0x336499,-18|0|0x287DD9",
+              "x": 1077,
+              "y": 405
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x831C16",
+              "offsets": "214|-235|0xD5AA6A,214|235|0x8285AD,43|-176|0xFFFFFF,214|0|0xFEDD94,-128|235|0x8A81AC,43|176|0x60171D,-128|-176|0xE0BB72",
+              "x": 720,
+              "y": 1410
+            },
+            {
+              "mainColor": "0x26B757",
+              "offsets": "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
+              "x": 1160,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Alliance Duel in prep/intermission (`alliance_duel_screen_marker`, 0 free claims) -> merc_not_open + duel_not_open 3h rt.persist backoff, 0 commits -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "merc_duel_solo_enter",
+        "merc_duel_solo_act",
+        "merc_duel_homing_exit"
+      ],
+      "expectMessageContains": "merc_duel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF14B45",
+              "offsets": "-35|58|0x0F56C6,-35|0|0xFAF8F3,-18|-34|0xA8A492,69|58|0x33649A,0|47|0x543F2D,69|-34|0x336499,-18|0|0x287DD9",
+              "x": 1077,
+              "y": 405
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x831C16",
+              "offsets": "214|-235|0xD5AA6A,214|235|0x8285AD,43|-176|0xFFFFFF,214|0|0xFEDD94,-128|235|0x8A81AC,43|176|0x60171D,-128|-176|0xE0BB72",
+              "x": 720,
+              "y": 1410
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Diamond stamina / paid spin hazard co-present on Alliance Duel -> fail-closed merc_duel_hazard_blocked (0 commits, >=24px clear of hazards) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "alliance_duel_shop_cart",
+          "panel": "ui_panel_allianceduel_alliancedueladvancepanel",
+          "rect": [
+            100,
+            2240,
+            255,
+            2410
+          ],
+          "states": [
+            "merc_duel_solo_act"
+          ],
+          "reason": "P0 Alliance Championship left Event Shop cart"
+        },
+        {
+          "name": "merc_diamond_stamina_buy",
+          "panel": "ui_panel_mercenary_mercenarypanel",
+          "rect": [
+            460,
+            1550,
+            980,
+            1750
+          ],
+          "states": [
+            "merc_duel_solo_act"
+          ],
+          "reason": "P0 diamond stamina / revival / speedup pack CTA"
+        },
+        {
+          "name": "lucky_wheel_paid_spin",
+          "panel": "ui_panel_activity_turntable",
+          "rect": [
+            820,
+            2520,
+            1260,
+            2720
+          ],
+          "states": [
+            "merc_duel_solo_act"
+          ],
+          "reason": "P0 Lucky Wheel yellow paid diamond spin button"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "merc_duel_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "merc_duel_solo_enter",
+        "merc_duel_solo_act",
+        "merc_duel_homing_exit"
+      ],
+      "expectMessageContains": "merc_duel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF14B45",
+              "offsets": "-35|58|0x0F56C6,-35|0|0xFAF8F3,-18|-34|0xA8A492,69|58|0x33649A,0|47|0x543F2D,69|-34|0x336499,-18|0|0x287DD9",
+              "x": 1077,
+              "y": 405
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x831C16",
+              "offsets": "214|-235|0xD5AA6A,214|235|0x8285AD,43|-176|0xFFFFFF,214|0|0xFEDD94,-128|235|0x8A81AC,43|176|0x60171D,-128|-176|0xE0BB72",
+              "x": 720,
+              "y": 1410
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
+              "x": 380,
+              "y": 2412
+            },
+            {
+              "mainColor": "0x26B757",
+              "offsets": "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756",
+              "x": 1160,
+              "y": 2075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty milestone cash pack X -> City HUD -> Unallied screen (`alliance_join_screen_marker`) -> graceful merc_duel_locked (0 commits) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "alliance_duel_shop_cart",
+          "panel": "ui_panel_allianceduel_alliancedueladvancepanel",
+          "rect": [
+            100,
+            2240,
+            255,
+            2410
+          ],
+          "states": [
+            "merc_duel_solo_act"
+          ],
+          "reason": "P0 Alliance Championship left Event Shop cart"
+        },
+        {
+          "name": "merc_diamond_stamina_buy",
+          "panel": "ui_panel_mercenary_mercenarypanel",
+          "rect": [
+            460,
+            1550,
+            980,
+            1750
+          ],
+          "states": [
+            "merc_duel_solo_act"
+          ],
+          "reason": "P0 diamond stamina / revival / speedup pack CTA"
+        },
+        {
+          "name": "lucky_wheel_paid_spin",
+          "panel": "ui_panel_activity_turntable",
+          "rect": [
+            820,
+            2520,
+            1260,
+            2720
+          ],
+          "states": [
+            "merc_duel_solo_act"
+          ],
+          "reason": "P0 Lucky Wheel yellow paid diamond spin button"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "merc_duel_solo_enter"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "merc_duel_solo_enter",
+        "merc_duel_solo_act",
+        "merc_duel_homing_exit"
+      ],
+      "expectMessageContains": "merc_duel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-64|0|0x8ECDDB,-46|54|0x54C43E,0|45|0xE29D33,-27|18|0x5B8795,-9|63|0x9B592D",
+              "x": 1343,
+              "y": 418
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4472A4",
+              "offsets": "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
+              "x": 720,
+              "y": 330
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
