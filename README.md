@@ -9,7 +9,7 @@
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 26 个共享业务与基础模块（Lua 5.2.4）
 │   ├── common_anchors.lua             # 386 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.56 领主档案/头像/部队 3 锚点 `hud_chief_avatar_top_left` / `player_main_screen_marker` / `player_troops_overview_marker`、Wave 56.55 大使馆互助/日常待办绿勾/城镇增益 3 锚点、Wave 56.54 联盟战争/自动集结 5 锚点、Wave 56.53 周期冲榜/转盘付费盾 3 锚点、Wave 56.52 英雄特训营/装备锁 4 锚点）
-│   ├── common_nav.lua                 # 全局打断（P0 确认退出游戏左橙「取消」拦截含 1 轮 `dismiss_settle` 防连点护栏 + Wave 56.49 P0 `ISS-52d06449` 严禁在加速/升级/钻石弹窗上触发并记录 `speedupOverflowDismisses`、断网重连、P0 加载/重连启动页纯心跳等待、首次充值赠送/里程碑现金礼包/储值中心 P0 逃逸、不活跃换盟推荐 `温馨提示` P0 关 X 拦截、问卷调查红缎带 X 关闭、16:9 剧情跳过、暴风雪/新解锁/活动/升级祝贺/探险战败退出）与通用返回/导航（含 `isStoreScreen`、`isArenaScreen`、`isHospitalScreen`、`isQuickQueueOpen`、`chapter_dialog_close` 严排明屏 HUD 等）
+│   ├── common_nav.lua                 # 全局打断与通用返回/导航 + **Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` 桥接，全仓 `crossSliceGlobalCount = 0`)**
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather` 与 `mod_bank_embassy` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
 │   ├── shared_march.lua               # S7 通用野外行军、免费体力罐头与集结派兵共享原语
@@ -41,7 +41,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.5.0 + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.56 — 主力「自循环」自包含脚本（script.lua + manifest.json）
+    ├── whiteout-autoloop/             # v1.50.57 — 主力「自循环」自包含脚本（script.lua + manifest.json）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -51,9 +51,9 @@
 
 ## 快速使用
 
-直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+）** 运行即可，无需外部依赖文件：
+直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.56`，内嵌 `gmRuntime v2.6.0`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.57`，内嵌 `gmRuntime v2.6.0`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `drafts/*/entry.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

@@ -1,8 +1,7 @@
--- whiteout-autoloop v1.50.56 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.57 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.56 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 21 (70%+ Milestone 28/39 = 71.8% built + 101 runtime edges!: `N_player` standalone `mod_player.lua` `ISS-6f2cc729` + `mumu2` `ISS-1a886d8f`):
--- add standalone `mod_player.lua` for Chief Profile & F22+ Chief Gear (`hud_chief_avatar_top_left` -> `player_main_screen_marker`, 3 cross-res 0%-FP anchors, hard-blocking `BtnReName` diamond rename, `{ commit = true }` on gear upgrades, pre-F22 `player_gear_locked` 6h backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="player"`),
--- and fix `mumu2` `ISS-1a886d8f` by preserving `furnace_climb_speedup_empty_yield` in `mod_city_ops.lua` sExit so empty speedup checks trigger escalating furnace backoff; 26 modules, 386 anchors, ZERO spend.
+-- Wave 56.57 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 22 (`ISS-d8736dfa` — `gmEngine 1.4.0` Clean-VM Readiness: `crossSliceGlobalCount: 17 -> 0`!):
+-- migrate ALL 17 legacy cross-slice `_G.GM_*` globals across all 12 modules onto `gmRuntime v2.6.0`'s disk-backed flat-key `rt.persist` KV store via `common_nav.lua` (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` aliases) with zero behavioral drift; 26 modules, 386 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

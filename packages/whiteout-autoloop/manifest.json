@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.56（Wave 56.56 Ops Wave 21 — 破 70% 里程碑 28/39 = 71.8% built + 101 runtime edges!: N_player 领主档案与 F22+ 统帅装备模块 mod_player.lua ISS-6f2cc729 + mumu2 ISS-1a886d8f candidate + 26 模块 + 386 锚点）：新增 mod_player.lua（3 个跨分辨率 0% FP 锚点 hud_chief_avatar_top_left / player_main_screen_marker / player_troops_overview_marker，严禁 BtnReName 钻改名，前 22 本优雅发 player_gear_locked 写 6h 冷却，soloModule=player 三段式归位单测）；修复 mumu2 ISS-1a886d8f 保留 furnace_climb_speedup_empty_yield 触发熔炉指数退避；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.56",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.57（Wave 56.57 Ops Wave 22 ISS-d8736dfa — gmEngine 1.4.0 Clean-VM 100% 就绪 candidate + 26 模块 + 386 锚点）：将全仓 12 个模块残留的 17 个跨切片 _G.GM_* 全局变量全部迁移至 gmRuntime v2.6.0 磁盘持久化扁平键 rt.persist（common_nav.lua 统一封装 nav.persistGet/Set/Delete/All 并自动桥接 rt.persistGet/Set/Delete，实现 crossSliceGlobalCount: 17 -> 0，0 行为漂移，严格零耗钻零消费 GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.57",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,7 +17,7 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.56（Wave 56.56 candidate：N_player mod_player.lua + mumu2 ISS-1a886d8f，28/39 = 71.8% built）",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.57（Wave 56.57 candidate：gmEngine 1.4.0 Clean-VM rt.persist 100% 就绪，crossSliceGlobalCount=0）",
     "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
@@ -1199,6 +1199,11 @@
     "verifiedAt": 1796273665143,
     "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.41 Ops Wave 6 candidate (11 modules, 346 anchors) offline verified",
     "traceSummary": "Wave 56.41 Ops Wave 6 candidate (ISS-2ff4ea8f + ISS-5f5bbe6a + ISS-d6d33234 + ISS-08bae35e): tightened btn_troop_train_blue y1->2150 (0 FP on upgrade modals) + barracks_resume modal guard + unresponsive upgrade modal auto-close; Pre-QQ hud_temp_badge_blizzard priority + <=2 swipes cap; 720p btn_world_search_blue beast search + 1-tick world settle + guide empty backoff; GM_ASSET_ZERO_SPEND_GATE=strict passed",
+    "gmEngine140Readiness": {
+      "ready": true,
+      "crossSliceGlobalCount": 0,
+      "crossSliceGlobals": []
+    },
     "assetZeroSpendAudit": {
       "checked": true,
       "gateMode": "strict",
@@ -1209,9 +1214,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261203_233700_3bd2",
-    "promotedAt": "2026-12-03T23:50:57.737Z",
+    "verifiedRunId": "phone_20261204_001136_2542",
+    "promotedAt": "2026-12-04T00:22:48.131Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 21 (70%+ Milestone 28/39 = 71.8% + 101 Runtime Edges + mumu1 1M+ Power! N_player standalone mod_player.lua + mumu2 ISS-1a886d8f) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.56, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 56/56 PASS across all 14 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Chief Profile + P0 BtnReName shield), mumu1 (1,019,645 Power!), mumu2; L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26180 89.4% effective, mumu1 7228 1,019,645 Power, mumu2 6902 ISS-1a886d8f resolved). Resolves ISS-6f2cc729 & ISS-1a886d8f."
+    "qaNotes": "Ops Wave 22 (ISS-d8736dfa gmEngine 1.4.0 Clean-VM Readiness: crossSliceGlobalCount 17->0, gmEngine140Readiness.ready=true) PASSED full offline + 3-device live QA (v1.50.57, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): 3-VM isolated lua5.2 rt.persist round-trip 14/14 keys PASS, L1 56/56 PASS across all 14 solo suites; live back-to-back cross-slice rt.persist cooldown persistence verified on phone (ac90->2542: furnace/research/troops 0 re-entries), 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 27283->27283 1,915,296 Power, mumu1 7328->7328 1,051,355 Power, mumu2 6987). Resolves ISS-d8736dfa."
   }
 }

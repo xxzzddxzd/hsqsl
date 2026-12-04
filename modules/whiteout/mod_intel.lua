@@ -95,10 +95,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
         local isWildernessLocked = reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
             or tracker.wildernessLocked == true
-            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+            or (type(wLockUntil) == "number" and os.time() < wLockUntil)
         local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
             or st.exitReason
             or reason
@@ -148,8 +149,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
         local wildernessLocked = tracker.wildernessLocked
-            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+            or (type(wLockUntil) == "number" and os.time() < wLockUntil)
         if wildernessLocked then
             tracker.inWildernessEntry = false
             if nav.isInCity(r, anchors) then
@@ -286,7 +288,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.mapMissTicks = 0
                     tracker.intelEmptyUntilTs = nil
-                    _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+                    nav.persistDelete(r, "intel_empty_until_ts")
                     tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
                     st.claimed = st.claimed + 1
                     st.tasksDone = st.tasksDone + 1
@@ -312,7 +314,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             r.resetStagnation()
                             st.mapMissTicks = 0
                             tracker.intelEmptyUntilTs = nil
-                            _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+                            nav.persistDelete(r, "intel_empty_until_ts")
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
@@ -334,7 +336,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if st.claimed == 0 and st.dispatched == 0 then
                     local emptyUntil = os.time() + 300
                     tracker.intelEmptyUntilTs = emptyUntil
-                    _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
+                    nav.persistSet(r, "intel_empty_until_ts", emptyUntil)
                 end
                 st.exitTicks = 0
                 return sExit
@@ -373,7 +375,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            nav.persistSet(r, "march_queue_full_until_ts", os.time() + 120)
             st.staminaLow = true
             r.trace("intel_march_queue_full_exit", { cooldownSec = 120 })
             st.exitTicks = 0

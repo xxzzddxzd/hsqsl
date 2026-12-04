@@ -247,19 +247,22 @@ function M.register(rt, tracker, anchors, opts)
             end
             r.resetStagnation()
             local targetUntil = os.time() + 300
-            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            local curDefeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+            if curDefeatUntil < targetUntil then
+                nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+                curDefeatUntil = targetUntil
             end
             tracker.exploreDefeated = false
             tracker.inExploreCombat = false
-            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) })
+            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = math.max(0, curDefeatUntil - os.time()) })
             if returnState then
                 return maybeYield(r, "explore_defeat_cooldown")
             end
             return
         end
-        local exploreDefeatCooling = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-            and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+        local persistedDefeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+        local exploreDefeatCooling = type(persistedDefeatUntil) == "number"
+            and os.time() < persistedDefeatUntil
         if tracker.exploreDefeated or exploreDefeatCooling then
             local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -268,7 +271,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
                 r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
-                r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (_G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) or 300 })
+                r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (persistedDefeatUntil - os.time()) or 300 })
                 if returnState then
                     return maybeYield(r, "explore_defeat_cooldown")
                 end
@@ -313,8 +316,8 @@ function M.register(rt, tracker, anchors, opts)
         local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-        local marchFullCooling = type(_G.GM_MARCH_QUEUE_FULL_UNTIL_TS) == "number"
-            and os.time() < _G.GM_MARCH_QUEUE_FULL_UNTIL_TS
+        local marchFullUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
+        local marchFullCooling = type(marchFullUntil) == "number" and os.time() < marchFullUntil
         if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
             tracker.marchQueueFull = false
             tracker.worldSearchTapCount = 0
@@ -448,7 +451,7 @@ function M.register(rt, tracker, anchors, opts)
                 and r.exists("intel_pin_completed_check", { quiet = true })
             local intelEmptyTs = math.max(
                 tonumber(tracker.intelEmptyUntilTs) or 0,
-                tonumber(_G.GM_INTEL_EMPTY_UNTIL_TS) or 0
+                tonumber(nav.persistGet(r, "intel_empty_until_ts")) or 0
             )
             local intelWaitingRefresh = (not hasCompletedIntel) and os.time() < intelEmptyTs
             if returnState then

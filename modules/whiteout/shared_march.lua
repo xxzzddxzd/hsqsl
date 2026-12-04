@@ -51,7 +51,8 @@ function M.isWildernessLocked(r, anchors, tracker)
     if tracker and tracker.wildernessLocked == true then
         return true
     end
-    if type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS then
+    local wildernessLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
+    if type(wildernessLockUntil) == "number" and os.time() < wildernessLockUntil then
         return true
     end
     if anchors and anchors.modal_wilderness_explore_close_x
@@ -258,10 +259,8 @@ function M.stepMarchDeploy(r, anchors, navMod, tracker, state, opts)
             tracker.marchQueueFull = false
         end
         local fullSec = tonumber(opts.queueFullCooldownSec) or 180
-        _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
-        if type(r.persistSet) == "function" then
-            r.persistSet("march_queue_full_ts", os.time())
-        end
+        nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+        nav.persistSet(r, "march_queue_full_ts", os.time())
         if anchors.modal_march_queue_full_header and r.exists("modal_march_queue_full_header", { quiet = true }) then
             navLib.tryBackOrClose(r, tracker, { anchors = anchors })
         end

@@ -156,7 +156,7 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
                     st.shortageHit = true
                     st.exitReason = "resource_shortage"
                     r.trace("hospital_resource_shortage", {
-                        resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "unknown",
+                        resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "unknown",
                     })
                     st.exitTicks = 0
                     return sExit

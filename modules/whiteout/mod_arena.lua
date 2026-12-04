@@ -163,7 +163,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             if dailySnap.tabActive then
                 if dailySnap.arena == "ready" and dailySnap.arenaAnchor then
                     if r.tapAnchor(dailySnap.arenaAnchor, { quiet = true, afterMs = delay + 950 }) then
-                        _G.GM_ARENA_EVER_UNLOCKED = true
+                        nav.persistSet(r, "arena_ever_unlocked", true)
                         st.enterTicks = 0
                         st.hubTicks = 0
                         r.resetStagnation()
@@ -172,7 +172,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                     end
                 elseif dailySnap.arena == "done" then
                     -- Arena row visible without red dot -> 0/5 free daily attempts left!
-                    _G.GM_ARENA_EVER_UNLOCKED = true
+                    nav.persistSet(r, "arena_ever_unlocked", true)
                     st.dailyDone = true
                     st.exitReason = "daily_done"
                     r.trace("arena_daily_done", { source = "qq_daily_no_red_dot" })
@@ -185,7 +185,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                         r.sleep(350)
                         return
                     end
-                    if _G.GM_ARENA_EVER_UNLOCKED == true then
+                    if nav.persistGet(r, "arena_ever_unlocked") == true then
                         st.dailyDone = true
                         st.exitReason = "daily_done"
                         r.trace("arena_daily_done", { source = "qq_daily_hidden" })
@@ -283,7 +283,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 3. Inside `ui_panel_arena_arenachallengepopuppanel` (`挑战列表`):
         --    STRICTLY ZERO-SPEND: NEVER tap `FreeGroup/Button` (`+` buy) or Refresh (`BtnClick`/`BtnClickNub`)!
         if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
-            _G.GM_ARENA_EVER_UNLOCKED = true
+            nav.persistSet(r, "arena_ever_unlocked", true)
             st.challengeTaps = 0
             if st.battlesThisVisit >= maxBattles then
                 if anchors.modal_upgrade_close_x then
@@ -354,7 +354,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 5. Inside `ui_panel_arena_arenamainpanel`:
         --    P0 HARD GUARD: NEVER tap top-right `BtnShop` (or neighboring `BtnReward` preview)!
         if nav.isArenaScreen(r, anchors) then
-            _G.GM_ARENA_EVER_UNLOCKED = true
+            nav.persistSet(r, "arena_ever_unlocked", true)
             if st.battlesThisVisit >= maxBattles then
                 st.exitReason = "battles_complete"
                 st.exitTicks = 0

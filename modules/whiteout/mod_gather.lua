@@ -274,16 +274,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     st.beastSelected = true
                 end
             else
-                -- 4-Way Resource Mine Selection with 30m shortage priority (`_G.GM_LAST_SHORTAGE_RESOURCE`)
-                local persistedShortage = (type(_G.GM_LAST_SHORTAGE_RESOURCE) == "string"
-                    and type(_G.GM_LAST_SHORTAGE_TS) == "number"
-                    and (os.time() - _G.GM_LAST_SHORTAGE_TS) <= 1800) and _G.GM_LAST_SHORTAGE_RESOURCE or nil
+                -- 4-Way Resource Mine Selection with 30m shortage priority (`last_shortage_resource` via `rt.persist`)
+                local savedShortageRes = nav.persistGet(r, "last_shortage_resource")
+                local savedShortageTs = tonumber(nav.persistGet(r, "last_shortage_ts"))
+                local persistedShortage = (type(savedShortageRes) == "string"
+                    and type(savedShortageTs) == "number"
+                    and (os.time() - savedShortageTs) <= 1800) and savedShortageRes or nil
                 local shortageRes = tracker.lastShortageResource or persistedShortage
                 local preferredTab = nil
                 if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
                     preferredTab = SHORTAGE_TAB_MAP[shortageRes]
                 end
-                local curRot = tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0
+                local curRot = tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0
                 tracker.gatherRotation = curRot
                 local rot = curRot % #RESOURCE_TABS
                 local orderedTabs = {}
@@ -400,13 +402,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         elseif mStatus == "dispatched" then
-            local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
+            local nextRot = (tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0) + 1
             tracker.gatherRotation = nextRot
-            _G.GM_GATHER_ROTATION = nextRot
+            nav.persistSet(r, "gather_rotation", nextRot)
             if st.selectedPrioritized then
                 tracker.lastShortageResource = nil
-                _G.GM_LAST_SHORTAGE_RESOURCE = nil
-                _G.GM_LAST_SHORTAGE_TS = nil
+                nav.persistDelete(r, "last_shortage_resource")
+                nav.persistDelete(r, "last_shortage_ts")
             end
             st.dispatchedInVisit = st.dispatchedInVisit + 1
             if summary then
@@ -458,7 +460,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
             local fullSec = 180
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
+            nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
             st.exitReason = "queue_busy"
             if type(onQueueFull) == "function" then
                 onQueueFull(r, fullSec, "queue_busy")

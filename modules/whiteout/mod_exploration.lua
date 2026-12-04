@@ -77,8 +77,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local function triggerHookDefeat(r, source, alreadyEmittedDefeat)
         local targetUntil = os.time() + 300
-        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        local curUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+        if curUntil < targetUntil then
+            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+            curUntil = targetUntil
         end
         if not alreadyEmittedDefeat then
             r.trace("explore_battle_defeat", { source = source or "guide_explore_hook" })
@@ -92,7 +94,7 @@ function M.register(rt, tracker, anchors, opts)
         else
             r.trace("guide_explore_defeat_cooldown", {
                 source = source or "guide_explore_hook",
-                cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()),
+                cooldownSec = math.max(0, curUntil - os.time()),
                 combatTicks = st.combatTicks,
             })
         end
@@ -380,8 +382,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             r.resetStagnation()
         end
         local targetUntil = os.time() + 300
-        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
         end
         -- Wave 55 dedup: when `alreadyTapped` is true from `global_interrupt` (`*_post_interrupt`),
         -- `global_interrupt` already emitted `explore_battle_defeat`; avoid double-emitting!

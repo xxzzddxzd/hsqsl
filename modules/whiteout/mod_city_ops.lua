@@ -44,10 +44,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
         if detectedShortage then
             local changed = tracker.lastShortageResource ~= detectedShortage
-                or _G.GM_LAST_SHORTAGE_RESOURCE ~= detectedShortage
+                or nav.persistGet(r, "last_shortage_resource") ~= detectedShortage
             tracker.lastShortageResource = detectedShortage
-            _G.GM_LAST_SHORTAGE_RESOURCE = detectedShortage
-            _G.GM_LAST_SHORTAGE_TS = os.time()
+            nav.persistSet(r, "last_shortage_resource", detectedShortage)
+            nav.persistSet(r, "last_shortage_ts", os.time())
             if changed then
                 r.trace("shortage_resource_detected", { resource = detectedShortage, source = "city_ops" })
             end
@@ -1019,7 +1019,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.shortageHit = true
                     st.exitReason = "resource_shortage"
                     r.trace("quick_troops_resource_shortage", {
-                        resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "unknown",
+                        resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "unknown",
                     })
                     st.exitTicks = 0
                     return sExit
@@ -1830,8 +1830,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- execute cycling Pre-QQ recovery pan (NE -> SE -> NW -> SW) IMMEDIATELY on this tick (0 idle ticks, advancing
         -- straight to stage 4 to tap the newly centered Furnace instead of re-tapping the already-failed center!).
         if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
-            local panIdx = (tonumber(_G.GM_PRE_QQ_PAN_IDX) or 0) % #PRE_QQ_PANS
-            _G.GM_PRE_QQ_PAN_IDX = (panIdx + 1) % #PRE_QQ_PANS
+            local panIdx = (tonumber(nav.persistGet(r, "pre_qq_pan_idx")) or 0) % #PRE_QQ_PANS
+            nav.persistSet(r, "pre_qq_pan_idx", (panIdx + 1) % #PRE_QQ_PANS)
             local pan = PRE_QQ_PANS[panIdx + 1]
             st.preQqPanSpec = pan
             st.triedPreQqCenter = true

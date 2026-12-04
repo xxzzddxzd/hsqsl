@@ -440,10 +440,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.30 (ISS-95a27e01): Respect cross-slice persisted `hero_recruit` cooldown (`opts.isRecruitCooling`
-        -- and `_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS`) so slow 720p accounts do NOT waste 12 rounds re-entering empty `英雄招募`!
-        local persistedRecruitCooling = type(_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS) == "number"
-            and os.time() < _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS
+        -- Wave 56.30 (ISS-95a27e01) + Wave 56.57 (`rt.persist`): Respect persisted `hero_recruit` cooldown
+        -- so slow 720p accounts do NOT waste 12 rounds re-entering empty `英雄招募`!
+        local recruitEmptyUntil = tonumber(nav.persistGet(r, "hero_recruit_empty_until_ts"))
+        local persistedRecruitCooling = type(recruitEmptyUntil) == "number" and os.time() < recruitEmptyUntil
         local recruitCooling = ((tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0))
             or persistedRecruitCooling
             or (type(isRecruitCoolingFn) == "function" and isRecruitCoolingFn() == true)
@@ -601,7 +601,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
-                _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS = os.time() + 180
+                nav.persistSet(r, "hero_recruit_empty_until_ts", os.time() + 180)
                 r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil, cooldownSec = 180 })
                 if type(onRecruitEmpty) == "function" then
                     onRecruitEmpty(r)

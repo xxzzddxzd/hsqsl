@@ -5741,6 +5741,50 @@ package.preload["whiteout.common_nav"] = function(...)
 
 local M = {}
 
+local _localPersistFallback = {}
+
+-- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
+-- Universal disk-backed KV persistence helpers wrapping `gmRuntime v2.6.0`'s `r.persist` API
+-- (ZERO `_G.*` cross-slice global writes!).
+function M.persistGet(r, key, defaultVal)
+    if key == nil then return defaultVal end
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.get) == "function" then
+        return r.persist.get(key, defaultVal)
+    end
+    local v = _localPersistFallback[tostring(key)]
+    if v == nil then return defaultVal end
+    return v
+end
+
+function M.persistSet(r, key, val)
+    if key == nil then return false end
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.set) == "function" then
+        return r.persist.set(key, val)
+    end
+    _localPersistFallback[tostring(key)] = val
+    return true
+end
+
+function M.persistDelete(r, key)
+    if key == nil then return false end
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.delete) == "function" then
+        return r.persist.delete(key)
+    end
+    _localPersistFallback[tostring(key)] = nil
+    return true
+end
+
+function M.persistAll(r)
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.all) == "function" then
+        return r.persist.all()
+    end
+    local out = {}
+    for k, v in pairs(_localPersistFallback) do
+        out[k] = v
+    end
+    return out
+end
+
 function M.createTracker(opts)
     opts = opts or {}
     local tracker = {
@@ -5973,6 +6017,19 @@ end
 -- Strictly zero-diamond-spend: automatically closes diamond instant-finish confirmation modals.
 function M.installGlobalInterrupts(rt, tracker, opts)
     opts = opts or {}
+    -- Wave 56.57 (ISS-d8736dfa): Bind convenience `persistGet/Set/Delete` aliases to `gmRuntime v2.6.0`'s
+    -- disk-backed `rt.persist` table so all Phase 2 & shared leaf modules automatically persist cleanly across VMs!
+    if type(rt) == "table" and type(rt.persist) == "table" then
+        if type(rt.persistGet) ~= "function" and type(rt.persist.get) == "function" then
+            rt.persistGet = rt.persist.get
+        end
+        if type(rt.persistSet) ~= "function" and type(rt.persist.set) == "function" then
+            rt.persistSet = rt.persist.set
+        end
+        if type(rt.persistDelete) ~= "function" and type(rt.persist.delete) == "function" then
+            rt.persistDelete = rt.persist.delete
+        end
+    end
     local delay = tracker.actionDelayMs
 
     rt.onInterrupt(function(r)
@@ -6289,8 +6346,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.inExploreCombat = false
             tracker.exploreDefeatRound = tracker.totalRounds or 0
             local targetUntil = os.time() + 300
-            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+                M.persistSet(r, "explore_defeat_until_ts", targetUntil)
             end
             r.resetStagnation()
             tracker.resetStreak()
@@ -6401,8 +6458,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 tracker.exploreDefeated = true
                 tracker.exploreDefeatRound = tracker.totalRounds or 0
                 local targetUntil = os.time() + 300
-                if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-                    _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+                if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+                    M.persistSet(r, "explore_defeat_until_ts", targetUntil)
                 end
                 r.trace("explore_battle_defeat", { source = "global_interrupt_confirm_blue" })
             end
@@ -6951,8 +7008,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         tracker.inArenaFlow = true
     end
     local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
-    local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-        and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+    local defeatUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts"))
+    local exploreDefeatLocked = type(defeatUntil) == "number" and os.time() < defeatUntil
     if exploreDefeatLocked and not inArena and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -7309,7 +7366,7 @@ function M.tryBackOrClose(r, tracker, opts)
                     and (os.time() - tracker.lastWorldSwitchTs) <= 15
                 if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
                     local lockSec = tonumber(opts.wildernessLockSec) or 600
-                    _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
+                    M.persistSet(r, "wilderness_locked_until_ts", os.time() + lockSec)
                     tracker.wildernessLocked = true
                     tracker.lastWorldSwitchTs = nil
                     r.trace("wilderness_locked_cooldown", {
@@ -7529,8 +7586,8 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.exploreDefeated = true
         tracker.exploreDefeatRound = tracker.totalRounds or 0
         local targetUntil = os.time() + 300
-        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+            M.persistSet(r, "explore_defeat_until_ts", targetUntil)
         end
         r.resetStagnation()
         tracker.resetStreak()
@@ -8346,8 +8403,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local function triggerHookDefeat(r, source, alreadyEmittedDefeat)
         local targetUntil = os.time() + 300
-        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        local curUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+        if curUntil < targetUntil then
+            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+            curUntil = targetUntil
         end
         if not alreadyEmittedDefeat then
             r.trace("explore_battle_defeat", { source = source or "guide_explore_hook" })
@@ -8361,7 +8420,7 @@ function M.register(rt, tracker, anchors, opts)
         else
             r.trace("guide_explore_defeat_cooldown", {
                 source = source or "guide_explore_hook",
-                cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()),
+                cooldownSec = math.max(0, curUntil - os.time()),
                 combatTicks = st.combatTicks,
             })
         end
@@ -8649,8 +8708,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             r.resetStagnation()
         end
         local targetUntil = os.time() + 300
-        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
         end
         -- Wave 55 dedup: when `alreadyTapped` is true from `global_interrupt` (`*_post_interrupt`),
         -- `global_interrupt` already emitted `explore_battle_defeat`; avoid double-emitting!
@@ -9601,10 +9660,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.30 (ISS-95a27e01): Respect cross-slice persisted `hero_recruit` cooldown (`opts.isRecruitCooling`
-        -- and `_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS`) so slow 720p accounts do NOT waste 12 rounds re-entering empty `英雄招募`!
-        local persistedRecruitCooling = type(_G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS) == "number"
-            and os.time() < _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS
+        -- Wave 56.30 (ISS-95a27e01) + Wave 56.57 (`rt.persist`): Respect persisted `hero_recruit` cooldown
+        -- so slow 720p accounts do NOT waste 12 rounds re-entering empty `英雄招募`!
+        local recruitEmptyUntil = tonumber(nav.persistGet(r, "hero_recruit_empty_until_ts"))
+        local persistedRecruitCooling = type(recruitEmptyUntil) == "number" and os.time() < recruitEmptyUntil
         local recruitCooling = ((tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0))
             or persistedRecruitCooling
             or (type(isRecruitCoolingFn) == "function" and isRecruitCoolingFn() == true)
@@ -9762,7 +9821,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
-                _G.GM_HERO_RECRUIT_EMPTY_UNTIL_TS = os.time() + 180
+                nav.persistSet(r, "hero_recruit_empty_until_ts", os.time() + 180)
                 r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil, cooldownSec = 180 })
                 if type(onRecruitEmpty) == "function" then
                     onRecruitEmpty(r)
@@ -10232,10 +10291,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
         local isWildernessLocked = reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
             or tracker.wildernessLocked == true
-            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+            or (type(wLockUntil) == "number" and os.time() < wLockUntil)
         local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
             or st.exitReason
             or reason
@@ -10285,8 +10345,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
         local wildernessLocked = tracker.wildernessLocked
-            or (type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS)
+            or (type(wLockUntil) == "number" and os.time() < wLockUntil)
         if wildernessLocked then
             tracker.inWildernessEntry = false
             if nav.isInCity(r, anchors) then
@@ -10423,7 +10484,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.mapMissTicks = 0
                     tracker.intelEmptyUntilTs = nil
-                    _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+                    nav.persistDelete(r, "intel_empty_until_ts")
                     tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
                     st.claimed = st.claimed + 1
                     st.tasksDone = st.tasksDone + 1
@@ -10449,7 +10510,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             r.resetStagnation()
                             st.mapMissTicks = 0
                             tracker.intelEmptyUntilTs = nil
-                            _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+                            nav.persistDelete(r, "intel_empty_until_ts")
                             st.lastPinX = px
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
@@ -10471,7 +10532,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if st.claimed == 0 and st.dispatched == 0 then
                     local emptyUntil = os.time() + 300
                     tracker.intelEmptyUntilTs = emptyUntil
-                    _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntil
+                    nav.persistSet(r, "intel_empty_until_ts", emptyUntil)
                 end
                 st.exitTicks = 0
                 return sExit
@@ -10510,7 +10571,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sAct, function(r)
         if tracker.marchQueueFull then
             tracker.marchQueueFull = false
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+            nav.persistSet(r, "march_queue_full_until_ts", os.time() + 120)
             st.staminaLow = true
             r.trace("intel_march_queue_full_exit", { cooldownSec = 120 })
             st.exitTicks = 0
@@ -16021,7 +16082,8 @@ function M.isWildernessLocked(r, anchors, tracker)
     if tracker and tracker.wildernessLocked == true then
         return true
     end
-    if type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" and os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS then
+    local wildernessLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
+    if type(wildernessLockUntil) == "number" and os.time() < wildernessLockUntil then
         return true
     end
     if anchors and anchors.modal_wilderness_explore_close_x
@@ -16228,10 +16290,8 @@ function M.stepMarchDeploy(r, anchors, navMod, tracker, state, opts)
             tracker.marchQueueFull = false
         end
         local fullSec = tonumber(opts.queueFullCooldownSec) or 180
-        _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
-        if type(r.persistSet) == "function" then
-            r.persistSet("march_queue_full_ts", os.time())
-        end
+        nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+        nav.persistSet(r, "march_queue_full_ts", os.time())
         if anchors.modal_march_queue_full_header and r.exists("modal_march_queue_full_header", { quiet = true }) then
             navLib.tryBackOrClose(r, tracker, { anchors = anchors })
         end
@@ -16908,16 +16968,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     st.beastSelected = true
                 end
             else
-                -- 4-Way Resource Mine Selection with 30m shortage priority (`_G.GM_LAST_SHORTAGE_RESOURCE`)
-                local persistedShortage = (type(_G.GM_LAST_SHORTAGE_RESOURCE) == "string"
-                    and type(_G.GM_LAST_SHORTAGE_TS) == "number"
-                    and (os.time() - _G.GM_LAST_SHORTAGE_TS) <= 1800) and _G.GM_LAST_SHORTAGE_RESOURCE or nil
+                -- 4-Way Resource Mine Selection with 30m shortage priority (`last_shortage_resource` via `rt.persist`)
+                local savedShortageRes = nav.persistGet(r, "last_shortage_resource")
+                local savedShortageTs = tonumber(nav.persistGet(r, "last_shortage_ts"))
+                local persistedShortage = (type(savedShortageRes) == "string"
+                    and type(savedShortageTs) == "number"
+                    and (os.time() - savedShortageTs) <= 1800) and savedShortageRes or nil
                 local shortageRes = tracker.lastShortageResource or persistedShortage
                 local preferredTab = nil
                 if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
                     preferredTab = SHORTAGE_TAB_MAP[shortageRes]
                 end
-                local curRot = tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0
+                local curRot = tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0
                 tracker.gatherRotation = curRot
                 local rot = curRot % #RESOURCE_TABS
                 local orderedTabs = {}
@@ -17034,13 +17096,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         elseif mStatus == "dispatched" then
-            local nextRot = (tonumber(_G.GM_GATHER_ROTATION) or tonumber(tracker.gatherRotation) or 0) + 1
+            local nextRot = (tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0) + 1
             tracker.gatherRotation = nextRot
-            _G.GM_GATHER_ROTATION = nextRot
+            nav.persistSet(r, "gather_rotation", nextRot)
             if st.selectedPrioritized then
                 tracker.lastShortageResource = nil
-                _G.GM_LAST_SHORTAGE_RESOURCE = nil
-                _G.GM_LAST_SHORTAGE_TS = nil
+                nav.persistDelete(r, "last_shortage_resource")
+                nav.persistDelete(r, "last_shortage_ts")
             end
             st.dispatchedInVisit = st.dispatchedInVisit + 1
             if summary then
@@ -17092,7 +17154,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
             local fullSec = 180
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + fullSec
+            nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
             st.exitReason = "queue_busy"
             if type(onQueueFull) == "function" then
                 onQueueFull(r, fullSec, "queue_busy")
@@ -17437,10 +17499,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
         if detectedShortage then
             local changed = tracker.lastShortageResource ~= detectedShortage
-                or _G.GM_LAST_SHORTAGE_RESOURCE ~= detectedShortage
+                or nav.persistGet(r, "last_shortage_resource") ~= detectedShortage
             tracker.lastShortageResource = detectedShortage
-            _G.GM_LAST_SHORTAGE_RESOURCE = detectedShortage
-            _G.GM_LAST_SHORTAGE_TS = os.time()
+            nav.persistSet(r, "last_shortage_resource", detectedShortage)
+            nav.persistSet(r, "last_shortage_ts", os.time())
             if changed then
                 r.trace("shortage_resource_detected", { resource = detectedShortage, source = "city_ops" })
             end
@@ -18412,7 +18474,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.shortageHit = true
                     st.exitReason = "resource_shortage"
                     r.trace("quick_troops_resource_shortage", {
-                        resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "unknown",
+                        resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "unknown",
                     })
                     st.exitTicks = 0
                     return sExit
@@ -19223,8 +19285,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- execute cycling Pre-QQ recovery pan (NE -> SE -> NW -> SW) IMMEDIATELY on this tick (0 idle ticks, advancing
         -- straight to stage 4 to tap the newly centered Furnace instead of re-tapping the already-failed center!).
         if not st.triedPreQqCenter and not nav.hasQuickQueueTab(r, anchors) then
-            local panIdx = (tonumber(_G.GM_PRE_QQ_PAN_IDX) or 0) % #PRE_QQ_PANS
-            _G.GM_PRE_QQ_PAN_IDX = (panIdx + 1) % #PRE_QQ_PANS
+            local panIdx = (tonumber(nav.persistGet(r, "pre_qq_pan_idx")) or 0) % #PRE_QQ_PANS
+            nav.persistSet(r, "pre_qq_pan_idx", (panIdx + 1) % #PRE_QQ_PANS)
             local pan = PRE_QQ_PANS[panIdx + 1]
             st.preQqPanSpec = pan
             st.triedPreQqCenter = true
@@ -20669,19 +20731,22 @@ function M.register(rt, tracker, anchors, opts)
             end
             r.resetStagnation()
             local targetUntil = os.time() + 300
-            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            local curDefeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+            if curDefeatUntil < targetUntil then
+                nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+                curDefeatUntil = targetUntil
             end
             tracker.exploreDefeated = false
             tracker.inExploreCombat = false
-            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) })
+            r.trace("guide_explore_defeat_cooldown", { source = "follow_guide_defeat_banner", cooldownSec = math.max(0, curDefeatUntil - os.time()) })
             if returnState then
                 return maybeYield(r, "explore_defeat_cooldown")
             end
             return
         end
-        local exploreDefeatCooling = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-            and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+        local persistedDefeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+        local exploreDefeatCooling = type(persistedDefeatUntil) == "number"
+            and os.time() < persistedDefeatUntil
         if tracker.exploreDefeated or exploreDefeatCooling then
             local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -20690,7 +20755,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
                 r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
-                r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (_G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time()) or 300 })
+                r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (persistedDefeatUntil - os.time()) or 300 })
                 if returnState then
                     return maybeYield(r, "explore_defeat_cooldown")
                 end
@@ -20735,8 +20800,8 @@ function M.register(rt, tracker, anchors, opts)
         local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-        local marchFullCooling = type(_G.GM_MARCH_QUEUE_FULL_UNTIL_TS) == "number"
-            and os.time() < _G.GM_MARCH_QUEUE_FULL_UNTIL_TS
+        local marchFullUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
+        local marchFullCooling = type(marchFullUntil) == "number" and os.time() < marchFullUntil
         if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
             tracker.marchQueueFull = false
             tracker.worldSearchTapCount = 0
@@ -20870,7 +20935,7 @@ function M.register(rt, tracker, anchors, opts)
                 and r.exists("intel_pin_completed_check", { quiet = true })
             local intelEmptyTs = math.max(
                 tonumber(tracker.intelEmptyUntilTs) or 0,
-                tonumber(_G.GM_INTEL_EMPTY_UNTIL_TS) or 0
+                tonumber(nav.persistGet(r, "intel_empty_until_ts")) or 0
             )
             local intelWaitingRefresh = (not hasCompletedIntel) and os.time() < intelEmptyTs
             if returnState then
@@ -21664,7 +21729,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function markResearchStarted(r, source)
         if not st.startedAny then
             st.startedAny = true
-            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            nav.persistDelete(r, "research_prereq_locked_until_ts")
             if summary then
                 summary.researchStarted = (summary.researchStarted or 0) + 1
             end
@@ -21764,10 +21829,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     and ((anchors.quick_queue_builder1_busy_go
                         and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
                 if st.builder1Idle then
-                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+                    nav.persistDelete(r, "research_prereq_locked_until_ts")
                 end
-                local prereqCacheActive = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
-                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+                local prereqCacheActive = type(prereqUntil) == "number"
+                    and os.time() < prereqUntil
                 if anchors.quick_queue_research_idle_go
                     and r.exists("quick_queue_research_idle_go", { quiet = true }) then
                     -- Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf): When Academy was recently confirmed 100% prereq-locked
@@ -21778,7 +21844,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         st.prereqLockedBuilderBusy = true
                         r.trace("research_prereq_locked_builder_busy", {
                             source = "quick_queue_cached",
-                            remainingSec = math.max(0, _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS - os.time()),
+                            remainingSec = math.max(0, prereqUntil - os.time()),
                             builder1Busy = true,
                         })
                         nav.closeQuickQueue(r, anchors, delay + 300)
@@ -21877,8 +21943,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 or nil
             if detectedRes then
                 tracker.lastShortageResource = detectedRes
-                _G.GM_LAST_SHORTAGE_RESOURCE = detectedRes
-                _G.GM_LAST_SHORTAGE_TS = os.time()
+                nav.persistSet(r, "last_shortage_resource", detectedRes)
+                nav.persistSet(r, "last_shortage_ts", os.time())
                 r.trace("shortage_resource_detected", { resource = detectedRes, source = "research" })
             end
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -22188,7 +22254,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true
-                _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + (st.builder1Busy and 3600 or 1800)
+                nav.persistSet(r, "research_prereq_locked_until_ts", os.time() + (st.builder1Busy and 3600 or 1800))
                 r.trace("research_prereq_locked_builder_busy", {
                     source = "tree_scan",
                     tried = st.triedCount,
@@ -22402,7 +22468,7 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
                     st.shortageHit = true
                     st.exitReason = "resource_shortage"
                     r.trace("hospital_resource_shortage", {
-                        resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "unknown",
+                        resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "unknown",
                     })
                     st.exitTicks = 0
                     return sExit
@@ -22713,7 +22779,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             if dailySnap.tabActive then
                 if dailySnap.arena == "ready" and dailySnap.arenaAnchor then
                     if r.tapAnchor(dailySnap.arenaAnchor, { quiet = true, afterMs = delay + 950 }) then
-                        _G.GM_ARENA_EVER_UNLOCKED = true
+                        nav.persistSet(r, "arena_ever_unlocked", true)
                         st.enterTicks = 0
                         st.hubTicks = 0
                         r.resetStagnation()
@@ -22722,7 +22788,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                     end
                 elseif dailySnap.arena == "done" then
                     -- Arena row visible without red dot -> 0/5 free daily attempts left!
-                    _G.GM_ARENA_EVER_UNLOCKED = true
+                    nav.persistSet(r, "arena_ever_unlocked", true)
                     st.dailyDone = true
                     st.exitReason = "daily_done"
                     r.trace("arena_daily_done", { source = "qq_daily_no_red_dot" })
@@ -22735,7 +22801,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                         r.sleep(350)
                         return
                     end
-                    if _G.GM_ARENA_EVER_UNLOCKED == true then
+                    if nav.persistGet(r, "arena_ever_unlocked") == true then
                         st.dailyDone = true
                         st.exitReason = "daily_done"
                         r.trace("arena_daily_done", { source = "qq_daily_hidden" })
@@ -22833,7 +22899,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 3. Inside `ui_panel_arena_arenachallengepopuppanel` (`挑战列表`):
         --    STRICTLY ZERO-SPEND: NEVER tap `FreeGroup/Button` (`+` buy) or Refresh (`BtnClick`/`BtnClickNub`)!
         if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
-            _G.GM_ARENA_EVER_UNLOCKED = true
+            nav.persistSet(r, "arena_ever_unlocked", true)
             st.challengeTaps = 0
             if st.battlesThisVisit >= maxBattles then
                 if anchors.modal_upgrade_close_x then
@@ -22904,7 +22970,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 5. Inside `ui_panel_arena_arenamainpanel`:
         --    P0 HARD GUARD: NEVER tap top-right `BtnShop` (or neighboring `BtnReward` preview)!
         if nav.isArenaScreen(r, anchors) then
-            _G.GM_ARENA_EVER_UNLOCKED = true
+            nav.persistSet(r, "arena_ever_unlocked", true)
             if st.battlesThisVisit >= maxBattles then
                 st.exitReason = "battles_complete"
                 st.exitTicks = 0
@@ -26830,9 +26896,9 @@ function M.register(rt, tracker, anchors, opts)
         explore = 180,
         arena = 3600,
     }
-    if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) ~= "table" then
-        _G.GM_AUTOLOOP_COOLDOWNS = {}
-    end
+    -- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
+    -- Flat-key disk-backed `rt.persist` caches (`al_cd_<k>`, `al_eu_<k>`, `al_es_<k>`) — ZERO `_G.*` cross-slice globals!
+    local persistedCooldowns = {}
     local emptyUntilTs = {}
     local emptyStreak = {}
     local EMPTY_BACKOFF_SCHEDULE = {
@@ -26852,21 +26918,58 @@ function M.register(rt, tracker, anchors, opts)
         missions = { 300, 600, 1200 },
         explore = { 300, 600, 1200 },
     }
-    if persistCooldowns then
-        if type(_G.GM_AUTOLOOP_EMPTY_UNTIL_TS) ~= "table" then
-            _G.GM_AUTOLOOP_EMPTY_UNTIL_TS = {}
-        end
-        emptyUntilTs = _G.GM_AUTOLOOP_EMPTY_UNTIL_TS
-        if type(_G.GM_AUTOLOOP_EMPTY_STREAK) ~= "table" then
-            _G.GM_AUTOLOOP_EMPTY_STREAK = {}
-        end
-        emptyStreak = _G.GM_AUTOLOOP_EMPTY_STREAK
-        if type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" then
-            if os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS then
-                tracker.intelEmptyUntilTs = _G.GM_INTEL_EMPTY_UNTIL_TS
-                emptyUntilTs["intel"] = math.max(tonumber(emptyUntilTs["intel"]) or 0, _G.GM_INTEL_EMPTY_UNTIL_TS)
+    local function setPersistedCooldown(key, ts)
+        persistedCooldowns[key] = ts
+        if persistCooldowns then
+            if ts == nil then
+                nav.persistDelete(rt, "al_cd_" .. tostring(key))
             else
-                _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+                nav.persistSet(rt, "al_cd_" .. tostring(key), ts)
+            end
+        end
+    end
+    local function setEmptyUntil(key, ts)
+        emptyUntilTs[key] = ts
+        if persistCooldowns then
+            if ts == nil then
+                nav.persistDelete(rt, "al_eu_" .. tostring(key))
+            else
+                nav.persistSet(rt, "al_eu_" .. tostring(key), ts)
+            end
+        end
+    end
+    local function setEmptyStreak(key, n)
+        emptyStreak[key] = n
+        if persistCooldowns then
+            if n == nil or n == 0 then
+                nav.persistDelete(rt, "al_es_" .. tostring(key))
+            else
+                nav.persistSet(rt, "al_es_" .. tostring(key), n)
+            end
+        end
+    end
+    if persistCooldowns then
+        local allSaved = nav.persistAll(rt)
+        if type(allSaved) == "table" then
+            for k, v in pairs(allSaved) do
+                if type(k) == "string" then
+                    if string.sub(k, 1, 6) == "al_cd_" then
+                        persistedCooldowns[string.sub(k, 7)] = tonumber(v)
+                    elseif string.sub(k, 1, 6) == "al_eu_" then
+                        emptyUntilTs[string.sub(k, 7)] = tonumber(v)
+                    elseif string.sub(k, 1, 6) == "al_es_" then
+                        emptyStreak[string.sub(k, 7)] = tonumber(v)
+                    end
+                end
+            end
+        end
+        local intelEmptySaved = tonumber(nav.persistGet(rt, "intel_empty_until_ts"))
+        if type(intelEmptySaved) == "number" then
+            if os.time() < intelEmptySaved then
+                tracker.intelEmptyUntilTs = intelEmptySaved
+                setEmptyUntil("intel", math.max(tonumber(emptyUntilTs["intel"]) or 0, intelEmptySaved))
+            else
+                nav.persistDelete(rt, "intel_empty_until_ts")
             end
         end
     end
@@ -26876,16 +26979,16 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     local function getPersistCooldownRemaining(key)
-        if not persistCooldowns or type(_G.GM_AUTOLOOP_COOLDOWNS) ~= "table" then
+        if not persistCooldowns then
             return 0
         end
-        local untilTs = tonumber(_G.GM_AUTOLOOP_COOLDOWNS[key])
+        local untilTs = tonumber(persistedCooldowns[key])
         if not untilTs then
             return 0
         end
         local rem = untilTs - os.time()
         if rem <= 0 then
-            _G.GM_AUTOLOOP_COOLDOWNS[key] = nil
+            setPersistedCooldown(key, nil)
             return 0
         end
         return rem
@@ -26897,25 +27000,26 @@ function M.register(rt, tracker, anchors, opts)
             return false
         end
         if os.time() >= untilTs then
-            emptyUntilTs[key] = nil
+            setEmptyUntil(key, nil)
             return false
         end
         return true
     end
 
     local function clearEmptyLock(key, resetStreak)
-        emptyUntilTs[key] = nil
+        setEmptyUntil(key, nil)
         if resetStreak ~= false then
-            emptyStreak[key] = 0
+            setEmptyStreak(key, 0)
         end
     end
 
     local function isMarchQueueFullLocked()
-        if type(_G.GM_MARCH_QUEUE_FULL_UNTIL_TS) == "number" then
-            if os.time() < _G.GM_MARCH_QUEUE_FULL_UNTIL_TS then
+        local untilTs = tonumber(nav.persistGet(rt, "march_queue_full_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
                 return true
             end
-            _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = nil
+            nav.persistDelete(rt, "march_queue_full_until_ts")
         end
         return false
     end
@@ -26936,39 +27040,43 @@ function M.register(rt, tracker, anchors, opts)
 
     local function clearCooldown(key)
         cooldowns[key] = 0
-        if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) == "table" then
-            _G.GM_AUTOLOOP_COOLDOWNS[key] = nil
+        if persistCooldowns then
+            setPersistedCooldown(key, nil)
         end
     end
 
     local function markCooldown(key, duration, persistSec)
         cooldowns[key] = currentRound() + (duration or cooldownRounds)
-        if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) == "table" then
+        if persistCooldowns then
             local ttl = persistSec
             if ttl == nil then
                 ttl = PERSIST_TTL_SEC[key]
             end
             if type(ttl) == "number" and ttl > 0 then
                 local targetTs = os.time() + ttl
-                local prevTs = tonumber(_G.GM_AUTOLOOP_COOLDOWNS[key]) or 0
+                local prevTs = tonumber(persistedCooldowns[key]) or 0
                 if targetTs > prevTs then
-                    _G.GM_AUTOLOOP_COOLDOWNS[key] = targetTs
+                    setPersistedCooldown(key, targetTs)
                 end
             end
         end
     end
 
     local restoredPersistedSummary = nil
-    if persistCooldowns and type(_G.GM_AUTOLOOP_COOLDOWNS) == "table" then
+    if persistCooldowns then
         local nowTs = os.time()
         local active = {}
-        for k, ts in pairs(_G.GM_AUTOLOOP_COOLDOWNS) do
+        local expired = {}
+        for k, ts in pairs(persistedCooldowns) do
             local n = tonumber(ts)
             if n and n > nowTs then
                 active[k] = n - nowTs
             else
-                _G.GM_AUTOLOOP_COOLDOWNS[k] = nil
+                expired[#expired + 1] = k
             end
+        end
+        for i = 1, #expired do
+            setPersistedCooldown(expired[i], nil)
         end
         if next(active) ~= nil then
             restoredPersistedSummary = active
@@ -26976,11 +27084,12 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     local function isWildernessLocked()
-        if type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number" then
-            if os.time() < _G.GM_WILDERNESS_LOCKED_UNTIL_TS then
+        local untilTs = tonumber(nav.persistGet(rt, "wilderness_locked_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
                 return true
             end
-            _G.GM_WILDERNESS_LOCKED_UNTIL_TS = nil
+            nav.persistDelete(rt, "wilderness_locked_until_ts")
             tracker.wildernessLocked = false
             return false
         end
@@ -26990,28 +27099,32 @@ function M.register(rt, tracker, anchors, opts)
 
     local constructionBusyCooldownSec = tonumber(opts.constructionBusyCooldownSec) or 180
     local function isConstructionBusyLocked()
-        if type(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) == "number" then
-            if os.time() < _G.GM_CONSTRUCTION_BUSY_UNTIL_TS then
+        local untilTs = tonumber(nav.persistGet(rt, "construction_busy_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
                 return true
             end
-            _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
+            nav.persistDelete(rt, "construction_busy_until_ts")
         end
         return false
     end
     local restoredConstructionBusy = false
     if constructionBusyCooldownSec > 0 and isConstructionBusyLocked() then
-        local remSec = math.max(1, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+        local busyUntil = tonumber(nav.persistGet(rt, "construction_busy_until_ts")) or os.time()
+        local remSec = math.max(1, busyUntil - os.time())
         markCooldown("guide", 75, remSec)
         markCooldown("furnace", 75, remSec)
         restoredConstructionBusy = true
     end
     local function markConstructionBusy(r, source)
         local targetUntil = constructionBusyCooldownSec > 0 and (os.time() + constructionBusyCooldownSec) or 0
-        if targetUntil > (tonumber(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) or 0) then
-            _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = targetUntil
+        local curUntil = tonumber(nav.persistGet(rt, "construction_busy_until_ts")) or 0
+        if targetUntil > curUntil then
+            nav.persistSet(rt, "construction_busy_until_ts", targetUntil)
+            curUntil = targetUntil
         end
         local remSec = isConstructionBusyLocked()
-            and math.max(1, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+            and math.max(1, curUntil - os.time())
             or constructionBusyCooldownSec
         markCooldown("guide", 75, remSec)
         markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, math.max(remSec, 240))
@@ -27030,12 +27143,13 @@ function M.register(rt, tracker, anchors, opts)
         and tonumber(opts.exploreDefeatCooldownSec)
         or 300
     local function isExploreDefeatLocked()
-        if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
-            if os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS then
+        local untilTs = tonumber(nav.persistGet(rt, "explore_defeat_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
                 return true
             end
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = nil
-            _G.GM_POST_DEFEAT_HERO_CHECKED_TS = nil
+            nav.persistDelete(rt, "explore_defeat_until_ts")
+            nav.persistDelete(rt, "post_defeat_hero_checked_ts")
         end
         return false
     end
@@ -27045,8 +27159,9 @@ function M.register(rt, tracker, anchors, opts)
         if isEmptyLocked("hero") then
             return false
         end
-        local defeatTs = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
-        if defeatTs ~= nil and _G.GM_POST_DEFEAT_HERO_CHECKED_TS == defeatTs then
+        local defeatTs = tonumber(nav.persistGet(rt, "explore_defeat_until_ts"))
+        local checkedTs = tonumber(nav.persistGet(rt, "post_defeat_hero_checked_ts"))
+        if defeatTs ~= nil and checkedTs == defeatTs then
             return false
         end
         clearCooldown("hero")
@@ -27055,24 +27170,27 @@ function M.register(rt, tracker, anchors, opts)
     end
     local restoredDefeatCooldown = false
     if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
-        local remSec = math.max(1, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+        local defeatUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or os.time()
+        local remSec = math.max(1, defeatUntil - os.time())
         markCooldown("explore", exploreDefeatCooldownRounds, remSec)
         markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
         armPostDefeatHeroCheck()
         restoredDefeatCooldown = true
     end
     local function clearExploreDefeatCooldown()
-        _G.GM_EXPLORE_DEFEAT_UNTIL_TS = nil
-        _G.GM_POST_DEFEAT_HERO_CHECKED_TS = nil
+        nav.persistDelete(rt, "explore_defeat_until_ts")
+        nav.persistDelete(rt, "post_defeat_hero_checked_ts")
         tracker.postDefeatHeroCheck = false
     end
     local function recordExploreDefeat(r, source)
         local targetUntil = exploreDefeatCooldownSec > 0 and (os.time() + exploreDefeatCooldownSec) or 0
-        if targetUntil > (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        local curUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or 0
+        if targetUntil > curUntil then
+            nav.persistSet(rt, "explore_defeat_until_ts", targetUntil)
+            curUntil = targetUntil
         end
         local remSec = isExploreDefeatLocked()
-            and math.max(1, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+            and math.max(1, curUntil - os.time())
             or exploreDefeatCooldownSec
         markCooldown("explore", exploreDefeatCooldownRounds, remSec)
         markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
@@ -27092,7 +27210,7 @@ function M.register(rt, tracker, anchors, opts)
 
     local function markEmptyBackoff(key, baseRounds, baseSec, customSchedule)
         local streak = (tonumber(emptyStreak[key]) or 0) + 1
-        emptyStreak[key] = streak
+        setEmptyStreak(key, streak)
         local sched = customSchedule or EMPTY_BACKOFF_SCHEDULE[key]
         local sec = tonumber(baseSec) or 300
         if sched and #sched > 0 then
@@ -27104,10 +27222,11 @@ function M.register(rt, tracker, anchors, opts)
         end
         local rounds = math.max(tonumber(baseRounds) or 120, math.floor(sec / 2))
         markCooldown(key, rounds, sec)
-        emptyUntilTs[key] = os.time() + sec
+        local nextEmptyTs = os.time() + sec
+        setEmptyUntil(key, nextEmptyTs)
         if key == "intel" then
-            _G.GM_INTEL_EMPTY_UNTIL_TS = emptyUntilTs[key]
-            tracker.intelEmptyUntilTs = emptyUntilTs[key]
+            nav.persistSet(rt, "intel_empty_until_ts", nextEmptyTs)
+            tracker.intelEmptyUntilTs = nextEmptyTs
         end
         return sec, streak
     end
@@ -27176,8 +27295,9 @@ function M.register(rt, tracker, anchors, opts)
             r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
             -- Wave 56.7/56.9 (ISS-19123920 / ISS-33938588): Escalating cross-slice coupled backoff (300s -> 900s -> 1800s)
             -- when Intel exits empty right after `follow_guide` handed off a Lighthouse quest (`完成3项情报 (2/3)`).
-            if type(_G.GM_GUIDE_INTEL_HANDOFF_TS) == "number" and (os.time() - _G.GM_GUIDE_INTEL_HANDOFF_TS) <= 90 then
-                _G.GM_GUIDE_INTEL_HANDOFF_TS = nil
+            local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
+            if type(handoffTs) == "number" and (os.time() - handoffTs) <= 90 then
+                nav.persistDelete(r, "guide_intel_handoff_ts")
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
                 r.trace("guide_intel_empty_backoff", { reason = "intel_empty_after_handoff", cooldownSec = gSec, streak = gStreak })
             end
@@ -27213,8 +27333,9 @@ function M.register(rt, tracker, anchors, opts)
             -- after top-card inspection so genuinely XP/key-capped heroes never trigger MODULE_ZERO_YIELD loops!
             local sec, streak = markEmptyBackoff("hero", 600, 1200, { 900, 1800, 3600 })
             tracker.postDefeatHeroCheck = false
-            if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
-                _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+            if type(defeatTs) == "number" then
+                nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
             end
             r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
@@ -27226,7 +27347,7 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_hero_equip",
         onDone = function(r, reason)
             markCooldown("hero_equip", 1800, 14400)
-            emptyUntilTs["hero_equip"] = os.time() + 14400
+            setEmptyUntil("hero_equip", os.time() + 14400)
             r.trace("hero_equip_cooldown_set", { reason = reason, cooldownSec = 14400 })
         end,
         nextState = hubState,
@@ -27237,7 +27358,7 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_ranked_events",
         onDone = function(r, reason)
             markCooldown("ranked_events", 1200, 10800)
-            emptyUntilTs["ranked_events"] = os.time() + 10800
+            setEmptyUntil("ranked_events", os.time() + 10800)
             r.trace("ranked_events_cooldown_set", { reason = reason, cooldownSec = 10800 })
         end,
         nextState = hubState,
@@ -27248,7 +27369,7 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_auto_rally",
         onDone = function(r, reason)
             markCooldown("auto_rally", 2400, 27000)
-            emptyUntilTs["auto_rally"] = os.time() + 27000
+            setEmptyUntil("auto_rally", os.time() + 27000)
             r.trace("auto_rally_cooldown_set", { reason = reason, cooldownSec = 27000 })
         end,
         nextState = hubState,
@@ -27259,7 +27380,7 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_bank_embassy",
         onDone = function(r, reason)
             markCooldown("bank_embassy", 1800, 14400)
-            emptyUntilTs["bank_embassy"] = os.time() + 14400
+            setEmptyUntil("bank_embassy", os.time() + 14400)
             r.trace("bank_embassy_cooldown_set", { reason = reason, cooldownSec = 14400 })
         end,
         nextState = hubState,
@@ -27270,7 +27391,7 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_player",
         onDone = function(r, reason)
             markCooldown("player", 2400, 21600)
-            emptyUntilTs["player"] = os.time() + 21600
+            setEmptyUntil("player", os.time() + 21600)
             r.trace("player_cooldown_set", { reason = reason, cooldownSec = 21600 })
         end,
         nextState = hubState,
@@ -27373,7 +27494,7 @@ function M.register(rt, tracker, anchors, opts)
                 clearCooldown("gather")
                 r.trace("shortage_wake_gather", {
                     source = "troops_resource_shortage",
-                    resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                    resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
                 })
             end
         end,
@@ -27395,7 +27516,7 @@ function M.register(rt, tracker, anchors, opts)
                 clearCooldown("gather")
                 r.trace("shortage_wake_gather", {
                     source = "hospital_resource_shortage",
-                    resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                    resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
                 })
             end
         end,
@@ -27408,12 +27529,12 @@ function M.register(rt, tracker, anchors, opts)
         maxBattles = tonumber(opts.maxArenaBattles) or 2,
         onDailyDone = function(r, reason)
             markCooldown("arena", 3600, 21600)
-            emptyUntilTs["arena"] = os.time() + 21600
+            setEmptyUntil("arena", os.time() + 21600)
             r.trace("arena_daily_done_cooldown", { reason = reason or "daily_done", cooldownSec = 21600 })
         end,
         onLocked = function(r, reason)
             markCooldown("arena", 3600, 21600)
-            emptyUntilTs["arena"] = os.time() + 21600
+            setEmptyUntil("arena", os.time() + 21600)
             r.trace("arena_locked_cooldown", { reason = reason or "arena_locked", cooldownSec = 21600 })
         end,
         onEmptyVisit = function(r, reason)
@@ -27430,7 +27551,7 @@ function M.register(rt, tracker, anchors, opts)
         maxStoreFreeRefreshes = tonumber(opts.maxStoreFreeRefreshes) or 2,
         onDone = function(r, reason)
             markCooldown("store", 1800, 14400)
-            emptyUntilTs["store"] = os.time() + 14400
+            setEmptyUntil("store", os.time() + 14400)
             r.trace("store_cooldown_set", { reason = reason, cooldownSec = 14400 })
         end,
         nextState = hubState,
@@ -27490,7 +27611,7 @@ function M.register(rt, tracker, anchors, opts)
         onAcademyPrereqJump = function()
             tracker.cameraCenteredOnBuilding = true
             tracker.researchPrereqLocked = false
-            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            nav.persistDelete(rt, "research_prereq_locked_until_ts")
             clearEmptyLock("research", true)
             clearCooldown("furnace")
             markCooldown("research", 15, 60)
@@ -27532,7 +27653,7 @@ function M.register(rt, tracker, anchors, opts)
                         clearCooldown("gather")
                         r.trace("shortage_wake_gather", {
                             source = "furnace_resources_exhausted",
-                            resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                            resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
                         })
                     end
                 end
@@ -27553,10 +27674,11 @@ function M.register(rt, tracker, anchors, opts)
         onYield = function(r, reason)
             if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
                 if not isExploreDefeatLocked() and exploreDefeatCooldownSec > 0 then
-                    _G.GM_EXPLORE_DEFEAT_UNTIL_TS = os.time() + exploreDefeatCooldownSec
+                    nav.persistSet(r, "explore_defeat_until_ts", os.time() + exploreDefeatCooldownSec)
                 end
+                local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or os.time()
                 local remSec = isExploreDefeatLocked()
-                    and math.max(180, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+                    and math.max(180, defeatUntil - os.time())
                     or exploreDefeatCooldownSec
                 markCooldown("explore", exploreDefeatCooldownRounds, remSec)
                 markCooldown("guide", guideDefeatCooldownRounds, remSec)
@@ -27570,7 +27692,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "march_queue_full" then
-                _G.GM_MARCH_QUEUE_FULL_UNTIL_TS = os.time() + 120
+                nav.persistSet(r, "march_queue_full_until_ts", os.time() + 120)
                 markCooldown("guide", 45, 120)
                 markCooldown("gather", 45, 120)
                 markCooldown("intel", 45, 120)
@@ -27578,14 +27700,15 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_handoff" then
+                local intelEmptySaved = tonumber(nav.persistGet(r, "intel_empty_until_ts"))
                 local intelEmptyLocked = isEmptyLocked("intel")
-                    or (type(_G.GM_INTEL_EMPTY_UNTIL_TS) == "number" and os.time() < _G.GM_INTEL_EMPTY_UNTIL_TS)
+                    or (type(intelEmptySaved) == "number" and os.time() < intelEmptySaved)
                 if intelEmptyLocked then
                     local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
                     r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_empty", cooldownSec = gSec, streak = gStreak })
                     return
                 end
-                _G.GM_GUIDE_INTEL_HANDOFF_TS = os.time()
+                nav.persistSet(r, "guide_intel_handoff_ts", os.time())
                 markCooldown("guide", 25, 75)
                 if allowIntel and not isWildernessLocked() then
                     clearCooldown("intel")
@@ -27604,8 +27727,9 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "research_screen_handoff" then
-                local prereqLocked = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
-                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+                local prereqLocked = type(prereqUntil) == "number"
+                    and os.time() < prereqUntil
                 local researchReady = isReady("research")
                 -- Wave 56.50 (ISS-b6f4ec58): Apply escalating `guide` empty-visit backoff (`300->600->1200s`) on EVERY
                 -- `research_screen_handoff` so `follow_guide` never loops 6x empty across runs, while still waking
@@ -27656,7 +27780,7 @@ function M.register(rt, tracker, anchors, opts)
                         clearCooldown("gather")
                         r.trace("shortage_wake_gather", {
                             source = "guide_resource_shortage",
-                            resource = tracker.lastShortageResource or _G.GM_LAST_SHORTAGE_RESOURCE or "rotation",
+                            resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
                         })
                     end
                 end
@@ -27708,15 +27832,17 @@ function M.register(rt, tracker, anchors, opts)
         end
         if restoredWildernessLock then
             restoredWildernessLock = false
-            local remSec = type(_G.GM_WILDERNESS_LOCKED_UNTIL_TS) == "number"
-                and math.max(0, _G.GM_WILDERNESS_LOCKED_UNTIL_TS - os.time())
+            local wUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
+            local remSec = type(wUntil) == "number"
+                and math.max(0, wUntil - os.time())
                 or 0
             r.trace("wilderness_locked_restored", { remainingSec = remSec })
         end
         if restoredDefeatCooldown then
             restoredDefeatCooldown = false
-            local remSec = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-                and math.max(0, _G.GM_EXPLORE_DEFEAT_UNTIL_TS - os.time())
+            local dUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+            local remSec = type(dUntil) == "number"
+                and math.max(0, dUntil - os.time())
                 or 0
             r.trace("explore_defeat_cooldown_restored", {
                 remainingSec = remSec,
@@ -27727,8 +27853,9 @@ function M.register(rt, tracker, anchors, opts)
         end
         if restoredConstructionBusy then
             restoredConstructionBusy = false
-            local remSec = type(_G.GM_CONSTRUCTION_BUSY_UNTIL_TS) == "number"
-                and math.max(0, _G.GM_CONSTRUCTION_BUSY_UNTIL_TS - os.time())
+            local cUntil = tonumber(nav.persistGet(r, "construction_busy_until_ts"))
+            local remSec = type(cUntil) == "number"
+                and math.max(0, cUntil - os.time())
                 or 0
             r.trace("construction_busy_restored", { remainingSec = remSec })
         end
@@ -27741,7 +27868,7 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevIntelYield = curIntelYield
             clearEmptyLock("intel", true)
             clearEmptyLock("guide", true)
-            _G.GM_INTEL_EMPTY_UNTIL_TS = nil
+            nav.persistDelete(r, "intel_empty_until_ts")
             tracker.intelEmptyUntilTs = nil
         end
         if summary.vipClaimed and not tracker._prevVipClaimed then
@@ -27765,14 +27892,14 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevCityUpgradesStarted = curCityUpgrades
             clearEmptyLock("research", true)
             tracker.researchPrereqLocked = false
-            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            nav.persistDelete(r, "research_prereq_locked_until_ts")
         end
         local curResearchYield = summary.researchStarted or 0
         if curResearchYield > (tracker._prevResearchYield or 0) then
             tracker._prevResearchYield = curResearchYield
             clearEmptyLock("research", true)
             tracker.researchPrereqLocked = false
-            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            nav.persistDelete(r, "research_prereq_locked_until_ts")
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
@@ -27842,7 +27969,7 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.heroShardUnlocked = false
                 clearEmptyLock("hero", true)
             end
-            if type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
+            if type(tonumber(nav.persistGet(r, "explore_defeat_until_ts"))) == "number" then
                 clearExploreDefeatCooldown()
                 r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded" })
             end
@@ -28003,8 +28130,9 @@ function M.register(rt, tracker, anchors, opts)
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
         if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
-            if tracker.postDefeatHeroCheck and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
-                _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+            if tracker.postDefeatHeroCheck and type(defeatTs) == "number" then
+                nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
             end
             tracker.postDefeatHeroCheck = false
             return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
@@ -28375,8 +28503,8 @@ function M.register(rt, tracker, anchors, opts)
             clearEmptyLock("furnace")
             -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): Do NOT call `clearEmptyLock("hero")` on city speedup harvests!
             -- Speedups never unlock hero EXP/stars/skills; wiping `hero` lock/streak caused repeat empty visits on phone & mumu1.
-            if _G.GM_CONSTRUCTION_BUSY_UNTIL_TS ~= nil then
-                _G.GM_CONSTRUCTION_BUSY_UNTIL_TS = nil
+            if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
+                nav.persistDelete(r, "construction_busy_until_ts")
                 r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
             end
             if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
@@ -28393,8 +28521,9 @@ function M.register(rt, tracker, anchors, opts)
             tracker.resourcesRefilled = false
             clearEmptyLock("furnace")
             clearCooldown("furnace")
-            local researchPrereqCached = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
-                and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+            local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+            local researchPrereqCached = type(prereqUntil) == "number"
+                and os.time() < prereqUntil
             if not tracker.researchPrereqLocked and not researchPrereqCached then
                 clearEmptyLock("research")
                 clearCooldown("research")
@@ -28527,8 +28656,9 @@ function M.register(rt, tracker, anchors, opts)
         if allowHero and isReady("hero")
             and ((anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
                 or (tracker.postDefeatHeroCheck and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))) then
-            if tracker.postDefeatHeroCheck and type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number" then
-                _G.GM_POST_DEFEAT_HERO_CHECKED_TS = _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+            local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+            if tracker.postDefeatHeroCheck and type(defeatTs) == "number" then
+                nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
             end
             tracker.postDefeatHeroCheck = false
             return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
@@ -28752,11 +28882,10 @@ end
 
 -- ==================== Entry Skill Script ====================
 
--- whiteout-autoloop v1.50.56 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.57 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.56 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 21 (70%+ Milestone 28/39 = 71.8% built + 101 runtime edges!: `N_player` standalone `mod_player.lua` `ISS-6f2cc729` + `mumu2` `ISS-1a886d8f`):
--- add standalone `mod_player.lua` for Chief Profile & F22+ Chief Gear (`hud_chief_avatar_top_left` -> `player_main_screen_marker`, 3 cross-res 0%-FP anchors, hard-blocking `BtnReName` diamond rename, `{ commit = true }` on gear upgrades, pre-F22 `player_gear_locked` 6h backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="player"`),
--- and fix `mumu2` `ISS-1a886d8f` by preserving `furnace_climb_speedup_empty_yield` in `mod_city_ops.lua` sExit so empty speedup checks trigger escalating furnace backoff; 26 modules, 386 anchors, ZERO spend.
+-- Wave 56.57 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 22 (`ISS-d8736dfa` — `gmEngine 1.4.0` Clean-VM Readiness: `crossSliceGlobalCount: 17 -> 0`!):
+-- migrate ALL 17 legacy cross-slice `_G.GM_*` globals across all 12 modules onto `gmRuntime v2.6.0`'s disk-backed flat-key `rt.persist` KV store via `common_nav.lua` (`nav.persistGet/Set/Delete/All` + `rt.persistGet/Set/Delete` aliases) with zero behavioral drift; 26 modules, 386 anchors, ZERO spend.
 
 local A = require("whiteout.common_anchors")
 local nav = require("whiteout.common_nav")

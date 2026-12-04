@@ -4,6 +4,50 @@
 
 local M = {}
 
+local _localPersistFallback = {}
+
+-- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
+-- Universal disk-backed KV persistence helpers wrapping `gmRuntime v2.6.0`'s `r.persist` API
+-- (ZERO `_G.*` cross-slice global writes!).
+function M.persistGet(r, key, defaultVal)
+    if key == nil then return defaultVal end
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.get) == "function" then
+        return r.persist.get(key, defaultVal)
+    end
+    local v = _localPersistFallback[tostring(key)]
+    if v == nil then return defaultVal end
+    return v
+end
+
+function M.persistSet(r, key, val)
+    if key == nil then return false end
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.set) == "function" then
+        return r.persist.set(key, val)
+    end
+    _localPersistFallback[tostring(key)] = val
+    return true
+end
+
+function M.persistDelete(r, key)
+    if key == nil then return false end
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.delete) == "function" then
+        return r.persist.delete(key)
+    end
+    _localPersistFallback[tostring(key)] = nil
+    return true
+end
+
+function M.persistAll(r)
+    if type(r) == "table" and type(r.persist) == "table" and type(r.persist.all) == "function" then
+        return r.persist.all()
+    end
+    local out = {}
+    for k, v in pairs(_localPersistFallback) do
+        out[k] = v
+    end
+    return out
+end
+
 function M.createTracker(opts)
     opts = opts or {}
     local tracker = {
@@ -236,6 +280,19 @@ end
 -- Strictly zero-diamond-spend: automatically closes diamond instant-finish confirmation modals.
 function M.installGlobalInterrupts(rt, tracker, opts)
     opts = opts or {}
+    -- Wave 56.57 (ISS-d8736dfa): Bind convenience `persistGet/Set/Delete` aliases to `gmRuntime v2.6.0`'s
+    -- disk-backed `rt.persist` table so all Phase 2 & shared leaf modules automatically persist cleanly across VMs!
+    if type(rt) == "table" and type(rt.persist) == "table" then
+        if type(rt.persistGet) ~= "function" and type(rt.persist.get) == "function" then
+            rt.persistGet = rt.persist.get
+        end
+        if type(rt.persistSet) ~= "function" and type(rt.persist.set) == "function" then
+            rt.persistSet = rt.persist.set
+        end
+        if type(rt.persistDelete) ~= "function" and type(rt.persist.delete) == "function" then
+            rt.persistDelete = rt.persist.delete
+        end
+    end
     local delay = tracker.actionDelayMs
 
     rt.onInterrupt(function(r)
@@ -552,8 +609,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.inExploreCombat = false
             tracker.exploreDefeatRound = tracker.totalRounds or 0
             local targetUntil = os.time() + 300
-            if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-                _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+            if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+                M.persistSet(r, "explore_defeat_until_ts", targetUntil)
             end
             r.resetStagnation()
             tracker.resetStreak()
@@ -664,8 +721,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 tracker.exploreDefeated = true
                 tracker.exploreDefeatRound = tracker.totalRounds or 0
                 local targetUntil = os.time() + 300
-                if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-                    _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+                if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+                    M.persistSet(r, "explore_defeat_until_ts", targetUntil)
                 end
                 r.trace("explore_battle_defeat", { source = "global_interrupt_confirm_blue" })
             end
@@ -1214,8 +1271,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         tracker.inArenaFlow = true
     end
     local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
-    local exploreDefeatLocked = type(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) == "number"
-        and os.time() < _G.GM_EXPLORE_DEFEAT_UNTIL_TS
+    local defeatUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts"))
+    local exploreDefeatLocked = type(defeatUntil) == "number" and os.time() < defeatUntil
     if exploreDefeatLocked and not inArena and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -1572,7 +1629,7 @@ function M.tryBackOrClose(r, tracker, opts)
                     and (os.time() - tracker.lastWorldSwitchTs) <= 15
                 if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
                     local lockSec = tonumber(opts.wildernessLockSec) or 600
-                    _G.GM_WILDERNESS_LOCKED_UNTIL_TS = os.time() + lockSec
+                    M.persistSet(r, "wilderness_locked_until_ts", os.time() + lockSec)
                     tracker.wildernessLocked = true
                     tracker.lastWorldSwitchTs = nil
                     r.trace("wilderness_locked_cooldown", {
@@ -1792,8 +1849,8 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.exploreDefeated = true
         tracker.exploreDefeatRound = tracker.totalRounds or 0
         local targetUntil = os.time() + 300
-        if (tonumber(_G.GM_EXPLORE_DEFEAT_UNTIL_TS) or 0) < targetUntil then
-            _G.GM_EXPLORE_DEFEAT_UNTIL_TS = targetUntil
+        if (tonumber(M.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+            M.persistSet(r, "explore_defeat_until_ts", targetUntil)
         end
         r.resetStagnation()
         tracker.resetStreak()

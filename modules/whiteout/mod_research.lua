@@ -153,7 +153,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function markResearchStarted(r, source)
         if not st.startedAny then
             st.startedAny = true
-            _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+            nav.persistDelete(r, "research_prereq_locked_until_ts")
             if summary then
                 summary.researchStarted = (summary.researchStarted or 0) + 1
             end
@@ -253,10 +253,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     and ((anchors.quick_queue_builder1_busy_go
                         and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
                 if st.builder1Idle then
-                    _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = nil
+                    nav.persistDelete(r, "research_prereq_locked_until_ts")
                 end
-                local prereqCacheActive = type(_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS) == "number"
-                    and os.time() < _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS
+                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+                local prereqCacheActive = type(prereqUntil) == "number"
+                    and os.time() < prereqUntil
                 if anchors.quick_queue_research_idle_go
                     and r.exists("quick_queue_research_idle_go", { quiet = true }) then
                     -- Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf): When Academy was recently confirmed 100% prereq-locked
@@ -267,7 +268,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         st.prereqLockedBuilderBusy = true
                         r.trace("research_prereq_locked_builder_busy", {
                             source = "quick_queue_cached",
-                            remainingSec = math.max(0, _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS - os.time()),
+                            remainingSec = math.max(0, prereqUntil - os.time()),
                             builder1Busy = true,
                         })
                         nav.closeQuickQueue(r, anchors, delay + 300)
@@ -366,8 +367,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 or nil
             if detectedRes then
                 tracker.lastShortageResource = detectedRes
-                _G.GM_LAST_SHORTAGE_RESOURCE = detectedRes
-                _G.GM_LAST_SHORTAGE_TS = os.time()
+                nav.persistSet(r, "last_shortage_resource", detectedRes)
+                nav.persistSet(r, "last_shortage_ts", os.time())
                 r.trace("shortage_resource_detected", { resource = detectedRes, source = "research" })
             end
             local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
@@ -677,7 +678,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true
-                _G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS = os.time() + (st.builder1Busy and 3600 or 1800)
+                nav.persistSet(r, "research_prereq_locked_until_ts", os.time() + (st.builder1Busy and 3600 or 1800))
                 r.trace("research_prereq_locked_builder_busy", {
                     source = "tree_scan",
                     tried = st.triedCount,

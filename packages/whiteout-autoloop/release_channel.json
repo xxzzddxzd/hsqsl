@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.56",
-  "previousVersion": "1.50.55",
-  "verifiedRunId": "phone_20261203_233700_3bd2",
+  "promotedVersion": "1.50.57",
+  "previousVersion": "1.50.56",
+  "verifiedRunId": "phone_20261204_001136_2542",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 21 (70%+ Milestone 28/39 = 71.8% + 101 Runtime Edges + mumu1 1M+ Power! N_player standalone mod_player.lua + mumu2 ISS-1a886d8f) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.56, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 56/56 PASS across all 14 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Chief Profile + P0 BtnReName shield), mumu1 (1,019,645 Power!), mumu2; L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26180 89.4% effective, mumu1 7228 1,019,645 Power, mumu2 6902 ISS-1a886d8f resolved). Resolves ISS-6f2cc729 & ISS-1a886d8f.",
-  "promotedAt": "2026-12-03T23:50:57.737Z",
+  "qaNotes": "Ops Wave 22 (ISS-d8736dfa gmEngine 1.4.0 Clean-VM Readiness: crossSliceGlobalCount 17->0, gmEngine140Readiness.ready=true) PASSED full offline + 3-device live QA (v1.50.57, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): 3-VM isolated lua5.2 rt.persist round-trip 14/14 keys PASS, L1 56/56 PASS across all 14 solo suites; live back-to-back cross-slice rt.persist cooldown persistence verified on phone (ac90->2542: furnace/research/troops 0 re-entries), 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 27283->27283 1,915,296 Power, mumu1 7328->7328 1,051,355 Power, mumu2 6987). Resolves ISS-d8736dfa.",
+  "promotedAt": "2026-12-04T00:22:48.131Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.37",
-      "previousVersion": "1.50.36",
-      "verifiedRunId": "mumu2_20261203_090023_dc69",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Full-Track QA passed on mumu2 (mumu2_20261203_090023_dc69, 2/2 cycles, 0 spend) + mumu1 cross-res (mumu1_20261203_090824_83c6, 1/1 cycle, 100% effective, 0 spend). Resolves ISS-cae72b3d.",
-      "promotedAt": "2026-12-03T09:11:18.596Z"
-    },
     {
       "action": "promote",
       "version": "1.50.38",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 21 (70%+ Milestone 28/39 = 71.8% + 101 Runtime Edges + mumu1 1M+ Power! N_player standalone mod_player.lua + mumu2 ISS-1a886d8f) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.56, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 56/56 PASS across all 14 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Chief Profile + P0 BtnReName shield), mumu1 (1,019,645 Power!), mumu2; L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26180 89.4% effective, mumu1 7228 1,019,645 Power, mumu2 6902 ISS-1a886d8f resolved). Resolves ISS-6f2cc729 & ISS-1a886d8f.",
       "promotedAt": "2026-12-03T23:50:57.737Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.57",
+      "previousVersion": "1.50.56",
+      "verifiedRunId": "phone_20261204_001136_2542",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 22 (ISS-d8736dfa gmEngine 1.4.0 Clean-VM Readiness: crossSliceGlobalCount 17->0, gmEngine140Readiness.ready=true) PASSED full offline + 3-device live QA (v1.50.57, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): 3-VM isolated lua5.2 rt.persist round-trip 14/14 keys PASS, L1 56/56 PASS across all 14 solo suites; live back-to-back cross-slice rt.persist cooldown persistence verified on phone (ac90->2542: furnace/research/troops 0 re-entries), 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 27283->27283 1,915,296 Power, mumu1 7328->7328 1,051,355 Power, mumu2 6987). Resolves ISS-d8736dfa.",
+      "promotedAt": "2026-12-04T00:22:48.131Z"
     }
   ]
 }
