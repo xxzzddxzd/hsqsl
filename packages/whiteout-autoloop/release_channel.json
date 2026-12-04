@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.66",
-  "previousVersion": "1.50.65",
-  "verifiedRunId": "phone_20261204_082645_fa34",
+  "promotedVersion": "1.50.67",
+  "previousVersion": "1.50.66",
+  "verifiedRunId": "mumu2_20261204_091226_2962",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 31 v1.50.66 (mumu2 720p research unlock via btn_research_start_blue_720p + Lead phone widened Row-2 btn_get_more_use_green_large & stillHasGreenBags guard, 415 anchors, 1,014KB compacted / 50.7% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (btn_research_start_blue_720p 8/8 TP 0/542 FP, btn_get_more_use_green_large 6/6 TP 0/544 FP) + crossSliceGlobalCount=0; L4 independent 3-device QA PASS (7/7 cycles 0 issues & ZERO ECONNRESET): mumu2 (0e07: eff 0.5, Academy upgrading Lv.7, btn_research_start_blue_720p 2/2 TP 0/78 FP, 749,401 Power, 7,137 diamonds +100), phone (c605+fa34: eff 1.0 ineff 0.0, bagItemsUsed 29, shortageBatchRefills 2, resource_shortage 0, exploreWins 1, 2,121,745 Power, 27,523 diamonds +60), mumu1 (954b: ineff 0.2, 0 cross-res FPs, 1,162,705 Power +11K, 7,518 diamonds). Exact 0 diamonds spent across all 3 devices. Resolves ISS-74ed1516 (hsqsl#31) & ISS-66092718.",
-  "promotedAt": "2026-12-04T08:36:31.960Z",
+  "qaNotes": "Ops Wave 32 v1.50.67 (3 Wave 45 macro bottlenecks EXPLORE_DEFEAT_CHURN/IDLE_REWARD_OVERCLAIM/RESEARCH_TAB_STARVATION + Section 3.6 telemetry probes + widened Row-2 btn_get_more_batch_green_large, 416 anchors, 1,019KB compacted / 51.0% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (research_node_locked_grey 21/21 TP, btn_get_more_batch_green_large 2/2 TP 0/548 FP) + crossSliceGlobalCount=0; L4 independent 3-device 2-cycle QA PASS (6/6 cycles 0 issues & ZERO ECONNRESET): mumu1 (0eb9: ineff 0.0, MAX_SCROLLS=4 + research_node_locked_grey x3 + research_tab_scan_summary Tab 1&2, 1,166,905 Power), phone (b679: deepEmpty 0, explore_defeat_cooldown probe + persisted restore, Embassy Lv.14->15 upgrading!, 2,146,686 Power +24.9K, 27,613 diamonds +90), mumu2 (2962: LIVE 720p researchStarts=1 via btn_research_start_blue_720p + research_tab_scan_summary started + LIVE 720p btn_get_more_batch_green_large, 774,720 Power +25.3K Research Lv.7, 7,157 diamonds +20). Exact 0 diamonds spent across all 3 devices. Resolves ISS-7e6af9af (hsqsl#33).",
+  "promotedAt": "2026-12-04T09:17:07.182Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.47",
-      "previousVersion": "1.50.46",
-      "verifiedRunId": "phone_20261203_181407_3337",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 12 (Col 0 Leaf-First #5 S5_queue / shared_queue.lua + ISS-7352564c + ISS-b35a1e14) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.47, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 20/20 PASS across all 5 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on 3 distinct live jump paths (phone quick_queue_builder1_idle_go, mumu1 quick_queue_builder1_busy_go, mumu2 quick_queue_arena_go_red); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26110->26110 91.3% effective, mumu1 7228->7228, mumu2 6582->6582 100% effective). Resolves ISS-cd8f0967, ISS-7352564c, ISS-b35a1e14.",
-      "promotedAt": "2026-12-03T18:31:15.097Z"
-    },
     {
       "action": "promote",
       "version": "1.50.48",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 31 v1.50.66 (mumu2 720p research unlock via btn_research_start_blue_720p + Lead phone widened Row-2 btn_get_more_use_green_large & stillHasGreenBags guard, 415 anchors, 1,014KB compacted / 50.7% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (btn_research_start_blue_720p 8/8 TP 0/542 FP, btn_get_more_use_green_large 6/6 TP 0/544 FP) + crossSliceGlobalCount=0; L4 independent 3-device QA PASS (7/7 cycles 0 issues & ZERO ECONNRESET): mumu2 (0e07: eff 0.5, Academy upgrading Lv.7, btn_research_start_blue_720p 2/2 TP 0/78 FP, 749,401 Power, 7,137 diamonds +100), phone (c605+fa34: eff 1.0 ineff 0.0, bagItemsUsed 29, shortageBatchRefills 2, resource_shortage 0, exploreWins 1, 2,121,745 Power, 27,523 diamonds +60), mumu1 (954b: ineff 0.2, 0 cross-res FPs, 1,162,705 Power +11K, 7,518 diamonds). Exact 0 diamonds spent across all 3 devices. Resolves ISS-74ed1516 (hsqsl#31) & ISS-66092718.",
       "promotedAt": "2026-12-04T08:36:31.960Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.67",
+      "previousVersion": "1.50.66",
+      "verifiedRunId": "mumu2_20261204_091226_2962",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 32 v1.50.67 (3 Wave 45 macro bottlenecks EXPLORE_DEFEAT_CHURN/IDLE_REWARD_OVERCLAIM/RESEARCH_TAB_STARVATION + Section 3.6 telemetry probes + widened Row-2 btn_get_more_batch_green_large, 416 anchors, 1,019KB compacted / 51.0% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (research_node_locked_grey 21/21 TP, btn_get_more_batch_green_large 2/2 TP 0/548 FP) + crossSliceGlobalCount=0; L4 independent 3-device 2-cycle QA PASS (6/6 cycles 0 issues & ZERO ECONNRESET): mumu1 (0eb9: ineff 0.0, MAX_SCROLLS=4 + research_node_locked_grey x3 + research_tab_scan_summary Tab 1&2, 1,166,905 Power), phone (b679: deepEmpty 0, explore_defeat_cooldown probe + persisted restore, Embassy Lv.14->15 upgrading!, 2,146,686 Power +24.9K, 27,613 diamonds +90), mumu2 (2962: LIVE 720p researchStarts=1 via btn_research_start_blue_720p + research_tab_scan_summary started + LIVE 720p btn_get_more_batch_green_large, 774,720 Power +25.3K Research Lv.7, 7,157 diamonds +20). Exact 0 diamonds spent across all 3 devices. Resolves ISS-7e6af9af (hsqsl#33).",
+      "promotedAt": "2026-12-04T09:17:07.182Z"
     }
   ]
 }

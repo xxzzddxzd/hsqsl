@@ -329,6 +329,29 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return nil
     end
 
+    -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af IDLE_REWARD_OVERCLAIM): Persist `explore_last_chest_ts` in `rt.persist`
+    -- and enforce >= 2.5h (9000s) interval between idle chest claims (chest holds 7h+ — 0 overflow, eliminates <45m churn!).
+    local EXPLORE_CHEST_COOLDOWN_SEC = tonumber(opts.exploreChestCooldownSec) or 9000
+    local function isExploreChestReady(r)
+        local lastTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
+        if lastTs <= 0 then return true end
+        return (os.time() - lastTs) >= EXPLORE_CHEST_COOLDOWN_SEC
+    end
+    local function recordExploreChestClaimed(r, source)
+        local nowTs = os.time()
+        local prevTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
+        local elapsedSec = (prevTs > 0) and math.max(0, nowTs - prevTs) or 0
+        nav.persistSet(r, "explore_last_chest_ts", nowTs)
+        if summary then
+            summary.exploreChestClaimed = true
+        end
+        r.trace("explore_chest_claimed", {
+            source = source or "hub",
+            elapsedSinceLastSec = elapsedSec,
+            cooldownSec = EXPLORE_CHEST_COOLDOWN_SEC,
+        })
+    end
+
     local function resetFlow(r)
         leaveCombatCritical(r)
         st.enterMisses = 0
@@ -381,10 +404,6 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             r.resetStagnation()
         end
-        local targetUntil = os.time() + 300
-        if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
-            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
-        end
         -- Wave 55 dedup: when `alreadyTapped` is true from `global_interrupt` (`*_post_interrupt`),
         -- `global_interrupt` already emitted `explore_battle_defeat`; avoid double-emitting!
         if not (alreadyTapped and type(source) == "string" and source:find("post_interrupt", 1, true)) then
@@ -394,10 +413,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if type(opts.onDefeat) == "function" then
             opts.onDefeat(r)
         else
+            local streak = (tonumber(nav.persistGet(r, "explore_defeat_streak")) or 0) + 1
+            nav.persistSet(r, "explore_defeat_streak", streak)
+            local sched = { 300, 900, 1800, 3600, 7200, 14400 }
+            local cdSec = sched[math.min(streak, #sched)]
+            local targetUntil = os.time() + cdSec
+            if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+                nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+            end
             tracker.exploreDefeatRound = tracker.totalRounds or 0
             if summary then
                 summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
             end
+            r.trace("explore_defeat_cooldown", {
+                source = source or "flow",
+                cooldownSec = cdSec,
+                defeatStreak = streak,
+                defeats = summary and summary.exploreDefeats or streak,
+            })
         end
         st.exitTicks = 0
         if nav.isInCity(r, anchors) then
@@ -486,10 +519,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
             st.chestDone = true
             st.hubWait = 0
-            if summary then
-                summary.exploreChestClaimed = true
-            end
-            r.trace("explore_chest_claimed", {})
+            recordExploreChestClaimed(r, "hub")
             return
         end
 
@@ -500,10 +530,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Open idle chest if green claim pill is visible (1440p or 720p variant)
+        -- 3. Open idle chest if green claim pill is visible AND >= 2.5h cooldown elapsed (IDLE_REWARD_OVERCLAIM guard!)
         -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), wait 1 settle tick after tapping `explore_idle_chest*`
         -- before marking `chestDone = true` and tapping `btn_explore_battle`, so the idle chest popup never arrives
         -- late over `sDeploy`!
+        if not st.chestDone and not isExploreChestReady(r) then
+            st.chestDone = true
+            r.trace("explore_chest_cooldown_skip", {
+                cooldownSec = EXPLORE_CHEST_COOLDOWN_SEC,
+            })
+        end
         local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
         if chestAnchor then
             if st.chestOpenTries >= 1 and st.chestSettleTicks < 1 then
@@ -615,10 +651,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- claim or dismiss it cleanly instead of stalling 3 ticks and bouncing back to Explore Hub!
         if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
             st.chestDone = true
-            if summary then
-                summary.exploreChestClaimed = true
-            end
-            r.trace("explore_chest_claimed", { source = "deploy_late_popup" })
+            recordExploreChestClaimed(r, "deploy_late_popup")
             return sHub
         end
         if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 750 })

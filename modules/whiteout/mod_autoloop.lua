@@ -456,7 +456,7 @@ function M.register(rt, tracker, anchors, opts)
         events = 300,
         intel = 1500,
         gather = 180,
-        explore = 180,
+        explore = 900,
         arena = 3600,
     }
     -- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
@@ -708,6 +708,11 @@ function M.register(rt, tracker, anchors, opts)
         end
     end
 
+    -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af EXPLORE_DEFEAT_CHURN & IDLE_REWARD_OVERCLAIM):
+    -- Tiered exponential explore defeat backoff persisted exclusively in `rt.persist` (ZERO `_G.GM_*` globals!):
+    -- streak 1->5m, 2->15m, 3->30m, 4->1h, 5->2h, 6+->4h; resets to 0 on victory and steps down on real hero power growth!
+    local EXPLORE_DEFEAT_BACKOFF_SCHEDULE = { 300, 900, 1800, 3600, 7200, 14400 }
+    local EXPLORE_CHEST_COOLDOWN_SEC = 9000 -- 2.5h (>> 45m overclaim threshold, << 7h+ cap)
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
     local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 120)
     local exploreDefeatCooldownSec = opts.exploreDefeatCooldownSec ~= nil
@@ -723,6 +728,11 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistDelete(rt, "post_defeat_hero_checked_ts")
         end
         return false
+    end
+    local function isExploreChestReady()
+        local lastTs = tonumber(nav.persistGet(rt, "explore_last_chest_ts")) or 0
+        if lastTs <= 0 then return true end
+        return (os.time() - lastTs) >= EXPLORE_CHEST_COOLDOWN_SEC
     end
     local function armPostDefeatHeroCheck()
         -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): NEVER bypass an active `hero` empty-visit backoff lock,
@@ -743,37 +753,52 @@ function M.register(rt, tracker, anchors, opts)
     if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
         local defeatUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or os.time()
         local remSec = math.max(1, defeatUntil - os.time())
-        markCooldown("explore", exploreDefeatCooldownRounds, remSec)
-        markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
+        markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+        markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
         armPostDefeatHeroCheck()
         restoredDefeatCooldown = true
     end
-    local function clearExploreDefeatCooldown()
+    local function clearExploreDefeatCooldown(reason)
         nav.persistDelete(rt, "explore_defeat_until_ts")
         nav.persistDelete(rt, "post_defeat_hero_checked_ts")
         tracker.postDefeatHeroCheck = false
+        if reason == "victory" or reason == nil then
+            nav.persistDelete(rt, "explore_defeat_streak")
+        else
+            local curStreak = tonumber(nav.persistGet(rt, "explore_defeat_streak")) or 0
+            if curStreak > 1 then
+                nav.persistSet(rt, "explore_defeat_streak", math.max(1, math.floor(curStreak / 2)))
+            else
+                nav.persistDelete(rt, "explore_defeat_streak")
+            end
+        end
     end
     local function recordExploreDefeat(r, source)
-        local targetUntil = exploreDefeatCooldownSec > 0 and (os.time() + exploreDefeatCooldownSec) or 0
-        local curUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or 0
+        local defeatStreak = (tonumber(nav.persistGet(r, "explore_defeat_streak")) or 0) + 1
+        nav.persistSet(r, "explore_defeat_streak", defeatStreak)
+        local schedSec = EXPLORE_DEFEAT_BACKOFF_SCHEDULE[math.min(defeatStreak, #EXPLORE_DEFEAT_BACKOFF_SCHEDULE)]
+        local cdSec = (exploreDefeatCooldownSec > 0) and math.max(exploreDefeatCooldownSec, schedSec) or 0
+        local targetUntil = cdSec > 0 and (os.time() + cdSec) or 0
+        local curUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
         if targetUntil > curUntil then
-            nav.persistSet(rt, "explore_defeat_until_ts", targetUntil)
+            nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
             curUntil = targetUntil
         end
         local remSec = isExploreDefeatLocked()
             and math.max(1, curUntil - os.time())
-            or exploreDefeatCooldownSec
-        markCooldown("explore", exploreDefeatCooldownRounds, remSec)
-        markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
+            or cdSec
+        markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+        markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
         armPostDefeatHeroCheck()
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
         tracker.inExploreCombat = false
         r.trace("explore_defeat_cooldown", {
             source = source or "unknown",
-            cooldownRounds = exploreDefeatCooldownRounds,
+            cooldownRounds = math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)),
             guideCooldownRounds = guideDefeatCooldownRounds,
             cooldownSec = remSec,
+            defeatStreak = defeatStreak,
             defeats = summary.exploreDefeats,
             round = currentRound(),
         })
@@ -1060,7 +1085,7 @@ function M.register(rt, tracker, anchors, opts)
             recordExploreDefeat(r, "exploration_flow")
         end,
         onVictory = function()
-            clearExploreDefeatCooldown()
+            clearExploreDefeatCooldown("victory")
             clearEmptyLock("explore", true)
         end,
         onBlocked = function(r, reason)
@@ -1615,17 +1640,20 @@ function M.register(rt, tracker, anchors, opts)
             clearEmptyLock("chief_orders", true)
         end
 
-        if ((summary.heroLevelUps or 0) > 0
-            or (summary.heroStarUps or 0) > 0
-            or (summary.heroSkillUps or 0) > 0
-            or tracker.heroShardUnlocked == true) then
-            if tracker.heroShardUnlocked then
-                tracker.heroShardUnlocked = false
-                clearEmptyLock("hero", true)
-            end
+        if tracker.heroShardUnlocked then
+            tracker.heroShardUnlocked = false
+            clearEmptyLock("hero", true)
+        end
+        local heroUpgradesNow = (summary.heroLevelUps or 0)
+            + (summary.heroStarUps or 0)
+            + (summary.heroSkillUps or 0)
+            + (summary.heroGearUpgrades or 0)
+        if heroUpgradesNow > (tracker._lastExploreUnlockHeroUpgrades or 0) then
+            tracker._lastExploreUnlockHeroUpgrades = heroUpgradesNow
             if type(tonumber(nav.persistGet(r, "explore_defeat_until_ts"))) == "number" then
-                clearExploreDefeatCooldown()
-                r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded" })
+                clearExploreDefeatCooldown("hero_upgraded")
+                clearCooldown("explore")
+                r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded", upgrades = heroUpgradesNow })
             end
         end
 
@@ -2367,7 +2395,8 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
-        if allowExplore and not exploreDefeatLocked and isReady("explore")
+        local exploreChestReady = isExploreChestReady()
+        if allowExplore and not exploreDefeatLocked and exploreChestReady and isReady("explore")
             and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
             return dispatchTo(r, "explore_red", sExpEnter, "explore")
         end

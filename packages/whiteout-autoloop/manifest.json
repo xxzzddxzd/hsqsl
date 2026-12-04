@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.66（Wave 56.66 Ops Wave 31 — ISS-74ed1516 / hsqsl#31 + ISS-66092718 mumu2 720p 科技研究解锁 + phone 获取更多免费绿包补给修通大使馆 Lv.15 & 大熔炉 Lv.16 + 34/39 = 87.2% + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 415 锚点）：新增三分辨率时钟+蓝底研究锚点 btn_research_start_blue_720p（严格右半屏 x>=0.48*W 严距左侧黄色立即完成）并加固 mod_research.lua sEnter 防 720p 快捷队列闪断超时；拓宽 btn_get_more_use_green_large 覆盖第 2 行 1K 免费资源包（609 份 1K铁矿），提升安全绿包单次/批量上限（batchUses<8 / streak<6、large<16、small<12）并在 mod_city_ops.lua 增设 stillHasGreenBags 护栏彻底消除过早 bag_exhausted 假退避；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.66",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.67（Wave 56.67 Ops Wave 32 — ISS-7e6af9af / hsqsl#33 解决三大 Wave 45 宏观瓶颈 + Section 3.6 标准探针 + 第 2 行绿色批量补给 + 34/39 = 87.2% + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 416 锚点）：(1) EXPLORE_DEFEAT_CHURN 实装 rt.persist 连败指数退避 5m->15m->30m->1h->2h->4h、胜利清零/英雄养成减半解锁并上报 explore_defeat_cooldown；(2) IDLE_REWARD_OVERCLAIM 实装 >=2.5h (9000s) rt.persist 挂机宝箱防过领间隔并上报 explore_chest_claimed；(3) RESEARCH_TAB_STARVATION 提升 MAX_SCROLLS_PER_TAB 至 4、新增无图标依赖的 research_node_locked_grey 探测并确认科研院前置锁并逐 Tab 上报 research_tab_scan_summary；(4) 拓宽 btn_get_more_batch_green_large (y1=1500) 一步领空第 2 行 1K 免费批量包（如 ×224 木材，严距黄色购买并使用 155px）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.67",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.66（Wave 56.66 candidate：720p research 解锁 + 获取更多免费绿包修通 F16 + 415 锚点，Clean-VM 0 globals）",
-    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Lv.15+ Hero Gear & Exclusive Gear (mod_hero_equip), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.67（Wave 56.67 candidate：三大宏观瓶颈治理 + Section 3.6 探针 + 第2行绿批补给 + 416 锚点，Clean-VM 0 globals）",
+    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + tiered exponential battle defeat cooldown + >=2.5h idle chest cadence, FREE Chief Orders, Furnace-First Building climb, Academy Research with 4-scroll Tab 1 scan & grey prereq probe, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Lv.15+ Hero Gear & Exclusive Gear (mod_hero_equip), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -1136,6 +1136,9 @@
     "research_node_unmaxed": {
       "bundled": true
     },
+    "research_node_locked_grey": {
+      "bundled": true
+    },
     "hud_world_btn_intel": {
       "bundled": true
     },
@@ -1283,7 +1286,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796371878975,
+    "verifiedAt": 1796374545166,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1292,15 +1295,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1014235,
-      "uncompactedBytes": 1559335,
-      "savedBytes": 545100,
-      "savedPct": 34.96,
-      "jsonPayloadBytes": 1063446,
+      "rawBytes": 1019990,
+      "uncompactedBytes": 1569159,
+      "savedBytes": 549169,
+      "savedPct": 35,
+      "jsonPayloadBytes": 1069425,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 50.71,
+      "utilizationPct": 50.99,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1313,9 +1316,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261204_082645_fa34",
-    "promotedAt": "2026-12-04T08:36:31.960Z",
+    "verifiedRunId": "mumu2_20261204_091226_2962",
+    "promotedAt": "2026-12-04T09:17:07.182Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 31 v1.50.66 (mumu2 720p research unlock via btn_research_start_blue_720p + Lead phone widened Row-2 btn_get_more_use_green_large & stillHasGreenBags guard, 415 anchors, 1,014KB compacted / 50.7% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (btn_research_start_blue_720p 8/8 TP 0/542 FP, btn_get_more_use_green_large 6/6 TP 0/544 FP) + crossSliceGlobalCount=0; L4 independent 3-device QA PASS (7/7 cycles 0 issues & ZERO ECONNRESET): mumu2 (0e07: eff 0.5, Academy upgrading Lv.7, btn_research_start_blue_720p 2/2 TP 0/78 FP, 749,401 Power, 7,137 diamonds +100), phone (c605+fa34: eff 1.0 ineff 0.0, bagItemsUsed 29, shortageBatchRefills 2, resource_shortage 0, exploreWins 1, 2,121,745 Power, 27,523 diamonds +60), mumu1 (954b: ineff 0.2, 0 cross-res FPs, 1,162,705 Power +11K, 7,518 diamonds). Exact 0 diamonds spent across all 3 devices. Resolves ISS-74ed1516 (hsqsl#31) & ISS-66092718."
+    "qaNotes": "Ops Wave 32 v1.50.67 (3 Wave 45 macro bottlenecks EXPLORE_DEFEAT_CHURN/IDLE_REWARD_OVERCLAIM/RESEARCH_TAB_STARVATION + Section 3.6 telemetry probes + widened Row-2 btn_get_more_batch_green_large, 416 anchors, 1,019KB compacted / 51.0% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (research_node_locked_grey 21/21 TP, btn_get_more_batch_green_large 2/2 TP 0/548 FP) + crossSliceGlobalCount=0; L4 independent 3-device 2-cycle QA PASS (6/6 cycles 0 issues & ZERO ECONNRESET): mumu1 (0eb9: ineff 0.0, MAX_SCROLLS=4 + research_node_locked_grey x3 + research_tab_scan_summary Tab 1&2, 1,166,905 Power), phone (b679: deepEmpty 0, explore_defeat_cooldown probe + persisted restore, Embassy Lv.14->15 upgrading!, 2,146,686 Power +24.9K, 27,613 diamonds +90), mumu2 (2962: LIVE 720p researchStarts=1 via btn_research_start_blue_720p + research_tab_scan_summary started + LIVE 720p btn_get_more_batch_green_large, 774,720 Power +25.3K Research Lv.7, 7,157 diamonds +20). Exact 0 diamonds spent across all 3 devices. Resolves ISS-7e6af9af (hsqsl#33)."
   }
 }

@@ -1,8 +1,10 @@
--- whiteout-autoloop v1.50.66 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.67 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.66 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 31 (`ISS-74ed1516` / `hsqsl#31` + `ISS-66092718` — `mumu2` 720p `research` Unlock + Lead `phone` `Get More` Bag Refill Fix to Unlock Embassy Lv.15 & Furnace Lv.16 — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- add 3-res clock+blue `btn_research_start_blue_720p` (`414 -> 415` anchors, strictly right half `x >= 0.48*W` clear of left yellow `立即完成 💎`) + flicker-resilient `mod_research.lua` `sEnter` (`sleep(400)` + left-edge fallback);
--- widen `btn_get_more_use_green_large` region `y1: 1620 -> 1320` to cover Row 2 `1K` green bags (`609` free `1K铁矿`), raise safe zero-spend green refill caps (`batchUses<8 / streak<6`, `large<16`, `small<12`), and add `stillHasGreenBags` guard in `mod_city_ops.lua` so per-visit caps never falsely set `tracker.getMoreExhausted = true`; 32 modules, 415 anchors, ZERO spend.
+-- Wave 56.67 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 32 (`ISS-7e6af9af` / `hsqsl#33` — Resolve 3 Wave 45 Macro Bottlenecks + Section 3.6 Probes + Row-2 Green Batch Refill — 34/39 = 87.2% built + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- (1) `EXPLORE_DEFEAT_CHURN`: replace flat 300s defeat cooldown with tiered `rt.persist` exponential backoff (`5m->15m->30m->1h->2h->4h`), reset on victory / step-down on hero upgrades, emit `explore_defeat_cooldown { cooldownSec, defeatStreak }`;
+-- (2) `IDLE_REWARD_OVERCLAIM`: enforce `>= 2.5h` (`9000s`) `rt.persist` `explore_last_chest_ts` interval & gate `explore_red`, emit `explore_chest_claimed { elapsedSinceLastSec, cooldownSec }`;
+-- (3) `RESEARCH_TAB_STARVATION`: raise `MAX_SCROLLS_PER_TAB` `2 -> 4`, add icon-free `research_node_locked_grey` (`415 -> 416` anchors) to probe/confirm grey Academy-locked Tab 1 nodes, emit `research_tab_scan_summary` on every tab scan;
+-- (4) Bonus Row-2 1-tap green batch refill (`btn_get_more_batch_green_large` `y1: 1780 -> 1320`, 0% FP on yellow `购买并使用`); 32 modules, 416 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")

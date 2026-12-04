@@ -3501,10 +3501,12 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.67 (Ops Wave 32): Widened y1 from 1780 -> 1500 so Row-2 `1K` green batch pills (`×224` at (673,1615) -> 224K in 1 tap!)
+    -- take priority over Row-1 `100` (`×14`), while staying 155px above yellow Row-5 `×23 💎115` (y=2475) — 0.00% FP!
     btn_get_more_batch_green_large = {
         mainColor = "0x25B756",
         offsets = "-56|-40|0x89FA4D,0|66|0x05831D,-89|66|0xF3FDFF,172|13|0x26B757,172|66|0x05831E,220|13|0x23B453,243|-40|0xF4FEFF",
-        region = { 559, 1780, 981, 2320 },
+        region = { 559, 1500, 981, 2320 },
         similarity = 88,
         minScore = 0.95,
         fallback = false,
@@ -3742,6 +3744,21 @@ M.RESEARCH = {
         strictRegion = true,
         tapOffset = { 0, -110 },
         capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af RESEARCH_TAB_STARVATION): Icon-free grey Academy-prereq-locked tech node
+    -- pill+rim detector extracted from `mumu1_20261204_064550_e369/cycle_1_before.png` (`1440x2560`), allowing Tab 1 (`发展`)
+    -- to accurately distinguish Academy-locked nodes from empty/broken scans and trigger Academy prereq jump or cached skip!
+    research_node_locked_grey = {
+        mainColor = "0x0E457D",
+        offsets = "-90|-38|0xF7F6E9,-15|-77|0x83888F,-120|-77|0x062940,-60|-77|0x4B5562,-45|-29|0x283E5A",
+        region = { 100, 480, 1340, 2300 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -60, -137 },
+        capture = { 1440, 2560 },
         attach = "center",
     },
 }

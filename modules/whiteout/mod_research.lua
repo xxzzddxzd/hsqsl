@@ -33,7 +33,7 @@ local TAB_TAPS = {
     [3] = { x = 1175, y = 365, label = "research_tab_battle", name = "battle" },
 }
 
-local MAX_SCROLLS_PER_TAB = 2
+local MAX_SCROLLS_PER_TAB = 4
 local MAX_FREE_RESEARCH_SPEEDUPS = 8
 
 function M.registerFlow(rt, tracker, anchors, opts)
@@ -48,6 +48,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local sEnter = prefix .. "_enter"
     local sTree = prefix .. "_tree"
     local sExit = prefix .. "_exit"
+
+    local function newTabStats()
+        return {
+            [1] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+            [2] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+            [3] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+        }
+    end
 
     local st = {
         phase = 0,
@@ -78,6 +86,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         speedupsUsed = 0,
         noEligible = false,
         prereqLockedBuilderBusy = false,
+        tabStats = newTabStats(),
     }
 
     local function resetLocal()
@@ -109,6 +118,39 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.speedupsUsed = 0
         st.noEligible = false
         st.prereqLockedBuilderBusy = false
+        st.tabStats = newTabStats()
+    end
+
+    -- Wave 56.67 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary` once per visited tab!
+    local function emitTabScanSummary(r, tabIdx, reason)
+        local ts = st.tabStats and st.tabStats[tabIdx]
+        if not ts or ts.emitted then return end
+        ts.emitted = true
+        local tabMeta = TAB_TAPS[tabIdx]
+        local finalReason = reason
+        if not finalReason then
+            if ts.started > 0 then
+                finalReason = "started"
+            elseif ts.locked > 0 then
+                finalReason = "all_remaining_prereq_locked"
+            elseif ts.tapped > 0 then
+                finalReason = "tapped_no_start"
+            elseif ts.greySeen > 0 then
+                finalReason = "grey_locked_only"
+            else
+                finalReason = "all_maxed_or_none_visible"
+            end
+        end
+        r.trace("research_tab_scan_summary", {
+            tab = tabIdx,
+            name = tabMeta and tabMeta.name or ("tab" .. tostring(tabIdx)),
+            candidates = ts.candidates,
+            tapped = ts.tapped,
+            locked = ts.locked,
+            started = ts.started,
+            greyLockedSeen = ts.greySeen,
+            reason = finalReason,
+        })
     end
 
     local function finish(r, reason)
@@ -153,6 +195,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local function markResearchStarted(r, source)
         if not st.startedAny then
             st.startedAny = true
+            if st.tabStats and st.tabStats[st.currentTab] then
+                st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
+            end
             nav.persistDelete(r, "research_prereq_locked_until_ts")
             if summary then
                 summary.researchStarted = (summary.researchStarted or 0) + 1
@@ -164,6 +209,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 scroll = st.scrollIdx,
                 tried = st.triedCount,
             })
+            if st.currentTab >= 1 and st.currentTab <= #TAB_TAPS then
+                emitTabScanSummary(r, st.currentTab, "started")
+            end
         end
     end
 
@@ -506,6 +554,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
             if hasPrereqGoto then
                 st.prereqLockedCount = st.prereqLockedCount + 1
+                if st.tabStats and st.tabStats[st.currentTab] then
+                    st.tabStats[st.currentTab].locked = st.tabStats[st.currentTab].locked + 1
+                end
                 if st.lastNode and (st.lastNode.scroll == 0 or st.prereqJumpTab == 0) then
                     st.prereqJumpTab = st.lastNode.tab
                     st.prereqJumpScroll = st.lastNode.scroll or 0
@@ -611,11 +662,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Visual scan of current viewport across all 12 grid bands (never taps MAX or grey locked nodes!)
+            -- Visual scan of current viewport across all 12 grid bands (never taps MAX or grey locked nodes first!)
+            local curTabStats = st.tabStats and st.tabStats[st.currentTab]
             local nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
             if nx then
                 st.triedNodes[nodeKey] = true
                 st.triedCount = st.triedCount + 1
+                if curTabStats then
+                    curTabStats.candidates = curTabStats.candidates + 1
+                    curTabStats.tapped = curTabStats.tapped + 1
+                end
                 st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, x = nx, y = ny, key = nodeKey }
                 st.startPending = false
                 st.startAttempts = 0
@@ -634,7 +690,42 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- No untried unmaxed node in visible viewport -> bounded vertical scroll (1-2 swipes/tab)
+            -- Wave 56.67 (RESEARCH_TAB_STARVATION): Record visible grey Academy-locked tech nodes (`research_node_locked_grey`)
+            -- while scrolling, so if ALL unlocked nodes on this tab are MAX we probe 1 grey locked node to confirm Academy prereq lock!
+            if curTabStats and curTabStats.tapped == 0 and not curTabStats.greyTapped
+                and anchors.research_node_locked_grey then
+                local gx, gy, gm = r.find("research_node_locked_grey", { quiet = true })
+                if gx then
+                    curTabStats.greySeen = curTabStats.greySeen + 1
+                    if not curTabStats.greyNode then
+                        curTabStats.greyNode = { x = gx, y = gy, m = gm, scroll = st.scrollIdx }
+                    end
+                    -- If we already reached bottom of bounded scroll or found a grey locked node with 0 bright nodes on scroll >= 2,
+                    -- probe it ONCE immediately while it's in the live viewport!
+                    if st.scrollIdx >= 2 then
+                        curTabStats.greyTapped = true
+                        curTabStats.tapped = curTabStats.tapped + 1
+                        st.triedCount = st.triedCount + 1
+                        st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = 0, x = gx, y = gy, key = "grey:" .. tostring(st.currentTab) }
+                        st.startPending = false
+                        st.startAttempts = 0
+                        r.resetStagnation()
+                        tracker.tapMatch(r, anchors, "research_node_locked_grey", gx, gy, gm, delay + 600)
+                        r.trace("research_visual_node_tap", {
+                            tab = st.currentTab,
+                            scroll = st.scrollIdx,
+                            band = 0,
+                            kind = "grey_locked_probe",
+                            x = gx,
+                            y = gy,
+                            tried = st.triedCount,
+                        })
+                        return
+                    end
+                end
+            end
+
+            -- No untried unmaxed node in visible viewport -> bounded vertical scroll (up to 4 swipes/tab so Lv.13-15 Tab 1 reaches Tier III/IV!)
             if st.scrollIdx < MAX_SCROLLS_PER_TAB then
                 st.scrollIdx = st.scrollIdx + 1
                 r.resetStagnation()
@@ -647,7 +738,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Exhausted scrolls on current tab -> advance to next tab (Growth -> Economy -> Battle)
+            -- Exhausted scrolls on current tab -> emit Section 3.6 `research_tab_scan_summary` and advance to next tab!
+            emitTabScanSummary(r, st.currentTab)
             if st.currentTab < #TAB_TAPS then
                 st.currentTab = st.currentTab + 1
                 st.scrollIdx = 0

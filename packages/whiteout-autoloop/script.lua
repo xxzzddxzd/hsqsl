@@ -5014,7 +5014,7 @@ attach = "center",
 btn_get_more_batch_green_large = {
 mainColor = "0x25B756",
 offsets = "-56|-40|0x89FA4D,0|66|0x05831D,-89|66|0xF3FDFF,172|13|0x26B757,172|66|0x05831E,220|13|0x23B453,243|-40|0xF4FEFF",
-region = { 559, 1780, 981, 2320 },
+region = { 559, 1500, 981, 2320 },
 similarity = 88,
 minScore = 0.95,
 fallback = false,
@@ -5242,6 +5242,18 @@ fallback = false,
 strictRegion = true,
 tapOffset = { 0, -110 },
 capture = { 1440, 3200 },
+attach = "center",
+},
+research_node_locked_grey = {
+mainColor = "0x0E457D",
+offsets = "-90|-38|0xF7F6E9,-15|-77|0x83888F,-120|-77|0x062940,-60|-77|0x4B5562,-45|-29|0x283E5A",
+region = { 100, 480, 1340, 2300 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { -60, -137 },
+capture = { 1440, 2560 },
 attach = "center",
 },
 }
@@ -8425,6 +8437,26 @@ return "explore_idle_chest_720p"
 end
 return nil
 end
+local EXPLORE_CHEST_COOLDOWN_SEC = tonumber(opts.exploreChestCooldownSec) or 9000
+local function isExploreChestReady(r)
+local lastTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
+if lastTs <= 0 then return true end
+return (os.time() - lastTs) >= EXPLORE_CHEST_COOLDOWN_SEC
+end
+local function recordExploreChestClaimed(r, source)
+local nowTs = os.time()
+local prevTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
+local elapsedSec = (prevTs > 0) and math.max(0, nowTs - prevTs) or 0
+nav.persistSet(r, "explore_last_chest_ts", nowTs)
+if summary then
+summary.exploreChestClaimed = true
+end
+r.trace("explore_chest_claimed", {
+source = source or "hub",
+elapsedSinceLastSec = elapsedSec,
+cooldownSec = EXPLORE_CHEST_COOLDOWN_SEC,
+})
+end
 local function resetFlow(r)
 leaveCombatCritical(r)
 st.enterMisses = 0
@@ -8474,10 +8506,6 @@ end
 end
 r.resetStagnation()
 end
-local targetUntil = os.time() + 300
-if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
-nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
-end
 if not (alreadyTapped and type(source) == "string" and source:find("post_interrupt", 1, true)) then
 r.trace("explore_battle_defeat", { source = source or "flow", battlesWon = st.battlesWon })
 end
@@ -8485,10 +8513,24 @@ tracker.exploreDefeated = false
 if type(opts.onDefeat) == "function" then
 opts.onDefeat(r)
 else
+local streak = (tonumber(nav.persistGet(r, "explore_defeat_streak")) or 0) + 1
+nav.persistSet(r, "explore_defeat_streak", streak)
+local sched = { 300, 900, 1800, 3600, 7200, 14400 }
+local cdSec = sched[math.min(streak, #sched)]
+local targetUntil = os.time() + cdSec
+if (tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0) < targetUntil then
+nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
+end
 tracker.exploreDefeatRound = tracker.totalRounds or 0
 if summary then
 summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
 end
+r.trace("explore_defeat_cooldown", {
+source = source or "flow",
+cooldownSec = cdSec,
+defeatStreak = streak,
+defeats = summary and summary.exploreDefeats or streak,
+})
 end
 st.exitTicks = 0
 if nav.isInCity(r, anchors) then
@@ -8563,16 +8605,19 @@ end
 if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
 st.chestDone = true
 st.hubWait = 0
-if summary then
-summary.exploreChestClaimed = true
-end
-r.trace("explore_chest_claimed", {})
+recordExploreChestClaimed(r, "hub")
 return
 end
 if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 900 }) then
 st.chestDone = true
 st.hubWait = 0
 return
+end
+if not st.chestDone and not isExploreChestReady(r) then
+st.chestDone = true
+r.trace("explore_chest_cooldown_skip", {
+cooldownSec = EXPLORE_CHEST_COOLDOWN_SEC,
+})
 end
 local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
 if chestAnchor then
@@ -8667,10 +8712,7 @@ return finishFlow(r, "exploration_deploy_returned_city")
 end
 if r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
 st.chestDone = true
-if summary then
-summary.exploreChestClaimed = true
-end
-r.trace("explore_chest_claimed", { source = "deploy_late_popup" })
+recordExploreChestClaimed(r, "deploy_late_popup")
 return sHub
 end
 if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 750 })
@@ -19670,7 +19712,7 @@ local TAB_TAPS = {
 [2] = { x = 720, y = 365, label = "research_tab_eco", name = "economy" },
 [3] = { x = 1175, y = 365, label = "research_tab_battle", name = "battle" },
 }
-local MAX_SCROLLS_PER_TAB = 2
+local MAX_SCROLLS_PER_TAB = 4
 local MAX_FREE_RESEARCH_SPEEDUPS = 8
 function M.registerFlow(rt, tracker, anchors, opts)
 opts = opts or {}
@@ -19683,6 +19725,13 @@ local delay = tracker.actionDelayMs
 local sEnter = prefix .. "_enter"
 local sTree = prefix .. "_tree"
 local sExit = prefix .. "_exit"
+local function newTabStats()
+return {
+[1] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+[2] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+[3] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+}
+end
 local st = {
 phase = 0,
 currentTab = 0,
@@ -19712,6 +19761,7 @@ getMoreBatchUses = 0,
 speedupsUsed = 0,
 noEligible = false,
 prereqLockedBuilderBusy = false,
+tabStats = newTabStats(),
 }
 local function resetLocal()
 st.phase = 0
@@ -19742,6 +19792,37 @@ st.getMoreBatchUses = 0
 st.speedupsUsed = 0
 st.noEligible = false
 st.prereqLockedBuilderBusy = false
+st.tabStats = newTabStats()
+end
+local function emitTabScanSummary(r, tabIdx, reason)
+local ts = st.tabStats and st.tabStats[tabIdx]
+if not ts or ts.emitted then return end
+ts.emitted = true
+local tabMeta = TAB_TAPS[tabIdx]
+local finalReason = reason
+if not finalReason then
+if ts.started > 0 then
+finalReason = "started"
+elseif ts.locked > 0 then
+finalReason = "all_remaining_prereq_locked"
+elseif ts.tapped > 0 then
+finalReason = "tapped_no_start"
+elseif ts.greySeen > 0 then
+finalReason = "grey_locked_only"
+else
+finalReason = "all_maxed_or_none_visible"
+end
+end
+r.trace("research_tab_scan_summary", {
+tab = tabIdx,
+name = tabMeta and tabMeta.name or ("tab" .. tostring(tabIdx)),
+candidates = ts.candidates,
+tapped = ts.tapped,
+locked = ts.locked,
+started = ts.started,
+greyLockedSeen = ts.greySeen,
+reason = finalReason,
+})
 end
 local function finish(r, reason)
 local triggeredCooldown = st.noEligible and not st.startedAny and not st.wasBusy
@@ -19784,6 +19865,9 @@ end
 local function markResearchStarted(r, source)
 if not st.startedAny then
 st.startedAny = true
+if st.tabStats and st.tabStats[st.currentTab] then
+st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
+end
 nav.persistDelete(r, "research_prereq_locked_until_ts")
 if summary then
 summary.researchStarted = (summary.researchStarted or 0) + 1
@@ -19795,6 +19879,9 @@ tab = st.currentTab,
 scroll = st.scrollIdx,
 tried = st.triedCount,
 })
+if st.currentTab >= 1 and st.currentTab <= #TAB_TAPS then
+emitTabScanSummary(r, st.currentTab, "started")
+end
 end
 end
 local function tapResearchTab(r, tabTap)
@@ -20100,6 +20187,9 @@ or (anchors.modal_close_x_mid and r.exists("modal_close_x_mid", { quiet = true }
 or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
 if hasPrereqGoto then
 st.prereqLockedCount = st.prereqLockedCount + 1
+if st.tabStats and st.tabStats[st.currentTab] then
+st.tabStats[st.currentTab].locked = st.tabStats[st.currentTab].locked + 1
+end
 if st.lastNode and (st.lastNode.scroll == 0 or st.prereqJumpTab == 0) then
 st.prereqJumpTab = st.lastNode.tab
 st.prereqJumpScroll = st.lastNode.scroll or 0
@@ -20198,10 +20288,15 @@ r.trace("research_switch_tab", { tab = 1, name = tabTap.name })
 tapResearchTab(r, tabTap)
 return
 end
+local curTabStats = st.tabStats and st.tabStats[st.currentTab]
 local nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
 if nx then
 st.triedNodes[nodeKey] = true
 st.triedCount = st.triedCount + 1
+if curTabStats then
+curTabStats.candidates = curTabStats.candidates + 1
+curTabStats.tapped = curTabStats.tapped + 1
+end
 st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, x = nx, y = ny, key = nodeKey }
 st.startPending = false
 st.startAttempts = 0
@@ -20219,6 +20314,36 @@ tried = st.triedCount,
 })
 return
 end
+if curTabStats and curTabStats.tapped == 0 and not curTabStats.greyTapped
+and anchors.research_node_locked_grey then
+local gx, gy, gm = r.find("research_node_locked_grey", { quiet = true })
+if gx then
+curTabStats.greySeen = curTabStats.greySeen + 1
+if not curTabStats.greyNode then
+curTabStats.greyNode = { x = gx, y = gy, m = gm, scroll = st.scrollIdx }
+end
+if st.scrollIdx >= 2 then
+curTabStats.greyTapped = true
+curTabStats.tapped = curTabStats.tapped + 1
+st.triedCount = st.triedCount + 1
+st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = 0, x = gx, y = gy, key = "grey:" .. tostring(st.currentTab) }
+st.startPending = false
+st.startAttempts = 0
+r.resetStagnation()
+tracker.tapMatch(r, anchors, "research_node_locked_grey", gx, gy, gm, delay + 600)
+r.trace("research_visual_node_tap", {
+tab = st.currentTab,
+scroll = st.scrollIdx,
+band = 0,
+kind = "grey_locked_probe",
+x = gx,
+y = gy,
+tried = st.triedCount,
+})
+return
+end
+end
+end
 if st.scrollIdx < MAX_SCROLLS_PER_TAB then
 st.scrollIdx = st.scrollIdx + 1
 r.resetStagnation()
@@ -20230,6 +20355,7 @@ afterMs = delay + 550,
 })
 return
 end
+emitTabScanSummary(r, st.currentTab)
 if st.currentTab < #TAB_TAPS then
 st.currentTab = st.currentTab + 1
 st.scrollIdx = 0
@@ -28856,7 +28982,7 @@ hero_recruit = 180,
 events = 300,
 intel = 1500,
 gather = 180,
-explore = 180,
+explore = 900,
 arena = 3600,
 }
 local persistedCooldowns = {}
@@ -29094,6 +29220,8 @@ round = currentRound(),
 })
 end
 end
+local EXPLORE_DEFEAT_BACKOFF_SCHEDULE = { 300, 900, 1800, 3600, 7200, 14400 }
+local EXPLORE_CHEST_COOLDOWN_SEC = 9000
 local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
 local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 120)
 local exploreDefeatCooldownSec = opts.exploreDefeatCooldownSec ~= nil
@@ -29109,6 +29237,11 @@ nav.persistDelete(rt, "explore_defeat_until_ts")
 nav.persistDelete(rt, "post_defeat_hero_checked_ts")
 end
 return false
+end
+local function isExploreChestReady()
+local lastTs = tonumber(nav.persistGet(rt, "explore_last_chest_ts")) or 0
+if lastTs <= 0 then return true end
+return (os.time() - lastTs) >= EXPLORE_CHEST_COOLDOWN_SEC
 end
 local function armPostDefeatHeroCheck()
 if isEmptyLocked("hero") then
@@ -29127,37 +29260,52 @@ local restoredDefeatCooldown = false
 if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
 local defeatUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or os.time()
 local remSec = math.max(1, defeatUntil - os.time())
-markCooldown("explore", exploreDefeatCooldownRounds, remSec)
-markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
+markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
 armPostDefeatHeroCheck()
 restoredDefeatCooldown = true
 end
-local function clearExploreDefeatCooldown()
+local function clearExploreDefeatCooldown(reason)
 nav.persistDelete(rt, "explore_defeat_until_ts")
 nav.persistDelete(rt, "post_defeat_hero_checked_ts")
 tracker.postDefeatHeroCheck = false
+if reason == "victory" or reason == nil then
+nav.persistDelete(rt, "explore_defeat_streak")
+else
+local curStreak = tonumber(nav.persistGet(rt, "explore_defeat_streak")) or 0
+if curStreak > 1 then
+nav.persistSet(rt, "explore_defeat_streak", math.max(1, math.floor(curStreak / 2)))
+else
+nav.persistDelete(rt, "explore_defeat_streak")
+end
+end
 end
 local function recordExploreDefeat(r, source)
-local targetUntil = exploreDefeatCooldownSec > 0 and (os.time() + exploreDefeatCooldownSec) or 0
-local curUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or 0
+local defeatStreak = (tonumber(nav.persistGet(r, "explore_defeat_streak")) or 0) + 1
+nav.persistSet(r, "explore_defeat_streak", defeatStreak)
+local schedSec = EXPLORE_DEFEAT_BACKOFF_SCHEDULE[math.min(defeatStreak, #EXPLORE_DEFEAT_BACKOFF_SCHEDULE)]
+local cdSec = (exploreDefeatCooldownSec > 0) and math.max(exploreDefeatCooldownSec, schedSec) or 0
+local targetUntil = cdSec > 0 and (os.time() + cdSec) or 0
+local curUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
 if targetUntil > curUntil then
-nav.persistSet(rt, "explore_defeat_until_ts", targetUntil)
+nav.persistSet(r, "explore_defeat_until_ts", targetUntil)
 curUntil = targetUntil
 end
 local remSec = isExploreDefeatLocked()
 and math.max(1, curUntil - os.time())
-or exploreDefeatCooldownSec
-markCooldown("explore", exploreDefeatCooldownRounds, remSec)
-markCooldown("guide", guideDefeatCooldownRounds, math.max(180, remSec))
+or cdSec
+markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
 armPostDefeatHeroCheck()
 summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
 tracker.exploreDefeated = false
 tracker.inExploreCombat = false
 r.trace("explore_defeat_cooldown", {
 source = source or "unknown",
-cooldownRounds = exploreDefeatCooldownRounds,
+cooldownRounds = math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)),
 guideCooldownRounds = guideDefeatCooldownRounds,
 cooldownSec = remSec,
+defeatStreak = defeatStreak,
 defeats = summary.exploreDefeats,
 round = currentRound(),
 })
@@ -29416,7 +29564,7 @@ onDefeat = function(r)
 recordExploreDefeat(r, "exploration_flow")
 end,
 onVictory = function()
-clearExploreDefeatCooldown()
+clearExploreDefeatCooldown("victory")
 clearEmptyLock("explore", true)
 end,
 onBlocked = function(r, reason)
@@ -29943,17 +30091,20 @@ if curChiefOrdersYield > (tracker._prevChiefOrdersYield or 0) then
 tracker._prevChiefOrdersYield = curChiefOrdersYield
 clearEmptyLock("chief_orders", true)
 end
-if ((summary.heroLevelUps or 0) > 0
-or (summary.heroStarUps or 0) > 0
-or (summary.heroSkillUps or 0) > 0
-or tracker.heroShardUnlocked == true) then
 if tracker.heroShardUnlocked then
 tracker.heroShardUnlocked = false
 clearEmptyLock("hero", true)
 end
+local heroUpgradesNow = (summary.heroLevelUps or 0)
++ (summary.heroStarUps or 0)
++ (summary.heroSkillUps or 0)
++ (summary.heroGearUpgrades or 0)
+if heroUpgradesNow > (tracker._lastExploreUnlockHeroUpgrades or 0) then
+tracker._lastExploreUnlockHeroUpgrades = heroUpgradesNow
 if type(tonumber(nav.persistGet(r, "explore_defeat_until_ts"))) == "number" then
-clearExploreDefeatCooldown()
-r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded" })
+clearExploreDefeatCooldown("hero_upgraded")
+clearCooldown("explore")
+r.trace("explore_defeat_cooldown_cleared", { reason = "hero_upgraded", upgrades = heroUpgradesNow })
 end
 end
 if maxCycles > 0 and cycleCount >= maxCycles then
@@ -30538,7 +30689,8 @@ end
 if allowGuide and not exploreDefeatLocked and isReady("guide") then
 return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
 end
-if allowExplore and not exploreDefeatLocked and isReady("explore")
+local exploreChestReady = isExploreChestReady()
+if allowExplore and not exploreDefeatLocked and exploreChestReady and isReady("explore")
 and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
 return dispatchTo(r, "explore_red", sExpEnter, "explore")
 end
