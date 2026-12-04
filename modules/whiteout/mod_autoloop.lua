@@ -24,6 +24,7 @@ local modBankEmbassy = require("whiteout.mod_bank_embassy")
 local modPlayer = require("whiteout.mod_player")
 local modTrapJoy = require("whiteout.mod_trap_joy")
 local modMercDuel = require("whiteout.mod_merc_duel")
+local modAccelOps = require("whiteout.mod_accel_ops")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -254,6 +255,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "merc_duel" or soloMod == "mod_merc_duel" then
         return modMercDuel.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.60 (ISS-ae4942b2 / N_accel_ops): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "accel_ops"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "accel_ops" or soloMod == "mod_accel_ops" then
+        return modAccelOps.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -278,6 +284,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowPlayer = allowModule("player", opts.allowPlayer)
     local allowTrapJoy = allowModule("trap_joy", opts.allowTrapJoy)
     local allowMercDuel = allowModule("merc_duel", opts.allowMercDuel)
+    local allowAccelOps = allowModule("accel_ops", opts.allowAccelOps)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -332,6 +339,7 @@ function M.register(rt, tracker, anchors, opts)
         playerUpgrades = 0,
         trapJoyActions = 0,
         mercDuelActions = 0,
+        accelOpsBoosts = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -349,6 +357,7 @@ function M.register(rt, tracker, anchors, opts)
             player = 0,
             trap_joy = 0,
             merc_duel = 0,
+            accel_ops = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -403,6 +412,7 @@ function M.register(rt, tracker, anchors, opts)
         player = 21600,
         trap_joy = 10800,
         merc_duel = 10800,
+        accel_ops = 1800,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -937,6 +947,20 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("merc_duel", 1200, 10800)
             setEmptyUntil("merc_duel", os.time() + 10800)
             r.trace("merc_duel_cooldown_set", { reason = reason, cooldownSec = 10800 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sAccelOpsEnter = modAccelOps.registerAccelOpsFlow(rt, tracker, anchors, {
+        prefix = "loop_accel_ops",
+        maxSpeedupsPerVisit = tonumber(opts.maxAccelOpsSpeedups) or 6,
+        onDone = function(r, reason, uses)
+            local cdSec = ((tonumber(uses) or 0) > 0) and 1800 or 3600
+            local cdRounds = ((tonumber(uses) or 0) > 0) and 900 or 1800
+            markCooldown("accel_ops", cdRounds, cdSec)
+            setEmptyUntil("accel_ops", os.time() + cdSec)
+            r.trace("accel_ops_cooldown_set", { reason = reason, uses = uses or 0, cooldownSec = cdSec })
         end,
         nextState = hubState,
         summary = summary,
@@ -2312,6 +2336,12 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.59 (N_merc_duel / ISS-fd177f37): Low-overhead 3h periodic Mercenary & Alliance Duel check!
         if allowMercDuel and isReady("merc_duel") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
+        end
+
+        -- Wave 56.60 (N_accel_ops / ISS-ae4942b2): Low-overhead 30m–60m periodic 4-Line Free Speedup Orchestrator
+        -- (Hospital -> Build -> Research -> Troops; Quick-Queue gated with `rt.persist` cooldown so core F25 loops stay healthy!).
+        if allowAccelOps and isReady("accel_ops") and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "accel_ops", sAccelOpsEnter, "accel_ops", 900, 1800)
         end
 
         -- 3. Idle / Cycle Watch

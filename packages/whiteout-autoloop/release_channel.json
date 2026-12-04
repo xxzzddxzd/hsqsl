@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.59",
-  "previousVersion": "1.50.58",
-  "verifiedRunId": "phone_20261204_013534_3efb",
+  "promotedVersion": "1.50.60",
+  "previousVersion": "1.50.59",
+  "verifiedRunId": "mumu2_20261204_024239_86b9",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 24 v1.50.59 (N_merc_duel ISS-fd177f37 + mumu2 ISS-cf427795 + ISS-8f518cf4): 4/4 solo_merc_duel_scenarios (64/64 total), crossSliceGlobalCount=0, GM_ASSET_ZERO_SPEND_GATE=strict pass; independent L2 QA verified L3+L4 across phone (phone_20261204_013534_3efb + phone_20261204_013700_a986, Power +1,392, 0 spend), mumu1 (mumu1_20261204_014152_bc52 + mumu1_20261204_014255_21b8, 0 spend), mumu2 (mumu2_20261204_014711_4654 + mumu2_20261204_014807_d89d, 2c, 0 spend); 2 Merc/Duel PNGs archived to golden_corpus (62 total).",
-  "promotedAt": "2026-12-04T01:53:43.607Z",
+  "qaNotes": "Ops Wave 25 v1.50.60 N_accel_ops (mod_accel_ops.lua) 3-device L1-L4 verified: phone L3=phone_20261204_021910_0cd4 (PASS,0 fragile) + L4=phone_20261204_022024_2cc5 (82r/65a,0 issues); mumu1 L3=mumu1_20261204_022631_debf (DRY_COMMIT_PASS,0 fragile) + L4=mumu1_20261204_022725_4c97 (73r/45a,0 issues); mumu2 L3=mumu2_20261204_023412_e97d (DRY_COMMIT_PASS,0 fragile) + L4=mumu2_20261204_024239_86b9 (45r/27a,0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. ISS-ae4942b2 & ISS-4d6494bc resolved.",
+  "promotedAt": "2026-12-04T02:47:27.666Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.40",
-      "previousVersion": "1.50.39",
-      "verifiedRunId": "phone_20261203_113628_9e08",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "3-Device P4 Full QA passed on v1.50.40 (new mod_hospital.lua, 345 anchors, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): phone (phone_20261203_113628_9e08, 2/2 cycles, 0 issues, exploreWins=2, 0 hospital FPs, 0 spend) + mumu1 (mumu1_20261203_114157_c7d0, 1/1 cycle, 0 issues, furnaceUpgrades=1, troops=S, 6448->6448 0 spend) + mumu2 (mumu2_20261203_114517_120c, 1/1 cycle, 0 issues, 0 hospital FPs, 0 spend). Closes ISS-c46e8c68.",
-      "promotedAt": "2026-12-03T11:48:27.641Z"
-    },
     {
       "action": "promote",
       "version": "1.50.41",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 24 v1.50.59 (N_merc_duel ISS-fd177f37 + mumu2 ISS-cf427795 + ISS-8f518cf4): 4/4 solo_merc_duel_scenarios (64/64 total), crossSliceGlobalCount=0, GM_ASSET_ZERO_SPEND_GATE=strict pass; independent L2 QA verified L3+L4 across phone (phone_20261204_013534_3efb + phone_20261204_013700_a986, Power +1,392, 0 spend), mumu1 (mumu1_20261204_014152_bc52 + mumu1_20261204_014255_21b8, 0 spend), mumu2 (mumu2_20261204_014711_4654 + mumu2_20261204_014807_d89d, 2c, 0 spend); 2 Merc/Duel PNGs archived to golden_corpus (62 total).",
       "promotedAt": "2026-12-04T01:53:43.607Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.60",
+      "previousVersion": "1.50.59",
+      "verifiedRunId": "mumu2_20261204_024239_86b9",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 25 v1.50.60 N_accel_ops (mod_accel_ops.lua) 3-device L1-L4 verified: phone L3=phone_20261204_021910_0cd4 (PASS,0 fragile) + L4=phone_20261204_022024_2cc5 (82r/65a,0 issues); mumu1 L3=mumu1_20261204_022631_debf (DRY_COMMIT_PASS,0 fragile) + L4=mumu1_20261204_022725_4c97 (73r/45a,0 issues); mumu2 L3=mumu2_20261204_023412_e97d (DRY_COMMIT_PASS,0 fragile) + L4=mumu2_20261204_024239_86b9 (45r/27a,0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. ISS-ae4942b2 & ISS-4d6494bc resolved.",
+      "promotedAt": "2026-12-04T02:47:27.666Z"
     }
   ]
 }

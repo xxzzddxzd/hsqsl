@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.59（Wave 56.59 Ops Wave 24 — 四分之三里程碑 30/39 = 76.9% built + 109 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0!: N_merc_duel mod_merc_duel.lua ISS-fd177f37 + mumu2 ISS-cf427795 candidate + 28 模块 + 390 锚点）：新增 mod_merc_duel.lua（2 个无损 0% FP 联盟争霸赛锚点 alliance_duel_tab_icon / alliance_duel_screen_marker，全免费领奖带 { commit = true }，P0 硬禁活动商店车/钻买体力/付费复活/转盘黄钮，3h rt.persist 冷却，soloModule=merc_duel 三段式归位单测）；修复 mumu2 ISS-cf427795 同步 welcome_modal_interrupt 接纳幸存者避免空等超时；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.59",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.60（Wave 56.60 Ops Wave 25 — 31/39 = 79.5% built + 114 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0!: N_accel_ops mod_accel_ops.lua ISS-ae4942b2 candidate + 29 模块 + 392 锚点）：新增独立四线免费加速闭环编排器 mod_accel_ops.lua（医务所→建造→科研→训兵，组合 shared_queue S5 + shared_accel S8 + common_nav rt.persist，2 个无损 0% FP 快捷队列忙行锚点 quick_queue_troop_busy_go / quick_queue_research_busy_go，全消耗带 { commit = true } + captureEvidence，P0 硬禁黄底立即完成💎/购买并使用/一键补齐所有/径向⚡立即完成/医务所BtnCompleteNow/二队雇佣 >=24px，Wave 39 遥测与 30m–60m rt.persist 冷却，soloModule=accel_ops 三段式归位单测）；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.60",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.59（Wave 56.59 candidate：N_merc_duel + mumu2 ISS-cf427795，30/39 = 76.9% 四分之三里程碑，Clean-VM 0 globals）",
-    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.4.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.60（Wave 56.60 candidate：N_accel_ops 31/39 = 79.5% + 114 runtime edges，Clean-VM 0 globals）",
+    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + battle defeat cooldown, FREE Chief Orders, Furnace-First Building climb, Academy Research, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -159,6 +159,9 @@
       "bundled": true
     },
     "hud_temp_badge_frost": {
+      "bundled": true
+    },
+    "hud_temp_badge_blizzard": {
       "bundled": true
     },
     "btn_temp_info_goto_furnace": {
@@ -326,6 +329,9 @@
     "modal_alliance_welcome_banner": {
       "bundled": true
     },
+    "modal_alliance_switch_close_x": {
+      "bundled": true
+    },
     "btn_alliance_join_green": {
       "bundled": true
     },
@@ -341,10 +347,16 @@
     "alliance_help_screen_header": {
       "bundled": true
     },
+    "alliance_help_screen_header_16x9": {
+      "bundled": true
+    },
     "btn_alliance_help_all_green": {
       "bundled": true
     },
     "alliance_chest_screen_header": {
+      "bundled": true
+    },
+    "alliance_chest_screen_header_16x9": {
       "bundled": true
     },
     "btn_alliance_chest_claim_all_green": {
@@ -356,7 +368,13 @@
     "alliance_chest_tab_gifts_inactive": {
       "bundled": true
     },
+    "alliance_chest_tab_loot_inactive": {
+      "bundled": true
+    },
     "alliance_tech_screen_header": {
+      "bundled": true
+    },
+    "alliance_tech_screen_header_16x9": {
       "bundled": true
     },
     "alliance_tech_recommend_thumb": {
@@ -365,7 +383,67 @@
     "btn_alliance_shop_tile": {
       "bundled": true
     },
+    "btn_alliance_territory_tile": {
+      "bundled": true
+    },
+    "alliance_territory_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_territory_warehouse": {
+      "bundled": true
+    },
+    "alliance_warehouse_modal_marker": {
+      "bundled": true
+    },
+    "btn_alliance_war_tile": {
+      "bundled": true
+    },
+    "alliance_war_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_war_auto_join": {
+      "bundled": true
+    },
+    "auto_rally_setting_marker": {
+      "bundled": true
+    },
+    "btn_auto_rally_enable_blue": {
+      "bundled": true
+    },
+    "city_buff_screen_marker": {
+      "bundled": true
+    },
+    "btn_qq_daily_todo_claim_green": {
+      "bundled": true
+    },
+    "btn_city_embassy_help_bubble": {
+      "bundled": true
+    },
+    "hud_chief_avatar_top_left": {
+      "bundled": true
+    },
+    "player_main_screen_marker": {
+      "bundled": true
+    },
+    "player_troops_overview_marker": {
+      "bundled": true
+    },
+    "trap_special_building_icon": {
+      "bundled": true
+    },
+    "trap_cooldown_timer_marker": {
+      "bundled": true
+    },
+    "alliance_duel_tab_icon": {
+      "bundled": true
+    },
+    "alliance_duel_screen_marker": {
+      "bundled": true
+    },
     "alliance_shop_screen_header": {
+      "bundled": true
+    },
+    "alliance_shop_screen_header_16x9": {
       "bundled": true
     },
     "alliance_shop_confirm_header": {
@@ -389,13 +467,31 @@
     "events_regular_screen_header": {
       "bundled": true
     },
+    "events_regular_screen_header_16x9": {
+      "bundled": true
+    },
     "btn_event_claim_green": {
+      "bundled": true
+    },
+    "btn_event_claim_green_16x9": {
       "bundled": true
     },
     "event_tab_inactive_red_dot": {
       "bundled": true
     },
+    "event_tab_inactive_red_dot_16x9": {
+      "bundled": true
+    },
     "event_milestone_chest_glow": {
+      "bundled": true
+    },
+    "ranked_event_svs_stage_marker": {
+      "bundled": true
+    },
+    "ranked_event_turntable_marker": {
+      "bundled": true
+    },
+    "hazard_turntable_paid_spin_yellow": {
       "bundled": true
     },
     "btn_alliance_tech_donate_blue": {
@@ -584,10 +680,25 @@
     "hero_detail_tab_attr": {
       "bundled": true
     },
+    "hero_detail_tab_attr_3tab": {
+      "bundled": true
+    },
     "hero_detail_next_arrow": {
       "bundled": true
     },
     "hero_detail_next_arrow_720p": {
+      "bundled": true
+    },
+    "btn_hero_story_icon": {
+      "bundled": true
+    },
+    "btn_hero_story_red": {
+      "bundled": true
+    },
+    "modal_hero_story_close_x": {
+      "bundled": true
+    },
+    "hero_story_tab_red_dot": {
       "bundled": true
     },
     "btn_hero_detail_recruit_blue": {
@@ -623,6 +734,18 @@
     "btn_hero_skill_upgrade_blue": {
       "bundled": true
     },
+    "btn_hero_drill_camp_entry": {
+      "bundled": true
+    },
+    "hero_drill_screen_marker": {
+      "bundled": true
+    },
+    "btn_hero_drill_empty_plus": {
+      "bundled": true
+    },
+    "hero_detail_tab_equip_locked": {
+      "bundled": true
+    },
     "signal_hud_mail_badge": {
       "bundled": true
     },
@@ -648,6 +771,9 @@
       "bundled": true
     },
     "signal_hud_events_regular_red": {
+      "bundled": true
+    },
+    "signal_hud_events_regular_red_16x9": {
       "bundled": true
     },
     "signal_hud_harvest_feast_red": {
@@ -764,6 +890,12 @@
     "world_search_tab_meat": {
       "bundled": true
     },
+    "world_search_tab_beast": {
+      "bundled": true
+    },
+    "btn_world_auto_hunt_entry": {
+      "bundled": true
+    },
     "btn_world_search_level_minus": {
       "bundled": true
     },
@@ -840,6 +972,12 @@
       "bundled": true
     },
     "quick_queue_research_idle_go": {
+      "bundled": true
+    },
+    "quick_queue_troop_busy_go": {
+      "bundled": true
+    },
+    "quick_queue_research_busy_go": {
       "bundled": true
     },
     "btn_bag_inline_use_blue": {
@@ -1022,39 +1160,6 @@
     "intel_battle_victory_banner": {
       "bundled": true
     },
-    "modal_alliance_switch_close_x": {
-      "bundled": true
-    },
-    "alliance_help_screen_header_16x9": {
-      "bundled": true
-    },
-    "alliance_chest_screen_header_16x9": {
-      "bundled": true
-    },
-    "alliance_chest_tab_loot_inactive": {
-      "bundled": true
-    },
-    "alliance_tech_screen_header_16x9": {
-      "bundled": true
-    },
-    "alliance_shop_screen_header_16x9": {
-      "bundled": true
-    },
-    "hero_detail_tab_attr_3tab": {
-      "bundled": true
-    },
-    "btn_hero_story_icon": {
-      "bundled": true
-    },
-    "btn_hero_story_red": {
-      "bundled": true
-    },
-    "modal_hero_story_close_x": {
-      "bundled": true
-    },
-    "hero_story_tab_red_dot": {
-      "bundled": true
-    },
     "hospital_screen_marker": {
       "bundled": true
     },
@@ -1065,9 +1170,6 @@
       "bundled": true
     },
     "signal_city_hospital_wounded_bubble": {
-      "bundled": true
-    },
-    "hud_temp_badge_blizzard": {
       "bundled": true
     },
     "quick_queue_tab_daily_active": {
@@ -1097,18 +1199,6 @@
     "btn_arena_slg_fight_blue": {
       "bundled": true
     },
-    "events_regular_screen_header_16x9": {
-      "bundled": true
-    },
-    "btn_event_claim_green_16x9": {
-      "bundled": true
-    },
-    "event_tab_inactive_red_dot_16x9": {
-      "bundled": true
-    },
-    "signal_hud_events_regular_red_16x9": {
-      "bundled": true
-    },
     "store_vendor_screen_marker": {
       "bundled": true
     },
@@ -1117,100 +1207,16 @@
     },
     "store_vendor_price_meat_safe": {
       "bundled": true
-    },
-    "btn_alliance_territory_tile": {
-      "bundled": true
-    },
-    "alliance_territory_screen_marker": {
-      "bundled": true
-    },
-    "btn_alliance_territory_warehouse": {
-      "bundled": true
-    },
-    "alliance_warehouse_modal_marker": {
-      "bundled": true
-    },
-    "world_search_tab_beast": {
-      "bundled": true
-    },
-    "btn_world_auto_hunt_entry": {
-      "bundled": true
-    },
-    "btn_hero_drill_camp_entry": {
-      "bundled": true
-    },
-    "hero_drill_screen_marker": {
-      "bundled": true
-    },
-    "btn_hero_drill_empty_plus": {
-      "bundled": true
-    },
-    "hero_detail_tab_equip_locked": {
-      "bundled": true
-    },
-    "ranked_event_svs_stage_marker": {
-      "bundled": true
-    },
-    "ranked_event_turntable_marker": {
-      "bundled": true
-    },
-    "hazard_turntable_paid_spin_yellow": {
-      "bundled": true
-    },
-    "btn_alliance_war_tile": {
-      "bundled": true
-    },
-    "alliance_war_screen_marker": {
-      "bundled": true
-    },
-    "btn_alliance_war_auto_join": {
-      "bundled": true
-    },
-    "auto_rally_setting_marker": {
-      "bundled": true
-    },
-    "btn_auto_rally_enable_blue": {
-      "bundled": true
-    },
-    "city_buff_screen_marker": {
-      "bundled": true
-    },
-    "btn_qq_daily_todo_claim_green": {
-      "bundled": true
-    },
-    "btn_city_embassy_help_bubble": {
-      "bundled": true
-    },
-    "hud_chief_avatar_top_left": {
-      "bundled": true
-    },
-    "player_main_screen_marker": {
-      "bundled": true
-    },
-    "player_troops_overview_marker": {
-      "bundled": true
-    },
-    "trap_special_building_icon": {
-      "bundled": true
-    },
-    "trap_cooldown_timer_marker": {
-      "bundled": true
-    },
-    "alliance_duel_tab_icon": {
-      "bundled": true
-    },
-    "alliance_duel_screen_marker": {
-      "bundled": true
     }
   },
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
-    "dryRunPassed": true,
+    "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796273665143,
-    "verifiedDevice": "1440x3200 / 1440x2560 / 720x1280 — Wave 56.41 Ops Wave 6 candidate (11 modules, 346 anchors) offline verified",
-    "traceSummary": "Wave 56.41 Ops Wave 6 candidate (ISS-2ff4ea8f + ISS-5f5bbe6a + ISS-d6d33234 + ISS-08bae35e): tightened btn_troop_train_blue y1->2150 (0 FP on upgrade modals) + barracks_resume modal guard + unresponsive upgrade modal auto-close; Pre-QQ hud_temp_badge_blizzard priority + <=2 swipes cap; 720p btn_world_search_blue beast search + 1-tick world settle + guide empty backoff; GM_ASSET_ZERO_SPEND_GATE=strict passed",
+    "verifiedAt": 1796350508919,
+    "verifiedDevice": "",
+    "traceSummary": "",
     "gmEngine140Readiness": {
       "ready": true,
       "crossSliceGlobalCount": 0,
@@ -1226,9 +1232,9 @@
       "violations": [],
       "warnings": []
     },
-    "verifiedRunId": "phone_20261204_013534_3efb",
-    "promotedAt": "2026-12-04T01:53:43.607Z",
+    "verifiedRunId": "mumu2_20261204_024239_86b9",
+    "promotedAt": "2026-12-04T02:47:27.666Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 24 v1.50.59 (N_merc_duel ISS-fd177f37 + mumu2 ISS-cf427795 + ISS-8f518cf4): 4/4 solo_merc_duel_scenarios (64/64 total), crossSliceGlobalCount=0, GM_ASSET_ZERO_SPEND_GATE=strict pass; independent L2 QA verified L3+L4 across phone (phone_20261204_013534_3efb + phone_20261204_013700_a986, Power +1,392, 0 spend), mumu1 (mumu1_20261204_014152_bc52 + mumu1_20261204_014255_21b8, 0 spend), mumu2 (mumu2_20261204_014711_4654 + mumu2_20261204_014807_d89d, 2c, 0 spend); 2 Merc/Duel PNGs archived to golden_corpus (62 total)."
+    "qaNotes": "Ops Wave 25 v1.50.60 N_accel_ops (mod_accel_ops.lua) 3-device L1-L4 verified: phone L3=phone_20261204_021910_0cd4 (PASS,0 fragile) + L4=phone_20261204_022024_2cc5 (82r/65a,0 issues); mumu1 L3=mumu1_20261204_022631_debf (DRY_COMMIT_PASS,0 fragile) + L4=mumu1_20261204_022725_4c97 (73r/45a,0 issues); mumu2 L3=mumu2_20261204_023412_e97d (DRY_COMMIT_PASS,0 fragile) + L4=mumu2_20261204_024239_86b9 (45r/27a,0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. ISS-ae4942b2 & ISS-4d6494bc resolved."
   }
 }

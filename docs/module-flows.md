@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.59`**（Wave 56.59，`gmRuntime v2.6.0`，共 `28` 个核心 Lua 模块、**`390` 个无损视觉锚点**、`31` 个主调度入口 / `36` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十大业务模块 **30 / 39 = 76.9% 四分之三里程碑达成！**）
+> **对应代码基线**：**`whiteout-autoloop v1.50.60`**（Wave 56.60，`gmRuntime v2.6.0`，共 `29` 个核心 Lua 模块、**`392` 个无损视觉锚点**、`32` 个主调度入口 / `37` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十一大业务模块 **31 / 39 = 79.5% 建成 + 114 runtime edges！**）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,12 +27,12 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.59`）
+## 全局模块总览表（Master Module Overview · `v1.50.60`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.59`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`390` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.60`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`392` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.59 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.60 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.49)** | **W56.49 (P0 `ISS-52d06449`)：严禁 `modal_exit_game_cancel_orange` 在加速/升级/钻石弹窗上触发并收紧 `sim=92/minScore=0.98` (0/500 FP)，彻底杜绝误触黄「立即完成 💎」并熔断加速溢出循环** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已投产(W56.47)** | W56.47 (`ISS-cd8f0967` Col 0 Leaf-First #5)：三端 L3/L4 全绿上线，城市/野外/日常三标签读取与安全跳转已投产 |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.59` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.60` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -361,7 +361,7 @@ review_notes: "✅ 已落地（Wave 56.45 / ISS-c0330fb1）：Col 0 共享叶子
   - `isDiamondSpeedupHazard(r, anchors, opts)`：区分阻塞式全屏钻石/现金弹窗（立即 fail-closed 停发 `accel_hazard_blocked`）与加速弹窗左下角共位黄钮「立即完成 💎」（通过左侧半区几何护栏 + 动态 `btn_instant_finish_diamond_bottom` 距离校验强制 `>= 24px` 隔离）。
   - `stepAccelerate(r, anchors, nav, tracker, state, opts)` & `exitAccelModal(...)`：正白名单只点免费蓝「使用」（`btn_speedup_use_blue`），全部不可逆加速券消耗带 `{ commit = true }` + `r.captureEvidence("accel_before_commit")` 支持 PR #48 `dryCommit` 拦截；遇到 `modal_speedup_empty_prompt` 或无免费券即刻发 `accel_no_free_coupons` 写 `r.persistSet` 并经 `modal_upgrade_close_x` / `key("back")` 优雅退场。
   - `registerSoloTestFlow(rt, tracker, anchors, opts)`：仅在 `soloModule == "accel"` / `"shared_accel"` 时激活的 PR #48 三段式归位单测驱动（`homing_to_city` 含 `homing_key_back_fallback` → `accel_solo_enter` 经快捷队列跳忙队列开加速窗，无忙队列发 `accel_no_active_queue` 秒退 → `accel_solo_act` `{ commit = true, maxUses = 1 }` → `accel_homing_exit` → `SUCC_EXIT`）。
-  - **已接入复用模块**：`mod_city_ops.lua`（建造/训练加速步骤）。
+  - **已接入复用模块**：`mod_city_ops.lua`（建造/训练加速步骤）、`mod_accel_ops.lua`（四线免费加速编排器）。
 
 ```yaml
 module: shared_accel
@@ -387,7 +387,7 @@ review_notes: "✅ 已落地（Wave 56.46 / ISS-c957a416）：Col 0 共享叶子
   - `readCitySnapshot(r, anchors)` / `readWildernessSnapshot(r, anchors)` / `readDailySnapshot(r, anchors)`：结构化读取建造队列1、学院科研、兵营训兵、医务所伤兵气泡、野外行军队列、日常竞技场红点与第 2 队列雇佣风险标志。
   - `jumpToQueueRow(r, anchors, targetAnchor, opts)`：严格白名单跳转，支持 `{ commit = true }` + `r.captureEvidence("queue_before_commit")` 供 PR #48 `dryCommit` 拦截，几何与弹窗双防硬屏蔽第 2 建造队列黄色雇佣按钮 (`>= 24px`)。
   - `registerSoloTestFlow(rt, tracker, anchors, opts)`：仅在 `soloModule == "queue"` / `"shared_queue"` 时激活的 PR #48 三段式归位单测驱动（`homing_to_city` → `queue_solo_enter` → `queue_solo_act` 读取城镇+日常快照并做安全跳转预演 → `queue_homing_exit` → `SUCC_EXIT`）。
-  - **已接入复用模块**：`mod_arena.lua`（`sEnter` 日常标签入口）、`shared_accel.lua`（`accel_solo_enter` 忙队列跳转）。
+  - **已接入复用模块**：`mod_arena.lua`（`sEnter` 日常标签入口）、`shared_accel.lua`（`accel_solo_enter` 忙队列跳转）、`mod_accel_ops.lua`（四线忙队列优先级读取与跳转）。
 
 ```yaml
 module: shared_queue
@@ -598,6 +598,34 @@ anchors:
   - alliance_duel_screen_marker (M.DAILY, center, 1/1 TP, 0/499 FP)
 zero_spend_guard: P0 铁律：严禁左侧活动商店车/钻买体力/付费复活/转盘付费抽，全领奖带 commit=true (>=24px)，crossSliceGlobalCount=0
 review_notes: "✅ 已落地（Wave 56.59 / ISS-fd177f37）：N_merc_duel 建成突破 30/39 = 76.9% 四分之三里程碑 + 109 runtime edges + Clean-VM 0 globals！"
+```
+
+---
+
+### 模块 31：四线免费加速闭环编排器（建/研/训/治） (`mod_accel_ops.lua` / `N_accel_ops`)
+
+- **源文件**：[mod_accel_ops.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_accel_ops.lua)（Wave 56.60 / Phase 2 #11 / `ISS-ae4942b2` — **31 / 39 = 79.5% 建成 + 114 runtime edges！**，100% `rt.persist` Clean-VM Ready，组合 `shared_queue` (`S5_queue`) + `shared_accel` (`S8_accel`) + `common_nav` (`rt.persist`)）
+- **四线优先级与核心流程**：
+  1. **医务所治疗 (`hospital`)** → 检测医务所治疗加速 CTA 或主城伤兵气泡 → `accel_ops_hospital_boosted`
+  2. **建造 / 大熔炉 (`build`)** → 快捷队列 `城镇` `quick_queue_builder1_busy_go`（严格排除空闲与二队雇佣）→ 径向/面板加速 → `accel_ops_build_boosted`
+  3. **学院科技 (`research`)** → 快捷队列 `城镇` `quick_queue_research_busy_go`（0/296 FP，含暗进度条特征严格排除空闲科研行）→ `btn_building_radial_speedup` → `研究加速` → `accel_ops_research_boosted`
+  4. **兵营训兵 (`troops`)** → 快捷队列 `城镇` `quick_queue_troop_busy_go`（0/295 FP，`y1=1431 >= 26px` 隔离二队雇佣区）→ `btn_building_radial_speedup` → `士兵训练加速` → `accel_ops_troops_boosted`
+- **P0 零耗钻加速铁律与遥测**：
+  - 全部免费蓝钮「使用」消耗严格委托 `shared_accel.stepAccelerate` 并携带 `{ commit = true }` + `r.captureEvidence("accel_ops_before_commit")`，单趟上限 `maxSpeedupsPerVisit = 6`（单测 `1`）与溢出确认自动熔断。
+  - **P0 硬禁区 (`>= 24px`)**：严禁触碰加速窗左侧黄色「立即完成 💎」(`btn_diamond_instant_yellow` / `btn_instant_finish_diamond_bottom`)、黄色「购买并使用」(`btn_buy_use_yellow`)、底部「一键补齐所有」、建筑径向 `⚡ 立即完成` (`[490..700, 2020..2260]`)、医务所 `BtnCompleteNow` 与二队雇佣 (`modal_hire_builder_queue` / `[660..875, 1265..1405]`)。
+  - 每次免费加速输出 `accel_ops_speedup_used` + 对应分线事件；空背包/全空闲/低本未解锁立即经 `shared_accel.exitAccelModal` 关闭弹窗，输出 `accel_ops_no_speedups` / `accel_ops_no_active_queue` / `accel_ops_locked` 并持久化 `1800s`–`3600s` `rt.persist` 冷却 (`accel_ops_done_ts`)。
+  - **单测驱动**：`soloModule == "accel_ops"` / `"mod_accel_ops"` 激活 PR #48 三段式归位单测（`homing_to_city` → `accel_ops_solo_enter` → `accel_ops_solo_act` → `accel_ops_homing_exit` → `SUCC_EXIT`）。
+
+```yaml
+module: accel_ops
+source: modules/whiteout/mod_accel_ops.lua
+status: stable
+trigger: 低优先级 30m–60m (1800s–3600s) 四线免费加速巡检（医务所→建造→科研→训兵；soloModule="accel_ops" 直入三段式归位单测）
+anchors:
+  - quick_queue_troop_busy_go (M.CITY_OPS, left, 5/5 TP, 0/295 FP, y1=1431 >= 26px below 2nd Queue Hire)
+  - quick_queue_research_busy_go (M.CITY_OPS, left, 4/4 TP, 0/296 FP)
+zero_spend_guard: P0 铁律：严禁黄底立即完成💎/购买并使用/一键补齐所有/径向⚡立即完成/医务所BtnCompleteNow/二队雇佣，全消耗带 commit=true (>=24px)，crossSliceGlobalCount=0
+review_notes: "✅ 已落地（Wave 56.60 / ISS-ae4942b2）：N_accel_ops 建成达 31/39 = 79.5% + 114 runtime edges + Clean-VM 0 globals！"
 ```
 
 ---

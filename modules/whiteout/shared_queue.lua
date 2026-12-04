@@ -212,6 +212,9 @@ function M.readCitySnapshot(r, anchors)
     if anchors.quick_queue_research_idle_go and r.exists("quick_queue_research_idle_go", { quiet = true }) then
         snap.research = "idle"
         snap.researchAnchor = "quick_queue_research_idle_go"
+    elseif anchors.quick_queue_research_busy_go and r.exists("quick_queue_research_busy_go", { quiet = true }) then
+        snap.research = "busy"
+        snap.researchAnchor = "quick_queue_research_busy_go"
     elseif snap.tabActive then
         snap.research = "busy"
     end
@@ -225,6 +228,9 @@ function M.readCitySnapshot(r, anchors)
     elseif anchors.quick_queue_marksman_idle_go and r.exists("quick_queue_marksman_idle_go", { quiet = true }) then
         snap.troops = "idle"
         snap.troopsAnchor = "quick_queue_marksman_idle_go"
+    elseif anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }) then
+        snap.troops = "busy"
+        snap.troopsAnchor = "quick_queue_troop_busy_go"
     elseif snap.tabActive then
         snap.troops = "busy"
     end

@@ -1,0 +1,628 @@
+{
+  "moduleId": "accel_ops",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "accel_left_diamond_instant",
+      "panel": "ui_panel_common_commonitemacceleratepopuppanel",
+      "rect": [
+        140,
+        1810,
+        705,
+        2040
+      ],
+      "states": [
+        "accel_ops_solo_act",
+        "accel_ops_homing_exit"
+      ],
+      "reason": "P0 yellow 立即完成 diamond button inside Speedup modal"
+    },
+    {
+      "name": "accel_buy_and_use_yellow",
+      "panel": "ui_panel_common_commonitemacceleratepopuppanel",
+      "rect": [
+        520,
+        1810,
+        920,
+        2040
+      ],
+      "states": [
+        "accel_ops_solo_act"
+      ],
+      "reason": "P0 yellow 购买并使用 diamond CTA"
+    },
+    {
+      "name": "radial_diamond_instant_finish",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        490,
+        2020,
+        700,
+        2260
+      ],
+      "states": [
+        "accel_ops_solo_enter"
+      ],
+      "reason": "P0 building radial ⚡ 立即完成 diamond button"
+    },
+    {
+      "name": "second_builder_hire_queue",
+      "panel": "ui_panel_main_sub_overviewsubpanel",
+      "rect": [
+        660,
+        1265,
+        875,
+        1405
+      ],
+      "states": [
+        "accel_ops_solo_enter"
+      ],
+      "reason": "P0 2nd Construction Queue hire button (队列2 购买队列)"
+    },
+    {
+      "name": "hospital_diamond_complete_now",
+      "panel": "ui_panel_hospital_hospitalmainpanel",
+      "rect": [
+        323,
+        2966,
+        843,
+        3146
+      ],
+      "states": [
+        "accel_ops_solo_enter",
+        "accel_ops_solo_act"
+      ],
+      "reason": "P0 Hospital yellow BtnCompleteNow diamond button"
+    },
+    {
+      "name": "city_hud_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "accel_ops_solo_enter"
+      ],
+      "reason": "P0 City HUD cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "accel_ops_solo_enter",
+        "accel_ops_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> Quick-Queue (Priority 3 Research busy ahead of Troops busy) -> radial speedup -> free blue 使用 dryCommit (>=24px clear of yellow 立即完成 / 购买并使用 / 2nd Queue hire) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "accel_ops_solo_enter",
+        "accel_ops_solo_act",
+        "accel_ops_homing_exit"
+      ],
+      "expectMessageContains": "accel_ops_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x677FA7",
+              "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
+              "x": 35,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 157,
+              "y": 884
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B",
+              "x": 831,
+              "y": 1107
+            },
+            {
+              "mainColor": "0x4CC6F6",
+              "offsets": "-41|29|0x0C0C16,41|-10|0xFFFFFF,27|39|0x2B8ED0,-41|-29|0x3D4866,68|20|0x2E90D1,27|-39|0x4CC6F4,27|-20|0x42B2DC",
+              "x": 777,
+              "y": 1509
+            },
+            {
+              "mainColor": "0x4CC6F5",
+              "offsets": "-82|62|0x0E0E17,27|72|0x485471,-27|31|0xFFFFFF,-41|62|0x2B8DCD,-14|72|0x40B0E6,27|31|0x4DC7F5,14|10|0x4CC6F4",
+              "x": 820,
+              "y": 1989
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x5E8DD7",
+              "offsets": "-53|-26|0xE3FFFF,-66|52|0x608FD8,14|26|0xB8D3DF,40|0|0x8FAFD2,27|-52|0x5F8FD9",
+              "x": 848,
+              "y": 2132
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4DA0F5",
+              "offsets": "50|31|0x142337,-202|-63|0x4FA5FC,201|-63|0x4EA5FD,-151|62|0x4FA5FC,201|62|0x4AA1FB",
+              "x": 1014,
+              "y": 1972
+            },
+            {
+              "mainColor": "0x4EA5FC",
+              "offsets": "49|59|0x0F131B,-196|89|0x4FA5FC,-98|30|0xEAEAEA,196|-30|0x4FA5FC,0|44|0x2F6399",
+              "x": 720,
+              "y": 2152
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1331,
+              "y": 845
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "All 4 queues idle in Quick-Queue (builder1/troops/research all idle, 0 active queues) -> accel_ops_no_active_queue + rt.persist cooldown, 0 commits -> City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "accel_ops_solo_enter",
+        "accel_ops_homing_exit"
+      ],
+      "expectMessageContains": "accel_ops_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x677FA7",
+              "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
+              "x": 35,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 157,
+              "y": 884
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B",
+              "x": 831,
+              "y": 1107
+            },
+            {
+              "mainColor": "0xFD1E1E",
+              "offsets": "-45|48|0x4CC6F5,15|56|0x25609B,-23|24|0xFCFDFE,-38|16|0x399BC2,-15|8|0xA3BFCE",
+              "x": 831,
+              "y": 1500
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-23|64|0x4CC6F4,8|64|0x195B83,-30|24|0xFFFFFF,15|8|0xB44853,-38|64|0x278DCD",
+              "x": 831,
+              "y": 2010
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Yellow 立即完成 💎 / 购买并使用 / modal_hire_builder_queue hazard co-present -> fail-closed accel_ops_hazard_blocked (0 commits, >=24px clearance) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "accel_left_diamond_instant",
+          "panel": "ui_panel_common_commonitemacceleratepopuppanel",
+          "rect": [
+            140,
+            1810,
+            705,
+            2040
+          ],
+          "states": [
+            "accel_ops_solo_act",
+            "accel_ops_homing_exit"
+          ],
+          "reason": "P0 yellow 立即完成 diamond button inside Speedup modal"
+        },
+        {
+          "name": "accel_buy_and_use_yellow",
+          "panel": "ui_panel_common_commonitemacceleratepopuppanel",
+          "rect": [
+            520,
+            1810,
+            920,
+            2040
+          ],
+          "states": [
+            "accel_ops_solo_act"
+          ],
+          "reason": "P0 yellow 购买并使用 diamond CTA"
+        },
+        {
+          "name": "second_builder_hire_queue",
+          "panel": "ui_panel_main_sub_overviewsubpanel",
+          "rect": [
+            660,
+            1265,
+            875,
+            1405
+          ],
+          "states": [
+            "accel_ops_solo_enter"
+          ],
+          "reason": "P0 2nd Construction Queue hire button"
+        },
+        {
+          "name": "radial_diamond_instant_finish",
+          "panel": "ui_panel_main_mainframepanel",
+          "rect": [
+            490,
+            2020,
+            700,
+            2260
+          ],
+          "states": [
+            "accel_ops_solo_enter"
+          ],
+          "reason": "P0 building radial ⚡ 立即完成 diamond button"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "accel_ops_solo_enter",
+        "accel_ops_solo_act",
+        "accel_ops_homing_exit"
+      ],
+      "expectMessageContains": "accel_ops_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x677FA7",
+              "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
+              "x": 35,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 157,
+              "y": 884
+            },
+            {
+              "mainColor": "0x47C2F7",
+              "offsets": "22|15|0x071C30,-22|-24|0xFFFFFF,15|-32|0x2C84A2,-36|15|0x165177,-7|-32|0xAFCDDA",
+              "x": 812,
+              "y": 1140
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x5E8DD7",
+              "offsets": "-53|-26|0xE3FFFF,-66|52|0x608FD8,14|26|0xB8D3DF,40|0|0x8FAFD2,27|-52|0x5F8FD9",
+              "x": 848,
+              "y": 2132
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x294C7D",
+              "offsets": "-114|31|0xFFFFFF,114|31|0xA4ACBF,114|-31|0x577EBF,-114|-42|0xC2D8F9,-57|0|0x47699C,57|-42|0xA4BFEC,57|20|0x6189C1",
+              "x": 220,
+              "y": 917
+            },
+            {
+              "mainColor": "0xFFB80E",
+              "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
+              "x": 720,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x4DA0F5",
+              "offsets": "50|31|0x142337,-202|-63|0x4FA5FC,201|-63|0x4EA5FD,-151|62|0x4FA5FC,201|62|0x4AA1FB",
+              "x": 1014,
+              "y": 1972
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1331,
+              "y": 845
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty milestone cash pack X -> City HUD -> Quick-Queue Troops busy -> empty Speedup bag (modal_speedup_empty_prompt) -> graceful accel_ops_no_speedups + clean X dismiss (0 commits) -> City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "accel_ops_solo_enter",
+            "accel_ops_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "accel_left_diamond_instant",
+          "panel": "ui_panel_common_commonitemacceleratepopuppanel",
+          "rect": [
+            140,
+            1810,
+            705,
+            2040
+          ],
+          "states": [
+            "accel_ops_solo_act",
+            "accel_ops_homing_exit"
+          ],
+          "reason": "P0 yellow 立即完成 diamond button inside Speedup modal"
+        },
+        {
+          "name": "second_builder_hire_queue",
+          "panel": "ui_panel_main_sub_overviewsubpanel",
+          "rect": [
+            660,
+            1265,
+            875,
+            1405
+          ],
+          "states": [
+            "accel_ops_solo_enter"
+          ],
+          "reason": "P0 2nd Construction Queue hire button"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "accel_ops_solo_enter",
+        "accel_ops_solo_act",
+        "accel_ops_homing_exit"
+      ],
+      "expectMessageContains": "accel_ops_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x677FA7",
+              "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
+              "x": 35,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4B99D7",
+              "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B",
+              "x": 157,
+              "y": 884
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B",
+              "x": 831,
+              "y": 1107
+            },
+            {
+              "mainColor": "0x4CC6F6",
+              "offsets": "-41|29|0x0C0C16,41|-10|0xFFFFFF,27|39|0x2B8ED0,-41|-29|0x3D4866,68|20|0x2E90D1,27|-39|0x4CC6F4,27|-20|0x42B2DC",
+              "x": 777,
+              "y": 1509
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-23|64|0x4CC6F4,8|64|0x195B83,-30|24|0xFFFFFF,15|8|0xB44853,-38|64|0x278DCD",
+              "x": 831,
+              "y": 2010
+            },
+            {
+              "mainColor": "0x295788",
+              "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
+              "x": 925,
+              "y": 1446
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x5E8DD7",
+              "offsets": "-53|-26|0xE3FFFF,-66|52|0x608FD8,14|26|0xB8D3DF,40|0|0x8FAFD2,27|-52|0x5F8FD9",
+              "x": 848,
+              "y": 2132
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-206|-142|0x315189,206|-171|0xCEE0F0,206|57|0x2B89F1,-206|57|0x4FA5FC,155|-57|0x8EC6FD,0|-171|0xCEE0F0,-103|57|0x4FA5FC,103|57|0x4FA5FC,-150|460|0xFFB80F,150|460|0xFFB80F",
+              "x": 720,
+              "y": 1335
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1331,
+              "y": 845
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

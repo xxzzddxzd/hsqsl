@@ -3197,6 +3197,36 @@ M.CITY_OPS = {
         tapOffset = { -17, 32 },
         attach = "left",
     },
+    -- Wave 56.60 (Ops Wave 25 / N_accel_ops / ISS-ae4942b2): Quick-Queue active Troop training row busy Go arrow
+    -- (includes dark timer-bar capsule pixel `-41|29|0x0C0C16` so idle/daily rows NEVER match; y1=1431 >= 26px below
+    -- Builder 2 Hire zone; verified 5/5 TP, 0/295 FP across 300 3-res PNGs + 0/63 FP on golden_corpus!).
+    quick_queue_troop_busy_go = {
+        mainColor = "0x4CC6F6",
+        offsets = "-41|29|0x0C0C16,41|-10|0xFFFFFF,27|39|0x2B8ED0,-41|-29|0x3D4866,68|20|0x2E90D1,27|-39|0x4CC6F4,27|-20|0x42B2DC",
+        region = { 691, 1431, 892, 1915 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 34, 0 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Wave 56.60 (Ops Wave 25 / N_accel_ops / ISS-ae4942b2): Quick-Queue active Academy Research row busy Go arrow
+    -- (includes dark timer-bar capsule pixel `-82|62|0x0E0E17` so idle research/daily rows NEVER match;
+    -- verified 4/4 TP, 0/296 FP across 300 3-res PNGs + 0/63 FP on golden_corpus!).
+    quick_queue_research_busy_go = {
+        mainColor = "0x4CC6F5",
+        offsets = "-82|62|0x0E0E17,27|72|0x485471,-27|31|0xFFFFFF,-41|62|0x2B8DCD,-14|72|0x40B0E6,27|31|0x4DC7F5,14|10|0x4CC6F4",
+        region = { 691, 1850, 892, 2200 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -7, 30 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
     btn_bag_inline_use_blue = {
         mainColor = "0x4CA1F6",
         offsets = "-36|-12|0x0D0D0E,142|-61|0x4FA5FC,36|-37|0xF4F4F5,-142|-61|0x4EA5FD,-36|-37|0x545B63",

@@ -1,9 +1,10 @@
--- whiteout-autoloop v1.50.59 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.60 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.59 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 24 (THREE-QUARTERS MILESTONE 30/39 = 76.9% built + 109 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!: `N_merc_duel` standalone `mod_merc_duel.lua` `ISS-fd177f37` + `mumu2` `ISS-cf427795`):
--- add standalone `mod_merc_duel.lua` composing `common_nav` (`rt.persist`), `shared_march` (`S7_march`), and `shared_event_claim` (`S9_event_claim`) with 2 new 0%-FP Alliance Duel anchors (`alliance_duel_tab_icon`, `alliance_duel_screen_marker`),
--- claiming free Alliance Duel / Mercenary rewards (`{ commit = true }`), blocking Event Shop cart (`[100..255, 2240..2410]`) / diamond stamina / Lucky Wheel paid spins, graceful `merc_not_open`/`duel_not_open` 3h `rt.persist` backoff, PR #48 3-Phase Homing Solo Driver for `soloModule="merc_duel"`,
--- and fix `mumu2` `ISS-cf427795` by syncing `tracker.survivorsJustAccepted` from `welcome_modal_interrupt` into `loop_survivors_arrive` (0 wasted heartbeat ticks); 28 modules, 390 anchors, ZERO spend.
+-- Wave 56.60 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 25 (`N_accel_ops` standalone `mod_accel_ops.lua` `ISS-ae4942b2` — 31/39 = 79.5% built + 114 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- add standalone `mod_accel_ops.lua` (4-Line Free Speedup Orchestrator: Hospital -> Build -> Research -> Troops) composing `shared_queue` (`S5_queue`), `shared_accel` (`S8_accel`), and `common_nav` (`rt.persist`),
+-- with 2 new 0%-FP lossless Quick-Queue busy-row anchors (`quick_queue_troop_busy_go` 5/5 TP 0/295 FP, `quick_queue_research_busy_go` 4/4 TP 0/296 FP),
+-- P0 hard zero-spend exclusion (`>= 24px` clear of yellow `立即完成 💎`, `购买并使用`, radial `⚡ 立即完成`, Hospital `BtnCompleteNow`, and 2nd Builder Queue Hire), bounded burst (`<=6`/visit, `{ commit = true }` + `captureEvidence`),
+-- Wave 39 telemetry (`accel_ops_speedup_used` + `accel_ops_{hospital,build,research,troops}_boosted`, `accel_ops_no_speedups`/`no_active_queue`/`locked` + 30m–60m `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="accel_ops"`); 29 modules, 392 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -47,6 +48,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     maxArenaBattles = PARAMS.maxArenaBattles,
     maxStoreTrades = PARAMS.maxStoreTrades,
     maxStoreFreeRefreshes = PARAMS.maxStoreFreeRefreshes,
+    maxAccelOpsSpeedups = PARAMS.maxAccelOpsSpeedups,
     exploreDefeatCooldownRounds = PARAMS.exploreDefeatCooldownRounds,
     guideDefeatCooldownRounds = PARAMS.guideDefeatCooldownRounds,
     exploreDefeatCooldownSec = PARAMS.exploreDefeatCooldownSec,
@@ -68,6 +70,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowPlayer = PARAMS.allowPlayer,
     allowTrapJoy = PARAMS.allowTrapJoy,
     allowMercDuel = PARAMS.allowMercDuel,
+    allowAccelOps = PARAMS.allowAccelOps,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,
