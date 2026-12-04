@@ -4021,6 +4021,65 @@ M.STORE = {
     },
 }
 
+-- Wave 56.61 (Ops Wave 26 / N_favorites / ISS-d710ef55): Wilderness Bookmarks / Favorites (`收藏夹` / `ui_panel_favorites_favoritebookmarkpanel`).
+-- All 4 anchors extracted strictly from lossless 1440x3200 projection PNGs (`wave26_phone_02..06.png`);
+-- ZERO overlap with destructive `BtnDel`/`BtnDelete`, `BtnEdit`, `BtnShare`, `BtnTick`, or Teleport (`BtnTran`)!
+M.FAVORITES = {
+    -- World Map HUD gold rounded-square star button (`⭐` beside `#1531 X:... Y:...` coordinate pill; bottom-anchored).
+    world_btn_favorites_star = {
+        mainColor = "0xF8AA26",
+        offsets = "0|-45|0xFEEA98,16|-22|0xB67443,-31|-60|0xFED646,-31|-22|0xFBBA33,31|-45|0xFDCD3E",
+        region = { 910, 2690, 1080, 2850 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -30 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    -- `收藏夹` 5-tab bar unique divider geometry (Tab 3 `友好` + dark-navy seam + Tab 4 `敌对`; invariant across populated & empty tabs; y1=180 covers 16:9/720p).
+    favorites_panel_screen_marker = {
+        mainColor = "0x6B9FD8",
+        offsets = "256|-57|0x79B0EE,52|-57|0x00325F,154|14|0xFFFFFF,-153|-57|0x79B0ED,-51|43|0x385F85",
+        region = { 540, 180, 1170, 500 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 54, 1 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Populated Bookmark card row marker (blue `mail_icon_003` + light-ice card interior; `tapOffset = { -768, 15 }` lands strictly
+    -- on left-center underlined `X:... Y:...` jump link at `x~478`, >= 395px clear of `BtnDel`/`BtnEdit`/`BtnShare`/`BtnTick`!).
+    favorites_bookmark_row_jump = {
+        mainColor = "0x488EDE",
+        offsets = "-74|-44|0xDCF7FE,-74|33|0xCBE3EA,-24|22|0x3972B2,-24|-44|0x488EDE,-49|-11|0x478CDB",
+        region = { 1130, 360, 1320, 2500 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -768, 15 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Empty Bookmark tab (`暂无标签` over centered 6-petal blue snowflake watermark; strictly excludes Alliance War `当前暂无战事` at y=1631).
+    favorites_empty_marker = {
+        mainColor = "0x0D477F",
+        offsets = "85|-28|0x7AA1DC,-85|-56|0x195EA5,-64|0|0x185A9F,64|-21|0x0D213A,-21|-56|0x0D457D",
+        region = { 584, 1494, 856, 1606 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -28 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -4035,6 +4094,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES)
 
 return M

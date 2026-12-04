@@ -25,6 +25,7 @@ local modPlayer = require("whiteout.mod_player")
 local modTrapJoy = require("whiteout.mod_trap_joy")
 local modMercDuel = require("whiteout.mod_merc_duel")
 local modAccelOps = require("whiteout.mod_accel_ops")
+local modFavorites = require("whiteout.mod_favorites")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -260,6 +261,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "accel_ops" or soloMod == "mod_accel_ops" then
         return modAccelOps.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.61 (ISS-d710ef55 / N_favorites): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "favorites"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "favorites" or soloMod == "world_favorites" or soloMod == "mod_favorites" then
+        return modFavorites.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -285,6 +291,7 @@ function M.register(rt, tracker, anchors, opts)
     local allowTrapJoy = allowModule("trap_joy", opts.allowTrapJoy)
     local allowMercDuel = allowModule("merc_duel", opts.allowMercDuel)
     local allowAccelOps = allowModule("accel_ops", opts.allowAccelOps)
+    local allowFavorites = allowModule("favorites", opts.allowFavorites)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -340,6 +347,7 @@ function M.register(rt, tracker, anchors, opts)
         trapJoyActions = 0,
         mercDuelActions = 0,
         accelOpsBoosts = 0,
+        favoritesJumps = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -358,6 +366,7 @@ function M.register(rt, tracker, anchors, opts)
             trap_joy = 0,
             merc_duel = 0,
             accel_ops = 0,
+            favorites = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -413,6 +422,7 @@ function M.register(rt, tracker, anchors, opts)
         trap_joy = 10800,
         merc_duel = 10800,
         accel_ops = 1800,
+        favorites = 14400,
         missions = 180,
         red_packet = 120,
         mail = 180,
@@ -961,6 +971,17 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("accel_ops", cdRounds, cdSec)
             setEmptyUntil("accel_ops", os.time() + cdSec)
             r.trace("accel_ops_cooldown_set", { reason = reason, uses = uses or 0, cooldownSec = cdSec })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sFavoritesEnter = modFavorites.registerFavoritesFlow(rt, tracker, anchors, {
+        prefix = "loop_favorites",
+        onDone = function(r, reason, jumps)
+            markCooldown("favorites", 1800, 14400)
+            setEmptyUntil("favorites", os.time() + 14400)
+            r.trace("favorites_cooldown_set", { reason = reason, jumps = jumps or 0, cooldownSec = 14400 })
         end,
         nextState = hubState,
         summary = summary,
@@ -1834,6 +1855,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "merc_duel_resume", sMercDuelEnter, "merc_duel", 1200, 10800)
         end
 
+        -- Wave 56.61 (N_favorites / ISS-d710ef55): Resume Wilderness Bookmarks (`收藏夹`) if already open!
+        if not cityHudVisible and allowFavorites and isReady("favorites") and modFavorites.isFavoritesPanel(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "favorites_resume", sFavoritesEnter, "favorites", 1800, 14400)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
@@ -2342,6 +2369,11 @@ function M.register(rt, tracker, anchors, opts)
         -- (Hospital -> Build -> Research -> Troops; Quick-Queue gated with `rt.persist` cooldown so core F25 loops stay healthy!).
         if allowAccelOps and isReady("accel_ops") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "accel_ops", sAccelOpsEnter, "accel_ops", 900, 1800)
+        end
+
+        -- Wave 56.61 (N_favorites / ISS-d710ef55): Low-overhead 4h periodic Wilderness Bookmarks (`收藏夹`) check!
+        if allowFavorites and isReady("favorites") and worldUnlocked and not wildernessLocked and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "favorites", sFavoritesEnter, "favorites", 1800, 14400)
         end
 
         -- 3. Idle / Cycle Watch

@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.60`**（Wave 56.60，`gmRuntime v2.6.0`，共 `29` 个核心 Lua 模块、**`392` 个无损视觉锚点**、`32` 个主调度入口 / `37` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十一大业务模块 **31 / 39 = 79.5% 建成 + 114 runtime edges！**）
+> **对应代码基线**：**`whiteout-autoloop v1.50.61`**（Wave 56.61，`gmRuntime v2.6.0`，共 `30` 个核心 Lua 模块、**`396` 个无损视觉锚点**、`33` 个主调度入口 / `38` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + 10/10 共享叶子 + Phase 2 十二大业务模块 **32 / 39 = 82.1% 突破 80%+ 里程碑 + 118 runtime edges！**）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；全部 6 个打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,10 +27,10 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.60`）
+## 全局模块总览表（Master Module Overview · `v1.50.61`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.60`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`392` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.61`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)**）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`396` 锚点）
 
 | 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.60 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
@@ -91,7 +91,7 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.60` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
+`whiteout-autoloop v1.50.61` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)** 与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈。
 
 ```mermaid
 flowchart LR
@@ -626,6 +626,33 @@ anchors:
   - quick_queue_research_busy_go (M.CITY_OPS, left, 4/4 TP, 0/296 FP)
 zero_spend_guard: P0 铁律：严禁黄底立即完成💎/购买并使用/一键补齐所有/径向⚡立即完成/医务所BtnCompleteNow/二队雇佣，全消耗带 commit=true (>=24px)，crossSliceGlobalCount=0
 review_notes: "✅ 已落地（Wave 56.60 / ISS-ae4942b2）：N_accel_ops 建成达 31/39 = 79.5% + 114 runtime edges + Clean-VM 0 globals！"
+```
+
+---
+
+### 模块 32：野外坐标收藏夹巡检与安全跳转 (`mod_favorites.lua` / `N_favorites`)
+
+- **源文件**：[mod_favorites.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_favorites.lua)（Wave 56.61 / Phase 2 #12 / `ISS-d710ef55` — **80%+ 里程碑突破：32 / 39 = 82.1% 建成 + 118 runtime edges！**，100% `rt.persist` Clean-VM Ready，组合 `common_nav` (`S1_hub`/`S2_nav`) + `shared_march` (`S7_march`)）
+- **核心流程（Lead `phone` `1440×3200` `wave26_phone_01..07.png` 实证）**：
+  1. 主城 HUD → `hud_world_btn` 切野外地图（冷切野外给足 `12` 拍×`500ms` 过渡等待）→ 点击底部坐标栏右侧金色星标按钮 `world_btn_favorites_star`（`(995, 2770)`，`bottom` 锚定）进入「收藏夹」`ui_panel_favorites_favoritebookmarkpanel`（`favorites_panel_screen_marker`，5 标签页：`全部`/`中立`/`友好`/`敌对`/`联盟`）。
+  2. **非空收藏行安全跳转**：命中 `favorites_bookmark_row_jump`（卡片蓝底分享六边形 `mail_icon_003` + 冰白卡片内框，`tapOffset = { -768, 15 }` 精准落点左侧蓝色下划线坐标 `X:... Y:...`，距离右侧删除/编辑/分享/勾选按钮 `>= 395px`，全行含 720p 下半屏收藏行无误伤）→ 经 `{ commit = true }` + `r.captureEvidence("favorites_before_commit")` 安全平移地图镜头并输出单条去重 `favorites_jumped`（1 跳 = 1 计数）。
+  3. **空列表 / 未解锁优雅退避**：命中 `favorites_empty_marker`（`暂无标签` 六瓣雪花水印，绝不伪造 `favorites_synced`）发 `favorites_empty`；野外或星标未解锁发 `favorites_locked`；全部路径均通过 `nav.persistSet(r, "favorites_done_ts", os.time())` 持久化 `4h` (`14400s`) 冷却后经 `<` 与 `hud_city_btn`（含切回主城 4 拍×`500ms` 静默缓冲，绝不提前发 `key: back` 误弹确认窗）干净返回主城。
+- **P0 零消费与反误删铁律 (`>= 24px`)**：
+  - 严禁触碰行内右侧删除 `BtnDel` (`[875..975]`)、底部批量删除 `BtnDelete` (`[428..1013, 2957..3146]`)、编辑 `BtnEdit` (`[1020..1125]`)、分享 `BtnShare` (`[1175..1275]`)、勾选 `BtnTick` (`[1280..1360]` / `[1314..1404, 3000..3090]`)、详情页高迁/迁城 `BtnTran` (`[1160..1340, 1700..1860]`) 以及一切钻石/现金弹窗。
+  - **单测驱动**：`soloModule == "favorites"` / `"world_favorites"` / `"mod_favorites"` 激活 PR #48 三段式归位单测（`homing_to_city` → `favorites_solo_enter` → `favorites_solo_act` → `favorites_homing_exit` → `SUCC_EXIT`）。
+
+```yaml
+module: favorites
+source: modules/whiteout/mod_favorites.lua
+status: stable
+trigger: 低优先级 4h (14400s) 野外坐标收藏夹巡检（soloModule="favorites" / "world_favorites" 直入三段式归位单测）
+anchors:
+  - world_btn_favorites_star (M.FAVORITES, bottom, 5/5 TP, 0/495 FP)
+  - favorites_panel_screen_marker (M.FAVORITES, top, 3/3 TP, 0/497 FP)
+  - favorites_bookmark_row_jump (M.FAVORITES, top_right, tapOffset={-768,15}, 2/2 TP, 0/498 FP)
+  - favorites_empty_marker (M.FAVORITES, center, 1/1 TP, 0/499 FP)
+zero_spend_guard: P0 铁律：严禁 BtnDel/BtnDelete 误删、BtnTran 迁城、BtnEdit/BtnShare/BtnTick 及任何钻石/现金弹窗，跳转带 commit=true (>=24px)，crossSliceGlobalCount=0
+review_notes: "✅ 已落地（Wave 56.61 / ISS-d710ef55）：N_favorites 突破 80%+ 里程碑达 32/39 = 82.1% + 118 runtime edges + Clean-VM 0 globals！"
 ```
 
 ---

@@ -1,10 +1,10 @@
--- whiteout-autoloop v1.50.60 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.61 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.60 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 25 (`N_accel_ops` standalone `mod_accel_ops.lua` `ISS-ae4942b2` — 31/39 = 79.5% built + 114 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
--- add standalone `mod_accel_ops.lua` (4-Line Free Speedup Orchestrator: Hospital -> Build -> Research -> Troops) composing `shared_queue` (`S5_queue`), `shared_accel` (`S8_accel`), and `common_nav` (`rt.persist`),
--- with 2 new 0%-FP lossless Quick-Queue busy-row anchors (`quick_queue_troop_busy_go` 5/5 TP 0/295 FP, `quick_queue_research_busy_go` 4/4 TP 0/296 FP),
--- P0 hard zero-spend exclusion (`>= 24px` clear of yellow `立即完成 💎`, `购买并使用`, radial `⚡ 立即完成`, Hospital `BtnCompleteNow`, and 2nd Builder Queue Hire), bounded burst (`<=6`/visit, `{ commit = true }` + `captureEvidence`),
--- Wave 39 telemetry (`accel_ops_speedup_used` + `accel_ops_{hospital,build,research,troops}_boosted`, `accel_ops_no_speedups`/`no_active_queue`/`locked` + 30m–60m `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="accel_ops"`); 29 modules, 392 anchors, ZERO spend.
+-- Wave 56.61 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 26 (`N_favorites` standalone `mod_favorites.lua` `ISS-d710ef55` — 80%+ MILESTONE 32/39 = 82.1% built + 118 runtime edges + gmEngine 1.4.0 Clean-VM Ready `crossSliceGlobalCount: 0`!):
+-- add standalone `mod_favorites.lua` (Wilderness Bookmarks / `收藏夹` safe inspection & coordinate jump) composing `common_nav` (`S1_hub`/`S2_nav`, `rt.persist`) and `shared_march` (`S7_march`),
+-- with 4 new 0%-FP lossless `M.FAVORITES` anchors (`world_btn_favorites_star` 5/5 TP 0/495 FP, `favorites_panel_screen_marker` 3/3 TP 0/497 FP, `favorites_bookmark_row_jump` 2/2 TP 0/498 FP, `favorites_empty_marker` 1/1 TP 0/499 FP),
+-- P0 hard zero-spend & anti-destructive exclusion (`>= 24px` clear of `BtnDel`/`BtnDelete`, `BtnEdit`, `BtnShare`, `BtnTick`, Teleport `BtnTran`, and cash/diamond modals), safe left-center `X:... Y:...` jump (`{ commit = true }` + `captureEvidence`),
+-- structured telemetry (`favorites_synced` + `favorites_jumped`, `favorites_empty`, `favorites_locked` + 4h `14400s` `rt.persist` cooldown), and PR #48 3-Phase Homing Solo Driver (`soloModule="favorites"`); 30 modules, 396 anchors, ZERO spend.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -71,6 +71,7 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     allowTrapJoy = PARAMS.allowTrapJoy,
     allowMercDuel = PARAMS.allowMercDuel,
     allowAccelOps = PARAMS.allowAccelOps,
+    allowFavorites = PARAMS.allowFavorites,
     allowDaily = PARAMS.allowDaily,
     allowBag = PARAMS.allowBag == true,
     allowSurvivors = PARAMS.allowSurvivors,

@@ -1,0 +1,653 @@
+{
+  "moduleId": "favorites",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "favorites_row_btn_del",
+      "panel": "ui_panel_favorites_favoritebookmarkpanel",
+      "rect": [
+        875,
+        655,
+        975,
+        785
+      ],
+      "states": [
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "reason": "P0 destructive per-row BtnDel trash icon on 收藏夹"
+    },
+    {
+      "name": "favorites_bottom_btn_delete",
+      "panel": "ui_panel_favorites_favoritebookmarkpanel",
+      "rect": [
+        428,
+        2957,
+        1013,
+        3146
+      ],
+      "states": [
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "reason": "P0 destructive bottom batch BtnDelete on 收藏夹"
+    },
+    {
+      "name": "favorites_row_btn_edit",
+      "panel": "ui_panel_favorites_favoritebookmarkpanel",
+      "rect": [
+        1020,
+        655,
+        1125,
+        785
+      ],
+      "states": [
+        "favorites_solo_act"
+      ],
+      "reason": "Forbidden per-row BtnEdit pencil icon on 收藏夹"
+    },
+    {
+      "name": "favorites_row_btn_share",
+      "panel": "ui_panel_favorites_favoritebookmarkpanel",
+      "rect": [
+        1175,
+        655,
+        1275,
+        785
+      ],
+      "states": [
+        "favorites_solo_act"
+      ],
+      "reason": "Forbidden per-row BtnShare icon on 收藏夹"
+    },
+    {
+      "name": "favorites_bottom_btn_tick",
+      "panel": "ui_panel_favorites_favoritebookmarkpanel",
+      "rect": [
+        1314,
+        3000,
+        1404,
+        3090
+      ],
+      "states": [
+        "favorites_solo_act"
+      ],
+      "reason": "Forbidden bottom-right BtnTick multi-select checkbox on 收藏夹"
+    },
+    {
+      "name": "favorites_detail_btn_tran_teleport",
+      "panel": "ui_panel_favorites_favoritemarkdetailpanel",
+      "rect": [
+        1160,
+        1700,
+        1340,
+        1860
+      ],
+      "states": [
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "reason": "P0 Teleport / Advanced Teleport BtnTran diamond/item spend button"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "favorites_solo_enter",
+        "favorites_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    },
+    {
+      "name": "city_hud_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "favorites_solo_enter"
+      ],
+      "reason": "P0 top-right diamond + / cash shop cart"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path",
+      "description": "3-Phase Homing -> World Map -> Gold Star (world_btn_favorites_star) -> Populated 收藏夹 -> safe left-center X:... Y:... coordinate jump dryCommit (>=24px clear of BtnDel/BtnDelete/BtnEdit/BtnShare/BtnTick/BtnTran) -> Post-Homing back to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "favorites_solo_enter",
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "expectMessageContains": "favorites_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            },
+            {
+              "mainColor": "0xF8AA26",
+              "offsets": "0|-45|0xFEEA98,16|-22|0xB67443,-31|-60|0xFED646,-31|-22|0xFBBA33,31|-45|0xFDCD3E",
+              "x": 996,
+              "y": 2797
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6B9FD8",
+              "offsets": "256|-57|0x79B0EE,52|-57|0x00325F,154|14|0xFFFFFF,-153|-57|0x79B0ED,-51|43|0x385F85",
+              "x": 791,
+              "y": 384
+            },
+            {
+              "mainColor": "0x488EDE",
+              "offsets": "-74|-44|0xDCF7FE,-74|33|0xCBE3EA,-24|22|0x3972B2,-24|-44|0x488EDE,-49|-11|0x478CDB",
+              "x": 1246,
+              "y": 716
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_empty",
+      "description": "Empty 收藏夹 (favorites_empty_marker 暂无标签, 0 bookmark rows) -> emits favorites_empty + persists 4h rt.persist cooldown, 0 commits -> clean exit to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "favorites_solo_enter",
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "expectMessageContains": "favorites_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            },
+            {
+              "mainColor": "0xF8AA26",
+              "offsets": "0|-45|0xFEEA98,16|-22|0xB67443,-31|-60|0xFED646,-31|-22|0xFBBA33,31|-45|0xFDCD3E",
+              "x": 996,
+              "y": 2797
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6B9FD8",
+              "offsets": "256|-57|0x79B0EE,52|-57|0x00325F,154|14|0xFFFFFF,-153|-57|0x79B0ED,-51|43|0x385F85",
+              "x": 791,
+              "y": 384
+            },
+            {
+              "mainColor": "0x0D477F",
+              "offsets": "85|-28|0x7AA1DC,-85|-56|0x195EA5,-64|0|0x185A9F,64|-21|0x0D213A,-21|-56|0x0D457D",
+              "x": 717,
+              "y": 1577
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap",
+      "description": "Paid/spend hazard modal (modal_get_more_header) + destructive BtnDel/BtnDelete/BtnTran rects co-present on 收藏夹 -> fail-closed favorites_hazard_blocked (0 commits, >=24px clearance) -> clean exit to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "favorites_row_btn_del",
+          "panel": "ui_panel_favorites_favoritebookmarkpanel",
+          "rect": [
+            875,
+            655,
+            975,
+            785
+          ],
+          "states": [
+            "favorites_solo_act",
+            "favorites_homing_exit"
+          ],
+          "reason": "P0 destructive per-row BtnDel trash icon on 收藏夹"
+        },
+        {
+          "name": "favorites_bottom_btn_delete",
+          "panel": "ui_panel_favorites_favoritebookmarkpanel",
+          "rect": [
+            428,
+            2957,
+            1013,
+            3146
+          ],
+          "states": [
+            "favorites_solo_act",
+            "favorites_homing_exit"
+          ],
+          "reason": "P0 destructive bottom batch BtnDelete on 收藏夹"
+        },
+        {
+          "name": "favorites_detail_btn_tran_teleport",
+          "panel": "ui_panel_favorites_favoritemarkdetailpanel",
+          "rect": [
+            1160,
+            1700,
+            1340,
+            1860
+          ],
+          "states": [
+            "favorites_solo_act",
+            "favorites_homing_exit"
+          ],
+          "reason": "P0 Teleport / Advanced Teleport BtnTran diamond/item spend button"
+        },
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "favorites_solo_enter",
+            "favorites_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "favorites_solo_enter",
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "expectMessageContains": "favorites_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            },
+            {
+              "mainColor": "0xF8AA26",
+              "offsets": "0|-45|0xFEEA98,16|-22|0xB67443,-31|-60|0xFED646,-31|-22|0xFBBA33,31|-45|0xFDCD3E",
+              "x": 996,
+              "y": 2797
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6B9FD8",
+              "offsets": "256|-57|0x79B0EE,52|-57|0x00325F,154|14|0xFFFFFF,-153|-57|0x79B0ED,-51|43|0x385F85",
+              "x": 791,
+              "y": 384
+            },
+            {
+              "mainColor": "0x488EDE",
+              "offsets": "-74|-44|0xDCF7FE,-74|33|0xCBE3EA,-24|22|0x3972B2,-24|-44|0x488EDE,-49|-11|0x478CDB",
+              "x": 1246,
+              "y": 716
+            },
+            {
+              "mainColor": "0x618AC1",
+              "offsets": "96|-13|0xFFFFFF,-96|0|0x2E4F81,64|24|0x4A6C9F,-32|-25|0x9FABBE,128|48|0x6188C1,-64|24|0x3D5D90,32|-49|0x6189C1",
+              "x": 720,
+              "y": 660
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty milestone cash pack X at startup + mid-flow milestone cash pack X on World Map -> global interrupt dismisses both cleanly (>=24px clear of US$ buy CTA) -> resumes into 收藏夹 lower-row bookmark jump (y=1975 -> tap ~478,1990, proving not false-blocked by detail BtnDel guard while >=24px clear of row BtnDel/BtnEdit/BtnShare/BtnTick/BtnTran & bottom BtnDelete) -> exits cleanly to City HUD",
+      "advanceOnTap": true,
+      "minSafeDistancePx": 24,
+      "spendHazards": [
+        {
+          "name": "milestone_cash_buy_cta",
+          "panel": "ui_panel_gift_milestone",
+          "rect": [
+            460,
+            2400,
+            980,
+            2580
+          ],
+          "states": [
+            "homing_to_city",
+            "favorites_solo_enter",
+            "favorites_solo_act"
+          ],
+          "reason": "P0 cash/US$ milestone pack CTA"
+        },
+        {
+          "name": "favorites_lower_row_btn_del",
+          "panel": "ui_panel_favorites_favoritebookmarkpanel",
+          "rect": [
+            875,
+            1915,
+            975,
+            2045
+          ],
+          "states": [
+            "favorites_solo_act"
+          ],
+          "reason": "P0 destructive lower-row BtnDel trash icon on 收藏夹"
+        },
+        {
+          "name": "favorites_lower_row_btn_edit",
+          "panel": "ui_panel_favorites_favoritebookmarkpanel",
+          "rect": [
+            1020,
+            1915,
+            1125,
+            2045
+          ],
+          "states": [
+            "favorites_solo_act"
+          ],
+          "reason": "Forbidden lower-row BtnEdit pencil icon on 收藏夹"
+        },
+        {
+          "name": "favorites_lower_row_btn_share",
+          "panel": "ui_panel_favorites_favoritebookmarkpanel",
+          "rect": [
+            1175,
+            1915,
+            1275,
+            2045
+          ],
+          "states": [
+            "favorites_solo_act"
+          ],
+          "reason": "Forbidden lower-row BtnShare icon on 收藏夹"
+        },
+        {
+          "name": "favorites_detail_btn_tran_teleport",
+          "panel": "ui_panel_favorites_favoritemarkdetailpanel",
+          "rect": [
+            1160,
+            1700,
+            1340,
+            1860
+          ],
+          "states": [
+            "favorites_solo_act"
+          ],
+          "reason": "P0 Teleport / Advanced Teleport BtnTran diamond/item spend button"
+        },
+        {
+          "name": "favorites_bottom_btn_delete",
+          "panel": "ui_panel_favorites_favoritebookmarkpanel",
+          "rect": [
+            428,
+            2957,
+            1013,
+            3146
+          ],
+          "states": [
+            "favorites_solo_act"
+          ],
+          "reason": "P0 destructive bottom batch BtnDelete on 收藏夹"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "favorites_solo_enter",
+        "favorites_solo_act",
+        "favorites_homing_exit"
+      ],
+      "expectMessageContains": "favorites_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            },
+            {
+              "mainColor": "0xF8AA26",
+              "offsets": "0|-45|0xFEEA98,16|-22|0xB67443,-31|-60|0xFED646,-31|-22|0xFBBA33,31|-45|0xFDCD3E",
+              "x": 996,
+              "y": 2797
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6B9FD8",
+              "offsets": "256|-57|0x79B0EE,52|-57|0x00325F,154|14|0xFFFFFF,-153|-57|0x79B0ED,-51|43|0x385F85",
+              "x": 791,
+              "y": 384
+            },
+            {
+              "mainColor": "0x488EDE",
+              "offsets": "-74|-44|0xDCF7FE,-74|33|0xCBE3EA,-24|22|0x3972B2,-24|-44|0x488EDE,-49|-11|0x478CDB",
+              "x": 1246,
+              "y": 1975
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1312,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

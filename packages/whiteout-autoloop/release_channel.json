@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.60",
-  "previousVersion": "1.50.59",
-  "verifiedRunId": "mumu2_20261204_024239_86b9",
+  "promotedVersion": "1.50.61",
+  "previousVersion": "1.50.60",
+  "verifiedRunId": "mumu1_20261204_034333_c57a",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 25 v1.50.60 N_accel_ops (mod_accel_ops.lua) 3-device L1-L4 verified: phone L3=phone_20261204_021910_0cd4 (PASS,0 fragile) + L4=phone_20261204_022024_2cc5 (82r/65a,0 issues); mumu1 L3=mumu1_20261204_022631_debf (DRY_COMMIT_PASS,0 fragile) + L4=mumu1_20261204_022725_4c97 (73r/45a,0 issues); mumu2 L3=mumu2_20261204_023412_e97d (DRY_COMMIT_PASS,0 fragile) + L4=mumu2_20261204_024239_86b9 (45r/27a,0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. ISS-ae4942b2 & ISS-4d6494bc resolved.",
-  "promotedAt": "2026-12-04T02:47:27.666Z",
+  "qaNotes": "Ops Wave 26 v1.50.61 80%+ Milestone (32/39 = 82.1%, 118 runtime edges, Clean-VM 0 globals) N_favorites (mod_favorites.lua) 3-device L1-L4 verified: L1 72/72 solo suites PASS; L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (phone_20261204_031206_ecb8 DRY_COMMIT_PASS + phone_20261204_031330_083c live jump PASS + phone_20261204_031453_d616 59r/46a 0 issues, 4 PNGs archived -> 71 golden corpus), mumu2 720p (mumu2_20261204_033633_5dfc DRY_COMMIT_PASS + mumu2_20261204_033750_de3f live jump PASS favoritesJumps=1 + mumu2_20261204_033855_fafb 45r/32a 0 issues), mumu1 16:9 (mumu1_20261204_034152_b25d cold World enter + empty-state + clean City return DRY_COMMIT_PASS + mumu1_20261204_034333_c57a 52r/31a 0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. Resolves ISS-d710ef55.",
+  "promotedAt": "2026-12-04T03:47:02.788Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.41",
-      "previousVersion": "1.50.40",
-      "verifiedRunId": "mumu2_20261203_120823_95a5",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Wave 6 Stabilization Sweep passed across mumu1 (mumu1_20261203_120211_378a, 2/2 cycles, 0 issues, 0 spend, resolves ISS-2ff4ea8f) + mumu2 (mumu2_20261203_120823_95a5 + mumu2_20261203_121248_8d6e, 0 issues, hud_temp_badge_blizzard & guide_world_card_settle verified live, 5922->5922 0 spend, resolves ISS-5f5bbe6a, ISS-d6d33234, ISS-08bae35e). GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings.",
-      "promotedAt": "2026-12-03T12:15:53.529Z"
-    },
     {
       "action": "promote",
       "version": "1.50.42",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 25 v1.50.60 N_accel_ops (mod_accel_ops.lua) 3-device L1-L4 verified: phone L3=phone_20261204_021910_0cd4 (PASS,0 fragile) + L4=phone_20261204_022024_2cc5 (82r/65a,0 issues); mumu1 L3=mumu1_20261204_022631_debf (DRY_COMMIT_PASS,0 fragile) + L4=mumu1_20261204_022725_4c97 (73r/45a,0 issues); mumu2 L3=mumu2_20261204_023412_e97d (DRY_COMMIT_PASS,0 fragile) + L4=mumu2_20261204_024239_86b9 (45r/27a,0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. ISS-ae4942b2 & ISS-4d6494bc resolved.",
       "promotedAt": "2026-12-04T02:47:27.666Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.61",
+      "previousVersion": "1.50.60",
+      "verifiedRunId": "mumu1_20261204_034333_c57a",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 26 v1.50.61 80%+ Milestone (32/39 = 82.1%, 118 runtime edges, Clean-VM 0 globals) N_favorites (mod_favorites.lua) 3-device L1-L4 verified: L1 72/72 solo suites PASS; L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (phone_20261204_031206_ecb8 DRY_COMMIT_PASS + phone_20261204_031330_083c live jump PASS + phone_20261204_031453_d616 59r/46a 0 issues, 4 PNGs archived -> 71 golden corpus), mumu2 720p (mumu2_20261204_033633_5dfc DRY_COMMIT_PASS + mumu2_20261204_033750_de3f live jump PASS favoritesJumps=1 + mumu2_20261204_033855_fafb 45r/32a 0 issues), mumu1 16:9 (mumu1_20261204_034152_b25d cold World enter + empty-state + clean City return DRY_COMMIT_PASS + mumu1_20261204_034333_c57a 52r/31a 0 issues). Lossless PNG audit confirmed exact 0 diamonds spent across all 3 devices. Resolves ISS-d710ef55.",
+      "promotedAt": "2026-12-04T03:47:02.788Z"
     }
   ]
 }
