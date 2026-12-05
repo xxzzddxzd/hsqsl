@@ -585,6 +585,24 @@ function M.register(rt, tracker, anchors, opts)
         end
     end
 
+    local GATHER_URGENT_WAKE_TTL_SEC = 600
+    local GATHER_FAIRNESS_INTERVAL_SEC = 900
+
+    local function isGatherUrgentWakeActive()
+        if tracker.urgentGatherWake == true then
+            return true
+        end
+        local untilTs = tonumber(nav.persistGet(rt, "gather_urgent_wake_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                tracker.urgentGatherWake = true
+                return true
+            end
+            nav.persistDelete(rt, "gather_urgent_wake_until_ts")
+        end
+        return false
+    end
+
     local function isMarchQueueFullLocked()
         local untilTs = tonumber(nav.persistGet(rt, "march_queue_full_until_ts"))
         if type(untilTs) == "number" then
@@ -615,6 +633,20 @@ function M.register(rt, tracker, anchors, opts)
         if persistCooldowns then
             setPersistedCooldown(key, nil)
         end
+    end
+
+    -- Wave 56.69 (Ops Wave 34 / ISS-a3acab7f): Persist 600s urgent shortage wake for `gather` in `rt.persist`
+    -- (ZERO `_G.*` globals!) so `autoloop_hub` immediately elevates `world_gather` ahead of lower-priority queues!
+    local function wakeGatherForShortage(r, source)
+        clearEmptyLock("gather", true)
+        clearCooldown("gather")
+        tracker.urgentGatherWake = true
+        nav.persistSet(r, "gather_urgent_wake_until_ts", os.time() + GATHER_URGENT_WAKE_TTL_SEC)
+        r.trace("shortage_wake_gather", {
+            source = source or "shortage",
+            urgentTtlSec = GATHER_URGENT_WAKE_TTL_SEC,
+            resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
+        })
     end
 
     local function markCooldown(key, duration, persistSec)
@@ -1170,12 +1202,7 @@ function M.register(rt, tracker, anchors, opts)
             local sec, streak = markEmptyBackoff("troops", 120, 300)
             r.trace("troops_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
             if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-                clearEmptyLock("gather", true)
-                clearCooldown("gather")
-                r.trace("shortage_wake_gather", {
-                    source = "troops_resource_shortage",
-                    resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-                })
+                wakeGatherForShortage(r, "troops_resource_shortage")
             end
         end,
         nextState = hubState,
@@ -1192,12 +1219,7 @@ function M.register(rt, tracker, anchors, opts)
             local sec, streak = markEmptyBackoff("hospital", 180, 600)
             r.trace("hospital_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
             if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-                clearEmptyLock("gather", true)
-                clearCooldown("gather")
-                r.trace("shortage_wake_gather", {
-                    source = "hospital_resource_shortage",
-                    resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-                })
+                wakeGatherForShortage(r, "hospital_resource_shortage")
             end
         end,
         nextState = hubState,
@@ -1329,12 +1351,7 @@ function M.register(rt, tracker, anchors, opts)
                     local sec, streak = markEmptyBackoff("furnace", 120, 300)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = sec, streak = streak })
                     if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-                        clearEmptyLock("gather", true)
-                        clearCooldown("gather")
-                        r.trace("shortage_wake_gather", {
-                            source = "furnace_resources_exhausted",
-                            resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-                        })
+                        wakeGatherForShortage(r, "furnace_resources_exhausted")
                     end
                 end
             else
@@ -1456,12 +1473,7 @@ function M.register(rt, tracker, anchors, opts)
                     markCooldown("furnace", 90, math.min(gSec, 300))
                     r.trace("guide_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = gSec, streak = gStreak })
                     if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-                        clearEmptyLock("gather", true)
-                        clearCooldown("gather")
-                        r.trace("shortage_wake_gather", {
-                            source = "guide_resource_shortage",
-                            resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-                        })
+                        wakeGatherForShortage(r, "guide_resource_shortage")
                     end
                 end
                 return
@@ -1499,6 +1511,11 @@ function M.register(rt, tracker, anchors, opts)
         end
         if countKey and summary.dispatched[countKey] ~= nil then
             summary.dispatched[countKey] = summary.dispatched[countKey] + 1
+        end
+        if (countKey or key) == "gather" then
+            nav.persistSet(r, "last_gather_dispatch_ts", os.time())
+            nav.persistDelete(r, "gather_urgent_wake_until_ts")
+            tracker.urgentGatherWake = false
         end
         r.trace("autoloop_dispatch", { module = key, group = countKey or key, target = targetState, round = currentRound() })
         return targetState
@@ -1670,20 +1687,34 @@ function M.register(rt, tracker, anchors, opts)
         local cityHudVisible = inCity
             or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
             or false
+        -- Wave 56.69 (Ops Wave 34 / ISS-2dcc1bab / hsqsl#42): Compute `onWorldMapHud` ONCE so World Map ticks
+        -- short-circuit all 30+ city-only subscreen predicates (each of which called `nav.isOnCityOrWorldHud` ->
+        -- `r.exists("hud_city_btn")`, causing `hud_city_btn` x62 INTRA_ROUND_SPIN_LOOP!).
+        local onWorldMapHud = (not cityHudVisible)
+            and (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false)
+        local checkCitySubscreen = (not cityHudVisible) and (not onWorldMapHud)
+        -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Detect `获取更多` (`modal_get_more_header`) ONCE near the top of
+        -- `autoloop_hub`. If `furnace_resume` does not legitimately claim it (e.g., `furnace` on cooldown or Hero EXP
+        -- `获取更多`), IMMEDIATELY dismiss via `modal_get_more_close_x` — NEVER allowing fall-through to `explore_resume`
+        -- or any other subscreen where green `使用` or P0-forbidden blue `一键补齐所有` could ever be tapped!
+        local onGetMoreModal = checkCitySubscreen
+            and (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) or false)
 
         -- 0. Active Forced Tutorial Pointer (Day-0 / milestone hand) MUST preempt mid-game subscreen resume checks!
         --    Strictly skip on Exploration Defeat screen (where hand points at paid Natalia promo), when exploreDefeatLocked
-        --    on Explore screens, and on Regular Events (`常规活动` -> `联盟争霸赛` optional rules-book hint hand, ISS-f7188aa2)!
-        local onExploreDefeat = (anchors.explore_battle_defeat_banner
+        --    on Explore screens, on `获取更多` modals (`onGetMoreModal`), and on Regular Events (`常规活动` -> `联盟争霸赛` optional rules-book hint hand, ISS-f7188aa2)!
+        local onExploreDefeat = checkCitySubscreen and not onGetMoreModal and (
+            (anchors.explore_battle_defeat_banner
                 and r.exists("explore_battle_defeat_banner", { quiet = true }))
             or (anchors.explore_battle_defeat_return_city
                 and r.exists("explore_battle_defeat_return_city", { quiet = true }))
-        local onRegularEventsQuick = not cityHudVisible
+        )
+        local onRegularEventsQuick = checkCitySubscreen and not onGetMoreModal
             and sharedEventClaim.isEventHubScreen(r, anchors)
-        local onArenaScreenQuick = not cityHudVisible and nav.isArenaScreen(r, anchors)
+        local onArenaScreenQuick = checkCitySubscreen and not onGetMoreModal and nav.isArenaScreen(r, anchors)
         if onArenaScreenQuick then
             tracker.inArenaFlow = true
-        elseif not cityHudVisible and tracker.inArenaFlow
+        elseif checkCitySubscreen and not onGetMoreModal and tracker.inArenaFlow
             and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
             tracker.inArenaFlow = false
@@ -1691,7 +1722,7 @@ function M.register(rt, tracker, anchors, opts)
             tracker.arenaDefenseSaveTapped = false
         end
         local inArenaTutorial = onArenaScreenQuick or tracker.inArenaFlow == true
-        local onExploreUiQuick = not cityHudVisible and not inArenaTutorial and (
+        local onExploreUiQuick = checkCitySubscreen and not onGetMoreModal and not inArenaTutorial and (
             modExplore.isInLiveCombat(r, anchors)
             or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -1699,9 +1730,9 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         )
-        local hasTopBackArrow = anchors.btn_top_left_back_arrow
-            and r.exists("btn_top_left_back_arrow", { quiet = true })
-        local hasTutorialHand = not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
+        local hasTopBackArrow = checkCitySubscreen and anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true }) or false
+        local hasTutorialHand = not onGetMoreModal and not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
             and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
@@ -1711,7 +1742,7 @@ function M.register(rt, tracker, anchors, opts)
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
             elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
-            elseif not cityHudVisible then
+            elseif checkCitySubscreen then
                 local maxHandUnblock = inArenaTutorial and 4 or 2
                 if ((tracker.subscreenHandUnblockTries or 0) < maxHandUnblock)
                     and (inArenaTutorial or (not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
@@ -1733,9 +1764,9 @@ function M.register(rt, tracker, anchors, opts)
         -- MUST preempt ALL generic subscreen/dismiss branches (regardless of `explore` cooldown) and route directly
         -- to `loop_exp_combat` so live battles emit clean `exploration_combat` heartbeats and open Victory screens
         -- immediately claim (`explore_battle_win`) & exit cleanly to City!
-        local inLiveExploreCombat = not cityHudVisible and not tracker.inArenaFlow
+        local inLiveExploreCombat = checkCitySubscreen and not onGetMoreModal and not tracker.inArenaFlow
             and modExplore.isInLiveCombat(r, anchors)
-        local onExploreVictoryModal = not cityHudVisible and not tracker.inArenaFlow and not inLiveExploreCombat
+        local onExploreVictoryModal = checkCitySubscreen and not onGetMoreModal and not tracker.inArenaFlow and not inLiveExploreCombat
             and ((anchors.btn_explore_return_city and r.exists("btn_explore_return_city", { quiet = true }))
                 or (anchors.btn_explore_next_stage and r.exists("btn_explore_next_stage", { quiet = true })))
         if inLiveExploreCombat or onExploreVictoryModal then
@@ -1744,9 +1775,10 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- 1. Immediate Sub-Screen Recognition (resume whatever is right in front of us)
-        --    Full-screen subscreen headers are strictly gated by `not cityHudVisible` so City HUD / Day-0 can NEVER be hijacked!
+        --    Full-screen city subscreen headers are strictly gated by `checkCitySubscreen` (`not cityHudVisible and not onWorldMapHud`)
+        --    so City HUD / Day-0 can NEVER be hijacked and World Map ticks skip all city-only subscreen checks!
         --    Wave 48.1 guard: require `chief_orders_screen_marker` OR `hasTopBackArrow` for `chief_order_*_detail` (prevents 7-day Checkin FP!).
-        if not cityHudVisible and allowChiefOrders and isReady("chief_orders")
+        if checkCitySubscreen and not onGetMoreModal and allowChiefOrders and isReady("chief_orders")
             and ((anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
                 or (hasTopBackArrow
                     and ((anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
@@ -1756,18 +1788,18 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
         end
 
-        local onVipScreen = not cityHudVisible and nav.isVipScreen(r, anchors)
-        local onBagScreen = not cityHudVisible and nav.isBagScreen(r, anchors)
+        local onVipScreen = checkCitySubscreen and nav.isVipScreen(r, anchors)
+        local onBagScreen = checkCitySubscreen and nav.isBagScreen(r, anchors)
         -- Wave 56.28 (ISS-2ef953d6): Compute `inBuildingDrawer` BEFORE `onHeroScreen` (building furniture tabs NEVER
         -- coexist with Hero screens!) and require `hasTopBackArrow` for `hero_starup_screen_header` so a white survivor
         -- speech bubble above a building drawer can NEVER falsely dispatch `hero_resume`!
-        local inBuildingDrawer = not cityHudVisible
+        local inBuildingDrawer = checkCitySubscreen
             and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
                 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
         -- Wave 56.44 (ISS-dd4c4502): Compute construction/upgrade sheet BEFORE `onHeroScreen` & `barracks_resume` so
         -- F9 new-building `建造里程碑` sheets (`btn_building_header_upgrade` / `btn_prereq_goto_blue` + blue `建造`)
         -- can NEVER be misclassified by `btn_hero_recruit_entry` or `btn_troop_train_blue`!
-        local onConstructionOrUpgradeSheet = not cityHudVisible and (
+        local onConstructionOrUpgradeSheet = checkCitySubscreen and (
             nav.isConstructionSheet(r, anchors)
             or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
             or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
@@ -1775,45 +1807,68 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
         )
-        local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer
+        local onHeroScreen = checkCitySubscreen and not inCity and not inBuildingDrawer
             and not onConstructionOrUpgradeSheet and (
             (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (hasTopBackArrow and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
         )
-        local onConstructionSheet = not cityHudVisible and not onHeroScreen
+        local onConstructionSheet = checkCitySubscreen and not onHeroScreen
             and nav.isConstructionSheet(r, anchors)
 
         -- ISS-34729fc0 / v1.46.1 / Wave 55.2 guard: never hijack Hero List/Detail (`英雄招募` vs `btn_furnace_speedup_bottom_right`
         -- or Hero EXP `获取更多` over `hero_detail_tab_attr`), Bag, VIP, or furniture drawer into `furnace_resume`!
-        local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+        local onHeroDetailGetMore = onGetMoreModal
             and (tracker.inHeroDetail == true
                 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
                 or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
                 or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
-        local onBarracksSubscreen = not cityHudVisible and (
+        local onBarracksSubscreen = checkCitySubscreen and (
             (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
             or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
         )
-        local onResearchModal = anchors.research_screen_marker
+        local onResearchModal = checkCitySubscreen and hasTopBackArrow
+            and anchors.research_screen_marker
             and r.exists("research_screen_marker", { quiet = true })
             and anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
-        if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
+        if not onWorldMapHud and not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
             and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
             and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
         end
 
-        local onChatScreen = not cityHudVisible
+        -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Fail-closed `获取更多` modal shield!
+        -- Whenever `modal_get_more_header` is visible and was NOT claimed by `furnace_resume` (e.g., `furnace` on
+        -- cooldown, `onHeroDetailGetMore`, `not allowFurnaceClimb`, etc.), IMMEDIATELY close via `modal_get_more_close_x`
+        -- (or `key("back")`) and `return` — NEVER allowing fall-through to `explore_resume`, `guide_resume`,
+        -- `missions_resume`, `alliance_resume`, `barracks_resume`, `research_resume`, or `bag_resume`!
+        if onGetMoreModal then
+            r.resetStagnation()
+            if anchors.modal_get_more_close_x
+                and nav.dismissModalCloseX(r, tracker, anchors, "modal_get_more_close_x", {
+                    reason = "close_get_more_modal_guard",
+                    afterMs = tracker.actionDelayMs + 900,
+                    maxTries = 2,
+                }) then
+                return
+            end
+            r.key("back", { afterMs = tracker.actionDelayMs + 800 })
+            r.trace("recovery", { reason = "close_get_more_modal_guard_key_back", anchor = "modal_get_more_header" })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return
+        end
+
+        local onChatScreen = checkCitySubscreen
             and not nav.isMailScreen(r, anchors)
             and not nav.isAllianceHelpScreen(r, anchors)
             and not nav.isAllianceChestScreen(r, anchors)
             and anchors.btn_chat_close_x
             and r.exists("btn_chat_close_x", { quiet = true })
 
-        local onCoolingHeroRecruit = modHero.isOnRecruitScreen(r, anchors)
+        local onCoolingHeroRecruit = checkCitySubscreen and modHero.isOnRecruitScreen(r, anchors)
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
         if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
@@ -1826,24 +1881,28 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         local wildernessLocked = isWildernessLocked()
-        local onBarracksForGather = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        local onBarracksForGather = checkCitySubscreen and (
+            (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
             or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+        )
         if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
-            and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-            and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+            and not (checkCitySubscreen and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            and ((onWorldMapHud
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
                         or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))))
-                or (anchors.btn_world_gather_deploy_blue and hasTopBackArrow
+                or (checkCitySubscreen and anchors.btn_world_gather_deploy_blue and hasTopBackArrow
                     and r.exists("btn_world_gather_deploy_blue", { quiet = true }))) then
             return dispatchTo(r, "gather_resume", sWorldGatherEnter, "gather", 120)
         end
 
         local suppressSkillTip = hasTopBackArrow or onBarracksSubscreen
-            or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
-        local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (checkCitySubscreen and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+        local onTeamSetup = checkCitySubscreen and (
+            (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-        local onExploreScreen = not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+        )
+        local onExploreScreen = checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
             and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip)
         -- Wave 56.10 (ISS-cf0a4905): When ALREADY on Explore Deploy (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
         -- immediately resume exploration (unless `exploreDefeatLocked` or `inArenaFlow`) BEFORE generic modal-close recovery
@@ -1854,7 +1913,7 @@ function M.register(rt, tracker, anchors, opts)
         -- auto-deploy (`btn_explore_quick_deploy`) once and confirm green `保存`/`战斗` (`btn_explore_fight_start`
         -- or single-shot verified `BtnFight` center `(1055,3037,bottom_right)` strictly while `btn_explore_quick_deploy`
         -- is visible), then let `btn_top_left_back_arrow` exit cleanly back to City HUD!
-        if tracker.inArenaFlow and not cityHudVisible and not onChatScreen
+        if tracker.inArenaFlow and checkCitySubscreen and not onChatScreen
             and anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }) then
             if not tracker.arenaQuickDeployed
                 and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = tracker.actionDelayMs + 550 }) then
@@ -1879,7 +1938,7 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        if onTeamSetup and not cityHudVisible and not onChatScreen and not tracker.inArenaFlow
+        if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
             and allowExplore and not exploreDefeatLocked then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
@@ -1887,17 +1946,17 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.13 (ISS-3f873082): When ALREADY on an open Daily Missions modal (`missions_header_daily` /
         -- `missions_tab_daily_active`), resume `loop_missions_claim` DIRECTLY BEFORE `guide_resume` can hijack
         -- `btn_claim_green` into `chapter_tasks`!
-        local hasWildernessModalEarly = anchors.modal_wilderness_explore_close_x
+        local hasWildernessModalEarly = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-        local onDailyMissionsModal = not cityHudVisible and not hasWildernessModalEarly
+        local onDailyMissionsModal = checkCitySubscreen and not hasWildernessModalEarly
             and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
                 or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
         if onDailyMissionsModal and allowDaily and isReady("missions") then
             r.resetStagnation()
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
-        local onArenaSubscreen = not cityHudVisible and (
-            nav.isArenaScreen(r, anchors)
+        local onArenaSubscreen = checkCitySubscreen and (
+            onArenaScreenQuick
             or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
             or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
         )
@@ -1907,63 +1966,64 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Wave 56.49 (N_store / ISS-6ab1341b): Resume Nomadic Merchant (`游荡商人`) if already open!
-        if not cityHudVisible and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
+        if checkCitySubscreen and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
         end
 
         -- Wave 56.52 (M_hero / ISS-1ab453ba): Resume Drill Camp (`英雄特训营`) if already open!
-        if not cityHudVisible and allowHeroEquip and isReady("hero_equip") and modHeroEquip.isDrillCampScreen(r, anchors) then
+        if checkCitySubscreen and allowHeroEquip and isReady("hero_equip") and modHeroEquip.isDrillCampScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "hero_equip_resume", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
         -- Wave 56.53 (N_ranked_events / ISS-4baea864): Resume Ranked Events / SvS if already open!
-        if not cityHudVisible and allowRankedEvents and isReady("ranked_events") and modRankedEvents.isRankedEventScreen(r, anchors) then
+        if checkCitySubscreen and allowRankedEvents and isReady("ranked_events") and modRankedEvents.isRankedEventScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "ranked_events_resume", sRankedEventsEnter, "ranked_events", 1200, 10800)
         end
 
         -- Wave 56.54 (N_auto_rally / ISS-6639e52a): Resume Alliance War / Auto-Join Settings if already open!
-        if not cityHudVisible and allowAutoRally and isReady("auto_rally")
+        if checkCitySubscreen and allowAutoRally and isReady("auto_rally")
             and (modAutoRally.isAutoRallySettingOpen(r, anchors) or modAutoRally.isAllianceWarScreen(r, anchors)) then
             r.resetStagnation()
             return dispatchTo(r, "auto_rally_resume", sAutoRallyEnter, "auto_rally", 2400, 27000)
         end
 
         -- Wave 56.55 (N_bank_embassy / ISS-d7e35e8d): Resume read-only City Buffs screen if already open!
-        if not cityHudVisible and allowBankEmbassy and isReady("bank_embassy") and modBankEmbassy.isCityBuffScreen(r, anchors) then
+        if checkCitySubscreen and allowBankEmbassy and isReady("bank_embassy") and modBankEmbassy.isCityBuffScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "bank_embassy_resume", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
         end
 
         -- Wave 56.56 (N_player / ISS-6f2cc729): Resume Chief Profile if already open!
-        if not cityHudVisible and allowPlayer and isReady("player") and modPlayer.isPlayerProfileScreen(r, anchors) then
+        if checkCitySubscreen and allowPlayer and isReady("player") and modPlayer.isPlayerProfileScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "player_resume", sPlayerEnter, "player", 2400, 21600)
         end
 
         -- Wave 56.58 (N_trap_joy / ISS-40ad78c1): Resume Bear Trap / Special Buildings if already open!
-        if not cityHudVisible and allowTrapJoy and isReady("trap_joy") and modTrapJoy.isTrapJoyScreen(r, anchors) then
+        if checkCitySubscreen and allowTrapJoy and isReady("trap_joy") and modTrapJoy.isTrapJoyScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "trap_joy_resume", sTrapJoyEnter, "trap_joy", 1200, 10800)
         end
 
         -- Wave 56.59 (N_merc_duel / ISS-fd177f37): Resume Alliance Duel / Mercenary screen if already open!
-        if not cityHudVisible and allowMercDuel and isReady("merc_duel") and modMercDuel.isMercDuelScreen(r, anchors) then
+        if checkCitySubscreen and allowMercDuel and isReady("merc_duel") and modMercDuel.isMercDuelScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "merc_duel_resume", sMercDuelEnter, "merc_duel", 1200, 10800)
         end
 
         -- Wave 56.61 (N_favorites / ISS-d710ef55): Resume Wilderness Bookmarks (`收藏夹`) if already open!
-        if not cityHudVisible and allowFavorites and isReady("favorites") and modFavorites.isFavoritesPanel(r, anchors) then
+        -- (`favorites` panel is a full-screen overlay that hides `hud_city_btn`, so `isFavoritesPanel` is strictly false when `onWorldMapHud == true`!)
+        if checkCitySubscreen and allowFavorites and isReady("favorites") and modFavorites.isFavoritesPanel(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "favorites_resume", sFavoritesEnter, "favorites", 1800, 14400)
         end
 
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
-        -- busy construction sheet, or active `_G.GM_CONSTRUCTION_BUSY_UNTIL_TS` lock into `guide_resume`,
+        -- busy construction sheet, or active `construction_busy_until_ts` lock into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
@@ -1975,16 +2035,16 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end
 
-        if not cityHudVisible and allowHospital and nav.isHospitalScreen(r, anchors) then
+        if checkCitySubscreen and allowHospital and nav.isHospitalScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
         end
 
         -- ISS-dac5d40c / ISS-8e5eccc5 / ISS-2ff4ea8f / Wave 56.44 (ISS-dd4c4502) + Wave 56.68 (ISS-858a1306) guard:
-        -- NEVER dispatch `barracks_resume` from City HUD, Hospital, or a non-Barracks construction/upgrade sheet;
+        -- NEVER dispatch `barracks_resume` from City HUD, World Map, Hospital, or a non-Barracks construction/upgrade sheet;
         -- DO dispatch when verified `onBarracksSubscreen` (`barracks_screen_marker` / `barracks_training_progress_bar`) is visible
         -- so active training screens (`矛兵营 训练中`) exit cleanly via `btn_top_left_back_arrow` instead of falling through!
-        if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer
+        if checkCitySubscreen and not onVipScreen and not onChatScreen and not inBuildingDrawer
             and not nav.isHospitalScreen(r, anchors)
             and (onBarracksSubscreen or (not onConstructionSheet and not onConstructionOrUpgradeSheet))
             and allowGuide and isReady("barracks")
@@ -1992,15 +2052,16 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
         end
 
-        -- Wave 56.35 (ISS-43ab05e1 / ISS-52bb0822 / adce): Gate `research_resume` STRICTLY on `research_screen_marker`
-        -- (NEVER bare `btn_research_start_blue`!) so centered blue buttons on 720p Chapter Missions or other modals
-        -- can NEVER falsely trigger `research_resume`!
-        local onResearchTree = anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
-        if not cityHudVisible and allowResearch and isReady("research") and onResearchTree then
+        -- Wave 56.35 (ISS-43ab05e1 / ISS-52bb0822 / adce) + Wave 56.69: Gate `research_resume` STRICTLY on
+        -- `checkCitySubscreen` + `hasTopBackArrow` + `research_screen_marker` (NEVER bare `btn_research_start_blue`,
+        -- and NEVER 720p Blizzard banner on City HUD!).
+        local onResearchTree = checkCitySubscreen and hasTopBackArrow
+            and anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
+        if onResearchTree and allowResearch and isReady("research") then
             return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
         end
 
-        if not cityHudVisible and not inBuildingDrawer and allowDaily and isReady("alliance")
+        if checkCitySubscreen and not inBuildingDrawer and allowDaily and isReady("alliance")
             and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
                 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
                 or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
@@ -2017,12 +2078,11 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
         end
 
-        if not cityHudVisible and allowDaily and isReady("events")
-            and sharedEventClaim.isEventHubScreen(r, anchors) then
+        if onRegularEventsQuick and allowDaily and isReady("events") then
             return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
         end
 
-        if not cityHudVisible and allowDaily and isReady("harvest_feast")
+        if checkCitySubscreen and allowDaily and isReady("harvest_feast")
             and anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }) then
             return dispatchTo(r, "harvest_feast_resume", sHarvestFeastEnter, "harvest_feast", 120)
         end
@@ -2034,7 +2094,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "red_packet_resume", sRedPacketEnter, "red_packet", 90)
         end
 
-        local onIntelScreen = not cityHudVisible and nav.isIntelScreen(r, anchors)
+        local onIntelScreen = checkCitySubscreen and nav.isIntelScreen(r, anchors)
         local hasCompletedIntelPin = onIntelScreen
             and anchors.intel_pin_completed_check
             and r.exists("intel_pin_completed_check", { quiet = true })
@@ -2046,28 +2106,28 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
         end
 
-        if not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+        if checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
             and allowExplore and not exploreDefeatLocked and isReady("explore")
             and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
-        elseif not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+        elseif checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
             and allowGuide and not exploreDefeatLocked and isReady("guide")
             and modExplore.isActive(r, anchors, tracker) then
             return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
         end
 
         -- Wave 48.2 guard: strictly exclude Bag / VIP / Hero screens and require `nav.isMailScreen` so Bag (`背包`) never hijacks into `mail_resume`!
-        if not cityHudVisible and not onBagScreen and not onVipScreen and not onHeroScreen
+        if checkCitySubscreen and not onBagScreen and not onVipScreen and not onHeroScreen
             and allowDaily and isReady("mail") and nav.isMailScreen(r, anchors) then
             return dispatchTo(r, "mail_resume", sMailEnter, "mail")
         end
 
-        if not cityHudVisible and allowDaily and isReady("vip") and nav.isVipScreen(r, anchors) then
+        if onVipScreen and allowDaily and isReady("vip") then
             return dispatchTo(r, "vip_resume", sVipEnter, "vip")
         end
 
-        if not cityHudVisible and allowDaily and isReady("checkin")
+        if checkCitySubscreen and allowDaily and isReady("checkin")
             and ((anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
                 or (anchors.checkin_7day_banner and r.exists("checkin_7day_banner", { quiet = true }))) then
             return dispatchTo(r, "checkin_resume", sCheckinEnter, "checkin")
@@ -2075,26 +2135,26 @@ function M.register(rt, tracker, anchors, opts)
 
         -- ISS-MUMU2-02 guard: require `missions_header_daily` (and exclude Wilderness modal) so
         -- monochrome blue buttons/cards on other modals can never hijack `missions_resume`.
-        local hasWildernessModal = anchors.modal_wilderness_explore_close_x
+        local hasWildernessModal = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-        if not cityHudVisible and not hasWildernessModal and allowDaily and isReady("missions")
+        if checkCitySubscreen and not hasWildernessModal and allowDaily and isReady("missions")
             and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
 
-        if not cityHudVisible and allowSurvivors
+        if checkCitySubscreen and allowSurvivors
             and anchors.modal_survivor_arrive_banner
             and r.exists("modal_survivor_arrive_banner", { quiet = true }) then
             return dispatchTo(r, "survivors_arrival_resume", sSurvivorsEnter, "survivors", 30, 120)
         end
 
-        if not cityHudVisible and allowSurvivors and isReady("survivors")
+        if checkCitySubscreen and allowSurvivors and isReady("survivors")
             and anchors.survivors_panel_overview_marker
             and r.exists("survivors_panel_overview_marker", { quiet = true }) then
             return dispatchTo(r, "survivors_resume", sSurvivorsEnter, "survivors", 90, 180)
         end
 
-        if not cityHudVisible and allowBag and allowDaily and isReady("bag")
+        if checkCitySubscreen and allowBag and allowDaily and isReady("bag")
             and (onBagScreen
                 or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
             return dispatchTo(r, "bag_resume", sBagAct, "bag", 10)
@@ -2159,10 +2219,9 @@ function M.register(rt, tracker, anchors, opts)
             if subscreenMisses == 2 then
                 -- Wave 53 (ISS-8a8f3bb5): NEVER tap top-left when any City/World HUD marker is visible (avoids Stamina pill!),
                 -- and use aspect-aware back-arrow Y (~80px on 16:9 1440x2560/720x1280 vs ~205px on 20:9 Phone — NEVER y=210 on 16:9!).
-                local anyHudMarker = nav.isOnCityOrWorldHud(r, anchors)
+                local anyHudMarker = cityHudVisible or onWorldMapHud
                     or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
                     or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
-                    or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
                     or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
                     or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
                     or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
@@ -2273,12 +2332,33 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
         end
 
+        -- Compute `worldUnlocked` ONCE cleanly on City HUD (reused across Priority 1a, 1d, 2e, Favorites & Standby).
+        local worldUnlocked = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
+            or false
+        local gatherBaseReady = allowGather and isReady("gather") and worldUnlocked
+            and not wildernessLocked and not marchQueueFullLocked
+
         -- Priority 1: Direct Great Furnace / Building progression via Left Quick-Queue Drawer (or centered camera)
         if allowFurnaceClimb and isReady("furnace")
             and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
                 or nav.hasQuickQueueTab(r, anchors)
                 or not allowGuide) then
             return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
+        end
+
+        -- Priority 1a (Ops Wave 34 / ISS-a3acab7f): Urgent Resource-Shortage Gather Wake —
+        -- immediately honor persisted `shortage_wake_gather` (600s TTL via `rt.persist`) right after
+        -- `chief_orders` / `furnace`, AHEAD of `research` / `troops` / `hospital` / `guide` / `missions` / `alliance` / `intel`!
+        if gatherBaseReady and isGatherUrgentWakeActive() then
+            r.trace("gather_priority_dispatch", {
+                lane = "shortage_wake",
+                resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
+                round = currentRound(),
+            })
+            return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
         end
 
         -- Priority 1b: Keep Academy Tech Research & Barracks Troop Training 100% busy (Quick-Queue gated; 0 cost on Day-0!)
@@ -2296,6 +2376,21 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.signal_city_hospital_wounded_bubble
             and r.exists("signal_city_hospital_wounded_bubble", { quiet = true }) then
             return dispatchTo(r, "hospital_heal", sHospitalEnter, "hospital", 60, 300)
+        end
+
+        -- Priority 1d (Ops Wave 34 / ISS-a3acab7f): Anti-Starvation Fairness Lane for Wilderness Gathering —
+        -- guarantees slower 720p 90s slices dispatch core F25 pillar `gather` at least once every 900s (15m)
+        -- ahead of `guide_chapter_priority` / `missions` / `mail` / `alliance` / `intel`!
+        local lastGatherDispatchTs = tonumber(nav.persistGet(r, "last_gather_dispatch_ts"))
+        local gatherFairnessDue = (lastGatherDispatchTs == nil)
+            or ((os.time() - lastGatherDispatchTs) >= GATHER_FAIRNESS_INTERVAL_SEC)
+        if gatherBaseReady and gatherFairnessDue then
+            r.trace("gather_priority_dispatch", {
+                lane = "fairness",
+                elapsedSec = lastGatherDispatchTs and math.max(0, os.time() - lastGatherDispatchTs) or -1,
+                round = currentRound(),
+            })
+            return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
         end
 
         -- Priority 1c: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
@@ -2396,16 +2491,12 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) & World Map Resource Gathering (`野外采集`)
-        -- Gate on at least one unlocked bottom nav tab AND not locked by Wilderness Explore modal (`_G.GM_WILDERNESS_LOCKED_UNTIL_TS`)!
-        local worldUnlocked = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-            and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-                or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-                or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
+        -- Reuses `worldUnlocked` computed on City HUD entry (strictly gated off `wilderness_locked_until_ts`!).
         if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked then
             return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
         end
 
-        if allowGather and isReady("gather") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
+        if gatherBaseReady then
             return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
         end
 

@@ -18,13 +18,20 @@ function M.isInLiveCombat(r, anchors)
         or (anchors.explore_combat_auto_btn and r.exists("explore_combat_auto_btn", { quiet = true }))
 end
 
+-- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): `获取更多` modal (`modal_get_more_header`) hosts yellow diamond
+-- `购买并使用` and bottom blue `一键补齐所有`; NEVER treat it as Exploration Hub, Deploy, or Combat!
+local function isGetMoreModalPresent(r, anchors)
+    return anchors and anchors.modal_get_more_header
+        and r.exists("modal_get_more_header", { quiet = true }) or false
+end
+
 -- Wave 56.68 (`ISS-858a1306` / `hsqsl#35`): Structural non-combat guard — real live Exploration combat NEVER displays
--- Barracks (`barracks_screen_marker` / `barracks_training_progress_bar`), top-left `<` back arrow, upgrade close-X, or City/World HUD!
+-- Barracks (`barracks_screen_marker` / `barracks_training_progress_bar`), `获取更多` modal, top-left `<` back arrow, upgrade close-X, or City/World HUD!
 local function isNonCombatUiPresent(r, anchors)
     if not anchors then
         return false
     end
-    if nav.isOnCityOrWorldHud(r, anchors) then
+    if nav.isOnCityOrWorldHud(r, anchors) or isGetMoreModalPresent(r, anchors) then
         return true
     end
     if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
@@ -48,6 +55,9 @@ end
 
 function M.isActive(r, anchors, tracker)
     if tracker and tracker.inArenaFlow then
+        return false
+    end
+    if isGetMoreModalPresent(r, anchors) then
         return false
     end
     if anchors and ((anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
@@ -471,10 +481,33 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return sExit
     end
 
+    local function dismissGetMoreAndExit(r, source)
+        r.resetStagnation()
+        if anchors and anchors.modal_get_more_close_x
+            and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 900 }) then
+            r.trace("recovery", {
+                reason = "explore_abort_get_more_modal",
+                source = source or "explore",
+                anchor = "modal_get_more_close_x",
+            })
+        else
+            r.key("back", { afterMs = delay + 800 })
+            r.trace("recovery", {
+                reason = "explore_abort_get_more_modal_key_back",
+                source = source or "explore",
+            })
+        end
+        return finishFlow(r, "exploration_aborted_get_more_modal")
+    end
+
     rt.state(sEnter, function(r)
         leaveCombatCritical(r)
         st.sawLiveCombat = false
         st.postCombatNoUiTicks = 0
+
+        if isGetMoreModalPresent(r, anchors) then
+            return dismissGetMoreAndExit(r, "enter")
+        end
 
         if tracker.exploreDefeated then
             return handleDefeat(r, "enter_post_interrupt", true)
@@ -538,6 +571,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         leaveCombatCritical(r)
         st.sawLiveCombat = false
         st.postCombatNoUiTicks = 0
+
+        -- P0 Shield (`ISS-6072306a` / `hsqsl#43`): NEVER tap `explore_idle_chest*` or `btn_explore_battle` on `获取更多`!
+        if isGetMoreModalPresent(r, anchors) then
+            return dismissGetMoreAndExit(r, "hub")
+        end
 
         -- 0. Defeat modal caught by global interrupt or directly visible -> immediately yield to City!
         if tracker.exploreDefeated then
@@ -674,6 +712,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         leaveCombatCritical(r)
         st.sawLiveCombat = false
         st.postCombatNoUiTicks = 0
+
+        if isGetMoreModalPresent(r, anchors) then
+            return dismissGetMoreAndExit(r, "deploy")
+        end
 
         if nav.isInCity(r, anchors) then
             return finishFlow(r, "exploration_deploy_returned_city")

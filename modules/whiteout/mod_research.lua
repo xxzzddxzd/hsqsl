@@ -51,9 +51,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function newTabStats()
         return {
-            [1] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
-            [2] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
-            [3] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+            [1] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+            [2] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+            [3] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
         }
     end
 
@@ -63,6 +63,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         scrollIdx = 0,
         triedNodes = {},
         triedCount = 0,
+        maxedCount = 0,
         lastNode = nil,
         modalTicks = 0,
         exitTicks = 0,
@@ -95,6 +96,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.scrollIdx = 0
         st.triedNodes = {}
         st.triedCount = 0
+        st.maxedCount = 0
         st.lastNode = nil
         st.modalTicks = 0
         st.exitTicks = 0
@@ -121,7 +123,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.tabStats = newTabStats()
     end
 
-    -- Wave 56.67 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary` once per visited tab!
+    -- Wave 56.67 + Wave 56.69 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary` once per visited tab,
+    -- distinguishing confirmed MAX-node taps (`research_modal_maxed_badge`) and grey Academy-locked probes from `tapped_no_start`!
     local function emitTabScanSummary(r, tabIdx, reason)
         local ts = st.tabStats and st.tabStats[tabIdx]
         if not ts or ts.emitted then return end
@@ -133,10 +136,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 finalReason = "started"
             elseif ts.locked > 0 then
                 finalReason = "all_remaining_prereq_locked"
-            elseif ts.tapped > 0 then
-                finalReason = "tapped_no_start"
             elseif ts.greySeen > 0 then
                 finalReason = "grey_locked_only"
+            elseif ts.tapped > 0 and (ts.maxed or 0) >= ts.tapped then
+                finalReason = "all_maxed_or_none_visible"
+            elseif ts.tapped > 0 then
+                finalReason = "tapped_no_start"
             else
                 finalReason = "all_maxed_or_none_visible"
             end
@@ -148,6 +153,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             tapped = ts.tapped,
             locked = ts.locked,
             started = ts.started,
+            maxed = ts.maxed or 0,
             greyLockedSeen = ts.greySeen,
             reason = finalReason,
         })
@@ -256,8 +262,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return nil
     end
 
+    -- Wave 56.69 (Ops Wave 34): Dual 720p + 1440p grey Academy-prereq-locked node scanner.
+    local function findGreyLockedNode(r)
+        for _, candName in ipairs({ "research_node_locked_grey_720p", "research_node_locked_grey" }) do
+            if anchors and anchors[candName] then
+                local gx, gy, gm = r.find(candName, { quiet = true })
+                if gx then
+                    return gx, gy, gm, candName
+                end
+            end
+        end
+        return nil
+    end
+
     rt.state(sEnter, function(r)
-        if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+        if nav.isResearchScreen(r, anchors) then
             st.phase = 0
             st.modalTicks = 0
             return sTree
@@ -569,7 +588,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 2b. Previous `研究` tap succeeded (modal closed, no shortage popup, and no `联盟互助` button needed/visible)!
-        if st.startPending and anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+        if st.startPending and nav.isResearchScreen(r, anchors) then
             st.startPending = false
             markResearchStarted(r, "modal_closed")
             st.exitTicks = 0
@@ -591,6 +610,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
             or (anchors.modal_close_x_mid and r.exists("modal_close_x_mid", { quiet = true }))
             or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
+            local isMaxedModal = (not hasPrereqGoto)
+                and (anchors.research_modal_maxed_badge and r.exists("research_modal_maxed_badge", { quiet = true }) or false)
             if hasPrereqGoto then
                 st.prereqLockedCount = st.prereqLockedCount + 1
                 if st.tabStats and st.tabStats[st.currentTab] then
@@ -605,6 +626,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 end
                 r.trace("research_node_prereq_locked", {
                     count = st.prereqLockedCount,
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                })
+            elseif isMaxedModal then
+                st.maxedCount = (st.maxedCount or 0) + 1
+                if st.tabStats and st.tabStats[st.currentTab] then
+                    st.tabStats[st.currentTab].maxed = (st.tabStats[st.currentTab].maxed or 0) + 1
+                end
+                r.trace("research_node_maxed_skipped", {
+                    count = st.maxedCount,
                     tab = st.currentTab,
                     scroll = st.scrollIdx,
                 })
@@ -623,8 +654,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 4. On Research Tree canvas: visually locate next UNMAXED unlocked node (`research_node_unmaxed`)
-        --    across Growth (1) -> Economy (2) -> Battle (3) with up to 2 vertical swipes per tab!
-        if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+        --    across Growth (1) -> Economy (2) -> Battle (3) with up to 4 vertical swipes per tab!
+        if nav.isResearchScreen(r, anchors) then
             st.modalTicks = 0
             if st.jumpingToAcademy then
                 st.jumpRetries = st.jumpRetries + 1
@@ -729,18 +760,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Wave 56.67 (RESEARCH_TAB_STARVATION): Record visible grey Academy-locked tech nodes (`research_node_locked_grey`)
-            -- while scrolling, so if ALL unlocked nodes on this tab are MAX we probe 1 grey locked node to confirm Academy prereq lock!
-            if curTabStats and curTabStats.tapped == 0 and not curTabStats.greyTapped
-                and anchors.research_node_locked_grey then
-                local gx, gy, gm = r.find("research_node_locked_grey", { quiet = true })
-                if gx then
+            -- Wave 56.67 + Wave 56.69 (Ops Wave 34): Record visible grey Academy-locked tech nodes
+            -- (`research_node_locked_grey_720p` / `research_node_locked_grey`) while scrolling whenever this tab has
+            -- not yet started or confirmed a prereq-locked node (even if MAX nodes were tapped on scroll 0!).
+            if curTabStats and curTabStats.started == 0 and curTabStats.locked == 0 and not curTabStats.greyTapped then
+                local gx, gy, gm, greyAnchor = findGreyLockedNode(r)
+                if gx and greyAnchor then
                     curTabStats.greySeen = curTabStats.greySeen + 1
                     if not curTabStats.greyNode then
-                        curTabStats.greyNode = { x = gx, y = gy, m = gm, scroll = st.scrollIdx }
+                        curTabStats.greyNode = { x = gx, y = gy, m = gm, anchor = greyAnchor, scroll = st.scrollIdx }
                     end
-                    -- If we already reached bottom of bounded scroll or found a grey locked node with 0 bright nodes on scroll >= 2,
-                    -- probe it ONCE immediately while it's in the live viewport!
+                    -- Once scroll >= 2 (all top bright nodes checked) with 0 started & 0 confirmed locked,
+                    -- probe 1 grey locked node immediately while in viewport to confirm Academy prereq lock!
                     if st.scrollIdx >= 2 then
                         curTabStats.greyTapped = true
                         curTabStats.tapped = curTabStats.tapped + 1
@@ -749,12 +780,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         st.startPending = false
                         st.startAttempts = 0
                         r.resetStagnation()
-                        tracker.tapMatch(r, anchors, "research_node_locked_grey", gx, gy, gm, delay + 600)
+                        tracker.tapMatch(r, anchors, greyAnchor, gx, gy, gm, delay + 600)
                         r.trace("research_visual_node_tap", {
                             tab = st.currentTab,
                             scroll = st.scrollIdx,
                             band = 0,
                             kind = "grey_locked_probe",
+                            anchor = greyAnchor,
                             x = gx,
                             y = gy,
                             tried = st.triedCount,
@@ -831,8 +863,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- offered `btn_research_start_blue`, every remaining tech at this Furnace/Academy level is prerequisite-locked
             -- (even if `btn_prereq_goto_blue` y1=2000 missed on 720p). Apply a 1800s prereq lock so `guide_research_screen_handoff`
             -- does not bounce `research` back in prematurely!
-            local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= st.triedCount)
-                or (st.triedCount >= 3 and not st.started))
+            local nonMaxedTried = math.max(0, st.triedCount - (st.maxedCount or 0))
+            local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= nonMaxedTried)
+                or (nonMaxedTried >= 3 and not st.startedAny))
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true
@@ -840,12 +873,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.trace("research_prereq_locked_builder_busy", {
                     source = "tree_scan",
                     tried = st.triedCount,
+                    maxed = st.maxedCount or 0,
                     prereqLocked = st.prereqLockedCount,
                     builder1Busy = st.builder1Busy,
                 })
             else
                 r.trace("research_no_eligible_tech", {
                     tried = st.triedCount,
+                    maxed = st.maxedCount or 0,
                     prereqLocked = st.prereqLockedCount,
                     builder1Idle = st.builder1Idle,
                     builder1Busy = st.builder1Busy,

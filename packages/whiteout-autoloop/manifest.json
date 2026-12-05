@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.68（Wave 56.68 Ops Wave 33 — ISS-0fef1ed4 / hsqsl#34 Wave 46 声明式经济策略图谱与全链路运行时消费门禁 + 保留用户 Dashboard Tab 6 gmide.economy.json 全加速禁用配置 + 34/39 = 87.2% + 133 runtime edges + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0! + 32 模块 + 416 锚点）：(1) 打包内嵌 _G.GM_ECONOMY_POLICY（P0 现金/霜星/钻石永久 hard_forbidden）；(2) shared_accel/mod_accel_ops/mod_city_ops/mod_research/mod_guide/mod_autoloop 全链路加速零泄漏门禁与防弹窗弹跳早退；(3) shared_shop/mod_store/mod_city_ops/mod_research/mod_hero/mod_hero_equip 接入 rt.canSpend/rt.commitSpend；严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.68",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.69（Wave 56.69 Ops Wave 34 — P0 ISS-6072306a / hsqsl#43 获取更多三层零消费防劫持护盾与探险锚点 0%-FP 收紧 + ISS-2dcc1bab / hsqsl#42 野外 hud_city_btn x62 轮内自旋消除 + ISS-a3acab7f 采集缺货紧急通道与 900s 反饿死公平通道 + 720p 科研防暴风雪/灰锁/MAX 加固 + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0 + Wave 46 经济策略图谱 + 32 模块 + 418 锚点）：严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.69",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.68（Wave 56.68 candidate：Wave 46 经济策略图谱与全链路加速/商店/补给/英雄 rt.canSpend/rt.commitSpend 门禁，Clean-VM 0 globals）",
-    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority and World/Alliance Chat (聊天) via top-right X (btn_chat_close_x), guards World-Map-only anchors off City HUD, and dynamically dispatches Day-0 tutorial hands, Blizzard/VIP/Wilderness Explore modal dismiss, Exploration Team Setup + tiered exponential battle defeat cooldown + >=2.5h idle chest cadence, FREE Chief Orders, Furnace-First Building climb, Academy Research with 4-scroll Tab 1 scan & grey prereq probe, Quick-Queue Troop Training, Hospital, 4-Line Free Speedup Orchestrator (N_accel_ops), Wilderness Bookmarks (N_favorites), Cross-Day Strategy Orchestrator (N_macro_plan), Endless Trial (N_trials), Lv.15+ Hero Gear & Exclusive Gear (mod_hero_equip), Chapter Quests, Alliance Red Packets, Fast Daily Claims, VIP, Alliance, Hero Hall, Regular Events, Harvest Feast, Bag, Lighthouse Intel, World Gathering, and Exploration across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.69（Wave 56.69 candidate：P0 获取更多三层防劫持护盾、野外 hud_city_btn 去重、采集缺货紧急/公平通道、720p 科研防暴风雪/灰锁/MAX 加固，Clean-VM 0 globals）",
+    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority, shields modal_get_more_header via 3-layer fail-closed guard (mod_autoloop + mod_exploration + tightened btn_explore_battle/explore_idle_chest* with 0.00% FP across 500 3-res PNGs including 一键补齐所有/使用), keeps World Map autoloop_hub hud_city_btn finds <= 5/round (zero INTRA_ROUND_SPIN_LOOP), honors shortage_wake_gather via Priority 1a urgent gather lane (600s TTL) + Priority 1d anti-starvation fairness lane (900s interval), guards Research against 720p Blizzard banner FP via nav.isResearchScreen + strictRegion, classifies MAX tech modals cleanly (research_modal_maxed_badge) while scanning dual 720p/1440p grey locked nodes (research_node_locked_grey_720p), and dynamically dispatches all core F1-F25 progression & daily flows across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -1139,6 +1139,12 @@
     "research_node_locked_grey": {
       "bundled": true
     },
+    "research_node_locked_grey_720p": {
+      "bundled": true
+    },
+    "research_modal_maxed_badge": {
+      "bundled": true
+    },
     "hud_world_btn_intel": {
       "bundled": true
     },
@@ -1286,7 +1292,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796380851019,
+    "verifiedAt": 1796435624829,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1295,15 +1301,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1080024,
-      "uncompactedBytes": 1645053,
-      "savedBytes": 565029,
-      "savedPct": 34.35,
-      "jsonPayloadBytes": 1133860,
+      "rawBytes": 1087183,
+      "uncompactedBytes": 1660508,
+      "savedBytes": 573325,
+      "savedPct": 34.53,
+      "jsonPayloadBytes": 1141292,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 54.07,
+      "utilizationPct": 54.42,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1325,9 +1331,9 @@
       "deniedCount": 1670,
       "hardForbiddenCount": 22
     },
-    "verifiedRunId": "mumu2_20261204_104400_bc11",
-    "promotedAt": "2026-12-04T10:51:52.799Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 33 v1.50.68 dual-device QA PASS: mumu1 1440x2560 (mumu1_20261204_102452_82e2: 2/2 cycles, 0 issues, speedupsUsed=0, Diamonds 7518->7518) + mumu2 720x1280 (mumu2_20261204_104400_bc11: 2/2 cycles, 0 issues, live economy_spend_blocked speedup.train / edge_policy_denied hardForbidden=false, speedupsUsed=0, Diamonds 7157->7157, Power +4455, ISS-858a1306 fixed & resolved). policyHash=81c8d3a8c31a9c82 (user verbatim gmide.economy.json), 0 ECONOMY_POLICY_VIOLATION."
+    "verifiedRunId": "mumu2_20261205_020014_19cc",
+    "promotedAt": "2026-12-05T02:06:33.144Z",
+    "promotedBy": "",
+    "qaNotes": ""
   }
 }

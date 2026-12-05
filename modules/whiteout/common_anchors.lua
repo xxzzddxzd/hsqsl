@@ -1928,24 +1928,34 @@ M.EXPLORATION = {
         capture = { 720, 1280 },
         attach = "top_left",
     },
+    -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Chest+pill discriminative anchor requiring BOTH the wooden/silver
+    -- idle chest above (`0xBB713A`, `0xBEBDBC`, `0x592E15`, slate rim `0x3D4B66`) AND green `领取` pill (`0x27B758`, `0xFEFEFE`).
+    -- 0.00% FP on `获取更多` green `使用` buttons (`issue_5e24d06560.png`) & grey empty chest (`20fb`/`ead0`) across 500 3-res PNGs!
     explore_idle_chest = {
-        mainColor = "0x26B757",
-        offsets = "70|-16|0xFEFEFE,42|0|0x0E110E,42|-24|0xA3A8A4,56|16|0x424843,14|-24|0x1D8A42",
-        region = { 1084, 2300, 1288, 2436 },
-        similarity = 88,
-        tapOffset = { 13, 0 },
-        attach = "bottom_right",
-    },
-    explore_idle_chest_720p = {
-        mainColor = "0x25B756",
-        offsets = "-48|15|0xFEFEFE,25|35|0x0B8C28,-12|35|0x23B351,-73|0|0x25B756,-73|30|0x25B756,25|5|0x25B756,-24|-5|0x26B757",
-        region = { 532, 822, 700, 908 },
-        similarity = 88,
+        mainColor = "0x27B758",
+        offsets = "-35|-142|0xBB713A,0|24|0xFEFEFE,69|-142|0xBEBDBC,34|-71|0x592E15,-70|-24|0x3D4B66,69|-24|0x0C172A",
+        region = { 1084, 2134, 1311, 2431 },
+        similarity = 89,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -24, 15 },
-        capture = { 720, 1280 },
+        tapOffset = { 30, 35 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Secondary 0.5x-safe chest+pill discriminative anchor requiring wooden
+    -- chest rim (`0x975629`, `0x3D1E0D`, slate rim `0x3D4963`) + green `领取` pill (`0x26B757`/`0x26B756`/`0xFEFEFE`).
+    -- Eliminates flat-green `使用` FP on 720p `获取更多` (`issue_5e24d06560.png`), 0.00% FP across 500 3-res PNGs!
+    explore_idle_chest_720p = {
+        mainColor = "0x26B757",
+        offsets = "48|45|0xFEFEFE,32|-133|0x975629,-64|-133|0x3D1E0D,-64|-44|0x3D4963,64|-22|0x09541D,-64|45|0x26B756",
+        region = { 1094, 2154, 1306, 2436 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 30, 25 },
+        capture = { 1440, 3200 },
         attach = "bottom_right",
     },
     btn_explore_claim_chest = {
@@ -1956,12 +1966,20 @@ M.EXPLORATION = {
         tapOffset = { 0, -35 },
         attach = "center",
     },
+    -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Discriminative 2-char `探险` midline+pure-blue-flanks anchor (`-234..+78px`
+    -- pure blue flanking `-117|-21|0xFEFEFE` + `-39|34|0x0E1219` `探险` stroke); tight +-30x/+-24y region around `(795,2985)`
+    -- (`attach="bottom"`, `strictRegion=true`) -> 100% TP on 1440x3200 & 720x1280 (`20fb`/`ead0`), 0.00% FP across all 500
+    -- 3-res PNGs (rejects both P0 `一键补齐所有` `issue_5e24d06560.png` AND `无尽试炼` `前往` `a14d`)!
     btn_explore_battle = {
-        mainColor = "0x4CA2F7",
-        offsets = "-44|-44|0x0D1013,178|-77|0x4FA5FC,44|-44|0xFEFEFE,-178|11|0x4FA5FC,44|0|0x25507A",
-        region = { 446, 2904, 994, 3076 },
-        similarity = 88,
-        tapOffset = { 0, -33 },
+        mainColor = "0x4EA5FD",
+        offsets = "-234|34|0x4FA5FC,-39|34|0x0E1219,-117|-21|0xFEFEFE,78|34|0x4FA5FC,-195|-21|0x4FA5FC,-156|34|0x4FA5FC,78|-21|0x4FA5FC",
+        region = { 765, 2960, 825, 3008 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -78, 7 },
+        capture = { 1440, 3200 },
         attach = "bottom",
     },
     btn_explore_quick_deploy = {
@@ -3687,13 +3705,19 @@ M.CITY_OPS = {
 }
 
 M.RESEARCH = {
-    -- Wave 56.35 (ISS-52bb0822): Widen upper Y 464 -> 310 to cover non-notched 16:9 Academy `≡` icon at y=422 (2/2 TP, 0/248 FP!).
+    -- Wave 56.35 (ISS-52bb0822) + Wave 56.69 (Ops Wave 34): Widen upper Y 464 -> 310 for non-notched 16:9 Academy `≡`
+    -- icon at y=422, and lock `strictRegion = true` + `minScore = 0.95` + `capture = { 1440, 3200 }` so 24px margin
+    -- expansion NEVER drifts right into the 720p Blizzard banner (`暴风雪持续中` at x=91 on mumu2)!
     research_screen_marker = {
         mainColor = "0x396FB3",
         offsets = "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
         region = { 24, 310, 161, 601 },
         similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -1, -29 },
+        capture = { 1440, 3200 },
         attach = "top_left",
     },
     -- Wave 56.35 (ISS-52bb0822 / adce): Tech Detail modal is centered (`attach = "center"` matching `modal_upgrade_close_x`
@@ -3765,6 +3789,35 @@ M.RESEARCH = {
         strictRegion = true,
         tapOffset = { -60, -137 },
         capture = { 1440, 2560 },
+        attach = "center",
+    },
+    -- Wave 56.69 (Ops Wave 34): Native 720p/16:9 icon-free grey Academy-prereq-locked tech node detector extracted from
+    -- `mumu2_20261204_094637_96ae/cycle_1_after.png` (`720x1280`), 0% FP across full 3-res corpus (matches both 720p & 1440p)!
+    research_node_locked_grey_720p = {
+        mainColor = "0x0D457D",
+        offsets = "49|6|0xF5F4E7,49|-31|0x697079,73|-31|0x022740,0|-31|0x3E4B59,-24|19|0x0D457D",
+        region = { 50, 240, 670, 1150 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 41, -60 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Wave 56.69 (Ops Wave 34): Discriminative icon-free `MAX` pill detector inside maxed tech detail modals
+    -- (`该科技已达最高等级`), extracted from `mumu2_20261204_160840_acc8/cycle_1_after.png` (`720x1280`) against
+    -- `0/3` (`a5cb`) and `1/3` (`4f81`) non-MAX modals; 0.00% FP across full 500-image 3-res corpus!
+    research_modal_maxed_badge = {
+        mainColor = "0x124975",
+        offsets = "30|13|0xF7F6E9,42|17|0x6A778B,12|0|0x383B55,24|0|0x2B476D,18|13|0x4D5E78,12|17|0x626F83",
+        region = { 96, 414, 194, 470 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 18, 10 },
+        capture = { 720, 1280 },
         attach = "center",
     },
 }

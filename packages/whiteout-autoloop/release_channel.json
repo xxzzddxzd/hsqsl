@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.68",
-  "previousVersion": "1.50.67",
-  "verifiedRunId": "mumu2_20261204_104400_bc11",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 33 v1.50.68 dual-device QA PASS: mumu1 1440x2560 (mumu1_20261204_102452_82e2: 2/2 cycles, 0 issues, speedupsUsed=0, Diamonds 7518->7518) + mumu2 720x1280 (mumu2_20261204_104400_bc11: 2/2 cycles, 0 issues, live economy_spend_blocked speedup.train / edge_policy_denied hardForbidden=false, speedupsUsed=0, Diamonds 7157->7157, Power +4455, ISS-858a1306 fixed & resolved). policyHash=81c8d3a8c31a9c82 (user verbatim gmide.economy.json), 0 ECONOMY_POLICY_VIOLATION.",
-  "promotedAt": "2026-12-04T10:51:52.799Z",
+  "promotedVersion": "1.50.69",
+  "previousVersion": "1.50.68",
+  "verifiedRunId": "mumu2_20261205_020014_19cc",
+  "verifiedBy": "",
+  "qaNotes": "",
+  "promotedAt": "2026-12-05T02:06:33.144Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.49",
-      "previousVersion": "1.50.48",
-      "verifiedRunId": "phone_20261203_192805_c1fc",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 14 (Phase 2 Business Module #1 N_store / mod_store.lua composing S10_shop + P0 ISS-52d06449) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.49, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 28/28 PASS across all 7 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS with pixel-verified P0 currency audit on phone (store_vendor_price_meat_safe 1158,2007 >240px clear of diamonds), mumu1 & mumu2 (P0 fail-closed store_non_vendor_abort 0 slot taps); L4 Live Fire executed live Meat speedup trade + live green free refresh on phone + 95.7% effective default autoloop with exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6702->6702). Resolves ISS-6ab1341b & ISS-52d06449.",
-      "promotedAt": "2026-12-03T19:46:34.083Z"
-    },
     {
       "action": "promote",
       "version": "1.50.50",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 33 v1.50.68 dual-device QA PASS: mumu1 1440x2560 (mumu1_20261204_102452_82e2: 2/2 cycles, 0 issues, speedupsUsed=0, Diamonds 7518->7518) + mumu2 720x1280 (mumu2_20261204_104400_bc11: 2/2 cycles, 0 issues, live economy_spend_blocked speedup.train / edge_policy_denied hardForbidden=false, speedupsUsed=0, Diamonds 7157->7157, Power +4455, ISS-858a1306 fixed & resolved). policyHash=81c8d3a8c31a9c82 (user verbatim gmide.economy.json), 0 ECONOMY_POLICY_VIOLATION.",
       "promotedAt": "2026-12-04T10:51:52.799Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.69",
+      "previousVersion": "1.50.68",
+      "verifiedRunId": "mumu2_20261205_020014_19cc",
+      "verifiedBy": "",
+      "qaNotes": "",
+      "promotedAt": "2026-12-05T02:06:33.144Z"
     }
   ]
 }

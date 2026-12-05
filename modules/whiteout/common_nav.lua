@@ -516,18 +516,21 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
             or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
         )
-        -- ISS-MUMU2-01 + Wave 56.11 guard: story cutscenes (`跳过 ⏭`) and dialogue boxes NEVER coexist with City/World HUD,
-        -- top `hud_temp_badge`, or Furnace/Building drawers (prevents `btn_skip` FP at `(581,102)` on 720p Furnace Upgrade Sheet!).
-        local hasBottomNavHud = opts.anchors and (
-            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-            or (opts.anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
-            or (opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-            or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-        )
-        local onCityOrWorldHud = hasBottomNavHud and M.isOnCityOrWorldHud(r, opts.anchors)
-        -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`isInCity`), NEVER on World Map
+        -- ISS-MUMU2-01 + Wave 56.11 + Wave 56.69 (ISS-2dcc1bab) guard: compute City/World HUD flags ONCE per interrupt tick
+        -- so World Map & City HUD frames NEVER repeat `hud_city_btn` / `hud_world_btn` finds across every screen predicate!
+        local hasWorldBtn = opts.anchors and opts.anchors.hud_world_btn
+            and r.exists("hud_world_btn", { quiet = true }) or false
+        local hasCityBtn = (not hasWorldBtn) and opts.anchors and opts.anchors.hud_city_btn
+            and r.exists("hud_city_btn", { quiet = true }) or false
+        local hasBottomNavHud = hasWorldBtn or hasCityBtn
+            or (opts.anchors and opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+            or (opts.anchors and opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+            or false
+        local inCityNow = hasBottomNavHud and (not hasCityBtn) and M.isInCity(r, opts.anchors) or false
+        local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+        -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`inCityNow`), NEVER on World Map
         -- (`hud_city_btn`), so `dismissModalCloseX` settle/retry counters are never wiped to 0 every round on World Map!
-        if hasBottomNavHud and M.isInCity(r, opts.anchors) then
+        if inCityNow then
             clearDismissGuards(tracker)
         end
         local hasFurnitureDrawerUi = opts.anchors and (
@@ -553,7 +556,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if not hasBottomNavHud and not M.isInCity(r, opts.anchors) and r.exists("dialogue_next_arrow", { quiet = true }) then
+        if not hasBottomNavHud and not inCityNow and r.exists("dialogue_next_arrow", { quiet = true }) then
             if tracker.dialogueStreak < 2 then
                 tracker.dialogueStreak = tracker.dialogueStreak + 1
                 if r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = math.floor(delay * 0.7) }) then
@@ -616,7 +619,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
         -- ISS-9e170137 + ISS-ab975f71 guard: march queue modals only appear on World Map, NEVER on City HUD, forced tutorial hands, or Endless Trial popups!
         local onCityOrTutorial = opts.anchors and (
-            (opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            hasWorldBtn
             or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
             or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
@@ -639,7 +642,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- pointing at the highlighted `!` info button while `<` & `key:back` are disabled by the game.
         -- Strictly gated off City/World HUD & bounded (< 4 same-spot taps) so zero HUD/diamond risk!
         if opts.anchors and opts.anchors.tutorial_hand_ur_emblem_info
-            and not M.isOnCityOrWorldHud(r, opts.anchors) then
+            and not onCityOrWorldHud then
             local hpx, hpy, hm = r.find("tutorial_hand_ur_emblem_info", { quiet = true })
             if hpx and not (tracker and tracker.isSameSpot("tutorial_hand_ur_emblem_info", hpx, hpy) and tracker.streak >= 4) then
                 tracker.tapMatch(r, opts.anchors, "tutorial_hand_ur_emblem_info", hpx, hpy, hm, delay + 550)
@@ -678,17 +681,29 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         end
         local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
             and r.exists("checkin_7day_banner", { quiet = true })
-        local onCityOrWorldHudNow = opts.anchors and M.isOnCityOrWorldHud(r, opts.anchors) or false
-        local onFavoritesPanelNow = opts.anchors and opts.anchors.favorites_panel_screen_marker
+        local onCityOrWorldHudNow = onCityOrWorldHud
+        local onFavoritesPanelNow = (not onCityOrWorldHudNow) and opts.anchors and opts.anchors.favorites_panel_screen_marker
             and r.exists("favorites_panel_screen_marker", { quiet = true }) or false
         local inSubscreen = opts.anchors and (
-            M.isVipScreen(r, opts.anchors)
-            or M.isBagScreen(r, opts.anchors)
+            (not onCityOrWorldHudNow and (
+                M.isVipScreen(r, opts.anchors)
+                or M.isBagScreen(r, opts.anchors)
+                or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
+                or M.isArenaScreen(r, opts.anchors)
+                or (not onFavoritesPanelNow
+                    and opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+                or M.isAllianceHelpScreen(r, opts.anchors)
+                or M.isAllianceChestScreen(r, opts.anchors)
+                or M.isAllianceTechScreen(r, opts.anchors)
+                or M.isAllianceShopScreen(r, opts.anchors)
+                or M.isIntelScreen(r, opts.anchors)
+                or (opts.anchors.survivors_panel_overview_marker
+                    and r.exists("survivors_panel_overview_marker", { quiet = true }))
+                or M.isHospitalScreen(r, opts.anchors)
+            ))
             or (opts.anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))
             or (opts.anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
             or (opts.anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or M.isArenaScreen(r, opts.anchors)
             or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
             or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
@@ -697,28 +712,19 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-            or (not onCityOrWorldHudNow and not onFavoritesPanelNow
-                and opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
             or (opts.anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
             or (opts.anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
             or (opts.anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
-            or M.isAllianceHelpScreen(r, opts.anchors)
-            or M.isAllianceChestScreen(r, opts.anchors)
-            or M.isAllianceTechScreen(r, opts.anchors)
-            or M.isAllianceShopScreen(r, opts.anchors)
             or (opts.anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
             or (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
             or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
             or (opts.anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
             or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
-            or M.isIntelScreen(r, opts.anchors)
             or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true }))
             or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
             or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
             or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
-            or (not onCityOrWorldHudNow and opts.anchors.survivors_panel_overview_marker
-                and r.exists("survivors_panel_overview_marker", { quiet = true }))
             or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
             or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
             or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
@@ -731,7 +737,6 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))
             or (opts.anchors.hero_equip_subpanel_marker and r.exists("hero_equip_subpanel_marker", { quiet = true }))
             or (opts.anchors.hero_equip_exclusive_popup_marker and r.exists("hero_equip_exclusive_popup_marker", { quiet = true }))
-            or M.isHospitalScreen(r, opts.anchors)
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
@@ -1329,6 +1334,19 @@ function M.isStoreScreen(r, anchors)
     return r.exists("store_vendor_screen_marker", { quiet = true })
 end
 
+-- Wave 56.69 (Ops Wave 34): Blizzard-immune Academy / Research Tree (`科技研究`) detector.
+-- Excludes City/World HUD AND requires top-left `<` back arrow so a 720p City Blizzard banner
+-- (`暴风雪持续中`) can NEVER spoof `research_screen_marker` and swipe the City map!
+function M.isResearchScreen(r, anchors)
+    if not anchors or not anchors.research_screen_marker then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if anchors.btn_top_left_back_arrow
+        and not r.exists("btn_top_left_back_arrow", { quiet = true }) then
+        return false
+    end
+    return r.exists("research_screen_marker", { quiet = true })
+end
+
 -- Wave 48 (ISS-8e5eccc5): Universal forced-tutorial-hand unblock on subscreens (`not cityHudVisible`).
 -- When a subscreen (e.g. `民意信箱` Suggestion Box) opens a spotlight-masked forced tutorial,
 -- `btn_top_left_back_arrow` is visible but inert; tapping the active tutorial hand advances/unblocks it!
@@ -1531,14 +1549,19 @@ function M.tryBackOrClose(r, tracker, opts)
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
     tracker.lastBackOrCloseOutcome = nil
-    local onCityOrWorldHud = M.isOnCityOrWorldHud(r, anchors)
-    -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`isInCity`), NEVER on World Map
+    -- Wave 56.69 (ISS-2dcc1bab): Compute City/World HUD flags ONCE per `tryBackOrClose` call so World Map &
+    -- City HUD ticks NEVER repeat `hud_city_btn` / `hud_world_btn` across every subscreen predicate!
+    local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) or false
+    local hasCityBtn = (not hasWorldBtn) and anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
+    local inCityNow = (not hasCityBtn) and M.isInCity(r, anchors) or false
+    local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+    -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`inCityNow`), NEVER on World Map
     -- (`hud_city_btn`), so any World Map dismiss retries stay bounded instead of looping at tries=1 forever!
-    if onCityOrWorldHud and M.isInCity(r, anchors) then
+    if inCityNow then
         clearDismissGuards(tracker)
     end
 
-    if M.isQuickQueueOpen(r, anchors) then
+    if not hasCityBtn and M.isQuickQueueOpen(r, anchors) then
         -- Wave 56.58 (mumu2 ISS-233d8285): Cap consecutive Quick-Queue close taps at <= 2 before falling
         -- through to `key: back` so no modal FP can ever spin `quick_queue_close_fixed` 8x to `HOMING_FAILED`!
         tracker._qqCloseTries = (tracker._qqCloseTries or 0) + 1
@@ -1607,14 +1630,14 @@ function M.tryBackOrClose(r, tracker, opts)
         and r.exists("btn_top_left_back_arrow", { quiet = true })
     -- Wave 34 / Wave 56.5 guard: on Lighthouse Intel map (`isIntelScreen`), prefer `btn_top_left_back_arrow`
     -- BEFORE `modal_close_x_upper` / `modal_upgrade_close_x` so background pixels never false-close Intel map!
-    local onIntelMap = hasTopBackArrow and M.isIntelScreen(r, anchors)
+    local onIntelMap = (not onCityOrWorldHud) and hasTopBackArrow and M.isIntelScreen(r, anchors)
     if onIntelMap and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
         return true
     end
 
     -- Wave 39 guard (ISS-d85ce407 / ISS-d7824a3c): on VIP screen, dismiss polar-bear `连续登录天数` modal first,
     -- then exit cleanly via `btn_top_left_back_arrow` BEFORE `modal_get_more_close_x` / other modal X anchors can FP!
-    local onVipScreen = M.isVipScreen(r, anchors)
+    local onVipScreen = (not onCityOrWorldHud) and M.isVipScreen(r, anchors)
     if onVipScreen then
         if anchors.modal_vip_login_days_close_x
             and M.dismissModalCloseX(r, tracker, anchors, "modal_vip_login_days_close_x", {
@@ -1751,7 +1774,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     -- ISS-3071348f guard: on Bag screen (without an open `获取更多` / `警示` overlay), exit cleanly via `<` back arrow
     -- BEFORE modal X fallbacks can FP on Bag's blue tab strip!
-    if M.isBagScreen(r, anchors) and not hasGetMoreHeader
+    if (not onCityOrWorldHud) and M.isBagScreen(r, anchors) and not hasGetMoreHeader
         and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
         if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
             and hasTopBackArrow
@@ -1835,7 +1858,7 @@ function M.tryBackOrClose(r, tracker, opts)
         }) then
         return true
     end
-    if not M.isOnCityOrWorldHud(r, anchors) and anchors and anchors.modal_return_welcome_x
+    if not onCityOrWorldHud and anchors and anchors.modal_return_welcome_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_return_welcome_x", {
             reason = "close_return_welcome_modal",
             afterMs = delay + 900,
@@ -1955,7 +1978,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     -- ISS-MUMU2-08 + Wave 54 (Gap #13): on World/Alliance Chat (`聊天`), top-left `<-` is inert; always close via top-right `X`!
     -- Strictly gated against Mail / Alliance Help / Alliance Chest (in addition to tightened Contacts+X anchor).
-    local onMailOrAllianceHeader = anchors and (
+    local onMailOrAllianceHeader = (not onCityOrWorldHud) and anchors and (
         M.isMailScreen(r, anchors)
         or M.isAllianceHelpScreen(r, anchors)
         or M.isAllianceChestScreen(r, anchors)
@@ -1972,9 +1995,9 @@ function M.tryBackOrClose(r, tracker, opts)
     -- and previously caused period-2 oscillation between rules-book tap and back-arrow!).
     -- ONLY fall back to `tryTapSubscreenTutorialHand` (bounded < 2 tries) AFTER `btn_top_left_back_arrow` proves inert
     -- (e.g. spotlight-masked `民意信箱`), so both normal subscreen exit and forced-tutorial unblock work with zero oscillation!
-    local onRegularEventsSubscreen = anchors and anchors.events_regular_screen_header
+    local onRegularEventsSubscreen = (not onCityOrWorldHud) and anchors and anchors.events_regular_screen_header
         and r.exists("events_regular_screen_header", { quiet = true })
-    if not M.isOnCityOrWorldHud(r, anchors) then
+    if not onCityOrWorldHud then
         local backArrowExists = hasTopBackArrow
         local onArenaSubscreen = M.isArenaScreen(r, anchors)
         if onArenaSubscreen and tracker then
@@ -2037,7 +2060,7 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     -- Wave 48.3 fix: dismiss under-construction building sheet cleanly via top clear-snow strip BEFORE
     -- `btn_world_search_blue` can false-match the blue `加速` button on 720p!
-    local onConstructionSheet = M.isConstructionSheet(r, anchors)
+    local onConstructionSheet = (not onCityOrWorldHud) and M.isConstructionSheet(r, anchors)
     if onConstructionSheet then
         tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1
         local attempt = tracker.buildingDrawerDismissTries
@@ -2082,7 +2105,13 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.worldOverlayDismissTries = 0
     end
     local worldExit = opts.worldExitAnchor or "hud_city_btn"
-    if worldExit and anchors and anchors[worldExit] and r.exists(worldExit, { quiet = true }) then
+    local worldExitVisible = false
+    if worldExit == "hud_city_btn" then
+        worldExitVisible = hasCityBtn
+    elseif worldExit and anchors and anchors[worldExit] then
+        worldExitVisible = r.exists(worldExit, { quiet = true })
+    end
+    if worldExitVisible then
         tracker.worldExitTries = (tracker.worldExitTries or 0) + 1
         local attempt = tracker.worldExitTries
         if attempt >= 3 then
@@ -2106,7 +2135,6 @@ function M.tryBackOrClose(r, tracker, opts)
     else
         tracker.worldExitTries = 0
     end
-    local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
     if not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
         or r.exists("building_tab_furniture_active", { quiet = true })) then
         tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1

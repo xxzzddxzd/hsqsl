@@ -1200,22 +1200,36 @@ end
 local qty = tonumber(opts.qty) or 1
 if qty < 0 then qty = 0 end
 local edgeId = opts.edgeId and tostring(opts.edgeId) or nil
-local edgeRule = nil
 if edgeId then
 local baseEdge = base and type(base.edges) == "table" and base.edges[edgeId] or nil
 local ovEdge = ov and type(ov.edges) == "table" and ov.edges[edgeId] or nil
 if (baseEdge and (baseEdge.hf == true or baseEdge.d == "hard_forbidden"))
-or (ovEdge and (ovEdge.hf == true or ovEdge.d == "hard_forbidden")) then
+or (ovEdge and (ovEdge.hf == true or ovEdge.d == "hard_forbidden"))
+or (baseEdge and baseEdge.f and isPolicyHardForbidden(baseEdge.f, base, ov))
+or (ovEdge and ovEdge.f and isPolicyHardForbidden(ovEdge.f, base, ov)) then
 return false, "hard_forbidden", { hardForbidden = true, nodeId = id, edgeId = edgeId }
 end
-edgeRule = ovEdge or baseEdge
-if edgeRule and edgeRule.d == "deny" then
+local edgeDecision = nil
+if ovEdge then
+if ovEdge.d == "allow" or ovEdge.d == "deny" or ovEdge.d == "inherit" then
+edgeDecision = ovEdge.d
+end
+end
+if edgeDecision == nil and baseEdge then
+if baseEdge.inh == true or baseEdge.d == "inherit" then
+edgeDecision = "inherit"
+elseif baseEdge.d == "allow" or baseEdge.d == "deny" then
+edgeDecision = baseEdge.d
+end
+end
+if edgeDecision == "deny" then
 return false, "edge_policy_denied", { hardForbidden = false, nodeId = id, edgeId = edgeId }
 end
-if edgeRule and edgeRule.m ~= nil then
+local edgeMax = (ovEdge and ovEdge.m ~= nil) and ovEdge.m or (baseEdge and baseEdge.m or nil)
+if edgeMax ~= nil then
 local edgeSpent = rt._economySpendCounts["edge:" .. edgeId] or 0
-if (edgeSpent + qty) > tonumber(edgeRule.m) then
-return false, "edge_max_per_run_exceeded", { hardForbidden = false, nodeId = id, edgeId = edgeId, maxPerRun = tonumber(edgeRule.m), spent = edgeSpent }
+if (edgeSpent + qty) > tonumber(edgeMax) then
+return false, "edge_max_per_run_exceeded", { hardForbidden = false, nodeId = id, edgeId = edgeId, maxPerRun = tonumber(edgeMax), spent = edgeSpent }
 end
 end
 end
@@ -1850,8 +1864,8 @@ policyHash = "81c8d3a8c31a9c82",
 unknownPolicy = "deny",
 hardForbidden = {["cat.cash_premium"]=true,["currency.real_cash"]=true,["currency.frost_star"]=true,["currency.diamond"]=true,["currency.diamond_instant"]=true,["group.cash.vouchers"]=true,["item.paid_gift_packs"]=true,["item.620098"]=true,["item.620099"]=true,["item.620100"]=true,["item.620101"]=true,["item.620102"]=true,["item.620103"]=true,["item.620104"]=true,["item.620105"]=true,["item.620107"]=true,["item.620120"]=true,["item.620121"]=true,["item.620122"]=true,["item.620123"]=true,["item.620124"]=true,["item.620125"]=true,["item.620126"]=true},
 parents = {["currency.real_cash"]="cat.cash_premium",["currency.frost_star"]="cat.cash_premium",["currency.diamond"]="cat.cash_premium",["currency.diamond_instant"]="currency.diamond",["resource.meat"]="cat.basic_resource",["resource.meat.box_1k"]="resource.meat",["resource.meat.box_10k"]="resource.meat",["resource.meat.box_100k"]="resource.meat",["resource.wood"]="cat.basic_resource",["resource.wood.box_1k"]="resource.wood",["resource.wood.box_10k"]="resource.wood",["resource.wood.box_100k"]="resource.wood",["resource.coal"]="cat.basic_resource",["resource.coal.box_1k"]="resource.coal",["resource.coal.box_10k"]="resource.coal",["resource.coal.box_100k"]="resource.coal",["resource.iron"]="cat.basic_resource",["resource.iron.box_1k"]="resource.iron",["resource.iron.box_10k"]="resource.iron",["resource.iron.box_100k"]="resource.iron",["resource.steel"]="cat.basic_resource",["currency.alliance_coin"]="cat.token_currency",["currency.arena_coin"]="cat.token_currency",["currency.life_essence"]="cat.token_currency",["currency.foundry_coin"]="cat.token_currency",["currency.canyon_coin"]="cat.token_currency",["currency.sunfire_token"]="cat.token_currency",["currency.fishing_token"]="cat.token_currency",["currency.event_token"]="cat.token_currency",["currency.vip_point"]="cat.token_currency",["currency.chief_stamina"]="cat.token_currency",["item.stamina_can_10"]="currency.chief_stamina",["item.stamina_can_50"]="currency.chief_stamina",["item.stamina_can_120"]="currency.chief_stamina",["speedup.general"]="cat.speedup",["speedup.general.1m"]="speedup.general",["speedup.general.5m"]="speedup.general",["speedup.general.1h"]="speedup.general",["speedup.general.3h"]="speedup.general",["speedup.general.8h"]="speedup.general",["speedup.general.24h"]="speedup.general",["speedup.build"]="cat.speedup",["speedup.build.1m"]="speedup.build",["speedup.build.5m"]="speedup.build",["speedup.build.1h"]="speedup.build",["speedup.build.3h"]="speedup.build",["speedup.build.8h"]="speedup.build",["speedup.build.24h"]="speedup.build",["speedup.train"]="cat.speedup",["speedup.train.1m"]="speedup.train",["speedup.train.5m"]="speedup.train",["speedup.train.1h"]="speedup.train",["speedup.train.3h"]="speedup.train",["speedup.train.8h"]="speedup.train",["speedup.train.24h"]="speedup.train",["speedup.research"]="cat.speedup",["speedup.research.1m"]="speedup.research",["speedup.research.5m"]="speedup.research",["speedup.research.1h"]="speedup.research",["speedup.research.3h"]="speedup.research",["speedup.research.8h"]="speedup.research",["speedup.research.24h"]="speedup.research",["speedup.heal"]="cat.speedup",["speedup.heal.1m"]="speedup.heal",["speedup.heal.5m"]="speedup.heal",["speedup.heal.1h"]="speedup.heal",["speedup.heal.3h"]="speedup.heal",["speedup.heal.8h"]="speedup.heal",["speedup.heal.24h"]="speedup.heal",["speedup.expert"]="cat.speedup",["speedup.expert.1m"]="speedup.expert",["speedup.expert.5m"]="speedup.expert",["speedup.expert.1h"]="speedup.expert",["speedup.expert.3h"]="speedup.expert",["speedup.expert.8h"]="speedup.expert",["speedup.expert.24h"]="speedup.expert",["speedup.march"]="cat.speedup",["speedup.march.25pct"]="speedup.march",["speedup.march.50pct"]="speedup.march",["speedup.dragon_march"]="cat.speedup",["speedup.dragon_march.25pct"]="speedup.dragon_march",["speedup.dragon_march.50pct"]="speedup.dragon_march",["item.silver_key"]="cat.consumable_item",["item.gold_key"]="cat.consumable_item",["item.hero_xp"]="cat.consumable_item",["item.hero_shard"]="cat.consumable_item",["item.hero_gear_stone"]="cat.consumable_item",["item.chief_gear_mat"]="cat.consumable_item",["item.pet_food"]="cat.consumable_item",["item.alliance_chest"]="cat.consumable_item",["item.teleport"]="cat.consumable_item",["item.shield"]="cat.consumable_item",["item.rename_card"]="cat.consumable_item",["outcome.building_upgrade"]="cat.outcome",["outcome.troop_power"]="cat.outcome",["outcome.tech_research"]="cat.outcome",["outcome.troop_healed"]="cat.outcome",["outcome.expert_learning"]="cat.outcome",["outcome.hero_growth"]="cat.outcome",["outcome.chief_growth"]="cat.outcome",["outcome.pet_growth"]="cat.outcome",["outcome.island_prosperity"]="cat.outcome",["outcome.wilderness_loot"]="cat.outcome",["group.cash.vouchers"]="currency.real_cash",["group.resource.packs"]="cat.basic_resource",["item.paid_gift_packs"]="currency.real_cash",["res.500"]="cat.basic_resource",["res.501"]="cat.basic_resource",["res.502"]="cat.basic_resource",["res.503"]="cat.basic_resource",["res.504"]="cat.basic_resource",["res.505"]="cat.basic_resource",["res.506"]="cat.basic_resource",["res.507"]="cat.basic_resource",["res.508"]="cat.basic_resource",["res.509"]="cat.basic_resource",["res.510"]="cat.basic_resource",["item.100001"]="group.resource.packs",["item.100002"]="group.resource.packs",["item.100003"]="group.resource.packs",["item.100004"]="group.resource.packs",["item.100011"]="resource.meat",["item.100015"]="resource.meat",["item.100021"]="resource.wood",["item.100025"]="resource.wood",["item.100031"]="resource.coal",["item.100035"]="resource.coal",["item.100041"]="resource.iron",["item.100045"]="resource.iron",["item.100051"]="group.resource.packs",["item.100052"]="group.resource.packs",["item.100053"]="group.resource.packs",["item.100054"]="group.resource.packs",["item.100055"]="group.resource.packs",["item.100061"]="group.resource.packs",["item.100071"]="item.hero_xp",["item.100072"]="item.hero_xp",["item.100073"]="item.hero_xp",["item.100074"]="item.hero_xp",["item.100111"]="resource.meat",["item.100112"]="resource.meat",["item.100113"]="resource.meat",["item.100114"]="resource.meat",["item.100115"]="resource.meat",["item.100121"]="resource.wood",["item.100122"]="resource.wood",["item.100123"]="resource.wood",["item.100124"]="resource.wood",["item.100125"]="resource.wood",["item.100131"]="resource.coal",["item.100132"]="resource.coal",["item.100133"]="resource.coal",["item.100134"]="resource.coal",["item.100135"]="resource.coal",["item.100141"]="resource.iron",["item.100142"]="resource.iron",["item.100143"]="resource.iron",["item.100144"]="resource.iron",["item.100145"]="resource.iron",["item.620000"]="currency.vip_point",["item.620001"]="currency.vip_point",["item.620002"]="currency.vip_point",["item.620003"]="currency.vip_point",["item.620004"]="currency.vip_point",["item.620005"]="currency.vip_point",["item.620006"]="currency.vip_point",["item.620098"]="group.cash.vouchers",["item.620099"]="group.cash.vouchers",["item.620100"]="group.cash.vouchers",["item.620101"]="group.cash.vouchers",["item.620102"]="group.cash.vouchers",["item.620103"]="group.cash.vouchers",["item.620104"]="group.cash.vouchers",["item.620105"]="group.cash.vouchers",["item.620107"]="group.cash.vouchers",["item.620120"]="group.cash.vouchers",["item.620121"]="group.cash.vouchers",["item.620122"]="group.cash.vouchers",["item.620123"]="group.cash.vouchers",["item.620124"]="group.cash.vouchers",["item.620125"]="group.cash.vouchers",["item.620126"]="group.cash.vouchers",["item.620152"]="group.resource.packs",["item.620165"]="group.resource.packs",["item.620237"]="group.resource.packs",["item.620238"]="group.resource.packs",["item.620286"]="group.resource.packs",["item.620301"]="group.resource.packs",["chest.alliance.90101"]="item.alliance_chest",["chest.alliance.90102"]="item.alliance_chest",["chest.alliance.90103"]="item.alliance_chest",["chest.alliance.90104"]="item.alliance_chest",["chest.alliance.90105"]="item.alliance_chest",["chest.alliance.90201"]="item.alliance_chest",["chest.alliance.90202"]="item.alliance_chest",["chest.alliance.90203"]="item.alliance_chest",["chest.alliance.90204"]="item.alliance_chest",["chest.alliance.90205"]="item.alliance_chest",["chest.alliance.90301"]="item.alliance_chest",["chest.alliance.90302"]="item.alliance_chest",["chest.alliance.90303"]="item.alliance_chest",["chest.alliance.90304"]="item.alliance_chest",["chest.alliance.90305"]="item.alliance_chest",["chest.alliance.90306"]="item.alliance_chest"},
-nodes = {["cat.cash_premium"]={d="hard_forbidden",m=0},["cat.basic_resource"]={d="allow"},["cat.token_currency"]={d="deny"},["cat.speedup"]={d="deny"},["cat.consumable_item"]={d="deny"},["cat.outcome"]={d="allow"},["currency.real_cash"]={d="hard_forbidden",m=0},["currency.frost_star"]={d="hard_forbidden",m=0},["currency.diamond"]={d="hard_forbidden",m=0},["currency.diamond_instant"]={d="hard_forbidden",m=0},["resource.meat"]={d="allow"},["resource.meat.box_1k"]={d="allow"},["resource.meat.box_10k"]={d="allow"},["resource.meat.box_100k"]={d="allow"},["resource.wood"]={d="allow"},["resource.wood.box_1k"]={d="allow"},["resource.wood.box_10k"]={d="allow"},["resource.wood.box_100k"]={d="allow"},["resource.coal"]={d="allow"},["resource.coal.box_1k"]={d="allow"},["resource.coal.box_10k"]={d="allow"},["resource.coal.box_100k"]={d="allow"},["resource.iron"]={d="allow"},["resource.iron.box_1k"]={d="allow"},["resource.iron.box_10k"]={d="allow"},["resource.iron.box_100k"]={d="allow"},["resource.steel"]={d="allow"},["currency.alliance_coin"]={d="allow"},["currency.arena_coin"]={d="deny"},["currency.life_essence"]={d="deny"},["currency.foundry_coin"]={d="deny"},["currency.canyon_coin"]={d="deny"},["currency.sunfire_token"]={d="deny"},["currency.fishing_token"]={d="deny"},["currency.event_token"]={d="deny"},["currency.vip_point"]={d="allow"},["currency.chief_stamina"]={d="allow"},["item.stamina_can_10"]={d="deny"},["item.stamina_can_50"]={d="deny"},["item.stamina_can_120"]={d="deny"},["speedup.general"]={d="deny"},["speedup.general.1m"]={d="deny"},["speedup.general.5m"]={d="deny"},["speedup.general.1h"]={d="deny"},["speedup.general.3h"]={d="deny"},["speedup.general.8h"]={d="deny"},["speedup.general.24h"]={d="deny"},["speedup.build"]={d="deny"},["speedup.build.1m"]={d="deny"},["speedup.build.5m"]={d="deny"},["speedup.build.1h"]={d="deny"},["speedup.build.3h"]={d="deny"},["speedup.build.8h"]={d="deny"},["speedup.build.24h"]={d="deny"},["speedup.train"]={d="deny"},["speedup.train.1m"]={d="deny"},["speedup.train.5m"]={d="deny"},["speedup.train.1h"]={d="deny"},["speedup.train.3h"]={d="deny"},["speedup.train.8h"]={d="deny"},["speedup.train.24h"]={d="deny"},["speedup.research"]={d="deny"},["speedup.research.1m"]={d="deny"},["speedup.research.5m"]={d="deny"},["speedup.research.1h"]={d="deny"},["speedup.research.3h"]={d="deny"},["speedup.research.8h"]={d="deny"},["speedup.research.24h"]={d="deny"},["speedup.heal"]={d="deny"},["speedup.heal.1m"]={d="deny"},["speedup.heal.5m"]={d="deny"},["speedup.heal.1h"]={d="deny"},["speedup.heal.3h"]={d="deny"},["speedup.heal.8h"]={d="deny"},["speedup.heal.24h"]={d="deny"},["speedup.expert"]={d="deny"},["speedup.expert.1m"]={d="deny"},["speedup.expert.5m"]={d="deny"},["speedup.expert.1h"]={d="deny"},["speedup.expert.3h"]={d="deny"},["speedup.expert.8h"]={d="deny"},["speedup.expert.24h"]={d="deny"},["speedup.march"]={d="deny"},["speedup.march.25pct"]={d="deny"},["speedup.march.50pct"]={d="deny"},["speedup.dragon_march"]={d="deny"},["speedup.dragon_march.25pct"]={d="deny"},["speedup.dragon_march.50pct"]={d="deny"},["item.silver_key"]={d="allow"},["item.gold_key"]={d="allow"},["item.hero_xp"]={d="allow"},["item.hero_shard"]={d="deny"},["item.hero_gear_stone"]={d="deny"},["item.chief_gear_mat"]={d="deny"},["item.pet_food"]={d="deny"},["item.alliance_chest"]={d="allow"},["item.teleport"]={d="deny"},["item.shield"]={d="deny"},["item.rename_card"]={d="deny"},["group.cash.vouchers"]={d="hard_forbidden",m=0},["group.resource.packs"]={d="allow"},["item.paid_gift_packs"]={d="hard_forbidden",m=0},["res.500"]={d="allow"},["res.501"]={d="allow"},["res.502"]={d="allow"},["res.503"]={d="allow"},["res.504"]={d="allow"},["res.505"]={d="allow"},["res.506"]={d="allow"},["res.507"]={d="allow"},["res.508"]={d="allow"},["res.509"]={d="allow"},["res.510"]={d="allow"},["item.100001"]={d="allow"},["item.100002"]={d="allow"},["item.100003"]={d="allow"},["item.100004"]={d="allow"},["item.100011"]={d="allow"},["item.100015"]={d="allow"},["item.100021"]={d="allow"},["item.100025"]={d="allow"},["item.100031"]={d="allow"},["item.100035"]={d="allow"},["item.100041"]={d="allow"},["item.100045"]={d="allow"},["item.100051"]={d="allow"},["item.100052"]={d="allow"},["item.100053"]={d="allow"},["item.100054"]={d="allow"},["item.100055"]={d="allow"},["item.100061"]={d="allow"},["item.100071"]={d="allow"},["item.100072"]={d="allow"},["item.100073"]={d="allow"},["item.100074"]={d="allow"},["item.100111"]={d="allow"},["item.100112"]={d="allow"},["item.100113"]={d="allow"},["item.100114"]={d="allow"},["item.100115"]={d="allow"},["item.100121"]={d="allow"},["item.100122"]={d="allow"},["item.100123"]={d="allow"},["item.100124"]={d="allow"},["item.100125"]={d="allow"},["item.100131"]={d="allow"},["item.100132"]={d="allow"},["item.100133"]={d="allow"},["item.100134"]={d="allow"},["item.100135"]={d="allow"},["item.100141"]={d="allow"},["item.100142"]={d="allow"},["item.100143"]={d="allow"},["item.100144"]={d="allow"},["item.100145"]={d="allow"},["item.620000"]={d="allow"},["item.620001"]={d="allow"},["item.620002"]={d="allow"},["item.620003"]={d="allow"},["item.620004"]={d="allow"},["item.620005"]={d="allow"},["item.620006"]={d="allow"},["item.620098"]={d="hard_forbidden",m=0},["item.620099"]={d="hard_forbidden",m=0},["item.620100"]={d="hard_forbidden",m=0},["item.620101"]={d="hard_forbidden",m=0},["item.620102"]={d="hard_forbidden",m=0},["item.620103"]={d="hard_forbidden",m=0},["item.620104"]={d="hard_forbidden",m=0},["item.620105"]={d="hard_forbidden",m=0},["item.620107"]={d="hard_forbidden",m=0},["item.620120"]={d="hard_forbidden",m=0},["item.620121"]={d="hard_forbidden",m=0},["item.620122"]={d="hard_forbidden",m=0},["item.620123"]={d="hard_forbidden",m=0},["item.620124"]={d="hard_forbidden",m=0},["item.620125"]={d="hard_forbidden",m=0},["item.620126"]={d="hard_forbidden",m=0},["item.620152"]={d="allow"},["item.620165"]={d="allow"},["item.620237"]={d="allow"},["item.620238"]={d="allow"},["item.620286"]={d="allow"},["item.620301"]={d="allow"},["chest.alliance.90101"]={d="allow"},["chest.alliance.90102"]={d="allow"},["chest.alliance.90103"]={d="allow"},["chest.alliance.90104"]={d="allow"},["chest.alliance.90105"]={d="allow"},["chest.alliance.90201"]={d="allow"},["chest.alliance.90202"]={d="allow"},["chest.alliance.90203"]={d="allow"},["chest.alliance.90204"]={d="allow"},["chest.alliance.90205"]={d="allow"},["chest.alliance.90301"]={d="allow"},["chest.alliance.90302"]={d="allow"},["chest.alliance.90303"]={d="allow"},["chest.alliance.90304"]={d="allow"},["chest.alliance.90305"]={d="allow"},["chest.alliance.90306"]={d="allow"}},
-edges = {["edge:real_cash->frost_star"]={d="hard_forbidden",f="currency.real_cash",t="currency.frost_star",hf=true,m=0},["edge:real_cash->diamond"]={d="hard_forbidden",f="currency.real_cash",t="currency.diamond",hf=true,m=0},["edge:frost_star->diamond"]={d="hard_forbidden",f="currency.frost_star",t="currency.diamond",hf=true,m=0},["edge:diamond->diamond_instant"]={d="hard_forbidden",f="currency.diamond",t="currency.diamond_instant",hf=true,m=0},["edge:diamond->vip_point"]={d="hard_forbidden",f="currency.diamond",t="currency.vip_point",hf=true,m=0},["edge:diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:diamond->item.teleport"]={d="hard_forbidden",f="currency.diamond",t="item.teleport",hf=true,m=0},["edge:diamond_instant->outcome.building_upgrade"]={d="hard_forbidden",f="currency.diamond_instant",t="outcome.building_upgrade",hf=true,m=0},["edge:alliance_coin->speedup.build.5m"]={d="allow",f="currency.alliance_coin",t="speedup.build.5m"},["edge:alliance_coin->speedup.build.1h"]={d="allow",f="currency.alliance_coin",t="speedup.build.1h"},["edge:alliance_coin->speedup.research.1h"]={d="allow",f="currency.alliance_coin",t="speedup.research.1h"},["edge:alliance_coin->item.teleport"]={d="deny",f="currency.alliance_coin",t="item.teleport"},["edge:alliance_coin->item.stamina_can_50"]={d="deny",f="currency.alliance_coin",t="item.stamina_can_50"},["edge:alliance_coin->currency.vip_point"]={d="deny",f="currency.alliance_coin",t="currency.vip_point"},["edge:arena_coin->item.hero_gear_stone"]={d="deny",f="currency.arena_coin",t="item.hero_gear_stone"},["edge:arena_coin->item.hero_shard"]={d="deny",f="currency.arena_coin",t="item.hero_shard"},["edge:life_essence->outcome.island_prosperity"]={d="deny",f="currency.life_essence",t="outcome.island_prosperity"},["edge:foundry_coin->item.chief_gear_mat"]={d="deny",f="currency.foundry_coin",t="item.chief_gear_mat"},["edge:foundry_coin->speedup.general.1h"]={d="deny",f="currency.foundry_coin",t="speedup.general.1h"},["edge:canyon_coin->item.chief_gear_mat"]={d="deny",f="currency.canyon_coin",t="item.chief_gear_mat"},["edge:event_token->speedup.general.1h"]={d="deny",f="currency.event_token",t="speedup.general.1h"},["edge:event_token->item.hero_shard"]={d="deny",f="currency.event_token",t="item.hero_shard"},["edge:meat->vendor_speedup_build_5m"]={d="allow",f="resource.meat",t="speedup.build.5m"},["edge:meat->vendor_wood"]={d="allow",f="resource.meat",t="resource.wood"},["edge:meat_box_10k->meat"]={d="deny",f="resource.meat.box_10k",t="resource.meat"},["edge:wood_box_10k->wood"]={d="deny",f="resource.wood.box_10k",t="resource.wood"},["edge:coal_box_10k->coal"]={d="deny",f="resource.coal.box_10k",t="resource.coal"},["edge:iron_box_10k->iron"]={d="deny",f="resource.iron.box_10k",t="resource.iron"},["edge:meat->building_upgrade"]={d="allow",f="resource.meat",t="outcome.building_upgrade"},["edge:wood->building_upgrade"]={d="allow",f="resource.wood",t="outcome.building_upgrade"},["edge:coal->building_upgrade"]={d="allow",f="resource.coal",t="outcome.building_upgrade"},["edge:iron->troop_power"]={d="allow",f="resource.iron",t="outcome.troop_power"},["edge:steel->tech_research"]={d="allow",f="resource.steel",t="outcome.tech_research"},["edge:speedup.build->building_upgrade"]={d="deny",f="speedup.build",t="outcome.building_upgrade"},["edge:speedup.train->troop_power"]={d="deny",f="speedup.train",t="outcome.troop_power"},["edge:speedup.research->tech_research"]={d="deny",f="speedup.research",t="outcome.tech_research"},["edge:speedup.heal->troop_healed"]={d="deny",f="speedup.heal",t="outcome.troop_healed"},["edge:speedup.general->building_upgrade"]={d="deny",f="speedup.general",t="outcome.building_upgrade"},["edge:speedup.general->tech_research"]={d="deny",f="speedup.general",t="outcome.tech_research"},["edge:speedup.general->troop_power"]={d="deny",f="speedup.general",t="outcome.troop_power"},["edge:speedup.march->wilderness_loot"]={d="deny",f="speedup.march",t="outcome.wilderness_loot"},["edge:speedup.expert->expert_learning"]={d="deny",f="speedup.expert",t="outcome.expert_learning"},["edge:speedup.dragon_march->wilderness_loot"]={d="deny",f="speedup.dragon_march",t="outcome.wilderness_loot"},["edge:stamina_can_10->stamina"]={d="deny",f="item.stamina_can_10",t="currency.chief_stamina"},["edge:stamina_can_50->stamina"]={d="deny",f="item.stamina_can_50",t="currency.chief_stamina"},["edge:stamina_can_120->stamina"]={d="deny",f="item.stamina_can_120",t="currency.chief_stamina"},["edge:stamina->wilderness_loot"]={d="allow",f="currency.chief_stamina",t="outcome.wilderness_loot"},["edge:wilderness_loot->meat_box_10k"]={d="allow",f="outcome.wilderness_loot",t="resource.meat.box_10k"},["edge:wilderness_loot->speedup.general.5m"]={d="allow",f="outcome.wilderness_loot",t="speedup.general.5m"},["edge:wilderness_loot->hero_shard"]={d="allow",f="outcome.wilderness_loot",t="item.hero_shard"},["edge:wilderness_loot->alliance_chest"]={d="allow",f="outcome.wilderness_loot",t="item.alliance_chest"},["edge:alliance_chest->diamond"]={d="allow",f="item.alliance_chest",t="currency.diamond"},["edge:alliance_chest->vip_point"]={d="allow",f="item.alliance_chest",t="currency.vip_point"},["edge:alliance_chest->speedup.general.5m"]={d="allow",f="item.alliance_chest",t="speedup.general.5m"},["edge:alliance_chest->stamina_can_10"]={d="allow",f="item.alliance_chest",t="item.stamina_can_10"},["edge:silver_key->hero_shard"]={d="allow",f="item.silver_key",t="item.hero_shard"},["edge:silver_key->speedup.general.5m"]={d="allow",f="item.silver_key",t="speedup.general.5m"},["edge:gold_key->hero_shard"]={d="allow",f="item.gold_key",t="item.hero_shard"},["edge:hero_xp->hero_growth"]={d="allow",f="item.hero_xp",t="outcome.hero_growth"},["edge:hero_shard->hero_growth"]={d="deny",f="item.hero_shard",t="outcome.hero_growth"},["edge:hero_gear_stone->hero_growth"]={d="deny",f="item.hero_gear_stone",t="outcome.hero_growth"},["edge:vip_point->chief_growth"]={d="allow",f="currency.vip_point",t="outcome.chief_growth"},["edge:chief_gear_mat->chief_growth"]={d="deny",f="item.chief_gear_mat",t="outcome.chief_growth"},["edge:pet_food->pet_growth"]={d="deny",f="item.pet_food",t="outcome.pet_growth"},["edge:meta:store:701:currency.diamond->item.100113"]={d="hard_forbidden",f="currency.diamond",t="item.100113",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100123"]={d="hard_forbidden",f="currency.diamond",t="item.100123",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100133"]={d="hard_forbidden",f="currency.diamond",t="item.100133",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100143"]={d="hard_forbidden",f="currency.diamond",t="item.100143",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500222"]={d="hard_forbidden",f="currency.diamond",t="item.500222",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.5m",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500221"]={d="hard_forbidden",f="currency.diamond",t="item.500221",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100073"]={d="hard_forbidden",f="currency.diamond",t="item.100073",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500231"]={d="hard_forbidden",f="currency.diamond",t="item.500231",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.3h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.3h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500200"]={d="hard_forbidden",f="currency.diamond",t="item.500200",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500210"]={d="hard_forbidden",f="currency.diamond",t="item.500210",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301601"]={d="hard_forbidden",f="currency.diamond",t="item.301601",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301501"]={d="hard_forbidden",f="currency.diamond",t="item.301501",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.8h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.8h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500220"]={d="hard_forbidden",f="currency.diamond",t="item.500220",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301401"]={d="hard_forbidden",f="currency.diamond",t="item.301401",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301301"]={d="hard_forbidden",f="currency.diamond",t="item.301301",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500240"]={d="hard_forbidden",f="currency.diamond",t="item.500240",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301201"]={d="hard_forbidden",f="currency.diamond",t="item.301201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301701"]={d="hard_forbidden",f="currency.diamond",t="item.301701",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.610104"]={d="hard_forbidden",f="currency.diamond",t="item.610104",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.570310"]={d="hard_forbidden",f="currency.diamond",t="item.570310",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600047"]={d="hard_forbidden",f="currency.diamond",t="item.600047",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600022"]={d="hard_forbidden",f="currency.diamond",t="item.600022",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600023"]={d="hard_forbidden",f="currency.diamond",t="item.600023",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600024"]={d="hard_forbidden",f="currency.diamond",t="item.600024",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.620000"]={d="hard_forbidden",f="currency.diamond",t="item.620000",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.610101"]={d="hard_forbidden",f="currency.diamond",t="item.610101",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.meat"]={d="hard_forbidden",f="currency.diamond",t="resource.meat",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.wood"]={d="hard_forbidden",f="currency.diamond",t="resource.wood",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.coal"]={d="hard_forbidden",f="currency.diamond",t="resource.coal",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.iron"]={d="hard_forbidden",f="currency.diamond",t="resource.iron",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.1h",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.610110"]={d="hard_forbidden",f="currency.diamond",t="item.610110",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.silver_key"]={d="hard_forbidden",f="currency.diamond",t="item.silver_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.gold_key"]={d="hard_forbidden",f="currency.diamond",t="item.gold_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600011"]={d="hard_forbidden",f="currency.diamond",t="item.600011",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600046"]={d="hard_forbidden",f="currency.diamond",t="item.600046",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0}},
+nodes = {["cat.cash_premium"]={d="hard_forbidden",m=0},["cat.basic_resource"]={d="allow"},["cat.token_currency"]={d="deny"},["cat.speedup"]={d="deny"},["cat.consumable_item"]={d="deny"},["cat.outcome"]={d="allow"},["currency.real_cash"]={d="hard_forbidden",m=0},["currency.frost_star"]={d="hard_forbidden",m=0},["currency.diamond"]={d="hard_forbidden",m=0},["currency.diamond_instant"]={d="hard_forbidden",m=0},["resource.meat"]={d="allow"},["resource.meat.box_1k"]={d="inherit"},["resource.meat.box_10k"]={d="inherit"},["resource.meat.box_100k"]={d="inherit"},["resource.wood"]={d="allow"},["resource.wood.box_1k"]={d="inherit"},["resource.wood.box_10k"]={d="inherit"},["resource.wood.box_100k"]={d="inherit"},["resource.coal"]={d="allow"},["resource.coal.box_1k"]={d="inherit"},["resource.coal.box_10k"]={d="inherit"},["resource.coal.box_100k"]={d="inherit"},["resource.iron"]={d="allow"},["resource.iron.box_1k"]={d="inherit"},["resource.iron.box_10k"]={d="inherit"},["resource.iron.box_100k"]={d="inherit"},["resource.steel"]={d="allow"},["currency.alliance_coin"]={d="allow"},["currency.arena_coin"]={d="deny"},["currency.life_essence"]={d="deny"},["currency.foundry_coin"]={d="deny"},["currency.canyon_coin"]={d="deny"},["currency.sunfire_token"]={d="deny"},["currency.fishing_token"]={d="deny"},["currency.event_token"]={d="deny"},["currency.vip_point"]={d="allow"},["currency.chief_stamina"]={d="allow"},["item.stamina_can_10"]={d="deny"},["item.stamina_can_50"]={d="deny"},["item.stamina_can_120"]={d="deny"},["speedup.general"]={d="deny"},["speedup.general.1m"]={d="deny"},["speedup.general.5m"]={d="deny"},["speedup.general.1h"]={d="deny"},["speedup.general.3h"]={d="deny"},["speedup.general.8h"]={d="deny"},["speedup.general.24h"]={d="deny"},["speedup.build"]={d="deny"},["speedup.build.1m"]={d="inherit"},["speedup.build.5m"]={d="inherit"},["speedup.build.1h"]={d="inherit"},["speedup.build.3h"]={d="deny"},["speedup.build.8h"]={d="deny"},["speedup.build.24h"]={d="deny"},["speedup.train"]={d="deny"},["speedup.train.1m"]={d="inherit"},["speedup.train.5m"]={d="inherit"},["speedup.train.1h"]={d="inherit"},["speedup.train.3h"]={d="inherit"},["speedup.train.8h"]={d="inherit"},["speedup.train.24h"]={d="inherit"},["speedup.research"]={d="deny"},["speedup.research.1m"]={d="inherit"},["speedup.research.5m"]={d="inherit"},["speedup.research.1h"]={d="inherit"},["speedup.research.3h"]={d="deny"},["speedup.research.8h"]={d="deny"},["speedup.research.24h"]={d="deny"},["speedup.heal"]={d="deny"},["speedup.heal.1m"]={d="inherit"},["speedup.heal.5m"]={d="inherit"},["speedup.heal.1h"]={d="deny"},["speedup.heal.3h"]={d="deny"},["speedup.heal.8h"]={d="deny"},["speedup.heal.24h"]={d="deny"},["speedup.expert"]={d="deny"},["speedup.expert.1m"]={d="inherit"},["speedup.expert.5m"]={d="inherit"},["speedup.expert.1h"]={d="inherit"},["speedup.expert.3h"]={d="inherit"},["speedup.expert.8h"]={d="inherit"},["speedup.expert.24h"]={d="inherit"},["speedup.march"]={d="deny"},["speedup.march.25pct"]={d="inherit"},["speedup.march.50pct"]={d="inherit"},["speedup.dragon_march"]={d="deny"},["speedup.dragon_march.25pct"]={d="inherit"},["speedup.dragon_march.50pct"]={d="inherit"},["item.silver_key"]={d="allow"},["item.gold_key"]={d="allow"},["item.hero_xp"]={d="allow"},["item.hero_shard"]={d="deny"},["item.hero_gear_stone"]={d="deny"},["item.chief_gear_mat"]={d="deny"},["item.pet_food"]={d="deny"},["item.alliance_chest"]={d="allow"},["item.teleport"]={d="deny"},["item.shield"]={d="deny"},["item.rename_card"]={d="deny"},["group.cash.vouchers"]={d="hard_forbidden",m=0},["group.resource.packs"]={d="inherit"},["item.paid_gift_packs"]={d="hard_forbidden",m=0},["res.500"]={d="inherit"},["res.501"]={d="inherit"},["res.502"]={d="inherit"},["res.503"]={d="inherit"},["res.504"]={d="inherit"},["res.505"]={d="inherit"},["res.506"]={d="inherit"},["res.507"]={d="inherit"},["res.508"]={d="inherit"},["res.509"]={d="inherit"},["res.510"]={d="inherit"},["item.100001"]={d="inherit"},["item.100002"]={d="inherit"},["item.100003"]={d="inherit"},["item.100004"]={d="inherit"},["item.100011"]={d="inherit"},["item.100015"]={d="inherit"},["item.100021"]={d="inherit"},["item.100025"]={d="inherit"},["item.100031"]={d="inherit"},["item.100035"]={d="inherit"},["item.100041"]={d="inherit"},["item.100045"]={d="inherit"},["item.100051"]={d="inherit"},["item.100052"]={d="inherit"},["item.100053"]={d="inherit"},["item.100054"]={d="inherit"},["item.100055"]={d="inherit"},["item.100061"]={d="inherit"},["item.100071"]={d="inherit"},["item.100072"]={d="inherit"},["item.100073"]={d="inherit"},["item.100074"]={d="inherit"},["item.100111"]={d="inherit"},["item.100112"]={d="inherit"},["item.100113"]={d="inherit"},["item.100114"]={d="inherit"},["item.100115"]={d="inherit"},["item.100121"]={d="inherit"},["item.100122"]={d="inherit"},["item.100123"]={d="inherit"},["item.100124"]={d="inherit"},["item.100125"]={d="inherit"},["item.100131"]={d="inherit"},["item.100132"]={d="inherit"},["item.100133"]={d="inherit"},["item.100134"]={d="inherit"},["item.100135"]={d="inherit"},["item.100141"]={d="inherit"},["item.100142"]={d="inherit"},["item.100143"]={d="inherit"},["item.100144"]={d="inherit"},["item.100145"]={d="inherit"},["item.620000"]={d="inherit"},["item.620001"]={d="inherit"},["item.620002"]={d="inherit"},["item.620003"]={d="inherit"},["item.620004"]={d="inherit"},["item.620005"]={d="inherit"},["item.620006"]={d="inherit"},["item.620098"]={d="hard_forbidden",m=0},["item.620099"]={d="hard_forbidden",m=0},["item.620100"]={d="hard_forbidden",m=0},["item.620101"]={d="hard_forbidden",m=0},["item.620102"]={d="hard_forbidden",m=0},["item.620103"]={d="hard_forbidden",m=0},["item.620104"]={d="hard_forbidden",m=0},["item.620105"]={d="hard_forbidden",m=0},["item.620107"]={d="hard_forbidden",m=0},["item.620120"]={d="hard_forbidden",m=0},["item.620121"]={d="hard_forbidden",m=0},["item.620122"]={d="hard_forbidden",m=0},["item.620123"]={d="hard_forbidden",m=0},["item.620124"]={d="hard_forbidden",m=0},["item.620125"]={d="hard_forbidden",m=0},["item.620126"]={d="hard_forbidden",m=0},["item.620152"]={d="inherit"},["item.620165"]={d="inherit"},["item.620237"]={d="inherit"},["item.620238"]={d="inherit"},["item.620286"]={d="inherit"},["item.620301"]={d="inherit"},["chest.alliance.90101"]={d="inherit"},["chest.alliance.90102"]={d="inherit"},["chest.alliance.90103"]={d="inherit"},["chest.alliance.90104"]={d="inherit"},["chest.alliance.90105"]={d="inherit"},["chest.alliance.90201"]={d="inherit"},["chest.alliance.90202"]={d="inherit"},["chest.alliance.90203"]={d="inherit"},["chest.alliance.90204"]={d="inherit"},["chest.alliance.90205"]={d="inherit"},["chest.alliance.90301"]={d="inherit"},["chest.alliance.90302"]={d="inherit"},["chest.alliance.90303"]={d="inherit"},["chest.alliance.90304"]={d="inherit"},["chest.alliance.90305"]={d="inherit"},["chest.alliance.90306"]={d="inherit"}},
+edges = {["edge:real_cash->frost_star"]={d="hard_forbidden",f="currency.real_cash",t="currency.frost_star",hf=true,m=0},["edge:real_cash->diamond"]={d="hard_forbidden",f="currency.real_cash",t="currency.diamond",hf=true,m=0},["edge:frost_star->diamond"]={d="hard_forbidden",f="currency.frost_star",t="currency.diamond",hf=true,m=0},["edge:diamond->diamond_instant"]={d="hard_forbidden",f="currency.diamond",t="currency.diamond_instant",hf=true,m=0},["edge:diamond->vip_point"]={d="hard_forbidden",f="currency.diamond",t="currency.vip_point",hf=true,m=0},["edge:diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:diamond->item.teleport"]={d="hard_forbidden",f="currency.diamond",t="item.teleport",hf=true,m=0},["edge:diamond_instant->outcome.building_upgrade"]={d="hard_forbidden",f="currency.diamond_instant",t="outcome.building_upgrade",hf=true,m=0},["edge:alliance_coin->speedup.build.5m"]={d="allow",f="currency.alliance_coin",t="speedup.build.5m"},["edge:alliance_coin->speedup.build.1h"]={d="allow",f="currency.alliance_coin",t="speedup.build.1h"},["edge:alliance_coin->speedup.research.1h"]={d="allow",f="currency.alliance_coin",t="speedup.research.1h"},["edge:alliance_coin->item.teleport"]={d="deny",f="currency.alliance_coin",t="item.teleport"},["edge:alliance_coin->item.stamina_can_50"]={d="deny",f="currency.alliance_coin",t="item.stamina_can_50"},["edge:alliance_coin->currency.vip_point"]={d="deny",f="currency.alliance_coin",t="currency.vip_point"},["edge:arena_coin->item.hero_gear_stone"]={d="inherit",f="currency.arena_coin",t="item.hero_gear_stone",inh=true},["edge:arena_coin->item.hero_shard"]={d="inherit",f="currency.arena_coin",t="item.hero_shard",inh=true},["edge:life_essence->outcome.island_prosperity"]={d="inherit",f="currency.life_essence",t="outcome.island_prosperity",inh=true},["edge:foundry_coin->item.chief_gear_mat"]={d="inherit",f="currency.foundry_coin",t="item.chief_gear_mat",inh=true},["edge:foundry_coin->speedup.general.1h"]={d="inherit",f="currency.foundry_coin",t="speedup.general.1h",inh=true},["edge:canyon_coin->item.chief_gear_mat"]={d="inherit",f="currency.canyon_coin",t="item.chief_gear_mat",inh=true},["edge:event_token->speedup.general.1h"]={d="inherit",f="currency.event_token",t="speedup.general.1h",inh=true},["edge:event_token->item.hero_shard"]={d="inherit",f="currency.event_token",t="item.hero_shard",inh=true},["edge:meat->vendor_speedup_build_5m"]={d="allow",f="resource.meat",t="speedup.build.5m"},["edge:meat->vendor_wood"]={d="allow",f="resource.meat",t="resource.wood"},["edge:meat_box_10k->meat"]={d="deny",f="resource.meat.box_10k",t="resource.meat"},["edge:wood_box_10k->wood"]={d="deny",f="resource.wood.box_10k",t="resource.wood"},["edge:coal_box_10k->coal"]={d="deny",f="resource.coal.box_10k",t="resource.coal"},["edge:iron_box_10k->iron"]={d="deny",f="resource.iron.box_10k",t="resource.iron"},["edge:meat->building_upgrade"]={d="allow",f="resource.meat",t="outcome.building_upgrade"},["edge:wood->building_upgrade"]={d="allow",f="resource.wood",t="outcome.building_upgrade"},["edge:coal->building_upgrade"]={d="allow",f="resource.coal",t="outcome.building_upgrade"},["edge:iron->troop_power"]={d="allow",f="resource.iron",t="outcome.troop_power"},["edge:steel->tech_research"]={d="allow",f="resource.steel",t="outcome.tech_research"},["edge:speedup.build->building_upgrade"]={d="inherit",f="speedup.build",t="outcome.building_upgrade",inh=true},["edge:speedup.train->troop_power"]={d="inherit",f="speedup.train",t="outcome.troop_power",inh=true},["edge:speedup.research->tech_research"]={d="inherit",f="speedup.research",t="outcome.tech_research",inh=true},["edge:speedup.heal->troop_healed"]={d="inherit",f="speedup.heal",t="outcome.troop_healed",inh=true},["edge:speedup.general->building_upgrade"]={d="inherit",f="speedup.general",t="outcome.building_upgrade",inh=true},["edge:speedup.general->tech_research"]={d="inherit",f="speedup.general",t="outcome.tech_research",inh=true},["edge:speedup.general->troop_power"]={d="inherit",f="speedup.general",t="outcome.troop_power",inh=true},["edge:speedup.march->wilderness_loot"]={d="inherit",f="speedup.march",t="outcome.wilderness_loot",inh=true},["edge:speedup.expert->expert_learning"]={d="inherit",f="speedup.expert",t="outcome.expert_learning",inh=true},["edge:speedup.dragon_march->wilderness_loot"]={d="inherit",f="speedup.dragon_march",t="outcome.wilderness_loot",inh=true},["edge:stamina_can_10->stamina"]={d="inherit",f="item.stamina_can_10",t="currency.chief_stamina",inh=true},["edge:stamina_can_50->stamina"]={d="inherit",f="item.stamina_can_50",t="currency.chief_stamina",inh=true},["edge:stamina_can_120->stamina"]={d="inherit",f="item.stamina_can_120",t="currency.chief_stamina",inh=true},["edge:stamina->wilderness_loot"]={d="allow",f="currency.chief_stamina",t="outcome.wilderness_loot"},["edge:wilderness_loot->meat_box_10k"]={d="allow",f="outcome.wilderness_loot",t="resource.meat.box_10k"},["edge:wilderness_loot->speedup.general.5m"]={d="allow",f="outcome.wilderness_loot",t="speedup.general.5m"},["edge:wilderness_loot->hero_shard"]={d="allow",f="outcome.wilderness_loot",t="item.hero_shard"},["edge:wilderness_loot->alliance_chest"]={d="allow",f="outcome.wilderness_loot",t="item.alliance_chest"},["edge:alliance_chest->diamond"]={d="allow",f="item.alliance_chest",t="currency.diamond"},["edge:alliance_chest->vip_point"]={d="allow",f="item.alliance_chest",t="currency.vip_point"},["edge:alliance_chest->speedup.general.5m"]={d="allow",f="item.alliance_chest",t="speedup.general.5m"},["edge:alliance_chest->stamina_can_10"]={d="allow",f="item.alliance_chest",t="item.stamina_can_10"},["edge:silver_key->hero_shard"]={d="allow",f="item.silver_key",t="item.hero_shard"},["edge:silver_key->speedup.general.5m"]={d="allow",f="item.silver_key",t="speedup.general.5m"},["edge:gold_key->hero_shard"]={d="allow",f="item.gold_key",t="item.hero_shard"},["edge:hero_xp->hero_growth"]={d="allow",f="item.hero_xp",t="outcome.hero_growth"},["edge:hero_shard->hero_growth"]={d="inherit",f="item.hero_shard",t="outcome.hero_growth",inh=true},["edge:hero_gear_stone->hero_growth"]={d="inherit",f="item.hero_gear_stone",t="outcome.hero_growth",inh=true},["edge:vip_point->chief_growth"]={d="allow",f="currency.vip_point",t="outcome.chief_growth"},["edge:chief_gear_mat->chief_growth"]={d="inherit",f="item.chief_gear_mat",t="outcome.chief_growth",inh=true},["edge:pet_food->pet_growth"]={d="inherit",f="item.pet_food",t="outcome.pet_growth",inh=true},["edge:meta:store:701:currency.diamond->item.100113"]={d="hard_forbidden",f="currency.diamond",t="item.100113",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100123"]={d="hard_forbidden",f="currency.diamond",t="item.100123",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100133"]={d="hard_forbidden",f="currency.diamond",t="item.100133",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100143"]={d="hard_forbidden",f="currency.diamond",t="item.100143",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500222"]={d="hard_forbidden",f="currency.diamond",t="item.500222",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.5m",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500221"]={d="hard_forbidden",f="currency.diamond",t="item.500221",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100073"]={d="hard_forbidden",f="currency.diamond",t="item.100073",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500231"]={d="hard_forbidden",f="currency.diamond",t="item.500231",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.3h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.3h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500200"]={d="hard_forbidden",f="currency.diamond",t="item.500200",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500210"]={d="hard_forbidden",f="currency.diamond",t="item.500210",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301601"]={d="hard_forbidden",f="currency.diamond",t="item.301601",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301501"]={d="hard_forbidden",f="currency.diamond",t="item.301501",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.8h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.8h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500220"]={d="hard_forbidden",f="currency.diamond",t="item.500220",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301401"]={d="hard_forbidden",f="currency.diamond",t="item.301401",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301301"]={d="hard_forbidden",f="currency.diamond",t="item.301301",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500240"]={d="hard_forbidden",f="currency.diamond",t="item.500240",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301201"]={d="hard_forbidden",f="currency.diamond",t="item.301201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301701"]={d="hard_forbidden",f="currency.diamond",t="item.301701",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.610104"]={d="hard_forbidden",f="currency.diamond",t="item.610104",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.570310"]={d="hard_forbidden",f="currency.diamond",t="item.570310",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600047"]={d="hard_forbidden",f="currency.diamond",t="item.600047",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600022"]={d="hard_forbidden",f="currency.diamond",t="item.600022",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600023"]={d="hard_forbidden",f="currency.diamond",t="item.600023",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600024"]={d="hard_forbidden",f="currency.diamond",t="item.600024",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.620000"]={d="hard_forbidden",f="currency.diamond",t="item.620000",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.610101"]={d="hard_forbidden",f="currency.diamond",t="item.610101",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.meat"]={d="hard_forbidden",f="currency.diamond",t="resource.meat",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.wood"]={d="hard_forbidden",f="currency.diamond",t="resource.wood",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.coal"]={d="hard_forbidden",f="currency.diamond",t="resource.coal",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.iron"]={d="hard_forbidden",f="currency.diamond",t="resource.iron",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.1h",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.610110"]={d="hard_forbidden",f="currency.diamond",t="item.610110",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.silver_key"]={d="hard_forbidden",f="currency.diamond",t="item.silver_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.gold_key"]={d="hard_forbidden",f="currency.diamond",t="item.gold_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600011"]={d="hard_forbidden",f="currency.diamond",t="item.600011",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600046"]={d="hard_forbidden",f="currency.diamond",t="item.600046",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0}},
 }
 package.loaded["whiteout.common_anchors"] = nil
 package.preload["whiteout.common_anchors"] = function(...)
@@ -3717,23 +3731,27 @@ capture = { 720, 1280 },
 attach = "top_left",
 },
 explore_idle_chest = {
-mainColor = "0x26B757",
-offsets = "70|-16|0xFEFEFE,42|0|0x0E110E,42|-24|0xA3A8A4,56|16|0x424843,14|-24|0x1D8A42",
-region = { 1084, 2300, 1288, 2436 },
-similarity = 88,
-tapOffset = { 13, 0 },
-attach = "bottom_right",
-},
-explore_idle_chest_720p = {
-mainColor = "0x25B756",
-offsets = "-48|15|0xFEFEFE,25|35|0x0B8C28,-12|35|0x23B351,-73|0|0x25B756,-73|30|0x25B756,25|5|0x25B756,-24|-5|0x26B757",
-region = { 532, 822, 700, 908 },
-similarity = 88,
+mainColor = "0x27B758",
+offsets = "-35|-142|0xBB713A,0|24|0xFEFEFE,69|-142|0xBEBDBC,34|-71|0x592E15,-70|-24|0x3D4B66,69|-24|0x0C172A",
+region = { 1084, 2134, 1311, 2431 },
+similarity = 89,
 minScore = 0.95,
 fallback = false,
 strictRegion = true,
-tapOffset = { -24, 15 },
-capture = { 720, 1280 },
+tapOffset = { 30, 35 },
+capture = { 1440, 3200 },
+attach = "bottom_right",
+},
+explore_idle_chest_720p = {
+mainColor = "0x26B757",
+offsets = "48|45|0xFEFEFE,32|-133|0x975629,-64|-133|0x3D1E0D,-64|-44|0x3D4963,64|-22|0x09541D,-64|45|0x26B756",
+region = { 1094, 2154, 1306, 2436 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 30, 25 },
+capture = { 1440, 3200 },
 attach = "bottom_right",
 },
 btn_explore_claim_chest = {
@@ -3745,11 +3763,15 @@ tapOffset = { 0, -35 },
 attach = "center",
 },
 btn_explore_battle = {
-mainColor = "0x4CA2F7",
-offsets = "-44|-44|0x0D1013,178|-77|0x4FA5FC,44|-44|0xFEFEFE,-178|11|0x4FA5FC,44|0|0x25507A",
-region = { 446, 2904, 994, 3076 },
-similarity = 88,
-tapOffset = { 0, -33 },
+mainColor = "0x4EA5FD",
+offsets = "-234|34|0x4FA5FC,-39|34|0x0E1219,-117|-21|0xFEFEFE,78|34|0x4FA5FC,-195|-21|0x4FA5FC,-156|34|0x4FA5FC,78|-21|0x4FA5FC",
+region = { 765, 2960, 825, 3008 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -78, 7 },
+capture = { 1440, 3200 },
 attach = "bottom",
 },
 btn_explore_quick_deploy = {
@@ -5409,7 +5431,11 @@ mainColor = "0x396FB3",
 offsets = "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
 region = { 24, 310, 161, 601 },
 similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
 tapOffset = { -1, -29 },
+capture = { 1440, 3200 },
 attach = "top_left",
 },
 btn_research_start_blue = {
@@ -5472,6 +5498,30 @@ fallback = false,
 strictRegion = true,
 tapOffset = { -60, -137 },
 capture = { 1440, 2560 },
+attach = "center",
+},
+research_node_locked_grey_720p = {
+mainColor = "0x0D457D",
+offsets = "49|6|0xF5F4E7,49|-31|0x697079,73|-31|0x022740,0|-31|0x3E4B59,-24|19|0x0D457D",
+region = { 50, 240, 670, 1150 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 41, -60 },
+capture = { 720, 1280 },
+attach = "center",
+},
+research_modal_maxed_badge = {
+mainColor = "0x124975",
+offsets = "30|13|0xF7F6E9,42|17|0x6A778B,12|0|0x383B55,24|0|0x2B476D,18|13|0x4D5E78,12|17|0x626F83",
+region = { 96, 414, 194, 470 },
+similarity = 92,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 18, 10 },
+capture = { 720, 1280 },
 attach = "center",
 },
 }
@@ -6481,14 +6531,17 @@ or (opts.anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true 
 or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
 or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
 )
-local hasBottomNavHud = opts.anchors and (
-(opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-or (opts.anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
-or (opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-or (opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-)
-local onCityOrWorldHud = hasBottomNavHud and M.isOnCityOrWorldHud(r, opts.anchors)
-if hasBottomNavHud and M.isInCity(r, opts.anchors) then
+local hasWorldBtn = opts.anchors and opts.anchors.hud_world_btn
+and r.exists("hud_world_btn", { quiet = true }) or false
+local hasCityBtn = (not hasWorldBtn) and opts.anchors and opts.anchors.hud_city_btn
+and r.exists("hud_city_btn", { quiet = true }) or false
+local hasBottomNavHud = hasWorldBtn or hasCityBtn
+or (opts.anchors and opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+or (opts.anchors and opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+or false
+local inCityNow = hasBottomNavHud and (not hasCityBtn) and M.isInCity(r, opts.anchors) or false
+local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+if inCityNow then
 clearDismissGuards(tracker)
 end
 local hasFurnitureDrawerUi = opts.anchors and (
@@ -6513,7 +6566,7 @@ tracker.noActionRounds = 0
 tracker.dialogueStreak = 0
 return true
 end
-if not hasBottomNavHud and not M.isInCity(r, opts.anchors) and r.exists("dialogue_next_arrow", { quiet = true }) then
+if not hasBottomNavHud and not inCityNow and r.exists("dialogue_next_arrow", { quiet = true }) then
 if tracker.dialogueStreak < 2 then
 tracker.dialogueStreak = tracker.dialogueStreak + 1
 if r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = math.floor(delay * 0.7) }) then
@@ -6568,7 +6621,7 @@ return true
 end
 end
 local onCityOrTutorial = opts.anchors and (
-(opts.anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+hasWorldBtn
 or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
 or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
 or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
@@ -6588,7 +6641,7 @@ return true
 end
 end
 if opts.anchors and opts.anchors.tutorial_hand_ur_emblem_info
-and not M.isOnCityOrWorldHud(r, opts.anchors) then
+and not onCityOrWorldHud then
 local hpx, hpy, hm = r.find("tutorial_hand_ur_emblem_info", { quiet = true })
 if hpx and not (tracker and tracker.isSameSpot("tutorial_hand_ur_emblem_info", hpx, hpy) and tracker.streak >= 4) then
 tracker.tapMatch(r, opts.anchors, "tutorial_hand_ur_emblem_info", hpx, hpy, hm, delay + 550)
@@ -6624,17 +6677,29 @@ return true
 end
 local inCheckin = opts.anchors and opts.anchors.checkin_7day_banner
 and r.exists("checkin_7day_banner", { quiet = true })
-local onCityOrWorldHudNow = opts.anchors and M.isOnCityOrWorldHud(r, opts.anchors) or false
-local onFavoritesPanelNow = opts.anchors and opts.anchors.favorites_panel_screen_marker
+local onCityOrWorldHudNow = onCityOrWorldHud
+local onFavoritesPanelNow = (not onCityOrWorldHudNow) and opts.anchors and opts.anchors.favorites_panel_screen_marker
 and r.exists("favorites_panel_screen_marker", { quiet = true }) or false
 local inSubscreen = opts.anchors and (
+(not onCityOrWorldHudNow and (
 M.isVipScreen(r, opts.anchors)
 or M.isBagScreen(r, opts.anchors)
+or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
+or M.isArenaScreen(r, opts.anchors)
+or (not onFavoritesPanelNow
+and opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+or M.isAllianceHelpScreen(r, opts.anchors)
+or M.isAllianceChestScreen(r, opts.anchors)
+or M.isAllianceTechScreen(r, opts.anchors)
+or M.isAllianceShopScreen(r, opts.anchors)
+or M.isIntelScreen(r, opts.anchors)
+or (opts.anchors.survivors_panel_overview_marker
+and r.exists("survivors_panel_overview_marker", { quiet = true }))
+or M.isHospitalScreen(r, opts.anchors)
+))
 or (opts.anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))
 or (opts.anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
 or (opts.anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-or M.isArenaScreen(r, opts.anchors)
 or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
 or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
 or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
@@ -6643,28 +6708,19 @@ or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable
 or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
 or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-or (not onCityOrWorldHudNow and not onFavoritesPanelNow
-and opts.anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
 or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
 or (opts.anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
 or (opts.anchors.btn_alliance_tech_tile and r.exists("btn_alliance_tech_tile", { quiet = true }))
 or (opts.anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
-or M.isAllianceHelpScreen(r, opts.anchors)
-or M.isAllianceChestScreen(r, opts.anchors)
-or M.isAllianceTechScreen(r, opts.anchors)
-or M.isAllianceShopScreen(r, opts.anchors)
 or (opts.anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
 or (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
 or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
 or (opts.anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
 or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
-or M.isIntelScreen(r, opts.anchors)
 or (opts.anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true }))
 or (opts.anchors.btn_intel_goto_view_blue_720p and r.exists("btn_intel_goto_view_blue_720p", { quiet = true }))
 or (opts.anchors.modal_intel_card_header_720p and r.exists("modal_intel_card_header_720p", { quiet = true }))
 or (opts.anchors.btn_intel_rescue_green_720p and r.exists("btn_intel_rescue_green_720p", { quiet = true }))
-or (not onCityOrWorldHudNow and opts.anchors.survivors_panel_overview_marker
-and r.exists("survivors_panel_overview_marker", { quiet = true }))
 or (opts.anchors.modal_survivor_arrive_banner and r.exists("modal_survivor_arrive_banner", { quiet = true }))
 or (opts.anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
 or (opts.anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
@@ -6677,7 +6733,6 @@ or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3r
 or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))
 or (opts.anchors.hero_equip_subpanel_marker and r.exists("hero_equip_subpanel_marker", { quiet = true }))
 or (opts.anchors.hero_equip_exclusive_popup_marker and r.exists("hero_equip_exclusive_popup_marker", { quiet = true }))
-or M.isHospitalScreen(r, opts.anchors)
 )
 local onHeroDetail = opts.anchors and (
 (opts.anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
@@ -7200,6 +7255,15 @@ if not anchors or not anchors.store_vendor_screen_marker then return false end
 if M.isOnCityOrWorldHud(r, anchors) then return false end
 return r.exists("store_vendor_screen_marker", { quiet = true })
 end
+function M.isResearchScreen(r, anchors)
+if not anchors or not anchors.research_screen_marker then return false end
+if M.isOnCityOrWorldHud(r, anchors) then return false end
+if anchors.btn_top_left_back_arrow
+and not r.exists("btn_top_left_back_arrow", { quiet = true }) then
+return false
+end
+return r.exists("research_screen_marker", { quiet = true })
+end
 function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
 if not anchors then return false end
 if M.isOnCityOrWorldHud(r, anchors) then return false end
@@ -7379,11 +7443,14 @@ local delay = tracker.actionDelayMs
 local anchors = opts.anchors
 tracker.lastBackOrCloseReason = nil
 tracker.lastBackOrCloseOutcome = nil
-local onCityOrWorldHud = M.isOnCityOrWorldHud(r, anchors)
-if onCityOrWorldHud and M.isInCity(r, anchors) then
+local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) or false
+local hasCityBtn = (not hasWorldBtn) and anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
+local inCityNow = (not hasCityBtn) and M.isInCity(r, anchors) or false
+local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+if inCityNow then
 clearDismissGuards(tracker)
 end
-if M.isQuickQueueOpen(r, anchors) then
+if not hasCityBtn and M.isQuickQueueOpen(r, anchors) then
 tracker._qqCloseTries = (tracker._qqCloseTries or 0) + 1
 if tracker._qqCloseTries <= 2 then
 M.closeQuickQueue(r, anchors, delay)
@@ -7441,11 +7508,11 @@ end
 end
 local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
 and r.exists("btn_top_left_back_arrow", { quiet = true })
-local onIntelMap = hasTopBackArrow and M.isIntelScreen(r, anchors)
+local onIntelMap = (not onCityOrWorldHud) and hasTopBackArrow and M.isIntelScreen(r, anchors)
 if onIntelMap and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
 return true
 end
-local onVipScreen = M.isVipScreen(r, anchors)
+local onVipScreen = (not onCityOrWorldHud) and M.isVipScreen(r, anchors)
 if onVipScreen then
 if anchors.modal_vip_login_days_close_x
 and M.dismissModalCloseX(r, tracker, anchors, "modal_vip_login_days_close_x", {
@@ -7561,7 +7628,7 @@ maxTries = 2,
 }) then
 return true
 end
-if M.isBagScreen(r, anchors) and not hasGetMoreHeader
+if (not onCityOrWorldHud) and M.isBagScreen(r, anchors) and not hasGetMoreHeader
 and not (anchors and anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true })) then
 if not M.tryTapSubscreenTutorialHand(r, tracker, anchors)
 and hasTopBackArrow
@@ -7639,7 +7706,7 @@ afterMs = delay + 900,
 }) then
 return true
 end
-if not M.isOnCityOrWorldHud(r, anchors) and anchors and anchors.modal_return_welcome_x
+if not onCityOrWorldHud and anchors and anchors.modal_return_welcome_x
 and M.dismissModalCloseX(r, tracker, anchors, "modal_return_welcome_x", {
 reason = "close_return_welcome_modal",
 afterMs = delay + 900,
@@ -7757,7 +7824,7 @@ tracker.resetStreak()
 tracker.noActionRounds = 0
 return true
 end
-local onMailOrAllianceHeader = anchors and (
+local onMailOrAllianceHeader = (not onCityOrWorldHud) and anchors and (
 M.isMailScreen(r, anchors)
 or M.isAllianceHelpScreen(r, anchors)
 or M.isAllianceChestScreen(r, anchors)
@@ -7769,9 +7836,9 @@ tracker.resetStreak()
 tracker.noActionRounds = 0
 return true
 end
-local onRegularEventsSubscreen = anchors and anchors.events_regular_screen_header
+local onRegularEventsSubscreen = (not onCityOrWorldHud) and anchors and anchors.events_regular_screen_header
 and r.exists("events_regular_screen_header", { quiet = true })
-if not M.isOnCityOrWorldHud(r, anchors) then
+if not onCityOrWorldHud then
 local backArrowExists = hasTopBackArrow
 local onArenaSubscreen = M.isArenaScreen(r, anchors)
 if onArenaSubscreen and tracker then
@@ -7828,7 +7895,7 @@ return true
 else
 tracker.allianceWelcomeDismissTries = 0
 end
-local onConstructionSheet = M.isConstructionSheet(r, anchors)
+local onConstructionSheet = (not onCityOrWorldHud) and M.isConstructionSheet(r, anchors)
 if onConstructionSheet then
 tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1
 local attempt = tracker.buildingDrawerDismissTries
@@ -7872,7 +7939,13 @@ else
 tracker.worldOverlayDismissTries = 0
 end
 local worldExit = opts.worldExitAnchor or "hud_city_btn"
-if worldExit and anchors and anchors[worldExit] and r.exists(worldExit, { quiet = true }) then
+local worldExitVisible = false
+if worldExit == "hud_city_btn" then
+worldExitVisible = hasCityBtn
+elseif worldExit and anchors and anchors[worldExit] then
+worldExitVisible = r.exists(worldExit, { quiet = true })
+end
+if worldExitVisible then
 tracker.worldExitTries = (tracker.worldExitTries or 0) + 1
 local attempt = tracker.worldExitTries
 if attempt >= 3 then
@@ -7893,7 +7966,6 @@ end
 else
 tracker.worldExitTries = 0
 end
-local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
 if not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
 or r.exists("building_tab_furniture_active", { quiet = true })) then
 tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1
@@ -8383,11 +8455,15 @@ end
 return (anchors.explore_combat_pause_btn and r.exists("explore_combat_pause_btn", { quiet = true }))
 or (anchors.explore_combat_auto_btn and r.exists("explore_combat_auto_btn", { quiet = true }))
 end
+local function isGetMoreModalPresent(r, anchors)
+return anchors and anchors.modal_get_more_header
+and r.exists("modal_get_more_header", { quiet = true }) or false
+end
 local function isNonCombatUiPresent(r, anchors)
 if not anchors then
 return false
 end
-if nav.isOnCityOrWorldHud(r, anchors) then
+if nav.isOnCityOrWorldHud(r, anchors) or isGetMoreModalPresent(r, anchors) then
 return true
 end
 if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
@@ -8409,6 +8485,9 @@ return r.find("explore_skill_tutorial_tip", { quiet = true })
 end
 function M.isActive(r, anchors, tracker)
 if tracker and tracker.inArenaFlow then
+return false
+end
+if isGetMoreModalPresent(r, anchors) then
 return false
 end
 if anchors and ((anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
@@ -8784,10 +8863,31 @@ return finishFlow(r, "exploration_defeat_yield")
 end
 return sExit
 end
+local function dismissGetMoreAndExit(r, source)
+r.resetStagnation()
+if anchors and anchors.modal_get_more_close_x
+and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 900 }) then
+r.trace("recovery", {
+reason = "explore_abort_get_more_modal",
+source = source or "explore",
+anchor = "modal_get_more_close_x",
+})
+else
+r.key("back", { afterMs = delay + 800 })
+r.trace("recovery", {
+reason = "explore_abort_get_more_modal_key_back",
+source = source or "explore",
+})
+end
+return finishFlow(r, "exploration_aborted_get_more_modal")
+end
 rt.state(sEnter, function(r)
 leaveCombatCritical(r)
 st.sawLiveCombat = false
 st.postCombatNoUiTicks = 0
+if isGetMoreModalPresent(r, anchors) then
+return dismissGetMoreAndExit(r, "enter")
+end
 if tracker.exploreDefeated then
 return handleDefeat(r, "enter_post_interrupt", true)
 end
@@ -8842,6 +8942,9 @@ rt.state(sHub, function(r)
 leaveCombatCritical(r)
 st.sawLiveCombat = false
 st.postCombatNoUiTicks = 0
+if isGetMoreModalPresent(r, anchors) then
+return dismissGetMoreAndExit(r, "hub")
+end
 if tracker.exploreDefeated then
 return handleDefeat(r, "hub_post_interrupt", true)
 end
@@ -8953,6 +9056,9 @@ rt.state(sDeploy, function(r)
 leaveCombatCritical(r)
 st.sawLiveCombat = false
 st.postCombatNoUiTicks = 0
+if isGetMoreModalPresent(r, anchors) then
+return dismissGetMoreAndExit(r, "deploy")
+end
 if nav.isInCity(r, anchors) then
 return finishFlow(r, "exploration_deploy_returned_city")
 end
@@ -19805,8 +19911,7 @@ end
 r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
 return
 end
-if returnState and anchors.research_screen_marker
-and r.exists("research_screen_marker", { quiet = true }) then
+if returnState and nav.isResearchScreen(r, anchors) then
 consecutiveRecoveryBounces = 0
 r.resetStagnation()
 tracker.resetStreak()
@@ -20397,9 +20502,9 @@ local sTree = prefix .. "_tree"
 local sExit = prefix .. "_exit"
 local function newTabStats()
 return {
-[1] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
-[2] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
-[3] = { candidates = 0, tapped = 0, locked = 0, started = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+[1] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+[2] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+[3] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
 }
 end
 local st = {
@@ -20408,6 +20513,7 @@ currentTab = 0,
 scrollIdx = 0,
 triedNodes = {},
 triedCount = 0,
+maxedCount = 0,
 lastNode = nil,
 modalTicks = 0,
 exitTicks = 0,
@@ -20439,6 +20545,7 @@ st.currentTab = 0
 st.scrollIdx = 0
 st.triedNodes = {}
 st.triedCount = 0
+st.maxedCount = 0
 st.lastNode = nil
 st.modalTicks = 0
 st.exitTicks = 0
@@ -20475,10 +20582,12 @@ if ts.started > 0 then
 finalReason = "started"
 elseif ts.locked > 0 then
 finalReason = "all_remaining_prereq_locked"
-elseif ts.tapped > 0 then
-finalReason = "tapped_no_start"
 elseif ts.greySeen > 0 then
 finalReason = "grey_locked_only"
+elseif ts.tapped > 0 and (ts.maxed or 0) >= ts.tapped then
+finalReason = "all_maxed_or_none_visible"
+elseif ts.tapped > 0 then
+finalReason = "tapped_no_start"
 else
 finalReason = "all_maxed_or_none_visible"
 end
@@ -20490,6 +20599,7 @@ candidates = ts.candidates,
 tapped = ts.tapped,
 locked = ts.locked,
 started = ts.started,
+maxed = ts.maxed or 0,
 greyLockedSeen = ts.greySeen,
 reason = finalReason,
 })
@@ -20589,8 +20699,19 @@ end
 end
 return nil
 end
+local function findGreyLockedNode(r)
+for _, candName in ipairs({ "research_node_locked_grey_720p", "research_node_locked_grey" }) do
+if anchors and anchors[candName] then
+local gx, gy, gm = r.find(candName, { quiet = true })
+if gx then
+return gx, gy, gm, candName
+end
+end
+end
+return nil
+end
 rt.state(sEnter, function(r)
-if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+if nav.isResearchScreen(r, anchors) then
 st.phase = 0
 st.modalTicks = 0
 return sTree
@@ -20876,7 +20997,7 @@ scroll = st.scrollIdx,
 return
 end
 end
-if st.startPending and anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+if st.startPending and nav.isResearchScreen(r, anchors) then
 st.startPending = false
 markResearchStarted(r, "modal_closed")
 st.exitTicks = 0
@@ -20894,6 +21015,8 @@ end
 if (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
 or (anchors.modal_close_x_mid and r.exists("modal_close_x_mid", { quiet = true }))
 or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
+local isMaxedModal = (not hasPrereqGoto)
+and (anchors.research_modal_maxed_badge and r.exists("research_modal_maxed_badge", { quiet = true }) or false)
 if hasPrereqGoto then
 st.prereqLockedCount = st.prereqLockedCount + 1
 if st.tabStats and st.tabStats[st.currentTab] then
@@ -20911,6 +21034,16 @@ count = st.prereqLockedCount,
 tab = st.currentTab,
 scroll = st.scrollIdx,
 })
+elseif isMaxedModal then
+st.maxedCount = (st.maxedCount or 0) + 1
+if st.tabStats and st.tabStats[st.currentTab] then
+st.tabStats[st.currentTab].maxed = (st.tabStats[st.currentTab].maxed or 0) + 1
+end
+r.trace("research_node_maxed_skipped", {
+count = st.maxedCount,
+tab = st.currentTab,
+scroll = st.scrollIdx,
+})
 end
 if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
 or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
@@ -20924,7 +21057,7 @@ st.getMoreBatchUses = 0
 return
 end
 end
-if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+if nav.isResearchScreen(r, anchors) then
 st.modalTicks = 0
 if st.jumpingToAcademy then
 st.jumpRetries = st.jumpRetries + 1
@@ -21023,13 +21156,12 @@ tried = st.triedCount,
 })
 return
 end
-if curTabStats and curTabStats.tapped == 0 and not curTabStats.greyTapped
-and anchors.research_node_locked_grey then
-local gx, gy, gm = r.find("research_node_locked_grey", { quiet = true })
-if gx then
+if curTabStats and curTabStats.started == 0 and curTabStats.locked == 0 and not curTabStats.greyTapped then
+local gx, gy, gm, greyAnchor = findGreyLockedNode(r)
+if gx and greyAnchor then
 curTabStats.greySeen = curTabStats.greySeen + 1
 if not curTabStats.greyNode then
-curTabStats.greyNode = { x = gx, y = gy, m = gm, scroll = st.scrollIdx }
+curTabStats.greyNode = { x = gx, y = gy, m = gm, anchor = greyAnchor, scroll = st.scrollIdx }
 end
 if st.scrollIdx >= 2 then
 curTabStats.greyTapped = true
@@ -21039,12 +21171,13 @@ st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = 0, x = gx, y 
 st.startPending = false
 st.startAttempts = 0
 r.resetStagnation()
-tracker.tapMatch(r, anchors, "research_node_locked_grey", gx, gy, gm, delay + 600)
+tracker.tapMatch(r, anchors, greyAnchor, gx, gy, gm, delay + 600)
 r.trace("research_visual_node_tap", {
 tab = st.currentTab,
 scroll = st.scrollIdx,
 band = 0,
 kind = "grey_locked_probe",
+anchor = greyAnchor,
 x = gx,
 y = gy,
 tried = st.triedCount,
@@ -21109,8 +21242,9 @@ end
 return
 end
 st.noEligible = true
-local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= st.triedCount)
-or (st.triedCount >= 3 and not st.started))
+local nonMaxedTried = math.max(0, st.triedCount - (st.maxedCount or 0))
+local allPrereqLocked = ((st.prereqLockedCount >= 1 and st.prereqLockedCount >= nonMaxedTried)
+or (nonMaxedTried >= 3 and not st.startedAny))
 and not st.builder1Idle
 if allPrereqLocked then
 st.prereqLockedBuilderBusy = true
@@ -21118,12 +21252,14 @@ nav.persistSet(r, "research_prereq_locked_until_ts", os.time() + (st.builder1Bus
 r.trace("research_prereq_locked_builder_busy", {
 source = "tree_scan",
 tried = st.triedCount,
+maxed = st.maxedCount or 0,
 prereqLocked = st.prereqLockedCount,
 builder1Busy = st.builder1Busy,
 })
 else
 r.trace("research_no_eligible_tech", {
 tried = st.triedCount,
+maxed = st.maxedCount or 0,
 prereqLocked = st.prereqLockedCount,
 builder1Idle = st.builder1Idle,
 builder1Busy = st.builder1Busy,
@@ -29986,6 +30122,22 @@ if resetStreak ~= false then
 setEmptyStreak(key, 0)
 end
 end
+local GATHER_URGENT_WAKE_TTL_SEC = 600
+local GATHER_FAIRNESS_INTERVAL_SEC = 900
+local function isGatherUrgentWakeActive()
+if tracker.urgentGatherWake == true then
+return true
+end
+local untilTs = tonumber(nav.persistGet(rt, "gather_urgent_wake_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then
+tracker.urgentGatherWake = true
+return true
+end
+nav.persistDelete(rt, "gather_urgent_wake_until_ts")
+end
+return false
+end
 local function isMarchQueueFullLocked()
 local untilTs = tonumber(nav.persistGet(rt, "march_queue_full_until_ts"))
 if type(untilTs) == "number" then
@@ -30014,6 +30166,17 @@ cooldowns[key] = 0
 if persistCooldowns then
 setPersistedCooldown(key, nil)
 end
+end
+local function wakeGatherForShortage(r, source)
+clearEmptyLock("gather", true)
+clearCooldown("gather")
+tracker.urgentGatherWake = true
+nav.persistSet(r, "gather_urgent_wake_until_ts", os.time() + GATHER_URGENT_WAKE_TTL_SEC)
+r.trace("shortage_wake_gather", {
+source = source or "shortage",
+urgentTtlSec = GATHER_URGENT_WAKE_TTL_SEC,
+resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
+})
 end
 local function markCooldown(key, duration, persistSec)
 cooldowns[key] = currentRound() + (duration or cooldownRounds)
@@ -30526,12 +30689,7 @@ onResourceShortage = function(r, reason)
 local sec, streak = markEmptyBackoff("troops", 120, 300)
 r.trace("troops_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
 if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-clearEmptyLock("gather", true)
-clearCooldown("gather")
-r.trace("shortage_wake_gather", {
-source = "troops_resource_shortage",
-resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-})
+wakeGatherForShortage(r, "troops_resource_shortage")
 end
 end,
 nextState = hubState,
@@ -30547,12 +30705,7 @@ onResourceShortage = function(r, reason)
 local sec, streak = markEmptyBackoff("hospital", 180, 600)
 r.trace("hospital_resource_shortage_cooldown", { reason = reason or "resource_shortage", cooldownSec = sec, streak = streak })
 if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-clearEmptyLock("gather", true)
-clearCooldown("gather")
-r.trace("shortage_wake_gather", {
-source = "hospital_resource_shortage",
-resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-})
+wakeGatherForShortage(r, "hospital_resource_shortage")
 end
 end,
 nextState = hubState,
@@ -30677,12 +30830,7 @@ tracker.needResourceRefill = false
 local sec, streak = markEmptyBackoff("furnace", 120, 300)
 r.trace("furnace_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = sec, streak = streak })
 if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-clearEmptyLock("gather", true)
-clearCooldown("gather")
-r.trace("shortage_wake_gather", {
-source = "furnace_resources_exhausted",
-resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-})
+wakeGatherForShortage(r, "furnace_resources_exhausted")
 end
 end
 else
@@ -30800,12 +30948,7 @@ local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
 markCooldown("furnace", 90, math.min(gSec, 300))
 r.trace("guide_resource_shortage_cooldown", { mode = "bag_exhausted_backoff", cooldownSec = gSec, streak = gStreak })
 if allowGather and not isWildernessLocked() and not isMarchQueueFullLocked() then
-clearEmptyLock("gather", true)
-clearCooldown("gather")
-r.trace("shortage_wake_gather", {
-source = "guide_resource_shortage",
-resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-})
+wakeGatherForShortage(r, "guide_resource_shortage")
 end
 end
 return
@@ -30840,6 +30983,11 @@ markCooldown(countKey or key, customCooldown, customPersistSec)
 end
 if countKey and summary.dispatched[countKey] ~= nil then
 summary.dispatched[countKey] = summary.dispatched[countKey] + 1
+end
+if (countKey or key) == "gather" then
+nav.persistSet(r, "last_gather_dispatch_ts", os.time())
+nav.persistDelete(r, "gather_urgent_wake_until_ts")
+tracker.urgentGatherWake = false
 end
 r.trace("autoloop_dispatch", { module = key, group = countKey or key, target = targetState, round = currentRound() })
 return targetState
@@ -31001,16 +31149,23 @@ local inCity = nav.isInCity(r, anchors)
 local cityHudVisible = inCity
 or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
 or false
-local onExploreDefeat = (anchors.explore_battle_defeat_banner
+local onWorldMapHud = (not cityHudVisible)
+and (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false)
+local checkCitySubscreen = (not cityHudVisible) and (not onWorldMapHud)
+local onGetMoreModal = checkCitySubscreen
+and (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) or false)
+local onExploreDefeat = checkCitySubscreen and not onGetMoreModal and (
+(anchors.explore_battle_defeat_banner
 and r.exists("explore_battle_defeat_banner", { quiet = true }))
 or (anchors.explore_battle_defeat_return_city
 and r.exists("explore_battle_defeat_return_city", { quiet = true }))
-local onRegularEventsQuick = not cityHudVisible
+)
+local onRegularEventsQuick = checkCitySubscreen and not onGetMoreModal
 and sharedEventClaim.isEventHubScreen(r, anchors)
-local onArenaScreenQuick = not cityHudVisible and nav.isArenaScreen(r, anchors)
+local onArenaScreenQuick = checkCitySubscreen and not onGetMoreModal and nav.isArenaScreen(r, anchors)
 if onArenaScreenQuick then
 tracker.inArenaFlow = true
-elseif not cityHudVisible and tracker.inArenaFlow
+elseif checkCitySubscreen and not onGetMoreModal and tracker.inArenaFlow
 and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
 tracker.inArenaFlow = false
@@ -31018,7 +31173,7 @@ tracker.arenaQuickDeployed = false
 tracker.arenaDefenseSaveTapped = false
 end
 local inArenaTutorial = onArenaScreenQuick or tracker.inArenaFlow == true
-local onExploreUiQuick = not cityHudVisible and not inArenaTutorial and (
+local onExploreUiQuick = checkCitySubscreen and not onGetMoreModal and not inArenaTutorial and (
 modExplore.isInLiveCombat(r, anchors)
 or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -31026,9 +31181,9 @@ or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true
 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
 )
-local hasTopBackArrow = anchors.btn_top_left_back_arrow
-and r.exists("btn_top_left_back_arrow", { quiet = true })
-local hasTutorialHand = not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
+local hasTopBackArrow = checkCitySubscreen and anchors.btn_top_left_back_arrow
+and r.exists("btn_top_left_back_arrow", { quiet = true }) or false
+local hasTutorialHand = not onGetMoreModal and not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
 and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
@@ -31038,7 +31193,7 @@ if allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTu
 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
 elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
-elseif not cityHudVisible then
+elseif checkCitySubscreen then
 local maxHandUnblock = inArenaTutorial and 4 or 2
 if ((tracker.subscreenHandUnblockTries or 0) < maxHandUnblock)
 and (inArenaTutorial or (not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
@@ -31049,16 +31204,16 @@ return
 end
 end
 end
-local inLiveExploreCombat = not cityHudVisible and not tracker.inArenaFlow
+local inLiveExploreCombat = checkCitySubscreen and not onGetMoreModal and not tracker.inArenaFlow
 and modExplore.isInLiveCombat(r, anchors)
-local onExploreVictoryModal = not cityHudVisible and not tracker.inArenaFlow and not inLiveExploreCombat
+local onExploreVictoryModal = checkCitySubscreen and not onGetMoreModal and not tracker.inArenaFlow and not inLiveExploreCombat
 and ((anchors.btn_explore_return_city and r.exists("btn_explore_return_city", { quiet = true }))
 or (anchors.btn_explore_next_stage and r.exists("btn_explore_next_stage", { quiet = true })))
 if inLiveExploreCombat or onExploreVictoryModal then
 tracker.inExploreCombat = true
 return dispatchTo(r, onExploreVictoryModal and "explore_victory_resume" or "explore_live_combat_resume", sExpCombat, "explore", false)
 end
-if not cityHudVisible and allowChiefOrders and isReady("chief_orders")
+if checkCitySubscreen and not onGetMoreModal and allowChiefOrders and isReady("chief_orders")
 and ((anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
 or (hasTopBackArrow
 and ((anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
@@ -31067,12 +31222,12 @@ or (anchors.chief_order_festivities_detail and r.exists("chief_order_festivities
 or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))))) then
 return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
 end
-local onVipScreen = not cityHudVisible and nav.isVipScreen(r, anchors)
-local onBagScreen = not cityHudVisible and nav.isBagScreen(r, anchors)
-local inBuildingDrawer = not cityHudVisible
+local onVipScreen = checkCitySubscreen and nav.isVipScreen(r, anchors)
+local onBagScreen = checkCitySubscreen and nav.isBagScreen(r, anchors)
+local inBuildingDrawer = checkCitySubscreen
 and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
-local onConstructionOrUpgradeSheet = not cityHudVisible and (
+local onConstructionOrUpgradeSheet = checkCitySubscreen and (
 nav.isConstructionSheet(r, anchors)
 or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
 or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
@@ -31080,40 +31235,57 @@ or (anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrad
 or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
 or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
 )
-local onHeroScreen = not cityHudVisible and not inCity and not inBuildingDrawer
+local onHeroScreen = checkCitySubscreen and not inCity and not inBuildingDrawer
 and not onConstructionOrUpgradeSheet and (
 (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
 or (hasTopBackArrow and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
 or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
 )
-local onConstructionSheet = not cityHudVisible and not onHeroScreen
+local onConstructionSheet = checkCitySubscreen and not onHeroScreen
 and nav.isConstructionSheet(r, anchors)
-local onHeroDetailGetMore = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+local onHeroDetailGetMore = onGetMoreModal
 and (tracker.inHeroDetail == true
 or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
 or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
 or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
-local onBarracksSubscreen = not cityHudVisible and (
+local onBarracksSubscreen = checkCitySubscreen and (
 (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
 or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
 )
-local onResearchModal = anchors.research_screen_marker
+local onResearchModal = checkCitySubscreen and hasTopBackArrow
+and anchors.research_screen_marker
 and r.exists("research_screen_marker", { quiet = true })
 and anchors.btn_research_start_blue
 and r.exists("btn_research_start_blue", { quiet = true })
-if not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
+if not onWorldMapHud and not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
 and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
 and allowFurnaceClimb and isReady("furnace")
 and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
 return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
 end
-local onChatScreen = not cityHudVisible
+if onGetMoreModal then
+r.resetStagnation()
+if anchors.modal_get_more_close_x
+and nav.dismissModalCloseX(r, tracker, anchors, "modal_get_more_close_x", {
+reason = "close_get_more_modal_guard",
+afterMs = tracker.actionDelayMs + 900,
+maxTries = 2,
+}) then
+return
+end
+r.key("back", { afterMs = tracker.actionDelayMs + 800 })
+r.trace("recovery", { reason = "close_get_more_modal_guard_key_back", anchor = "modal_get_more_header" })
+tracker.resetStreak()
+tracker.noActionRounds = 0
+return
+end
+local onChatScreen = checkCitySubscreen
 and not nav.isMailScreen(r, anchors)
 and not nav.isAllianceHelpScreen(r, anchors)
 and not nav.isAllianceChestScreen(r, anchors)
 and anchors.btn_chat_close_x
 and r.exists("btn_chat_close_x", { quiet = true })
-local onCoolingHeroRecruit = modHero.isOnRecruitScreen(r, anchors)
+local onCoolingHeroRecruit = checkCitySubscreen and modHero.isOnRecruitScreen(r, anchors)
 and not isReady("hero_recruit")
 and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
 if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
@@ -31125,25 +31297,29 @@ tracker.postDefeatHeroCheck = false
 return dispatchTo(r, "hero_resume", sHeroEnter, "hero")
 end
 local wildernessLocked = isWildernessLocked()
-local onBarracksForGather = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+local onBarracksForGather = checkCitySubscreen and (
+(anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
 or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
 or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+)
 if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
-and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-and ((anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+and not (checkCitySubscreen and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+and ((onWorldMapHud
 and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
 or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))))
-or (anchors.btn_world_gather_deploy_blue and hasTopBackArrow
+or (checkCitySubscreen and anchors.btn_world_gather_deploy_blue and hasTopBackArrow
 and r.exists("btn_world_gather_deploy_blue", { quiet = true }))) then
 return dispatchTo(r, "gather_resume", sWorldGatherEnter, "gather", 120)
 end
 local suppressSkillTip = hasTopBackArrow or onBarracksSubscreen
-or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
-local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+or (checkCitySubscreen and anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+local onTeamSetup = checkCitySubscreen and (
+(anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-local onExploreScreen = not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+)
+local onExploreScreen = checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
 and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip)
-if tracker.inArenaFlow and not cityHudVisible and not onChatScreen
+if tracker.inArenaFlow and checkCitySubscreen and not onChatScreen
 and anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }) then
 if not tracker.arenaQuickDeployed
 and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = tracker.actionDelayMs + 550 }) then
@@ -31167,22 +31343,22 @@ r.tap(1055, 3037, { attach = "bottom_right", label = "arena_defense_save_confirm
 return
 end
 end
-if onTeamSetup and not cityHudVisible and not onChatScreen and not tracker.inArenaFlow
+if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
 and allowExplore and not exploreDefeatLocked then
 r.resetStagnation()
 return dispatchTo(r, "explore_resume", sExpEnter, "explore")
 end
-local hasWildernessModalEarly = anchors.modal_wilderness_explore_close_x
+local hasWildernessModalEarly = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
 and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-local onDailyMissionsModal = not cityHudVisible and not hasWildernessModalEarly
+local onDailyMissionsModal = checkCitySubscreen and not hasWildernessModalEarly
 and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
 or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
 if onDailyMissionsModal and allowDaily and isReady("missions") then
 r.resetStagnation()
 return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
 end
-local onArenaSubscreen = not cityHudVisible and (
-nav.isArenaScreen(r, anchors)
+local onArenaSubscreen = checkCitySubscreen and (
+onArenaScreenQuick
 or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
 or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
 )
@@ -31190,40 +31366,40 @@ if onArenaSubscreen and allowArena and isReady("arena") then
 r.resetStagnation()
 return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
 end
-if not cityHudVisible and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
+if checkCitySubscreen and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
 end
-if not cityHudVisible and allowHeroEquip and isReady("hero_equip") and modHeroEquip.isDrillCampScreen(r, anchors) then
+if checkCitySubscreen and allowHeroEquip and isReady("hero_equip") and modHeroEquip.isDrillCampScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "hero_equip_resume", sHeroEquipEnter, "hero_equip", 1800, 14400)
 end
-if not cityHudVisible and allowRankedEvents and isReady("ranked_events") and modRankedEvents.isRankedEventScreen(r, anchors) then
+if checkCitySubscreen and allowRankedEvents and isReady("ranked_events") and modRankedEvents.isRankedEventScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "ranked_events_resume", sRankedEventsEnter, "ranked_events", 1200, 10800)
 end
-if not cityHudVisible and allowAutoRally and isReady("auto_rally")
+if checkCitySubscreen and allowAutoRally and isReady("auto_rally")
 and (modAutoRally.isAutoRallySettingOpen(r, anchors) or modAutoRally.isAllianceWarScreen(r, anchors)) then
 r.resetStagnation()
 return dispatchTo(r, "auto_rally_resume", sAutoRallyEnter, "auto_rally", 2400, 27000)
 end
-if not cityHudVisible and allowBankEmbassy and isReady("bank_embassy") and modBankEmbassy.isCityBuffScreen(r, anchors) then
+if checkCitySubscreen and allowBankEmbassy and isReady("bank_embassy") and modBankEmbassy.isCityBuffScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "bank_embassy_resume", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
 end
-if not cityHudVisible and allowPlayer and isReady("player") and modPlayer.isPlayerProfileScreen(r, anchors) then
+if checkCitySubscreen and allowPlayer and isReady("player") and modPlayer.isPlayerProfileScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "player_resume", sPlayerEnter, "player", 2400, 21600)
 end
-if not cityHudVisible and allowTrapJoy and isReady("trap_joy") and modTrapJoy.isTrapJoyScreen(r, anchors) then
+if checkCitySubscreen and allowTrapJoy and isReady("trap_joy") and modTrapJoy.isTrapJoyScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "trap_joy_resume", sTrapJoyEnter, "trap_joy", 1200, 10800)
 end
-if not cityHudVisible and allowMercDuel and isReady("merc_duel") and modMercDuel.isMercDuelScreen(r, anchors) then
+if checkCitySubscreen and allowMercDuel and isReady("merc_duel") and modMercDuel.isMercDuelScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "merc_duel_resume", sMercDuelEnter, "merc_duel", 1200, 10800)
 end
-if not cityHudVisible and allowFavorites and isReady("favorites") and modFavorites.isFavoritesPanel(r, anchors) then
+if checkCitySubscreen and allowFavorites and isReady("favorites") and modFavorites.isFavoritesPanel(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "favorites_resume", sFavoritesEnter, "favorites", 1800, 14400)
 end
@@ -31236,22 +31412,23 @@ and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() an
 and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
 return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
 end
-if not cityHudVisible and allowHospital and nav.isHospitalScreen(r, anchors) then
+if checkCitySubscreen and allowHospital and nav.isHospitalScreen(r, anchors) then
 r.resetStagnation()
 return dispatchTo(r, "hospital_resume", sHospitalAct, "hospital", 45, 300)
 end
-if not cityHudVisible and not onVipScreen and not onChatScreen and not inBuildingDrawer
+if checkCitySubscreen and not onVipScreen and not onChatScreen and not inBuildingDrawer
 and not nav.isHospitalScreen(r, anchors)
 and (onBarracksSubscreen or (not onConstructionSheet and not onConstructionOrUpgradeSheet))
 and allowGuide and isReady("barracks")
 and (onBarracksSubscreen or anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow)) then
 return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
 end
-local onResearchTree = anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
-if not cityHudVisible and allowResearch and isReady("research") and onResearchTree then
+local onResearchTree = checkCitySubscreen and hasTopBackArrow
+and anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true })
+if onResearchTree and allowResearch and isReady("research") then
 return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
 end
-if not cityHudVisible and not inBuildingDrawer and allowDaily and isReady("alliance")
+if checkCitySubscreen and not inBuildingDrawer and allowDaily and isReady("alliance")
 and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
 or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
@@ -31267,11 +31444,10 @@ or nav.isAllianceTechScreen(r, anchors)
 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
 return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
 end
-if not cityHudVisible and allowDaily and isReady("events")
-and sharedEventClaim.isEventHubScreen(r, anchors) then
+if onRegularEventsQuick and allowDaily and isReady("events") then
 return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
 end
-if not cityHudVisible and allowDaily and isReady("harvest_feast")
+if checkCitySubscreen and allowDaily and isReady("harvest_feast")
 and anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }) then
 return dispatchTo(r, "harvest_feast_resume", sHarvestFeastEnter, "harvest_feast", 120)
 end
@@ -31281,7 +31457,7 @@ or (anchors.chat_red_packet_card and r.exists("chat_red_packet_card", { quiet = 
 or (anchors.modal_red_packet_close_x and r.exists("modal_red_packet_close_x", { quiet = true }))) then
 return dispatchTo(r, "red_packet_resume", sRedPacketEnter, "red_packet", 90)
 end
-local onIntelScreen = not cityHudVisible and nav.isIntelScreen(r, anchors)
+local onIntelScreen = checkCitySubscreen and nav.isIntelScreen(r, anchors)
 local hasCompletedIntelPin = onIntelScreen
 and anchors.intel_pin_completed_check
 and r.exists("intel_pin_completed_check", { quiet = true })
@@ -31292,45 +31468,45 @@ or anyExists(r, anchors, INTEL_SUBSCREEN_ANCHORS)
 or (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))) then
 return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
 end
-if not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+if checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
 and allowExplore and not exploreDefeatLocked and isReady("explore")
 and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
 r.resetStagnation()
 return dispatchTo(r, "explore_resume", sExpEnter, "explore")
-elseif not cityHudVisible and not onChatScreen and not onBarracksSubscreen
+elseif checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
 and allowGuide and not exploreDefeatLocked and isReady("guide")
 and modExplore.isActive(r, anchors, tracker) then
 return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)
 end
-if not cityHudVisible and not onBagScreen and not onVipScreen and not onHeroScreen
+if checkCitySubscreen and not onBagScreen and not onVipScreen and not onHeroScreen
 and allowDaily and isReady("mail") and nav.isMailScreen(r, anchors) then
 return dispatchTo(r, "mail_resume", sMailEnter, "mail")
 end
-if not cityHudVisible and allowDaily and isReady("vip") and nav.isVipScreen(r, anchors) then
+if onVipScreen and allowDaily and isReady("vip") then
 return dispatchTo(r, "vip_resume", sVipEnter, "vip")
 end
-if not cityHudVisible and allowDaily and isReady("checkin")
+if checkCitySubscreen and allowDaily and isReady("checkin")
 and ((anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
 or (anchors.checkin_7day_banner and r.exists("checkin_7day_banner", { quiet = true }))) then
 return dispatchTo(r, "checkin_resume", sCheckinEnter, "checkin")
 end
-local hasWildernessModal = anchors.modal_wilderness_explore_close_x
+local hasWildernessModal = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
 and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-if not cityHudVisible and not hasWildernessModal and allowDaily and isReady("missions")
+if checkCitySubscreen and not hasWildernessModal and allowDaily and isReady("missions")
 and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
 return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
 end
-if not cityHudVisible and allowSurvivors
+if checkCitySubscreen and allowSurvivors
 and anchors.modal_survivor_arrive_banner
 and r.exists("modal_survivor_arrive_banner", { quiet = true }) then
 return dispatchTo(r, "survivors_arrival_resume", sSurvivorsEnter, "survivors", 30, 120)
 end
-if not cityHudVisible and allowSurvivors and isReady("survivors")
+if checkCitySubscreen and allowSurvivors and isReady("survivors")
 and anchors.survivors_panel_overview_marker
 and r.exists("survivors_panel_overview_marker", { quiet = true }) then
 return dispatchTo(r, "survivors_resume", sSurvivorsEnter, "survivors", 90, 180)
 end
-if not cityHudVisible and allowBag and allowDaily and isReady("bag")
+if checkCitySubscreen and allowBag and allowDaily and isReady("bag")
 and (onBagScreen
 or (anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))) then
 return dispatchTo(r, "bag_resume", sBagAct, "bag", 10)
@@ -31382,10 +31558,9 @@ or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = 
 return dispatchTo(r, "guide_day0_intro", "follow_guide", "guide", false)
 end
 if subscreenMisses == 2 then
-local anyHudMarker = nav.isOnCityOrWorldHud(r, anchors)
+local anyHudMarker = cityHudVisible or onWorldMapHud
 or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
 or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
-or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
 or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
 or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
 or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
@@ -31485,11 +31660,26 @@ if allowChiefOrders and allowFurnaceClimb and isReady("chief_orders")
 and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }) then
 return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
 end
+local worldUnlocked = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
+or false
+local gatherBaseReady = allowGather and isReady("gather") and worldUnlocked
+and not wildernessLocked and not marchQueueFullLocked
 if allowFurnaceClimb and isReady("furnace")
 and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
 or nav.hasQuickQueueTab(r, anchors)
 or not allowGuide) then
 return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
+end
+if gatherBaseReady and isGatherUrgentWakeActive() then
+r.trace("gather_priority_dispatch", {
+lane = "shortage_wake",
+resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
+round = currentRound(),
+})
+return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
 end
 if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "research", sResearchEnter, "research", 60)
@@ -31501,6 +31691,17 @@ if allowHospital and isReady("hospital")
 and anchors.signal_city_hospital_wounded_bubble
 and r.exists("signal_city_hospital_wounded_bubble", { quiet = true }) then
 return dispatchTo(r, "hospital_heal", sHospitalEnter, "hospital", 60, 300)
+end
+local lastGatherDispatchTs = tonumber(nav.persistGet(r, "last_gather_dispatch_ts"))
+local gatherFairnessDue = (lastGatherDispatchTs == nil)
+or ((os.time() - lastGatherDispatchTs) >= GATHER_FAIRNESS_INTERVAL_SEC)
+if gatherBaseReady and gatherFairnessDue then
+r.trace("gather_priority_dispatch", {
+lane = "fairness",
+elapsedSec = lastGatherDispatchTs and math.max(0, os.time() - lastGatherDispatchTs) or -1,
+round = currentRound(),
+})
+return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
 end
 if allowGuide and not exploreDefeatLocked and isReady("guide")
 and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
@@ -31575,14 +31776,10 @@ and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true
 tracker.speedupsExhausted = false
 return dispatchTo(r, "bag", sBagAct, "bag")
 end
-local worldUnlocked = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
 if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked then
 return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
 end
-if allowGather and isReady("gather") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
+if gatherBaseReady then
 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
 end
 if allowGuide and not exploreDefeatLocked and isReady("guide") then
