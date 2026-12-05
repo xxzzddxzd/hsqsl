@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.69",
-  "previousVersion": "1.50.68",
-  "verifiedRunId": "mumu2_20261205_020014_19cc",
+  "promotedVersion": "1.50.70",
+  "previousVersion": "1.50.69",
+  "verifiedRunId": "mumu1_20261205_022314_323f",
   "verifiedBy": "",
   "qaNotes": "",
-  "promotedAt": "2026-12-05T02:06:33.144Z",
+  "promotedAt": "2026-12-05T02:28:32.800Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.50",
-      "previousVersion": "1.50.49",
-      "verifiedRunId": "phone_20261203_201009_3e5e",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 15 (Phase 2 Business Module #2 M_alliance standalone mod_alliance.lua + Fleet Ticket Hygiene) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.50, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 32/32 PASS across all 8 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Alliance Hub->Territory->Warehouse->empty->City), mumu1, mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 furnace 3/3 B, mumu2 6702->6702 guide research_screen_handoff backoff). Resolves ISS-3cedd887, ISS-6d2bf93e, ISS-0a8b2905, ISS-6b0c58ad, ISS-b6f4ec58.",
-      "promotedAt": "2026-12-03T20:25:55.318Z"
-    },
     {
       "action": "promote",
       "version": "1.50.51",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-05T02:06:33.144Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.70",
+      "previousVersion": "1.50.69",
+      "verifiedRunId": "mumu1_20261205_022314_323f",
+      "verifiedBy": "",
+      "qaNotes": "",
+      "promotedAt": "2026-12-05T02:28:32.800Z"
     }
   ]
 }

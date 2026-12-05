@@ -18109,6 +18109,7 @@ if st.furnaceCenterStage == 1 then
 if nav.isInCity(r, anchors) then
 st.furnaceCenterStage = 2
 st.furnaceCenterTicks = 0
+r.resetStagnation()
 r.trace("furnace_climb_pan_se", { attempt = 1 })
 r.swipe(860, 2050, 560, 1100, 450, { attach = "center", label = "pan_se_to_furnace", afterMs = delay + 450 })
 return
@@ -18133,6 +18134,7 @@ elseif st.furnaceCenterStage == 3 then
 if nav.isInCity(r, anchors) then
 st.furnaceCenterStage = 4
 st.furnaceCenterTicks = 0
+r.resetStagnation()
 local pan = st.preQqPanSpec
 if pan then
 r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
@@ -18194,6 +18196,7 @@ st.furnaceCenterStage = 0
 st.furnaceCenterTicks = 0
 st.preQqPanSpec = nil
 tracker.cameraCenteredOnFurnace = false
+r.resetStagnation()
 r.trace("furnace_climb_direct_fallback", {})
 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
 r.tap(640, 520, { attach = "top", label = "clear_non_furnace_radial", afterMs = delay + 350 })
@@ -18210,6 +18213,7 @@ st.centeringFurnace = false
 st.furnaceCenterStage = 0
 st.furnaceCenterTicks = 0
 tracker.cameraCenteredOnFurnace = false
+r.resetStagnation()
 r.trace("furnace_climb_recenter_timeout_fallback", {})
 else
 r.sleep(400)
@@ -29960,6 +29964,10 @@ local unknownFinalBackSent = false
 local lastSeenInterruptRound = 0
 local standbyTicks = 0
 local lastStandbyWakeKey = nil
+local standbyWokenInSlice = {}
+local qqStandbyWakesInSlice = 0
+local QQ_STANDBY_MODULES = { furnace = true, research = true, troops = true }
+local MAX_QQ_STANDBY_WAKES_PER_SLICE = 2
 local cycleCount = 0
 local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
 tracker.sliceStartHits = sliceStartHits
@@ -31848,6 +31856,12 @@ local constructionBusyLocked = isConstructionBusyLocked()
 local hasQQ = nav.hasQuickQueueTab(r, anchors)
 local candidates = {}
 local function consider(key, allowed, eligible)
+if standbyWokenInSlice[key] then
+return
+end
+if QQ_STANDBY_MODULES[key] and qqStandbyWakesInSlice >= MAX_QQ_STANDBY_WAKES_PER_SLICE then
+return
+end
 if allowed and eligible and not isReady(key) and not isEmptyLocked(key) then
 local remSec = getPersistCooldownRemaining(key)
 local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
@@ -31904,11 +31918,19 @@ consider("furnace", allowFurnaceClimb, furnaceEligible)
 consider("guide", allowGuide and not exploreDefeatLocked, guideEligible)
 end
 if #candidates > 0 then
+local prevWasQQ = (lastStandbyWakeKey ~= nil) and (QQ_STANDBY_MODULES[lastStandbyWakeKey] == true)
 table.sort(candidates, function(a, b)
 local pa = (a.key == lastStandbyWakeKey) and 1 or 0
 local pb = (b.key == lastStandbyWakeKey) and 1 or 0
 if pa ~= pb then
 return pa < pb
+end
+if prevWasQQ then
+local qa = QQ_STANDBY_MODULES[a.key] and 1 or 0
+local qb = QQ_STANDBY_MODULES[b.key] and 1 or 0
+if qa ~= qb then
+return qa < qb
+end
 end
 if a.score ~= b.score then
 return a.score < b.score
@@ -31919,6 +31941,10 @@ local pick = candidates[1]
 local ticksWaited = standbyTicks
 clearCooldown(pick.key)
 lastStandbyWakeKey = pick.key
+standbyWokenInSlice[pick.key] = true
+if QQ_STANDBY_MODULES[pick.key] then
+qqStandbyWakesInSlice = qqStandbyWakesInSlice + 1
+end
 standbyTicks = 0
 r.trace("autoloop_standby_wake", {
 module = pick.key,
@@ -31926,11 +31952,13 @@ prevRemSec = pick.remSec,
 prevRemRounds = pick.remRounds,
 standbyTicks = ticksWaited,
 constructionBusy = constructionBusyLocked,
+qqWakes = qqStandbyWakesInSlice,
 })
 return
 end
 local sliceHits = math.max(0, (tonumber(_G.GM_HIT_COUNT) or 0) - sliceStartHits)
-if #candidates == 0 and standbyTicks >= 24 and sliceHits > 0 then
+local standbyExitTicks = (qqStandbyWakesInSlice >= MAX_QQ_STANDBY_WAKES_PER_SLICE) and 12 or 24
+if #candidates == 0 and standbyTicks >= standbyExitTicks and sliceHits > 0 then
 summary.cycles = cycleCount
 if type(r.checkpoint) == "function" then
 r.checkpoint("standby_idle", { safe = true })
@@ -31938,6 +31966,7 @@ end
 r.trace("autoloop_standby_slice_complete", {
 standbyTicks = standbyTicks,
 sliceHits = sliceHits,
+qqWakes = qqStandbyWakesInSlice,
 cycles = cycleCount,
 })
 r.trace("autoloop_summary", summary)

@@ -415,6 +415,12 @@ function M.register(rt, tracker, anchors, opts)
     local lastSeenInterruptRound = 0
     local standbyTicks = 0
     local lastStandbyWakeKey = nil
+    -- Wave 56.70 (Ops Wave 35 / ISS-3a7bacfe): Per-slice standby-wake dedup & Quick-Queue cap (`<= 2` QQ wakes
+    -- = max 4 QQ open/close actions, strictly below mumuMonitor's 9-action `REPEATING_ACTION_LOOP` threshold!).
+    local standbyWokenInSlice = {}
+    local qqStandbyWakesInSlice = 0
+    local QQ_STANDBY_MODULES = { furnace = true, research = true, troops = true }
+    local MAX_QQ_STANDBY_WAKES_PER_SLICE = 2
     local cycleCount = 0
     local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
     tracker.sliceStartHits = sliceStartHits
@@ -2600,15 +2606,23 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         standbyTicks = standbyTicks + 1
-        -- Wave 49 + Wave 52 Standby Starvation Guard: when all modules sit in cooldown for >= 6 standby ticks (~18-20s)
-        -- on clean City HUD, gently wake the shortest non-hard-locked cooldown (strictly respecting
-        -- wilderness_locked, explore_defeat, & construction_busy locks, and rotating away from `lastStandbyWakeKey`
-        -- when alternatives exist) so slices never idle for 85s (`STANDBY_STARVATION`) or repeat-bounce a busy build!
+        -- Wave 49 + Wave 52 + Wave 56.70 (ISS-3a7bacfe) Standby Starvation & Anti-Loop Guard: when all modules sit
+        -- in cooldown for >= 6 standby ticks (~18-20s) on clean City HUD, gently wake the shortest non-hard-locked
+        -- cooldown while NEVER re-waking the same module twice in one slice (`standbyWokenInSlice`), capping
+        -- Quick-Queue standby wakes (`furnace`/`research`/`troops`) at `<= 2` per slice (`qqStandbyWakesInSlice`),
+        -- and preferring non-QQ candidates whenever the previous wake was a QQ module (prevents period-2
+        -- `hud_quick_queue_tab_* <-> quick_queue_close_arrow` `REPEATING_ACTION_LOOP` when all 3 city queues are busy!).
         if standbyTicks >= 6 then
             local constructionBusyLocked = isConstructionBusyLocked()
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local candidates = {}
             local function consider(key, allowed, eligible)
+                if standbyWokenInSlice[key] then
+                    return
+                end
+                if QQ_STANDBY_MODULES[key] and qqStandbyWakesInSlice >= MAX_QQ_STANDBY_WAKES_PER_SLICE then
+                    return
+                end
                 if allowed and eligible and not isReady(key) and not isEmptyLocked(key) then
                     local remSec = getPersistCooldownRemaining(key)
                     local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
@@ -2662,17 +2676,26 @@ function M.register(rt, tracker, anchors, opts)
             end
 
             -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist
+            -- (`consider` still enforces `standbyWokenInSlice` & `qqStandbyWakesInSlice < 2` so QQ never opens a 3rd loop!)
             if #candidates == 0 and constructionBusyLocked and standbyTicks >= 12 then
                 consider("furnace", allowFurnaceClimb, furnaceEligible)
                 consider("guide", allowGuide and not exploreDefeatLocked, guideEligible)
             end
 
             if #candidates > 0 then
+                local prevWasQQ = (lastStandbyWakeKey ~= nil) and (QQ_STANDBY_MODULES[lastStandbyWakeKey] == true)
                 table.sort(candidates, function(a, b)
                     local pa = (a.key == lastStandbyWakeKey) and 1 or 0
                     local pb = (b.key == lastStandbyWakeKey) and 1 or 0
                     if pa ~= pb then
                         return pa < pb
+                    end
+                    if prevWasQQ then
+                        local qa = QQ_STANDBY_MODULES[a.key] and 1 or 0
+                        local qb = QQ_STANDBY_MODULES[b.key] and 1 or 0
+                        if qa ~= qb then
+                            return qa < qb
+                        end
                     end
                     if a.score ~= b.score then
                         return a.score < b.score
@@ -2683,6 +2706,10 @@ function M.register(rt, tracker, anchors, opts)
                 local ticksWaited = standbyTicks
                 clearCooldown(pick.key)
                 lastStandbyWakeKey = pick.key
+                standbyWokenInSlice[pick.key] = true
+                if QQ_STANDBY_MODULES[pick.key] then
+                    qqStandbyWakesInSlice = qqStandbyWakesInSlice + 1
+                end
                 standbyTicks = 0
                 r.trace("autoloop_standby_wake", {
                     module = pick.key,
@@ -2690,15 +2717,18 @@ function M.register(rt, tracker, anchors, opts)
                     prevRemRounds = pick.remRounds,
                     standbyTicks = ticksWaited,
                     constructionBusy = constructionBusyLocked,
+                    qqWakes = qqStandbyWakesInSlice,
                 })
                 return
             end
 
-            -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): When all modules are legitimately on empty-backoff / defeat locks
-            -- (#candidates == 0) for >= 24 standby ticks (~65-75s, safely below gmRuntime's 120s maxHeartbeatSec),
-            -- exit cleanly with SUCC_EXIT once >= 1 real action occurred in this slice (never exiting a 0-action slice early).
+            -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75) + Wave 56.70 (ISS-3a7bacfe): When all eligible modules are
+            -- legitimately on cooldown / empty-backoff / QQ standby cap (`#candidates == 0`), exit cleanly with
+            -- SUCC_EXIT once >= 1 real action occurred in this slice (12 ticks ~30s once QQ standby cap reached,
+            -- or 24 ticks ~65-75s otherwise — safely below gmRuntime's 120s maxHeartbeatSec & 15-tick starvation!).
             local sliceHits = math.max(0, (tonumber(_G.GM_HIT_COUNT) or 0) - sliceStartHits)
-            if #candidates == 0 and standbyTicks >= 24 and sliceHits > 0 then
+            local standbyExitTicks = (qqStandbyWakesInSlice >= MAX_QQ_STANDBY_WAKES_PER_SLICE) and 12 or 24
+            if #candidates == 0 and standbyTicks >= standbyExitTicks and sliceHits > 0 then
                 summary.cycles = cycleCount
                 if type(r.checkpoint) == "function" then
                     r.checkpoint("standby_idle", { safe = true })
@@ -2706,6 +2736,7 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("autoloop_standby_slice_complete", {
                     standbyTicks = standbyTicks,
                     sliceHits = sliceHits,
+                    qqWakes = qqStandbyWakesInSlice,
                     cycles = cycleCount,
                 })
                 r.trace("autoloop_summary", summary)

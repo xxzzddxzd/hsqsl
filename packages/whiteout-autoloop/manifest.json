@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.69（Wave 56.69 Ops Wave 34 — P0 ISS-6072306a / hsqsl#43 获取更多三层零消费防劫持护盾与探险锚点 0%-FP 收紧 + ISS-2dcc1bab / hsqsl#42 野外 hud_city_btn x62 轮内自旋消除 + ISS-a3acab7f 采集缺货紧急通道与 900s 反饿死公平通道 + 720p 科研防暴风雪/灰锁/MAX 加固 + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0 + Wave 46 经济策略图谱 + 32 模块 + 418 锚点）：严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.69",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.70（Wave 56.70 Ops Wave 35 — ISS-3a7bacfe 待机唤醒单切片去重与快捷队列 <=2 封顶防周期-2 重复循环 + ISS-45805357 loop_furnace_open 有限居中阶段重置停滞计数防 streak=5 误报 + Wave 56.69 P0 ISS-6072306a 获取更多三层零消费护盾/ISS-2dcc1bab 野外去重/ISS-a3acab7f 采集公平通道/720p 科研防暴风雪 + gmEngine 1.4.0 Clean-VM Ready crossSliceGlobalCount=0 + Wave 46 经济策略图谱 + 32 模块 + 418 锚点）：严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.70",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.69（Wave 56.69 candidate：P0 获取更多三层防劫持护盾、野外 hud_city_btn 去重、采集缺货紧急/公平通道、720p 科研防暴风雪/灰锁/MAX 加固，Clean-VM 0 globals）",
-    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority, shields modal_get_more_header via 3-layer fail-closed guard (mod_autoloop + mod_exploration + tightened btn_explore_battle/explore_idle_chest* with 0.00% FP across 500 3-res PNGs including 一键补齐所有/使用), keeps World Map autoloop_hub hud_city_btn finds <= 5/round (zero INTRA_ROUND_SPIN_LOOP), honors shortage_wake_gather via Priority 1a urgent gather lane (600s TTL) + Priority 1d anti-starvation fairness lane (900s interval), guards Research against 720p Blizzard banner FP via nav.isResearchScreen + strictRegion, classifies MAX tech modals cleanly (research_modal_maxed_badge) while scanning dual 720p/1440p grey locked nodes (research_node_locked_grey_720p), and dynamically dispatches all core F1-F25 progression & daily flows across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.70（Wave 56.70 candidate：ISS-3a7bacfe 待机唤醒快捷队列 <=2 次封顶 + ISS-45805357 熔炉有限居中停滞重置，Clean-VM 0 globals）",
+    "successCondition": "Safely escapes Cash Shop (储值中心) at P0 priority, shields modal_get_more_header via 3-layer fail-closed guard, caps per-slice standby Quick-Queue wakes at <= 2 (zero REPEATING_ACTION_LOOP), resets stagnation on finite loop_furnace_open centeringFurnace stage transitions (zero false MID_CYCLE_STAGNATION streak=5), keeps World Map autoloop_hub hud_city_btn finds <= 5/round, honors shortage_wake_gather + anti-starvation fairness lane, guards Research against 720p Blizzard banner FP, and dynamically dispatches all core F1-F25 progression & daily flows across 1440x3200 + 1440x2560 + 720x1280 on gmRuntime v2.6.0 with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -1292,7 +1292,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796435624829,
+    "verifiedAt": 1796437275740,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1301,15 +1301,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1087183,
-      "uncompactedBytes": 1660508,
-      "savedBytes": 573325,
-      "savedPct": 34.53,
-      "jsonPayloadBytes": 1141292,
+      "rawBytes": 1088149,
+      "uncompactedBytes": 1662816,
+      "savedBytes": 574667,
+      "savedPct": 34.56,
+      "jsonPayloadBytes": 1142287,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 54.42,
+      "utilizationPct": 54.47,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1331,8 +1331,8 @@
       "deniedCount": 1670,
       "hardForbiddenCount": 22
     },
-    "verifiedRunId": "mumu2_20261205_020014_19cc",
-    "promotedAt": "2026-12-05T02:06:33.144Z",
+    "verifiedRunId": "mumu1_20261205_022314_323f",
+    "promotedAt": "2026-12-05T02:28:32.800Z",
     "promotedBy": "",
     "qaNotes": ""
   }

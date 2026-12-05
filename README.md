@@ -48,7 +48,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.69 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.69 / Ops Wave 34 P0 `ISS-6072306a` `获取更多` 三层零消费护盾 + 消除野外 `hud_city_btn` x62 轮内自旋 + 采集缺货紧急/公平通道 + 720p 科研防暴风雪/灰锁/MAX 加固）
+    ├── whiteout-autoloop/             # v1.50.70 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.70 / Ops Wave 35 `ISS-3a7bacfe` 待机唤醒单切片去重与快捷队列 `<=2` 次封顶 + `ISS-45805357` `loop_furnace_open` 有限居中阶段重置停滞计数防 `streak=5` 误报 + Wave 56.69 P0 `获取更多` 三层护盾）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -60,7 +60,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.69`，内嵌 `gmRuntime v2.6.0` + `_G.GM_ECONOMY_POLICY`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.70`，内嵌 `gmRuntime v2.6.0` + `_G.GM_ECONOMY_POLICY`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `自循环.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

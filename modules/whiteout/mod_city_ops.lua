@@ -1661,9 +1661,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             end
             if st.furnaceCenterStage == 1 then
                 -- Stage 1: Pan camera SSE (from northern cliff `英雄大厅`/`射手营` toward Great Furnace)
+                -- Wave 56.70 (`ISS-45805357`): Strictly finite 1-shot pan stage (`1->2`) resets stagnation so City HUD
+                -- staying visible across multi-stage centering + fallback NEVER trips false `ineffective_tap streak=5`!
                 if nav.isInCity(r, anchors) then
                     st.furnaceCenterStage = 2
                     st.furnaceCenterTicks = 0
+                    r.resetStagnation()
                     r.trace("furnace_climb_pan_se", { attempt = 1 })
                     r.swipe(860, 2050, 560, 1100, 450, { attach = "center", label = "pan_se_to_furnace", afterMs = delay + 450 })
                     return
@@ -1686,10 +1689,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
             elseif st.furnaceCenterStage == 3 then
                 if nav.isInCity(r, anchors) then
-                    -- Stage 3: Wave 56.6 (ISS-0229e229) — In Pre-QQ mode, pan along cycling recovery vector (starting NE
-                    -- to pull SW-fog-trapped cameras back onto the city!); in QQ mode keep proven SW correction.
+                    -- Stage 3: Wave 56.6 (ISS-0229e229) + Wave 56.70 (ISS-45805357) — In Pre-QQ mode, pan along cycling
+                    -- recovery vector; in QQ mode keep proven SW correction. Reset stagnation on finite `3->4` pan transition!
                     st.furnaceCenterStage = 4
                     st.furnaceCenterTicks = 0
+                    r.resetStagnation()
                     local pan = st.preQqPanSpec
                     if pan then
                         r.trace("furnace_climb_pan_" .. pan.name, { attempt = 1, preQq = true })
@@ -1748,12 +1752,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
                 return finish(r, "furnace_not_centered_yield")
             else
-                -- Could not open Great Furnace drawer directly -> clear accidental radial & fall back cleanly
+                -- Could not open Great Furnace drawer directly -> clear accidental radial & fall back cleanly to Quick-Queue.
+                -- Wave 56.70 (`ISS-45805357`): Reset stagnation on finite `centeringFurnace -> false` fallback so
+                -- `clear_non_furnace_radial` + subsequent `furnace_climb_open_quick_queue` never carry stale pan streak=4->5!
                 st.centeringFurnace = false
                 st.furnaceCenterStage = 0
                 st.furnaceCenterTicks = 0
                 st.preQqPanSpec = nil
                 tracker.cameraCenteredOnFurnace = false
+                r.resetStagnation()
                 r.trace("furnace_climb_direct_fallback", {})
                 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
                     r.tap(640, 520, { attach = "top", label = "clear_non_furnace_radial", afterMs = delay + 350 })
@@ -1772,6 +1779,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.furnaceCenterStage = 0
                 st.furnaceCenterTicks = 0
                 tracker.cameraCenteredOnFurnace = false
+                r.resetStagnation()
                 r.trace("furnace_climb_recenter_timeout_fallback", {})
             else
                 r.sleep(400)
