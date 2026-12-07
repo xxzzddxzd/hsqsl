@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.71",
-  "previousVersion": "1.50.70",
-  "verifiedRunId": "mumu1_20261206_235909_d5c4",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 36 v1.50.71 dual independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261206_235909_d5c4, 2/2 cycles, 0 issues, 0 spend, Diamonds 7903) + mumu2 720x1280 (mumu2_20261207_000320_ac13, 2/2 cycles, 0 issues, 0 modal_alliance_switch_close_x/paid-rail taps, 0 spend, Diamonds 10237); ISS-fa713592, ISS-d63726f2, ISS-60c8c1e2, ISS-f88b9c42 resolved by l2-qa.",
-  "promotedAt": "2026-12-07T00:10:00.994Z",
+  "promotedVersion": "1.50.72",
+  "previousVersion": "1.50.71",
+  "verifiedRunId": "mumu1_20261207_023546_2ae5",
+  "verifiedBy": "",
+  "qaNotes": "",
+  "promotedAt": "2026-12-07T02:49:57.725Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.52",
-      "previousVersion": "1.50.51",
-      "verifiedRunId": "phone_20261203_212346_bc92",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 17 (Phase 2 Business Module #4 M_hero standalone mod_hero_equip.lua + Fleet [hero] Zero-Yield Sweep) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.52, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 40/40 PASS across all 10 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified Row-1 free white + 724,2448 >170px clear of padlock slots), mumu1 & mumu2 (graceful F9 pre-Drill-Camp exit); L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170, mumu1 7228->7228, mumu2 6712). Resolves ISS-1ab453ba, ISS-65ea3ca7, ISS-0f1f8d75, ISS-1893659e.",
-      "promotedAt": "2026-12-03T21:40:06.448Z"
-    },
     {
       "action": "promote",
       "version": "1.50.53",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 36 v1.50.71 dual independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261206_235909_d5c4, 2/2 cycles, 0 issues, 0 spend, Diamonds 7903) + mumu2 720x1280 (mumu2_20261207_000320_ac13, 2/2 cycles, 0 issues, 0 modal_alliance_switch_close_x/paid-rail taps, 0 spend, Diamonds 10237); ISS-fa713592, ISS-d63726f2, ISS-60c8c1e2, ISS-f88b9c42 resolved by l2-qa.",
       "promotedAt": "2026-12-07T00:10:00.994Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.72",
+      "previousVersion": "1.50.71",
+      "verifiedRunId": "mumu1_20261207_023546_2ae5",
+      "verifiedBy": "",
+      "qaNotes": "",
+      "promotedAt": "2026-12-07T02:49:57.725Z"
     }
   ]
 }

@@ -590,6 +590,156 @@
           ]
         }
       ]
+    },
+    {
+      "name": "param_target_mine_level_and_priority",
+      "description": "Wave 50 parameterized world_gather (targetMineLevel=4, resourcePriority=iron): prioritizes Iron tab, adjusts mine level 2->3->4 via OCR, dry-commits march deploy, returns cleanly to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "gather",
+          "soloOcrValues": {
+            "world_gather.mine_level": 2,
+            "world_gather.mine_level_dir": 1
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "world_gather": {
+              "enabled": true,
+              "cooldownSec": 180,
+              "params": {
+                "targetMineLevel": 4,
+                "resourcePriority": "iron",
+                "reserveMarchSlots": 0
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectMinTaps": 8,
+      "expectContainsState": [
+        "homing_to_city",
+        "gather_solo_enter",
+        "gather_solo_act",
+        "gather_homing_exit"
+      ],
+      "expectMessageContains": "gather_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x1E3667",
+              "offsets": "56|40|0xFFFFFF,16|16|0x9DA3B8,32|-24|0x5E688A,40|-8|0xCED0D7,24|-8|0x8088A0",
+              "x": 90,
+              "y": 2390
+            }
+          ]
+        },
+        {
+          "advanceAfterTaps": 4,
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x4DA5FC",
+              "offsets": "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC",
+              "x": 720,
+              "y": 3060
+            },
+            {
+              "mainColor": "0xE4750D",
+              "offsets": "143|-75|0x335987,102|56|0xBEE7FD,81|-19|0x862A1A,20|-94|0xA4A8B5,0|-38|0xDC9239",
+              "x": 1240,
+              "y": 2450
+            },
+            {
+              "mainColor": "0x5E85B4",
+              "offsets": "-102|56|0xEDF9FE,-20|-56|0x051408,41|94|0x2C507D,-81|-18|0x8E7064,21|-56|0xA3B9DC",
+              "x": 950,
+              "y": 2455
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            },
+            {
+              "mainColor": "0x0573E9",
+              "offsets": "-158|-68|0xFFFFFF,-253|0|0x4EA4FC,-95|-29|0x323435,-158|-19|0x2C5C8F,-95|-68|0xA2A2A2",
+              "x": 720,
+              "y": 1700
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "51|-13|0x0E1319,-203|-66|0x4EA6FD,203|40|0x4FA5FC,0|-40|0x295888,-152|40|0x4FA5FC",
+              "x": 1100,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0",
+  "gameId": "com.gof.global",
+  "updatedAt": "2026-12-07T02:08:31.196Z",
+  "modules": {
+    "alliance.tech_donate": {
+      "enabled": true,
+      "cooldownSec": 27000,
+      "params": {
+        "minDonationsToEnter": 25,
+        "maxDonationsPerVisit": 25,
+        "refillCooldownSec": 27000
+      }
+    },
+    "alliance.chest": {
+      "enabled": true,
+      "cooldownSec": 300,
+      "params": {
+        "maxChestClaims": 10
+      }
+    },
+    "alliance.help": {
+      "enabled": true,
+      "cooldownSec": 180
+    },
+    "alliance.territory_warehouse": {
+      "enabled": true,
+      "cooldownSec": 43200,
+      "params": {
+        "warehouseCooldownHours": 12
+      }
+    },
+    "alliance.shop": {
+      "enabled": true,
+      "cooldownSec": 43200,
+      "params": {
+        "maxShopBuys": 6
+      }
+    },
+    "world_gather": {
+      "enabled": true,
+      "cooldownSec": 180,
+      "params": {
+        "targetMineLevel": 6,
+        "resourcePriority": "auto_balanced",
+        "reserveMarchSlots": 0
+      }
+    },
+    "quick_troops_and_barracks": {
+      "enabled": true,
+      "cooldownSec": 120,
+      "params": {
+        "targetTroopTier": 0,
+        "troopTypeFocus": "all",
+        "allowTrainingSpeedups": false
+      }
+    }
+  }
+}

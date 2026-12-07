@@ -79,6 +79,127 @@ local function isOnAllianceHub(r, anchors)
         or false
 end
 
+local function getDevScreenSize()
+    if type(getScreenSize) == "function" then
+        local ok, w, h = pcall(getScreenSize)
+        if ok and type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then
+            return w, h
+        end
+    end
+    return 1440, 3200
+end
+
+local function getSoloOcrOverride(key)
+    local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
+    if type(sp) == "table" and sp[key] ~= nil then
+        return tonumber(sp[key])
+    end
+    return nil
+end
+
+local function isPolicyCooldownActive(r, moduleKey)
+    if not r or type(r.persist) ~= "table" or type(r.persist.get) ~= "function" then
+        return false
+    end
+    local cdUntil = tonumber(r.persist.get("cond_cd:" .. tostring(moduleKey or "")))
+    return type(cdUntil) == "number" and os.time() < cdUntil
+end
+
+local function isPolicyModuleEnabled(r, moduleKey)
+    if type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy(moduleKey)
+        if type(mp) == "table" and mp.enabled == false then
+            return false
+        end
+    end
+    return true
+end
+
+-- Wave 56.72 (Ops Wave 37 / ISS-969a447f): Calibrated cross-resolution OCR region for the red donation count badge
+-- on `btn_alliance_tech_tile` (verified via `ocr_probe` on `1440x2560`, `720x1280`, and `1440x3200`).
+-- Anchoring relative to matched `(px, py)` of `btn_alliance_tech_tile` removes the 138px notch Y-offset cleanly.
+local function computeTechBadgeOcrSpec(r, anchors)
+    local devW, devH = getDevScreenSize()
+    if anchors and anchors.btn_alliance_tech_tile then
+        local px, py, m = r.find("btn_alliance_tech_tile", { quiet = true })
+        if px then
+            local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+            local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+            return {
+                region = {
+                    math.max(0, math.floor(px + 529 * sx + 0.5)),
+                    math.max(0, math.floor(py - 116 * sy + 0.5)),
+                    math.min(devW - 1, math.floor(px + 620 * sx + 0.5)),
+                    math.min(devH - 1, math.floor(py - 50 * sy + 0.5)),
+                },
+                capture = { devW, devH },
+                attach = "top_right",
+                mode = "number",
+                polarity = "white_on_red",
+                whitelist = "0123456789",
+            }
+        end
+    end
+    return {
+        region = { 1315, 1748, 1406, 1814 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+        mode = "number",
+        polarity = "white_on_red",
+        whitelist = "0123456789",
+    }
+end
+
+-- Calibrated cross-resolution OCR region for `次数：X/25` strictly above `btn_alliance_tech_donate_blue`
+-- (verified on `phone` `1440x3200` `5/25` and `mumu1` `1440x2560` `25/25` regardless of modal height).
+local function computeTechModalRatioOcrSpec(r, px, py, m)
+    local devW, devH = getDevScreenSize()
+    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+    return {
+        region = {
+            math.max(0, math.floor(px + 60 * sx + 0.5)),
+            math.max(0, math.floor(py - 125 * sy + 0.5)),
+            math.min(devW - 1, math.floor(px + 225 * sx + 0.5)),
+            math.min(devH - 1, math.floor(py - 65 * sy + 0.5)),
+        },
+        capture = { devW, devH },
+        attach = "center",
+        mode = "ratio",
+        polarity = "dark_on_light",
+        whitelist = "0123456789/",
+    }
+end
+
+-- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912): Top-level City HUD pre-entry gate so `autoloop_hub` does NOT enter
+-- Alliance Hall blindly when ALL alliance subflows are on cooldown or lack a red-dot signal!
+function M.hasAnyDueSubflow(r, anchors)
+    if not isPolicyModuleEnabled(r, "alliance_pipeline") then
+        return false, "disabled_by_policy"
+    end
+
+    local hasHudRed = anchors and anchors.signal_hud_alliance_red
+        and r.exists("signal_hud_alliance_red", { quiet = true }) or false
+
+    local chestDue = isPolicyModuleEnabled(r, "alliance.chest") and not isPolicyCooldownActive(r, "alliance.chest")
+    local helpDue = isPolicyModuleEnabled(r, "alliance.help") and not isPolicyCooldownActive(r, "alliance.help")
+    local techDue = isPolicyModuleEnabled(r, "alliance.tech_donate") and not isPolicyCooldownActive(r, "alliance.tech_donate")
+    local whDue = isPolicyModuleEnabled(r, "alliance.territory_warehouse")
+        and not isPolicyCooldownActive(r, "alliance.territory_warehouse")
+    local shopDue = isPolicyModuleEnabled(r, "alliance.shop") and not isPolicyCooldownActive(r, "alliance.shop")
+
+    if hasHudRed and (chestDue or helpDue or techDue) then
+        return true, "hud_red_badge"
+    end
+    if shopDue or whDue then
+        return true, shopDue and "shop_window_due" or "warehouse_window_due"
+    end
+    if not isPolicyCooldownActive(r, "alliance_pipeline") and (techDue or chestDue or helpDue) then
+        return true, "periodic_hub_probe"
+    end
+    return false, "all_subflows_on_cooldown"
+end
+
 function M.isTerritoryScreen(r, anchors)
     if not anchors or not anchors.alliance_territory_screen_marker then return false end
     if nav.isOnCityOrWorldHud(r, anchors) then return false end
@@ -91,12 +212,16 @@ function M.isWarehouseModalOpen(r, anchors)
     return r.exists("alliance_warehouse_modal_marker", { quiet = true })
 end
 
-local function isWarehouseCooldownReady(r)
+local function isWarehouseCooldownReady(r, cooldownSec)
+    local cd = tonumber(cooldownSec) or WAREHOUSE_COOLDOWN_SEC
+    if isPolicyCooldownActive(r, "alliance.territory_warehouse") then
+        return false
+    end
     if type(r.persistGet) ~= "function" then
         return true
     end
     local lastTs = tonumber(r.persistGet("alliance_warehouse_ts")) or 0
-    return (os.time() - lastTs) >= WAREHOUSE_COOLDOWN_SEC
+    return (os.time() - lastTs) >= cd
 end
 
 local function isApplyCooldownReady(r)
@@ -293,6 +418,12 @@ function M.stepUnalliedAutoApply(r, anchors, tracker, state, opts)
 end
 
 -- Registers the complete Alliance Center pipeline (Chests -> Tech -> Help -> Territory Warehouse -> Shop via S10_shop + Unallied Auto-Apply).
+-- Wave 56.72 (Ops Wave 37 / PR #63 Wave 50 First-Wave Adoption):
+--   - Independent `rt.shouldRun(...)` / `rt.markModuleCondition(...)` gating on all 5 subflows.
+--   - `alliance.tech_donate`: OCR badge >= `minDonationsToEnter` (default 25) + 7.5h (`27000s`) persistent refill cooldown
+--     + `alliance_tech_node_donatable` fallback when green thumb is absent + strictly right-half BLUE donate ONLY!
+--   - Standardized `rt.enterSubflow` / `rt.exitSubflow` telemetry across `alliance:chest`, `alliance:tech`,
+--     `alliance:help`, `alliance:warehouse`, and `alliance:shop`.
 function M.registerAllianceFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "daily_alliance"
@@ -300,9 +431,6 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
     local autoJoinOpen = opts.autoJoinOpen ~= false
-    local maxTechDonations = tonumber(opts.maxTechDonations) or 25
-    local maxChestClaims = tonumber(opts.maxChestClaims) or 10
-    local maxShopBuys = tonumber(opts.maxShopBuys) or 6
     local delay = (tracker and tracker.actionDelayMs) or 650
 
     local sEnter = prefix .. "_enter"
@@ -316,14 +444,19 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         exitLoops = 0,
         welcomeJoinTapped = false,
         joinTapped = false,
+        activeSubflow = nil,
+        skippedAnyByCondition = false,
+        chestChecked = false,
         chestOpened = false,
         chestGiftsChecked = false,
         chestLootChecked = false,
         chestClaims = 0,
+        warehouseChecked = false,
         territoryOpened = false,
         warehouseOpened = false,
         warehouseClaimed = false,
         warehouseDone = false,
+        shopChecked = false,
         shopOpened = false,
         shopDone = false,
         shopWeeklyChecked = false,
@@ -338,9 +471,15 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             freeRefreshes = 0,
             lastItemKey = nil,
         },
+        techChecked = false,
         techOpened = false,
+        techEnteringTicks = 0,
+        techPassedHubOcr = false,
+        techModalRatioChecked = false,
+        techModalShortReason = nil,
         techNodeTapped = false,
         techDonated = 0,
+        helpChecked = false,
         helpOpened = false,
         helpTapped = false,
     }
@@ -352,14 +491,19 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.exitLoops = 0
         st.welcomeJoinTapped = false
         st.joinTapped = false
+        st.activeSubflow = nil
+        st.skippedAnyByCondition = false
+        st.chestChecked = false
         st.chestOpened = false
         st.chestGiftsChecked = false
         st.chestLootChecked = false
         st.chestClaims = 0
+        st.warehouseChecked = false
         st.territoryOpened = false
         st.warehouseOpened = false
         st.warehouseClaimed = false
         st.warehouseDone = false
+        st.shopChecked = false
         st.shopOpened = false
         st.shopDone = false
         st.shopWeeklyChecked = false
@@ -372,17 +516,71 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.shop.insufficientTokens = false
         st.shop.freeRefreshes = 0
         st.shop.lastItemKey = nil
+        st.techChecked = false
         st.techOpened = false
+        st.techEnteringTicks = 0
+        st.techPassedHubOcr = false
+        st.techModalRatioChecked = false
+        st.techModalShortReason = nil
         st.techNodeTapped = false
         st.techDonated = 0
+        st.helpChecked = false
         st.helpOpened = false
         st.helpTapped = false
     end
 
+    local function openSubflow(r, name, meta)
+        if st.activeSubflow and st.activeSubflow ~= name then
+            if type(r.exitSubflow) == "function" then
+                r.exitSubflow(st.activeSubflow, { outcome = "standby", reason = "switched_subflow" })
+            end
+        end
+        if st.activeSubflow ~= name then
+            st.activeSubflow = name
+            if type(r.enterSubflow) == "function" then
+                r.enterSubflow(name, meta)
+            end
+        end
+    end
+
+    local function closeSubflow(r, name, exitOpts)
+        local target = name or st.activeSubflow
+        if not target then return end
+        if st.activeSubflow == target or name ~= nil then
+            if type(r.exitSubflow) == "function" then
+                r.exitSubflow(target, exitOpts or { outcome = "empty" })
+            end
+            if st.activeSubflow == target then
+                st.activeSubflow = nil
+            end
+        end
+    end
+
+    local function readParam(r, modKey, paramKey, fallback)
+        if type(r.getModuleParam) == "function" then
+            local val = r.getModuleParam(modKey, paramKey, fallback)
+            if val ~= nil then return val end
+        end
+        return fallback
+    end
+
+    local function markCond(r, modKey, outcome, condOpts)
+        if type(r.markModuleCondition) == "function" then
+            r.markModuleCondition(modKey, outcome, condOpts)
+        end
+    end
+
     local function finishFlow(r, reason)
-        local wasEmpty = (not st.joinTapped and st.chestClaims == 0 and st.shopBought == 0
-            and st.techDonated == 0 and not st.helpTapped and not st.warehouseClaimed)
-        if wasEmpty and type(onEmptyVisit) == "function" then
+        if st.activeSubflow then
+            closeSubflow(r, st.activeSubflow, { outcome = "standby", reason = reason or "alliance_complete" })
+        end
+        local hadYield = st.joinTapped or st.chestClaims > 0 or st.shopBought > 0
+            or st.techDonated > 0 or st.helpTapped or st.warehouseClaimed
+        if not hadYield and st.skippedAnyByCondition then
+            -- All checked subflows were legitimately gated by Wave 50 preconditions; arm 30m periodic hub cooldown
+            -- so `autoloop_hub` does not re-enter an idle Alliance Hall unless a red badge or 12h window triggers.
+            markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = 1800 })
+        elseif not hadYield and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, reason or "alliance_complete")
         end
         resetFlow()
@@ -444,30 +642,127 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     rt.state(sAction, function(r)
         tracker.inAllianceFlow = true
 
+        local minTechDonations = tonumber(opts.minTechDonations)
+            or tonumber(readParam(r, "alliance.tech_donate", "minDonationsToEnter", 25)) or 25
+        local maxTechDonations = tonumber(opts.maxTechDonations)
+            or tonumber(readParam(r, "alliance.tech_donate", "maxDonationsPerVisit", 25)) or 25
+        local techRefillCooldownSec = tonumber(readParam(r, "alliance.tech_donate", "refillCooldownSec", 27000)) or 27000
+        local maxChestClaims = tonumber(opts.maxChestClaims)
+            or tonumber(readParam(r, "alliance.chest", "maxChestClaims", 10)) or 10
+        local warehouseCooldownSec = (tonumber(readParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12) * 3600
+        local maxShopBuys = tonumber(opts.maxShopBuys)
+            or tonumber(readParam(r, "alliance.shop", "maxShopBuys", 6)) or 6
+
+        -- 0. Resource shortage popup inside Alliance Tech donation (`获取更多`): close cleanly & stop donating!
+        if st.techOpened and not st.shopOpened and anchors.modal_get_more_header
+            and r.exists("modal_get_more_header", { quiet = true }) then
+            tracker.needResourceRefill = true
+            st.techModalShortReason = "resource_shortage"
+            if anchors.modal_get_more_close_x
+                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 400 }) then
+                r.trace("daily_alliance_tech_resource_shortage", { donated = st.techDonated })
+                return
+            end
+            r.key("back", { afterMs = delay + 400 })
+            return
+        end
+
         -- 1. Inside Alliance Tech Donation Modal: tap RIGHT BLUE resource donation ONLY (NEVER left yellow diamond button!)
-        if anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }) then
-            st.techOpened = true
-            st.techNodeTapped = true
-            st.waitTicks = 0
-            if st.techDonated < maxTechDonations and not tracker.needResourceRefill then
-                if r.tapAnchor("btn_alliance_tech_donate_blue", { quiet = true, afterMs = math.min(delay, 380) }) then
-                    r.resetStagnation()
-                    st.techDonated = st.techDonated + 1
-                    if summary then
-                        summary.allianceTechDonated = (summary.allianceTechDonated or 0) + 1
+        if anchors.btn_alliance_tech_donate_blue then
+            local dpx, dpy, dm = r.find("btn_alliance_tech_donate_blue", { quiet = true })
+            local devW = select(1, getDevScreenSize())
+            if dpx and dpx >= math.floor(devW * 0.50) then
+                openSubflow(r, "alliance:tech", { source = "donate_modal" })
+                st.techChecked = true
+                st.techOpened = true
+                st.techEnteringTicks = 0
+                st.techNodeTapped = true
+                st.waitTicks = 0
+
+                -- Secondary OCR ratio check on `次数：X/25` when resuming directly inside modal (prevents 1-by-1 draining!)
+                if st.techDonated == 0 and not st.techModalRatioChecked then
+                    st.techModalRatioChecked = true
+                    local mockModalVal = getSoloOcrOverride("alliance.tech_donate_modal")
+                    local curCnt = mockModalVal
+                    if curCnt == nil and type(r.ocrRatio) == "function" then
+                        local ratioSpec = computeTechModalRatioOcrSpec(r, dpx, dpy, dm)
+                        local cVal = r.ocrRatio(ratioSpec, { label = "alliance.tech_donate_modal" })
+                        curCnt = cVal
                     end
-                    r.trace("daily_alliance_tech_donated", { count = st.techDonated })
+                    if curCnt ~= nil and curCnt < minTechDonations and not st.techPassedHubOcr then
+                        local refillSec = math.max(1200, math.min(techRefillCooldownSec, (minTechDonations - curCnt) * 1200))
+                        st.techModalShortReason = "ocr_below_threshold"
+                        st.skippedAnyByCondition = true
+                        markCond(r, "alliance.tech_donate", "below_threshold", { cooldownSec = refillSec })
+                        r.trace("module_condition_skipped", {
+                            module = "alliance.tech_donate",
+                            reason = "ocr_below_threshold",
+                            gated = true,
+                            observed = curCnt,
+                            threshold = minTechDonations,
+                        })
+                        if anchors.modal_upgrade_close_x
+                            and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
+                            return
+                        end
+                    end
+                end
+
+                if st.techModalShortReason == nil and st.techDonated < maxTechDonations and not tracker.needResourceRefill then
+                    local spec = anchors.btn_alliance_tech_donate_blue
+                    local sx = (dm and dm.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (dm and dm.scaleY) or select(2, r.getScale()) or 1.0
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx, ty = dpx + ox * sx, dpy + oy * sy
+                    local safeOk, unsafeReason = isSafeAllianceTap(r, tx, ty, opts)
+                    if not safeOk then
+                        st.techModalShortReason = unsafeReason
+                        r.trace("alliance_hazard_blocked", { phase = "tech_donate", reason = unsafeReason })
+                    else
+                        local commitFlag = opts.techCommit == true
+                        local ok, tag = r.tap(tx, ty, {
+                            raw = true,
+                            commit = commitFlag,
+                            anchor = "btn_alliance_tech_donate_blue",
+                            label = "btn_alliance_tech_donate_blue",
+                            afterMs = math.min(delay, 320),
+                        })
+                        if ok then
+                            r.resetStagnation()
+                            if tag == "dry_commit" then
+                                st.techDonated = st.techDonated + 1
+                                r.trace("daily_alliance_tech_dry_commit", { count = st.techDonated })
+                                markCond(r, "alliance.tech_donate", "full_complete", { cooldownSec = techRefillCooldownSec })
+                                if anchors.modal_upgrade_close_x then
+                                    r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 })
+                                end
+                                return
+                            end
+                            st.techDonated = st.techDonated + 1
+                            if summary then
+                                summary.allianceTechDonated = (summary.allianceTechDonated or 0) + 1
+                            end
+                            r.trace("daily_alliance_tech_donated", {
+                                count = st.techDonated,
+                                maxDonations = maxTechDonations,
+                            })
+                            return
+                        end
+                    end
+                end
+                if anchors.modal_upgrade_close_x
+                    and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
+                    r.trace("daily_alliance_tech_modal_close", { donated = st.techDonated })
                     return
                 end
-            end
-            if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
-                r.trace("daily_alliance_tech_modal_close", { donated = st.techDonated })
-                return
             end
         end
 
         -- 1b. Inside `联盟领地` / `联盟仓库` (`allianceterritory`): check daily free Warehouse claim (`{ commit = true }`)!
         if M.isWarehouseModalOpen(r, anchors) or M.isTerritoryScreen(r, anchors) then
+            openSubflow(r, "alliance:warehouse", {})
+            st.warehouseChecked = true
             st.territoryOpened = true
             st.waitTicks = 0
             if not st.warehouseDone then
@@ -493,6 +788,12 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 return
             end
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "alliance_territory_done" }) then
+                markCond(r, "alliance.territory_warehouse", "full_complete", { cooldownSec = warehouseCooldownSec })
+                closeSubflow(r, "alliance:warehouse", {
+                    outcome = st.warehouseClaimed and "success" or "standby",
+                    count = st.warehouseClaimed and 1 or 0,
+                    reason = st.warehouseClaimed and "claimed" or "warehouse_empty",
+                })
                 r.trace("alliance_territory_done", { claimed = st.warehouseClaimed == true })
                 return
             end
@@ -500,6 +801,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 2. Inside `联盟宝箱` (Alliance Chests): claim FREE green `一键领取` / `领取` across BOTH `战利品宝箱` & `盟友赠礼` tabs!
         if nav.isAllianceChestScreen(r, anchors) then
+            openSubflow(r, "alliance:chest", {})
+            st.chestChecked = true
             st.chestOpened = true
             st.waitTicks = 0
             if st.chestClaims < (maxChestClaims + 3)
@@ -541,6 +844,13 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 return
             end
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
+                if st.chestClaims > 0 then
+                    markCond(r, "alliance.chest", "completed", { cooldownSec = 300 })
+                    closeSubflow(r, "alliance:chest", { outcome = "success", count = st.chestClaims, reason = "claimed" })
+                else
+                    markCond(r, "alliance.chest", "empty_backoff", { cooldownSec = 1800 })
+                    closeSubflow(r, "alliance:chest", { outcome = "standby", count = 0, reason = "already_claimed" })
+                end
                 r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })
                 return
             end
@@ -551,6 +861,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             or select(1, sharedShop.isConfirmModalOpen(r, anchors))
             or (st.shopOpened and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
         if onAllianceShopCtx then
+            openSubflow(r, "alliance:shop", {})
+            st.shopChecked = true
             st.shopOpened = true
             st.shop.opened = true
             local shopStatus, shopDetail = sharedShop.stepBuy(r, anchors, nav, tracker, st.shop, {
@@ -594,6 +906,28 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
             st.waitTicks = 0
             st.shopDone = true
+            if st.shopBought > 0 or shopStatus == "dry_commit" then
+                markCond(r, "alliance.shop", "full_complete")
+                closeSubflow(r, "alliance:shop", {
+                    outcome = "success",
+                    count = math.max(1, st.shopBought),
+                    reason = shopStatus == "dry_commit" and "dry_commit" or "bought_complete",
+                })
+            elseif shopStatus == "shop_hazard_blocked" then
+                markCond(r, "alliance.shop", "hazard_backoff", { cooldownSec = 3600 })
+                closeSubflow(r, "alliance:shop", {
+                    outcome = "empty",
+                    count = 0,
+                    reason = "shop_hazard_blocked",
+                })
+            else
+                markCond(r, "alliance.shop", "empty_backoff", { cooldownSec = 7200 })
+                closeSubflow(r, "alliance:shop", {
+                    outcome = "standby",
+                    count = 0,
+                    reason = st.shop.insufficientTokens and "insufficient_tokens" or "daily_done",
+                })
+            end
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
                 r.trace("daily_alliance_shop_done", {
                     bought = st.shopBought,
@@ -612,15 +946,27 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 3. Inside `联盟科技`: open recommended green-thumb tech once to donate FREE resources!
+        -- 3. Inside `联盟科技`: open recommended green-thumb tech first, else fall back to unmaxed golden node (`alliance_tech_node_donatable`)!
         if nav.isAllianceTechScreen(r, anchors) then
+            openSubflow(r, "alliance:tech", {})
+            st.techChecked = true
             st.techOpened = true
+            st.techEnteringTicks = 0
             if not st.techNodeTapped and not tracker.needResourceRefill and maxTechDonations > 0 then
                 if anchors.alliance_tech_recommend_thumb
                     and r.tapAnchor("alliance_tech_recommend_thumb", { quiet = true, afterMs = delay + 600 }) then
                     st.techNodeTapped = true
                     st.waitTicks = 0
+                    r.resetStagnation()
                     r.trace("daily_alliance_tech_open_recommended", {})
+                    return
+                end
+                if anchors.alliance_tech_node_donatable
+                    and r.tapAnchor("alliance_tech_node_donatable", { quiet = true, afterMs = delay + 600 }) then
+                    st.techNodeTapped = true
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("daily_alliance_tech_open_donatable", {})
                     return
                 end
                 if st.waitTicks < 1 then
@@ -630,6 +976,23 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 end
             end
             st.waitTicks = 0
+            if st.techDonated > 0 then
+                markCond(r, "alliance.tech_donate", "full_complete", { cooldownSec = techRefillCooldownSec })
+                closeSubflow(r, "alliance:tech", {
+                    outcome = "success",
+                    count = st.techDonated,
+                    reason = "donated_complete",
+                })
+            else
+                if st.techModalShortReason ~= "ocr_below_threshold" then
+                    markCond(r, "alliance.tech_donate", "standby", { cooldownSec = 3600 })
+                end
+                closeSubflow(r, "alliance:tech", {
+                    outcome = "standby",
+                    count = 0,
+                    reason = st.techModalShortReason or "daily_done",
+                })
+            end
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_tech_done" }) then
                 r.trace("daily_alliance_tech_done", { donated = st.techDonated })
                 return
@@ -638,6 +1001,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 4. Inside `联盟互助`: tap FREE green `全部帮助` ONLY!
         if nav.isAllianceHelpScreen(r, anchors) then
+            openSubflow(r, "alliance:help", {})
+            st.helpChecked = true
             st.helpOpened = true
             if not st.helpTapped and anchors.btn_alliance_help_all_green
                 and r.tapAnchor("btn_alliance_help_all_green", { quiet = true, afterMs = delay + 600 }) then
@@ -648,6 +1013,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                     summary.allianceStatus = "helped"
                 end
                 r.trace("daily_alliance_status", { status = "helped_all" })
+                markCond(r, "alliance.help", "completed", { cooldownSec = 180 })
+                closeSubflow(r, "alliance:help", { outcome = "success", count = 1, reason = "helped_all" })
                 if not st.shopOpened then
                     return
                 end
@@ -658,6 +1025,13 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 summary.allianceStatus = "visited"
             end
             r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
+            if st.helpTapped then
+                markCond(r, "alliance.help", "completed", { cooldownSec = 180 })
+                closeSubflow(r, "alliance:help", { outcome = "success", count = 1, reason = "helped_all" })
+            else
+                markCond(r, "alliance.help", "standby", { cooldownSec = 600 })
+                closeSubflow(r, "alliance:help", { outcome = "standby", count = 0, reason = "no_pending_helps" })
+            end
             if not st.shopOpened and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_help_done" }) then
                 st.waitTicks = 0
                 return
@@ -666,47 +1040,147 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- 5. On Alliance Main Hub: chain `联盟宝箱` -> `联盟科技` -> `联盟互助` -> `联盟领地仓库` (12h gated) -> `联盟商店` (`S10_shop`)!
+        -- 5. On Alliance Main Hub: independently gate all 5 subflows via Wave 50 `rt.shouldRun(...)`!
         if isOnAllianceHub(r, anchors) then
-            if not st.chestOpened and anchors.btn_alliance_chest_tile
-                and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
+            -- Guard against slow Hub->Tech screen transition (`mumu1_001912` race where `r=36` re-tapped Help tile)
+            if st.techEnteringTicks > 0 and st.techEnteringTicks < 2 then
+                st.techEnteringTicks = st.techEnteringTicks + 1
+                r.sleep(350)
+                return
+            end
+            st.techEnteringTicks = 0
+
+            -- ① Alliance Chests: gate strictly on `signal_alliance_chest_red` + cooldown!
+            if not st.chestChecked then
+                st.chestChecked = true
+                local chestOk = true
+                if type(r.shouldRun) == "function" then
+                    chestOk = r.shouldRun("alliance.chest", {
+                        anyAnchors = { "signal_alliance_chest_red" },
+                    })
+                end
+                if chestOk and anchors.btn_alliance_chest_tile
+                    and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
+                    st.chestOpened = true
+                    st.waitTicks = 0
+                    openSubflow(r, "alliance:chest", { source = "hub_red_badge" })
+                    r.trace("daily_alliance_open_chests", {})
+                    return
+                end
+                st.skippedAnyByCondition = true
                 st.chestOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_chests", {})
-                return
             end
-            if not st.techOpened and not tracker.needResourceRefill and maxTechDonations > 0
-                and anchors.btn_alliance_tech_tile
-                and r.tapAnchor("btn_alliance_tech_tile", { quiet = true, afterMs = delay + 600 }) then
+
+            -- ② Alliance Tech Donate: gate strictly on Wave 50 OCR count >= `minDonationsToEnter` (25) + 7.5h cooldown!
+            if not st.techChecked then
+                st.techChecked = true
+                if not tracker.needResourceRefill and maxTechDonations > 0 and anchors.btn_alliance_tech_tile then
+                    local ocrSpec = computeTechBadgeOcrSpec(r, anchors)
+                    local techCtx = {
+                        ocrSpec = {
+                            mode = "number",
+                            polarity = "white_on_red",
+                            whitelist = "0123456789",
+                            op = ">=",
+                            threshold = minTechDonations,
+                        },
+                        ocrRegion = ocrSpec.region,
+                        capture = ocrSpec.capture,
+                        attach = ocrSpec.attach,
+                        threshold = minTechDonations,
+                        op = ">=",
+                        failClosed = true,
+                    }
+                    local soloVal = getSoloOcrOverride("alliance.tech_donate")
+                    if soloVal ~= nil then
+                        techCtx.value = soloVal
+                    end
+                    local techOk, _, techMeta = true, "allowed", {}
+                    if type(r.shouldRun) == "function" then
+                        techOk, _, techMeta = r.shouldRun("alliance.tech_donate", techCtx)
+                    end
+                    if techOk and r.tapAnchor("btn_alliance_tech_tile", { quiet = true, afterMs = delay + 650 }) then
+                        st.techPassedHubOcr = true
+                        st.techOpened = true
+                        st.techEnteringTicks = 1
+                        st.waitTicks = 0
+                        openSubflow(r, "alliance:tech", {
+                            observed = techMeta and techMeta.observed or minTechDonations,
+                            threshold = minTechDonations,
+                        })
+                        r.trace("daily_alliance_open_tech", {
+                            observed = techMeta and techMeta.observed or minTechDonations,
+                            threshold = minTechDonations,
+                        })
+                        return
+                    end
+                    st.skippedAnyByCondition = true
+                end
                 st.techOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_tech", {})
-                return
             end
-            if not st.helpOpened and anchors.btn_alliance_help_tile
-                and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
+
+            -- ③ Alliance Help: gate strictly on `signal_alliance_help_red` + cooldown!
+            if not st.helpChecked then
+                st.helpChecked = true
+                local helpOk = true
+                if type(r.shouldRun) == "function" then
+                    helpOk = r.shouldRun("alliance.help", {
+                        anyAnchors = { "signal_alliance_help_red" },
+                    })
+                end
+                if helpOk and anchors.btn_alliance_help_tile
+                    and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
+                    st.helpOpened = true
+                    st.waitTicks = 0
+                    openSubflow(r, "alliance:help", { source = "hub_red_badge" })
+                    r.trace("daily_alliance_open_help", {})
+                    return
+                end
+                st.skippedAnyByCondition = true
                 st.helpOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_help", {})
-                return
             end
-            if not st.territoryOpened and isWarehouseCooldownReady(r)
-                and anchors.btn_alliance_territory_tile
-                and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
+
+            -- ④ Alliance Territory Warehouse: 12h cooldown gated!
+            if not st.warehouseChecked then
+                st.warehouseChecked = true
+                local whOk = isWarehouseCooldownReady(r, warehouseCooldownSec)
+                if whOk and type(r.shouldRun) == "function" then
+                    whOk = r.shouldRun("alliance.territory_warehouse")
+                end
+                if whOk and anchors.btn_alliance_territory_tile
+                    and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
+                    st.territoryOpened = true
+                    st.waitTicks = 0
+                    openSubflow(r, "alliance:warehouse", {})
+                    r.trace("alliance_open_territory", {})
+                    return
+                end
+                st.skippedAnyByCondition = true
                 st.territoryOpened = true
-                st.waitTicks = 0
-                r.trace("alliance_open_territory", {})
-                return
+                st.warehouseDone = true
             end
-            if not st.shopOpened and maxShopBuys > 0
-                and anchors.btn_alliance_shop_tile
-                and anchors.btn_alliance_shop_buy_coin
-                and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
+
+            -- ⑤ Alliance Shop: 12h schedule / backoff cooldown gated!
+            if not st.shopChecked then
+                st.shopChecked = true
+                if maxShopBuys > 0 and anchors.btn_alliance_shop_tile and anchors.btn_alliance_shop_buy_coin then
+                    local shopOk = true
+                    if type(r.shouldRun) == "function" then
+                        shopOk = r.shouldRun("alliance.shop")
+                    end
+                    if shopOk and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
+                        st.shopOpened = true
+                        st.waitTicks = 0
+                        openSubflow(r, "alliance:shop", {})
+                        r.trace("daily_alliance_open_shop", {})
+                        return
+                    end
+                    st.skippedAnyByCondition = true
+                end
                 st.shopOpened = true
-                st.waitTicks = 0
-                r.trace("daily_alliance_open_shop", {})
-                return
+                st.shopDone = true
             end
+
             if summary and summary.allianceStatus == "skipped" then
                 summary.allianceStatus = "visited"
             end
@@ -821,6 +1295,28 @@ end
 --   Phase 3: `alliance_homing_exit` (mandatory Post-Homing cleanly back to City HUD -> `SUCC_EXIT (alliance_solo_complete)`)
 function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     opts = opts or {}
+    local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+    if sp.soloAllianceMode == "pipeline" then
+        if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+            for modKey, cdSec in pairs(sp.seedCooldowns) do
+                rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+            end
+        end
+        local sPipeDone = "alliance_solo_pipeline_done"
+        local sPipeEnter = M.registerAllianceFlow(rt, tracker, anchors, {
+            prefix = "alliance_solo_pipe",
+            nextState = sPipeDone,
+            techCommit = sp.techCommit == true,
+            maxTechDonations = tonumber(sp.maxTechDonations),
+            maxShopBuys = tonumber(sp.maxShopBuys),
+        })
+        rt.state(sPipeDone, function(r)
+            r.trace("alliance_solo_done", { outcome = "pipeline_complete" })
+            r.succeed("alliance_solo_complete")
+        end)
+        return sPipeEnter
+    end
+
     local delay = (tracker and tracker.actionDelayMs) or 650
     local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
     local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10

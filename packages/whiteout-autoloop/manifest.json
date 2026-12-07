@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.71（Wave 56.71 Ops Wave 36 Round 2 — P0 modal_alliance_switch_close_x 蓝顶栏+暗遮罩重提 3/3 TP 0/825 FP + 全仓 HUD 硬隔离 + dismissModalCloseX 主城/野外右上付费栏拒点护盾；ISS-fa713592 + ISS-d63726f2 + ISS-60c8c1e2 + ISS-f88b9c42 情报向上手势 tutorial_hand_up 6/6 TP 0/808 FP + 全屏右上警戒塔手势 tutorial_hand_ur 8/8 TP 0/820 FP、autoloop_hub 跨冷却直派与野外即刻解阻塞、mod_intel 三段解阻塞 + intelReopenTries<=2 防 27 连点死锁 + sExit <=3 封顶 + solo_intel 7/7 PASS；Wave 49 21/21 套件 88/88 场景全绿 + Clean-VM 0 globals + 32 模块 + 420 锚点）：严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.71",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.72（Wave 56.72 Ops Wave 37 — PR #63 Wave 50 首批落地 + 联盟全线自愈 hsqsl#56-#61 + mumu2 学院研究 ISS-358bfb01：gmide.conditions.json 声明式策略内嵌 _G.GM_MODULE_POLICY；联盟五子项独立 rt.shouldRun/rt.markModuleCondition 与 rt.enterSubflow/rt.exitSubflow 遥测 + 主城 hasAnyDueSubflow 预门控；联盟科技跨 3 分辨率 OCR >= 25 + 7.5h 蓄满冷却 + 无绿拇指金框未满科技兜底 alliance_tech_node_donatable + 0/500 FP 居中蓝捐 btn_alliance_tech_donate_blue；联盟商店无数字银币买手 btn_alliance_shop_buy_coin 2/2 TP 0/500 FP + 2h/12h 冷却；野外采集 targetMineLevel 跨 3 分辨率 OCR 校对与兵营 targetTroopTier 参数；mumu2 MAX 弹窗纯胶囊 research_modal_maxed_badge + 持久化 MAX 跳过；22/22 套件 96/96 场景全绿 + Clean-VM 0 globals + 32 模块 + 425 锚点）：严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.72",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.71（Wave 56.71 candidate Round 2：P0 modal_alliance_switch_close_x 野外付费栏护盾 + 情报/警戒塔手势 tutorial_hand_up/ur 双端解阻塞 + 有界重进/退出 + 21/21 离线单测 88/88 全绿，Clean-VM 0 globals）",
-    "successCondition": "Strictly shields City/World HUD top-right paid rail from modal_alliance_switch_close_x and any modal close-X (modal_close_paid_rail_blocked, 0/825 FP), safely unblocks mandatory Intel tutorial_hand_up (6/6 TP) and World Map Watchtower tutorial_hand_ur (8/8 TP, 0/820 FP) across 1440x2560 and 720x1280 regardless of cooldowns, caps loop_intel_map hud_world_btn_intel reopens at <= 2 (intel_reopen_blocked) and loop_intel_exit retries at <= 3, preserves verbatim gmide.economy.json (policyHash 81c8d3a8c31a9c82, speedupsUsed=0), and dynamically dispatches all core F1-F25 progression flows with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.72（Wave 56.72 candidate：Wave 50 首批落地 + 联盟 OCR>=25/子流程门控/蓝捐银币锚点修复 + 采矿/训兵参数化输入 + mumu2 MAX 节点持久化跳过，22/22 套件 96/96 全绿）",
+    "successCondition": "Strictly enforces Wave 50 declarative module conditions (_G.GM_MODULE_POLICY from gmide.conditions.json): Alliance Tech Donate OCR >= 25 + 7.5h cooldown + alliance_tech_node_donatable fallback + 0/500 FP right-half blue donate ONLY; Alliance Chest/Help red-dot gating + Shop 0/500 FP silver-coin confirm & 2h/12h backoff + top-level hasAnyDueSubflow HUD pre-gate; World Gather targetMineLevel 3-res OCR calibration & Quick Troops targetTroopTier parameter; mumu2 icon-free research_modal_maxed_badge & persisted MAX-node skip; preserves verbatim gmide.economy.json (policyHash 81c8d3a8c31a9c82, 40/40 speedups deny) with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -332,6 +332,9 @@
     "hud_btn_alliance": {
       "bundled": true
     },
+    "signal_hud_alliance_red": {
+      "bundled": true
+    },
     "alliance_join_screen_marker": {
       "bundled": true
     },
@@ -347,7 +350,13 @@
     "btn_alliance_help_tile": {
       "bundled": true
     },
+    "signal_alliance_help_red": {
+      "bundled": true
+    },
     "btn_alliance_chest_tile": {
+      "bundled": true
+    },
+    "signal_alliance_chest_red": {
       "bundled": true
     },
     "btn_alliance_tech_tile": {
@@ -389,7 +398,13 @@
     "alliance_tech_recommend_thumb": {
       "bundled": true
     },
+    "alliance_tech_node_donatable": {
+      "bundled": true
+    },
     "btn_alliance_shop_tile": {
+      "bundled": true
+    },
+    "signal_alliance_shop_red": {
       "bundled": true
     },
     "btn_alliance_territory_tile": {
@@ -1298,7 +1313,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796601301719,
+    "verifiedAt": 1796610421197,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1307,15 +1322,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1101764,
-      "uncompactedBytes": 1685740,
-      "savedBytes": 583976,
-      "savedPct": 34.64,
-      "jsonPayloadBytes": 1156463,
+      "rawBytes": 1152807,
+      "uncompactedBytes": 1760232,
+      "savedBytes": 607425,
+      "savedPct": 34.51,
+      "jsonPayloadBytes": 1210425,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 55.14,
+      "utilizationPct": 57.72,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1337,9 +1352,18 @@
       "deniedCount": 1670,
       "hardForbiddenCount": 22
     },
-    "verifiedRunId": "mumu1_20261206_235909_d5c4",
-    "promotedAt": "2026-12-07T00:10:00.994Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 36 v1.50.71 dual independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261206_235909_d5c4, 2/2 cycles, 0 issues, 0 spend, Diamonds 7903) + mumu2 720x1280 (mumu2_20261207_000320_ac13, 2/2 cycles, 0 issues, 0 modal_alliance_switch_close_x/paid-rail taps, 0 spend, Diamonds 10237); ISS-fa713592, ISS-d63726f2, ISS-60c8c1e2, ISS-f88b9c42 resolved by l2-qa."
+    "moduleConditions": {
+      "schemaVersion": "1.0",
+      "policyHash": "36916c6fe628c0b3",
+      "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.conditions.json",
+      "businessModules": 33,
+      "subModules": 5,
+      "ocrEnabledCount": 10,
+      "customizedCount": 7
+    },
+    "verifiedRunId": "mumu1_20261207_023546_2ae5",
+    "promotedAt": "2026-12-07T02:49:57.725Z",
+    "promotedBy": "",
+    "qaNotes": ""
   }
 }

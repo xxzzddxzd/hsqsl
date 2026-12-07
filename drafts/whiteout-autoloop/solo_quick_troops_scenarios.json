@@ -1,0 +1,275 @@
+{
+  "moduleId": "quick_troops",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "barracks_left_diamond_instant_finish",
+      "panel": "ui_panel_barracks_train",
+      "rect": [
+        60,
+        2150,
+        680,
+        2340
+      ],
+      "states": [
+        "quick_troops_solo_train"
+      ],
+      "reason": "P0 Barracks left yellow diamond Instant Finish button"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "default_tier_zero_trains_highest",
+      "description": "Wave 50 targetTroopTier=0 (default): preserves exact 0-extra-tap highest-unlocked training on right blue CTA (>=24px clear of left yellow diamond instant finish)",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "quick_troops_and_barracks": {
+              "enabled": true,
+              "cooldownSec": 120,
+              "params": {
+                "targetTroopTier": 0,
+                "troopTypeFocus": "all",
+                "allowTrainingSpeedups": false
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": [
+        "quick_troops_solo_queue",
+        "quick_troops_solo_train",
+        "quick_troops_solo_exit"
+      ],
+      "expectMessageContains": "quick_troops_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0x6FA5C9",
+              "offsets": "-15|116|0x4B5562,-60|-116|0x80B3DD,60|-116|0x7CADD6,60|58|0x80858D,0|58|0xA9ADB3,-60|-29|0x74ABCD,60|-29|0x6DA1C5",
+              "x": 1300,
+              "y": 1200
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
+              "x": 1060,
+              "y": 2230
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 90,
+              "y": 80
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x27598D",
+              "offsets": "-340|-39|0xFFFFFF,340|-49|0x152E46,170|-59|0x0D0D0D,-170|-78|0x36637C,255|0|0x27598D,-255|0|0x27598D,-85|0|0x27598D,85|0|0x27598D",
+              "x": 720,
+              "y": 1900
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 90,
+              "y": 80
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 2417
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "param_target_troop_tier_3",
+      "description": "Wave 50 targetTroopTier=3: selects visible tier slot 3 before tapping right blue train CTA (>=24px clear of diamond instant finish)",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "quick_troops_and_barracks": {
+              "enabled": true,
+              "cooldownSec": 120,
+              "params": {
+                "targetTroopTier": 3,
+                "troopTypeFocus": "all",
+                "allowTrainingSpeedups": false
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinTaps": 3,
+      "expectContainsState": [
+        "quick_troops_solo_queue",
+        "quick_troops_solo_train",
+        "quick_troops_solo_exit"
+      ],
+      "expectMessageContains": "quick_troops_complete",
+      "sequence": [
+        {
+          "advanceAfterTaps": 2,
+          "matches": [
+            {
+              "mainColor": "0x6FA5C9",
+              "offsets": "-15|116|0x4B5562,-60|-116|0x80B3DD,60|-116|0x7CADD6,60|58|0x80858D,0|58|0xA9ADB3,-60|-29|0x74ABCD,60|-29|0x6DA1C5",
+              "x": 1300,
+              "y": 1200
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
+              "x": 1060,
+              "y": 2230
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 90,
+              "y": 80
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x27598D",
+              "offsets": "-340|-39|0xFFFFFF,340|-49|0x152E46,170|-59|0x0D0D0D,-170|-78|0x36637C,255|0|0x27598D,-255|0|0x27598D,-85|0|0x27598D,85|0|0x27598D",
+              "x": 720,
+              "y": 1900
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 90,
+              "y": 80
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 2417
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "param_target_troop_tier_8_scroll",
+      "description": "Wave 50 targetTroopTier=8: scrolls tier strip left once, selects slot 3 (T8), then taps right blue train CTA (>=24px clear of diamond instant finish)",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "quick_troops_and_barracks": {
+              "enabled": true,
+              "cooldownSec": 120,
+              "params": {
+                "targetTroopTier": 8,
+                "troopTypeFocus": "all",
+                "allowTrainingSpeedups": false
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinTaps": 4,
+      "expectContainsState": [
+        "quick_troops_solo_queue",
+        "quick_troops_solo_train",
+        "quick_troops_solo_exit"
+      ],
+      "expectMessageContains": "quick_troops_complete",
+      "sequence": [
+        {
+          "advanceAfterTaps": 3,
+          "matches": [
+            {
+              "mainColor": "0x6FA5C9",
+              "offsets": "-15|116|0x4B5562,-60|-116|0x80B3DD,60|-116|0x7CADD6,60|58|0x80858D,0|58|0xA9ADB3,-60|-29|0x74ABCD,60|-29|0x6DA1C5",
+              "x": 1300,
+              "y": 1200
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-114|48|0xCD9021,228|-64|0x4FA5FC,114|48|0xFEFEFE,-228|-64|0x4FA5FC,-228|64|0x4FA5FC,228|64|0x4FA5FC,-114|-64|0x4FA5FC,114|-64|0x4FA5FC",
+              "x": 1060,
+              "y": 2230
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 90,
+              "y": 80
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x27598D",
+              "offsets": "-340|-39|0xFFFFFF,340|-49|0x152E46,170|-59|0x0D0D0D,-170|-78|0x36637C,255|0|0x27598D,-255|0|0x27598D,-85|0|0x27598D,85|0|0x27598D",
+              "x": 720,
+              "y": 1900
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 90,
+              "y": 80
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 2417
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

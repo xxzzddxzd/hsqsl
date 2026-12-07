@@ -6,10 +6,11 @@
 
 ```text
 .
+├── gmide.conditions.json              # Wave 50 声明式模块执行条件与参数化输入策略（`alliance.tech_donate` OCR >= 25 + 7.5h 冷却、`world_gather.targetMineLevel`、`quick_troops_and_barracks.targetTroopTier`，打包时自动编译内嵌至 `_G.GM_MODULE_POLICY`）
 ├── gmide.economy.json                 # Wave 46 声明式游戏经济与消耗品策略图谱（P0 现金/霜星/钻石永久硬锁 + 用户 Dashboard Tab 6 规则，打包时自动编译内嵌至 `_G.GM_ECONOMY_POLICY`）
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 32 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 420 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.71 `ISS-fa713592` 向上手势 `tutorial_hand_up`、`ISS-60c8c1e2` 全屏右上警戒塔手势 `tutorial_hand_ur`、P0 `modal_alliance_switch_close_x` 蓝顶栏+暗遮罩防野外误触重提 + Wave 56.69 P0 `ISS-6072306a` `btn_explore_battle`/`explore_idle_chest*` 收紧）
+│   ├── common_anchors.lua             # 425 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.72 联盟红标 `signal_hud_alliance_red`/`signal_alliance_chest_red`/`signal_alliance_help_red`/`signal_alliance_shop_red`、金框未满科技 `alliance_tech_node_donatable`、0/500 FP `btn_alliance_tech_donate_blue` & `btn_alliance_shop_buy_coin`、纯胶囊 `research_modal_maxed_badge`）
 │   ├── common_nav.lua                 # 全局打断与通用返回/导航 + Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All`，全仓 `crossSliceGlobalCount = 0`) + Wave 56.71 P0 `dismissModalCloseX` 主城/野外右上付费栏拒点护盾 (`modal_close_paid_rail_blocked`) 与 `tutorial_hand_up`/`tutorial_hand_ur` 零消费守卫解阻塞
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（`mod_arena`、`shared_accel`、`mod_gather`、`mod_bank_embassy` 与 `mod_accel_ops` 已接入复用）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
@@ -17,9 +18,9 @@
 │   ├── shared_accel.lua               # S8 通用免费加速弹窗安全加速器共享原语
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费领奖原语
 │   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语
-│   ├── mod_autoloop.lua               # 「自循环」感知调度器（支持 `rt.getSoloModule()` 二十一大三段式归位单测 `formation`/`event_claim`/`shop`/`accel`/`queue`/`march`/`store`/`alliance`/`gather`/`hero_equip`/`ranked_events`/`auto_rally`/`bank_embassy`/`player`/`trap_joy`/`merc_duel`/`accel_ops`/`favorites`/`macro_plan`/`trials`/`intel`）
-│   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.50）
-│   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.51）
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（Wave 56.72 接入 `modAlliance.hasAnyDueSubflow` 主城零空进预门控；支持 `rt.getSoloModule()` 二十二大三段式归位与参数化单测）
+│   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.72 首批落地 Wave 50 `rt.shouldRun`/`rt.markModuleCondition`/`rt.enterSubflow`/`rt.exitSubflow` 五子项独立门控 + OCR>=25 捐献门控 & 7.5h 蓄满冷却 + 金框未满科技兜底）
+│   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.72 接入 `targetMineLevel` 跨 3 分辨率 OCR 矿级校对、`resourcePriority` 与 `reserveMarchSlots` 参数）
 │   ├── mod_hero_equip.lua             # M_hero Lv.15+ 英雄装备（`快速穿戴`/`专属装备激活`/免费经验强化，严禁 `一键脱下` 与 `前往获取`，完整兼容 Lv.<15 `equip_tab_padlock_lv15` 6h 退避）与特训营共鸣模块（Wave 56.52 + Wave 56.65 `ISS-bc51e6f5`）
 │   ├── mod_ranked_events.lua          # N_ranked_events 周期冲榜（最强王国/发展冲刺）与转盘免费领奖模块（Wave 56.53）
 │   ├── mod_auto_rally.lua             # N_auto_rally 联盟 8 小时自动加入集结开启与定时续期模块（Wave 56.54）
@@ -47,8 +48,8 @@
 │   ├── whiteout-daily/                # 日常清扫
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
-└── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.71 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.71 / Ops Wave 36 `ISS-fa713592` + `ISS-d63726f2` + `ISS-60c8c1e2` + `ISS-f88b9c42` + P0 `modal_alliance_switch_close_x` 野外付费栏护盾、情报/野外强制手势 `tutorial_hand_up`/`tutorial_hand_ur` 三端解阻塞与有界重进/退出 + Wave 49 `toLuaLiteral()` 21/21 套件 88/88 场景全绿）
+└── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY` + 全部模块）
+    ├── whiteout-autoloop/             # v1.50.72 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.72 / Ops Wave 37 Wave 50 首批落地：`gmide.conditions.json`、联盟五子项独立条件门控 & OCR>=25 科技捐献 + 7.5h 冷却 + 0/500 FP 蓝捐/银币买手、野外采集 `targetMineLevel` OCR 校对、兵营 `targetTroopTier` 参数、`mumu2` `ISS-358bfb01` MAX 节点持久化跳过，22/22 套件 96/96 场景全绿）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -60,7 +61,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.71`，内嵌 `gmRuntime v2.6.0` + `_G.GM_ECONOMY_POLICY`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.72`，内嵌 `gmRuntime v2.6.0` + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `自循环.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

@@ -991,6 +991,10 @@ cooldown:
   quick_troops: 45 轮 / 180s
   barracks_resume: 6 轮 / 0s
 max_barracks_per_visit: 3 (盾兵营 / 矛兵营 / 射手营)
+params (gmide.conditions.json / _G.GM_MODULE_POLICY):
+  targetTroopTier: 0 # Wave 56.72 (Wave 50): 0 = 默认训练最高已解锁等级（0 额外点击）；1~10 = 自动选中/左滑切换至对应兵阶再点蓝色「训练」
+  troopTypeFocus: all
+  allowTrainingSpeedups: false
 steps:
   - step: 1
     screen: 左侧快捷队列「城镇」页
@@ -1002,14 +1006,14 @@ steps:
     anchor: btn_building_radial_train
   - step: 3
     screen: 兵营训练页 (barracks_screen_marker)
-    action: 点击右下蓝色「训练」(btn_troop_train_blue)；遇资源不足触发获取更多或背包补货
+    action: 若 `targetTroopTier > 0` 则先选中目标兵阶（>5 时左滑兵阶条），再点击右下蓝色「训练」(btn_troop_train_blue)；遇资源不足触发获取更多或背包补货
     anchor: btn_troop_train_blue
   - step: 4
     screen: 返回主城循环
     action: 返回主城后若 trainedThisVisit < 3 且未缺资源，自动重开快捷队列训下一个空闲兵营
 exit_condition: 3 座兵营全部在训练中、资源不足、或完成 3 次训练
 zero_spend_guard: 绝不点左侧黄色「立即完成」；遇资源不足仅走安全绿箱/背包
-review_notes: "" # <-- 可批注：例如是否需要在训练前优先「晋升」低级士兵
+review_notes: "" # <-- Wave 56.72 已接入 `targetTroopTier` 参数与 `solo_quick_troops_scenarios.json` 单测
 ```
 
 #### 目标按钮与界面标注图（Plate 09）
@@ -1269,12 +1273,21 @@ review_notes: "" # <-- 待实机无损 PNG 抓帧标定：VIP 每日免费宝箱
 module: alliance_pipeline
 source: modules/whiteout/mod_alliance.lua
 status: stable
-trigger: 主城可见 hud_btn_alliance (P14；不要求红点，周期性进入；soloModule="alliance" 直入三段式归位单测)
-cooldown: 120 轮 / 180s (领地仓库 43200s / 12h，无盟申请 1800s / 30m)
-limits:
-  max_chest_claims: 10
-  max_tech_donations: 25
-  max_shop_buys: 6
+trigger: 主城 `modAlliance.hasAnyDueSubflow` 门控（`signal_hud_alliance_red` 红标或商店/领地仓库 12h 窗口到期或周期巡检到期才进；全子项在冷却内主城零空进；soloModule="alliance" 支持 8 场景归位+Wave 50 门控单测）
+cooldown:
+  alliance_pipeline: 120 轮 / 180s（全子项条件跳过时置 1800s 周期巡检冷却）
+  alliance.tech_donate: 27000s (7.5h 蓄满冷却；未满 25 跳过且记录 module_condition_skipped)
+  alliance.chest: 300s（无宝箱空退 1800s，严格门控 `signal_alliance_chest_red`）
+  alliance.help: 180s（无待助空退 600s，严格门控 `signal_alliance_help_red`）
+  alliance.territory_warehouse: 43200s (12h)
+  alliance.shop: 43200s (12h；空店/币不足 7200s 退避，风险熔断 3600s 退避)
+params (gmide.conditions.json / _G.GM_MODULE_POLICY):
+  alliance.tech_donate.minDonationsToEnter: 25 # Wave 56.72: 跨分辨率相对 `btn_alliance_tech_tile` OCR 识别红标次数 >= 25 才进入
+  alliance.tech_donate.maxDonationsPerVisit: 25
+  alliance.tech_donate.refillCooldownSec: 27000
+  alliance.chest.maxChestClaims: 10
+  alliance.territory_warehouse.warehouseCooldownHours: 12
+  alliance.shop.maxShopBuys: 6
   shop_item_priority:
     - alliance_shop_item_5m_build (今日 & 本周)
     - alliance_shop_item_1h_build (今日 & 本周 -40%)
@@ -1282,26 +1295,26 @@ limits:
 steps:
   - step: 1
     screen: 联盟中心 (参考 Plate 11 左图)
-    action: 依次进入 ① 联盟宝箱 → ② 联盟科技 → ③ 联盟互助 → ④ 联盟商店 → ⑤ 返回主城
-    anchor: btn_alliance_chest_tile → btn_alliance_tech_tile → btn_alliance_help_tile → btn_alliance_shop_tile
+    action: 五大子项各自独立调用 `rt.shouldRun(...)` 与 `rt.enterSubflow`/`rt.exitSubflow` 标准化遥测，未达标项发 `module_condition_skipped` 零点击跳过
+    anchor: signal_alliance_chest_red / btn_alliance_tech_tile (OCR>=25) / signal_alliance_help_red / btn_alliance_territory_tile / btn_alliance_shop_tile
   - step: 2
     screen: 联盟宝箱 (alliance_chest_screen_header，参考 Plate 12 左图)
-    action: 点绿「一键领取/领取」→ 切「盟友赠礼」再领免费箱 → 返回联盟中心（严禁点蓝色买礼包「前往」）
+    action: 仅当 `signal_alliance_chest_red` 亮起才进，点绿「一键领取/领取」→ 切「盟友赠礼」再领免费箱 → 返回联盟中心（严禁点蓝色买礼包「前往」）
   - step: 3
     screen: 联盟科技 (nav.isAllianceTechScreen，参考 Plate 11 右图)
-    action: 点绿拇指推荐科技 → 仅点右侧蓝色资源捐献(≤25次) → 捐满变灰关 X → 返回联盟中心
-    anchor: alliance_tech_recommend_thumb / btn_alliance_tech_donate_blue
+    action: 仅当 OCR 满 25 次（或弹窗内 `次数：X/25` 达标）才进；优先点绿拇指推荐科技 `alliance_tech_recommend_thumb`，无推荐时自动回退点未满级金框科技 `alliance_tech_node_donatable` → 仅点右侧蓝色资源捐献 `btn_alliance_tech_donate_blue` (`attach="center"`, 0/500 FP, <=25次) → 捐满设 7.5h 持久化冷却并关 X 返回
+    anchor: alliance_tech_recommend_thumb / alliance_tech_node_donatable / btn_alliance_tech_donate_blue
   - step: 4
     screen: 联盟互助 (alliance_help_screen_header，参考 Plate 12 右图)
-    action: 有待助项点底部绿色「全部帮助」→ 返回联盟中心（严禁点月卡蓝色「查看」）
+    action: 仅当 `signal_alliance_help_red` 亮起才进，点底部绿色「全部帮助」→ 返回联盟中心（严禁点月卡蓝色「查看」）
   - step: 5
     screen: 联盟商店 (alliance_shop_screen_header)
-    action: 先扫「今日」买建造加速 → 切「本周」买 -40% 建造/研究加速 → 弹窗仅点银蓝联盟币确认钮 (btn_alliance_shop_buy_coin)
-exit_condition: 四大子项全部完成（或未入盟）→ 退回主城
+    action: 12h 周期窗口触发，先扫「今日」买建造加速 → 切「本周」买 -40% 建造/研究加速 → 弹窗仅点银蓝联盟币图标确认钮 `btn_alliance_shop_buy_coin` (无价格数字像素、全 3 分辨率 0/500 FP)，购完设 12h 冷却、空店设 2h 退避
+exit_condition: 达标子项全部完成（或全项门控跳过 / 未入盟）→ 退回主城
 zero_spend_guard: >
-  宝箱禁点买礼包「前往」；科技禁点左侧黄色钻石捐献；
+  宝箱禁点买礼包「前往」；科技严限右半屏 `x >= 0.50*W` 蓝钮，禁点左侧黄色钻石捐献；
   互助禁点月卡「查看」；商店确认仅锁银蓝联盟币图标，遇「获取更多」立即关 X
-review_notes: "" # <-- 可批注：例如是否还希望在联盟商店购买高迁/体力罐/护盾，或调整是否无红点也每180s进联盟
+review_notes: "" # <-- Wave 56.72 (Ops Wave 37) 全面落地 Wave 50 声明式条件/OCR>=25/子流程标准化遥测，根治 hsqsl#56-#61
 ```
 
 #### 目标按钮与界面标注图（Plates 11、12）
@@ -1633,9 +1646,13 @@ trigger: worldUnlocked 且未处于 _G.GM_WILDERNESS_LOCKED_UNTIL_TS 锁定 (P19
 cooldown:
   normal: 120 轮 / 180s
   on_wilderness_locked: 600s 硬锁 (同步跳过 intel；含 2 拍 650ms 切野外静默等待与 15s lastWorldSwitchTs 晚到捕锁)
-max_marches_per_visit: 4 # Wave 56: 单趟留在世界地图连发至多 4 支空闲采集队，遇队列满立即退城
+max_marches_per_visit: 4 # Wave 56: 单趟留在世界地图连发至多 4 支空闲采集队（按 reserveMarchSlots 自动预留）
+params (gmide.conditions.json / _G.GM_MODULE_POLICY):
+  targetMineLevel: 6 # Wave 56.72 (Wave 50): 采集 n 级矿（1..8），跨 3 分辨率 OCR 读取白色等级胶囊 `[1150,2715,1290,2785]` (`attach="bottom"`) 自动点 `+`/`-` 校对
+  resourcePriority: auto_balanced # auto_balanced | coal | iron | wood | meat
+  reserveMarchSlots: 0 # 预留给灯塔/集结的行军队列数
 resource_rotation: [煤矿 (coal), 木材 (wood), 生肉 (meat), 铁矿 (iron)] # Wave 56 新增 world_search_tab_meat
-scarce_resource_priority: 首队优先采集 tracker.lastShortageResource (SHORTAGE_TAB_MAP: coal/wood/meat/iron)，选中后自动消费
+scarce_resource_priority: 首队优先采集 tracker.lastShortageResource (SHORTAGE_TAB_MAP: coal/wood/meat/iron)，次优先 `resourcePriority` 参数
 beast_prereq_step_down:
   anchor: btn_world_search_level_minus
   max_step_downs: 3 # Wave 56 (Gap #08): 遇前置等级锁自动点击 `-` 降级并重搜
@@ -1645,16 +1662,16 @@ steps:
     action: 点 hud_world_btn 切野外（静默等待最多 2 拍 650ms 防 720p 慢机早退并写 lastWorldSwitchTs；若弹未解锁弹窗锁 600s 并以 wilderness_locked 退出）→ 点左下放大镜 world_btn_search_magnifier
   - step: 2
     screen: 野外搜索抽屉 (参考 Plate 18 中图)
-    action: 若首选资源未露出则左滑底部栏 → 优先选稀缺资源，否则按煤/木/肉/铁四元轮换 → 点蓝色「搜索」(btn_world_search_blue)
+    action: 若首选资源未露出则左滑底部栏 → 优先选稀缺资源或 `resourcePriority` 参数指定矿种 → OCR 校准矿点等级至 `targetMineLevel`（点 `+` (975,2746) / `-` (132,2746) `attach="bottom"`）→ 点蓝色「搜索」(btn_world_search_blue)
   - step: 3
     screen: 资源矿点卡片 → 出征页
-    action: 点蓝色「采集」(btn_world_gather_blue) → 点蓝色「出征」(btn_world_gather_deploy_blue / btn_world_march_deploy_blue) → 若 dispatchedInVisit < 4 回到 step 1 连发下一队；遇队列满/队列忙保留 queue_full/queue_busy 原因中止
+    action: 点蓝色「采集」(btn_world_gather_blue) → 点蓝色「出征」(btn_world_gather_deploy_blue / btn_world_march_deploy_blue) → 若 dispatchedInVisit < effectiveMaxMarches 回到 step 1 连发下一队；遇队列满/队列忙保留 queue_full/queue_busy 原因中止
   - step: 4
     screen: 退回主城
     action: 若停留在搜索/矿点遮罩先点 (180,720) 关闭，再点右下「城镇」(hud_city_btn) 回城并保留 wilderness_locked/queue_full/queue_busy 退出原因
-exit_condition: 派满 4 支采集队、或所有行军队列正忙(queue_full/queue_busy)、或野外未解锁(wilderness_locked)、或遇零耗钻中止
+exit_condition: 派满采集队、或所有行军队列正忙(queue_full/queue_busy)、或野外未解锁(wilderness_locked)、或遇零耗钻中止
 zero_spend_guard: 绝不点击雇佣额外行军队列、绝不花钻买体力/加速；遇「获取更多」/「资源不足」/黄色钻钮或队列满立即关闭退出
-review_notes: "" # <-- Wave 56 + Wave 56.22 (ISS-3baadf30) 已落地生肉采集 + 4 队连发 + 2 拍切野外静默等待与 15s 晚到捕锁(600s)
+review_notes: "" # <-- Wave 56.72 (Wave 50) 已接入 `targetMineLevel`/`resourcePriority`/`reserveMarchSlots` 与跨 3 分辨率 OCR 校对
 ```
 
 #### 目标按钮与界面标注图（Plate 18）

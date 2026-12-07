@@ -1015,6 +1015,20 @@ M.DAILY = {
         tapOffset = { -10, 5 },
         attach = "bottom_right",
     },
+    -- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912): Digit-free & map-bg-free red badge cap on City HUD `联盟` button
+    -- (`bottom_right`), extracted from `mumu1_now.png` (`1440x2560`), verified 0% FP on non-red / chest-bubble frames!
+    signal_hud_alliance_red = {
+        mainColor = "0xFE3939",
+        offsets = "14|22|0x5276AF,0|13|0xC61619,7|4|0x823D5B,-4|-9|0xEF6E6E,3|0|0xDC2B2B",
+        region = { 1110, 2330, 1190, 2425 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -80, 69 },
+        capture = { 1440, 2560 },
+        attach = "bottom_right",
+    },
     -- Wave 56.64 (ISS-fc7e3f2e): Added explicit `capture = { 1440, 3200 }` + `strictRegion = true` + tightened centered region
     -- `{ 660, 175, 780, 390 }` + `similarity = 94, minScore = 0.98` around real `(720, 330)` (`(720, 192)` @ 16:9),
     -- eliminating 720p `收藏夹` FP `(275, 220)` (`x=550, y=440` @ 1440) and World Map FPs (`x=587/876`)!
@@ -1079,12 +1093,39 @@ M.DAILY = {
         tapOffset = { 201, -57 },
         attach = "top_right",
     },
+    -- Wave 56.72 (Ops Wave 37): Digit-free red badge right-cap on Alliance Hub `联盟互助` tile (3/3 TP across 1440p/720p, 0% FP).
+    signal_alliance_help_red = {
+        mainColor = "0xE62A2A",
+        offsets = "6|17|0x0D4B88,0|-8|0xD02D2D,0|-4|0xE73A3A,-7|-17|0xA9233B,-10|-17|0xC12327",
+        region = { 1290, 1990, 1435, 2250 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -234, 86 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+    },
     btn_alliance_chest_tile = {
         mainColor = "0x03DAFD",
         offsets = "-43|-74|0xD27416,29|-119|0x4E7FA9,-87|-15|0xFAFEF9,-87|-119|0x08529C,-15|-89|0x5496FF",
         region = { 732, 1290, 926, 1580 },
         similarity = 88,
         tapOffset = { 172, -52 },
+        attach = "top_right",
+    },
+    -- Wave 56.72 (Ops Wave 37 / ISS-3802462a / ISS-fc2d318a): Digit-free red badge right-cap on `联盟宝箱` tile
+    -- (matches both `2` and `99+`, 0% FP on badge-free `phone` & `mumu2` Alliance Hubs).
+    signal_alliance_chest_red = {
+        mainColor = "0xED3030",
+        offsets = "22|-32|0x0D4B88,3|-16|0xFC4949,22|10|0x0D4B88,3|0|0xC91618,18|10|0x0D4B88",
+        region = { 1290, 1180, 1435, 1440 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -227, 84 },
+        capture = { 1440, 2560 },
         attach = "top_right",
     },
     btn_alliance_tech_tile = {
@@ -1225,12 +1266,39 @@ M.DAILY = {
         tapOffset = { 87, 90 },
         attach = "center",
     },
+    -- Wave 56.72 (Ops Wave 37 / ISS-969a447f): Fallback golden-rim unmaxed Alliance Tech node detector when leader
+    -- has not pinned a green thumb (`alliance_tech_recommend_thumb`), 3/3 TP across 1440p & 720p, 0% FP on MAX nodes!
+    alliance_tech_node_donatable = {
+        mainColor = "0xE5960E",
+        offsets = "141|52|0x0D457D,81|0|0xC1DAFF,141|7|0xB16A06,81|32|0x70544E,20|45|0x12385F,-20|52|0x0D457D",
+        region = { 80, 620, 1360, 2400 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 60, -70 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_alliance_shop_tile = {
         mainColor = "0x00DAFC",
         offsets = "-112|-16|0xE83933,-64|48|0x125798,-48|-64|0xF5F7F6,-128|32|0x7C9EC1,-128|-64|0x5CE0FC",
         region = { 48, 1780, 274, 2120 },
         similarity = 88,
         tapOffset = { 135, 0 },
+        attach = "top_left",
+    },
+    -- Wave 56.72 (Ops Wave 37 / ISS-3c169cc6): Red notification dot on `联盟商店` tile (2/2 TP across 20:9 & 16:9, 0% FP).
+    signal_alliance_shop_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-21|-11|0x28BEFF,11|26|0x0A437A,-21|26|0x3D94E5,-11|0|0xD8160D,5|-16|0xFF1E1F",
+        region = { 620, 1730, 740, 1990 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -326, 80 },
+        capture = { 1440, 3200 },
         attach = "top_left",
     },
     -- Wave 56.50 (Ops Wave 15 / M_alliance / ISS-3cedd887): Alliance Territory & Warehouse anchors
@@ -1504,12 +1572,19 @@ M.DAILY = {
         tapOffset = { 0, 0 },
         attach = "center",
     },
+    -- Wave 56.72 (Ops Wave 37 / ISS-3ee88af4): Re-extracted strictly onto the circular silver-blue Alliance Coin icon
+    -- inside the yellow buy button (ZERO price-digit pixels so 3/4/5/6-digit prices all match cleanly across 1440x3200,
+    -- 1440x2560, and 720x1280; verified 2/2 TP, 0% FP on diamond buy modals!).
     btn_alliance_shop_buy_coin = {
         mainColor = "0xFFB80F",
-        offsets = "-19|-49|0x527BA7,47|-59|0xE5EEF6,56|-29|0x604918,19|-39|0x7EA5CA,37|-78|0xD99D0A",
-        region = { 490, 1975, 720, 2125 },
-        similarity = 88,
-        tapOffset = { 131, -39 },
+        offsets = "-64|32|0x365E89,-16|48|0xF7F9FD,-32|16|0x7DA5CA,-64|64|0xFFB80F,0|64|0xFEB80F,-24|64|0x648BB5",
+        region = { 460, 1950, 740, 2140 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 95, 33 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     alliance_shop_item_1h_research = {
@@ -1660,13 +1735,20 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "bottom_left",
     },
+    -- Wave 56.72 (Ops Wave 37 / ISS-969a447f): Context-anchored centered Tech Donate modal RIGHT BLUE resource donate CTA
+    -- spanning the `捐献奖励` card (`0xBFD0E8`/`0x7EA1C5`) + right blue button (`0x4FA5FC`/`0x9AE4FE`), strictly right half
+    -- `x = 830..1060` (NEVER touches left yellow diamond donate button!); verified 3/3 TP across 1440x3200 & 1440x2560, 0/500 FP!
     btn_alliance_tech_donate_blue = {
-        mainColor = "0x50A6FD",
-        offsets = "-19|14|0x0D0D0D,37|34|0xFEFEFE,0|7|0x2E5F95,-37|55|0x3D7FC3,0|48|0x20354C",
-        region = { 897, 2352, 1143, 2463 },
-        similarity = 88,
-        tapOffset = { 0, 65 },
-        attach = "bottom_right",
+        mainColor = "0x4FA5FC",
+        offsets = "209|-267|0xBFD0E8,-125|-267|0xBFD1E8,209|-33|0x9AE4FE,42|-267|0x7EA1C5,-125|-100|0xDAE6F7,167|-100|0x4F6D8C,-125|0|0x4FA5FC,0|-133|0xDBE7F7",
+        region = { 830, 2260, 1060, 2475 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 77, 54 },
+        capture = { 1440, 3200 },
+        attach = "center",
     },
     hud_btn_missions = {
         mainColor = "0xBF5708",
@@ -3837,18 +3919,18 @@ M.RESEARCH = {
         capture = { 720, 1280 },
         attach = "center",
     },
-    -- Wave 56.69 (Ops Wave 34): Discriminative icon-free `MAX` pill detector inside maxed tech detail modals
-    -- (`该科技已达最高等级`), extracted from `mumu2_20261204_160840_acc8/cycle_1_after.png` (`720x1280`) against
-    -- `0/3` (`a5cb`) and `1/3` (`4f81`) non-MAX modals; 0.00% FP across full 500-image 3-res corpus!
+    -- Wave 56.72 (Ops Wave 37 / mumu2 ISS-358bfb01): Re-extracted strictly inside the icon-free `MAX` pill (`y = 438..456`,
+    -- ZERO pixels above `y = 438` where tech artwork sits!) so EVERY maxed tech (`生肉产量II`, `木材产量II`, `木材采集I`, etc.)
+    -- is recognized reliably on 720p & 1440p; 0% FP across full 3-res corpus!
     research_modal_maxed_badge = {
-        mainColor = "0x124975",
-        offsets = "30|13|0xF7F6E9,42|17|0x6A778B,12|0|0x383B55,24|0|0x2B476D,18|13|0x4D5E78,12|17|0x626F83",
-        region = { 96, 414, 194, 470 },
-        similarity = 92,
+        mainColor = "0x144874",
+        offsets = "31|18|0xDAE6F6,-19|11|0x6A778B,6|7|0x4C5D78,-6|15|0xC1DAFF,31|0|0x5F6C81,12|4|0xF7F6E9",
+        region = { 88, 410, 210, 495 },
+        similarity = 91,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 18, 10 },
+        tapOffset = { 6, 9 },
         capture = { 720, 1280 },
         attach = "center",
     },

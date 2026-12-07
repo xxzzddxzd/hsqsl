@@ -637,6 +637,55 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     return false
 end
 
+local BARRACKS_TIER_SLOT_X = { 185, 452, 720, 988, 1255 }
+local BARRACKS_TIER_SLOT_Y = 2040 -- attach="bottom" @ 1440x3200 (1400 @ 1440x2560, 700 @ 720x1280)
+
+local function readTargetTroopTier(r, opts)
+    opts = opts or {}
+    local tier = tonumber(opts.targetTroopTier)
+    if tier == nil and r and type(r.getModuleParam) == "function" then
+        tier = tonumber(r.getModuleParam("quick_troops_and_barracks", "targetTroopTier", 0))
+    end
+    tier = math.floor(tier or 0)
+    if tier < 0 then tier = 0 end
+    if tier > 10 then tier = 10 end
+    return tier
+end
+
+-- Wave 56.72 (Wave 50 Benchmark Use Case 2): Parameterized troop tier selector (`建造 n 级兵`).
+-- Strictly no-op when `targetTier == 0` (preserves default highest-unlocked training with 0 extra taps!).
+local function stepSelectTroopTier(r, st, targetTier, delay)
+    if targetTier <= 0 or st.tierSelected then
+        return false
+    end
+    if targetTier > 5 and not st.tierStripSwiped then
+        st.tierStripSwiped = true
+        r.swipe(1220, BARRACKS_TIER_SLOT_Y, 180, BARRACKS_TIER_SLOT_Y, 450, {
+            attach = "bottom",
+            label = "quick_troops_scroll_tier_strip",
+            afterMs = delay + 450,
+        })
+        r.resetStagnation()
+        r.trace("quick_troops_scroll_tier_strip", { targetTier = targetTier })
+        return true
+    end
+    local slotIdx = ((targetTier - 1) % 5) + 1
+    local sx = BARRACKS_TIER_SLOT_X[slotIdx] or 720
+    st.tierSelected = true
+    r.tap(sx, BARRACKS_TIER_SLOT_Y, {
+        attach = "bottom",
+        label = "quick_troops_select_tier_" .. tostring(targetTier),
+        afterMs = delay + 450,
+    })
+    r.resetStagnation()
+    r.trace("quick_troops_select_tier", {
+        targetTier = targetTier,
+        slot = slotIdx,
+        scrolled = st.tierStripSwiped == true,
+    })
+    return true
+end
+
 -- Composable Barracks Training sub-flow (used when autoloop resumes inside Barracks or radial train menu)
 function M.registerBarracksFlow(rt, tracker, anchors, opts)
     opts = opts or {}
@@ -647,11 +696,13 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
 
     local sAct = prefix .. "_act"
     local sExit = prefix .. "_exit"
-    local st = { ticks = 0, exitTicks = 0 }
+    local st = { ticks = 0, exitTicks = 0, tierSelected = false, tierStripSwiped = false }
 
     local function done(r)
         st.ticks = 0
         st.exitTicks = 0
+        st.tierSelected = false
+        st.tierStripSwiped = false
         tracker.resetStreak()
         if nextState then return nextState end
         r.succeed("barracks_complete")
@@ -685,11 +736,22 @@ function M.registerBarracksFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
+        local targetTier = readTargetTroopTier(r, opts)
+        if targetTier > 0
+            and ((anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+                or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))) then
+            if stepSelectTroopTier(r, st, targetTier, delay) then
+                return
+            end
+        end
         if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
             if summary then
                 summary.troopsTrained = (summary.troopsTrained or 0) + 1
             end
-            r.trace("barracks_train_started", { count = summary and summary.troopsTrained or 1 })
+            r.trace("barracks_train_started", {
+                count = summary and summary.troopsTrained or 1,
+                targetTier = targetTier,
+            })
             st.exitTicks = 0
             return sExit
         end
@@ -1026,6 +1088,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         triedMarksmanFallback = false,
         trainTapped = false,
         trainVerifyTicks = 0,
+        tierSelected = false,
+        tierStripSwiped = false,
         sawBusy = false,
         shortageHit = false,
         exitReason = nil,
@@ -1045,6 +1109,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         st.triedMarksmanFallback = false
         st.trainTapped = false
         st.trainVerifyTicks = 0
+        st.tierSelected = false
+        st.tierStripSwiped = false
         st.sawBusy = false
         st.shortageHit = false
         st.exitReason = nil
@@ -1077,6 +1143,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             st.ticks = 0
             st.trainTapped = false
             st.trainVerifyTicks = 0
+            st.tierSelected = false
+            st.tierStripSwiped = false
             return sTrain
         end
 
@@ -1091,6 +1159,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.ticks = 0
                     st.trainTapped = false
                     st.trainVerifyTicks = 0
+                    st.tierSelected = false
+                    st.tierStripSwiped = false
                     tracker.cameraCenteredOnFurnace = false
                     r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
                     return sTrain
@@ -1102,6 +1172,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                         st.ticks = 0
                         st.trainTapped = false
                         st.trainVerifyTicks = 0
+                        st.tierSelected = false
+                        st.tierStripSwiped = false
                         tracker.cameraCenteredOnFurnace = false
                         r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
                         return sTrain
@@ -1115,6 +1187,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.ticks = 0
                     st.trainTapped = false
                     st.trainVerifyTicks = 0
+                    st.tierSelected = false
+                    st.tierStripSwiped = false
                     tracker.cameraCenteredOnFurnace = false
                     r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
                     return sTrain
@@ -1243,13 +1317,35 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return
         end
 
+        local targetTier = readTargetTroopTier(r, opts)
+        if targetTier > 0 and not st.tierSelected
+            and ((anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+                or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))) then
+            if stepSelectTroopTier(r, st, targetTier, delay) then
+                st.ticks = 0
+                return
+            end
+        end
+
         if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 750 }) then
             st.trainTapped = true
             st.trainVerifyTicks = 0
             st.ticks = 0
             r.resetStagnation()
-            r.trace("quick_troops_train_tap", { visit = st.trainedThisVisit + 1 })
+            r.trace("quick_troops_train_tap", {
+                visit = st.trainedThisVisit + 1,
+                targetTier = targetTier,
+            })
             return
+        end
+
+        if targetTier > 0 and st.tierSelected and anchors.barracks_screen_marker
+            and r.exists("barracks_screen_marker", { quiet = true }) then
+            r.trace("quick_troops_target_tier_locked", { targetTier = targetTier })
+            st.sawBusy = true
+            st.exitReason = "target_tier_locked"
+            st.exitTicks = 0
+            return sExit
         end
 
         local hasTopBackArrow = anchors.btn_top_left_back_arrow

@@ -286,6 +286,13 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "intel" or soloMod == "mod_intel" then
         return modIntel.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.72 (Wave 50 Benchmark Use Case 2): Solo routing for `quick_troops` / `quick_troops_and_barracks` parameterized tier tests
+    if soloMod == "quick_troops" or soloMod == "quick_troops_and_barracks" then
+        return modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
+            prefix = "quick_troops_solo",
+            maxBarracks = 1,
+        })
+    end
     local function allowModule(name, optVal)
         if soloMod then
             return soloMod == name
@@ -2499,8 +2506,11 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2c: Alliance Chests + FREE Tech Donations + FREE Alliance Shop + FREE Alliance Help
+        -- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912): Pre-gate on `modAlliance.hasAnyDueSubflow` so City HUD does NOT
+        -- enter Alliance Hall blindly when all 5 subflows are on cooldown or lack a red-dot / schedule trigger!
         if allowDaily and isReady("alliance")
-            and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }) then
+            and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
+            and select(1, modAlliance.hasAnyDueSubflow(r, anchors)) then
             return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
         end
 
@@ -2698,7 +2708,8 @@ function M.register(rt, tracker, anchors, opts)
             consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
             consider("alliance", allowDaily,
-                anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))
+                anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
+                    and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
             consider("hero", allowHero,
                 anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
             consider("explore", allowExplore and not exploreDefeatLocked,

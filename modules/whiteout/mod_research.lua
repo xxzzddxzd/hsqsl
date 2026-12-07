@@ -239,12 +239,50 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
     end
 
+    -- Wave 56.72 (Ops Wave 37 / mumu2 ISS-358bfb01): Monotonic persisted cache of confirmed MAXed tech nodes
+    -- (`tab:scroll:qx:qy`) — a MAXed tech never un-maxes, so skipping them in 0 taps prevents 720p runs from
+    -- burning 20+ rounds re-opening MAX modals on Tabs 1 & 2 before reaching startable Tab 3 nodes!
+    local function loadPersistedMaxedNodes(r)
+        local map = {}
+        local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+        if type(raw) == "string" and raw ~= "" then
+            for tok in string.gmatch(raw, "[^|]+") do
+                if tok ~= "" then
+                    map[tok] = true
+                end
+            end
+        end
+        return map
+    end
+
+    local function rememberPersistedMaxedNode(r, nodeKey)
+        if type(nodeKey) ~= "string" or nodeKey == "" then return end
+        local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+        local list, seen = {}, {}
+        if type(raw) == "string" and raw ~= "" then
+            for tok in string.gmatch(raw, "[^|]+") do
+                if tok ~= "" and not seen[tok] then
+                    seen[tok] = true
+                    list[#list + 1] = tok
+                end
+            end
+        end
+        if not seen[nodeKey] then
+            list[#list + 1] = nodeKey
+            while #list > 64 do
+                table.remove(list, 1)
+            end
+            nav.persistSet(r, "research_maxed_nodes_v1", table.concat(list, "|"))
+        end
+    end
+
     -- Visual banded scanner for non-MAX unlocked tech nodes (`research_node_unmaxed`).
     -- Returns first untried (px, py, match, bandIdx, nodeKey) in current viewport, or nil.
     local function findNextVisualUnmaxedNode(r)
         if not (anchors and anchors.research_node_unmaxed) then
             return nil
         end
+        local persistedMaxed = loadPersistedMaxedNodes(r)
         for bandIdx = 1, #VISUAL_SCAN_BANDS do
             local px, py, m = r.find("research_node_unmaxed", {
                 quiet = true,
@@ -254,7 +292,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 local qx = math.floor(px / 90)
                 local qy = math.floor(py / 90)
                 local nodeKey = tostring(st.currentTab) .. ":" .. tostring(st.scrollIdx) .. ":" .. tostring(qx) .. ":" .. tostring(qy)
-                if not st.triedNodes[nodeKey] then
+                if not st.triedNodes[nodeKey] and not persistedMaxed[nodeKey] then
                     return px, py, m, bandIdx, nodeKey
                 end
             end
@@ -634,10 +672,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if st.tabStats and st.tabStats[st.currentTab] then
                     st.tabStats[st.currentTab].maxed = (st.tabStats[st.currentTab].maxed or 0) + 1
                 end
+                if st.lastNode and st.lastNode.key then
+                    rememberPersistedMaxedNode(r, st.lastNode.key)
+                end
                 r.trace("research_node_maxed_skipped", {
                     count = st.maxedCount,
                     tab = st.currentTab,
                     scroll = st.scrollIdx,
+                    nodeKey = (st.lastNode and st.lastNode.key) or "",
+                })
+            else
+                r.trace("research_node_unstartable_modal", {
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                    hasDiamondOverlay = hasDiamondOverlay == true,
+                    nodeKey = (st.lastNode and st.lastNode.key) or "",
                 })
             end
             if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))

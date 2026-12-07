@@ -500,6 +500,34 @@ for k, v in pairs(fields) do payload[k] = v end
 end
 logRaw("[GM_TRACE] " .. encodeFlatJson(payload))
 end
+function rt.enterSubflow(name, meta)
+local subflowName = tostring(name or "")
+local payload = { subflow = subflowName }
+if type(meta) == "table" then
+for k, v in pairs(meta) do
+if k ~= "event" and k ~= "subflow" then
+payload[k] = v
+end
+end
+end
+rt.trace("subflow_enter", payload)
+return subflowName
+end
+function rt.exitSubflow(name, opts)
+local subflowName = tostring(name or "")
+local payload = { subflow = subflowName }
+if type(opts) == "table" then
+for k, v in pairs(opts) do
+if k ~= "event" and k ~= "subflow" then
+payload[k] = v
+end
+end
+elseif type(opts) == "string" then
+payload.outcome = opts
+end
+rt.trace("subflow_exit", payload)
+return subflowName
+end
 local function markProgress(reason)
 _G.GM_HIT_COUNT = (_G.GM_HIT_COUNT or 0) + 1
 _G.GM_LAST_PROGRESS_AT = os.time()
@@ -1364,6 +1392,543 @@ anchor = anchorLabel,
 })
 return true, rt.isDryCommit() and "dry_commit" or "spent", meta
 end
+local OCR_GLYPHS = {
+{ ch = "0", aMin = 0.42, aMax = 1.15, rows = { ".#####.", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", ".#####." } },
+{ ch = "1", aMin = 0.12, aMax = 0.72, rows = { "...##..", "..###..", ".####..", "...##..", "...##..", "...##..", "...##..", "...##..", "..####." } },
+{ ch = "1", aMin = 0.12, aMax = 0.56, rows = { "...####", "#######", "...####", "...####", "...####", "...####", "...####", "...####", "...####" } },
+{ ch = "2", aMin = 0.44, aMax = 1.15, rows = { ".#####.", "##...##", ".....##", "....##.", "...##..", "..##...", ".##....", "##.....", "#######" } },
+{ ch = "3", aMin = 0.42, aMax = 1.10, rows = { ".#####.", "##...##", ".....##", "..####.", ".....##", ".....##", ".....##", "##...##", ".#####." } },
+{ ch = "4", aMin = 0.46, aMax = 1.20, rows = { "....##.", "...###.", "..####.", ".##.##.", "##..##.", "#######", "....##.", "....##.", "....##." } },
+{ ch = "5", aMin = 0.44, aMax = 1.12, rows = { "#######", "##.....", "##.....", "######.", ".....##", ".....##", ".....##", "##...##", ".#####." } },
+{ ch = "6", aMin = 0.44, aMax = 1.12, rows = { "..####.", ".##....", "##.....", "######.", "##...##", "##...##", "##...##", "##...##", ".#####." } },
+{ ch = "6", aMin = 0.48, aMax = 1.12, rows = { ".#####.", "##...##", "##.....", "##.....", "######.", "##...##", "##...##", "##...##", ".#####." } },
+{ ch = "7", aMin = 0.40, aMax = 1.10, rows = { "#######", ".....##", "....##.", "....##.", "...##..", "...##..", "..##...", "..##...", "..##..." } },
+{ ch = "8", aMin = 0.44, aMax = 1.15, rows = { ".#####.", "##...##", "##...##", ".#####.", "##...##", "##...##", "##...##", "##...##", ".#####." } },
+{ ch = "8", aMin = 0.44, aMax = 1.15, rows = { ".#####.", "##...##", "##...##", "##...##", ".#####.", "##...##", "##...##", "##...##", ".#####." } },
+{ ch = "9", aMin = 0.44, aMax = 1.12, rows = { ".#####.", "##...##", "##...##", "##...##", ".######", ".....##", ".....##", "##...##", ".#####." } },
+{ ch = "/", aMin = 0.20, aMax = 0.90, rows = { ".....##", "....##.", "....##.", "...##..", "...##..", "..##...", "..##...", ".##....", "##....." } },
+{ ch = "L", aMin = 0.40, aMax = 1.05, rows = { "##.....", "##.....", "##.....", "##.....", "##.....", "##.....", "##.....", "##.....", "#######" } },
+{ ch = "v", aMin = 0.48, aMax = 1.15, rows = { "##...##", "##...##", "##...##", ".##.##.", ".##.##.", ".##.##.", "..###..", "..###..", "...#..." } },
+{ ch = "T", aMin = 0.48, aMax = 1.15, rows = { "#######", "#######", "..###..", "..###..", "..###..", "..###..", "..###..", "..###..", "..###.." } },
+}
+local function ocrSampleRgb(x, y)
+if type(getColorRGB) == "function" then
+local ok, r, g, b = pcall(getColorRGB, x, y)
+if ok and type(r) == "number" then
+return r, g or 0, b or 0
+end
+end
+if type(getColor) == "function" then
+local ok, c = pcall(getColor, x, y)
+if ok and type(c) == "number" then
+local r = math.floor(c / 65536) % 256
+local g = math.floor(c / 256) % 256
+local b = c % 256
+return r, g, b
+end
+end
+return nil
+end
+local function ocrProjectRegion(spec)
+local devW, devH = getDeviceSize()
+local reg = type(spec) == "table" and spec.region or nil
+if type(reg) ~= "table" or #reg < 4 then
+return 0, 0, math.max(0, devW - 1), math.max(0, devH - 1)
+end
+local x1, y1, x2, y2 = tonumber(reg[1]) or 0, tonumber(reg[2]) or 0, tonumber(reg[3]) or 0, tonumber(reg[4]) or 0
+if type(spec.capture) == "table" and tonumber(spec.capture[1]) and tonumber(spec.capture[2]) then
+local bw, bh = math.floor(tonumber(spec.capture[1])), math.floor(tonumber(spec.capture[2]))
+if bw > 0 and bh > 0 and (bw ~= devW or bh ~= devH) then
+local rx1, ry1 = mapPointWithBase(x1, y1, spec.attach or "auto", devW, devH, bw, bh, false)
+local rx2, ry2 = mapPointWithBase(x2, y2, spec.attach or "auto", devW, devH, bw, bh, false)
+x1, y1, x2, y2 = rx1, ry1, rx2, ry2
+end
+end
+local cx1 = math.max(0, math.min(devW - 1, math.floor(math.min(x1, x2) + 0.5)))
+local cy1 = math.max(0, math.min(devH - 1, math.floor(math.min(y1, y2) + 0.5)))
+local cx2 = math.max(0, math.min(devW - 1, math.floor(math.max(x1, x2) + 0.5)))
+local cy2 = math.max(0, math.min(devH - 1, math.floor(math.max(y1, y2) + 0.5)))
+return cx1, cy1, cx2, cy2
+end
+local function ocrParseNumber(text)
+if type(text) ~= "string" or text == "" then return nil end
+local cleaned = text:gsub(",", "")
+local numStr, suf = cleaned:match("(-?%d+%.?%d*)%s*([KkMmBb]?)")
+if not numStr then return nil end
+local val = tonumber(numStr)
+if not val then return nil end
+local su = (suf or ""):upper()
+if su == "K" then val = val * 1000
+elseif su == "M" then val = val * 1000000
+elseif su == "B" then val = val * 1000000000 end
+return val
+end
+local function ocrParseRatio(text)
+if type(text) ~= "string" then return nil, nil end
+local left, right = text:match("^([^/]+)/([^/]+)$")
+if not left or not right then return nil, nil end
+local a, b = ocrParseNumber(left), ocrParseNumber(right)
+if a == nil or b == nil then return nil, nil end
+return a, b
+end
+local function runLuaPixelOcr(spec)
+local rx1, ry1, rx2, ry2 = ocrProjectRegion(spec)
+local roiW, roiH = rx2 - rx1 + 1, ry2 - ry1 + 1
+local meta = { ok = false, text = "", raw = "", confidence = 0, charCount = 0, engine = "lua_pixel", region = { rx1, ry1, rx2, ry2 } }
+if roiW < 3 or roiH < 5 then
+meta.reason = "region_too_small"
+return nil, meta
+end
+local step = (roiW * roiH > 6400) and 2 or 1
+local sw = math.floor((roiW - 1) / step) + 1
+local sh = math.floor((roiH - 1) / step) + 1
+local lums, reds, sat = {}, {}, {}
+local minL, maxL, bSum, bRed, bCnt = 255, 0, 0, 0, 0
+for y = 0, sh - 1 do
+for x = 0, sw - 1 do
+local r, g, b = ocrSampleRgb(rx1 + x * step, ry1 + y * step)
+if not r then
+meta.reason = "no_screen_sampler"
+return nil, meta
+end
+local lum = math.floor((299 * r + 587 * g + 114 * b) / 1000)
+local idx = y * sw + x + 1
+lums[idx] = lum
+sat[idx] = math.max(r, g, b) - math.min(r, g, b)
+reds[idx] = (r >= 135 and (r - g) >= 50 and (r - b) >= 50) and 1 or 0
+if lum < minL then minL = lum end
+if lum > maxL then maxL = lum end
+if x == 0 or y == 0 or x == sw - 1 or y == sh - 1 then
+bSum = bSum + lum
+bRed = bRed + reds[idx]
+bCnt = bCnt + 1
+end
+end
+end
+local pol = tostring(spec.polarity or "auto"):lower()
+if pol == "red_badge" then pol = "white_on_red" end
+if pol == "auto" then
+if bCnt > 0 and (bRed / bCnt) >= 0.30 then pol = "white_on_red"
+elseif bCnt > 0 and (bSum / bCnt) < 145 then pol = "light_on_dark"
+else pol = "dark_on_light" end
+end
+meta.polarity = pol
+if (maxL - minL) < 28 then
+meta.reason = "low_contrast"
+return nil, meta
+end
+local mask = {}
+local lightT = math.max(minL + 24, math.min(maxL - 12, math.floor((minL + maxL * 2) / 3) - 10))
+local darkT = math.min(maxL - 24, math.max(minL + 12, math.floor((maxL + minL * 2) / 3) + 10))
+for i = 1, sw * sh do
+if pol == "white_on_red" then
+mask[i] = (lums[i] >= math.max(175, lightT) and sat[i] <= 75) and 1 or 0
+elseif pol == "dark_on_light" then
+mask[i] = (lums[i] <= darkT) and 1 or 0
+else
+mask[i] = (lums[i] >= lightT) and 1 or 0
+end
+end
+local bestY1, bestY2, bestInk = -1, -1, 0
+local cy1, cInk = -1, 0
+for y = 0, sh do
+local rInk = 0
+if y < sh then
+for x = 0, sw - 1 do rInk = rInk + mask[y * sw + x + 1] end
+end
+if rInk >= 1 then
+if cy1 < 0 then cy1, cInk = y, 0 end
+cInk = cInk + rInk
+elseif cy1 >= 0 then
+if (y - cy1) >= 4 and cInk > bestInk then
+bestY1, bestY2, bestInk = cy1, y - 1, cInk
+end
+cy1, cInk = -1, 0
+end
+end
+if bestY1 < 0 then
+meta.reason = "no_text_band"
+return nil, meta
+end
+local lineH = bestY2 - bestY1 + 1
+local colInk = {}
+for x = 0, sw - 1 do
+local s = 0
+for y = bestY1, bestY2 do s = s + mask[y * sw + x + 1] end
+colInk[x] = s
+end
+local runs = {}
+local function pushRun(a, b, depth)
+local w = b - a + 1
+if (depth or 0) < 4 and w > 4 and (w / math.max(1, lineH)) > 1.05 then
+local lo = a + math.max(2, math.floor(w * 0.25 + 0.5))
+local hi = b - math.max(2, math.floor(w * 0.25 + 0.5))
+local splitX, mInk = -1, 999999
+for x = lo, hi do
+if colInk[x] < mInk then mInk, splitX = colInk[x], x end
+end
+if splitX > a and splitX < b and mInk <= math.max(1, math.floor(lineH * 0.42)) then
+local le = splitX - 1
+while le > a and colInk[le] == 0 do le = le - 1 end
+local rs = splitX + 1
+while rs < b and colInk[rs] == 0 do rs = rs + 1 end
+if le >= a + 1 and rs <= b - 1 then
+pushRun(a, le, (depth or 0) + 1)
+pushRun(rs, b, (depth or 0) + 1)
+return
+end
+end
+end
+runs[#runs + 1] = { a, b }
+end
+local rStart = -1
+for x = 0, sw do
+if x < sw and colInk[x] >= 1 then
+if rStart < 0 then rStart = x end
+elseif rStart >= 0 then
+pushRun(rStart, x - 1, 0)
+rStart = -1
+end
+end
+local wl = type(spec.whitelist) == "string" and spec.whitelist or ""
+local minConf = tonumber(spec.minConfidence) or 0.45
+local chars, confSum = {}, 0
+for i = 1, #runs do
+local gx1, gx2 = runs[i][1], runs[i][2]
+local gy1, gy2, ink = bestY2 + 1, bestY1 - 1, 0
+for y = bestY1, bestY2 do
+for x = gx1, gx2 do
+if mask[y * sw + x + 1] == 1 then
+if y < gy1 then gy1 = y end
+if y > gy2 then gy2 = y end
+ink = ink + 1
+end
+end
+end
+if gy2 >= gy1 and ink >= 2 then
+local gw, gh = gx2 - gx1 + 1, gy2 - gy1 + 1
+local aspect = gw / math.max(1, gh)
+local chosen, bestS = nil, -1
+if gh <= math.max(3, math.floor(lineH * 0.45 + 0.5)) and gy1 >= bestY1 + math.floor(lineH * 0.5) then
+if (wl == "" or wl:find(",", 1, true)) and (gh > gw or gy2 >= bestY2) then
+chosen, bestS = ",", 0.88
+elseif wl == "" or wl:find(".", 1, true) then
+chosen, bestS = ".", 0.88
+end
+end
+if not chosen and gh >= math.max(4, math.floor(lineH * 0.35 + 0.5)) then
+local grid, sumA = {}, 0
+for gy = 0, 8 do
+local iy0 = math.max(gy1, math.min(gy2, math.floor(gy1 + (gy * gh) / 9)))
+local iy1 = math.max(iy0, math.min(gy2, math.ceil(gy1 + ((gy + 1) * gh) / 9) - 1))
+for gx = 0, 6 do
+local ix0 = math.max(gx1, math.min(gx2, math.floor(gx1 + (gx * gw) / 7)))
+local ix1 = math.max(ix0, math.min(gx2, math.ceil(gx1 + ((gx + 1) * gw) / 7) - 1))
+local h, tot = 0, 0
+for yy = iy0, iy1 do
+for xx = ix0, ix1 do
+h = h + mask[yy * sw + xx + 1]
+tot = tot + 1
+end
+end
+local v = tot > 0 and (h / tot) or 0
+grid[gy * 7 + gx + 1] = v
+sumA = sumA + v
+end
+end
+local meanA = sumA / 63
+for pi = 1, #OCR_GLYPHS do
+local p = OCR_GLYPHS[pi]
+if wl == "" or wl:find(p.ch, 1, true) then
+local sumB = 0
+local tv = {}
+for gy = 1, 9 do
+local row = p.rows[gy]
+for gx = 1, 7 do
+local bv = (row:sub(gx, gx) == "#") and 1 or 0
+tv[(gy - 1) * 7 + gx] = bv
+sumB = sumB + bv
+end
+end
+local meanB = sumB / 63
+local cov, varA, varB, inter, uni = 0, 0, 0, 0, 0
+for k = 1, 63 do
+local a, b = grid[k], tv[k]
+local da, db = a - meanA, b - meanB
+cov = cov + da * db
+varA = varA + da * da
+varB = varB + db * db
+inter = inter + (a < b and a or b)
+uni = uni + (a > b and a or b)
+end
+local zncc = (varA > 1e-6 and varB > 1e-6) and (cov / math.sqrt(varA * varB)) or 0
+local iou = uni > 1e-6 and (inter / uni) or 0
+local sc = 0.65 * ((zncc + 1) * 0.5) + 0.35 * iou
+if aspect < p.aMin then sc = sc - math.min(0.30, (p.aMin - aspect) * 0.75)
+elseif aspect > p.aMax then sc = sc - math.min(0.30, (aspect - p.aMax) * 0.45) end
+if sc > bestS then bestS, chosen = sc, p.ch end
+end
+end
+end
+if chosen and bestS >= minConf then
+chars[#chars + 1] = chosen
+confSum = confSum + bestS
+end
+end
+end
+if #chars > 0 then
+meta.ok = true
+meta.raw = table.concat(chars)
+meta.text = meta.raw
+meta.charCount = #chars
+meta.confidence = confSum / #chars
+return meta.text, meta
+end
+meta.reason = "below_confidence"
+return nil, meta
+end
+function rt.ocrText(spec, opts)
+checkStop()
+spec = type(spec) == "table" and spec or {}
+opts = opts or {}
+local txt, meta
+if type(ocrText) == "function" and opts.forceLuaFallback ~= true then
+local ok, t, m = pcall(ocrText, spec)
+if ok and type(m) == "table" then
+txt, meta = t, m
+end
+end
+if meta == nil then
+txt, meta = runLuaPixelOcr(spec)
+end
+if opts.quiet ~= true then
+rt.trace("ocr_read", {
+kind = "text",
+ok = (txt ~= nil),
+text = txt or "",
+engine = (meta and meta.engine) or "lua_pixel",
+confidence = (meta and meta.confidence) or 0,
+label = opts.label or "",
+})
+end
+return txt, meta
+end
+function rt.ocrNumber(spec, opts)
+checkStop()
+spec = type(spec) == "table" and spec or {}
+opts = opts or {}
+local num, meta
+if type(ocrNumber) == "function" and opts.forceLuaFallback ~= true then
+local ok, n, m = pcall(ocrNumber, spec)
+if ok and type(m) == "table" then
+num, meta = n, m
+end
+end
+if meta == nil then
+local s2 = {}
+for k, v in pairs(spec) do s2[k] = v end
+if not s2.whitelist then s2.whitelist = "0123456789.,KMLvT+-" end
+local txt, m = runLuaPixelOcr(s2)
+meta = m
+num = txt and ocrParseNumber(txt) or nil
+if meta then meta.ok = (num ~= nil) end
+end
+if opts.quiet ~= true then
+rt.trace("ocr_read", {
+kind = "number",
+ok = (num ~= nil),
+value = num,
+text = (meta and meta.text) or "",
+engine = (meta and meta.engine) or "lua_pixel",
+confidence = (meta and meta.confidence) or 0,
+label = opts.label or "",
+})
+end
+return num, meta
+end
+function rt.ocrRatio(spec, opts)
+checkStop()
+spec = type(spec) == "table" and spec or {}
+opts = opts or {}
+local cur, mx, meta
+if type(ocrRatio) == "function" and opts.forceLuaFallback ~= true then
+local ok, c, mMax, m = pcall(ocrRatio, spec)
+if ok and type(m) == "table" then
+cur, mx, meta = c, mMax, m
+end
+end
+if meta == nil then
+local s2 = {}
+for k, v in pairs(spec) do s2[k] = v end
+if not s2.whitelist then s2.whitelist = "0123456789/.,KM" end
+local txt, m = runLuaPixelOcr(s2)
+meta = m
+if txt then cur, mx = ocrParseRatio(txt) end
+if meta then meta.ok = (cur ~= nil and mx ~= nil) end
+end
+if opts.quiet ~= true then
+rt.trace("ocr_read", {
+kind = "ratio",
+ok = (cur ~= nil and mx ~= nil),
+current = cur,
+max = mx,
+text = (meta and meta.text) or "",
+engine = (meta and meta.engine) or "lua_pixel",
+confidence = (meta and meta.confidence) or 0,
+label = opts.label or "",
+})
+end
+return cur, mx, meta
+end
+local function resolveActiveModulePolicy()
+if type(rt._cfg.modulePolicy) == "table" then return rt._cfg.modulePolicy end
+if type(_G.GM_MODULE_POLICY) == "table" then return _G.GM_MODULE_POLICY end
+return nil
+end
+function rt.getModulePolicy(moduleKey)
+local pol = resolveActiveModulePolicy()
+local base = (pol and type(pol.modules) == "table") and pol.modules[tostring(moduleKey or "")] or nil
+local sp = type(_G.SKILL_PARAMS) == "table" and type(_G.SKILL_PARAMS.modulePolicy) == "table"
+and _G.SKILL_PARAMS.modulePolicy[tostring(moduleKey or "")] or nil
+if not base and not sp then return nil end
+local merged = {}
+if type(base) == "table" then
+for k, v in pairs(base) do merged[k] = v end
+end
+if type(sp) == "table" then
+for k, v in pairs(sp) do
+if k == "params" and type(v) == "table" then
+local mp = {}
+if type(merged.params) == "table" then
+for pk, pv in pairs(merged.params) do mp[pk] = pv end
+end
+for pk, pv in pairs(v) do mp[pk] = pv end
+merged.params = mp
+else
+merged[k] = v
+end
+end
+end
+return merged
+end
+function rt.getModuleParam(moduleKey, paramKey, defaultValue)
+local modPol = rt.getModulePolicy(moduleKey)
+if modPol and type(modPol.params) == "table" and modPol.params[paramKey] ~= nil then
+return modPol.params[paramKey]
+end
+return defaultValue
+end
+local function compareThreshold(val, op, target)
+if op == "==" or op == "=" then return val == target end
+if op == ">" then return val > target end
+if op == "<=" then return val <= target end
+if op == "<" then return val < target end
+return val >= target
+end
+function rt.shouldRun(moduleKey, ctx)
+ctx = type(ctx) == "table" and ctx or {}
+local key = tostring(moduleKey or "")
+local modPol = rt.getModulePolicy(key)
+local meta = { module = key }
+local function emitSkip(reason)
+if ctx.quiet ~= true then
+local payload = { module = key, reason = reason, gated = true }
+for k, v in pairs(meta) do
+if k ~= "module" then payload[k] = v end
+end
+rt.trace("module_condition_skipped", payload)
+end
+return false, reason, meta
+end
+if modPol and modPol.enabled == false then
+return emitSkip("disabled_by_policy")
+end
+if ctx.ignoreCooldown ~= true then
+local cdUntil = tonumber(rt.persist.get("cond_cd:" .. key))
+local nowTs = tonumber(ctx.nowTs) or os.time()
+if cdUntil and nowTs < cdUntil then
+meta.remainingSec = math.max(1, math.floor(cdUntil - nowTs))
+return emitSkip("cooldown_active")
+end
+end
+local reqAnchors = ctx.anyAnchors or (ctx.checkAnchors == true and modPol and modPol.anyAnchors) or nil
+if type(reqAnchors) == "table" and #reqAnchors > 0 then
+local matchedAnchor = nil
+for i = 1, #reqAnchors do
+local aName = reqAnchors[i]
+if rt._cfg.anchors and rt._cfg.anchors[aName] and rt.exists(aName, { quiet = true }) then
+matchedAnchor = aName
+break
+end
+end
+if not matchedAnchor then
+return emitSkip("anchor_condition_unmet")
+end
+meta.matchedAnchor = matchedAnchor
+end
+local ocrCfg = ctx.ocrSpec or (modPol and modPol.ocr) or nil
+local hasDirectValue = (ctx.value ~= nil)
+if hasDirectValue or (type(ocrCfg) == "table" and (ctx.ocrRegion ~= nil or ocrCfg.region ~= nil)) then
+local op = ctx.op or (ocrCfg and ocrCfg.op) or ">="
+local threshold = tonumber(ctx.threshold or (ocrCfg and ocrCfg.threshold))
+local observed = tonumber(ctx.value)
+if observed == nil and type(ocrCfg) == "table" then
+local callSpec = {}
+for k, v in pairs(ocrCfg) do callSpec[k] = v end
+if ctx.ocrRegion then callSpec.region = ctx.ocrRegion end
+if ctx.capture then callSpec.capture = ctx.capture end
+if ctx.attach then callSpec.attach = ctx.attach end
+if callSpec.mode == "ratio" then
+local curVal, maxVal, oMeta = rt.ocrRatio(callSpec, { quiet = ctx.quiet, label = key })
+observed = curVal
+meta.ocrMax = maxVal
+meta.ocrText = oMeta and oMeta.text or ""
+else
+local numVal, oMeta = rt.ocrNumber(callSpec, { quiet = ctx.quiet, label = key })
+observed = numVal
+meta.ocrText = oMeta and oMeta.text or ""
+end
+end
+meta.observed = observed
+meta.threshold = threshold
+meta.op = op
+if observed == nil then
+if ctx.failClosed ~= false then
+return emitSkip("ocr_unreadable")
+end
+elseif threshold ~= nil and not compareThreshold(observed, op, threshold) then
+return emitSkip("ocr_below_threshold")
+end
+end
+if type(ctx.predicate) == "function" then
+local pOk, pReason = ctx.predicate(rt, modPol)
+if not pOk then
+return emitSkip(tostring(pReason or "predicate_unmet"))
+end
+end
+return true, "allowed", meta
+end
+function rt.markModuleCondition(moduleKey, outcome, opts)
+opts = opts or {}
+local key = tostring(moduleKey or "")
+local modPol = rt.getModulePolicy(key)
+local cdSec = tonumber(opts.cooldownSec)
+if cdSec == nil and outcome == "full_complete" and modPol then
+cdSec = tonumber(modPol.params and modPol.params.refillCooldownSec) or tonumber(modPol.cooldownSec) or 0
+end
+local nowTs = tonumber(opts.nowTs) or os.time()
+if cdSec and cdSec > 0 then
+rt.persist.set("cond_cd:" .. key, nowTs + math.floor(cdSec))
+elseif outcome == "clear_cooldown" then
+rt.persist.delete("cond_cd:" .. key)
+end
+rt.trace("module_condition_marked", {
+module = key,
+outcome = tostring(outcome or "completed"),
+cooldownSec = (cdSec and cdSec > 0) and math.floor(cdSec) or 0,
+})
+return true
+end
 function rt.swipe(x1, y1, x2, y2, durationMs, opts)
 checkStop()
 releaseScreen()
@@ -1866,6 +2431,52 @@ hardForbidden = {["cat.cash_premium"]=true,["currency.real_cash"]=true,["currenc
 parents = {["currency.real_cash"]="cat.cash_premium",["currency.frost_star"]="cat.cash_premium",["currency.diamond"]="cat.cash_premium",["currency.diamond_instant"]="currency.diamond",["resource.meat"]="cat.basic_resource",["resource.meat.box_1k"]="resource.meat",["resource.meat.box_10k"]="resource.meat",["resource.meat.box_100k"]="resource.meat",["resource.wood"]="cat.basic_resource",["resource.wood.box_1k"]="resource.wood",["resource.wood.box_10k"]="resource.wood",["resource.wood.box_100k"]="resource.wood",["resource.coal"]="cat.basic_resource",["resource.coal.box_1k"]="resource.coal",["resource.coal.box_10k"]="resource.coal",["resource.coal.box_100k"]="resource.coal",["resource.iron"]="cat.basic_resource",["resource.iron.box_1k"]="resource.iron",["resource.iron.box_10k"]="resource.iron",["resource.iron.box_100k"]="resource.iron",["resource.steel"]="cat.basic_resource",["currency.alliance_coin"]="cat.token_currency",["currency.arena_coin"]="cat.token_currency",["currency.life_essence"]="cat.token_currency",["currency.foundry_coin"]="cat.token_currency",["currency.canyon_coin"]="cat.token_currency",["currency.sunfire_token"]="cat.token_currency",["currency.fishing_token"]="cat.token_currency",["currency.event_token"]="cat.token_currency",["currency.vip_point"]="cat.token_currency",["currency.chief_stamina"]="cat.token_currency",["item.stamina_can_10"]="currency.chief_stamina",["item.stamina_can_50"]="currency.chief_stamina",["item.stamina_can_120"]="currency.chief_stamina",["speedup.general"]="cat.speedup",["speedup.general.1m"]="speedup.general",["speedup.general.5m"]="speedup.general",["speedup.general.1h"]="speedup.general",["speedup.general.3h"]="speedup.general",["speedup.general.8h"]="speedup.general",["speedup.general.24h"]="speedup.general",["speedup.build"]="cat.speedup",["speedup.build.1m"]="speedup.build",["speedup.build.5m"]="speedup.build",["speedup.build.1h"]="speedup.build",["speedup.build.3h"]="speedup.build",["speedup.build.8h"]="speedup.build",["speedup.build.24h"]="speedup.build",["speedup.train"]="cat.speedup",["speedup.train.1m"]="speedup.train",["speedup.train.5m"]="speedup.train",["speedup.train.1h"]="speedup.train",["speedup.train.3h"]="speedup.train",["speedup.train.8h"]="speedup.train",["speedup.train.24h"]="speedup.train",["speedup.research"]="cat.speedup",["speedup.research.1m"]="speedup.research",["speedup.research.5m"]="speedup.research",["speedup.research.1h"]="speedup.research",["speedup.research.3h"]="speedup.research",["speedup.research.8h"]="speedup.research",["speedup.research.24h"]="speedup.research",["speedup.heal"]="cat.speedup",["speedup.heal.1m"]="speedup.heal",["speedup.heal.5m"]="speedup.heal",["speedup.heal.1h"]="speedup.heal",["speedup.heal.3h"]="speedup.heal",["speedup.heal.8h"]="speedup.heal",["speedup.heal.24h"]="speedup.heal",["speedup.expert"]="cat.speedup",["speedup.expert.1m"]="speedup.expert",["speedup.expert.5m"]="speedup.expert",["speedup.expert.1h"]="speedup.expert",["speedup.expert.3h"]="speedup.expert",["speedup.expert.8h"]="speedup.expert",["speedup.expert.24h"]="speedup.expert",["speedup.march"]="cat.speedup",["speedup.march.25pct"]="speedup.march",["speedup.march.50pct"]="speedup.march",["speedup.dragon_march"]="cat.speedup",["speedup.dragon_march.25pct"]="speedup.dragon_march",["speedup.dragon_march.50pct"]="speedup.dragon_march",["item.silver_key"]="cat.consumable_item",["item.gold_key"]="cat.consumable_item",["item.hero_xp"]="cat.consumable_item",["item.hero_shard"]="cat.consumable_item",["item.hero_gear_stone"]="cat.consumable_item",["item.chief_gear_mat"]="cat.consumable_item",["item.pet_food"]="cat.consumable_item",["item.alliance_chest"]="cat.consumable_item",["item.teleport"]="cat.consumable_item",["item.shield"]="cat.consumable_item",["item.rename_card"]="cat.consumable_item",["outcome.building_upgrade"]="cat.outcome",["outcome.troop_power"]="cat.outcome",["outcome.tech_research"]="cat.outcome",["outcome.troop_healed"]="cat.outcome",["outcome.expert_learning"]="cat.outcome",["outcome.hero_growth"]="cat.outcome",["outcome.chief_growth"]="cat.outcome",["outcome.pet_growth"]="cat.outcome",["outcome.island_prosperity"]="cat.outcome",["outcome.wilderness_loot"]="cat.outcome",["group.cash.vouchers"]="currency.real_cash",["group.resource.packs"]="cat.basic_resource",["item.paid_gift_packs"]="currency.real_cash",["res.500"]="cat.basic_resource",["res.501"]="cat.basic_resource",["res.502"]="cat.basic_resource",["res.503"]="cat.basic_resource",["res.504"]="cat.basic_resource",["res.505"]="cat.basic_resource",["res.506"]="cat.basic_resource",["res.507"]="cat.basic_resource",["res.508"]="cat.basic_resource",["res.509"]="cat.basic_resource",["res.510"]="cat.basic_resource",["item.100001"]="group.resource.packs",["item.100002"]="group.resource.packs",["item.100003"]="group.resource.packs",["item.100004"]="group.resource.packs",["item.100011"]="resource.meat",["item.100015"]="resource.meat",["item.100021"]="resource.wood",["item.100025"]="resource.wood",["item.100031"]="resource.coal",["item.100035"]="resource.coal",["item.100041"]="resource.iron",["item.100045"]="resource.iron",["item.100051"]="group.resource.packs",["item.100052"]="group.resource.packs",["item.100053"]="group.resource.packs",["item.100054"]="group.resource.packs",["item.100055"]="group.resource.packs",["item.100061"]="group.resource.packs",["item.100071"]="item.hero_xp",["item.100072"]="item.hero_xp",["item.100073"]="item.hero_xp",["item.100074"]="item.hero_xp",["item.100111"]="resource.meat",["item.100112"]="resource.meat",["item.100113"]="resource.meat",["item.100114"]="resource.meat",["item.100115"]="resource.meat",["item.100121"]="resource.wood",["item.100122"]="resource.wood",["item.100123"]="resource.wood",["item.100124"]="resource.wood",["item.100125"]="resource.wood",["item.100131"]="resource.coal",["item.100132"]="resource.coal",["item.100133"]="resource.coal",["item.100134"]="resource.coal",["item.100135"]="resource.coal",["item.100141"]="resource.iron",["item.100142"]="resource.iron",["item.100143"]="resource.iron",["item.100144"]="resource.iron",["item.100145"]="resource.iron",["item.620000"]="currency.vip_point",["item.620001"]="currency.vip_point",["item.620002"]="currency.vip_point",["item.620003"]="currency.vip_point",["item.620004"]="currency.vip_point",["item.620005"]="currency.vip_point",["item.620006"]="currency.vip_point",["item.620098"]="group.cash.vouchers",["item.620099"]="group.cash.vouchers",["item.620100"]="group.cash.vouchers",["item.620101"]="group.cash.vouchers",["item.620102"]="group.cash.vouchers",["item.620103"]="group.cash.vouchers",["item.620104"]="group.cash.vouchers",["item.620105"]="group.cash.vouchers",["item.620107"]="group.cash.vouchers",["item.620120"]="group.cash.vouchers",["item.620121"]="group.cash.vouchers",["item.620122"]="group.cash.vouchers",["item.620123"]="group.cash.vouchers",["item.620124"]="group.cash.vouchers",["item.620125"]="group.cash.vouchers",["item.620126"]="group.cash.vouchers",["item.620152"]="group.resource.packs",["item.620165"]="group.resource.packs",["item.620237"]="group.resource.packs",["item.620238"]="group.resource.packs",["item.620286"]="group.resource.packs",["item.620301"]="group.resource.packs",["chest.alliance.90101"]="item.alliance_chest",["chest.alliance.90102"]="item.alliance_chest",["chest.alliance.90103"]="item.alliance_chest",["chest.alliance.90104"]="item.alliance_chest",["chest.alliance.90105"]="item.alliance_chest",["chest.alliance.90201"]="item.alliance_chest",["chest.alliance.90202"]="item.alliance_chest",["chest.alliance.90203"]="item.alliance_chest",["chest.alliance.90204"]="item.alliance_chest",["chest.alliance.90205"]="item.alliance_chest",["chest.alliance.90301"]="item.alliance_chest",["chest.alliance.90302"]="item.alliance_chest",["chest.alliance.90303"]="item.alliance_chest",["chest.alliance.90304"]="item.alliance_chest",["chest.alliance.90305"]="item.alliance_chest",["chest.alliance.90306"]="item.alliance_chest"},
 nodes = {["cat.cash_premium"]={d="hard_forbidden",m=0},["cat.basic_resource"]={d="allow"},["cat.token_currency"]={d="deny"},["cat.speedup"]={d="deny"},["cat.consumable_item"]={d="deny"},["cat.outcome"]={d="allow"},["currency.real_cash"]={d="hard_forbidden",m=0},["currency.frost_star"]={d="hard_forbidden",m=0},["currency.diamond"]={d="hard_forbidden",m=0},["currency.diamond_instant"]={d="hard_forbidden",m=0},["resource.meat"]={d="allow"},["resource.meat.box_1k"]={d="inherit"},["resource.meat.box_10k"]={d="inherit"},["resource.meat.box_100k"]={d="inherit"},["resource.wood"]={d="allow"},["resource.wood.box_1k"]={d="inherit"},["resource.wood.box_10k"]={d="inherit"},["resource.wood.box_100k"]={d="inherit"},["resource.coal"]={d="allow"},["resource.coal.box_1k"]={d="inherit"},["resource.coal.box_10k"]={d="inherit"},["resource.coal.box_100k"]={d="inherit"},["resource.iron"]={d="allow"},["resource.iron.box_1k"]={d="inherit"},["resource.iron.box_10k"]={d="inherit"},["resource.iron.box_100k"]={d="inherit"},["resource.steel"]={d="allow"},["currency.alliance_coin"]={d="allow"},["currency.arena_coin"]={d="deny"},["currency.life_essence"]={d="deny"},["currency.foundry_coin"]={d="deny"},["currency.canyon_coin"]={d="deny"},["currency.sunfire_token"]={d="deny"},["currency.fishing_token"]={d="deny"},["currency.event_token"]={d="deny"},["currency.vip_point"]={d="allow"},["currency.chief_stamina"]={d="allow"},["item.stamina_can_10"]={d="deny"},["item.stamina_can_50"]={d="deny"},["item.stamina_can_120"]={d="deny"},["speedup.general"]={d="deny"},["speedup.general.1m"]={d="deny"},["speedup.general.5m"]={d="deny"},["speedup.general.1h"]={d="deny"},["speedup.general.3h"]={d="deny"},["speedup.general.8h"]={d="deny"},["speedup.general.24h"]={d="deny"},["speedup.build"]={d="deny"},["speedup.build.1m"]={d="inherit"},["speedup.build.5m"]={d="inherit"},["speedup.build.1h"]={d="inherit"},["speedup.build.3h"]={d="deny"},["speedup.build.8h"]={d="deny"},["speedup.build.24h"]={d="deny"},["speedup.train"]={d="deny"},["speedup.train.1m"]={d="inherit"},["speedup.train.5m"]={d="inherit"},["speedup.train.1h"]={d="inherit"},["speedup.train.3h"]={d="inherit"},["speedup.train.8h"]={d="inherit"},["speedup.train.24h"]={d="inherit"},["speedup.research"]={d="deny"},["speedup.research.1m"]={d="inherit"},["speedup.research.5m"]={d="inherit"},["speedup.research.1h"]={d="inherit"},["speedup.research.3h"]={d="deny"},["speedup.research.8h"]={d="deny"},["speedup.research.24h"]={d="deny"},["speedup.heal"]={d="deny"},["speedup.heal.1m"]={d="inherit"},["speedup.heal.5m"]={d="inherit"},["speedup.heal.1h"]={d="deny"},["speedup.heal.3h"]={d="deny"},["speedup.heal.8h"]={d="deny"},["speedup.heal.24h"]={d="deny"},["speedup.expert"]={d="deny"},["speedup.expert.1m"]={d="inherit"},["speedup.expert.5m"]={d="inherit"},["speedup.expert.1h"]={d="inherit"},["speedup.expert.3h"]={d="inherit"},["speedup.expert.8h"]={d="inherit"},["speedup.expert.24h"]={d="inherit"},["speedup.march"]={d="deny"},["speedup.march.25pct"]={d="inherit"},["speedup.march.50pct"]={d="inherit"},["speedup.dragon_march"]={d="deny"},["speedup.dragon_march.25pct"]={d="inherit"},["speedup.dragon_march.50pct"]={d="inherit"},["item.silver_key"]={d="allow"},["item.gold_key"]={d="allow"},["item.hero_xp"]={d="allow"},["item.hero_shard"]={d="deny"},["item.hero_gear_stone"]={d="deny"},["item.chief_gear_mat"]={d="deny"},["item.pet_food"]={d="deny"},["item.alliance_chest"]={d="allow"},["item.teleport"]={d="deny"},["item.shield"]={d="deny"},["item.rename_card"]={d="deny"},["group.cash.vouchers"]={d="hard_forbidden",m=0},["group.resource.packs"]={d="inherit"},["item.paid_gift_packs"]={d="hard_forbidden",m=0},["res.500"]={d="inherit"},["res.501"]={d="inherit"},["res.502"]={d="inherit"},["res.503"]={d="inherit"},["res.504"]={d="inherit"},["res.505"]={d="inherit"},["res.506"]={d="inherit"},["res.507"]={d="inherit"},["res.508"]={d="inherit"},["res.509"]={d="inherit"},["res.510"]={d="inherit"},["item.100001"]={d="inherit"},["item.100002"]={d="inherit"},["item.100003"]={d="inherit"},["item.100004"]={d="inherit"},["item.100011"]={d="inherit"},["item.100015"]={d="inherit"},["item.100021"]={d="inherit"},["item.100025"]={d="inherit"},["item.100031"]={d="inherit"},["item.100035"]={d="inherit"},["item.100041"]={d="inherit"},["item.100045"]={d="inherit"},["item.100051"]={d="inherit"},["item.100052"]={d="inherit"},["item.100053"]={d="inherit"},["item.100054"]={d="inherit"},["item.100055"]={d="inherit"},["item.100061"]={d="inherit"},["item.100071"]={d="inherit"},["item.100072"]={d="inherit"},["item.100073"]={d="inherit"},["item.100074"]={d="inherit"},["item.100111"]={d="inherit"},["item.100112"]={d="inherit"},["item.100113"]={d="inherit"},["item.100114"]={d="inherit"},["item.100115"]={d="inherit"},["item.100121"]={d="inherit"},["item.100122"]={d="inherit"},["item.100123"]={d="inherit"},["item.100124"]={d="inherit"},["item.100125"]={d="inherit"},["item.100131"]={d="inherit"},["item.100132"]={d="inherit"},["item.100133"]={d="inherit"},["item.100134"]={d="inherit"},["item.100135"]={d="inherit"},["item.100141"]={d="inherit"},["item.100142"]={d="inherit"},["item.100143"]={d="inherit"},["item.100144"]={d="inherit"},["item.100145"]={d="inherit"},["item.620000"]={d="inherit"},["item.620001"]={d="inherit"},["item.620002"]={d="inherit"},["item.620003"]={d="inherit"},["item.620004"]={d="inherit"},["item.620005"]={d="inherit"},["item.620006"]={d="inherit"},["item.620098"]={d="hard_forbidden",m=0},["item.620099"]={d="hard_forbidden",m=0},["item.620100"]={d="hard_forbidden",m=0},["item.620101"]={d="hard_forbidden",m=0},["item.620102"]={d="hard_forbidden",m=0},["item.620103"]={d="hard_forbidden",m=0},["item.620104"]={d="hard_forbidden",m=0},["item.620105"]={d="hard_forbidden",m=0},["item.620107"]={d="hard_forbidden",m=0},["item.620120"]={d="hard_forbidden",m=0},["item.620121"]={d="hard_forbidden",m=0},["item.620122"]={d="hard_forbidden",m=0},["item.620123"]={d="hard_forbidden",m=0},["item.620124"]={d="hard_forbidden",m=0},["item.620125"]={d="hard_forbidden",m=0},["item.620126"]={d="hard_forbidden",m=0},["item.620152"]={d="inherit"},["item.620165"]={d="inherit"},["item.620237"]={d="inherit"},["item.620238"]={d="inherit"},["item.620286"]={d="inherit"},["item.620301"]={d="inherit"},["chest.alliance.90101"]={d="inherit"},["chest.alliance.90102"]={d="inherit"},["chest.alliance.90103"]={d="inherit"},["chest.alliance.90104"]={d="inherit"},["chest.alliance.90105"]={d="inherit"},["chest.alliance.90201"]={d="inherit"},["chest.alliance.90202"]={d="inherit"},["chest.alliance.90203"]={d="inherit"},["chest.alliance.90204"]={d="inherit"},["chest.alliance.90205"]={d="inherit"},["chest.alliance.90301"]={d="inherit"},["chest.alliance.90302"]={d="inherit"},["chest.alliance.90303"]={d="inherit"},["chest.alliance.90304"]={d="inherit"},["chest.alliance.90305"]={d="inherit"},["chest.alliance.90306"]={d="inherit"}},
 edges = {["edge:real_cash->frost_star"]={d="hard_forbidden",f="currency.real_cash",t="currency.frost_star",hf=true,m=0},["edge:real_cash->diamond"]={d="hard_forbidden",f="currency.real_cash",t="currency.diamond",hf=true,m=0},["edge:frost_star->diamond"]={d="hard_forbidden",f="currency.frost_star",t="currency.diamond",hf=true,m=0},["edge:diamond->diamond_instant"]={d="hard_forbidden",f="currency.diamond",t="currency.diamond_instant",hf=true,m=0},["edge:diamond->vip_point"]={d="hard_forbidden",f="currency.diamond",t="currency.vip_point",hf=true,m=0},["edge:diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:diamond->item.teleport"]={d="hard_forbidden",f="currency.diamond",t="item.teleport",hf=true,m=0},["edge:diamond_instant->outcome.building_upgrade"]={d="hard_forbidden",f="currency.diamond_instant",t="outcome.building_upgrade",hf=true,m=0},["edge:alliance_coin->speedup.build.5m"]={d="allow",f="currency.alliance_coin",t="speedup.build.5m"},["edge:alliance_coin->speedup.build.1h"]={d="allow",f="currency.alliance_coin",t="speedup.build.1h"},["edge:alliance_coin->speedup.research.1h"]={d="allow",f="currency.alliance_coin",t="speedup.research.1h"},["edge:alliance_coin->item.teleport"]={d="deny",f="currency.alliance_coin",t="item.teleport"},["edge:alliance_coin->item.stamina_can_50"]={d="deny",f="currency.alliance_coin",t="item.stamina_can_50"},["edge:alliance_coin->currency.vip_point"]={d="deny",f="currency.alliance_coin",t="currency.vip_point"},["edge:arena_coin->item.hero_gear_stone"]={d="inherit",f="currency.arena_coin",t="item.hero_gear_stone",inh=true},["edge:arena_coin->item.hero_shard"]={d="inherit",f="currency.arena_coin",t="item.hero_shard",inh=true},["edge:life_essence->outcome.island_prosperity"]={d="inherit",f="currency.life_essence",t="outcome.island_prosperity",inh=true},["edge:foundry_coin->item.chief_gear_mat"]={d="inherit",f="currency.foundry_coin",t="item.chief_gear_mat",inh=true},["edge:foundry_coin->speedup.general.1h"]={d="inherit",f="currency.foundry_coin",t="speedup.general.1h",inh=true},["edge:canyon_coin->item.chief_gear_mat"]={d="inherit",f="currency.canyon_coin",t="item.chief_gear_mat",inh=true},["edge:event_token->speedup.general.1h"]={d="inherit",f="currency.event_token",t="speedup.general.1h",inh=true},["edge:event_token->item.hero_shard"]={d="inherit",f="currency.event_token",t="item.hero_shard",inh=true},["edge:meat->vendor_speedup_build_5m"]={d="allow",f="resource.meat",t="speedup.build.5m"},["edge:meat->vendor_wood"]={d="allow",f="resource.meat",t="resource.wood"},["edge:meat_box_10k->meat"]={d="deny",f="resource.meat.box_10k",t="resource.meat"},["edge:wood_box_10k->wood"]={d="deny",f="resource.wood.box_10k",t="resource.wood"},["edge:coal_box_10k->coal"]={d="deny",f="resource.coal.box_10k",t="resource.coal"},["edge:iron_box_10k->iron"]={d="deny",f="resource.iron.box_10k",t="resource.iron"},["edge:meat->building_upgrade"]={d="allow",f="resource.meat",t="outcome.building_upgrade"},["edge:wood->building_upgrade"]={d="allow",f="resource.wood",t="outcome.building_upgrade"},["edge:coal->building_upgrade"]={d="allow",f="resource.coal",t="outcome.building_upgrade"},["edge:iron->troop_power"]={d="allow",f="resource.iron",t="outcome.troop_power"},["edge:steel->tech_research"]={d="allow",f="resource.steel",t="outcome.tech_research"},["edge:speedup.build->building_upgrade"]={d="inherit",f="speedup.build",t="outcome.building_upgrade",inh=true},["edge:speedup.train->troop_power"]={d="inherit",f="speedup.train",t="outcome.troop_power",inh=true},["edge:speedup.research->tech_research"]={d="inherit",f="speedup.research",t="outcome.tech_research",inh=true},["edge:speedup.heal->troop_healed"]={d="inherit",f="speedup.heal",t="outcome.troop_healed",inh=true},["edge:speedup.general->building_upgrade"]={d="inherit",f="speedup.general",t="outcome.building_upgrade",inh=true},["edge:speedup.general->tech_research"]={d="inherit",f="speedup.general",t="outcome.tech_research",inh=true},["edge:speedup.general->troop_power"]={d="inherit",f="speedup.general",t="outcome.troop_power",inh=true},["edge:speedup.march->wilderness_loot"]={d="inherit",f="speedup.march",t="outcome.wilderness_loot",inh=true},["edge:speedup.expert->expert_learning"]={d="inherit",f="speedup.expert",t="outcome.expert_learning",inh=true},["edge:speedup.dragon_march->wilderness_loot"]={d="inherit",f="speedup.dragon_march",t="outcome.wilderness_loot",inh=true},["edge:stamina_can_10->stamina"]={d="inherit",f="item.stamina_can_10",t="currency.chief_stamina",inh=true},["edge:stamina_can_50->stamina"]={d="inherit",f="item.stamina_can_50",t="currency.chief_stamina",inh=true},["edge:stamina_can_120->stamina"]={d="inherit",f="item.stamina_can_120",t="currency.chief_stamina",inh=true},["edge:stamina->wilderness_loot"]={d="allow",f="currency.chief_stamina",t="outcome.wilderness_loot"},["edge:wilderness_loot->meat_box_10k"]={d="allow",f="outcome.wilderness_loot",t="resource.meat.box_10k"},["edge:wilderness_loot->speedup.general.5m"]={d="allow",f="outcome.wilderness_loot",t="speedup.general.5m"},["edge:wilderness_loot->hero_shard"]={d="allow",f="outcome.wilderness_loot",t="item.hero_shard"},["edge:wilderness_loot->alliance_chest"]={d="allow",f="outcome.wilderness_loot",t="item.alliance_chest"},["edge:alliance_chest->diamond"]={d="allow",f="item.alliance_chest",t="currency.diamond"},["edge:alliance_chest->vip_point"]={d="allow",f="item.alliance_chest",t="currency.vip_point"},["edge:alliance_chest->speedup.general.5m"]={d="allow",f="item.alliance_chest",t="speedup.general.5m"},["edge:alliance_chest->stamina_can_10"]={d="allow",f="item.alliance_chest",t="item.stamina_can_10"},["edge:silver_key->hero_shard"]={d="allow",f="item.silver_key",t="item.hero_shard"},["edge:silver_key->speedup.general.5m"]={d="allow",f="item.silver_key",t="speedup.general.5m"},["edge:gold_key->hero_shard"]={d="allow",f="item.gold_key",t="item.hero_shard"},["edge:hero_xp->hero_growth"]={d="allow",f="item.hero_xp",t="outcome.hero_growth"},["edge:hero_shard->hero_growth"]={d="inherit",f="item.hero_shard",t="outcome.hero_growth",inh=true},["edge:hero_gear_stone->hero_growth"]={d="inherit",f="item.hero_gear_stone",t="outcome.hero_growth",inh=true},["edge:vip_point->chief_growth"]={d="allow",f="currency.vip_point",t="outcome.chief_growth"},["edge:chief_gear_mat->chief_growth"]={d="inherit",f="item.chief_gear_mat",t="outcome.chief_growth",inh=true},["edge:pet_food->pet_growth"]={d="inherit",f="item.pet_food",t="outcome.pet_growth",inh=true},["edge:meta:store:701:currency.diamond->item.100113"]={d="hard_forbidden",f="currency.diamond",t="item.100113",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100123"]={d="hard_forbidden",f="currency.diamond",t="item.100123",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100133"]={d="hard_forbidden",f="currency.diamond",t="item.100133",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100143"]={d="hard_forbidden",f="currency.diamond",t="item.100143",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500222"]={d="hard_forbidden",f="currency.diamond",t="item.500222",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.5m",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500221"]={d="hard_forbidden",f="currency.diamond",t="item.500221",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.100073"]={d="hard_forbidden",f="currency.diamond",t="item.100073",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.1h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500231"]={d="hard_forbidden",f="currency.diamond",t="item.500231",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.3h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.3h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500200"]={d="hard_forbidden",f="currency.diamond",t="item.500200",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500210"]={d="hard_forbidden",f="currency.diamond",t="item.500210",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301601"]={d="hard_forbidden",f="currency.diamond",t="item.301601",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301501"]={d="hard_forbidden",f="currency.diamond",t="item.301501",hf=true,m=0},["edge:meta:store:701:currency.diamond->speedup.general.8h"]={d="hard_forbidden",f="currency.diamond",t="speedup.general.8h",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500220"]={d="hard_forbidden",f="currency.diamond",t="item.500220",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301401"]={d="hard_forbidden",f="currency.diamond",t="item.301401",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301301"]={d="hard_forbidden",f="currency.diamond",t="item.301301",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.500240"]={d="hard_forbidden",f="currency.diamond",t="item.500240",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301201"]={d="hard_forbidden",f="currency.diamond",t="item.301201",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.301701"]={d="hard_forbidden",f="currency.diamond",t="item.301701",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.610104"]={d="hard_forbidden",f="currency.diamond",t="item.610104",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.570310"]={d="hard_forbidden",f="currency.diamond",t="item.570310",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600047"]={d="hard_forbidden",f="currency.diamond",t="item.600047",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600022"]={d="hard_forbidden",f="currency.diamond",t="item.600022",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600023"]={d="hard_forbidden",f="currency.diamond",t="item.600023",hf=true,m=0},["edge:meta:store:701:currency.diamond->item.600024"]={d="hard_forbidden",f="currency.diamond",t="item.600024",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.5m"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.5m",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.100072"]={d="hard_forbidden",f="currency.diamond",t="item.100072",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.620000"]={d="hard_forbidden",f="currency.diamond",t="item.620000",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.610101"]={d="hard_forbidden",f="currency.diamond",t="item.610101",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.meat"]={d="hard_forbidden",f="currency.diamond",t="resource.meat",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.wood"]={d="hard_forbidden",f="currency.diamond",t="resource.wood",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.coal"]={d="hard_forbidden",f="currency.diamond",t="resource.coal",hf=true,m=0},["edge:meta:store:801:currency.diamond->resource.iron"]={d="hard_forbidden",f="currency.diamond",t="resource.iron",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.heal.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.heal.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:store:801:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.train.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.train.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.build.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.build.1h",hf=true,m=0},["edge:meta:store:801:currency.diamond->speedup.research.1h"]={d="hard_forbidden",f="currency.diamond",t="speedup.research.1h",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500202"]={d="hard_forbidden",f="currency.diamond",t="item.500202",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500201"]={d="hard_forbidden",f="currency.diamond",t="item.500201",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500212"]={d="hard_forbidden",f="currency.diamond",t="item.500212",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.500211"]={d="hard_forbidden",f="currency.diamond",t="item.500211",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.100071"]={d="hard_forbidden",f="currency.diamond",t="item.100071",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.610110"]={d="hard_forbidden",f="currency.diamond",t="item.610110",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.silver_key"]={d="hard_forbidden",f="currency.diamond",t="item.silver_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.gold_key"]={d="hard_forbidden",f="currency.diamond",t="item.gold_key",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600011"]={d="hard_forbidden",f="currency.diamond",t="item.600011",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.600046"]={d="hard_forbidden",f="currency.diamond",t="item.600046",hf=true,m=0},["edge:meta:fixed_store:201:currency.diamond->item.stamina_can_10"]={d="hard_forbidden",f="currency.diamond",t="item.stamina_can_10",hf=true,m=0}},
+}
+_G.GM_MODULE_POLICY = {
+schemaVersion = "1.0",
+policyHash = "36916c6fe628c0b3",
+modules = {
+["alliance.tech_donate"] = {enabled=true, kind="ocr_threshold", cooldownSec=27000, ocr={["mode"]="number",["polarity"]="white_on_red",["whitelist"]="0123456789",["op"]=">=",["threshold"]=25}, params={["minDonationsToEnter"]=25,["maxDonationsPerVisit"]=25,["refillCooldownSec"]=27000}},
+["alliance.chest"] = {enabled=true, kind="red_dot", cooldownSec=300, anyAnchors={"signal_alliance_chest_red","btn_alliance_chest_tile"}, params={["maxChestClaims"]=10}},
+["alliance.help"] = {enabled=true, kind="red_dot", cooldownSec=180, anyAnchors={"signal_alliance_help_red","btn_alliance_help_tile"}},
+["alliance.territory_warehouse"] = {enabled=true, kind="schedule_window", cooldownSec=43200, anyAnchors={"btn_alliance_territory_tile"}, params={["warehouseCooldownHours"]=12}},
+["alliance.shop"] = {enabled=true, kind="schedule_window", cooldownSec=43200, anyAnchors={"btn_alliance_shop_tile"}, params={["maxShopBuys"]=6}},
+["alliance_pipeline"] = {enabled=true, kind="composite", cooldownSec=180, anyAnchors={"signal_hud_alliance_red","hud_btn_alliance"}},
+["daily_missions"] = {enabled=true, kind="todo_or_badge", cooldownSec=180, anyAnchors={"signal_hud_missions_badge","signal_hud_missions_badge_v2"}, params={["claimMilestoneChests"]=true,["followTodoTasks"]=false}},
+["world_gather"] = {enabled=true, kind="queue_idle", cooldownSec=180, anyAnchors={"hud_world_btn"}, params={["targetMineLevel"]=6,["resourcePriority"]="auto_balanced",["reserveMarchSlots"]=0}},
+["quick_troops_and_barracks"] = {enabled=true, kind="queue_idle", cooldownSec=120, anyAnchors={"quick_queue_tab_collapsed","quick_queue_troop_idle"}, params={["targetTroopTier"]=0,["troopTypeFocus"]="all",["allowTrainingSpeedups"]=false}},
+["furnace_climb"] = {enabled=true, kind="queue_idle", cooldownSec=90, anyAnchors={"quick_queue_tab_collapsed"}, params={["allowBuildSpeedups"]=true,["targetFurnaceLevel"]=25}},
+["academy_research"] = {enabled=true, kind="queue_idle", cooldownSec=180, anyAnchors={"quick_queue_tab_collapsed"}, params={["researchBranch"]="growth"}},
+["hospital"] = {enabled=true, kind="bubble_signal", cooldownSec=300, anyAnchors={"signal_city_hospital_wounded_bubble"}, params={["healBatchMinutes"]=30}},
+["exploration"] = {enabled=true, kind="ocr_threshold", cooldownSec=300, anyAnchors={"signal_hud_explore_red","hud_btn_explore"}, params={["idleChestMinHours"]=4,["allowStagePush"]=true}},
+["hero_hall_and_recruit"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_hero_red"}, params={["minKeysToRecruit"]=1}},
+["hero_equip"] = {enabled=true, kind="schedule_window", cooldownSec=14400, anyAnchors={"signal_hud_hero_red"}},
+["arena_daily_free"] = {enabled=true, kind="ocr_threshold", cooldownSec=3600, anyAnchors={"signal_hud_missions_badge"}, params={["minFreeAttempts"]=1,["maxOpponentPowerPct"]=95}},
+["lighthouse_intel"] = {enabled=true, kind="red_dot", cooldownSec=300, anyAnchors={"hud_world_btn","hud_world_btn_intel"}, params={["minStaminaReserve"]=20}},
+["mail_claim"] = {enabled=true, kind="red_dot", cooldownSec=180, anyAnchors={"signal_hud_mail_badge","signal_hud_mail_badge_v2","signal_hud_mail_badge_v3"}},
+["checkin_and_login_gifts"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_7day_red","signal_hud_7day_calendar_red"}},
+["vip_daily_points"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_vip_red"}},
+["regular_events"] = {enabled=true, kind="red_dot", cooldownSec=180, anyAnchors={"signal_hud_events_regular_red"}},
+["seasonal_harvest_feast"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_harvest_feast_red"}},
+["alliance_red_packet"] = {enabled=true, kind="bubble_signal", cooldownSec=120, anyAnchors={"signal_hud_red_packet"}},
+["chief_orders"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"hud_btn_chief_orders_red"}},
+["survivors"] = {enabled=true, kind="bubble_signal", cooldownSec=240, anyAnchors={"signal_hud_survivor_arrive_card","signal_hud_survivor_vacant_glow","signal_hud_survivor_vacant"}},
+["resource_shortage_and_bag"] = {enabled=true, kind="state_gate", cooldownSec=180, anyAnchors={"signal_hud_bag_red"}, params={["allowAutoBagRefill"]=false}},
+["guide_progression"] = {enabled=true, kind="todo_or_badge", cooldownSec=180, anyAnchors={"quest_scroll_icon","quest_tracker_banner"}},
+["store"] = {enabled=true, kind="schedule_window", cooldownSec=14400, anyAnchors={"quick_queue_tab_collapsed"}, params={["minDiscountPct"]=50}},
+["ranked_events"] = {enabled=true, kind="schedule_window", cooldownSec=10800, anyAnchors={"signal_hud_events_regular_red"}},
+["auto_rally"] = {enabled=true, kind="schedule_window", cooldownSec=27000, anyAnchors={"hud_btn_alliance"}, params={["renewIntervalHours"]=7.5}},
+["bank_embassy"] = {enabled=true, kind="todo_or_badge", cooldownSec=14400, anyAnchors={"quick_queue_tab_collapsed"}},
+["player"] = {enabled=true, kind="red_dot", cooldownSec=21600, anyAnchors={"quick_queue_tab_collapsed"}},
+["trap_joy"] = {enabled=true, kind="schedule_window", cooldownSec=10800, anyAnchors={"hud_btn_alliance"}},
+["merc_duel"] = {enabled=true, kind="schedule_window", cooldownSec=10800, anyAnchors={"hud_btn_alliance"}},
+["rank"] = {enabled=true, kind="red_dot", cooldownSec=21600, anyAnchors={"signal_hud_rank_red"}},
+["trials"] = {enabled=true, kind="schedule_window", cooldownSec=14400, anyAnchors={"quick_queue_tab_collapsed"}},
+["truck"] = {enabled=true, kind="schedule_window", cooldownSec=10800, anyAnchors={"quick_queue_tab_collapsed"}},
+["mobilization"] = {enabled=true, kind="schedule_window", cooldownSec=10800, anyAnchors={"hud_btn_alliance"}},
+["autoloop_hub"] = {enabled=true, kind="system_support", cooldownSec=0},
+["global_interrupts_and_nav"] = {enabled=true, kind="system_support", cooldownSec=0},
+},
 }
 package.loaded["whiteout.common_anchors"] = nil
 package.preload["whiteout.common_anchors"] = function(...)
@@ -2849,6 +3460,18 @@ similarity = 88,
 tapOffset = { -10, 5 },
 attach = "bottom_right",
 },
+signal_hud_alliance_red = {
+mainColor = "0xFE3939",
+offsets = "14|22|0x5276AF,0|13|0xC61619,7|4|0x823D5B,-4|-9|0xEF6E6E,3|0|0xDC2B2B",
+region = { 1110, 2330, 1190, 2425 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -80, 69 },
+capture = { 1440, 2560 },
+attach = "bottom_right",
+},
 alliance_join_screen_marker = {
 mainColor = "0x4472A4",
 offsets = "-178|66|0xE0F0F3,106|66|0xE1F0F3,-107|13|0x537BA7,106|-40|0xE1F0F3,35|13|0xB2C6D6,-178|-40|0xE0F0F3,-36|66|0xE0F0F3",
@@ -2901,12 +3524,36 @@ similarity = 88,
 tapOffset = { 201, -57 },
 attach = "top_right",
 },
+signal_alliance_help_red = {
+mainColor = "0xE62A2A",
+offsets = "6|17|0x0D4B88,0|-8|0xD02D2D,0|-4|0xE73A3A,-7|-17|0xA9233B,-10|-17|0xC12327",
+region = { 1290, 1990, 1435, 2250 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -234, 86 },
+capture = { 1440, 2560 },
+attach = "top_right",
+},
 btn_alliance_chest_tile = {
 mainColor = "0x03DAFD",
 offsets = "-43|-74|0xD27416,29|-119|0x4E7FA9,-87|-15|0xFAFEF9,-87|-119|0x08529C,-15|-89|0x5496FF",
 region = { 732, 1290, 926, 1580 },
 similarity = 88,
 tapOffset = { 172, -52 },
+attach = "top_right",
+},
+signal_alliance_chest_red = {
+mainColor = "0xED3030",
+offsets = "22|-32|0x0D4B88,3|-16|0xFC4949,22|10|0x0D4B88,3|0|0xC91618,18|10|0x0D4B88",
+region = { 1290, 1180, 1435, 1440 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -227, 84 },
+capture = { 1440, 2560 },
 attach = "top_right",
 },
 btn_alliance_tech_tile = {
@@ -3038,12 +3685,36 @@ similarity = 86,
 tapOffset = { 87, 90 },
 attach = "center",
 },
+alliance_tech_node_donatable = {
+mainColor = "0xE5960E",
+offsets = "141|52|0x0D457D,81|0|0xC1DAFF,141|7|0xB16A06,81|32|0x70544E,20|45|0x12385F,-20|52|0x0D457D",
+region = { 80, 620, 1360, 2400 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 60, -70 },
+capture = { 1440, 2560 },
+attach = "center",
+},
 btn_alliance_shop_tile = {
 mainColor = "0x00DAFC",
 offsets = "-112|-16|0xE83933,-64|48|0x125798,-48|-64|0xF5F7F6,-128|32|0x7C9EC1,-128|-64|0x5CE0FC",
 region = { 48, 1780, 274, 2120 },
 similarity = 88,
 tapOffset = { 135, 0 },
+attach = "top_left",
+},
+signal_alliance_shop_red = {
+mainColor = "0xFF1E1F",
+offsets = "-21|-11|0x28BEFF,11|26|0x0A437A,-21|26|0x3D94E5,-11|0|0xD8160D,5|-16|0xFF1E1F",
+region = { 620, 1730, 740, 1990 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -326, 80 },
+capture = { 1440, 3200 },
 attach = "top_left",
 },
 btn_alliance_territory_tile = {
@@ -3307,10 +3978,14 @@ attach = "center",
 },
 btn_alliance_shop_buy_coin = {
 mainColor = "0xFFB80F",
-offsets = "-19|-49|0x527BA7,47|-59|0xE5EEF6,56|-29|0x604918,19|-39|0x7EA5CA,37|-78|0xD99D0A",
-region = { 490, 1975, 720, 2125 },
-similarity = 88,
-tapOffset = { 131, -39 },
+offsets = "-64|32|0x365E89,-16|48|0xF7F9FD,-32|16|0x7DA5CA,-64|64|0xFFB80F,0|64|0xFEB80F,-24|64|0x648BB5",
+region = { 460, 1950, 740, 2140 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 95, 33 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 alliance_shop_item_1h_research = {
@@ -3456,12 +4131,16 @@ capture = { 1440, 3200 },
 attach = "bottom_left",
 },
 btn_alliance_tech_donate_blue = {
-mainColor = "0x50A6FD",
-offsets = "-19|14|0x0D0D0D,37|34|0xFEFEFE,0|7|0x2E5F95,-37|55|0x3D7FC3,0|48|0x20354C",
-region = { 897, 2352, 1143, 2463 },
-similarity = 88,
-tapOffset = { 0, 65 },
-attach = "bottom_right",
+mainColor = "0x4FA5FC",
+offsets = "209|-267|0xBFD0E8,-125|-267|0xBFD1E8,209|-33|0x9AE4FE,42|-267|0x7EA1C5,-125|-100|0xDAE6F7,167|-100|0x4F6D8C,-125|0|0x4FA5FC,0|-133|0xDBE7F7",
+region = { 830, 2260, 1060, 2475 },
+similarity = 90,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 77, 54 },
+capture = { 1440, 3200 },
+attach = "center",
 },
 hud_btn_missions = {
 mainColor = "0xBF5708",
@@ -5537,14 +6216,14 @@ capture = { 720, 1280 },
 attach = "center",
 },
 research_modal_maxed_badge = {
-mainColor = "0x124975",
-offsets = "30|13|0xF7F6E9,42|17|0x6A778B,12|0|0x383B55,24|0|0x2B476D,18|13|0x4D5E78,12|17|0x626F83",
-region = { 96, 414, 194, 470 },
-similarity = 92,
+mainColor = "0x144874",
+offsets = "31|18|0xDAE6F6,-19|11|0x6A778B,6|7|0x4C5D78,-6|15|0xC1DAFF,31|0|0x5F6C81,12|4|0xF7F6E9",
+region = { 88, 410, 210, 495 },
+similarity = 91,
 minScore = 0.96,
 fallback = false,
 strictRegion = true,
-tapOffset = { 18, 10 },
+tapOffset = { 6, 9 },
 capture = { 720, 1280 },
 attach = "center",
 },
@@ -12426,6 +13105,110 @@ or (anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quie
 or (anchors.btn_alliance_territory_tile and r.exists("btn_alliance_territory_tile", { quiet = true }))
 or false
 end
+local function getDevScreenSize()
+if type(getScreenSize) == "function" then
+local ok, w, h = pcall(getScreenSize)
+if ok and type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then
+return w, h
+end
+end
+return 1440, 3200
+end
+local function getSoloOcrOverride(key)
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
+if type(sp) == "table" and sp[key] ~= nil then
+return tonumber(sp[key])
+end
+return nil
+end
+local function isPolicyCooldownActive(r, moduleKey)
+if not r or type(r.persist) ~= "table" or type(r.persist.get) ~= "function" then
+return false
+end
+local cdUntil = tonumber(r.persist.get("cond_cd:" .. tostring(moduleKey or "")))
+return type(cdUntil) == "number" and os.time() < cdUntil
+end
+local function isPolicyModuleEnabled(r, moduleKey)
+if type(r.getModulePolicy) == "function" then
+local mp = r.getModulePolicy(moduleKey)
+if type(mp) == "table" and mp.enabled == false then
+return false
+end
+end
+return true
+end
+local function computeTechBadgeOcrSpec(r, anchors)
+local devW, devH = getDevScreenSize()
+if anchors and anchors.btn_alliance_tech_tile then
+local px, py, m = r.find("btn_alliance_tech_tile", { quiet = true })
+if px then
+local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+return {
+region = {
+math.max(0, math.floor(px + 529 * sx + 0.5)),
+math.max(0, math.floor(py - 116 * sy + 0.5)),
+math.min(devW - 1, math.floor(px + 620 * sx + 0.5)),
+math.min(devH - 1, math.floor(py - 50 * sy + 0.5)),
+},
+capture = { devW, devH },
+attach = "top_right",
+mode = "number",
+polarity = "white_on_red",
+whitelist = "0123456789",
+}
+end
+end
+return {
+region = { 1315, 1748, 1406, 1814 },
+capture = { 1440, 2560 },
+attach = "top_right",
+mode = "number",
+polarity = "white_on_red",
+whitelist = "0123456789",
+}
+end
+local function computeTechModalRatioOcrSpec(r, px, py, m)
+local devW, devH = getDevScreenSize()
+local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+return {
+region = {
+math.max(0, math.floor(px + 60 * sx + 0.5)),
+math.max(0, math.floor(py - 125 * sy + 0.5)),
+math.min(devW - 1, math.floor(px + 225 * sx + 0.5)),
+math.min(devH - 1, math.floor(py - 65 * sy + 0.5)),
+},
+capture = { devW, devH },
+attach = "center",
+mode = "ratio",
+polarity = "dark_on_light",
+whitelist = "0123456789/",
+}
+end
+function M.hasAnyDueSubflow(r, anchors)
+if not isPolicyModuleEnabled(r, "alliance_pipeline") then
+return false, "disabled_by_policy"
+end
+local hasHudRed = anchors and anchors.signal_hud_alliance_red
+and r.exists("signal_hud_alliance_red", { quiet = true }) or false
+local chestDue = isPolicyModuleEnabled(r, "alliance.chest") and not isPolicyCooldownActive(r, "alliance.chest")
+local helpDue = isPolicyModuleEnabled(r, "alliance.help") and not isPolicyCooldownActive(r, "alliance.help")
+local techDue = isPolicyModuleEnabled(r, "alliance.tech_donate") and not isPolicyCooldownActive(r, "alliance.tech_donate")
+local whDue = isPolicyModuleEnabled(r, "alliance.territory_warehouse")
+and not isPolicyCooldownActive(r, "alliance.territory_warehouse")
+local shopDue = isPolicyModuleEnabled(r, "alliance.shop") and not isPolicyCooldownActive(r, "alliance.shop")
+if hasHudRed and (chestDue or helpDue or techDue) then
+return true, "hud_red_badge"
+end
+if shopDue or whDue then
+return true, shopDue and "shop_window_due" or "warehouse_window_due"
+end
+if not isPolicyCooldownActive(r, "alliance_pipeline") and (techDue or chestDue or helpDue) then
+return true, "periodic_hub_probe"
+end
+return false, "all_subflows_on_cooldown"
+end
 function M.isTerritoryScreen(r, anchors)
 if not anchors or not anchors.alliance_territory_screen_marker then return false end
 if nav.isOnCityOrWorldHud(r, anchors) then return false end
@@ -12436,12 +13219,16 @@ if not anchors or not anchors.alliance_warehouse_modal_marker then return false 
 if nav.isOnCityOrWorldHud(r, anchors) then return false end
 return r.exists("alliance_warehouse_modal_marker", { quiet = true })
 end
-local function isWarehouseCooldownReady(r)
+local function isWarehouseCooldownReady(r, cooldownSec)
+local cd = tonumber(cooldownSec) or WAREHOUSE_COOLDOWN_SEC
+if isPolicyCooldownActive(r, "alliance.territory_warehouse") then
+return false
+end
 if type(r.persistGet) ~= "function" then
 return true
 end
 local lastTs = tonumber(r.persistGet("alliance_warehouse_ts")) or 0
-return (os.time() - lastTs) >= WAREHOUSE_COOLDOWN_SEC
+return (os.time() - lastTs) >= cd
 end
 local function isApplyCooldownReady(r)
 if type(r.persistGet) ~= "function" then
@@ -12625,9 +13412,6 @@ local nextState = opts.nextState
 local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
 local autoJoinOpen = opts.autoJoinOpen ~= false
-local maxTechDonations = tonumber(opts.maxTechDonations) or 25
-local maxChestClaims = tonumber(opts.maxChestClaims) or 10
-local maxShopBuys = tonumber(opts.maxShopBuys) or 6
 local delay = (tracker and tracker.actionDelayMs) or 650
 local sEnter = prefix .. "_enter"
 local sAction = prefix .. "_action"
@@ -12639,14 +13423,19 @@ exitTicks = 0,
 exitLoops = 0,
 welcomeJoinTapped = false,
 joinTapped = false,
+activeSubflow = nil,
+skippedAnyByCondition = false,
+chestChecked = false,
 chestOpened = false,
 chestGiftsChecked = false,
 chestLootChecked = false,
 chestClaims = 0,
+warehouseChecked = false,
 territoryOpened = false,
 warehouseOpened = false,
 warehouseClaimed = false,
 warehouseDone = false,
+shopChecked = false,
 shopOpened = false,
 shopDone = false,
 shopWeeklyChecked = false,
@@ -12661,9 +13450,15 @@ insufficientTokens = false,
 freeRefreshes = 0,
 lastItemKey = nil,
 },
+techChecked = false,
 techOpened = false,
+techEnteringTicks = 0,
+techPassedHubOcr = false,
+techModalRatioChecked = false,
+techModalShortReason = nil,
 techNodeTapped = false,
 techDonated = 0,
+helpChecked = false,
 helpOpened = false,
 helpTapped = false,
 }
@@ -12674,14 +13469,19 @@ st.exitTicks = 0
 st.exitLoops = 0
 st.welcomeJoinTapped = false
 st.joinTapped = false
+st.activeSubflow = nil
+st.skippedAnyByCondition = false
+st.chestChecked = false
 st.chestOpened = false
 st.chestGiftsChecked = false
 st.chestLootChecked = false
 st.chestClaims = 0
+st.warehouseChecked = false
 st.territoryOpened = false
 st.warehouseOpened = false
 st.warehouseClaimed = false
 st.warehouseDone = false
+st.shopChecked = false
 st.shopOpened = false
 st.shopDone = false
 st.shopWeeklyChecked = false
@@ -12694,16 +13494,64 @@ st.shop.secondaryTabChecked = false
 st.shop.insufficientTokens = false
 st.shop.freeRefreshes = 0
 st.shop.lastItemKey = nil
+st.techChecked = false
 st.techOpened = false
+st.techEnteringTicks = 0
+st.techPassedHubOcr = false
+st.techModalRatioChecked = false
+st.techModalShortReason = nil
 st.techNodeTapped = false
 st.techDonated = 0
+st.helpChecked = false
 st.helpOpened = false
 st.helpTapped = false
 end
+local function openSubflow(r, name, meta)
+if st.activeSubflow and st.activeSubflow ~= name then
+if type(r.exitSubflow) == "function" then
+r.exitSubflow(st.activeSubflow, { outcome = "standby", reason = "switched_subflow" })
+end
+end
+if st.activeSubflow ~= name then
+st.activeSubflow = name
+if type(r.enterSubflow) == "function" then
+r.enterSubflow(name, meta)
+end
+end
+end
+local function closeSubflow(r, name, exitOpts)
+local target = name or st.activeSubflow
+if not target then return end
+if st.activeSubflow == target or name ~= nil then
+if type(r.exitSubflow) == "function" then
+r.exitSubflow(target, exitOpts or { outcome = "empty" })
+end
+if st.activeSubflow == target then
+st.activeSubflow = nil
+end
+end
+end
+local function readParam(r, modKey, paramKey, fallback)
+if type(r.getModuleParam) == "function" then
+local val = r.getModuleParam(modKey, paramKey, fallback)
+if val ~= nil then return val end
+end
+return fallback
+end
+local function markCond(r, modKey, outcome, condOpts)
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition(modKey, outcome, condOpts)
+end
+end
 local function finishFlow(r, reason)
-local wasEmpty = (not st.joinTapped and st.chestClaims == 0 and st.shopBought == 0
-and st.techDonated == 0 and not st.helpTapped and not st.warehouseClaimed)
-if wasEmpty and type(onEmptyVisit) == "function" then
+if st.activeSubflow then
+closeSubflow(r, st.activeSubflow, { outcome = "standby", reason = reason or "alliance_complete" })
+end
+local hadYield = st.joinTapped or st.chestClaims > 0 or st.shopBought > 0
+or st.techDonated > 0 or st.helpTapped or st.warehouseClaimed
+if not hadYield and st.skippedAnyByCondition then
+markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = 1800 })
+elseif not hadYield and type(onEmptyVisit) == "function" then
 onEmptyVisit(r, reason or "alliance_complete")
 end
 resetFlow()
@@ -12758,27 +13606,118 @@ end
 end)
 rt.state(sAction, function(r)
 tracker.inAllianceFlow = true
-if anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }) then
+local minTechDonations = tonumber(opts.minTechDonations)
+or tonumber(readParam(r, "alliance.tech_donate", "minDonationsToEnter", 25)) or 25
+local maxTechDonations = tonumber(opts.maxTechDonations)
+or tonumber(readParam(r, "alliance.tech_donate", "maxDonationsPerVisit", 25)) or 25
+local techRefillCooldownSec = tonumber(readParam(r, "alliance.tech_donate", "refillCooldownSec", 27000)) or 27000
+local maxChestClaims = tonumber(opts.maxChestClaims)
+or tonumber(readParam(r, "alliance.chest", "maxChestClaims", 10)) or 10
+local warehouseCooldownSec = (tonumber(readParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12) * 3600
+local maxShopBuys = tonumber(opts.maxShopBuys)
+or tonumber(readParam(r, "alliance.shop", "maxShopBuys", 6)) or 6
+if st.techOpened and not st.shopOpened and anchors.modal_get_more_header
+and r.exists("modal_get_more_header", { quiet = true }) then
+tracker.needResourceRefill = true
+st.techModalShortReason = "resource_shortage"
+if anchors.modal_get_more_close_x
+and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 400 }) then
+r.trace("daily_alliance_tech_resource_shortage", { donated = st.techDonated })
+return
+end
+r.key("back", { afterMs = delay + 400 })
+return
+end
+if anchors.btn_alliance_tech_donate_blue then
+local dpx, dpy, dm = r.find("btn_alliance_tech_donate_blue", { quiet = true })
+local devW = select(1, getDevScreenSize())
+if dpx and dpx >= math.floor(devW * 0.50) then
+openSubflow(r, "alliance:tech", { source = "donate_modal" })
+st.techChecked = true
 st.techOpened = true
+st.techEnteringTicks = 0
 st.techNodeTapped = true
 st.waitTicks = 0
-if st.techDonated < maxTechDonations and not tracker.needResourceRefill then
-if r.tapAnchor("btn_alliance_tech_donate_blue", { quiet = true, afterMs = math.min(delay, 380) }) then
+if st.techDonated == 0 and not st.techModalRatioChecked then
+st.techModalRatioChecked = true
+local mockModalVal = getSoloOcrOverride("alliance.tech_donate_modal")
+local curCnt = mockModalVal
+if curCnt == nil and type(r.ocrRatio) == "function" then
+local ratioSpec = computeTechModalRatioOcrSpec(r, dpx, dpy, dm)
+local cVal = r.ocrRatio(ratioSpec, { label = "alliance.tech_donate_modal" })
+curCnt = cVal
+end
+if curCnt ~= nil and curCnt < minTechDonations and not st.techPassedHubOcr then
+local refillSec = math.max(1200, math.min(techRefillCooldownSec, (minTechDonations - curCnt) * 1200))
+st.techModalShortReason = "ocr_below_threshold"
+st.skippedAnyByCondition = true
+markCond(r, "alliance.tech_donate", "below_threshold", { cooldownSec = refillSec })
+r.trace("module_condition_skipped", {
+module = "alliance.tech_donate",
+reason = "ocr_below_threshold",
+gated = true,
+observed = curCnt,
+threshold = minTechDonations,
+})
+if anchors.modal_upgrade_close_x
+and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
+return
+end
+end
+end
+if st.techModalShortReason == nil and st.techDonated < maxTechDonations and not tracker.needResourceRefill then
+local spec = anchors.btn_alliance_tech_donate_blue
+local sx = (dm and dm.scaleX) or select(1, r.getScale()) or 1.0
+local sy = (dm and dm.scaleY) or select(2, r.getScale()) or 1.0
+local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+local tx, ty = dpx + ox * sx, dpy + oy * sy
+local safeOk, unsafeReason = isSafeAllianceTap(r, tx, ty, opts)
+if not safeOk then
+st.techModalShortReason = unsafeReason
+r.trace("alliance_hazard_blocked", { phase = "tech_donate", reason = unsafeReason })
+else
+local commitFlag = opts.techCommit == true
+local ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = commitFlag,
+anchor = "btn_alliance_tech_donate_blue",
+label = "btn_alliance_tech_donate_blue",
+afterMs = math.min(delay, 320),
+})
+if ok then
 r.resetStagnation()
+if tag == "dry_commit" then
+st.techDonated = st.techDonated + 1
+r.trace("daily_alliance_tech_dry_commit", { count = st.techDonated })
+markCond(r, "alliance.tech_donate", "full_complete", { cooldownSec = techRefillCooldownSec })
+if anchors.modal_upgrade_close_x then
+r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 })
+end
+return
+end
 st.techDonated = st.techDonated + 1
 if summary then
 summary.allianceTechDonated = (summary.allianceTechDonated or 0) + 1
 end
-r.trace("daily_alliance_tech_donated", { count = st.techDonated })
+r.trace("daily_alliance_tech_donated", {
+count = st.techDonated,
+maxDonations = maxTechDonations,
+})
 return
 end
 end
-if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
+end
+if anchors.modal_upgrade_close_x
+and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 350 }) then
 r.trace("daily_alliance_tech_modal_close", { donated = st.techDonated })
 return
 end
 end
+end
 if M.isWarehouseModalOpen(r, anchors) or M.isTerritoryScreen(r, anchors) then
+openSubflow(r, "alliance:warehouse", {})
+st.warehouseChecked = true
 st.territoryOpened = true
 st.waitTicks = 0
 if not st.warehouseDone then
@@ -12804,11 +13743,19 @@ r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 })
 return
 end
 if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "alliance_territory_done" }) then
+markCond(r, "alliance.territory_warehouse", "full_complete", { cooldownSec = warehouseCooldownSec })
+closeSubflow(r, "alliance:warehouse", {
+outcome = st.warehouseClaimed and "success" or "standby",
+count = st.warehouseClaimed and 1 or 0,
+reason = st.warehouseClaimed and "claimed" or "warehouse_empty",
+})
 r.trace("alliance_territory_done", { claimed = st.warehouseClaimed == true })
 return
 end
 end
 if nav.isAllianceChestScreen(r, anchors) then
+openSubflow(r, "alliance:chest", {})
+st.chestChecked = true
 st.chestOpened = true
 st.waitTicks = 0
 if st.chestClaims < (maxChestClaims + 3)
@@ -12850,6 +13797,13 @@ r.trace("daily_alliance_chest_switch_loot", {})
 return
 end
 if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
+if st.chestClaims > 0 then
+markCond(r, "alliance.chest", "completed", { cooldownSec = 300 })
+closeSubflow(r, "alliance:chest", { outcome = "success", count = st.chestClaims, reason = "claimed" })
+else
+markCond(r, "alliance.chest", "empty_backoff", { cooldownSec = 1800 })
+closeSubflow(r, "alliance:chest", { outcome = "standby", count = 0, reason = "already_claimed" })
+end
 r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })
 return
 end
@@ -12858,6 +13812,8 @@ local onAllianceShopCtx = nav.isAllianceShopScreen(r, anchors)
 or select(1, sharedShop.isConfirmModalOpen(r, anchors))
 or (st.shopOpened and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
 if onAllianceShopCtx then
+openSubflow(r, "alliance:shop", {})
+st.shopChecked = true
 st.shopOpened = true
 st.shop.opened = true
 local shopStatus, shopDetail = sharedShop.stepBuy(r, anchors, nav, tracker, st.shop, {
@@ -12899,6 +13855,28 @@ return
 end
 st.waitTicks = 0
 st.shopDone = true
+if st.shopBought > 0 or shopStatus == "dry_commit" then
+markCond(r, "alliance.shop", "full_complete")
+closeSubflow(r, "alliance:shop", {
+outcome = "success",
+count = math.max(1, st.shopBought),
+reason = shopStatus == "dry_commit" and "dry_commit" or "bought_complete",
+})
+elseif shopStatus == "shop_hazard_blocked" then
+markCond(r, "alliance.shop", "hazard_backoff", { cooldownSec = 3600 })
+closeSubflow(r, "alliance:shop", {
+outcome = "empty",
+count = 0,
+reason = "shop_hazard_blocked",
+})
+else
+markCond(r, "alliance.shop", "empty_backoff", { cooldownSec = 7200 })
+closeSubflow(r, "alliance:shop", {
+outcome = "standby",
+count = 0,
+reason = st.shop.insufficientTokens and "insufficient_tokens" or "daily_done",
+})
+end
 if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
 r.trace("daily_alliance_shop_done", {
 bought = st.shopBought,
@@ -12917,13 +13895,25 @@ return sExit
 end
 end
 if nav.isAllianceTechScreen(r, anchors) then
+openSubflow(r, "alliance:tech", {})
+st.techChecked = true
 st.techOpened = true
+st.techEnteringTicks = 0
 if not st.techNodeTapped and not tracker.needResourceRefill and maxTechDonations > 0 then
 if anchors.alliance_tech_recommend_thumb
 and r.tapAnchor("alliance_tech_recommend_thumb", { quiet = true, afterMs = delay + 600 }) then
 st.techNodeTapped = true
 st.waitTicks = 0
+r.resetStagnation()
 r.trace("daily_alliance_tech_open_recommended", {})
+return
+end
+if anchors.alliance_tech_node_donatable
+and r.tapAnchor("alliance_tech_node_donatable", { quiet = true, afterMs = delay + 600 }) then
+st.techNodeTapped = true
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("daily_alliance_tech_open_donatable", {})
 return
 end
 if st.waitTicks < 1 then
@@ -12933,12 +13923,31 @@ return
 end
 end
 st.waitTicks = 0
+if st.techDonated > 0 then
+markCond(r, "alliance.tech_donate", "full_complete", { cooldownSec = techRefillCooldownSec })
+closeSubflow(r, "alliance:tech", {
+outcome = "success",
+count = st.techDonated,
+reason = "donated_complete",
+})
+else
+if st.techModalShortReason ~= "ocr_below_threshold" then
+markCond(r, "alliance.tech_donate", "standby", { cooldownSec = 3600 })
+end
+closeSubflow(r, "alliance:tech", {
+outcome = "standby",
+count = 0,
+reason = st.techModalShortReason or "daily_done",
+})
+end
 if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_tech_done" }) then
 r.trace("daily_alliance_tech_done", { donated = st.techDonated })
 return
 end
 end
 if nav.isAllianceHelpScreen(r, anchors) then
+openSubflow(r, "alliance:help", {})
+st.helpChecked = true
 st.helpOpened = true
 if not st.helpTapped and anchors.btn_alliance_help_all_green
 and r.tapAnchor("btn_alliance_help_all_green", { quiet = true, afterMs = delay + 600 }) then
@@ -12949,6 +13958,8 @@ if summary then
 summary.allianceStatus = "helped"
 end
 r.trace("daily_alliance_status", { status = "helped_all" })
+markCond(r, "alliance.help", "completed", { cooldownSec = 180 })
+closeSubflow(r, "alliance:help", { outcome = "success", count = 1, reason = "helped_all" })
 if not st.shopOpened then
 return
 end
@@ -12959,6 +13970,13 @@ if summary and summary.allianceStatus ~= "helped" then
 summary.allianceStatus = "visited"
 end
 r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
+if st.helpTapped then
+markCond(r, "alliance.help", "completed", { cooldownSec = 180 })
+closeSubflow(r, "alliance:help", { outcome = "success", count = 1, reason = "helped_all" })
+else
+markCond(r, "alliance.help", "standby", { cooldownSec = 600 })
+closeSubflow(r, "alliance:help", { outcome = "standby", count = 0, reason = "no_pending_helps" })
+end
 if not st.shopOpened and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_help_done" }) then
 st.waitTicks = 0
 return
@@ -12967,44 +13985,132 @@ st.exitTicks = 0
 return sExit
 end
 if isOnAllianceHub(r, anchors) then
-if not st.chestOpened and anchors.btn_alliance_chest_tile
+if st.techEnteringTicks > 0 and st.techEnteringTicks < 2 then
+st.techEnteringTicks = st.techEnteringTicks + 1
+r.sleep(350)
+return
+end
+st.techEnteringTicks = 0
+if not st.chestChecked then
+st.chestChecked = true
+local chestOk = true
+if type(r.shouldRun) == "function" then
+chestOk = r.shouldRun("alliance.chest", {
+anyAnchors = { "signal_alliance_chest_red" },
+})
+end
+if chestOk and anchors.btn_alliance_chest_tile
 and r.tapAnchor("btn_alliance_chest_tile", { quiet = true, afterMs = delay + 600 }) then
 st.chestOpened = true
 st.waitTicks = 0
+openSubflow(r, "alliance:chest", { source = "hub_red_badge" })
 r.trace("daily_alliance_open_chests", {})
 return
 end
-if not st.techOpened and not tracker.needResourceRefill and maxTechDonations > 0
-and anchors.btn_alliance_tech_tile
-and r.tapAnchor("btn_alliance_tech_tile", { quiet = true, afterMs = delay + 600 }) then
+st.skippedAnyByCondition = true
+st.chestOpened = true
+end
+if not st.techChecked then
+st.techChecked = true
+if not tracker.needResourceRefill and maxTechDonations > 0 and anchors.btn_alliance_tech_tile then
+local ocrSpec = computeTechBadgeOcrSpec(r, anchors)
+local techCtx = {
+ocrSpec = {
+mode = "number",
+polarity = "white_on_red",
+whitelist = "0123456789",
+op = ">=",
+threshold = minTechDonations,
+},
+ocrRegion = ocrSpec.region,
+capture = ocrSpec.capture,
+attach = ocrSpec.attach,
+threshold = minTechDonations,
+op = ">=",
+failClosed = true,
+}
+local soloVal = getSoloOcrOverride("alliance.tech_donate")
+if soloVal ~= nil then
+techCtx.value = soloVal
+end
+local techOk, _, techMeta = true, "allowed", {}
+if type(r.shouldRun) == "function" then
+techOk, _, techMeta = r.shouldRun("alliance.tech_donate", techCtx)
+end
+if techOk and r.tapAnchor("btn_alliance_tech_tile", { quiet = true, afterMs = delay + 650 }) then
+st.techPassedHubOcr = true
 st.techOpened = true
+st.techEnteringTicks = 1
 st.waitTicks = 0
-r.trace("daily_alliance_open_tech", {})
+openSubflow(r, "alliance:tech", {
+observed = techMeta and techMeta.observed or minTechDonations,
+threshold = minTechDonations,
+})
+r.trace("daily_alliance_open_tech", {
+observed = techMeta and techMeta.observed or minTechDonations,
+threshold = minTechDonations,
+})
 return
 end
-if not st.helpOpened and anchors.btn_alliance_help_tile
+st.skippedAnyByCondition = true
+end
+st.techOpened = true
+end
+if not st.helpChecked then
+st.helpChecked = true
+local helpOk = true
+if type(r.shouldRun) == "function" then
+helpOk = r.shouldRun("alliance.help", {
+anyAnchors = { "signal_alliance_help_red" },
+})
+end
+if helpOk and anchors.btn_alliance_help_tile
 and r.tapAnchor("btn_alliance_help_tile", { quiet = true, afterMs = delay + 600 }) then
 st.helpOpened = true
 st.waitTicks = 0
+openSubflow(r, "alliance:help", { source = "hub_red_badge" })
 r.trace("daily_alliance_open_help", {})
 return
 end
-if not st.territoryOpened and isWarehouseCooldownReady(r)
-and anchors.btn_alliance_territory_tile
+st.skippedAnyByCondition = true
+st.helpOpened = true
+end
+if not st.warehouseChecked then
+st.warehouseChecked = true
+local whOk = isWarehouseCooldownReady(r, warehouseCooldownSec)
+if whOk and type(r.shouldRun) == "function" then
+whOk = r.shouldRun("alliance.territory_warehouse")
+end
+if whOk and anchors.btn_alliance_territory_tile
 and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
 st.territoryOpened = true
 st.waitTicks = 0
+openSubflow(r, "alliance:warehouse", {})
 r.trace("alliance_open_territory", {})
 return
 end
-if not st.shopOpened and maxShopBuys > 0
-and anchors.btn_alliance_shop_tile
-and anchors.btn_alliance_shop_buy_coin
-and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
+st.skippedAnyByCondition = true
+st.territoryOpened = true
+st.warehouseDone = true
+end
+if not st.shopChecked then
+st.shopChecked = true
+if maxShopBuys > 0 and anchors.btn_alliance_shop_tile and anchors.btn_alliance_shop_buy_coin then
+local shopOk = true
+if type(r.shouldRun) == "function" then
+shopOk = r.shouldRun("alliance.shop")
+end
+if shopOk and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
 st.shopOpened = true
 st.waitTicks = 0
+openSubflow(r, "alliance:shop", {})
 r.trace("daily_alliance_open_shop", {})
 return
+end
+st.skippedAnyByCondition = true
+end
+st.shopOpened = true
+st.shopDone = true
 end
 if summary and summary.allianceStatus == "skipped" then
 summary.allianceStatus = "visited"
@@ -13101,6 +14207,27 @@ return sEnter
 end
 function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 opts = opts or {}
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+if sp.soloAllianceMode == "pipeline" then
+if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+for modKey, cdSec in pairs(sp.seedCooldowns) do
+rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+end
+end
+local sPipeDone = "alliance_solo_pipeline_done"
+local sPipeEnter = M.registerAllianceFlow(rt, tracker, anchors, {
+prefix = "alliance_solo_pipe",
+nextState = sPipeDone,
+techCommit = sp.techCommit == true,
+maxTechDonations = tonumber(sp.maxTechDonations),
+maxShopBuys = tonumber(sp.maxShopBuys),
+})
+rt.state(sPipeDone, function(r)
+r.trace("alliance_solo_done", { outcome = "pipeline_complete" })
+r.succeed("alliance_solo_complete")
+end)
+return sPipeEnter
+end
 local delay = (tracker and tracker.actionDelayMs) or 650
 local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
 local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
@@ -16252,6 +17379,106 @@ wood = "world_search_tab_wood",
 meat = "world_search_tab_meat",
 iron = "world_search_tab_iron",
 }
+local MINE_LEVEL_OCR_SPEC = {
+region = { 1150, 2715, 1290, 2785 },
+capture = { 1440, 3200 },
+attach = "bottom",
+polarity = "dark_on_light",
+whitelist = "0123456789",
+}
+local function readGatherParams(r, opts)
+opts = opts or {}
+local baseMax = tonumber(opts.maxMarches) or 4
+local targetLvl = tonumber(opts.targetMineLevel)
+local resPrio = opts.resourcePriority
+local reserveSlots = tonumber(opts.reserveMarchSlots)
+if r and type(r.getModuleParam) == "function" then
+if targetLvl == nil then
+targetLvl = tonumber(r.getModuleParam("world_gather", "targetMineLevel", 6))
+end
+if resPrio == nil then
+resPrio = r.getModuleParam("world_gather", "resourcePriority", "auto_balanced")
+end
+if reserveSlots == nil then
+reserveSlots = tonumber(r.getModuleParam("world_gather", "reserveMarchSlots", 0))
+end
+end
+targetLvl = math.max(1, math.min(8, math.floor(targetLvl or 6)))
+resPrio = tostring(resPrio or "auto_balanced")
+reserveSlots = math.max(0, math.min(5, math.floor(reserveSlots or 0)))
+local effectiveMax = math.max(1, baseMax - reserveSlots)
+return targetLvl, resPrio, reserveSlots, effectiveMax
+end
+local function readDisplayedMineLevel(r, stepOffset)
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
+if type(sp) == "table" and sp["world_gather.mine_level"] ~= nil then
+local base = tonumber(sp["world_gather.mine_level"])
+local dir = tonumber(sp["world_gather.mine_level_dir"]) or 1
+if base then
+return base + (stepOffset or 0) * dir
+end
+end
+if r and type(r.ocrNumber) == "function" then
+local num = r.ocrNumber(MINE_LEVEL_OCR_SPEC, { label = "world_gather.mine_level" })
+if type(num) == "number" and num >= 1 and num <= 8 then
+return math.floor(num)
+end
+end
+return nil
+end
+local function stepAdjustMineLevel(r, st, targetLevel, delay)
+if st.levelAdjusted then return false end
+local steps = st.levelAdjustSteps or 0
+if steps >= 7 then
+st.levelAdjusted = true
+return false
+end
+local curLvl = readDisplayedMineLevel(r, st.levelSimDelta or 0)
+if curLvl == nil then
+st.levelAdjusted = true
+return false
+end
+if curLvl == targetLevel then
+st.levelAdjusted = true
+r.trace("world_gather_mine_level_ready", {
+current = curLvl,
+target = targetLevel,
+steps = steps,
+})
+return false
+end
+st.levelAdjustSteps = steps + 1
+if curLvl < targetLevel then
+st.levelSimDelta = (st.levelSimDelta or 0) + 1
+r.tap(975, 2746, {
+attach = "bottom",
+label = "world_gather_mine_level_plus",
+afterMs = math.min(delay, 280),
+})
+r.resetStagnation()
+r.trace("world_gather_adjust_mine_level", {
+current = curLvl,
+target = targetLevel,
+dir = "up",
+step = st.levelAdjustSteps,
+})
+return true
+end
+st.levelSimDelta = (st.levelSimDelta or 0) - 1
+r.tap(132, 2746, {
+attach = "bottom",
+label = "world_gather_mine_level_minus",
+afterMs = math.min(delay, 280),
+})
+r.resetStagnation()
+r.trace("world_gather_adjust_mine_level", {
+current = curLvl,
+target = targetLevel,
+dir = "down",
+step = st.levelAdjustSteps,
+})
+return true
+end
 function M.isAutoHuntAvailable(r, anchors)
 return (anchors and anchors.btn_world_auto_hunt_entry
 and r.exists("btn_world_auto_hunt_entry", { quiet = true })) == true
@@ -16283,6 +17510,9 @@ resourceSelected = false,
 selectedTab = nil,
 selectedPrioritized = false,
 beastSelected = false,
+levelAdjusted = false,
+levelAdjustSteps = 0,
+levelSimDelta = 0,
 searched = false,
 searchTicks = 0,
 gatherTapped = false,
@@ -16302,6 +17532,9 @@ st.resourceSelected = false
 st.selectedTab = nil
 st.selectedPrioritized = false
 st.beastSelected = false
+st.levelAdjusted = false
+st.levelAdjustSteps = 0
+st.levelSimDelta = 0
 st.searched = false
 st.searchTicks = 0
 st.gatherTapped = false
@@ -16351,7 +17584,8 @@ end
 st.exitTicks = 0
 return sExit
 end
-if st.dispatchedInVisit >= maxMarches then
+local _, _, _, effectiveMaxMarches = readGatherParams(r, opts)
+if st.dispatchedInVisit >= effectiveMaxMarches then
 st.exitTicks = 0
 return sExit
 end
@@ -16479,10 +17713,13 @@ local savedShortageTs = tonumber(nav.persistGet(r, "last_shortage_ts"))
 local persistedShortage = (type(savedShortageRes) == "string"
 and type(savedShortageTs) == "number"
 and (os.time() - savedShortageTs) <= 1800) and savedShortageRes or nil
+local targetMineLevel, resourcePriority = readGatherParams(r, opts)
 local shortageRes = tracker.lastShortageResource or persistedShortage
 local preferredTab = nil
 if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
 preferredTab = SHORTAGE_TAB_MAP[shortageRes]
+elseif resourcePriority ~= "auto_balanced" and SHORTAGE_TAB_MAP[resourcePriority] then
+preferredTab = SHORTAGE_TAB_MAP[resourcePriority]
 end
 local curRot = tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0
 tracker.gatherRotation = curRot
@@ -16540,6 +17777,8 @@ st.searchTicks = 0
 r.trace("world_gather_select_resource", {
 tab = tabKey,
 prioritized = st.selectedPrioritized,
+priorityParam = resourcePriority,
+targetMineLevel = targetMineLevel,
 rotation = curRot,
 })
 return
@@ -16547,12 +17786,22 @@ end
 end
 st.resourceSelected = true
 end
+if stepAdjustMineLevel(r, st, targetMineLevel, delay) then
+st.searchTicks = 0
+return
 end
+end
+local submitMineLvl, submitResPrio = readGatherParams(r, opts)
 if not st.searched
 and r.tapAnchor(searchBtn, { quiet = true, afterMs = delay + 1250 }) then
 st.searched = true
 st.actTicks = 0
-r.trace("world_gather_search_submit", { marchIndex = st.dispatchedInVisit + 1, mode = searchMode })
+r.trace("world_gather_search_submit", {
+marchIndex = st.dispatchedInVisit + 1,
+mode = searchMode,
+targetMineLevel = submitMineLvl,
+resourcePriority = submitResPrio,
+})
 return sAct
 end
 end
@@ -16625,7 +17874,8 @@ count = summary and summary.gatherDispatched or st.dispatchedInVisit,
 visitMarch = st.dispatchedInVisit,
 rotation = nextRot,
 })
-if st.dispatchedInVisit < maxMarches then
+local _, _, _, effectiveMaxAfter = readGatherParams(r, opts)
+if st.dispatchedInVisit < effectiveMaxAfter then
 resetPerMarch()
 return sEnter
 end
@@ -16729,6 +17979,9 @@ homingSteps = 0,
 homingIdleSteps = 0,
 worldSwitches = 0,
 tabSelected = false,
+levelAdjusted = false,
+levelAdjustSteps = 0,
+levelSimDelta = 0,
 searched = false,
 waitTicks = 0,
 exitSteps = 0,
@@ -16741,6 +17994,9 @@ st.homingSteps = 0
 st.homingIdleSteps = 0
 st.worldSwitches = 0
 st.tabSelected = false
+st.levelAdjusted = false
+st.levelAdjustSteps = 0
+st.levelSimDelta = 0
 st.searched = false
 st.waitTicks = 0
 st.exitSteps = 0
@@ -16815,18 +18071,36 @@ st.outcome = "wilderness_locked"
 st.exitSteps = 0
 return sExit
 end
-if not st.tabSelected and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))) then
+local onSearchPanel = (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+if onSearchPanel then
+local targetMineLevel, resourcePriority = readGatherParams(r, opts)
+if not st.tabSelected then
+local soloTabs = {}
+local prioTab = resourcePriority ~= "auto_balanced" and SHORTAGE_TAB_MAP[resourcePriority] or nil
+if prioTab then soloTabs[#soloTabs + 1] = prioTab end
 for _, tk in ipairs({ "world_search_tab_coal", "world_search_tab_wood", "world_search_tab_meat", "world_search_tab_iron", "world_search_tab_beast" }) do
+if tk ~= prioTab then soloTabs[#soloTabs + 1] = tk end
+end
+for _, tk in ipairs(soloTabs) do
 if anchors[tk] and r.tapAnchor(tk, { quiet = true, afterMs = delay + 500 }) then
 st.tabSelected = true
 st.waitTicks = 0
 r.resetStagnation()
-r.trace("gather_solo_select_tab", { tab = tk })
+r.trace("gather_solo_select_tab", {
+tab = tk,
+targetMineLevel = targetMineLevel,
+resourcePriority = resourcePriority,
+})
 return
 end
 end
 st.tabSelected = true
+end
+if stepAdjustMineLevel(r, st, targetMineLevel, delay) then
+st.waitTicks = 0
+return
+end
 end
 local navStatus = sharedMarch.stepRallyJoinOrSearch(r, anchors, nav, tracker, st.march, { delayMs = delay })
 if navStatus == "on_deploy" or navStatus == "march_queue_full" or navStatus == "hazard_blocked" then
@@ -17476,6 +18750,50 @@ end
 end
 return false
 end
+local BARRACKS_TIER_SLOT_X = { 185, 452, 720, 988, 1255 }
+local BARRACKS_TIER_SLOT_Y = 2040
+local function readTargetTroopTier(r, opts)
+opts = opts or {}
+local tier = tonumber(opts.targetTroopTier)
+if tier == nil and r and type(r.getModuleParam) == "function" then
+tier = tonumber(r.getModuleParam("quick_troops_and_barracks", "targetTroopTier", 0))
+end
+tier = math.floor(tier or 0)
+if tier < 0 then tier = 0 end
+if tier > 10 then tier = 10 end
+return tier
+end
+local function stepSelectTroopTier(r, st, targetTier, delay)
+if targetTier <= 0 or st.tierSelected then
+return false
+end
+if targetTier > 5 and not st.tierStripSwiped then
+st.tierStripSwiped = true
+r.swipe(1220, BARRACKS_TIER_SLOT_Y, 180, BARRACKS_TIER_SLOT_Y, 450, {
+attach = "bottom",
+label = "quick_troops_scroll_tier_strip",
+afterMs = delay + 450,
+})
+r.resetStagnation()
+r.trace("quick_troops_scroll_tier_strip", { targetTier = targetTier })
+return true
+end
+local slotIdx = ((targetTier - 1) % 5) + 1
+local sx = BARRACKS_TIER_SLOT_X[slotIdx] or 720
+st.tierSelected = true
+r.tap(sx, BARRACKS_TIER_SLOT_Y, {
+attach = "bottom",
+label = "quick_troops_select_tier_" .. tostring(targetTier),
+afterMs = delay + 450,
+})
+r.resetStagnation()
+r.trace("quick_troops_select_tier", {
+targetTier = targetTier,
+slot = slotIdx,
+scrolled = st.tierStripSwiped == true,
+})
+return true
+end
 function M.registerBarracksFlow(rt, tracker, anchors, opts)
 opts = opts or {}
 local prefix = opts.prefix or "barracks"
@@ -17484,10 +18802,12 @@ local summary = opts.summary
 local delay = tracker.actionDelayMs
 local sAct = prefix .. "_act"
 local sExit = prefix .. "_exit"
-local st = { ticks = 0, exitTicks = 0 }
+local st = { ticks = 0, exitTicks = 0, tierSelected = false, tierStripSwiped = false }
 local function done(r)
 st.ticks = 0
 st.exitTicks = 0
+st.tierSelected = false
+st.tierStripSwiped = false
 tracker.resetStreak()
 if nextState then return nextState end
 r.succeed("barracks_complete")
@@ -17520,11 +18840,22 @@ if nav.isConstructionSheet(r, anchors) then
 st.exitTicks = 0
 return sExit
 end
+local targetTier = readTargetTroopTier(r, opts)
+if targetTier > 0
+and ((anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))) then
+if stepSelectTroopTier(r, st, targetTier, delay) then
+return
+end
+end
 if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 600 }) then
 if summary then
 summary.troopsTrained = (summary.troopsTrained or 0) + 1
 end
-r.trace("barracks_train_started", { count = summary and summary.troopsTrained or 1 })
+r.trace("barracks_train_started", {
+count = summary and summary.troopsTrained or 1,
+targetTier = targetTier,
+})
 st.exitTicks = 0
 return sExit
 end
@@ -17822,6 +19153,8 @@ skipTopUnbuilt = false,
 triedMarksmanFallback = false,
 trainTapped = false,
 trainVerifyTicks = 0,
+tierSelected = false,
+tierStripSwiped = false,
 sawBusy = false,
 shortageHit = false,
 exitReason = nil,
@@ -17840,6 +19173,8 @@ st.skipTopUnbuilt = false
 st.triedMarksmanFallback = false
 st.trainTapped = false
 st.trainVerifyTicks = 0
+st.tierSelected = false
+st.tierStripSwiped = false
 st.sawBusy = false
 st.shortageHit = false
 st.exitReason = nil
@@ -17870,6 +19205,8 @@ or (not hasTopBackArrow and not onCityHud and anchors.btn_building_radial_train 
 st.ticks = 0
 st.trainTapped = false
 st.trainVerifyTicks = 0
+st.tierSelected = false
+st.tierStripSwiped = false
 return sTrain
 end
 if nav.isQuickQueueOpen(r, anchors) then
@@ -17883,6 +19220,8 @@ and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay 
 st.ticks = 0
 st.trainTapped = false
 st.trainVerifyTicks = 0
+st.tierSelected = false
+st.tierStripSwiped = false
 tracker.cameraCenteredOnFurnace = false
 r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
 return sTrain
@@ -17894,6 +19233,8 @@ and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay 
 st.ticks = 0
 st.trainTapped = false
 st.trainVerifyTicks = 0
+st.tierSelected = false
+st.tierStripSwiped = false
 tracker.cameraCenteredOnFurnace = false
 r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
 return sTrain
@@ -17907,6 +19248,8 @@ and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 7
 st.ticks = 0
 st.trainTapped = false
 st.trainVerifyTicks = 0
+st.tierSelected = false
+st.tierStripSwiped = false
 tracker.cameraCenteredOnFurnace = false
 r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
 return sTrain
@@ -18024,13 +19367,33 @@ end
 r.sleep(400)
 return
 end
+local targetTier = readTargetTroopTier(r, opts)
+if targetTier > 0 and not st.tierSelected
+and ((anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
+or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))) then
+if stepSelectTroopTier(r, st, targetTier, delay) then
+st.ticks = 0
+return
+end
+end
 if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet = true, afterMs = delay + 750 }) then
 st.trainTapped = true
 st.trainVerifyTicks = 0
 st.ticks = 0
 r.resetStagnation()
-r.trace("quick_troops_train_tap", { visit = st.trainedThisVisit + 1 })
+r.trace("quick_troops_train_tap", {
+visit = st.trainedThisVisit + 1,
+targetTier = targetTier,
+})
 return
+end
+if targetTier > 0 and st.tierSelected and anchors.barracks_screen_marker
+and r.exists("barracks_screen_marker", { quiet = true }) then
+r.trace("quick_troops_target_tier_locked", { targetTier = targetTier })
+st.sawBusy = true
+st.exitReason = "target_tier_locked"
+st.exitTicks = 0
+return sExit
 end
 local hasTopBackArrow = anchors.btn_top_left_back_arrow
 and r.exists("btn_top_left_back_arrow", { quiet = true })
@@ -21008,10 +22371,43 @@ return
 end
 r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
 end
+local function loadPersistedMaxedNodes(r)
+local map = {}
+local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+if type(raw) == "string" and raw ~= "" then
+for tok in string.gmatch(raw, "[^|]+") do
+if tok ~= "" then
+map[tok] = true
+end
+end
+end
+return map
+end
+local function rememberPersistedMaxedNode(r, nodeKey)
+if type(nodeKey) ~= "string" or nodeKey == "" then return end
+local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+local list, seen = {}, {}
+if type(raw) == "string" and raw ~= "" then
+for tok in string.gmatch(raw, "[^|]+") do
+if tok ~= "" and not seen[tok] then
+seen[tok] = true
+list[#list + 1] = tok
+end
+end
+end
+if not seen[nodeKey] then
+list[#list + 1] = nodeKey
+while #list > 64 do
+table.remove(list, 1)
+end
+nav.persistSet(r, "research_maxed_nodes_v1", table.concat(list, "|"))
+end
+end
 local function findNextVisualUnmaxedNode(r)
 if not (anchors and anchors.research_node_unmaxed) then
 return nil
 end
+local persistedMaxed = loadPersistedMaxedNodes(r)
 for bandIdx = 1, #VISUAL_SCAN_BANDS do
 local px, py, m = r.find("research_node_unmaxed", {
 quiet = true,
@@ -21021,7 +22417,7 @@ if px then
 local qx = math.floor(px / 90)
 local qy = math.floor(py / 90)
 local nodeKey = tostring(st.currentTab) .. ":" .. tostring(st.scrollIdx) .. ":" .. tostring(qx) .. ":" .. tostring(qy)
-if not st.triedNodes[nodeKey] then
+if not st.triedNodes[nodeKey] and not persistedMaxed[nodeKey] then
 return px, py, m, bandIdx, nodeKey
 end
 end
@@ -21368,10 +22764,21 @@ st.maxedCount = (st.maxedCount or 0) + 1
 if st.tabStats and st.tabStats[st.currentTab] then
 st.tabStats[st.currentTab].maxed = (st.tabStats[st.currentTab].maxed or 0) + 1
 end
+if st.lastNode and st.lastNode.key then
+rememberPersistedMaxedNode(r, st.lastNode.key)
+end
 r.trace("research_node_maxed_skipped", {
 count = st.maxedCount,
 tab = st.currentTab,
 scroll = st.scrollIdx,
+nodeKey = (st.lastNode and st.lastNode.key) or "",
+})
+else
+r.trace("research_node_unstartable_modal", {
+tab = st.currentTab,
+scroll = st.scrollIdx,
+hasDiamondOverlay = hasDiamondOverlay == true,
+nodeKey = (st.lastNode and st.lastNode.key) or "",
 })
 end
 if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
@@ -30171,6 +31578,12 @@ end
 if soloMod == "intel" or soloMod == "mod_intel" then
 return modIntel.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
+if soloMod == "quick_troops" or soloMod == "quick_troops_and_barracks" then
+return modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
+prefix = "quick_troops_solo",
+maxBarracks = 1,
+})
+end
 local function allowModule(name, optVal)
 if soloMod then
 return soloMod == name
@@ -32121,7 +33534,8 @@ tracker.speedupsExhausted = false
 return dispatchTo(r, "harvest_feast", sHarvestFeastEnter, "harvest_feast", 120)
 end
 if allowDaily and isReady("alliance")
-and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }) then
+and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
+and select(1, modAlliance.hasAnyDueSubflow(r, anchors)) then
 return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
 end
 if allowHero and isReady("hero")
@@ -32263,7 +33677,8 @@ select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
 consider("bag", allowBag and allowDaily,
 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
 consider("alliance", allowDaily,
-anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))
+anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
+and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
 consider("hero", allowHero,
 anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
 consider("explore", allowExplore and not exploreDefeatLocked,

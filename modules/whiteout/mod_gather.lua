@@ -31,6 +31,110 @@ local SHORTAGE_TAB_MAP = {
     iron = "world_search_tab_iron",
 }
 
+local MINE_LEVEL_OCR_SPEC = {
+    region = { 1150, 2715, 1290, 2785 },
+    capture = { 1440, 3200 },
+    attach = "bottom",
+    polarity = "dark_on_light",
+    whitelist = "0123456789",
+}
+
+local function readGatherParams(r, opts)
+    opts = opts or {}
+    local baseMax = tonumber(opts.maxMarches) or 4
+    local targetLvl = tonumber(opts.targetMineLevel)
+    local resPrio = opts.resourcePriority
+    local reserveSlots = tonumber(opts.reserveMarchSlots)
+    if r and type(r.getModuleParam) == "function" then
+        if targetLvl == nil then
+            targetLvl = tonumber(r.getModuleParam("world_gather", "targetMineLevel", 6))
+        end
+        if resPrio == nil then
+            resPrio = r.getModuleParam("world_gather", "resourcePriority", "auto_balanced")
+        end
+        if reserveSlots == nil then
+            reserveSlots = tonumber(r.getModuleParam("world_gather", "reserveMarchSlots", 0))
+        end
+    end
+    targetLvl = math.max(1, math.min(8, math.floor(targetLvl or 6)))
+    resPrio = tostring(resPrio or "auto_balanced")
+    reserveSlots = math.max(0, math.min(5, math.floor(reserveSlots or 0)))
+    local effectiveMax = math.max(1, baseMax - reserveSlots)
+    return targetLvl, resPrio, reserveSlots, effectiveMax
+end
+
+local function readDisplayedMineLevel(r, stepOffset)
+    local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
+    if type(sp) == "table" and sp["world_gather.mine_level"] ~= nil then
+        local base = tonumber(sp["world_gather.mine_level"])
+        local dir = tonumber(sp["world_gather.mine_level_dir"]) or 1
+        if base then
+            return base + (stepOffset or 0) * dir
+        end
+    end
+    if r and type(r.ocrNumber) == "function" then
+        local num = r.ocrNumber(MINE_LEVEL_OCR_SPEC, { label = "world_gather.mine_level" })
+        if type(num) == "number" and num >= 1 and num <= 8 then
+            return math.floor(num)
+        end
+    end
+    return nil
+end
+
+local function stepAdjustMineLevel(r, st, targetLevel, delay)
+    if st.levelAdjusted then return false end
+    local steps = st.levelAdjustSteps or 0
+    if steps >= 7 then
+        st.levelAdjusted = true
+        return false
+    end
+    local curLvl = readDisplayedMineLevel(r, st.levelSimDelta or 0)
+    if curLvl == nil then
+        st.levelAdjusted = true
+        return false
+    end
+    if curLvl == targetLevel then
+        st.levelAdjusted = true
+        r.trace("world_gather_mine_level_ready", {
+            current = curLvl,
+            target = targetLevel,
+            steps = steps,
+        })
+        return false
+    end
+    st.levelAdjustSteps = steps + 1
+    if curLvl < targetLevel then
+        st.levelSimDelta = (st.levelSimDelta or 0) + 1
+        r.tap(975, 2746, {
+            attach = "bottom",
+            label = "world_gather_mine_level_plus",
+            afterMs = math.min(delay, 280),
+        })
+        r.resetStagnation()
+        r.trace("world_gather_adjust_mine_level", {
+            current = curLvl,
+            target = targetLevel,
+            dir = "up",
+            step = st.levelAdjustSteps,
+        })
+        return true
+    end
+    st.levelSimDelta = (st.levelSimDelta or 0) - 1
+    r.tap(132, 2746, {
+        attach = "bottom",
+        label = "world_gather_mine_level_minus",
+        afterMs = math.min(delay, 280),
+    })
+    r.resetStagnation()
+    r.trace("world_gather_adjust_mine_level", {
+        current = curLvl,
+        target = targetLevel,
+        dir = "down",
+        step = st.levelAdjustSteps,
+    })
+    return true
+end
+
 function M.isAutoHuntAvailable(r, anchors)
     return (anchors and anchors.btn_world_auto_hunt_entry
         and r.exists("btn_world_auto_hunt_entry", { quiet = true })) == true
@@ -67,6 +171,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         selectedTab = nil,
         selectedPrioritized = false,
         beastSelected = false,
+        levelAdjusted = false,
+        levelAdjustSteps = 0,
+        levelSimDelta = 0,
         searched = false,
         searchTicks = 0,
         gatherTapped = false,
@@ -87,6 +194,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.selectedTab = nil
         st.selectedPrioritized = false
         st.beastSelected = false
+        st.levelAdjusted = false
+        st.levelAdjustSteps = 0
+        st.levelSimDelta = 0
         st.searched = false
         st.searchTicks = 0
         st.gatherTapped = false
@@ -140,7 +250,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if st.dispatchedInVisit >= maxMarches then
+        local _, _, _, effectiveMaxMarches = readGatherParams(r, opts)
+        if st.dispatchedInVisit >= effectiveMaxMarches then
             st.exitTicks = 0
             return sExit
         end
@@ -280,10 +391,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 local persistedShortage = (type(savedShortageRes) == "string"
                     and type(savedShortageTs) == "number"
                     and (os.time() - savedShortageTs) <= 1800) and savedShortageRes or nil
+                local targetMineLevel, resourcePriority = readGatherParams(r, opts)
                 local shortageRes = tracker.lastShortageResource or persistedShortage
                 local preferredTab = nil
                 if st.dispatchedInVisit == 0 and type(shortageRes) == "string" then
                     preferredTab = SHORTAGE_TAB_MAP[shortageRes]
+                elseif resourcePriority ~= "auto_balanced" and SHORTAGE_TAB_MAP[resourcePriority] then
+                    preferredTab = SHORTAGE_TAB_MAP[resourcePriority]
                 end
                 local curRot = tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0
                 tracker.gatherRotation = curRot
@@ -343,6 +457,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                             r.trace("world_gather_select_resource", {
                                 tab = tabKey,
                                 prioritized = st.selectedPrioritized,
+                                priorityParam = resourcePriority,
+                                targetMineLevel = targetMineLevel,
                                 rotation = curRot,
                             })
                             return
@@ -350,13 +466,25 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     end
                     st.resourceSelected = true
                 end
+
+                -- Wave 56.72 (Wave 50 Benchmark Use Case 2): OCR-driven mine level calibration (`targetMineLevel`, 1..8)
+                if stepAdjustMineLevel(r, st, targetMineLevel, delay) then
+                    st.searchTicks = 0
+                    return
+                end
             end
 
+            local submitMineLvl, submitResPrio = readGatherParams(r, opts)
             if not st.searched
                 and r.tapAnchor(searchBtn, { quiet = true, afterMs = delay + 1250 }) then
                 st.searched = true
                 st.actTicks = 0
-                r.trace("world_gather_search_submit", { marchIndex = st.dispatchedInVisit + 1, mode = searchMode })
+                r.trace("world_gather_search_submit", {
+                    marchIndex = st.dispatchedInVisit + 1,
+                    mode = searchMode,
+                    targetMineLevel = submitMineLvl,
+                    resourcePriority = submitResPrio,
+                })
                 return sAct
             end
         end
@@ -432,7 +560,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 visitMarch = st.dispatchedInVisit,
                 rotation = nextRot,
             })
-            if st.dispatchedInVisit < maxMarches then
+            local _, _, _, effectiveMaxAfter = readGatherParams(r, opts)
+            if st.dispatchedInVisit < effectiveMaxAfter then
                 resetPerMarch()
                 return sEnter
             end
@@ -554,6 +683,9 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         homingIdleSteps = 0,
         worldSwitches = 0,
         tabSelected = false,
+        levelAdjusted = false,
+        levelAdjustSteps = 0,
+        levelSimDelta = 0,
         searched = false,
         waitTicks = 0,
         exitSteps = 0,
@@ -567,6 +699,9 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.homingIdleSteps = 0
         st.worldSwitches = 0
         st.tabSelected = false
+        st.levelAdjusted = false
+        st.levelAdjustSteps = 0
+        st.levelSimDelta = 0
         st.searched = false
         st.waitTicks = 0
         st.exitSteps = 0
@@ -649,19 +784,37 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- Select Resource or Beast tab inside World Search drawer before submitting search
-        if not st.tabSelected and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-            or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))) then
-            for _, tk in ipairs({ "world_search_tab_coal", "world_search_tab_wood", "world_search_tab_meat", "world_search_tab_iron", "world_search_tab_beast" }) do
-                if anchors[tk] and r.tapAnchor(tk, { quiet = true, afterMs = delay + 500 }) then
-                    st.tabSelected = true
-                    st.waitTicks = 0
-                    r.resetStagnation()
-                    r.trace("gather_solo_select_tab", { tab = tk })
-                    return
+        -- Select Resource or Beast tab inside World Search drawer before submitting search (honoring Wave 50 params!)
+        local onSearchPanel = (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+            or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+        if onSearchPanel then
+            local targetMineLevel, resourcePriority = readGatherParams(r, opts)
+            if not st.tabSelected then
+                local soloTabs = {}
+                local prioTab = resourcePriority ~= "auto_balanced" and SHORTAGE_TAB_MAP[resourcePriority] or nil
+                if prioTab then soloTabs[#soloTabs + 1] = prioTab end
+                for _, tk in ipairs({ "world_search_tab_coal", "world_search_tab_wood", "world_search_tab_meat", "world_search_tab_iron", "world_search_tab_beast" }) do
+                    if tk ~= prioTab then soloTabs[#soloTabs + 1] = tk end
                 end
+                for _, tk in ipairs(soloTabs) do
+                    if anchors[tk] and r.tapAnchor(tk, { quiet = true, afterMs = delay + 500 }) then
+                        st.tabSelected = true
+                        st.waitTicks = 0
+                        r.resetStagnation()
+                        r.trace("gather_solo_select_tab", {
+                            tab = tk,
+                            targetMineLevel = targetMineLevel,
+                            resourcePriority = resourcePriority,
+                        })
+                        return
+                    end
+                end
+                st.tabSelected = true
             end
-            st.tabSelected = true
+            if stepAdjustMineLevel(r, st, targetMineLevel, delay) then
+                st.waitTicks = 0
+                return
+            end
         end
 
         local navStatus = sharedMarch.stepRallyJoinOrSearch(r, anchors, nav, tracker, st.march, { delayMs = delay })
