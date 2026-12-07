@@ -315,14 +315,17 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "guide" or soloMod == "guide_progression" or soloMod == "mod_guide" then
         return modGuide.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
         end
         return optVal ~= false
     end
-    local furnaceOpt = (opts.allowFurnaceClimb ~= nil) and opts.allowFurnaceClimb or opts.allowFurnace
+    local furnaceOpt = opts.allowFurnaceClimb
+    if furnaceOpt == nil then
+        furnaceOpt = opts.allowFurnace
+    end
     local allowGuide = allowModule("guide", opts.allowGuide)
     local allowFurnaceClimb = allowModule("furnace", furnaceOpt)
     local allowChiefOrders = allowModule("chief_orders", opts.allowChiefOrders)
@@ -1078,6 +1081,24 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_intel_empty_backoff", { reason = "intel_empty_after_handoff", cooldownSec = gSec, streak = gStreak })
             end
         end,
+        onQueueFull = function(r, sec, reason)
+            -- Wave 56.76 (ISS-a9331f6c / hsqsl#83): Persist real >=480s march_queue_full busy-lock cooldown across
+            -- BOTH `intel` and `gather` (never shortening existing lock), and cool coupled `guide` handoffs!
+            local cdSec = math.max(480, tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 480))
+            local targetUntil = os.time() + cdSec
+            local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+            if targetUntil > prevUntil then
+                nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+            end
+            markCooldown("intel", math.max(240, math.floor(cdSec / 2)), cdSec)
+            markCooldown("gather", math.max(240, math.floor(cdSec / 2)), cdSec)
+            local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
+            if type(handoffTs) == "number" and (os.time() - handoffTs) <= 90 then
+                nav.persistDelete(r, "guide_intel_handoff_ts")
+                markCooldown("guide", math.max(120, math.floor(math.min(cdSec, 480) / 2)), math.min(cdSec, 480))
+            end
+            r.trace("intel_march_queue_full_cooldown", { reason = reason or "march_queue_full", cooldownSec = cdSec })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -1321,6 +1342,7 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onNoVacancy = function(r, reason)
             markCooldown("survivors", 300, 900)
+            setEmptyUntil("survivors", os.time() + 900)
             r.trace("survivors_no_vacancy_cooldown", { reason = reason or "survivors_no_vacancy", cooldownSec = 900 })
         end,
         onArrivalAccepted = function()
@@ -1482,6 +1504,15 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
+            -- Wave 56.76 (Ops Wave 41): If a city upgrade started, clear survivors no-vacancy lock & per-tab research
+            -- prereq locks so newly upgraded workplaces / Academy tiers are checked immediately on next cycle!
+            if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
+                tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
+                clearEmptyLock("survivors", true)
+                for ti = 1, 3 do
+                    nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
+                end
+            end
             -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
             if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
                 local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
@@ -1540,11 +1571,15 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "march_queue_full" then
-                local gatherCd = math.max(120, resolvePolicyCooldownSec(r, "gather", 180))
-                nav.persistSet(r, "march_queue_full_until_ts", os.time() + gatherCd)
+                local gatherCd = math.max(480, resolvePolicyCooldownSec(r, "gather", 480))
+                local targetUntil = os.time() + gatherCd
+                local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+                if targetUntil > prevUntil then
+                    nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+                end
                 markCooldown("guide", 45, 120)
-                markCooldown("gather", math.max(45, math.floor(gatherCd / 2)), gatherCd)
-                markCooldown("intel", 45, 120)
+                markCooldown("gather", math.max(240, math.floor(gatherCd / 2)), gatherCd)
+                markCooldown("intel", math.max(240, math.floor(gatherCd / 2)), gatherCd)
                 r.trace("march_queue_full_cooldown", { cooldownSec = gatherCd })
                 return
             end
@@ -1557,9 +1592,16 @@ function M.register(rt, tracker, anchors, opts)
                     r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_empty", cooldownSec = gSec, streak = gStreak })
                     return
                 end
+                if isMarchQueueFullLocked() then
+                    local qUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+                    local qRem = math.min(480, math.max(120, qUntil - os.time()))
+                    markCooldown("guide", math.max(60, math.floor(qRem / 2)), qRem)
+                    r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_march_queue_full", cooldownSec = qRem })
+                    return
+                end
                 nav.persistSet(r, "guide_intel_handoff_ts", os.time())
                 markCooldown("guide", 25, 75)
-                if allowIntel and not isWildernessLocked() then
+                if allowIntel and not isWildernessLocked() and not isMarchQueueFullLocked() then
                     clearCooldown("intel")
                 end
                 r.trace("guide_intel_handoff_dispatch", { allowIntel = allowIntel, wildernessLocked = isWildernessLocked() })
@@ -2652,6 +2694,7 @@ function M.register(rt, tracker, anchors, opts)
             and r.exists("signal_hud_survivor_arrive_card", { quiet = true })
         if allowSurvivors and hasSurvivorArriveCard and isReady("survivors_arrive") then
             markCooldown("survivors_arrive", 60, 180)
+            clearEmptyLock("survivors", false)
             clearCooldown("survivors")
             return dispatchTo(r, "survivors_arrival", sSurvivorsEnter, "survivors", 60, 180)
         end
@@ -2724,8 +2767,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) & World Map Resource Gathering (`野外采集`)
-        -- Reuses `worldUnlocked` computed on City HUD entry (strictly gated off `wilderness_locked_until_ts`!).
-        if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked then
+        -- Reuses `worldUnlocked` computed on City HUD entry (strictly gated off `wilderness_locked_until_ts` & `march_queue_full_until_ts`!).
+        if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
             return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
         end
 

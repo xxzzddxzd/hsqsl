@@ -1083,6 +1083,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
     local st = {
         trainedThisVisit = 0,
         ticks = 0,
+        openTries = 0,
+        tabSwitchTries = 0,
         exitTicks = 0,
         skipTopUnbuilt = false,
         triedMarksmanFallback = false,
@@ -1104,6 +1106,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         local wasShortage = st.shortageHit or finalReason == "resource_shortage"
         st.trainedThisVisit = 0
         st.ticks = 0
+        st.openTries = 0
+        st.tabSwitchTries = 0
         st.exitTicks = 0
         st.skipTopUnbuilt = false
         st.triedMarksmanFallback = false
@@ -1149,68 +1153,103 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isQuickQueueOpen(r, anchors) then
-            if anchors.quick_queue_tab_city_inactive
-                and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = delay + 450 }) then
+            local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
+            local dailyActive = anchors.quick_queue_tab_daily_active
+                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            local cityInactive = anchors.quick_queue_tab_city_inactive
+                and r.exists("quick_queue_tab_city_inactive", { quiet = true })
+            local extremeFrostCityFallback = (not cityTabActive)
+                and (not dailyActive)
+                and (not cityInactive)
+                and (st.tabSwitchTries >= 2)
+                and (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
+            if not cityTabActive and not extremeFrostCityFallback then
+                st.tabSwitchTries = st.tabSwitchTries + 1
+                if st.tabSwitchTries <= 2 then
+                    local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 450)
+                    r.trace("quick_troops_qq_switch_city", { attempt = st.tabSwitchTries, via = via })
+                    return
+                end
+                st.ticks = st.ticks + 1
+                if st.ticks >= 2 then
+                    nav.closeQuickQueue(r, anchors, delay + 300)
+                    return finish(r, "qq_timeout")
+                end
                 return
             end
-            if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
-                if anchors.quick_queue_troop_done_check
-                    and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
+            st.tabSwitchTries = 0
+            if anchors.quick_queue_troop_done_check
+                and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
+                st.ticks = 0
+                st.openTries = 0
+                st.trainTapped = false
+                st.trainVerifyTicks = 0
+                st.tierSelected = false
+                st.tierStripSwiped = false
+                tracker.cameraCenteredOnFurnace = false
+                r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
+                return sTrain
+            end
+            if st.skipTopUnbuilt then
+                st.triedMarksmanFallback = true
+                if anchors.quick_queue_marksman_idle_go
+                    and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
                     st.ticks = 0
+                    st.openTries = 0
                     st.trainTapped = false
                     st.trainVerifyTicks = 0
                     st.tierSelected = false
                     st.tierStripSwiped = false
                     tracker.cameraCenteredOnFurnace = false
-                    r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
-                    return sTrain
-                end
-                if st.skipTopUnbuilt then
-                    st.triedMarksmanFallback = true
-                    if anchors.quick_queue_marksman_idle_go
-                        and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
-                        st.ticks = 0
-                        st.trainTapped = false
-                        st.trainVerifyTicks = 0
-                        st.tierSelected = false
-                        st.tierStripSwiped = false
-                        tracker.cameraCenteredOnFurnace = false
-                        r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
-                        return sTrain
-                    end
-                    nav.closeQuickQueue(r, anchors, delay + 300)
-                    st.sawBusy = true
-                    return finish(r, "remaining_barracks_busy_or_unbuilt")
-                end
-                if anchors.quick_queue_troop_idle_go
-                    and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
-                    st.ticks = 0
-                    st.trainTapped = false
-                    st.trainVerifyTicks = 0
-                    st.tierSelected = false
-                    st.tierStripSwiped = false
-                    tracker.cameraCenteredOnFurnace = false
-                    r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
+                    r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
                     return sTrain
                 end
                 nav.closeQuickQueue(r, anchors, delay + 300)
                 st.sawBusy = true
-                return finish(r, "all_barracks_busy")
+                return finish(r, "remaining_barracks_busy_or_unbuilt")
             end
-            st.ticks = st.ticks + 1
-            if st.ticks >= 4 then
-                nav.closeQuickQueue(r, anchors, delay + 300)
-                return finish(r, "qq_timeout")
+            if anchors.quick_queue_troop_idle_go
+                and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                st.ticks = 0
+                st.openTries = 0
+                st.trainTapped = false
+                st.trainVerifyTicks = 0
+                st.tierSelected = false
+                st.tierStripSwiped = false
+                tracker.cameraCenteredOnFurnace = false
+                r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
+                return sTrain
             end
-            return
+            nav.closeQuickQueue(r, anchors, delay + 300)
+            st.sawBusy = true
+            return finish(r, "all_barracks_busy")
         end
 
-        if nav.isInCity(r, anchors) and nav.hasQuickQueueTab(r, anchors) then
+        -- Wave 56.76 (Ops Wave 41 / mumu2 9cf0 + phone dedf/8355): Track `st.openTries` separately from `st.ticks` so
+        -- 1-3 transient 720p dusk/blizzard flicker frames NEVER exhaust `openQuickQueue` before the tab matches, and
+        -- fall back to 1 left-edge tap when Quick-Queue is known unlocked (`qq_unlocked=1`) under `-50°C` blizzard!
+        if nav.isInCity(r, anchors) then
+            if nav.hasQuickQueueTab(r, anchors) then
+                if st.openTries < 2 and nav.openQuickQueue(r, anchors, delay + 550) then
+                    st.openTries = st.openTries + 1
+                    st.ticks = 0
+                    return
+                end
+                return finish(r, "qq_absent")
+            end
             st.ticks = st.ticks + 1
-            if st.ticks <= 2 and nav.openQuickQueue(r, anchors, delay + 550) then
+            if (st.ticks == 2 or (st.ticks == 3 and nav.isQuickQueueKnownUnlocked(r))) and st.openTries < 2 then
+                st.openTries = st.openTries + 1
+                r.tap(24, 1495, { attach = "left", label = "quick_troops_open_qq_edge", afterMs = delay + 600 })
+                r.resetStagnation()
+                r.trace("quick_troops_open_qq_edge", { attempt = st.openTries })
                 return
             end
-            return finish(r, "qq_absent")
+            if st.ticks >= 5 then
+                return finish(r, "qq_absent")
+            end
+            r.sleep(350)
+            return
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
@@ -1404,11 +1443,15 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
                 st.ticks = 0
+                st.openTries = 0
+                st.tabSwitchTries = 0
                 st.exitReason = nil
                 return sQueue
             end
             if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill and not st.shortageHit then
                 st.ticks = 0
+                st.openTries = 0
+                st.tabSwitchTries = 0
                 st.exitReason = nil
                 return sQueue
             end
@@ -1890,12 +1933,30 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- Left Quick-Queue Drawer open: switch to `城镇` tab, jump deterministically via Builder 1 (`队列1`)!
         -- NEVER tap `队列2 购买队列` (paid/diamond queue!).
         if nav.isQuickQueueOpen(r, anchors) then
-            if anchors.quick_queue_tab_city_inactive
-                and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = delay + 450 }) then
-                r.trace("furnace_climb_qq_switch_city", {})
+            local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
+            local dailyActive = anchors.quick_queue_tab_daily_active
+                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            local cityInactive = anchors.quick_queue_tab_city_inactive
+                and r.exists("quick_queue_tab_city_inactive", { quiet = true })
+            local extremeFrostCityFallback = (not cityTabActive)
+                and (not dailyActive)
+                and (not cityInactive)
+                and (st.openPhase >= 2)
+                and (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
+            if not cityTabActive and not extremeFrostCityFallback then
+                st.openPhase = st.openPhase + 1
+                if st.openPhase <= 2 then
+                    local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 450)
+                    r.trace("furnace_climb_qq_switch_city", { attempt = st.openPhase, via = via })
+                    return
+                end
+                if st.openPhase >= 4 then
+                    nav.closeQuickQueue(r, anchors, delay + 300)
+                    return finish(r, "quick_queue_tab_timeout")
+                end
                 return
             end
-            if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
+            if cityTabActive or extremeFrostCityFallback then
                 local b1IdleKey = (anchors.quick_queue_builder1_idle_go
                         and r.exists("quick_queue_builder1_idle_go", { quiet = true }) and "quick_queue_builder1_idle_go")
                     or (anchors.quick_queue_builder1_idle_go_16x9
@@ -1985,19 +2046,6 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 end
                 return finish(r, "quick_queue_builder1_busy")
             end
-            st.openPhase = st.openPhase + 1
-            -- Wave 56.51 (mumu2 ISS-497c2f24): If Quick-Queue opened on Tab 2/3 and `quick_queue_tab_city_inactive`
-            -- missed on 720p, deterministically switch back to Tab 1 `城镇` via `shared_queue.switchTab` once!
-            if st.openPhase == 2 then
-                sharedQueue.switchTab(r, anchors, "city", { delayMs = delay })
-                r.trace("furnace_climb_qq_switch_city_fallback", {})
-                return
-            end
-            if st.openPhase >= 4 then
-                nav.closeQuickQueue(r, anchors, delay + 300)
-                return finish(r, "quick_queue_tab_timeout")
-            end
-            return
         end
 
         if not nav.isInCity(r, anchors) then
@@ -2036,12 +2084,28 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             r.trace("furnace_climb_open_quick_queue", { phase = st.openPhase })
             return
         end
-        if st.triedFurnaceFirst and st.openPhase <= 2 then
-            -- After panning City camera, translucent Quick-Queue tab background may shift or a non-Furnace radial may linger;
-            -- tap known left-edge Quick-Queue tab directly (we already confirmed Quick-Queue exists in this visit!).
-            r.trace("furnace_climb_qq_direct_fallback_tap", { phase = st.openPhase })
-            r.tap(24, 1495, { attach = "left", label = "qq_edge_fallback_tap", afterMs = delay + 650 })
-            return
+        -- Wave 56.76 (Ops Wave 41 / phone 7974/5161/2b66): On accounts where Quick-Queue is ALREADY unlocked
+        -- (`st.triedFurnaceFirst` OR persisted `qq_unlocked=1`), NEVER fall into Pre-QQ (<Lv.7) blind center taps
+        -- when `-50°C` blizzard frost or a lingering radial hides the left-edge tab! Tap left edge `(24, 1495)` directly
+        -- (clearing open snow once between attempts if needed) so Lv.7+ accounts stay 100% Quick-Queue deterministic!
+        local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r)
+        if qqKnownUnlocked then
+            if st.openPhase == 1 or st.openPhase == 3 then
+                r.trace("furnace_climb_qq_direct_fallback_tap", {
+                    phase = st.openPhase,
+                    persistedUnlock = not st.triedFurnaceFirst,
+                })
+                r.tap(24, 1495, { attach = "left", label = "qq_edge_fallback_tap", afterMs = delay + 650 })
+                return
+            elseif st.openPhase == 2 then
+                r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
+                return
+            else
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                return finish(r, "quick_queue_tab_timeout")
+            end
         end
         if st.openPhase == 1 and tracker.cameraCenteredOnFurnace then
             if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_open_guide_before_center") then
@@ -3184,21 +3248,13 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     local sAssign = prefix .. "_assign"
     local sExit = prefix .. "_exit"
 
-    -- Wave 56.34 (e54a fix): Anchor ALL taps & swipes directly to the live matched `survivors_panel_overview_marker`
-    -- `my` (`1020` on 1440x2560, `510` on 720x1280) using `raw = true` and `s = (m.scaleX or rt.getScale())` so
-    -- `rt.tap`/`rt.swipe` never suffer `-320px` base-resolution drift.
-    local PLUS_ROWS_PAGE1 = {
-        { x = 1295, dy = 762, name = "coal_mine" },
-        { x = 1295, dy = 1016, name = "hunter_hut" },
-        { x = 1295, dy = 1265, name = "iron_mine" },
-        { x = 1295, dy = 252, name = "cookhouse" },
-        { x = 1295, dy = 508, name = "clinic" },
-    }
-    local PLUS_ROWS_PAGE2 = {
-        { x = 1295, dy = 762, name = "lower_row_3" },
-        { x = 1295, dy = 1016, name = "lower_row_4" },
-        { x = 1295, dy = 1265, name = "lower_row_5" },
-    }
+    -- Wave 56.76 (Ops Wave 41 / ISS-df6635c9): Visual active BLUE `+` scanning (`survivors_assign_plus_blue`) replaces
+    -- blind 10+6 grey-`+` row tapping! Full grey `+` pages scroll immediately in 1 tick (0 wasted taps), clipped bottom
+    -- rows behind `状态` tab bar are excluded on Page 1 so Page 2 scrolls them cleanly into center, and strict tap/round
+    -- caps guarantee `sAssign` finishes in ~3-6s without ever spilling across watcher slices!
+    local MAX_SURVIVOR_ASSIGN_TAPS = 10
+    local MAX_SURVIVOR_TAPS_PER_ROW = 4
+    local MAX_SURVIVOR_ASSIGN_ROUNDS = 14
 
     local st = {
         enterTicks = 0,
@@ -3207,10 +3263,11 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         arriveAcceptTapped = false,
         acceptedArrival = false,
         introDismissed = false,
-        rowIdx = 1,
-        rowTapCount = 0,
         scrolled = false,
         assignTaps = 0,
+        assignRounds = 0,
+        scanMinCapY = 1180,
+        rowTapCounts = {},
         exitTicks = 0,
         exitReason = nil,
     }
@@ -3222,10 +3279,11 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         st.arriveAcceptTapped = false
         st.acceptedArrival = false
         st.introDismissed = false
-        st.rowIdx = 1
-        st.rowTapCount = 0
         st.scrolled = false
         st.assignTaps = 0
+        st.assignRounds = 0
+        st.scanMinCapY = 1180
+        st.rowTapCounts = {}
         st.exitTicks = 0
         st.exitReason = nil
     end
@@ -3430,12 +3488,84 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return
         end
         st.waitTicks = 0
+        st.assignRounds = st.assignRounds + 1
         local s = resolvePanelScale(r, m)
 
-        -- Dismiss 1st-time `此处展示幸存者的人数信息` spotlight tooltip safely INSIDE the panel (`分配总览` at `(720*s, my)` —
-        -- strictly BELOW modal top `my - 314*s`, NEVER above the panel where it would close the sheet!).
-        if not st.introDismissed then
+        if st.assignRounds > MAX_SURVIVOR_ASSIGN_ROUNDS or st.assignTaps >= MAX_SURVIVOR_ASSIGN_TAPS then
+            if st.assignTaps > 0 then
+                if summary then
+                    summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+                end
+                r.trace("survivors_assigned", { taps = st.assignTaps, pages = st.scrolled and 2 or 1, visualBluePlus = true })
+                st.exitReason = "survivors_assigned"
+            else
+                r.trace("survivors_no_vacancy", { taps = 0, pages = st.scrolled and 2 or 1, reason = "assign_round_cap" })
+                st.exitReason = "survivors_no_vacancy"
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Wave 56.76 (ISS-df6635c9): Visually locate an active BLUE `+` button strictly above the bottom `状态` tab bar
+        -- (100% skips full GREY `+` rows in 0 rounds; per-row cap of 4 taps prevents spinning on an unresponsive slot!).
+        if anchors.survivors_assign_plus_blue and st.scanMinCapY < 2240 then
+            local bx, by, bm = r.find("survivors_assign_plus_blue", {
+                quiet = true,
+                region = { 1215, st.scanMinCapY, 1375, 2265 },
+            })
+            if bx then
+                local capY = 1020 + math.floor((by - my) / s + 0.5)
+                local yBucket = math.floor(capY / 120)
+                local prevCount = st.rowTapCounts[yBucket] or 0
+                if prevCount < MAX_SURVIVOR_TAPS_PER_ROW then
+                    st.introDismissed = true
+                    nav.persistSet(r, "survivors_intro_dismissed", 1)
+                    st.rowTapCounts[yBucket] = prevCount + 1
+                    st.assignTaps = st.assignTaps + 1
+                    r.resetStagnation()
+                    tracker.tapMatch(r, anchors, "survivors_assign_plus_blue", bx, by, bm, 320)
+                    r.trace("survivors_assign_blue_plus_tap", {
+                        page = st.scrolled and 2 or 1,
+                        taps = st.assignTaps,
+                        rowTaps = st.rowTapCounts[yBucket],
+                        x = bx,
+                        y = by,
+                    })
+                    return
+                else
+                    -- Row hit per-row cap (still blue / 0 idle workers left) -> advance scan strictly below this row!
+                    st.scanMinCapY = math.max(st.scanMinCapY + 120, capY + 95)
+                    if st.scanMinCapY < 2240 then
+                        local bx2, by2, bm2 = r.find("survivors_assign_plus_blue", {
+                            quiet = true,
+                            region = { 1215, st.scanMinCapY, 1375, 2265 },
+                        })
+                        if bx2 then
+                            local capY2 = 1020 + math.floor((by2 - my) / s + 0.5)
+                            local yBucket2 = math.floor(capY2 / 120)
+                            st.rowTapCounts[yBucket2] = (st.rowTapCounts[yBucket2] or 0) + 1
+                            st.assignTaps = st.assignTaps + 1
+                            r.resetStagnation()
+                            tracker.tapMatch(r, anchors, "survivors_assign_plus_blue", bx2, by2, bm2, 320)
+                            r.trace("survivors_assign_blue_plus_tap", {
+                                page = st.scrolled and 2 or 1,
+                                taps = st.assignTaps,
+                                rowTaps = st.rowTapCounts[yBucket2],
+                                x = bx2,
+                                y = by2,
+                            })
+                            return
+                        end
+                    end
+                end
+            end
+        end
+
+        -- Dismiss 1st-time `此处展示幸存者的人数信息` spotlight tooltip ONCE per account (persisted via `rt.persist`!)
+        -- ONLY when no live blue `+` matched on Page 1 — zero wasted rounds on veteran accounts!
+        if not st.introDismissed and not st.scrolled and tonumber(nav.persistGet(r, "survivors_intro_dismissed")) ~= 1 then
             st.introDismissed = true
+            nav.persistSet(r, "survivors_intro_dismissed", 1)
             r.tap(math.floor(720 * s + 0.5), math.floor(my + 0.5), {
                 raw = true,
                 label = "survivors_dismiss_intro_tip",
@@ -3444,46 +3574,35 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        local rows = st.scrolled and PLUS_ROWS_PAGE2 or PLUS_ROWS_PAGE1
-        if st.rowIdx <= #rows then
-            local row = rows[st.rowIdx]
-            r.resetStagnation()
-            r.tap(math.floor(row.x * s + 0.5), math.floor(my + row.dy * s + 0.5), {
-                raw = true,
-                label = "survivors_assign_plus_" .. row.name,
-                afterMs = 320,
-            })
-            st.assignTaps = st.assignTaps + 1
-            st.rowTapCount = st.rowTapCount + 1
-            if st.rowTapCount >= 2 then
-                st.rowIdx = st.rowIdx + 1
-                st.rowTapCount = 0
-            end
-            return
-        end
-
         if not st.scrolled then
             st.scrolled = true
-            st.rowIdx = 1
-            st.rowTapCount = 0
+            st.scanMinCapY = 1180
+            st.rowTapCounts = {}
+            r.resetStagnation()
             r.swipe(
                 math.floor(720 * s + 0.5),
                 math.floor(my + 1080 * s + 0.5),
                 math.floor(720 * s + 0.5),
                 math.floor(my + 280 * s + 0.5),
-                500,
+                450,
                 { raw = true }
             )
-            r.sleep(500)
+            r.sleep(400)
             r.trace("survivors_list_scrolled", { assignTaps = st.assignTaps })
             return
         end
 
-        if summary then
-            summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+        if st.assignTaps > 0 then
+            if summary then
+                summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
+            end
+            r.trace("survivors_assigned", { taps = st.assignTaps, pages = 2, visualBluePlus = true })
+            st.exitReason = "survivors_assigned"
+        else
+            -- Zero active BLUE `+` buttons across BOTH Page 1 and Page 2 -> all production workplaces are maxed!
+            r.trace("survivors_no_vacancy", { taps = 0, pages = 2, reason = "no_blue_plus_visible" })
+            st.exitReason = "survivors_no_vacancy"
         end
-        r.trace("survivors_assigned", { taps = st.assignTaps, pages = 2 })
-        st.exitReason = "survivors_assigned"
         st.exitTicks = 0
         return sExit
     end)
@@ -3497,8 +3616,8 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             if not stillVacant then
                 r.trace("hud_survivor_full_verified", {})
                 r.trace("survivors_all_assigned", { afterAssign = st.assignTaps > 0 })
-            elseif st.assignTaps > 0 then
-                -- Vacancy dot persists after sweeping all production slots -> workplaces are maxed at current Lv!
+            elseif st.assignTaps > 0 or st.exitReason == "survivors_no_vacancy" then
+                -- Vacancy dot persists after visually exhausting all active BLUE `+` slots -> workplaces are maxed at current Lv!
                 r.trace("survivors_no_vacancy", { taps = st.assignTaps })
                 st.exitReason = "survivors_no_vacancy"
             end
@@ -3512,6 +3631,9 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         if bx then
             local s = resolvePanelScale(r, bm)
             st.exitTicks = st.exitTicks + 1
+            if st.exitTicks >= 6 then
+                return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
+            end
             if st.exitTicks <= 2 then
                 r.tap(math.floor(720 * s + 0.5), math.floor(120 * s + 0.5), {
                     raw = true,
@@ -3531,15 +3653,23 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         if mx then
             local s = resolvePanelScale(r, m)
             st.exitTicks = st.exitTicks + 1
-            if st.exitTicks <= 2 then
-                r.tap(math.floor(1372 * s + 0.5), math.floor(my - 314 * s + 0.5), {
-                    raw = true,
-                    label = "survivors_panel_close_x",
-                    afterMs = delay + 450,
-                })
+            if st.exitTicks >= 6 then
+                return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
+            end
+            -- P0 Zero-Spend Shield (ISS-df6635c9): NEVER raw-tap the right-edge close X (`x=1372*s`) which sits
+            -- directly over the City HUD `首充` (First-Purchase) paid-rail icon (`x=1270..1400, y=625..755`) and
+            -- bleeds through on panel dismiss! Always dismiss via safe hardware `key("back")` first, with at most
+            -- one top-center dimmed-mask fallback (`x=720*s, y=120*s`, strictly `< 1100`) if back is swallowed.
+            if st.exitTicks <= 2 or st.exitTicks >= 4 then
+                r.key("back", { afterMs = delay + 650 })
+                r.trace("survivors_panel_exit_back", { tick = st.exitTicks })
                 return
             end
-            r.key("back", { afterMs = delay + 550 })
+            r.tap(math.floor(720 * s + 0.5), math.floor(120 * s + 0.5), {
+                raw = true,
+                label = "survivors_panel_dismiss_mask",
+                afterMs = delay + 550,
+            })
             return
         end
 

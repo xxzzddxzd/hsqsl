@@ -18,12 +18,40 @@ local PIN_DISPATCH_ORDER = {
     "intel_pin_grey_swords",
 }
 
+local function readMarchQueueFullCooldownSec(r, opts)
+    opts = opts or {}
+    local minFullSec = 480
+    local explicit = tonumber(opts.marchQueueFullCooldownSec)
+    if explicit and explicit > 0 then
+        minFullSec = math.max(minFullSec, math.floor(explicit))
+    end
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy("world_gather")
+        if type(mp) == "table" and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+            minFullSec = math.max(minFullSec, math.floor(tonumber(mp.cooldownSec)))
+        end
+    end
+    return minFullSec
+end
+
+local function isMarchQueueFullCooling(r)
+    local untilTs = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
+    if type(untilTs) == "number" then
+        if os.time() < untilTs then
+            return true, math.max(1, untilTs - os.time())
+        end
+        nav.persistDelete(r, "march_queue_full_until_ts")
+    end
+    return false, 0
+end
+
 function M.registerFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "intel"
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
+    local onQueueFull = opts.onQueueFull
     local onFinish = opts.onFinish
     local maxTasks = tonumber(opts.maxTasks) or 6
     local delay = tracker.actionDelayMs
@@ -45,6 +73,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         dispatched = 0,
         exitTicks = 0,
         staminaLow = false,
+        marchQueueFull = false,
+        queueFullCooldownSec = 0,
         skipCoords = {},
         lastPinX = -1,
         lastPinY = -1,
@@ -75,6 +105,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.dispatched = 0
         st.exitTicks = 0
         st.staminaLow = false
+        st.marchQueueFull = false
+        st.queueFullCooldownSec = 0
         st.skipCoords = {}
         st.lastPinX = -1
         st.lastPinY = -1
@@ -117,18 +149,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or "intel_complete"
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
             and not isWildernessLocked
-            and not st.staminaLow)
+            and not st.staminaLow
+            and not st.marchQueueFull)
+        local finishMeta = {
+            claimed = st.claimed,
+            dispatched = st.dispatched,
+            staminaLow = st.staminaLow,
+            marchQueueFull = st.marchQueueFull,
+            cooldownSec = st.queueFullCooldownSec,
+        }
         r.trace("intel_done", {
             reason = finalReason,
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
+            marchQueueFull = st.marchQueueFull,
         })
         if wasEmpty and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, finalReason)
         end
         if type(onFinish) == "function" then
-            onFinish(finalReason)
+            onFinish(finalReason, finishMeta)
         end
         resetFlow()
         tracker.resetStreak()
@@ -174,7 +215,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
-        if st.staminaLow or st.tasksDone >= maxTasks then
+        if st.staminaLow or st.marchQueueFull or st.tasksDone >= maxTasks then
             st.exitTicks = 0
             return sExit
         end
@@ -281,7 +322,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sMap, function(r)
-        if st.staminaLow or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
+        if st.staminaLow or st.marchQueueFull or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
             st.exitTicks = 0
             return sExit
         end
@@ -340,6 +381,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.trace("intel_claim_pin", { claimed = st.claimed, x = px, y = py })
                     return
                 end
+            end
+
+            -- Wave 56.76 (ISS-a9331f6c / hsqsl#83): After claiming any free `✓` pins above, strictly skip dispatching
+            -- new world-attack/rescue pins when `march_queue_full_until_ts` is active (prevents CROSS_SLICE_MACRO_LOOP!).
+            local marchFullCooling, marchFullRem = isMarchQueueFullCooling(r)
+            if marchFullCooling then
+                st.marchQueueFull = true
+                st.exitReason = "march_queue_full"
+                st.queueFullCooldownSec = marchFullRem
+                r.trace("intel_march_queue_full_skip_dispatch", { remainingSec = marchFullRem, claimed = st.claimed })
+                st.exitTicks = 0
+                return sExit
             end
 
             -- Priority 2: Tap next unskipped Intel pin (Green Tent rescue first, then Grey Swords battle)
@@ -415,7 +468,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.sleep(500)
                     return
                 end
-                if st.tasksDone < maxTasks and not st.staminaLow then
+                if st.tasksDone < maxTasks and not st.staminaLow and not st.marchQueueFull then
                     if st.intelReopenTries >= 2 then
                         r.trace("intel_reopen_blocked", {
                             tries = st.intelReopenTries,
@@ -446,11 +499,28 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sAct, function(r)
-        if tracker.marchQueueFull then
+        -- Wave 56.76 (ISS-a9331f6c / hsqsl#83): Policy-aware >=480s march_queue_full backoff (NEVER hardcoded 120s
+        -- which is shorter than ~140s watcher slices and previously overwrote world_gather's 480s lock!).
+        local queueFullModalVisible = anchors.modal_march_queue_full_header
+            and r.exists("modal_march_queue_full_header", { quiet = true })
+        if tracker.marchQueueFull or queueFullModalVisible then
+            if queueFullModalVisible then
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            end
             tracker.marchQueueFull = false
-            nav.persistSet(r, "march_queue_full_until_ts", os.time() + 120)
-            st.staminaLow = true
-            r.trace("intel_march_queue_full_exit", { cooldownSec = 120 })
+            local fullSec = readMarchQueueFullCooldownSec(r, opts)
+            local targetUntil = os.time() + fullSec
+            local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+            if targetUntil > prevUntil then
+                nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+            end
+            st.marchQueueFull = true
+            st.exitReason = "march_queue_full"
+            st.queueFullCooldownSec = fullSec
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "march_queue_full")
+            end
+            r.trace("intel_march_queue_full_exit", { cooldownSec = fullSec })
             st.exitTicks = 0
             return sExit
         end
@@ -852,6 +922,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     local solo = {
         homingSteps = 0,
         lastReason = nil,
+        queueFullCooldownSec = 0,
         exitSteps = 0,
     }
 
@@ -859,8 +930,14 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         prefix = "intel_solo",
         nextState = sDone,
         maxTasks = tonumber(opts.maxTasks) or 2,
-        onFinish = function(reason)
+        onQueueFull = function(_r, fullSec)
+            solo.queueFullCooldownSec = tonumber(fullSec) or 0
+        end,
+        onFinish = function(reason, meta)
             solo.lastReason = reason
+            if type(meta) == "table" and tonumber(meta.cooldownSec) and tonumber(meta.cooldownSec) > 0 then
+                solo.queueFullCooldownSec = tonumber(meta.cooldownSec)
+            end
         end,
     })
 
@@ -892,11 +969,22 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     rt.state(sDone, function(r)
         if nav.isInCity(r, anchors) then
-            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
-                r.captureEvidence("intel_post_homing_city", { reason = solo.lastReason or "intel_complete" })
+            local finalReason = solo.lastReason or "intel_complete"
+            local suffix = ""
+            if finalReason == "march_queue_full" then
+                local persistedUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+                local persistedRem = math.max(0, persistedUntil - os.time())
+                suffix = ":cd=" .. tostring(solo.queueFullCooldownSec or 0)
+                    .. ":persist=" .. tostring(persistedRem >= 470 and "ge480" or persistedRem)
             end
-            r.trace("intel_solo_done", { reason = solo.lastReason or "intel_complete" })
-            r.succeed("intel_solo_complete:" .. tostring(solo.lastReason or "intel_complete"))
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("intel_post_homing_city", { reason = finalReason })
+            end
+            r.trace("intel_solo_done", {
+                reason = finalReason,
+                cooldownSec = solo.queueFullCooldownSec,
+            })
+            r.succeed("intel_solo_complete:" .. tostring(finalReason) .. suffix)
             return
         end
         if solo.lastReason == "intel_exit_blocked" then

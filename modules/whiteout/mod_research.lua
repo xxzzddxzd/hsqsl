@@ -61,6 +61,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local st = {
         phase = 0,
+        tabSwitchTries = 0,
         currentTab = 0,
         scrollIdx = 0,
         triedNodes = {},
@@ -94,6 +95,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function resetLocal()
         st.phase = 0
+        st.tabSwitchTries = 0
         st.currentTab = 0
         st.scrollIdx = 0
         st.triedNodes = {}
@@ -123,6 +125,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.noEligible = false
         st.prereqLockedBuilderBusy = false
         st.tabStats = newTabStats()
+    end
+
+    -- Wave 56.76 (Ops Wave 41): Bounded per-tab prereq-locked cache (`research_tab_locked_until_v1_<tab>`, 1800s TTL).
+    -- Auto-clears whenever Builder 1 is idle, any research starts, or `ignorePrereqCache=true` so newly unlocked
+    -- Academy tiers are ALWAYS rescanned immediately while maxed+grey-locked tabs emit clean `research_tab_skipped`!
+    local TAB_PREREQ_LOCK_TTL_SEC = 1800
+    local function clearAllPerTabPrereqLocks(r)
+        for ti = 1, #TAB_TAPS do
+            nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
+        end
+    end
+
+    local function getPerTabPrereqLockRemSec(r, tabIdx)
+        if ignorePrereqCache or st.builder1Idle then
+            return 0
+        end
+        local ts = tonumber(nav.persistGet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx)))
+        if type(ts) == "number" and ts > os.time() then
+            return math.max(1, ts - os.time())
+        end
+        return 0
+    end
+
+    local function maybeCacheTabPrereqLock(r, tabIdx)
+        if ignorePrereqCache or st.builder1Idle then return end
+        local ts = st.tabStats and st.tabStats[tabIdx]
+        if not ts then return end
+        if ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 then
+            nav.persistSet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx), os.time() + TAB_PREREQ_LOCK_TTL_SEC)
+        end
     end
 
     -- Wave 56.67 + Wave 56.69 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary` once per visited tab,
@@ -210,6 +242,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
             end
             nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+            clearAllPerTabPrereqLocks(r)
             -- Wave 56.73 (ISS-db1e1385): Starting/completing tech can shift the game's Tier auto-scroll viewport,
             -- so invalidate the TTL-bounded MAX-node coordinate cache whenever a research starts cleanly!
             nav.persistDelete(r, "research_maxed_nodes_v2")
@@ -359,67 +392,83 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Quick-Queue drawer open: switch to `城镇`, then check if `科研所研究` is IDLE (has red dot!)
+        -- Wave 56.76 (Ops Wave 41 / mumu2 e66a + phone d3ad): Use frost-immune `nav.isQuickQueueCityTabActive` AND
+        -- anchor-relative `nav.trySwitchQuickQueueToCityTab` so `日常`/`野外` default tabs & `-50°C` blizzard never
+        -- time out with `research_qq_timeout`!
         if nav.isQuickQueueOpen(r, anchors) then
-            if anchors.quick_queue_tab_city_inactive
-                and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = delay + 450 }) then
-                r.trace("research_qq_switch_city", {})
+            local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
+            local dailyActive = anchors.quick_queue_tab_daily_active
+                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            local cityInactive = anchors.quick_queue_tab_city_inactive
+                and r.exists("quick_queue_tab_city_inactive", { quiet = true })
+            local extremeFrostCityFallback = (not cityTabActive)
+                and (not dailyActive)
+                and (not cityInactive)
+                and (st.tabSwitchTries >= 2)
+                and (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
+            if not cityTabActive and not extremeFrostCityFallback then
+                st.tabSwitchTries = st.tabSwitchTries + 1
+                if st.tabSwitchTries <= 2 then
+                    local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 450)
+                    r.trace("research_qq_switch_city", { attempt = st.tabSwitchTries, via = via })
+                    return
+                end
+                st.phase = st.phase + 1
+                if st.phase >= 2 then
+                    nav.closeQuickQueue(r, anchors, delay + 300)
+                    return finish(r, "research_qq_timeout")
+                end
                 return
             end
-            if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
-                st.builder1Idle = (anchors.quick_queue_builder1_idle_go
-                    and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
-                    or (anchors.quick_queue_builder1_idle_go_16x9
-                        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))
-                    or false
-                st.builder1Busy = (not st.builder1Idle)
-                    and ((anchors.quick_queue_builder1_busy_go
-                        and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
-                if st.builder1Idle then
-                    nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
-                end
-                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
-                local prereqCacheActive = (not ignorePrereqCache)
-                    and type(prereqUntil) == "number"
-                    and os.time() < prereqUntil
-                if anchors.quick_queue_research_idle_go
-                    and r.exists("quick_queue_research_idle_go", { quiet = true }) then
-                    -- Wave 56.22 + Wave 56.73 (ISS-ef42af76 / ISS-db1e1385): When Academy was recently confirmed 100% prereq-locked
-                    -- under v2 (`research_prereq_locked_until_ts_v2`) AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`),
-                    -- close Quick-Queue cleanly without wasting 30+ actions; auto-unlocks when Builder 1 is idle or `ignorePrereqCache=true`!
-                    if prereqCacheActive and st.builder1Busy then
-                        st.noEligible = true
-                        st.prereqLockedBuilderBusy = true
-                        r.trace("research_prereq_locked_builder_busy", {
-                            source = "quick_queue_cached",
-                            remainingSec = math.max(0, prereqUntil - os.time()),
-                            builder1Busy = true,
-                        })
-                        nav.closeQuickQueue(r, anchors, delay + 300)
-                        return finish(r, "prereq_locked_builder_busy")
-                    end
-                    if r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
-                        st.jumpedToBuilding = true
-                        st.phase = 0
-                        tracker.cameraCenteredOnFurnace = false
-                        r.trace("research_qq_jump_idle", {
-                            builder1Idle = st.builder1Idle,
-                            builder1Busy = st.builder1Busy,
-                        })
-                        return
-                    end
-                end
-                -- Research queue is already active / locked -> emit `research_busy` & close drawer cleanly!
-                st.wasBusy = true
-                r.trace("research_busy", { source = "quick_queue" })
-                nav.closeQuickQueue(r, anchors, delay + 300)
-                return finish(r, "busy")
+            st.tabSwitchTries = 0
+            st.builder1Idle = (anchors.quick_queue_builder1_idle_go
+                and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
+                or (anchors.quick_queue_builder1_idle_go_16x9
+                    and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))
+                or false
+            st.builder1Busy = (not st.builder1Idle)
+                and ((anchors.quick_queue_builder1_busy_go
+                    and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
+            if st.builder1Idle then
+                nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+                clearAllPerTabPrereqLocks(r)
             end
-            st.phase = st.phase + 1
-            if st.phase >= 4 then
-                nav.closeQuickQueue(r, anchors, delay + 300)
-                return finish(r, "research_qq_timeout")
+            local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
+            local prereqCacheActive = (not ignorePrereqCache)
+                and type(prereqUntil) == "number"
+                and os.time() < prereqUntil
+            if anchors.quick_queue_research_idle_go
+                and r.exists("quick_queue_research_idle_go", { quiet = true }) then
+                -- Wave 56.22 + Wave 56.73 (ISS-ef42af76 / ISS-db1e1385): When Academy was recently confirmed 100% prereq-locked
+                -- under v2 (`research_prereq_locked_until_ts_v2`) AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`),
+                -- close Quick-Queue cleanly without wasting 30+ actions; auto-unlocks when Builder 1 is idle or `ignorePrereqCache=true`!
+                if prereqCacheActive and st.builder1Busy then
+                    st.noEligible = true
+                    st.prereqLockedBuilderBusy = true
+                    r.trace("research_prereq_locked_builder_busy", {
+                        source = "quick_queue_cached",
+                        remainingSec = math.max(0, prereqUntil - os.time()),
+                        builder1Busy = true,
+                    })
+                    nav.closeQuickQueue(r, anchors, delay + 300)
+                    return finish(r, "prereq_locked_builder_busy")
+                end
+                if r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                    st.jumpedToBuilding = true
+                    st.phase = 0
+                    tracker.cameraCenteredOnFurnace = false
+                    r.trace("research_qq_jump_idle", {
+                        builder1Idle = st.builder1Idle,
+                        builder1Busy = st.builder1Busy,
+                    })
+                    return
+                end
             end
-            return
+            -- Research queue is already active / locked -> emit `research_busy` & close drawer cleanly!
+            st.wasBusy = true
+            r.trace("research_busy", { source = "quick_queue" })
+            nav.closeQuickQueue(r, anchors, delay + 300)
+            return finish(r, "busy")
         end
 
         -- Clean City HUD: open Left Quick-Queue Drawer (Wave 56.66: resilient to 1-frame Quick-Queue flicker on 720p!)
@@ -430,7 +479,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             if st.phase == 3 or st.phase == 5 then
-                r.tap(20, 1360, { attach = "left", label = "research_open_quick_queue_edge", afterMs = delay + 600 })
+                r.tap(24, 1495, { attach = "left", label = "research_open_quick_queue_edge", afterMs = delay + 600 })
                 r.resetStagnation()
                 r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
                 return
@@ -788,13 +837,42 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Start on Tab 1 (发展 / Growth — Tool Enhancement & Construction Speed!)
+            -- Start on first non-cached tab (Tab 1 Growth -> Tab 2 Economy -> Tab 3 Battle), emitting clean
+            -- `research_tab_skipped` for tabs already confirmed 100% maxed+grey-Academy-locked while Builder 1 is busy!
             if st.currentTab == 0 then
-                st.currentTab = 1
+                local chosenTab = nil
+                for ti = 1, #TAB_TAPS do
+                    local lockRem = getPerTabPrereqLockRemSec(r, ti)
+                    if lockRem > 0 then
+                        local skipMeta = TAB_TAPS[ti]
+                        r.trace("research_tab_skipped", {
+                            tab = ti,
+                            name = skipMeta and skipMeta.name or ("tab" .. tostring(ti)),
+                            reason = "prereq_locked_cached",
+                            remainingSec = lockRem,
+                        })
+                    else
+                        chosenTab = ti
+                        break
+                    end
+                end
+                if not chosenTab then
+                    st.noEligible = true
+                    st.prereqLockedBuilderBusy = true
+                    r.trace("research_prereq_locked_builder_busy", {
+                        source = "all_tabs_cached",
+                        tried = st.triedCount,
+                        prereqLocked = st.prereqLockedCount,
+                        builder1Busy = st.builder1Busy,
+                    })
+                    st.exitTicks = 0
+                    return sExit
+                end
+                st.currentTab = chosenTab
                 st.scrollIdx = 0
-                local tabTap = TAB_TAPS[1]
+                local tabTap = TAB_TAPS[chosenTab]
                 r.resetStagnation()
-                r.trace("research_switch_tab", { tab = 1, name = tabTap.name })
+                r.trace("research_switch_tab", { tab = chosenTab, name = tabTap.name })
                 tapResearchTab(r, tabTap)
                 return
             end
@@ -876,16 +954,35 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Exhausted scrolls on current tab -> emit Section 3.6 `research_tab_scan_summary` and advance to next tab!
+            -- Exhausted scrolls on current tab -> cache confirmed grey-prereq-locked tab & advance to next non-cached tab!
+            maybeCacheTabPrereqLock(r, st.currentTab)
             emitTabScanSummary(r, st.currentTab)
             if st.currentTab < #TAB_TAPS then
-                st.currentTab = st.currentTab + 1
-                st.scrollIdx = 0
-                local tabTap = TAB_TAPS[st.currentTab]
-                r.resetStagnation()
-                r.trace("research_switch_tab", { tab = st.currentTab, name = tabTap.name })
-                tapResearchTab(r, tabTap)
-                return
+                local nextTab = nil
+                for ti = st.currentTab + 1, #TAB_TAPS do
+                    local lockRem = getPerTabPrereqLockRemSec(r, ti)
+                    if lockRem > 0 then
+                        local skipMeta = TAB_TAPS[ti]
+                        r.trace("research_tab_skipped", {
+                            tab = ti,
+                            name = skipMeta and skipMeta.name or ("tab" .. tostring(ti)),
+                            reason = "prereq_locked_cached",
+                            remainingSec = lockRem,
+                        })
+                    else
+                        nextTab = ti
+                        break
+                    end
+                end
+                if nextTab then
+                    st.currentTab = nextTab
+                    st.scrollIdx = 0
+                    local tabTap = TAB_TAPS[nextTab]
+                    r.resetStagnation()
+                    r.trace("research_switch_tab", { tab = nextTab, name = tabTap.name })
+                    tapResearchTab(r, tabTap)
+                    return
+                end
             end
 
             -- All 3 tabs scanned with bounded scrolling: trigger Academy upgrade if Builder 1 idle & prereq-locked

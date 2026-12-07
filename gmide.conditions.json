@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-07T07:53:41.438Z",
-  "updatedBy": "gmide-script-engineer",
-  "reason": "Ops Wave 40 (ISS-8e0197bd / hsqsl#79): Configure chief_orders >=3600s declarative cooldown and red-dot gating while preserving all existing L0 Wave 51 overrides verbatim.",
+  "updatedAt": "2026-12-07T09:53:15.409Z",
+  "updatedBy": "operator-advisor-ui",
+  "reason": "运营采纳 AI 巡检调优建议：学院发展科技页签出现 3 次空扫，建议将研究巡检冷却调至 5 分钟",
   "changeHistory": [
     {
       "timestamp": "2026-12-07T06:31:31.876Z",
@@ -29,6 +29,78 @@
         "enabled": true,
         "cooldownSec": 3600,
         "params": {}
+      }
+    },
+    {
+      "timestamp": "2026-12-07T09:53:13.776Z",
+      "updatedBy": "operator-advisor-ui",
+      "reason": "运营采纳 AI 巡检调优建议：探险挂机宝箱空查偏多（空查 6 次 / 领取 0 次），建议拉长检查间隔",
+      "action": "update",
+      "moduleKey": "exploration",
+      "policyHash": "3c5431fef4141750",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 900,
+        "params": {
+          "idleChestMinHours": 6,
+          "allowStagePush": true
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 900,
+        "params": {
+          "idleChestMinHours": 8,
+          "allowStagePush": true
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-07T09:53:14.589Z",
+      "updatedBy": "operator-advisor-ui",
+      "reason": "运营采纳 AI 巡检调优建议：野外采集派发效率偏低（52 次派发仅 6 次出征、队列满锁 195 次），建议核查目标矿级（6 级矿）并将冷却提高至 8 分钟",
+      "action": "update",
+      "moduleKey": "world_gather",
+      "policyHash": "0574eb8cc56d8d96",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 300,
+        "params": {
+          "targetMineLevel": 6,
+          "resourcePriority": "auto_balanced",
+          "reserveMarchSlots": 0
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 480,
+        "params": {
+          "targetMineLevel": 6,
+          "resourcePriority": "auto_balanced",
+          "reserveMarchSlots": 0
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-07T09:53:15.409Z",
+      "updatedBy": "operator-advisor-ui",
+      "reason": "运营采纳 AI 巡检调优建议：学院发展科技页签出现 3 次空扫，建议将研究巡检冷却调至 5 分钟",
+      "action": "update",
+      "moduleKey": "academy_research",
+      "policyHash": "dea711b53cdabc92",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 180,
+        "params": {
+          "researchBranch": "growth"
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 300,
+        "params": {
+          "researchBranch": "growth"
+        }
       }
     }
   ],
@@ -69,7 +141,7 @@
     },
     "world_gather": {
       "enabled": true,
-      "cooldownSec": 300,
+      "cooldownSec": 480,
       "params": {
         "targetMineLevel": 6,
         "resourcePriority": "auto_balanced",
@@ -89,7 +161,7 @@
       "enabled": true,
       "cooldownSec": 900,
       "params": {
-        "idleChestMinHours": 6,
+        "idleChestMinHours": 8,
         "allowStagePush": true
       }
     },
@@ -104,6 +176,9 @@
       "enabled": true,
       "cooldownSec": 3600,
       "customConditionNoteZh": "仅当主城领主指令按钮红点激活且存在可免费颁布指令（加速建造/立即生产/高效工作/节日庆典）时才进入；若均处于冷却或未解锁则至少持久化 3600s（1h→2h→4h）冷却，严禁消耗钻石/现金。"
+    },
+    "academy_research": {
+      "cooldownSec": 300
     }
   }
 }

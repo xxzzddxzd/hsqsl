@@ -1094,39 +1094,112 @@ function M.isArenaScreen(r, anchors)
         or false
 end
 
+-- Wave 56.76 (Ops Wave 41): Durable Quick-Queue unlock flag (`qq_unlocked=1` in `rt.persist`).
+-- Once a Lv.7+ account unlocks Quick-Queue it never reverts; remembering unlock prevents `-50°C` blizzard
+-- frost occlusion from misrouting Lv.15+ `furnace` / `troops` into Pre-QQ (<Lv.7) blind taps!
+function M.markQuickQueueUnlocked(r)
+    if r and type(r.persistSet) == "function" then
+        local cur = M.persistGet(r, "qq_unlocked")
+        if cur ~= 1 and cur ~= "1" then
+            M.persistSet(r, "qq_unlocked", 1)
+        end
+    end
+end
+
+function M.isQuickQueueKnownUnlocked(r)
+    if not r then return false end
+    local v = M.persistGet(r, "qq_unlocked")
+    return v == 1 or v == "1" or v == true
+end
+
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
 function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
-    return (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
+    local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
         or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
         or (anchors.hud_quick_queue_tab_dusk and r.exists("hud_quick_queue_tab_dusk", { quiet = true }))
         or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
+    if hit then
+        M.markQuickQueueUnlocked(r)
+        return true
+    end
+    return false
 end
 
 function M.openQuickQueue(r, anchors, delay)
     local afterMs = delay or 550
-    if anchors and anchors.hud_quick_queue_tab_red
-        and r.tapAnchor("hud_quick_queue_tab_red", { quiet = true, afterMs = afterMs }) then
-        return true
-    end
-    if anchors and anchors.hud_quick_queue_tab
-        and r.tapAnchor("hud_quick_queue_tab", { quiet = true, afterMs = afterMs }) then
-        return true
-    end
-    if anchors and anchors.hud_quick_queue_tab_dark
-        and r.tapAnchor("hud_quick_queue_tab_dark", { quiet = true, afterMs = afterMs }) then
-        return true
-    end
-    if anchors and anchors.hud_quick_queue_tab_dusk
-        and r.tapAnchor("hud_quick_queue_tab_dusk", { quiet = true, afterMs = afterMs }) then
-        return true
-    end
-    if anchors and anchors.hud_quick_queue_tab_snow
-        and r.tapAnchor("hud_quick_queue_tab_snow", { quiet = true, afterMs = afterMs }) then
-        return true
+    for _, key in ipairs({
+        "hud_quick_queue_tab_red",
+        "hud_quick_queue_tab_blizzard_red",
+        "hud_quick_queue_tab",
+        "hud_quick_queue_tab_dark",
+        "hud_quick_queue_tab_dusk",
+        "hud_quick_queue_tab_snow",
+    }) do
+        if anchors and anchors[key] and r.tapAnchor(key, { quiet = true, afterMs = afterMs }) then
+            M.markQuickQueueUnlocked(r)
+            return true
+        end
     end
     return false
+end
+
+-- Wave 56.76 (Ops Wave 41): Frost-immune `城镇` active tab detector (accepts both legacy `quick_queue_tab_city_active`
+-- AND right-half frost-immune `quick_queue_tab_city_active_frost` at `x >= 169` outside `-50°C` blizzard ice vignette!).
+function M.isQuickQueueCityTabActive(r, anchors)
+    if not anchors then return false end
+    return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
+        or (anchors.quick_queue_tab_city_active_frost and r.exists("quick_queue_tab_city_active_frost", { quiet = true }))
+        or false
+end
+
+-- Wave 56.76 (Ops Wave 41): Deterministically switch an open Quick-Queue drawer to Tab 1 (`城镇`), using
+-- `quick_queue_tab_city_inactive` first, then exact anchor-relative coordinates off `quick_queue_drawer_marker` /
+-- `quick_queue_tab_daily_active` (100% immune to 720p font blur & `-50°C` blizzard frost!).
+function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
+    local afterMs = delay or 450
+    if anchors and anchors.quick_queue_tab_city_inactive
+        and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = afterMs }) then
+        r.resetStagnation()
+        return true, "city_inactive_anchor"
+    end
+    if anchors and anchors.quick_queue_drawer_marker then
+        local mx, my, mm = r.find("quick_queue_drawer_marker", { quiet = true })
+        if mx then
+            local sx, sy = r.getScale()
+            if mm and mm.scaleX and mm.scaleY then
+                sx, sy = mm.scaleX, mm.scaleY
+            end
+            r.tap(math.floor(mx - 290 * sx + 0.5), math.floor(my - 35 * sy + 0.5), {
+                raw = true,
+                label = "quick_queue_tab_city_from_marker",
+                afterMs = afterMs,
+            })
+            r.resetStagnation()
+            return true, "drawer_marker_relative"
+        end
+    end
+    if anchors and anchors.quick_queue_tab_daily_active then
+        local dx, dy, dm = r.find("quick_queue_tab_daily_active", { quiet = true })
+        if dx then
+            local sx, sy = r.getScale()
+            if dm and dm.scaleX and dm.scaleY then
+                sx, sy = dm.scaleX, dm.scaleY
+            end
+            r.tap(math.floor(dx - 505 * sx + 0.5), math.floor(dy + 0.5), {
+                raw = true,
+                label = "quick_queue_tab_city_from_daily",
+                afterMs = afterMs,
+            })
+            r.resetStagnation()
+            return true, "daily_tab_relative"
+        end
+    end
+    r.tap(157, 910, { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs })
+    r.resetStagnation()
+    return true, "fixed_left_fallback"
 end
 
 -- 100% background-immune Left Quick-Queue Drawer detection (checks opaque tab headers + arrow).
@@ -1162,12 +1235,17 @@ function M.isQuickQueueOpen(r, anchors)
     if not hasDrawerOrCityCue then
         return false
     end
-    return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
+    local open = M.isQuickQueueCityTabActive(r, anchors)
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
         or (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
         or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
         or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
+    if open then
+        M.markQuickQueueUnlocked(r)
+        return true
+    end
+    return false
 end
 
 -- 100% background-immune Left Quick-Queue Drawer close helper.

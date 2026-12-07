@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.75",
-  "previousVersion": "1.50.74",
-  "verifiedRunId": "phone_20261207_083114_772f",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 40 (v1.50.75) 3-device independent L2 QA PASS: mumu2 (mumu2_20261207_081139_039a & mumu2_20261207_081846_78fc), mumu1 (mumu1_20261207_082403_d044), phone (phone_20261207_083114_772f); 0 diamonds spent, speedupsUsed=0, 0 issues, 0 empty visits.",
-  "promotedAt": "2026-12-07T08:38:01.339Z",
+  "promotedVersion": "1.50.76",
+  "previousVersion": "1.50.75",
+  "verifiedRunId": "mumu1_20261207_105137_4cef",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 41 v1.50.76 3-device independent L2 QA PASS: mumu1_20261207_105137_4cef (1440x2560, 8848->8848, 0 issues, live P0 survivors_panel_exit_back + ISS-df6635c9), phone_20261207_105748_1c0c (1440x3200, 35551->35551, 0 issues, ISS-a9331f6c 480s march_queue_full), mumu2_20261207_110422_0834 (720x1280 0.5x, 11264->11264, 0 issues); speedupsUsed=0 across all 3.",
+  "promotedAt": "2026-12-07T11:10:29.156Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.56",
-      "previousVersion": "1.50.55",
-      "verifiedRunId": "phone_20261203_233700_3bd2",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 21 (70%+ Milestone 28/39 = 71.8% + 101 Runtime Edges + mumu1 1M+ Power! N_player standalone mod_player.lua + mumu2 ISS-1a886d8f) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.56, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 56/56 PASS across all 14 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Chief Profile + P0 BtnReName shield), mumu1 (1,019,645 Power!), mumu2; L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26180 89.4% effective, mumu1 7228 1,019,645 Power, mumu2 6902 ISS-1a886d8f resolved). Resolves ISS-6f2cc729 & ISS-1a886d8f.",
-      "promotedAt": "2026-12-03T23:50:57.737Z"
-    },
     {
       "action": "promote",
       "version": "1.50.57",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 40 (v1.50.75) 3-device independent L2 QA PASS: mumu2 (mumu2_20261207_081139_039a & mumu2_20261207_081846_78fc), mumu1 (mumu1_20261207_082403_d044), phone (phone_20261207_083114_772f); 0 diamonds spent, speedupsUsed=0, 0 issues, 0 empty visits.",
       "promotedAt": "2026-12-07T08:38:01.339Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.76",
+      "previousVersion": "1.50.75",
+      "verifiedRunId": "mumu1_20261207_105137_4cef",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 41 v1.50.76 3-device independent L2 QA PASS: mumu1_20261207_105137_4cef (1440x2560, 8848->8848, 0 issues, live P0 survivors_panel_exit_back + ISS-df6635c9), phone_20261207_105748_1c0c (1440x3200, 35551->35551, 0 issues, ISS-a9331f6c 480s march_queue_full), mumu2_20261207_110422_0834 (720x1280 0.5x, 11264->11264, 0 issues); speedupsUsed=0 across all 3.",
+      "promotedAt": "2026-12-07T11:10:29.156Z"
     }
   ]
 }

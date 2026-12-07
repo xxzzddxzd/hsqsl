@@ -904,6 +904,21 @@ M.GUIDE = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.76 (Ops Wave 41 / ISS-df6635c9): Active BLUE `+` assign button inside `幸存者状态` (right column `x=1215..1375`,
+    -- strictly excludes left blue `-` minus buttons, full GREY `+` buttons, and bottom-clipped rows behind `状态` tab bar).
+    -- Extracted from lossless 1440x2560 `survivors_status_panel_16x9/qa_verify_64cff14cbe.png`; Tier 2 1,274 PNGs: 9/9 TP, 0 FP!
+    survivors_assign_plus_blue = {
+        mainColor = "0x0671E8",
+        offsets = "-25|-56|0xFEFFFF,-51|-8|0x4FA5FC,8|-32|0x338CF1,-25|-8|0x0F57AD,-34|-24|0x2677D3,17|0|0x1A80EE,-34|8|0x046ADB",
+        region = { 1215, 1180, 1375, 2265 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -17, -24 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     -- Wave 56.36 (ISS-5d466209): Top-left City HUD Survivor Arrival portrait card (3 bearded winter survivors waiting at gate).
     -- Extracted from mumu1 851e/cycle_2_after.png; verified 135/135 City HUD hits across BOTH 1440x2560 & 720x1280, 0 non-City FPs!
     signal_hud_survivor_arrive_card = {
@@ -2843,12 +2858,20 @@ M.CITY_OPS = {
         tapOffset = { 0, 15 },
         attach = "center",
     },
+    -- Wave 56.76 (Ops Wave 41 / P0 Safety Shield): Hardened with crisp `X` arm (`0xC5DCFF`) + steel-blue title bar +
+    -- pale modal body below header seam (`0xDAE6F7`), `similarity=91`, `minScore=0.95`, `fallback=false`, `strictRegion=true`,
+    -- `capture={1440,3200}`, `attach="center"`. Eliminates all City/Wilderness/Intel HUD & right paid-rail FPs (`mumu2 039a`
+    -- `(659,335)`/`(688,287)`, `mumu2 9024` `(699,309)`, `phone` `(1391,931)`/`(1402,884)`) across 1,274 PNGs (0% HUD FP)!
     modal_upgrade_close_x = {
-        mainColor = "0x6891CE",
-        offsets = "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
-        region = { 1250, 720, 1405, 1015 },
-        similarity = 88,
-        tapOffset = { 0, -20 },
+        mainColor = "0x6892CE",
+        offsets = "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE",
+        region = { 1230, 710, 1400, 1050 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -12, -26 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     btn_furnace_drawer_upgrade = {
@@ -3352,6 +3375,20 @@ M.CITY_OPS = {
         tapOffset = { -28, 93 },
         attach = "left",
     },
+    -- Wave 56.76 (Ops Wave 41): Left-edge Quick-Queue tab with red dot under `-50°C` blizzard ice-frost vignette
+    -- (extracted from lossless `phone_20261207_083812_7974/cycle_1_before.png`; also matches 720p `-49.9°C` blizzard!).
+    hud_quick_queue_tab_blizzard_red = {
+        mainColor = "0x719BCD",
+        offsets = "13|87|0xFCFFFF,6|-52|0xF2889A,-32|87|0x91D3F6,-7|52|0x83B6E3,-39|-17|0xBFDBFB,-32|-52|0x97C3E3",
+        region = { 0, 1260, 90, 1600 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -24, 30 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
     quick_queue_close_arrow = {
         mainColor = "0x295788",
         offsets = "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE",
@@ -3392,6 +3429,21 @@ M.CITY_OPS = {
         region = { 12, 780, 298, 986 },
         similarity = 88,
         tapOffset = { 0, 29 },
+        attach = "left",
+    },
+    -- Wave 56.76 (Ops Wave 41): Frost-immune right-half `城镇` active tab + divider + inactive dark-navy `野外` tab
+    -- (`x >= 169`, strictly clear of the `x < 100` `-50°C` blizzard ice-frost vignette that broke `quick_queue_tab_city_active`
+    -- `-91|61` on `phone c09f` & `phone d3ad`!). Tier 2 1,274 PNGs: 24/24 TP across 20:9/16:9/720p (incl. `-49.9°C` blizzard), 0 FP!
+    quick_queue_tab_city_active_frost = {
+        mainColor = "0x60ABE6",
+        offsets = "31|-36|0x15284D,-63|-36|0x4A9CDD,-63|36|0x7BBBEF,62|27|0x074C84,-32|-18|0x55A3E0,-32|18|0x6DB3EB,31|-9|0x343E5B",
+        region = { 169, 780, 380, 995 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -63, -5 },
+        capture = { 1440, 3200 },
         attach = "left",
     },
     -- Wave 56.35 (ISS-52bb0822): Widen upper Y 866 -> 780 to cover 16:9 Quick-Queue ~64px upward shift (3/3 TP, 0/247 FP!).

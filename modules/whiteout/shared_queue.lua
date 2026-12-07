@@ -127,17 +127,11 @@ function M.switchTab(r, anchors, tabName, opts)
     end
 
     if tabName == "city" then
-        if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
+        if nav.isQuickQueueCityTabActive(r, anchors) then
             return true, "already_city"
         end
-        if anchors.quick_queue_tab_city_inactive
-            and r.tapAnchor("quick_queue_tab_city_inactive", { quiet = true, afterMs = delayMs + 450 }) then
-            r.resetStagnation()
-            return true, "switched_city"
-        end
-        r.tap(157, 910, { attach = "left", label = "quick_queue_tab_city", afterMs = delayMs + 450 })
-        r.resetStagnation()
-        return true, "switched_city_fallback"
+        local ok, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delayMs + 450)
+        return ok, via == "city_inactive_anchor" and "switched_city" or "switched_city_fallback"
     end
 
     if tabName == "daily" then
@@ -196,7 +190,7 @@ function M.readCitySnapshot(r, anchors)
         return snap
     end
 
-    snap.tabActive = (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true })) == true
+    snap.tabActive = nav.isQuickQueueCityTabActive(r, anchors) == true
 
     if anchors.quick_queue_builder1_idle_go and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
         snap.builder1 = "idle"
@@ -257,7 +251,7 @@ function M.readWildernessSnapshot(r, anchors)
         return snap
     end
     snap.wildernessTabOpen = M.isDrawerOpen(r, anchors)
-        and not (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
+        and not nav.isQuickQueueCityTabActive(r, anchors)
         and not (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
     snap.marchQueueFull = (anchors.modal_march_queue_full_header
         and r.exists("modal_march_queue_full_header", { quiet = true })) == true
