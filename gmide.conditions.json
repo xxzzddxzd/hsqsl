@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-07T06:31:31.876Z",
-  "updatedBy": "l0-architect-operator",
-  "reason": "L0 Wave 51 data-driven operator optimization: alliance.tech_donate >=20 (6h CD, avoids 25/25 cap waste per user mandate), exploration idleChest 6h/900s (mumu1 10 empty vs 1 claim), world_gather 300s (285 queue locks), hero_hall_and_recruit 600s (hero:skills 6/7 empty).",
+  "updatedAt": "2026-12-07T07:53:41.438Z",
+  "updatedBy": "gmide-script-engineer",
+  "reason": "Ops Wave 40 (ISS-8e0197bd / hsqsl#79): Configure chief_orders >=3600s declarative cooldown and red-dot gating while preserving all existing L0 Wave 51 overrides verbatim.",
   "changeHistory": [
     {
       "timestamp": "2026-12-07T06:31:31.876Z",
@@ -12,6 +12,24 @@
       "action": "bulk_save",
       "moduleKey": "alliance.tech_donate,exploration,world_gather,hero_hall_and_recruit",
       "policyHash": "63d0fe46a28c1368"
+    },
+    {
+      "timestamp": "2026-12-07T07:53:41.438Z",
+      "updatedBy": "gmide-script-engineer",
+      "reason": "Ops Wave 40 (ISS-8e0197bd / hsqsl#79): Configure chief_orders >=3600s declarative cooldown and red-dot gating while preserving all existing L0 Wave 51 overrides verbatim.",
+      "action": "update",
+      "moduleKey": "chief_orders",
+      "policyHash": "fcd8520f61bf1b55",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 240,
+        "params": {}
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 3600,
+        "params": {}
+      }
     }
   ],
   "modules": {
@@ -81,6 +99,11 @@
       "params": {
         "minKeysToRecruit": 1
       }
+    },
+    "chief_orders": {
+      "enabled": true,
+      "cooldownSec": 3600,
+      "customConditionNoteZh": "仅当主城领主指令按钮红点激活且存在可免费颁布指令（加速建造/立即生产/高效工作/节日庆典）时才进入；若均处于冷却或未解锁则至少持久化 3600s（1h→2h→4h）冷却，严禁消耗钻石/现金。"
     }
   }
 }

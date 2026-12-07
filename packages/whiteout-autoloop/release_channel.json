@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.74",
-  "previousVersion": "1.50.73",
-  "verifiedRunId": "phone_20261207_072250_1f3a",
+  "promotedVersion": "1.50.75",
+  "previousVersion": "1.50.74",
+  "verifiedRunId": "phone_20261207_083114_772f",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 39 v1.50.74 3-device independent L2 QA PASS: phone_20261207_072250_1f3a (ISS-c58e484d resolved: 9x hero_skill_up + 8x hero_level_up via hero_detail_tab_skill_active_red_3tab, balanced hero:skills subflow, +32,215 city power, 35,551->35,551 diamonds), mumu1_20261207_071245_245a (0 hero _3tab FP, live OCR 5->6, world_gather 300s / explore 900s / hero 600s / alliance.tech_donate gated, 8,838->8,838 diamonds), mumu2_20261207_071239_29e8 (0 720p shop reddot FP, live OCR 5->6, world_gather 300s, 10,882->10,882 diamonds). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82, needsRebuild=false.",
-  "promotedAt": "2026-12-07T07:34:05.996Z",
+  "qaNotes": "Ops Wave 40 (v1.50.75) 3-device independent L2 QA PASS: mumu2 (mumu2_20261207_081139_039a & mumu2_20261207_081846_78fc), mumu1 (mumu1_20261207_082403_d044), phone (phone_20261207_083114_772f); 0 diamonds spent, speedupsUsed=0, 0 issues, 0 empty visits.",
+  "promotedAt": "2026-12-07T08:38:01.339Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.55",
-      "previousVersion": "1.50.54",
-      "verifiedRunId": "phone_20261203_230508_887e",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 20 (Phase 2 Business Module #7 N_bank_embassy standalone mod_bank_embassy.lua composing S5_queue + hard allowBankDeposit=false) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.55, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 52/52 PASS across all 13 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (btn_city_embassy_help_bubble 1077,2920), mumu1 (16:9 Daily Tab), mumu2 (720p 0.5x btn_city_embassy_help_bubble 541,1138); L4 Live Fire executed live Embassy Help (bankEmbassyActions: 1) + L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend/subtraction across all 3 devices (phone 26180->26180 100% effective, mumu1 7228 94.7% effective 991515 Power, mumu2 6902 691661 Power). Resolves ISS-d7e35e8d.",
-      "promotedAt": "2026-12-03T23:19:01.398Z"
-    },
     {
       "action": "promote",
       "version": "1.50.56",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 39 v1.50.74 3-device independent L2 QA PASS: phone_20261207_072250_1f3a (ISS-c58e484d resolved: 9x hero_skill_up + 8x hero_level_up via hero_detail_tab_skill_active_red_3tab, balanced hero:skills subflow, +32,215 city power, 35,551->35,551 diamonds), mumu1_20261207_071245_245a (0 hero _3tab FP, live OCR 5->6, world_gather 300s / explore 900s / hero 600s / alliance.tech_donate gated, 8,838->8,838 diamonds), mumu2_20261207_071239_29e8 (0 720p shop reddot FP, live OCR 5->6, world_gather 300s, 10,882->10,882 diamonds). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82, needsRebuild=false.",
       "promotedAt": "2026-12-07T07:34:05.996Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.75",
+      "previousVersion": "1.50.74",
+      "verifiedRunId": "phone_20261207_083114_772f",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 40 (v1.50.75) 3-device independent L2 QA PASS: mumu2 (mumu2_20261207_081139_039a & mumu2_20261207_081846_78fc), mumu1 (mumu1_20261207_082403_d044), phone (phone_20261207_083114_772f); 0 diamonds spent, speedupsUsed=0, 0 issues, 0 empty visits.",
+      "promotedAt": "2026-12-07T08:38:01.339Z"
     }
   ]
 }

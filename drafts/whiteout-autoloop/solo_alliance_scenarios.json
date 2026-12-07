@@ -1331,6 +1331,174 @@
           ]
         }
       ]
+    },
+    {
+      "name": "wave40_no_red_dot_legacy_warehouse_ts_gates_cleanly",
+      "description": "Ops Wave 40 (ISS-e0b3a299): City HUD has NO alliance red dot, tech & shop are cooling, and legacy alliance_warehouse_ts was set 1h ago (without cond_cd) -> hasAnyDueSubflow converges and returns due=false (0 empty hub entries!)",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "alliance",
+          "soloAllianceMode": "hub_gate",
+          "seedCooldowns": {
+            "alliance.tech_donate": 18000,
+            "alliance.shop": 25000
+          },
+          "seedPersist": {
+            "alliance_warehouse_ts": {
+              "offsetFromNowSec": -3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": [
+        "alliance_solo_hub_gate"
+      ],
+      "expectMessageContains": "alliance_solo_hub_gate:due=false:reason=no_red_dot_or_scheduled_due",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave40_pipeline_gated_standby_blocks_red_dot_reentry",
+      "description": "Ops Wave 40 (ISS-e0b3a299): Even when City HUD signal_hud_alliance_red is active, an active alliance_pipeline gated_standby (1800s) cooldown blocks immediate hub reentry",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "alliance",
+          "soloAllianceMode": "hub_gate",
+          "seedCooldowns": {
+            "alliance_pipeline": 1800
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": [
+        "alliance_solo_hub_gate"
+      ],
+      "expectMessageContains": "alliance_solo_hub_gate:due=false:reason=pipeline_cooldown_active",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            },
+            {
+              "mainColor": "0xFE3939",
+              "offsets": "14|22|0x5276AF,0|13|0xC61619,7|4|0x823D5B,-4|-9|0xEF6E6E,3|0|0xDC2B2B",
+              "x": 1153,
+              "y": 3015
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave40_warehouse_tile_unavailable_converges_and_blocks_reentry",
+      "description": "Ops Wave 40 (ISS-e0b3a299): When btn_alliance_territory_tile is absent on Alliance Hub while tech & shop cool, warehouse converges cond_cd:alliance.territory_warehouse + alliance_pipeline gated_standby so nextDue=false",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "alliance",
+          "soloAllianceMode": "pipeline",
+          "seedCooldowns": {
+            "alliance.tech_donate": 18000,
+            "alliance.shop": 25000
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 2,
+      "expectContainsState": [
+        "alliance_solo_pipe_enter",
+        "alliance_solo_pipe_action",
+        "alliance_solo_pipe_exit",
+        "alliance_solo_pipeline_done"
+      ],
+      "expectMessageContains": "whArmed=true:pipeArmed=true:nextDue=false",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DBFD",
+              "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F",
+              "x": 829,
+              "y": 2332
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
     }
   ]
 }

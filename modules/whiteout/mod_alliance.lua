@@ -115,6 +115,53 @@ local function isPolicyModuleEnabled(r, moduleKey)
     return true
 end
 
+local function readStaticParam(r, modKey, paramKey, fallback)
+    if r and type(r.getModuleParam) == "function" then
+        local val = r.getModuleParam(modKey, paramKey, fallback)
+        if val ~= nil then
+            return val
+        end
+    end
+    return fallback
+end
+
+local function readStaticPolicyCooldown(r, modKey, fallback)
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy(modKey)
+        if type(mp) == "table" and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+            return math.floor(tonumber(mp.cooldownSec))
+        end
+    end
+    return fallback
+end
+
+-- Wave 56.75 (Ops Wave 40 / ISS-e0b3a299 / hsqsl#75): Unified Territory Warehouse cooldown remaining seconds
+-- converging BOTH `cond_cd:alliance.territory_warehouse` AND legacy `alliance_warehouse_ts` so City HUD pre-gating
+-- and Alliance Hub subflow checks NEVER disagree!
+local function getWarehouseCooldownRemaining(r, cooldownSec)
+    local cd = tonumber(cooldownSec) or WAREHOUSE_COOLDOWN_SEC
+    local nowTs = os.time()
+    local bestRem = 0
+    if r and type(r.persist) == "table" and type(r.persist.get) == "function" then
+        local condUntil = tonumber(r.persist.get("cond_cd:alliance.territory_warehouse"))
+        if type(condUntil) == "number" and condUntil > nowTs then
+            bestRem = math.max(bestRem, math.floor(condUntil - nowTs))
+        end
+    end
+    local lastTs = tonumber(nav.persistGet(r, "alliance_warehouse_ts")) or 0
+    if lastTs > 0 then
+        local legacyUntil = lastTs + cd
+        if legacyUntil > nowTs then
+            bestRem = math.max(bestRem, math.floor(legacyUntil - nowTs))
+        end
+    end
+    return bestRem
+end
+
+local function isWarehouseCooldownReady(r, cooldownSec)
+    return getWarehouseCooldownRemaining(r, cooldownSec) <= 0
+end
+
 -- Wave 56.72 (Ops Wave 37 / ISS-969a447f): Calibrated cross-resolution OCR region for the red donation count badge
 -- on `btn_alliance_tech_tile` (verified via `ocr_probe` on `1440x2560`, `720x1280`, and `1440x3200`).
 -- Anchoring relative to matched `(px, py)` of `btn_alliance_tech_tile` removes the 138px notch Y-offset cleanly.
@@ -171,11 +218,20 @@ local function computeTechModalRatioOcrSpec(r, px, py, m)
     }
 end
 
--- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912): Top-level City HUD pre-entry gate so `autoloop_hub` does NOT enter
--- Alliance Hall blindly when ALL alliance subflows are on cooldown or lack a red-dot signal!
+-- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912) + Wave 56.75 (Ops Wave 40 / ISS-e0b3a299 / hsqsl#75):
+-- Top-level City HUD pre-entry gate:
+--   1. Strictly respects `alliance_pipeline` policy disable & active `gated_standby` (`1800s`) cooldown!
+--   2. Enters Alliance Hub ONLY when City HUD Alliance button has an active red dot (`signal_hud_alliance_red`)
+--      AND a red-dot subflow (`chest`/`help`/`tech`) is due, OR when a scheduled subflow (`alliance.shop`,
+--      `alliance.territory_warehouse` converged across `cond_cd` + `alliance_warehouse_ts`, or `alliance.tech_donate`
+--      after its refill cooldown has genuinely elapsed) is due!
+--   3. NEVER probes Alliance Hub with no red dot solely for `chest`/`help`!
 function M.hasAnyDueSubflow(r, anchors)
     if not isPolicyModuleEnabled(r, "alliance_pipeline") then
         return false, "disabled_by_policy"
+    end
+    if isPolicyCooldownActive(r, "alliance_pipeline") then
+        return false, "pipeline_cooldown_active"
     end
 
     local hasHudRed = anchors and anchors.signal_hud_alliance_red
@@ -184,20 +240,25 @@ function M.hasAnyDueSubflow(r, anchors)
     local chestDue = isPolicyModuleEnabled(r, "alliance.chest") and not isPolicyCooldownActive(r, "alliance.chest")
     local helpDue = isPolicyModuleEnabled(r, "alliance.help") and not isPolicyCooldownActive(r, "alliance.help")
     local techDue = isPolicyModuleEnabled(r, "alliance.tech_donate") and not isPolicyCooldownActive(r, "alliance.tech_donate")
+    local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+    local whCooldownSec = math.max(3600, math.floor(whHours * 3600))
     local whDue = isPolicyModuleEnabled(r, "alliance.territory_warehouse")
-        and not isPolicyCooldownActive(r, "alliance.territory_warehouse")
+        and isWarehouseCooldownReady(r, whCooldownSec)
     local shopDue = isPolicyModuleEnabled(r, "alliance.shop") and not isPolicyCooldownActive(r, "alliance.shop")
 
     if hasHudRed and (chestDue or helpDue or techDue) then
         return true, "hud_red_badge"
     end
-    if shopDue or whDue then
-        return true, shopDue and "shop_window_due" or "warehouse_window_due"
+    if shopDue then
+        return true, "shop_window_due"
     end
-    if not isPolicyCooldownActive(r, "alliance_pipeline") and (techDue or chestDue or helpDue) then
-        return true, "periodic_hub_probe"
+    if whDue then
+        return true, "warehouse_window_due"
     end
-    return false, "all_subflows_on_cooldown"
+    if techDue then
+        return true, "tech_window_due"
+    end
+    return false, "no_red_dot_or_scheduled_due"
 end
 
 function M.isTerritoryScreen(r, anchors)
@@ -212,23 +273,8 @@ function M.isWarehouseModalOpen(r, anchors)
     return r.exists("alliance_warehouse_modal_marker", { quiet = true })
 end
 
-local function isWarehouseCooldownReady(r, cooldownSec)
-    local cd = tonumber(cooldownSec) or WAREHOUSE_COOLDOWN_SEC
-    if isPolicyCooldownActive(r, "alliance.territory_warehouse") then
-        return false
-    end
-    if type(r.persistGet) ~= "function" then
-        return true
-    end
-    local lastTs = tonumber(r.persistGet("alliance_warehouse_ts")) or 0
-    return (os.time() - lastTs) >= cd
-end
-
 local function isApplyCooldownReady(r)
-    if type(r.persistGet) ~= "function" then
-        return true
-    end
-    local lastTs = tonumber(r.persistGet("alliance_apply_ts")) or 0
+    local lastTs = tonumber(nav.persistGet(r, "alliance_apply_ts")) or 0
     return (os.time() - lastTs) >= APPLY_COOLDOWN_SEC
 end
 
@@ -295,8 +341,11 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
                         if summary then
                             summary.allianceWarehouseClaims = (summary.allianceWarehouseClaims or 0) + 1
                         end
-                        if type(r.persistSet) == "function" then
-                            r.persistSet("alliance_warehouse_ts", os.time())
+                        local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+                        local whCdSec = math.max(3600, math.floor(whHours * 3600))
+                        nav.persistSet(r, "alliance_warehouse_ts", os.time())
+                        if type(r.markModuleCondition) == "function" then
+                            r.markModuleCondition("alliance.territory_warehouse", "full_complete", { cooldownSec = whCdSec })
                         end
                         r.trace("alliance_warehouse_claimed", {
                             anchor = name,
@@ -310,8 +359,11 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
 
         -- Read-only / already claimed / empty Warehouse -> persist 12h cooldown & close modal cleanly!
         state.warehouseDone = true
-        if type(r.persistSet) == "function" then
-            r.persistSet("alliance_warehouse_ts", os.time())
+        local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+        local whCdSec = math.max(3600, math.floor(whHours * 3600))
+        nav.persistSet(r, "alliance_warehouse_ts", os.time())
+        if type(r.markModuleCondition) == "function" then
+            r.markModuleCondition("alliance.territory_warehouse", "empty_backoff", { cooldownSec = whCdSec })
         end
         r.trace("alliance_warehouse_empty", { inWarehouse = inWarehouse })
         if inWarehouse and anchors.modal_upgrade_close_x then
@@ -330,8 +382,11 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
             return "opened_warehouse", "btn_alliance_territory_warehouse"
         end
         state.warehouseDone = true
-        if type(r.persistSet) == "function" then
-            r.persistSet("alliance_warehouse_ts", os.time())
+        local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+        local whCdSec = math.max(3600, math.floor(whHours * 3600))
+        nav.persistSet(r, "alliance_warehouse_ts", os.time())
+        if type(r.markModuleCondition) == "function" then
+            r.markModuleCondition("alliance.territory_warehouse", "locked_backoff", { cooldownSec = whCdSec })
         end
         r.trace("alliance_warehouse_locked", { reason = "warehouse_btn_absent" })
         return "empty", "warehouse_locked"
@@ -430,6 +485,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
+    local onGatedStandby = opts.onGatedStandby
     local autoJoinOpen = opts.autoJoinOpen ~= false
     local delay = (tracker and tracker.actionDelayMs) or 650
 
@@ -587,9 +643,13 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         local hadYield = st.joinTapped or st.chestClaims > 0 or st.shopBought > 0
             or st.techDonated > 0 or st.helpTapped or st.warehouseClaimed
         if not hadYield and st.skippedAnyByCondition then
-            -- All checked subflows were legitimately gated by Wave 50 preconditions; arm 30m periodic hub cooldown
-            -- so `autoloop_hub` does not re-enter an idle Alliance Hall unless a red badge or 12h window triggers.
-            markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = 1800 })
+            -- All checked subflows were legitimately gated by Wave 50 preconditions; arm >= 30m pipeline standby cooldown
+            -- and notify autoloop so `autoloop_hub` & `autoloop_standby_wake` do NOT re-enter an idle Alliance Hall!
+            local standbySec = math.max(1800, readPolicyCooldown(r, "alliance_pipeline", 1800))
+            markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = standbySec })
+            if type(onGatedStandby) == "function" then
+                onGatedStandby(r, standbySec, reason or "gated_standby")
+            end
         elseif not hadYield and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, reason or "alliance_complete")
         end
@@ -1153,20 +1213,41 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 st.helpOpened = true
             end
 
-            -- ④ Alliance Territory Warehouse: 12h cooldown gated!
+            -- ④ Alliance Territory Warehouse: 12h cooldown gated (converges legacy `alliance_warehouse_ts` + `cond_cd` + unavailable tile)!
             if not st.warehouseChecked then
                 st.warehouseChecked = true
-                local whOk = isWarehouseCooldownReady(r, warehouseCooldownSec)
-                if whOk and type(r.shouldRun) == "function" then
+                local whRemSec = getWarehouseCooldownRemaining(r, warehouseCooldownSec)
+                local whOk = (whRemSec <= 0)
+                if not whOk then
+                    if not isPolicyCooldownActive(r, "alliance.territory_warehouse") then
+                        markCond(r, "alliance.territory_warehouse", "cooldown_synced", { cooldownSec = whRemSec })
+                    end
+                    r.trace("module_condition_skipped", {
+                        module = "alliance.territory_warehouse",
+                        reason = "cooldown_active",
+                        gated = true,
+                        remainingSec = whRemSec,
+                    })
+                elseif type(r.shouldRun) == "function" then
                     whOk = r.shouldRun("alliance.territory_warehouse")
                 end
-                if whOk and anchors.btn_alliance_territory_tile
-                    and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
-                    st.territoryOpened = true
-                    st.waitTicks = 0
-                    openSubflow(r, "alliance:warehouse", {})
-                    r.trace("alliance_open_territory", {})
-                    return
+                if whOk then
+                    if anchors.btn_alliance_territory_tile
+                        and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
+                        st.territoryOpened = true
+                        st.waitTicks = 0
+                        openSubflow(r, "alliance:warehouse", {})
+                        r.trace("alliance_open_territory", {})
+                        return
+                    end
+                    markCond(r, "alliance.territory_warehouse", "tile_unavailable", { cooldownSec = warehouseCooldownSec })
+                    nav.persistSet(r, "alliance_warehouse_ts", os.time())
+                    r.trace("module_condition_skipped", {
+                        module = "alliance.territory_warehouse",
+                        reason = "tile_unavailable",
+                        gated = true,
+                        cooldownSec = warehouseCooldownSec,
+                    })
                 end
                 st.skippedAnyByCondition = true
                 st.territoryOpened = true
@@ -1181,12 +1262,21 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                     if type(r.shouldRun) == "function" then
                         shopOk = r.shouldRun("alliance.shop")
                     end
-                    if shopOk and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
-                        st.shopOpened = true
-                        st.waitTicks = 0
-                        openSubflow(r, "alliance:shop", {})
-                        r.trace("daily_alliance_open_shop", {})
-                        return
+                    if shopOk then
+                        if r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
+                            st.shopOpened = true
+                            st.waitTicks = 0
+                            openSubflow(r, "alliance:shop", {})
+                            r.trace("daily_alliance_open_shop", {})
+                            return
+                        end
+                        markCond(r, "alliance.shop", "tile_unavailable", { cooldownSec = 3600 })
+                        r.trace("module_condition_skipped", {
+                            module = "alliance.shop",
+                            reason = "tile_unavailable",
+                            gated = true,
+                            cooldownSec = 3600,
+                        })
                     end
                     st.skippedAnyByCondition = true
                 end
@@ -1309,10 +1399,42 @@ end
 function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+    if sp.soloAllianceMode == "hub_gate" then
+        if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+            for modKey, cdSec in pairs(sp.seedCooldowns) do
+                rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+            end
+        end
+        if type(sp.seedPersist) == "table" then
+            for k, v in pairs(sp.seedPersist) do
+                if type(v) == "table" and v.offsetFromNowSec ~= nil then
+                    nav.persistSet(rt, k, os.time() + math.floor(tonumber(v.offsetFromNowSec) or 0))
+                else
+                    nav.persistSet(rt, k, v)
+                end
+            end
+        end
+        local sGate = "alliance_solo_hub_gate"
+        rt.state(sGate, function(r)
+            local due, reason = M.hasAnyDueSubflow(r, anchors)
+            r.trace("alliance_solo_hub_gate_eval", { due = due, reason = reason })
+            r.succeed("alliance_solo_hub_gate:due=" .. tostring(due) .. ":reason=" .. tostring(reason))
+        end)
+        return sGate
+    end
     if sp.soloAllianceMode == "pipeline" then
         if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
             for modKey, cdSec in pairs(sp.seedCooldowns) do
                 rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+            end
+        end
+        if type(sp.seedPersist) == "table" then
+            for k, v in pairs(sp.seedPersist) do
+                if type(v) == "table" and v.offsetFromNowSec ~= nil then
+                    nav.persistSet(rt, k, os.time() + math.floor(tonumber(v.offsetFromNowSec) or 0))
+                else
+                    nav.persistSet(rt, k, v)
+                end
             end
         end
         local sPipeDone = "alliance_solo_pipeline_done"
@@ -1326,18 +1448,30 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         rt.state(sPipeDone, function(r)
             local techUntil = tonumber(nav.persistGet(r, "cond_cd:alliance.tech_donate")) or 0
             local techRem = techUntil > 0 and math.max(0, math.floor(techUntil - os.time())) or 0
+            local whUntil = tonumber(nav.persistGet(r, "cond_cd:alliance.territory_warehouse")) or 0
+            local whRem = whUntil > 0 and math.max(0, math.floor(whUntil - os.time())) or 0
+            local pipeUntil = tonumber(nav.persistGet(r, "cond_cd:alliance_pipeline")) or 0
+            local pipeRem = pipeUntil > 0 and math.max(0, math.floor(pipeUntil - os.time())) or 0
             local minDon = (type(r.getModuleParam) == "function"
                 and tonumber(r.getModuleParam("alliance.tech_donate", "minDonationsToEnter", 20))) or 20
             local refCd = (type(r.getModuleParam) == "function"
                 and tonumber(r.getModuleParam("alliance.tech_donate", "refillCooldownSec", nil))) or 21600
+            local nextDue, nextReason = M.hasAnyDueSubflow(r, anchors)
             r.trace("alliance_solo_done", {
                 outcome = "pipeline_complete",
                 minDonationsToEnter = minDon,
                 refillCooldownSec = refCd,
                 techCooldownRemainingSec = techRem,
+                whCooldownRemainingSec = whRem,
+                pipelineCooldownRemainingSec = pipeRem,
+                nextDue = nextDue,
+                nextReason = nextReason,
             })
             r.succeed("alliance_solo_complete:min=" .. tostring(minDon) .. ":cd=" .. tostring(refCd)
-                .. ":armed=" .. tostring(techRem > 0))
+                .. ":armed=" .. tostring(techRem > 0)
+                .. ":whArmed=" .. tostring(whRem > 0)
+                .. ":pipeArmed=" .. tostring(pipeRem > 0)
+                .. ":nextDue=" .. tostring(nextDue))
         end)
         return sPipeEnter
     end

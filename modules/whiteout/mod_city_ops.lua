@@ -2667,16 +2667,73 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     return modGather.registerWorldGatherFlow(rt, tracker, anchors, opts)
 end
 
+-- Wave 56.75 (Ops Wave 40 / ISS-8e0197bd / hsqsl#79): Reads declarative `chief_orders` condition policy
+-- (`enabled`, `cooldownSec`, `params.emptyCooldownSec`, `params.maxEmptyCooldownSec`, `params.maxEnactsPerVisit`)
+-- via `rt.getModulePolicy` / `rt.getModuleParam`, enforcing a minimum `>= 3600s` (1h) empty/cooldown floor.
+function M.readChiefOrdersPolicy(r, opts)
+    opts = opts or {}
+    local enabled = true
+    local cooldownSec = tonumber(opts.cooldownSec)
+    local emptyCooldownSec = tonumber(opts.emptyCooldownSec)
+    local maxEmptyCooldownSec = tonumber(opts.maxEmptyCooldownSec)
+    local maxEnacts = tonumber(opts.maxEnacts)
+
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy("chief_orders")
+        if type(mp) == "table" then
+            if mp.enabled == false then
+                enabled = false
+            end
+            if cooldownSec == nil and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+                cooldownSec = math.floor(tonumber(mp.cooldownSec))
+            end
+        end
+    end
+    if r and type(r.getModuleParam) == "function" then
+        if emptyCooldownSec == nil then
+            local pEmpty = tonumber(r.getModuleParam("chief_orders", "emptyCooldownSec", nil))
+            if pEmpty and pEmpty > 0 then
+                emptyCooldownSec = math.floor(pEmpty)
+            end
+        end
+        if maxEmptyCooldownSec == nil then
+            local pMaxEmpty = tonumber(r.getModuleParam("chief_orders", "maxEmptyCooldownSec", nil))
+            if pMaxEmpty and pMaxEmpty > 0 then
+                maxEmptyCooldownSec = math.floor(pMaxEmpty)
+            end
+        end
+        if maxEnacts == nil then
+            local pMaxEnacts = tonumber(r.getModuleParam("chief_orders", "maxEnactsPerVisit", nil))
+            if pMaxEnacts and pMaxEnacts > 0 then
+                maxEnacts = math.floor(pMaxEnacts)
+            end
+        end
+    end
+
+    cooldownSec = (cooldownSec and cooldownSec > 0) and math.floor(cooldownSec) or 3600
+    emptyCooldownSec = math.max(3600, (emptyCooldownSec and emptyCooldownSec > 0) and math.floor(emptyCooldownSec) or cooldownSec)
+    maxEmptyCooldownSec = math.max(emptyCooldownSec, (maxEmptyCooldownSec and maxEmptyCooldownSec > 0) and math.floor(maxEmptyCooldownSec) or 14400)
+    maxEnacts = (maxEnacts and maxEnacts > 0) and math.floor(maxEnacts) or 4
+    return enabled, cooldownSec, emptyCooldownSec, maxEmptyCooldownSec, maxEnacts
+end
+
 -- Composable FREE Chief Order Multi-Enact Flow (`领主指令` -> up to 4 ready free orders in 1 visit!).
--- Wave 56 (Gap #14a): Enacts `加速建造` ONLY when construction is NOT already busy, plus `立即生产`,
--- `高效工作`, and `节日狂欢` using FREE `民意` ONLY; returns to shelf after each enact; strictly ZERO diamonds / cash!
+-- Wave 56 (Gap #14a) + Wave 56.75 (Ops Wave 40 / ISS-8e0197bd / hsqsl#79):
+--   - Enters ONLY when `hud_btn_chief_orders_red` is verified active AND `rt.shouldRun("chief_orders", ...)` passes
+--     (NEVER taps red-dot-free `hud_btn_chief_orders`!).
+--   - Enacts `加速建造` ONLY when construction is NOT already busy, plus `立即生产`, `高效工作`, and `节日狂欢`
+--     using FREE `民意` ONLY; returns to shelf after each enact; strictly ZERO diamonds / cash!
+--   - Persists `>= 3600s` (`1h -> 2h -> 4h` escalating on empty/all-cooldown/locked shelf) via BOTH
+--     `rt.markModuleCondition("chief_orders", ...)` (`cond_cd:chief_orders`) and `onEmptyVisit` / `onEnacted`.
 function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "chief_order"
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
-    local maxEnacts = tonumber(opts.maxEnacts) or 4
+    local onEnacted = opts.onEnacted
+    local onFinish = opts.onFinish
+    local commitFlag = opts.commit == true
     local isConstructionBusyFn = opts.isConstructionBusy
     local delay = tracker.actionDelayMs
 
@@ -2729,16 +2786,50 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
             or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
     end
 
-    local function finishFlow(r, reason)
-        local wasEmpty = (st.enactedCount == 0)
+    local function markChiefCond(r, outcome, cdSec)
+        if type(r.markModuleCondition) == "function" then
+            r.markModuleCondition("chief_orders", outcome, { cooldownSec = cdSec })
+        elseif type(cdSec) == "number" and cdSec > 0 then
+            nav.persistSet(r, "cond_cd:chief_orders", os.time() + math.floor(cdSec))
+        end
+    end
+
+    local function finishFlow(r, reason, finishOpts)
+        finishOpts = finishOpts or {}
+        local enactedNow = st.enactedCount
+        local wasEmpty = (enactedNow == 0)
+        local gated = finishOpts.skipEmptyBackoff == true
+        local _, policyCd, emptyCd = M.readChiefOrdersPolicy(r, opts)
         r.trace("chief_order_done", {
             reason = reason or "complete",
-            enacted = st.enactedCount > 0,
-            enactedCount = st.enactedCount,
+            enacted = enactedNow > 0,
+            enactedCount = enactedNow,
+            gated = gated,
             order = st.activeOrder,
         })
-        if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "complete")
+        if not gated then
+            if enactedNow > 0 then
+                local doneCd = math.max(3600, policyCd)
+                markChiefCond(r, "completed", doneCd)
+                if type(onEnacted) == "function" then
+                    onEnacted(r, enactedNow, doneCd)
+                end
+            elseif wasEmpty then
+                local baseEmpty = math.max(3600, emptyCd)
+                local escalatedSec = nil
+                if type(onEmptyVisit) == "function" then
+                    escalatedSec = select(1, onEmptyVisit(r, reason or "complete", baseEmpty))
+                end
+                local finalCd = math.max(3600, baseEmpty, tonumber(escalatedSec) or 0)
+                markChiefCond(r, "empty_backoff", finalCd)
+            end
+        end
+        if type(onFinish) == "function" then
+            onFinish(r, {
+                reason = reason or "complete",
+                enactedCount = enactedNow,
+                gated = gated,
+            })
         end
         resetFlow()
         tracker.resetStreak()
@@ -2755,13 +2846,30 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
             st.shelfTicks = 0
             return sShelf
         end
-        if nav.isInCity(r, anchors)
-            and ((anchors.hud_btn_chief_orders_red and r.tapAnchor("hud_btn_chief_orders_red", { quiet = true, afterMs = delay + 750 }))
-                or (anchors.hud_btn_chief_orders and r.tapAnchor("hud_btn_chief_orders", { quiet = true, afterMs = delay + 750 }))) then
-            st.enterTicks = 0
-            st.shelfTicks = 0
-            r.trace("chief_order_open_shelf", {})
-            return sShelf
+        if nav.isInCity(r, anchors) then
+            local okRun, skipReason = true, nil
+            if type(r.shouldRun) == "function" then
+                okRun, skipReason = r.shouldRun("chief_orders", {
+                    anyAnchors = { "hud_btn_chief_orders_red" },
+                })
+            else
+                local polEnabled = select(1, M.readChiefOrdersPolicy(r, opts))
+                if not polEnabled then
+                    okRun, skipReason = false, "disabled_by_policy"
+                elseif not (anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true })) then
+                    okRun, skipReason = false, "anchor_condition_unmet"
+                end
+            end
+            if not okRun then
+                return finishFlow(r, "chief_order_gated_" .. tostring(skipReason or "skipped"), { skipEmptyBackoff = true })
+            end
+            if anchors.hud_btn_chief_orders_red
+                and r.tapAnchor("hud_btn_chief_orders_red", { quiet = true, afterMs = delay + 750 }) then
+                st.enterTicks = 0
+                st.shelfTicks = 0
+                r.trace("chief_order_open_shelf", {})
+                return sShelf
+            end
         end
         st.enterTicks = st.enterTicks + 1
         if st.enterTicks >= 3 then
@@ -2772,6 +2880,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sShelf, function(r)
+        local maxEnacts = select(5, M.readChiefOrdersPolicy(r, opts))
         if st.enactedCount >= maxEnacts then
             st.exitTicks = 0
             return sExit
@@ -2843,6 +2952,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sDetail, function(r)
+        local maxEnacts = select(5, M.readChiefOrdersPolicy(r, opts))
         if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             or (not nav.isOnCityOrWorldHud(r, anchors)
                 and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
@@ -2860,19 +2970,28 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
 
         if hasOrderDetail(r) then
             local enactedNow = false
+            local enactTag = nil
             if not st.enactedOnCurrent then
-                if anchors.btn_chief_order_enact_blue
-                    and r.tapAnchor("btn_chief_order_enact_blue", { quiet = true, afterMs = delay + 1400 }) then
-                    enactedNow = true
-                elseif anchors.btn_chief_order_enact_star_blue
-                    and r.tapAnchor("btn_chief_order_enact_star_blue", { quiet = true, afterMs = delay + 1400 }) then
-                    enactedNow = true
-                elseif anchors.btn_chief_order_enact_50k_star_blue
-                    and r.tapAnchor("btn_chief_order_enact_50k_star_blue", { quiet = true, afterMs = delay + 1400 }) then
-                    enactedNow = true
-                elseif anchors.btn_chief_order_enact_festivities_blue
-                    and r.tapAnchor("btn_chief_order_enact_festivities_blue", { quiet = true, afterMs = delay + 1400 }) then
-                    enactedNow = true
+                local enactAnchors = {
+                    "btn_chief_order_enact_blue",
+                    "btn_chief_order_enact_star_blue",
+                    "btn_chief_order_enact_50k_star_blue",
+                    "btn_chief_order_enact_festivities_blue",
+                }
+                for i = 1, #enactAnchors do
+                    local aName = enactAnchors[i]
+                    if anchors[aName] then
+                        local okTap, tag = r.tapAnchor(aName, {
+                            quiet = true,
+                            commit = commitFlag,
+                            afterMs = delay + 1400,
+                        })
+                        if okTap then
+                            enactedNow = true
+                            enactTag = tag
+                            break
+                        end
+                    end
                 end
             end
             if enactedNow then
@@ -2883,6 +3002,14 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
                     summary.chiefOrdersEnacted = (summary.chiefOrdersEnacted or 0) + 1
                 end
                 local orderTag = st.activeOrder ~= "" and st.activeOrder or "chief_order"
+                if enactTag == "dry_commit" then
+                    r.trace("chief_order_dry_commit", {
+                        order = orderTag,
+                        visitCount = st.enactedCount,
+                    })
+                    st.exitTicks = 0
+                    return sExit
+                end
                 r.trace("chief_order_enacted", {
                     order = orderTag,
                     count = summary and summary.chiefOrdersEnacted or st.enactedCount,
@@ -2953,6 +3080,83 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
     end)
 
     return sEnter
+end
+
+-- Wave 56.75 (Ops Wave 40 / ISS-8e0197bd / hsqsl#79): PR #48 3-Phase Homing Solo Test Driver
+-- (`soloModule == "chief_orders"` ONLY — ZERO effect on normal 24/7 autoloop when `soloModule == nil`!).
+function M.registerChiefOrderSoloFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+    local delay = (tracker and tracker.actionDelayMs) or 650
+    local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+
+    if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+        for modKey, cdSec in pairs(sp.seedCooldowns) do
+            rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+        end
+    end
+
+    local sHoming = "homing_to_city"
+    local sDone = "chief_orders_solo_done"
+    local lastInfo = { reason = "unknown", enactedCount = 0, gated = false }
+    local homingSteps = 0
+
+    local sFlowEnter = M.registerChiefOrderFlow(rt, tracker, anchors, {
+        prefix = "chief_orders_solo",
+        nextState = sDone,
+        commit = sp.chiefOrdersCommit ~= false,
+        isConstructionBusy = function()
+            return sp.constructionBusy == true
+        end,
+        onFinish = function(_r, info)
+            lastInfo = info or lastInfo
+        end,
+    })
+
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            homingSteps = 0
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("chief_orders_pre_homing_city", { phase = "phase0" })
+            end
+            return sFlowEnter
+        end
+        homingSteps = homingSteps + 1
+        if homingSteps > maxPreHomingSteps then
+            r.fail("HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 450 })
+            r.resetStagnation()
+        end
+    end)
+
+    rt.state(sDone, function(r)
+        local cdUntil = tonumber(nav.persistGet(r, "cond_cd:chief_orders")) or 0
+        local cdRem = cdUntil > 0 and math.max(0, math.floor(cdUntil - os.time())) or 0
+        local reentryBlocked = false
+        if type(r.shouldRun) == "function" then
+            local canAgain = r.shouldRun("chief_orders", {
+                anyAnchors = { "hud_btn_chief_orders_red" },
+                quiet = true,
+            })
+            reentryBlocked = (canAgain == false)
+        end
+        r.trace("chief_orders_solo_done", {
+            reason = lastInfo.reason,
+            enactedCount = lastInfo.enactedCount,
+            gated = lastInfo.gated,
+            cooldownRemainingSec = cdRem,
+            reentryBlocked = reentryBlocked,
+        })
+        r.succeed("chief_orders_solo_complete:enacted=" .. tostring(lastInfo.enactedCount)
+            .. ":gated=" .. tostring(lastInfo.gated == true)
+            .. ":cdGe3600=" .. tostring(cdRem >= 3590)
+            .. ":reentryBlocked=" .. tostring(reentryBlocked))
+    end)
+
+    return sHoming
 end
 
 -- Wave 56.34 / 56.36 (ISS-12bb7ae0 / ISS-5d466209): Zero-spend Survivor Arrival Acceptance & Worker Assignment

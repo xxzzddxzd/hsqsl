@@ -1,0 +1,530 @@
+{
+  "moduleId": "chief_orders",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "chief_orders_diamond_instant_yellow",
+      "panel": "ui_panel_law_detail",
+      "rect": [
+        500,
+        1800,
+        940,
+        2100
+      ],
+      "states": [
+        "chief_orders_solo_shelf",
+        "chief_orders_solo_detail"
+      ],
+      "reason": "P0 yellow diamond Instant Finish button must never be tapped"
+    },
+    {
+      "name": "city_hud_top_right_paid_shop",
+      "panel": "ui_panel_city_hud",
+      "rect": [
+        1140,
+        0,
+        1440,
+        900
+      ],
+      "states": [
+        "homing_to_city",
+        "chief_orders_solo_enter"
+      ],
+      "reason": "P0 City HUD top-right paid store / super value rail"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "red_dot_happy_path_enacts_and_arms_3600s_cd",
+      "description": "Ops Wave 40 (ISS-8e0197bd): City HUD hud_btn_chief_orders_red active -> opens shelf -> selects rush_build -> dry-commits free blue enact -> returns cleanly to City HUD & persists >=3600s cond_cd:chief_orders blocking immediate reentry",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "chief_orders",
+          "chiefOrdersCommit": true,
+          "constructionBusy": false
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "chief_orders": {
+              "enabled": true,
+              "cooldownSec": 3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "chief_orders_solo_enter",
+        "chief_orders_solo_shelf",
+        "chief_orders_solo_detail",
+        "chief_orders_solo_exit",
+        "chief_orders_solo_done"
+      ],
+      "expectMessageContains": "chief_orders_solo_complete:enacted=1:gated=false:cdGe3600=true:reentryBlocked=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 1377,
+              "y": 2483
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xC19262",
+              "offsets": "-161|-57|0x564134,-96|11|0x8C6A4B,97|-23|0xBD8E5F,32|0|0x121210,-64|-23|0xA27B53,-161|34|0x5C473B,0|-46|0x9A7250",
+              "x": 720,
+              "y": 600
+            },
+            {
+              "mainColor": "0xFF2020",
+              "offsets": "-43|-26|0xCABA9D,-43|43|0x8E6B4C,-34|9|0xB59065,0|-17|0xCE5241,17|9|0x9F3C29",
+              "x": 1125,
+              "y": 1515
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE6B672",
+              "offsets": "120|-141|0x6E503D,0|-141|0xFFF9EA,96|-28|0xFDD889,-24|-85|0xA48262,120|84|0x6C4D38",
+              "x": 720,
+              "y": 1265
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-98|37|0xB04C2A,196|-50|0x4FA5FC,98|50|0xFAFAFA,49|-50|0x244A74,-196|-50|0x4FA5FC",
+              "x": 720,
+              "y": 2235
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 1377,
+              "y": 2483
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no_red_dot_never_enters_chief_orders",
+      "description": "Ops Wave 40 (ISS-8e0197bd): City HUD has hud_btn_chief_orders WITHOUT red dot -> rt.shouldRun skips cleanly with 0 taps",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "chief_orders",
+          "chiefOrdersCommit": true
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "chief_orders": {
+              "enabled": true,
+              "cooldownSec": 3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "chief_orders_solo_enter",
+        "chief_orders_solo_done"
+      ],
+      "expectMessageContains": "chief_orders_solo_complete:enacted=0:gated=true:cdGe3600=false:reentryBlocked=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x5A81BD",
+              "offsets": "-40|-35|0xFBFCFD,-40|7|0xB5C0DB,24|-35|0xD6DDEA,8|-28|0x8199C7,24|7|0x9BACD1",
+              "x": 1330,
+              "y": 2555
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "empty_or_all_cooldown_shelf_persists_3600s_backoff",
+      "description": "Ops Wave 40 (ISS-8e0197bd): Red dot active (e.g. non-enactable Urgent Mobilization) but all 4 safe free orders are on cooldown/locked -> exits cleanly & persists >=3600s cond_cd:chief_orders blocking reentry",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "chief_orders",
+          "chiefOrdersCommit": true,
+          "constructionBusy": false
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "chief_orders": {
+              "enabled": true,
+              "cooldownSec": 3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 2,
+      "expectContainsState": [
+        "homing_to_city",
+        "chief_orders_solo_enter",
+        "chief_orders_solo_shelf",
+        "chief_orders_solo_exit",
+        "chief_orders_solo_done"
+      ],
+      "expectMessageContains": "chief_orders_solo_complete:enacted=0:gated=false:cdGe3600=true:reentryBlocked=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 1377,
+              "y": 2483
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xC19262",
+              "offsets": "-161|-57|0x564134,-96|11|0x8C6A4B,97|-23|0xBD8E5F,32|0|0x121210,-64|-23|0xA27B53,-161|34|0x5C473B,0|-46|0x9A7250",
+              "x": 720,
+              "y": 600
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 1377,
+              "y": 2483
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "construction_busy_skips_rush_build_enacts_instant_prod",
+      "description": "Ops Wave 40 (ISS-8e0197bd): When constructionBusy=true, skips rush_build (never wastes -20% buff), selects ready instant_prod, dry-commits free blue enact, persists >=3600s cooldown",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "chief_orders",
+          "chiefOrdersCommit": true,
+          "constructionBusy": true
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "chief_orders": {
+              "enabled": true,
+              "cooldownSec": 3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "chief_orders_solo_enter",
+        "chief_orders_solo_shelf",
+        "chief_orders_solo_detail",
+        "chief_orders_solo_exit",
+        "chief_orders_solo_done"
+      ],
+      "expectMessageContains": "chief_orders_solo_complete:enacted=1:gated=false:cdGe3600=true:reentryBlocked=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 1377,
+              "y": 2483
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xC19262",
+              "offsets": "-161|-57|0x564134,-96|11|0x8C6A4B,97|-23|0xBD8E5F,32|0|0x121210,-64|-23|0xA27B53,-161|34|0x5C473B,0|-46|0x9A7250",
+              "x": 720,
+              "y": 600
+            },
+            {
+              "mainColor": "0xFF2020",
+              "offsets": "-43|-26|0xCABA9D,-43|43|0x8E6B4C,-34|9|0xB59065,0|-17|0xCE5241,17|9|0x9F3C29",
+              "x": 1125,
+              "y": 1515
+            },
+            {
+              "mainColor": "0xFF1F1F",
+              "offsets": "-45|-36|0xCBBA9E,-45|36|0x8E6C4C,18|-18|0xB33528,-45|0|0xB49065,-9|-9|0xD8150C",
+              "x": 1130,
+              "y": 870
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xDBB272",
+              "offsets": "100|114|0x6C4D3A,-25|-114|0xFFFCF5,-100|57|0xA88054,100|0|0xFEDB8E,-100|-57|0xFEF5BF",
+              "x": 720,
+              "y": 1265
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-98|39|0xB3241D,98|39|0xFFFFFF,49|-52|0x2C5D8F,-196|-52|0x4FA5FC,196|-52|0x4FA5FC",
+              "x": 720,
+              "y": 2235
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_diamond_hazard_aborts_cleanly",
+      "description": "Ops Wave 40 (ISS-8e0197bd): P0 yellow diamond button on Chief Order detail immediately triggers chief_order_zero_diamond_abort with 0 commits and persists >=3600s backoff",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "chief_orders",
+          "chiefOrdersCommit": true,
+          "constructionBusy": false
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "chief_orders": {
+              "enabled": true,
+              "cooldownSec": 3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "chief_orders_solo_enter",
+        "chief_orders_solo_shelf",
+        "chief_orders_solo_detail",
+        "chief_orders_solo_exit",
+        "chief_orders_solo_done"
+      ],
+      "expectMessageContains": "chief_orders_solo_complete:enacted=0:gated=false:cdGe3600=true:reentryBlocked=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 1377,
+              "y": 2483
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xC19262",
+              "offsets": "-161|-57|0x564134,-96|11|0x8C6A4B,97|-23|0xBD8E5F,32|0|0x121210,-64|-23|0xA27B53,-161|34|0x5C473B,0|-46|0x9A7250",
+              "x": 720,
+              "y": 600
+            },
+            {
+              "mainColor": "0xFF2020",
+              "offsets": "-43|-26|0xCABA9D,-43|43|0x8E6B4C,-34|9|0xB59065,0|-17|0xCE5241,17|9|0x9F3C29",
+              "x": 1125,
+              "y": 1515
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE6B672",
+              "offsets": "120|-141|0x6E503D,0|-141|0xFFF9EA,96|-28|0xFDD889,-24|-85|0xA48262,120|84|0x6C4D38",
+              "x": 720,
+              "y": 1265
+            },
+            {
+              "mainColor": "0xFFB80E",
+              "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
+              "x": 720,
+              "y": 1950
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

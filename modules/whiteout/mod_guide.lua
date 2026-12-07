@@ -9,6 +9,14 @@ local modCityOps = require("whiteout.mod_city_ops")
 
 local M = {}
 
+local function isPolicyCooldownActive(r, moduleKey)
+    if not r or type(r.persist) ~= "table" or type(r.persist.get) ~= "function" then
+        return false
+    end
+    local cdUntil = tonumber(r.persist.get("cond_cd:" .. tostring(moduleKey or "")))
+    return type(cdUntil) == "number" and os.time() < cdUntil
+end
+
 function M.register(rt, tracker, anchors, opts)
     opts = opts or {}
     local delay = tracker.actionDelayMs
@@ -511,6 +519,51 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             tracker.resetStreak()
             return maybeYield(r, "research_screen_handoff")
+        end
+
+        -- Priority 3b4: Wave 56.75 (Ops Wave 40 / ISS-0733aebd / hsqsl#78) — Alliance Tech (`联盟科技`, both 20:9 & 16:9/720p)
+        -- opened via quest scroll + tutorial hands (`quest_scroll_icon -> hud_btn_alliance -> btn_alliance_tech_tile`).
+        -- NEVER stall 2 idle rounds + 2 recovery bounces on `alliance_tech_screen_header_16x9`!
+        --   - When `alliance.tech_donate` or `alliance_pipeline` is cooling/disabled: exit immediately via `<` and yield
+        --     `alliance_tech_cooldown_yield` (persisting durable `guide` backoff!).
+        --   - When `alliance.tech_donate` is eligible: hand off cleanly to `autoloop_hub` (`alliance_tech_handoff`)
+        --     so `alliance_resume` evaluates & executes safe right-blue resource donations!
+        if nav.isAllianceTechScreen(r, anchors) then
+            consecutiveRecoveryBounces = 0
+            r.resetStagnation()
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            local techPolicyDisabled = false
+            if type(r.getModulePolicy) == "function" then
+                local mp = r.getModulePolicy("alliance.tech_donate")
+                if type(mp) == "table" and mp.enabled == false then
+                    techPolicyDisabled = true
+                end
+            end
+            local techCooling = techPolicyDisabled
+                or isPolicyCooldownActive(r, "alliance.tech_donate")
+                or isPolicyCooldownActive(r, "alliance_pipeline")
+            r.trace("guide_alliance_tech_detected", {
+                cooling = techCooling,
+                disabled = techPolicyDisabled,
+            })
+            if returnState then
+                if techCooling then
+                    if anchors.btn_top_left_back_arrow then
+                        r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 })
+                    else
+                        r.key("back", { afterMs = delay + 650 })
+                    end
+                    return maybeYield(r, "alliance_tech_cooldown_yield")
+                end
+                return maybeYield(r, "alliance_tech_handoff")
+            end
+            if anchors.btn_top_left_back_arrow then
+                r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 })
+            else
+                r.key("back", { afterMs = delay + 650 })
+            end
+            return
         end
 
         -- Priority 3c: Survivor shortage modal with waiting survivors outside gate -> Go-To welcome them
@@ -1140,6 +1193,32 @@ function M.register(rt, tracker, anchors, opts)
         r.sleep(sleepMs)
     end)
 
+    return "follow_guide"
+end
+
+-- Wave 56.75 (Ops Wave 40 / ISS-0733aebd / hsqsl#78): Solo test driver for `soloModule == "guide"`
+-- (ZERO effect on normal 24/7 autoloop when `soloModule == nil`!).
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+    if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+        for modKey, cdSec in pairs(sp.seedCooldowns) do
+            rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+        end
+    end
+    local sDone = "guide_solo_done"
+    local lastYieldReason = "none"
+    M.register(rt, tracker, anchors, {
+        returnState = sDone,
+        budgetRounds = tonumber(sp.guideBudgetRounds) or 12,
+        onYield = function(_r, reason)
+            lastYieldReason = tostring(reason or "yield")
+        end,
+    })
+    rt.state(sDone, function(r)
+        r.trace("guide_solo_done", { reason = lastYieldReason })
+        r.succeed("guide_solo_complete:reason=" .. tostring(lastYieldReason))
+    end)
     return "follow_guide"
 end
 

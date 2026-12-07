@@ -2543,7 +2543,7 @@ edges = {["edge:real_cash->frost_star"]={d="hard_forbidden",f="currency.real_cas
 }
 _G.GM_MODULE_POLICY = {
 schemaVersion = "1.0",
-policyHash = "d41f386e2481422a",
+policyHash = "fcd8520f61bf1b55",
 modules = {
 ["alliance.tech_donate"] = {enabled=true, kind="ocr_threshold", cooldownSec=21600, ocr={["mode"]="number",["polarity"]="white_on_red",["whitelist"]="0123456789",["op"]=">=",["threshold"]=20}, params={["minDonationsToEnter"]=20,["maxDonationsPerVisit"]=25,["refillCooldownSec"]=21600}},
 ["alliance.chest"] = {enabled=true, kind="red_dot", cooldownSec=300, anyAnchors={"signal_alliance_chest_red","btn_alliance_chest_tile"}, params={["maxChestClaims"]=10}},
@@ -2568,7 +2568,7 @@ modules = {
 ["regular_events"] = {enabled=true, kind="red_dot", cooldownSec=180, anyAnchors={"signal_hud_events_regular_red"}},
 ["seasonal_harvest_feast"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_harvest_feast_red"}},
 ["alliance_red_packet"] = {enabled=true, kind="bubble_signal", cooldownSec=120, anyAnchors={"signal_hud_red_packet"}},
-["chief_orders"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"hud_btn_chief_orders_red"}},
+["chief_orders"] = {enabled=true, kind="red_dot", cooldownSec=3600, anyAnchors={"hud_btn_chief_orders_red"}},
 ["survivors"] = {enabled=true, kind="bubble_signal", cooldownSec=240, anyAnchors={"signal_hud_survivor_arrive_card","signal_hud_survivor_vacant_glow","signal_hud_survivor_vacant"}},
 ["resource_shortage_and_bag"] = {enabled=true, kind="state_gate", cooldownSec=180, anyAnchors={"signal_hud_bag_red"}, params={["allowAutoBagRefill"]=false}},
 ["guide_progression"] = {enabled=true, kind="todo_or_badge", cooldownSec=180, anyAnchors={"quest_scroll_icon","quest_tracker_banner"}},
@@ -13720,6 +13720,46 @@ end
 end
 return true
 end
+local function readStaticParam(r, modKey, paramKey, fallback)
+if r and type(r.getModuleParam) == "function" then
+local val = r.getModuleParam(modKey, paramKey, fallback)
+if val ~= nil then
+return val
+end
+end
+return fallback
+end
+local function readStaticPolicyCooldown(r, modKey, fallback)
+if r and type(r.getModulePolicy) == "function" then
+local mp = r.getModulePolicy(modKey)
+if type(mp) == "table" and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+return math.floor(tonumber(mp.cooldownSec))
+end
+end
+return fallback
+end
+local function getWarehouseCooldownRemaining(r, cooldownSec)
+local cd = tonumber(cooldownSec) or WAREHOUSE_COOLDOWN_SEC
+local nowTs = os.time()
+local bestRem = 0
+if r and type(r.persist) == "table" and type(r.persist.get) == "function" then
+local condUntil = tonumber(r.persist.get("cond_cd:alliance.territory_warehouse"))
+if type(condUntil) == "number" and condUntil > nowTs then
+bestRem = math.max(bestRem, math.floor(condUntil - nowTs))
+end
+end
+local lastTs = tonumber(nav.persistGet(r, "alliance_warehouse_ts")) or 0
+if lastTs > 0 then
+local legacyUntil = lastTs + cd
+if legacyUntil > nowTs then
+bestRem = math.max(bestRem, math.floor(legacyUntil - nowTs))
+end
+end
+return bestRem
+end
+local function isWarehouseCooldownReady(r, cooldownSec)
+return getWarehouseCooldownRemaining(r, cooldownSec) <= 0
+end
 local function computeTechBadgeOcrSpec(r, anchors)
 local devW, devH = getDevScreenSize()
 if anchors and anchors.btn_alliance_tech_tile then
@@ -13773,24 +13813,32 @@ function M.hasAnyDueSubflow(r, anchors)
 if not isPolicyModuleEnabled(r, "alliance_pipeline") then
 return false, "disabled_by_policy"
 end
+if isPolicyCooldownActive(r, "alliance_pipeline") then
+return false, "pipeline_cooldown_active"
+end
 local hasHudRed = anchors and anchors.signal_hud_alliance_red
 and r.exists("signal_hud_alliance_red", { quiet = true }) or false
 local chestDue = isPolicyModuleEnabled(r, "alliance.chest") and not isPolicyCooldownActive(r, "alliance.chest")
 local helpDue = isPolicyModuleEnabled(r, "alliance.help") and not isPolicyCooldownActive(r, "alliance.help")
 local techDue = isPolicyModuleEnabled(r, "alliance.tech_donate") and not isPolicyCooldownActive(r, "alliance.tech_donate")
+local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+local whCooldownSec = math.max(3600, math.floor(whHours * 3600))
 local whDue = isPolicyModuleEnabled(r, "alliance.territory_warehouse")
-and not isPolicyCooldownActive(r, "alliance.territory_warehouse")
+and isWarehouseCooldownReady(r, whCooldownSec)
 local shopDue = isPolicyModuleEnabled(r, "alliance.shop") and not isPolicyCooldownActive(r, "alliance.shop")
 if hasHudRed and (chestDue or helpDue or techDue) then
 return true, "hud_red_badge"
 end
-if shopDue or whDue then
-return true, shopDue and "shop_window_due" or "warehouse_window_due"
+if shopDue then
+return true, "shop_window_due"
 end
-if not isPolicyCooldownActive(r, "alliance_pipeline") and (techDue or chestDue or helpDue) then
-return true, "periodic_hub_probe"
+if whDue then
+return true, "warehouse_window_due"
 end
-return false, "all_subflows_on_cooldown"
+if techDue then
+return true, "tech_window_due"
+end
+return false, "no_red_dot_or_scheduled_due"
 end
 function M.isTerritoryScreen(r, anchors)
 if not anchors or not anchors.alliance_territory_screen_marker then return false end
@@ -13802,22 +13850,8 @@ if not anchors or not anchors.alliance_warehouse_modal_marker then return false 
 if nav.isOnCityOrWorldHud(r, anchors) then return false end
 return r.exists("alliance_warehouse_modal_marker", { quiet = true })
 end
-local function isWarehouseCooldownReady(r, cooldownSec)
-local cd = tonumber(cooldownSec) or WAREHOUSE_COOLDOWN_SEC
-if isPolicyCooldownActive(r, "alliance.territory_warehouse") then
-return false
-end
-if type(r.persistGet) ~= "function" then
-return true
-end
-local lastTs = tonumber(r.persistGet("alliance_warehouse_ts")) or 0
-return (os.time() - lastTs) >= cd
-end
 local function isApplyCooldownReady(r)
-if type(r.persistGet) ~= "function" then
-return true
-end
-local lastTs = tonumber(r.persistGet("alliance_apply_ts")) or 0
+local lastTs = tonumber(nav.persistGet(r, "alliance_apply_ts")) or 0
 return (os.time() - lastTs) >= APPLY_COOLDOWN_SEC
 end
 function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
@@ -13878,8 +13912,11 @@ state.warehouseClaimed = true
 if summary then
 summary.allianceWarehouseClaims = (summary.allianceWarehouseClaims or 0) + 1
 end
-if type(r.persistSet) == "function" then
-r.persistSet("alliance_warehouse_ts", os.time())
+local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+local whCdSec = math.max(3600, math.floor(whHours * 3600))
+nav.persistSet(r, "alliance_warehouse_ts", os.time())
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("alliance.territory_warehouse", "full_complete", { cooldownSec = whCdSec })
 end
 r.trace("alliance_warehouse_claimed", {
 anchor = name,
@@ -13891,8 +13928,11 @@ end
 end
 end
 state.warehouseDone = true
-if type(r.persistSet) == "function" then
-r.persistSet("alliance_warehouse_ts", os.time())
+local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+local whCdSec = math.max(3600, math.floor(whHours * 3600))
+nav.persistSet(r, "alliance_warehouse_ts", os.time())
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("alliance.territory_warehouse", "empty_backoff", { cooldownSec = whCdSec })
 end
 r.trace("alliance_warehouse_empty", { inWarehouse = inWarehouse })
 if inWarehouse and anchors.modal_upgrade_close_x then
@@ -13909,8 +13949,11 @@ r.trace("alliance_open_warehouse", {})
 return "opened_warehouse", "btn_alliance_territory_warehouse"
 end
 state.warehouseDone = true
-if type(r.persistSet) == "function" then
-r.persistSet("alliance_warehouse_ts", os.time())
+local whHours = tonumber(readStaticParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12
+local whCdSec = math.max(3600, math.floor(whHours * 3600))
+nav.persistSet(r, "alliance_warehouse_ts", os.time())
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("alliance.territory_warehouse", "locked_backoff", { cooldownSec = whCdSec })
 end
 r.trace("alliance_warehouse_locked", { reason = "warehouse_btn_absent" })
 return "empty", "warehouse_locked"
@@ -13994,6 +14037,7 @@ local prefix = opts.prefix or "daily_alliance"
 local nextState = opts.nextState
 local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
+local onGatedStandby = opts.onGatedStandby
 local autoJoinOpen = opts.autoJoinOpen ~= false
 local delay = (tracker and tracker.actionDelayMs) or 650
 local sEnter = prefix .. "_enter"
@@ -14142,7 +14186,11 @@ end
 local hadYield = st.joinTapped or st.chestClaims > 0 or st.shopBought > 0
 or st.techDonated > 0 or st.helpTapped or st.warehouseClaimed
 if not hadYield and st.skippedAnyByCondition then
-markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = 1800 })
+local standbySec = math.max(1800, readPolicyCooldown(r, "alliance_pipeline", 1800))
+markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = standbySec })
+if type(onGatedStandby) == "function" then
+onGatedStandby(r, standbySec, reason or "gated_standby")
+end
 elseif not hadYield and type(onEmptyVisit) == "function" then
 onEmptyVisit(r, reason or "alliance_complete")
 end
@@ -14672,17 +14720,38 @@ st.helpOpened = true
 end
 if not st.warehouseChecked then
 st.warehouseChecked = true
-local whOk = isWarehouseCooldownReady(r, warehouseCooldownSec)
-if whOk and type(r.shouldRun) == "function" then
+local whRemSec = getWarehouseCooldownRemaining(r, warehouseCooldownSec)
+local whOk = (whRemSec <= 0)
+if not whOk then
+if not isPolicyCooldownActive(r, "alliance.territory_warehouse") then
+markCond(r, "alliance.territory_warehouse", "cooldown_synced", { cooldownSec = whRemSec })
+end
+r.trace("module_condition_skipped", {
+module = "alliance.territory_warehouse",
+reason = "cooldown_active",
+gated = true,
+remainingSec = whRemSec,
+})
+elseif type(r.shouldRun) == "function" then
 whOk = r.shouldRun("alliance.territory_warehouse")
 end
-if whOk and anchors.btn_alliance_territory_tile
+if whOk then
+if anchors.btn_alliance_territory_tile
 and r.tapAnchor("btn_alliance_territory_tile", { quiet = true, afterMs = delay + 650 }) then
 st.territoryOpened = true
 st.waitTicks = 0
 openSubflow(r, "alliance:warehouse", {})
 r.trace("alliance_open_territory", {})
 return
+end
+markCond(r, "alliance.territory_warehouse", "tile_unavailable", { cooldownSec = warehouseCooldownSec })
+nav.persistSet(r, "alliance_warehouse_ts", os.time())
+r.trace("module_condition_skipped", {
+module = "alliance.territory_warehouse",
+reason = "tile_unavailable",
+gated = true,
+cooldownSec = warehouseCooldownSec,
+})
 end
 st.skippedAnyByCondition = true
 st.territoryOpened = true
@@ -14695,12 +14764,21 @@ local shopOk = true
 if type(r.shouldRun) == "function" then
 shopOk = r.shouldRun("alliance.shop")
 end
-if shopOk and r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
+if shopOk then
+if r.tapAnchor("btn_alliance_shop_tile", { quiet = true, afterMs = delay + 650 }) then
 st.shopOpened = true
 st.waitTicks = 0
 openSubflow(r, "alliance:shop", {})
 r.trace("daily_alliance_open_shop", {})
 return
+end
+markCond(r, "alliance.shop", "tile_unavailable", { cooldownSec = 3600 })
+r.trace("module_condition_skipped", {
+module = "alliance.shop",
+reason = "tile_unavailable",
+gated = true,
+cooldownSec = 3600,
+})
 end
 st.skippedAnyByCondition = true
 end
@@ -14803,10 +14881,42 @@ end
 function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 opts = opts or {}
 local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+if sp.soloAllianceMode == "hub_gate" then
+if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+for modKey, cdSec in pairs(sp.seedCooldowns) do
+rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+end
+end
+if type(sp.seedPersist) == "table" then
+for k, v in pairs(sp.seedPersist) do
+if type(v) == "table" and v.offsetFromNowSec ~= nil then
+nav.persistSet(rt, k, os.time() + math.floor(tonumber(v.offsetFromNowSec) or 0))
+else
+nav.persistSet(rt, k, v)
+end
+end
+end
+local sGate = "alliance_solo_hub_gate"
+rt.state(sGate, function(r)
+local due, reason = M.hasAnyDueSubflow(r, anchors)
+r.trace("alliance_solo_hub_gate_eval", { due = due, reason = reason })
+r.succeed("alliance_solo_hub_gate:due=" .. tostring(due) .. ":reason=" .. tostring(reason))
+end)
+return sGate
+end
 if sp.soloAllianceMode == "pipeline" then
 if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
 for modKey, cdSec in pairs(sp.seedCooldowns) do
 rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+end
+end
+if type(sp.seedPersist) == "table" then
+for k, v in pairs(sp.seedPersist) do
+if type(v) == "table" and v.offsetFromNowSec ~= nil then
+nav.persistSet(rt, k, os.time() + math.floor(tonumber(v.offsetFromNowSec) or 0))
+else
+nav.persistSet(rt, k, v)
+end
 end
 end
 local sPipeDone = "alliance_solo_pipeline_done"
@@ -14820,18 +14930,30 @@ maxShopBuys = tonumber(sp.maxShopBuys),
 rt.state(sPipeDone, function(r)
 local techUntil = tonumber(nav.persistGet(r, "cond_cd:alliance.tech_donate")) or 0
 local techRem = techUntil > 0 and math.max(0, math.floor(techUntil - os.time())) or 0
+local whUntil = tonumber(nav.persistGet(r, "cond_cd:alliance.territory_warehouse")) or 0
+local whRem = whUntil > 0 and math.max(0, math.floor(whUntil - os.time())) or 0
+local pipeUntil = tonumber(nav.persistGet(r, "cond_cd:alliance_pipeline")) or 0
+local pipeRem = pipeUntil > 0 and math.max(0, math.floor(pipeUntil - os.time())) or 0
 local minDon = (type(r.getModuleParam) == "function"
 and tonumber(r.getModuleParam("alliance.tech_donate", "minDonationsToEnter", 20))) or 20
 local refCd = (type(r.getModuleParam) == "function"
 and tonumber(r.getModuleParam("alliance.tech_donate", "refillCooldownSec", nil))) or 21600
+local nextDue, nextReason = M.hasAnyDueSubflow(r, anchors)
 r.trace("alliance_solo_done", {
 outcome = "pipeline_complete",
 minDonationsToEnter = minDon,
 refillCooldownSec = refCd,
 techCooldownRemainingSec = techRem,
+whCooldownRemainingSec = whRem,
+pipelineCooldownRemainingSec = pipeRem,
+nextDue = nextDue,
+nextReason = nextReason,
 })
 r.succeed("alliance_solo_complete:min=" .. tostring(minDon) .. ":cd=" .. tostring(refCd)
-.. ":armed=" .. tostring(techRem > 0))
+.. ":armed=" .. tostring(techRem > 0)
+.. ":whArmed=" .. tostring(whRem > 0)
+.. ":pipeArmed=" .. tostring(pipeRem > 0)
+.. ":nextDue=" .. tostring(nextDue))
 end)
 return sPipeEnter
 end
@@ -21191,13 +21313,59 @@ end
 function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 return modGather.registerWorldGatherFlow(rt, tracker, anchors, opts)
 end
+function M.readChiefOrdersPolicy(r, opts)
+opts = opts or {}
+local enabled = true
+local cooldownSec = tonumber(opts.cooldownSec)
+local emptyCooldownSec = tonumber(opts.emptyCooldownSec)
+local maxEmptyCooldownSec = tonumber(opts.maxEmptyCooldownSec)
+local maxEnacts = tonumber(opts.maxEnacts)
+if r and type(r.getModulePolicy) == "function" then
+local mp = r.getModulePolicy("chief_orders")
+if type(mp) == "table" then
+if mp.enabled == false then
+enabled = false
+end
+if cooldownSec == nil and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+cooldownSec = math.floor(tonumber(mp.cooldownSec))
+end
+end
+end
+if r and type(r.getModuleParam) == "function" then
+if emptyCooldownSec == nil then
+local pEmpty = tonumber(r.getModuleParam("chief_orders", "emptyCooldownSec", nil))
+if pEmpty and pEmpty > 0 then
+emptyCooldownSec = math.floor(pEmpty)
+end
+end
+if maxEmptyCooldownSec == nil then
+local pMaxEmpty = tonumber(r.getModuleParam("chief_orders", "maxEmptyCooldownSec", nil))
+if pMaxEmpty and pMaxEmpty > 0 then
+maxEmptyCooldownSec = math.floor(pMaxEmpty)
+end
+end
+if maxEnacts == nil then
+local pMaxEnacts = tonumber(r.getModuleParam("chief_orders", "maxEnactsPerVisit", nil))
+if pMaxEnacts and pMaxEnacts > 0 then
+maxEnacts = math.floor(pMaxEnacts)
+end
+end
+end
+cooldownSec = (cooldownSec and cooldownSec > 0) and math.floor(cooldownSec) or 3600
+emptyCooldownSec = math.max(3600, (emptyCooldownSec and emptyCooldownSec > 0) and math.floor(emptyCooldownSec) or cooldownSec)
+maxEmptyCooldownSec = math.max(emptyCooldownSec, (maxEmptyCooldownSec and maxEmptyCooldownSec > 0) and math.floor(maxEmptyCooldownSec) or 14400)
+maxEnacts = (maxEnacts and maxEnacts > 0) and math.floor(maxEnacts) or 4
+return enabled, cooldownSec, emptyCooldownSec, maxEmptyCooldownSec, maxEnacts
+end
 function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
 opts = opts or {}
 local prefix = opts.prefix or "chief_order"
 local nextState = opts.nextState
 local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
-local maxEnacts = tonumber(opts.maxEnacts) or 4
+local onEnacted = opts.onEnacted
+local onFinish = opts.onFinish
+local commitFlag = opts.commit == true
 local isConstructionBusyFn = opts.isConstructionBusy
 local delay = tracker.actionDelayMs
 local sEnter = prefix .. "_enter"
@@ -21244,16 +21412,49 @@ or (anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_pr
 or (anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
 or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))
 end
-local function finishFlow(r, reason)
-local wasEmpty = (st.enactedCount == 0)
+local function markChiefCond(r, outcome, cdSec)
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("chief_orders", outcome, { cooldownSec = cdSec })
+elseif type(cdSec) == "number" and cdSec > 0 then
+nav.persistSet(r, "cond_cd:chief_orders", os.time() + math.floor(cdSec))
+end
+end
+local function finishFlow(r, reason, finishOpts)
+finishOpts = finishOpts or {}
+local enactedNow = st.enactedCount
+local wasEmpty = (enactedNow == 0)
+local gated = finishOpts.skipEmptyBackoff == true
+local _, policyCd, emptyCd = M.readChiefOrdersPolicy(r, opts)
 r.trace("chief_order_done", {
 reason = reason or "complete",
-enacted = st.enactedCount > 0,
-enactedCount = st.enactedCount,
+enacted = enactedNow > 0,
+enactedCount = enactedNow,
+gated = gated,
 order = st.activeOrder,
 })
-if wasEmpty and type(onEmptyVisit) == "function" then
-onEmptyVisit(r, reason or "complete")
+if not gated then
+if enactedNow > 0 then
+local doneCd = math.max(3600, policyCd)
+markChiefCond(r, "completed", doneCd)
+if type(onEnacted) == "function" then
+onEnacted(r, enactedNow, doneCd)
+end
+elseif wasEmpty then
+local baseEmpty = math.max(3600, emptyCd)
+local escalatedSec = nil
+if type(onEmptyVisit) == "function" then
+escalatedSec = select(1, onEmptyVisit(r, reason or "complete", baseEmpty))
+end
+local finalCd = math.max(3600, baseEmpty, tonumber(escalatedSec) or 0)
+markChiefCond(r, "empty_backoff", finalCd)
+end
+end
+if type(onFinish) == "function" then
+onFinish(r, {
+reason = reason or "complete",
+enactedCount = enactedNow,
+gated = gated,
+})
 end
 resetFlow()
 tracker.resetStreak()
@@ -21269,13 +21470,30 @@ if anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker",
 st.shelfTicks = 0
 return sShelf
 end
-if nav.isInCity(r, anchors)
-and ((anchors.hud_btn_chief_orders_red and r.tapAnchor("hud_btn_chief_orders_red", { quiet = true, afterMs = delay + 750 }))
-or (anchors.hud_btn_chief_orders and r.tapAnchor("hud_btn_chief_orders", { quiet = true, afterMs = delay + 750 }))) then
+if nav.isInCity(r, anchors) then
+local okRun, skipReason = true, nil
+if type(r.shouldRun) == "function" then
+okRun, skipReason = r.shouldRun("chief_orders", {
+anyAnchors = { "hud_btn_chief_orders_red" },
+})
+else
+local polEnabled = select(1, M.readChiefOrdersPolicy(r, opts))
+if not polEnabled then
+okRun, skipReason = false, "disabled_by_policy"
+elseif not (anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true })) then
+okRun, skipReason = false, "anchor_condition_unmet"
+end
+end
+if not okRun then
+return finishFlow(r, "chief_order_gated_" .. tostring(skipReason or "skipped"), { skipEmptyBackoff = true })
+end
+if anchors.hud_btn_chief_orders_red
+and r.tapAnchor("hud_btn_chief_orders_red", { quiet = true, afterMs = delay + 750 }) then
 st.enterTicks = 0
 st.shelfTicks = 0
 r.trace("chief_order_open_shelf", {})
 return sShelf
+end
 end
 st.enterTicks = st.enterTicks + 1
 if st.enterTicks >= 3 then
@@ -21285,6 +21503,7 @@ end
 r.sleep(350)
 end)
 rt.state(sShelf, function(r)
+local maxEnacts = select(5, M.readChiefOrdersPolicy(r, opts))
 if st.enactedCount >= maxEnacts then
 st.exitTicks = 0
 return sExit
@@ -21353,6 +21572,7 @@ end
 r.sleep(350)
 end)
 rt.state(sDetail, function(r)
+local maxEnacts = select(5, M.readChiefOrdersPolicy(r, opts))
 if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
 or (not nav.isOnCityOrWorldHud(r, anchors)
 and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
@@ -21368,19 +21588,28 @@ return sShelf
 end
 if hasOrderDetail(r) then
 local enactedNow = false
+local enactTag = nil
 if not st.enactedOnCurrent then
-if anchors.btn_chief_order_enact_blue
-and r.tapAnchor("btn_chief_order_enact_blue", { quiet = true, afterMs = delay + 1400 }) then
+local enactAnchors = {
+"btn_chief_order_enact_blue",
+"btn_chief_order_enact_star_blue",
+"btn_chief_order_enact_50k_star_blue",
+"btn_chief_order_enact_festivities_blue",
+}
+for i = 1, #enactAnchors do
+local aName = enactAnchors[i]
+if anchors[aName] then
+local okTap, tag = r.tapAnchor(aName, {
+quiet = true,
+commit = commitFlag,
+afterMs = delay + 1400,
+})
+if okTap then
 enactedNow = true
-elseif anchors.btn_chief_order_enact_star_blue
-and r.tapAnchor("btn_chief_order_enact_star_blue", { quiet = true, afterMs = delay + 1400 }) then
-enactedNow = true
-elseif anchors.btn_chief_order_enact_50k_star_blue
-and r.tapAnchor("btn_chief_order_enact_50k_star_blue", { quiet = true, afterMs = delay + 1400 }) then
-enactedNow = true
-elseif anchors.btn_chief_order_enact_festivities_blue
-and r.tapAnchor("btn_chief_order_enact_festivities_blue", { quiet = true, afterMs = delay + 1400 }) then
-enactedNow = true
+enactTag = tag
+break
+end
+end
 end
 end
 if enactedNow then
@@ -21391,6 +21620,14 @@ if summary then
 summary.chiefOrdersEnacted = (summary.chiefOrdersEnacted or 0) + 1
 end
 local orderTag = st.activeOrder ~= "" and st.activeOrder or "chief_order"
+if enactTag == "dry_commit" then
+r.trace("chief_order_dry_commit", {
+order = orderTag,
+visitCount = st.enactedCount,
+})
+st.exitTicks = 0
+return sExit
+end
 r.trace("chief_order_enacted", {
 order = orderTag,
 count = summary and summary.chiefOrdersEnacted or st.enactedCount,
@@ -21458,6 +21695,74 @@ end
 r.sleep(450)
 end)
 return sEnter
+end
+function M.registerChiefOrderSoloFlow(rt, tracker, anchors, opts)
+opts = opts or {}
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+local delay = (tracker and tracker.actionDelayMs) or 650
+local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+for modKey, cdSec in pairs(sp.seedCooldowns) do
+rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+end
+end
+local sHoming = "homing_to_city"
+local sDone = "chief_orders_solo_done"
+local lastInfo = { reason = "unknown", enactedCount = 0, gated = false }
+local homingSteps = 0
+local sFlowEnter = M.registerChiefOrderFlow(rt, tracker, anchors, {
+prefix = "chief_orders_solo",
+nextState = sDone,
+commit = sp.chiefOrdersCommit ~= false,
+isConstructionBusy = function()
+return sp.constructionBusy == true
+end,
+onFinish = function(_r, info)
+lastInfo = info or lastInfo
+end,
+})
+rt.state(sHoming, function(r)
+if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+homingSteps = 0
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("chief_orders_pre_homing_city", { phase = "phase0" })
+end
+return sFlowEnter
+end
+homingSteps = homingSteps + 1
+if homingSteps > maxPreHomingSteps then
+r.fail("HOMING_FAILED")
+return
+end
+if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+r.key("back", { afterMs = delay + 450 })
+r.resetStagnation()
+end
+end)
+rt.state(sDone, function(r)
+local cdUntil = tonumber(nav.persistGet(r, "cond_cd:chief_orders")) or 0
+local cdRem = cdUntil > 0 and math.max(0, math.floor(cdUntil - os.time())) or 0
+local reentryBlocked = false
+if type(r.shouldRun) == "function" then
+local canAgain = r.shouldRun("chief_orders", {
+anyAnchors = { "hud_btn_chief_orders_red" },
+quiet = true,
+})
+reentryBlocked = (canAgain == false)
+end
+r.trace("chief_orders_solo_done", {
+reason = lastInfo.reason,
+enactedCount = lastInfo.enactedCount,
+gated = lastInfo.gated,
+cooldownRemainingSec = cdRem,
+reentryBlocked = reentryBlocked,
+})
+r.succeed("chief_orders_solo_complete:enacted=" .. tostring(lastInfo.enactedCount)
+.. ":gated=" .. tostring(lastInfo.gated == true)
+.. ":cdGe3600=" .. tostring(cdRem >= 3590)
+.. ":reentryBlocked=" .. tostring(reentryBlocked))
+end)
+return sHoming
 end
 function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
 opts = opts or {}
@@ -21809,6 +22114,13 @@ local modHero = require("whiteout.mod_hero")
 local modExplore = require("whiteout.mod_exploration")
 local modCityOps = require("whiteout.mod_city_ops")
 local M = {}
+local function isPolicyCooldownActive(r, moduleKey)
+if not r or type(r.persist) ~= "table" or type(r.persist.get) ~= "function" then
+return false
+end
+local cdUntil = tonumber(r.persist.get("cond_cd:" .. tostring(moduleKey or "")))
+return type(cdUntil) == "number" and os.time() < cdUntil
+end
 function M.register(rt, tracker, anchors, opts)
 opts = opts or {}
 local delay = tracker.actionDelayMs
@@ -22242,6 +22554,43 @@ consecutiveRecoveryBounces = 0
 r.resetStagnation()
 tracker.resetStreak()
 return maybeYield(r, "research_screen_handoff")
+end
+if nav.isAllianceTechScreen(r, anchors) then
+consecutiveRecoveryBounces = 0
+r.resetStagnation()
+tracker.resetStreak()
+tracker.noActionRounds = 0
+local techPolicyDisabled = false
+if type(r.getModulePolicy) == "function" then
+local mp = r.getModulePolicy("alliance.tech_donate")
+if type(mp) == "table" and mp.enabled == false then
+techPolicyDisabled = true
+end
+end
+local techCooling = techPolicyDisabled
+or isPolicyCooldownActive(r, "alliance.tech_donate")
+or isPolicyCooldownActive(r, "alliance_pipeline")
+r.trace("guide_alliance_tech_detected", {
+cooling = techCooling,
+disabled = techPolicyDisabled,
+})
+if returnState then
+if techCooling then
+if anchors.btn_top_left_back_arrow then
+r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 })
+else
+r.key("back", { afterMs = delay + 650 })
+end
+return maybeYield(r, "alliance_tech_cooldown_yield")
+end
+return maybeYield(r, "alliance_tech_handoff")
+end
+if anchors.btn_top_left_back_arrow then
+r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 650 })
+else
+r.key("back", { afterMs = delay + 650 })
+end
+return
 end
 px, py, m = r.find("modal_survivor_arrival_goto", { quiet = true })
 if px then
@@ -22785,6 +23134,29 @@ local sleepMs = tracker.waitTicks <= 4 and 3000 or 6000
 r.heartbeat("wait_construction")
 r.trace("wait_construction", { waitTicks = tracker.waitTicks, sleepMs = sleepMs })
 r.sleep(sleepMs)
+end)
+return "follow_guide"
+end
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+opts = opts or {}
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+for modKey, cdSec in pairs(sp.seedCooldowns) do
+rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+end
+end
+local sDone = "guide_solo_done"
+local lastYieldReason = "none"
+M.register(rt, tracker, anchors, {
+returnState = sDone,
+budgetRounds = tonumber(sp.guideBudgetRounds) or 12,
+onYield = function(_r, reason)
+lastYieldReason = tostring(reason or "yield")
+end,
+})
+rt.state(sDone, function(r)
+r.trace("guide_solo_done", { reason = lastYieldReason })
+r.succeed("guide_solo_complete:reason=" .. tostring(lastYieldReason))
 end)
 return "follow_guide"
 end
@@ -32327,8 +32699,15 @@ end
 if soloMod == "exploration" or soloMod == "explore" or soloMod == "mod_exploration" then
 return modExplore.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
+if soloMod == "chief_orders" or soloMod == "mod_chief_orders" then
+return modCityOps.registerChiefOrderSoloFlow(rt, tracker, anchors, opts)
+end
+if soloMod == "guide" or soloMod == "guide_progression" or soloMod == "mod_guide" then
+return modGuide.registerSoloTestFlow(rt, tracker, anchors, opts)
+end
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40")
 local function allowModule(name, optVal)
-if soloMod then
+if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
 end
 return optVal ~= false
@@ -32476,7 +32855,7 @@ local PERSIST_TTL_SEC = {
 furnace = 210,
 bag_refill = 210,
 bag = 180,
-chief_orders = 900,
+chief_orders = 3600,
 research = 210,
 troops = 180,
 hospital = 300,
@@ -32513,6 +32892,9 @@ explore = "exploration",
 hero = "hero_hall_and_recruit",
 hero_recruit = "hero_hall_and_recruit",
 troops = "quick_troops_and_barracks",
+alliance = "alliance_pipeline",
+chief_orders = "chief_orders",
+guide = "guide_progression",
 }
 local function isPolicyModuleEnabled(r, key)
 local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -32534,6 +32916,21 @@ end
 end
 return defaultSec
 end
+local function isPolicyCooldownActive(r, key)
+local polKey = POLICY_MODULE_KEY_MAP[key] or key
+local cdUntil = tonumber(nav.persistGet(r or rt, "cond_cd:" .. tostring(polKey or "")))
+if type(cdUntil) == "number" then
+if os.time() < cdUntil then
+return true, math.max(1, math.floor(cdUntil - os.time()))
+end
+nav.persistDelete(r or rt, "cond_cd:" .. tostring(polKey or ""))
+end
+return false, 0
+end
+local function clearPolicyCooldown(r, key)
+local polKey = POLICY_MODULE_KEY_MAP[key] or key
+nav.persistDelete(r or rt, "cond_cd:" .. tostring(polKey or ""))
+end
 local persistedCooldowns = {}
 local emptyUntilTs = {}
 local emptyStreak = {}
@@ -32550,7 +32947,7 @@ furnace = { 300, 600, 1200 },
 troops = { 300, 600, 1200 },
 gather = { 300, 600, 1200 },
 hero = { 300, 600, 1200 },
-chief_orders = { 3600, 5400, 7200 },
+chief_orders = { 3600, 7200, 14400 },
 bag = { 300, 600, 1200 },
 missions = { 300, 600, 1200 },
 explore = { 300, 600, 1200 },
@@ -32582,6 +32979,23 @@ if n == nil or n == 0 then
 nav.persistDelete(rt, "al_es_" .. tostring(key))
 else
 nav.persistSet(rt, "al_es_" .. tostring(key), n)
+end
+end
+end
+if isAutoloopWave40Solo then
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+for modKey, cdSec in pairs(sp.seedCooldowns) do
+rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+end
+end
+if type(sp.seedPersist) == "table" then
+for k, v in pairs(sp.seedPersist) do
+if type(v) == "table" and v.offsetFromNowSec ~= nil then
+nav.persistSet(rt, k, os.time() + math.floor(tonumber(v.offsetFromNowSec) or 0))
+else
+nav.persistSet(rt, k, v)
+end
 end
 end
 end
@@ -32699,6 +33113,9 @@ return false
 end
 local function isReady(key)
 if isEmptyLocked(key) then
+return false
+end
+if isPolicyCooldownActive(rt, key) then
 return false
 end
 local untilRound = cooldowns[key]
@@ -32956,6 +33373,11 @@ autoJoinOpen = opts.autoJoinAlliance ~= false,
 onEmptyVisit = function(r, reason)
 local sec, streak = markEmptyBackoff("alliance", 180, 360)
 r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+end,
+onGatedStandby = function(r, cdSec, reason)
+local sec = math.max(1800, tonumber(cdSec) or 1800)
+markCooldown("alliance", math.max(900, math.floor(sec / 2)), sec)
+r.trace("alliance_gated_standby_cooldown", { reason = reason or "gated_standby", cooldownSec = sec })
 end,
 nextState = hubState,
 summary = summary,
@@ -33312,12 +33734,23 @@ prefix = "loop_chief_orders",
 nextState = hubState,
 summary = summary,
 maxEnacts = 4,
-onEmptyVisit = function(r, reason)
-local sec, streak = markEmptyBackoff("chief_orders", 1800, 3600)
+onEnacted = function(r, enactedCount, cdSec)
+local sec = math.max(3600, tonumber(cdSec) or resolvePolicyCooldownSec(r, "chief_orders", 3600))
+clearEmptyLock("chief_orders", true)
+markCooldown("chief_orders", math.max(1800, math.floor(sec / 2)), sec)
+r.trace("chief_orders_enacted_cooldown", { enactedCount = enactedCount or 0, cooldownSec = sec })
+end,
+onEmptyVisit = function(r, reason, minEmptySec)
+local baseEmpty = math.max(3600, tonumber(minEmptySec) or resolvePolicyCooldownSec(r, "chief_orders", 3600))
+local sched = { baseEmpty, math.min(14400, baseEmpty * 2), math.max(14400, baseEmpty * 4) }
+local sec, streak = markEmptyBackoff("chief_orders", math.max(1800, math.floor(baseEmpty / 2)), baseEmpty, sched)
 r.trace("chief_orders_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+return sec, streak
 end,
 isConstructionBusy = function()
-return tracker.furnaceBusyWaitingSpeedup == true or not isReady("furnace")
+return tracker.furnaceBusyWaitingSpeedup == true
+or isConstructionBusyLocked()
+or not isReady("furnace")
 end,
 })
 local sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
@@ -33458,6 +33891,10 @@ local prereqLocked = type(prereqUntil) == "number"
 and os.time() < prereqUntil
 local researchReady = isReady("research")
 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+end
+nav.persistSet(r, "guide_last_empty_reason", "research_screen_handoff")
 if allowResearch and not prereqLocked then
 clearEmptyLock("research", true)
 clearCooldown("research")
@@ -33476,9 +33913,37 @@ streak = gStreak,
 })
 return
 end
+if reason == "alliance_tech_cooldown_yield" then
+local gSec, gStreak = markEmptyBackoff("guide", 300, 600, { 600, 1200, 1800 })
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+end
+nav.persistSet(r, "guide_last_empty_reason", "alliance_tech_cooldown_yield")
+tracker.guideExitingAllianceTech = true
+r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+return
+end
+if reason == "alliance_tech_handoff" then
+local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+end
+nav.persistSet(r, "guide_last_empty_reason", "alliance_tech_handoff")
+if allowDaily and not isPolicyCooldownActive(r, "alliance") then
+clearEmptyLock("alliance", false)
+clearCooldown("alliance")
+end
+r.trace("guide_alliance_tech_handoff", { allowDaily = allowDaily, backoffSec = gSec, streak = gStreak })
+r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+return
+end
 if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield"
 or reason == "world_returned_city" or reason == "no_action_yield" then
 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+end
+nav.persistSet(r, "guide_last_empty_reason", reason)
 r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
 return
 end
@@ -33581,11 +34046,15 @@ end
 if tracker.exploreDefeated then
 recordExploreDefeat(r, "global_interrupt")
 end
+local guideBlockedOnAllianceTech = (nav.persistGet(r, "guide_last_empty_reason") == "alliance_tech_cooldown_yield")
 local curIntelYield = (summary.intelClaimed or 0) + (summary.intelDispatched or 0)
 if curIntelYield > (tracker._prevIntelYield or 0) then
 tracker._prevIntelYield = curIntelYield
 clearEmptyLock("intel", true)
+if not guideBlockedOnAllianceTech then
 clearEmptyLock("guide", true)
+clearPolicyCooldown(r, "guide")
+end
 nav.persistDelete(r, "intel_empty_until_ts")
 tracker.intelEmptyUntilTs = nil
 end
@@ -33599,11 +34068,22 @@ if curAllianceYield > (tracker._prevAllianceYield or 0) then
 tracker._prevAllianceYield = curAllianceYield
 clearEmptyLock("alliance", true)
 end
+local curAllianceTechDonated = summary.allianceTechDonated or 0
+if curAllianceTechDonated > (tracker._prevAllianceTechDonated or 0) then
+tracker._prevAllianceTechDonated = curAllianceTechDonated
+clearEmptyLock("guide", true)
+clearPolicyCooldown(r, "guide")
+nav.persistDelete(r, "guide_last_empty_reason")
+guideBlockedOnAllianceTech = false
+end
 local curFurnaceYield = (summary.cityUpgradesStarted or 0) + (summary.speedupsUsed or 0)
 if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
 tracker._prevFurnaceYield = curFurnaceYield
 clearEmptyLock("furnace", true)
+if not guideBlockedOnAllianceTech then
 clearEmptyLock("guide", true)
+clearPolicyCooldown(r, "guide")
+end
 end
 local curCityUpgrades = summary.cityUpgradesStarted or 0
 if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
@@ -33639,7 +34119,10 @@ clearEmptyLock("bag", false)
 end
 if tracker.resourcesRefilled then
 tracker.getMoreExhausted = false
+if not guideBlockedOnAllianceTech then
 clearEmptyLock("guide", true)
+clearPolicyCooldown(r, "guide")
+end
 clearEmptyLock("furnace", true)
 end
 local curMissionsYield = summary.missionsClaimed or 0
@@ -33651,16 +34134,6 @@ local curExploreYield = (summary.exploreBattlesWon or 0) + (summary.exploreChest
 if curExploreYield > (tracker._prevExploreYield or 0) then
 tracker._prevExploreYield = curExploreYield
 clearEmptyLock("explore", true)
-end
-local curGuideProgress = (summary.missionsClaimed or 0)
-if curGuideProgress > (tracker._prevGuideProgress or 0) then
-tracker._prevGuideProgress = curGuideProgress
-if not isEmptyLocked("intel") then
-clearEmptyLock("guide", true)
-end
-end
-if tracker.newSpeedupsHarvested and not isEmptyLocked("intel") then
-clearEmptyLock("guide", true)
 end
 local curHeroYield = (summary.heroFreeRecruited or 0) + (summary.heroLevelUps or 0)
 + (summary.heroStarUps or 0) + (summary.heroSkillUps or 0)
@@ -33782,14 +34255,16 @@ if inLiveExploreCombat or onExploreVictoryModal then
 tracker.inExploreCombat = true
 return dispatchTo(r, onExploreVictoryModal and "explore_victory_resume" or "explore_live_combat_resume", sExpCombat, "explore", false)
 end
-if checkCitySubscreen and not onGetMoreModal and allowChiefOrders and isReady("chief_orders")
+if checkCitySubscreen and not onGetMoreModal and allowChiefOrders
+and isPolicyModuleEnabled(r, "chief_orders") and isReady("chief_orders")
 and ((anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
 or (hasTopBackArrow
 and ((anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
 or (anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
 or (anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
 or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))))) then
-return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
+local chiefCd = math.max(3600, resolvePolicyCooldownSec(r, "chief_orders", 3600))
+return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", math.max(1800, math.floor(chiefCd / 2)), chiefCd)
 end
 local onVipScreen = checkCitySubscreen and nav.isVipScreen(r, anchors)
 local onBagScreen = checkCitySubscreen and nav.isBagScreen(r, anchors)
@@ -33999,7 +34474,8 @@ and anchors.research_screen_marker and r.exists("research_screen_marker", { quie
 if onResearchTree and allowResearch and isReady("research") then
 return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
 end
-if checkCitySubscreen and not inBuildingDrawer and allowDaily and isReady("alliance")
+if checkCitySubscreen and not inBuildingDrawer and not tracker.guideExitingAllianceTech
+and allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
 and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
 or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
@@ -34170,6 +34646,7 @@ lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenI
 tracker.inArenaFlow = false
 tracker.inAllianceFlow = false
 tracker.inHospitalFlow = false
+tracker.guideExitingAllianceTech = false
 tracker.arenaQuickDeployed = false
 tracker.arenaDefenseSaveTapped = false
 tracker.subscreenBackArrowTries = 0
@@ -34190,9 +34667,10 @@ if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
 nav.persistDelete(r, "construction_busy_until_ts")
 r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
 end
-if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
+if not isExploreDefeatLocked() and not isEmptyLocked("intel") and not guideBlockedOnAllianceTech then
 clearEmptyLock("guide")
 clearCooldown("guide")
+clearPolicyCooldown(r, "guide")
 end
 if tracker.furnaceBusyWaitingSpeedup then
 tracker.furnaceBusyWaitingSpeedup = false
@@ -34229,9 +34707,11 @@ end
 if not allowBag and tracker.needResourceRefill then
 tracker.needResourceRefill = false
 end
-if allowChiefOrders and allowFurnaceClimb and isReady("chief_orders")
+if allowChiefOrders and allowFurnaceClimb
+and isPolicyModuleEnabled(r, "chief_orders") and isReady("chief_orders")
 and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }) then
-return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
+local chiefCd = math.max(3600, resolvePolicyCooldownSec(r, "chief_orders", 3600))
+return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", math.max(1800, math.floor(chiefCd / 2)), chiefCd)
 end
 local worldUnlocked = (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
 and ((anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
@@ -34326,7 +34806,7 @@ and anchors.signal_hud_harvest_feast_red and r.exists("signal_hud_harvest_feast_
 tracker.speedupsExhausted = false
 return dispatchTo(r, "harvest_feast", sHarvestFeastEnter, "harvest_feast", 120)
 end
-if allowDaily and isReady("alliance")
+if allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
 and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
 and select(1, modAlliance.hasAnyDueSubflow(r, anchors)) then
 return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
@@ -34429,6 +34909,9 @@ end
 if QQ_STANDBY_MODULES[key] and qqStandbyWakesInSlice >= MAX_QQ_STANDBY_WAKES_PER_SLICE then
 return
 end
+if isPolicyCooldownActive(r, key) then
+return
+end
 if allowed and eligible and not isReady(key) and not isEmptyLocked(key) then
 local remSec = getPersistCooldownRemaining(key)
 local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
@@ -34446,7 +34929,7 @@ or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = 
 or not hasQQ
 local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
 or not allowGuide or exploreDefeatLocked
-consider("guide", allowGuide and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
+consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
 consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
 consider("research", allowResearch, hasQQ)
 consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops"), hasQQ)
@@ -34470,7 +34953,7 @@ consider("events", allowDaily,
 select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
 consider("bag", allowBag and allowDaily,
 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
-consider("alliance", allowDaily,
+consider("alliance", allowDaily and isPolicyModuleEnabled(r, "alliance"),
 anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
 and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
 consider("hero", allowHero and isPolicyModuleEnabled(r, "hero"),

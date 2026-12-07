@@ -1,0 +1,108 @@
+{
+  "moduleId": "guide",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "alliance_tech_left_diamond_donate_720p",
+      "panel": "ui_panel_alliancescience_donate",
+      "rect": [
+        60,
+        900,
+        340,
+        1040
+      ],
+      "states": [
+        "follow_guide"
+      ],
+      "reason": "P0 Alliance Tech left yellow diamond donate button on 720p"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "alliance_tech_16x9_cooling_immediate_exit_zero_bounce",
+      "description": "Ops Wave 40 (ISS-0733aebd): 720p mumu2 follow_guide lands on alliance_tech_screen_header_16x9 while alliance.tech_donate is on cooldown -> exits immediately in 1 tap via btn_top_left_back_arrow (0 recovery bounce stalls!) and yields alliance_tech_cooldown_yield",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "guide",
+          "seedCooldowns": {
+            "alliance.tech_donate": 13160
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMinTaps": 1,
+      "expectMaxTaps": 1,
+      "expectContainsState": [
+        "follow_guide",
+        "guide_solo_done"
+      ],
+      "expectMessageContains": "guide_solo_complete:reason=alliance_tech_cooldown_yield",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0x147DCB",
+              "offsets": "59|-36|0xFFFFFF,98|92|0x0D63B3,-39|92|0x0C5FB1,117|-55|0x0C6DBE,-39|-55|0x107DCC,117|19|0x0C6BBB,-39|37|0x197DCA",
+              "x": 636,
+              "y": 152
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "alliance_tech_16x9_ready_hands_off_to_alliance",
+      "description": "Ops Wave 40 (ISS-0733aebd): 720p mumu2 follow_guide lands on alliance_tech_screen_header_16x9 when alliance.tech_donate is ready -> hands off cleanly with 0 taps via alliance_tech_handoff so alliance_resume can donate",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "guide"
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": [
+        "follow_guide",
+        "guide_solo_done"
+      ],
+      "expectMessageContains": "guide_solo_complete:reason=alliance_tech_handoff",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0x147DCB",
+              "offsets": "59|-36|0xFFFFFF,98|92|0x0D63B3,-39|92|0x0C5FB1,117|-55|0x0C6DBE,-39|-55|0x107DCC,117|19|0x0C6BBB,-39|37|0x197DCA",
+              "x": 636,
+              "y": 152
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,390 @@
+{
+  "moduleId": "autoloop_wave40",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [],
+  "scenarios": [
+    {
+      "name": "standby_wake_respects_alliance_pipeline_chief_orders_and_guide_gates",
+      "description": "Ops Wave 40 (ISS-8e0197bd + ISS-e0b3a299 + ISS-0733aebd): Full autoloop_hub runs through >=6 standby ticks while alliance_pipeline (1800s), chief_orders (3600s), and guide_progression (600s) are on persisted condition cooldowns even with red dots visible -> 0 taps, 0 wakes, exits cleanly with autoloop_cycle_complete",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave40",
+          "maxCycles": 8,
+          "maxRounds": 24,
+          "allowDaily": true,
+          "allowChiefOrders": true,
+          "allowGuide": true,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "seedCooldowns": {
+            "alliance_pipeline": 1800,
+            "chief_orders": 3600,
+            "guide_progression": 600
+          },
+          "seedPersist": {
+            "al_cd_alliance": {
+              "offsetFromNowSec": 158
+            },
+            "al_eu_guide": {
+              "offsetFromNowSec": 600
+            },
+            "al_es_guide": 2
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": [
+        "autoloop_hub"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 537,
+              "y": 1220
+            },
+            {
+              "mainColor": "0xFE3939",
+              "offsets": "14|22|0x5276AF,0|13|0xC61619,7|4|0x823D5B,-4|-9|0xEF6E6E,3|0|0xDC2B2B",
+              "x": 576,
+              "y": 1188
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-100|104|0x587FBC,-29|74|0xFDFDFD,-100|-15|0x87A9F1,-57|0|0x3C6091,-86|59|0xCAD2E5,14|15|0xCE1913",
+              "x": 685,
+              "y": 922
+            },
+            {
+              "mainColor": "0xDCBEA0",
+              "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
+              "x": 46,
+              "y": 1054
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guide_alliance_tech_bounce_persists_escalating_backoff_and_blocks_standby_wake",
+      "description": "Ops Wave 40 (ISS-0733aebd): Full autoloop_hub dispatches follow_guide -> lands on alliance_tech_screen_header_16x9 while alliance.tech_donate cools -> backs out immediately, persists escalated guide streak=2 (1200s) + cond_cd:guide_progression, and stays strictly gated across 8 standby cycles (never re-enters or standby-wakes!)",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave40",
+          "maxCycles": 8,
+          "maxRounds": 30,
+          "allowGuide": true,
+          "allowDaily": true,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "seedCooldowns": {
+            "alliance.tech_donate": 13160,
+            "alliance_pipeline": 1800
+          },
+          "seedPersist": {
+            "al_es_guide": 1
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": [
+        "autoloop_hub",
+        "follow_guide"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0xDCBEA0",
+              "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
+              "x": 46,
+              "y": 1054
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x147DCB",
+              "offsets": "59|-36|0xFFFFFF,98|92|0x0D63B3,-39|92|0x0C5FB1,117|-55|0x0C6DBE,-39|-55|0x107DCC,117|19|0x0C6BBB,-39|37|0x197DCA",
+              "x": 636,
+              "y": 152
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00DBFD",
+              "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F",
+              "x": 414,
+              "y": 1097
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0xDCBEA0",
+              "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
+              "x": 46,
+              "y": 1054
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guide_backoff_survives_mail_claim_when_speedups_denied",
+      "description": "Ops Wave 40 (ISS-0733aebd): Claiming Mail (sets tracker.newSpeedupsHarvested=true) while speedup.build is policy-denied NEVER clears guide empty lock / streak or wakes follow_guide across 8 standby cycles!",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave40",
+          "maxCycles": 8,
+          "maxRounds": 32,
+          "allowGuide": true,
+          "allowDaily": true,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "seedCooldowns": {
+            "guide_progression": 600,
+            "alliance_pipeline": 1800
+          },
+          "seedPersist": {
+            "al_eu_guide": {
+              "offsetFromNowSec": 600
+            },
+            "al_cd_guide": {
+              "offsetFromNowSec": 600
+            },
+            "al_es_guide": 2,
+            "guide_last_empty_reason": "alliance_tech_cooldown_yield"
+          }
+        },
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "items": {
+            "speedup.build": {
+              "allowed": false
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": [
+        "autoloop_hub",
+        "loop_mail_enter",
+        "loop_mail_claim",
+        "loop_mail_exit"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0xFE3A3A",
+              "offsets": "-22|-5|0x90B5F5,29|23|0x345585,22|0|0x840417,-22|23|0x587FBC,36|-16|0xFC7A7A",
+              "x": 686,
+              "y": 1022
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "37|-36|0xFEFEFE,-37|18|0xB7C3DB,-37|-36|0xD2D8E9,19|0|0x899FCA,37|36|0x587FBC",
+              "x": 660,
+              "y": 1053
+            },
+            {
+              "mainColor": "0xDCBEA0",
+              "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
+              "x": 46,
+              "y": 1054
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00315E",
+              "offsets": "-54|-31|0xFFFFFF,27|-24|0x969696,54|-12|0xCCCCCD,-41|13|0x494E57,0|-24|0x28384B",
+              "x": 132,
+              "y": 80
+            },
+            {
+              "mainColor": "0x488EDD",
+              "offsets": "-48|40|0xFFFFFF,0|49|0x3468A1,-39|10|0xC0CFDF,-48|20|0x85A0C1,-67|-19|0x4791DF",
+              "x": 448,
+              "y": 1237
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x00315E",
+              "offsets": "-54|-31|0xFFFFFF,27|-24|0x969696,54|-12|0xCCCCCD,-41|13|0x494E57,0|-24|0x28384B",
+              "x": 132,
+              "y": 80
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0xDCBEA0",
+              "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
+              "x": 46,
+              "y": 1054
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

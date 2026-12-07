@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.74（Wave 56.74 Ops Wave 39 — ISS-c58e484d 3 标签页英雄详情 hero:skills 空进空出循环根治 + L0 Wave 51 运营策略全链路落地：新增 8 点无文字干扰白底激活标签+顶白高光+深蓝天幕+红点锚点 hero_detail_tab_skill_active_red_3tab（0 像素落于装备标签，2/2 TP score=1.00，全量 1,137 图 0/1,137 FP）+ rt.persist 空技能退避 hero_skills_empty_until_ts + 全路径成对 rt.enterSubflow/rt.exitSubflow(hero:skills) + wave5674_hero_skills_migrated 一次性清旧空退避 + 6 场景 solo_hero 回归；全链路接入 rt.getModulePolicy/rt.getModuleParam 覆盖 exploration（900s/6h=21600s/allowStagePush + 4 场景 solo_exploration）、world_gather（300s 满队列/忙态/派发）、hero_hall_and_recruit（600s/minKeysToRecruit）与 alliance.tech_donate（>=20/6h=21600s + chest/help 动态冷却），verbatim gmide.conditions.json 实时编译 policyHash=d41f386e2481422a（in_sync）；25/25 套件 117/117 场景全绿 + Clean-VM 0 globals + 32 模块 + 426 锚点；严格零耗钻零消费 GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.74",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.75（Wave 56.75 Ops Wave 40 — ISS-8e0197bd 领主指令 >=3600s 声明式条件门控 + ISS-e0b3a299 联盟中心无红点/仓库收敛与待机唤醒守卫 + ISS-0733aebd 720p 主线引导联盟科技零弹跳与持久化退避：经 module_conditions_set 新增 chief_orders cooldownSec=3600（gmide.conditions.json policyHash=fcd8520f61bf1b55，100% 原样保留 L0 Wave 51 全部覆盖）、移除无红点回退点击并持久化 1h→2h→4h 冷却；收敛 alliance_warehouse_ts 与 cond_cd:alliance.territory_warehouse（含 tile_unavailable 12h 收敛）、首行拦截 alliance_pipeline 1800s gated_standby、阻断无红点 chest/help 空进并在 isReady()/autoloop_standby_wake 全面守卫 cond_cd:*；mod_guide 新增 Priority 3b4 识别 alliance_tech_screen_header* 零停滞退出/交接并根除 daily_mail_claimed/missionsClaimed 误清 guide 退避连击；28/28 套件 130/130 场景全绿 + Clean-VM 0 globals + 32 模块 + 426 锚点；严格零耗钻零消费 GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.75",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.74（Wave 56.74 candidate：ISS-c58e484d 3 标签页激活态技能红点 hero_detail_tab_skill_active_red_3tab 0/1,137 FP + 空技能退避 + 成对 enterSubflow/exitSubflow + L0 Wave 51 策略全链路接线，25/25 套件 117/117 全绿）",
-    "successCondition": "Resolves ISS-c58e484d hero:skills INEFFECTIVE_SUBFLOW_LOOP on 3-tab Hero Detail (1440x3200) via hero_detail_tab_skill_active_red_3tab (2/2 TP score=1.00, 0/1,137 FP), rt.persist hero_skills_empty_until_ts backoff, balanced rt.enterSubflow/rt.exitSubflow(hero:skills) telemetry, and 6-scenario solo_hero suite; wires verbatim L0 Wave 51 gmide.conditions.json (live compiled policyHash d41f386e2481422a, needsRebuild=false/in_sync; L0 changeHistory 63d0fe46a28c1368) dynamically into exploration (900s, idleChestMinHours=6, allowStagePush), world_gather (300s), hero_hall_and_recruit (600s, minKeysToRecruit=1), and alliance.tech_donate (>=20, 21600s) with 25/25 solo suites (117/117 scenarios) PASS, verbatim gmide.economy.json (policyHash 81c8d3a8c31a9c82), crossSliceGlobalCount=0, and strictly zero diamond/cash spend (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.75（Wave 56.75 Ops Wave 40 candidate：ISS-8e0197bd chief_orders >=3600s + ISS-e0b3a299 alliance 无红点/仓库收敛与待机守卫 + ISS-0733aebd 720p guide 联盟科技零弹跳与连击持久化，28/28 套件 130/130 全绿）",
+    "successCondition": "Resolves ISS-8e0197bd (chief_orders declarative >=3600s gating + strict red-dot entry + 5-scenario solo_chief_orders), ISS-e0b3a299 (alliance hasAnyDueSubflow pipeline_cooldown_active + alliance_warehouse_ts/cond_cd/tile_unavailable convergence + autoloop_standby_wake policy guard + 3 Wave 40 solo_alliance regressions, preserving L0 alliance.tech_donate >=20/21600s), and ISS-0733aebd (720p mod_guide Priority 3b4 Alliance Tech immediate cooldown exit/handoff + durable guide backoff/streak immune to mail/mission clears + solo_guide & solo_autoloop_wave40 suites); gmide.conditions.json policyHash fcd8520f61bf1b55 in_sync, verbatim gmide.economy.json policyHash 81c8d3a8c31a9c82, 28/28 suites (130/130 scenarios) PASS, crossSliceGlobalCount=0, strictly zero diamond/cash spend (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -1311,13 +1311,13 @@
       "bundled": true
     }
   },
-  "modulePolicyHash": "d41f386e2481422a",
+  "modulePolicyHash": "fcd8520f61bf1b55",
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796627255275,
+    "verifiedAt": 1796630833911,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1326,15 +1326,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1180961,
-      "uncompactedBytes": 1804636,
-      "savedBytes": 623675,
+      "rawBytes": 1198995,
+      "uncompactedBytes": 1832202,
+      "savedBytes": 633207,
       "savedPct": 34.56,
-      "jsonPayloadBytes": 1239964,
+      "jsonPayloadBytes": 1258889,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 59.13,
+      "utilizationPct": 60.03,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1356,19 +1356,19 @@
       "deniedCount": 1670,
       "hardForbiddenCount": 22
     },
-    "modulePolicyHash": "d41f386e2481422a",
+    "modulePolicyHash": "fcd8520f61bf1b55",
     "moduleConditions": {
       "schemaVersion": "1.0",
-      "policyHash": "d41f386e2481422a",
+      "policyHash": "fcd8520f61bf1b55",
       "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.conditions.json",
       "businessModules": 36,
       "subModules": 5,
       "ocrEnabledCount": 10,
-      "customizedCount": 9
+      "customizedCount": 10
     },
-    "verifiedRunId": "phone_20261207_072250_1f3a",
-    "promotedAt": "2026-12-07T07:34:05.996Z",
+    "verifiedRunId": "phone_20261207_083114_772f",
+    "promotedAt": "2026-12-07T08:38:01.339Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 39 v1.50.74 3-device independent L2 QA PASS: phone_20261207_072250_1f3a (ISS-c58e484d resolved: 9x hero_skill_up + 8x hero_level_up via hero_detail_tab_skill_active_red_3tab, balanced hero:skills subflow, +32,215 city power, 35,551->35,551 diamonds), mumu1_20261207_071245_245a (0 hero _3tab FP, live OCR 5->6, world_gather 300s / explore 900s / hero 600s / alliance.tech_donate gated, 8,838->8,838 diamonds), mumu2_20261207_071239_29e8 (0 720p shop reddot FP, live OCR 5->6, world_gather 300s, 10,882->10,882 diamonds). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82, needsRebuild=false."
+    "qaNotes": "Ops Wave 40 (v1.50.75) 3-device independent L2 QA PASS: mumu2 (mumu2_20261207_081139_039a & mumu2_20261207_081846_78fc), mumu1 (mumu1_20261207_082403_d044), phone (phone_20261207_083114_772f); 0 diamonds spent, speedupsUsed=0, 0 issues, 0 empty visits."
   }
 }

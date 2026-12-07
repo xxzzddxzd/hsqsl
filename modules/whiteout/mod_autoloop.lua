@@ -307,8 +307,17 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "exploration" or soloMod == "explore" or soloMod == "mod_exploration" then
         return modExplore.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.75 (Ops Wave 40 / ISS-8e0197bd + ISS-0733aebd): Solo routing for `chief_orders` & `guide` regression suites
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "chief_orders" or soloMod == "mod_chief_orders" then
+        return modCityOps.registerChiefOrderSoloFlow(rt, tracker, anchors, opts)
+    end
+    if soloMod == "guide" or soloMod == "guide_progression" or soloMod == "mod_guide" then
+        return modGuide.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40")
     local function allowModule(name, optVal)
-        if soloMod then
+        if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
         end
         return optVal ~= false
@@ -463,7 +472,7 @@ function M.register(rt, tracker, anchors, opts)
         furnace = 210,
         bag_refill = 210,
         bag = 180,
-        chief_orders = 900,
+        chief_orders = 3600,
         research = 210,
         troops = 180,
         hospital = 300,
@@ -494,14 +503,18 @@ function M.register(rt, tracker, anchors, opts)
         explore = 900,
         arena = 3600,
     }
-    -- Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): Dynamically resolve `enabled` & `cooldownSec` from
-    -- `_G.GM_MODULE_POLICY` via `rt.getModulePolicy(...)`, with clean fallbacks to `PERSIST_TTL_SEC` when absent.
+    -- Wave 56.74 + Wave 56.75 (Ops Wave 40): Dynamically resolve `enabled`, `cooldownSec`, and persisted
+    -- `cond_cd:<polKey>` gates from `_G.GM_MODULE_POLICY` via `rt.getModulePolicy(...)` / `rt.persist`,
+    -- with clean fallbacks to `PERSIST_TTL_SEC` when absent.
     local POLICY_MODULE_KEY_MAP = {
         gather = "world_gather",
         explore = "exploration",
         hero = "hero_hall_and_recruit",
         hero_recruit = "hero_hall_and_recruit",
         troops = "quick_troops_and_barracks",
+        alliance = "alliance_pipeline",
+        chief_orders = "chief_orders",
+        guide = "guide_progression",
     }
     local function isPolicyModuleEnabled(r, key)
         local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -523,6 +536,21 @@ function M.register(rt, tracker, anchors, opts)
         end
         return defaultSec
     end
+    local function isPolicyCooldownActive(r, key)
+        local polKey = POLICY_MODULE_KEY_MAP[key] or key
+        local cdUntil = tonumber(nav.persistGet(r or rt, "cond_cd:" .. tostring(polKey or "")))
+        if type(cdUntil) == "number" then
+            if os.time() < cdUntil then
+                return true, math.max(1, math.floor(cdUntil - os.time()))
+            end
+            nav.persistDelete(r or rt, "cond_cd:" .. tostring(polKey or ""))
+        end
+        return false, 0
+    end
+    local function clearPolicyCooldown(r, key)
+        local polKey = POLICY_MODULE_KEY_MAP[key] or key
+        nav.persistDelete(r or rt, "cond_cd:" .. tostring(polKey or ""))
+    end
     -- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
     -- Flat-key disk-backed `rt.persist` caches (`al_cd_<k>`, `al_eu_<k>`, `al_es_<k>`) — ZERO `_G.*` cross-slice globals!
     local persistedCooldowns = {}
@@ -541,7 +569,7 @@ function M.register(rt, tracker, anchors, opts)
         troops = { 300, 600, 1200 },
         gather = { 300, 600, 1200 },
         hero = { 300, 600, 1200 },
-        chief_orders = { 3600, 5400, 7200 },
+        chief_orders = { 3600, 7200, 14400 },
         bag = { 300, 600, 1200 },
         missions = { 300, 600, 1200 },
         explore = { 300, 600, 1200 },
@@ -573,6 +601,23 @@ function M.register(rt, tracker, anchors, opts)
                 nav.persistDelete(rt, "al_es_" .. tostring(key))
             else
                 nav.persistSet(rt, "al_es_" .. tostring(key), n)
+            end
+        end
+    end
+    if isAutoloopWave40Solo then
+        local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+        if type(sp.seedCooldowns) == "table" and type(rt.markModuleCondition) == "function" then
+            for modKey, cdSec in pairs(sp.seedCooldowns) do
+                rt.markModuleCondition(modKey, "seeded", { cooldownSec = tonumber(cdSec) or 0 })
+            end
+        end
+        if type(sp.seedPersist) == "table" then
+            for k, v in pairs(sp.seedPersist) do
+                if type(v) == "table" and v.offsetFromNowSec ~= nil then
+                    nav.persistSet(rt, k, os.time() + math.floor(tonumber(v.offsetFromNowSec) or 0))
+                else
+                    nav.persistSet(rt, k, v)
+                end
             end
         end
     end
@@ -702,6 +747,9 @@ function M.register(rt, tracker, anchors, opts)
 
     local function isReady(key)
         if isEmptyLocked(key) then
+            return false
+        end
+        if isPolicyCooldownActive(rt, key) then
             return false
         end
         local untilRound = cooldowns[key]
@@ -979,6 +1027,11 @@ function M.register(rt, tracker, anchors, opts)
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("alliance", 180, 360)
             r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
+        onGatedStandby = function(r, cdSec, reason)
+            local sec = math.max(1800, tonumber(cdSec) or 1800)
+            markCooldown("alliance", math.max(900, math.floor(sec / 2)), sec)
+            r.trace("alliance_gated_standby_cooldown", { reason = reason or "gated_standby", cooldownSec = sec })
         end,
         nextState = hubState,
         summary = summary,
@@ -1367,12 +1420,23 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
         maxEnacts = 4,
-        onEmptyVisit = function(r, reason)
-            local sec, streak = markEmptyBackoff("chief_orders", 1800, 3600)
+        onEnacted = function(r, enactedCount, cdSec)
+            local sec = math.max(3600, tonumber(cdSec) or resolvePolicyCooldownSec(r, "chief_orders", 3600))
+            clearEmptyLock("chief_orders", true)
+            markCooldown("chief_orders", math.max(1800, math.floor(sec / 2)), sec)
+            r.trace("chief_orders_enacted_cooldown", { enactedCount = enactedCount or 0, cooldownSec = sec })
+        end,
+        onEmptyVisit = function(r, reason, minEmptySec)
+            local baseEmpty = math.max(3600, tonumber(minEmptySec) or resolvePolicyCooldownSec(r, "chief_orders", 3600))
+            local sched = { baseEmpty, math.min(14400, baseEmpty * 2), math.max(14400, baseEmpty * 4) }
+            local sec, streak = markEmptyBackoff("chief_orders", math.max(1800, math.floor(baseEmpty / 2)), baseEmpty, sched)
             r.trace("chief_orders_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+            return sec, streak
         end,
         isConstructionBusy = function()
-            return tracker.furnaceBusyWaitingSpeedup == true or not isReady("furnace")
+            return tracker.furnaceBusyWaitingSpeedup == true
+                or isConstructionBusyLocked()
+                or not isReady("furnace")
         end,
     })
 
@@ -1520,6 +1584,10 @@ function M.register(rt, tracker, anchors, opts)
                 -- `research_screen_handoff` so `follow_guide` never loops 6x empty across runs, while still waking
                 -- `research` immediately when allowed and unlocked!
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                if type(r.markModuleCondition) == "function" then
+                    r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+                end
+                nav.persistSet(r, "guide_last_empty_reason", "research_screen_handoff")
                 if allowResearch and not prereqLocked then
                     clearEmptyLock("research", true)
                     clearCooldown("research")
@@ -1538,9 +1606,37 @@ function M.register(rt, tracker, anchors, opts)
                 })
                 return
             end
+            if reason == "alliance_tech_cooldown_yield" then
+                local gSec, gStreak = markEmptyBackoff("guide", 300, 600, { 600, 1200, 1800 })
+                if type(r.markModuleCondition) == "function" then
+                    r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+                end
+                nav.persistSet(r, "guide_last_empty_reason", "alliance_tech_cooldown_yield")
+                tracker.guideExitingAllianceTech = true
+                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                return
+            end
+            if reason == "alliance_tech_handoff" then
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                if type(r.markModuleCondition) == "function" then
+                    r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+                end
+                nav.persistSet(r, "guide_last_empty_reason", "alliance_tech_handoff")
+                if allowDaily and not isPolicyCooldownActive(r, "alliance") then
+                    clearEmptyLock("alliance", false)
+                    clearCooldown("alliance")
+                end
+                r.trace("guide_alliance_tech_handoff", { allowDaily = allowDaily, backoffSec = gSec, streak = gStreak })
+                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                return
+            end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield"
                 or reason == "world_returned_city" or reason == "no_action_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                if type(r.markModuleCondition) == "function" then
+                    r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+                end
+                nav.persistSet(r, "guide_last_empty_reason", reason)
                 r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
                 return
             end
@@ -1647,12 +1743,18 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.exploreDefeated then
             recordExploreDefeat(r, "global_interrupt")
         end
-        -- Wave 56.9 (ISS-33938588): Automatically reset escalating empty-visit streak whenever a module yields progress!
+        -- Wave 56.9 (ISS-33938588) + Wave 56.75 (Ops Wave 40 / ISS-0733aebd): Automatically reset escalating
+        -- empty-visit streak ONLY on genuine domain-relevant progress! Never wipe `guide`'s persisted empty lock /
+        -- streak on `daily_mail_claimed` (`newSpeedupsHarvested` while speedups are policy-denied) or `missionsClaimed`!
+        local guideBlockedOnAllianceTech = (nav.persistGet(r, "guide_last_empty_reason") == "alliance_tech_cooldown_yield")
         local curIntelYield = (summary.intelClaimed or 0) + (summary.intelDispatched or 0)
         if curIntelYield > (tracker._prevIntelYield or 0) then
             tracker._prevIntelYield = curIntelYield
             clearEmptyLock("intel", true)
-            clearEmptyLock("guide", true)
+            if not guideBlockedOnAllianceTech then
+                clearEmptyLock("guide", true)
+                clearPolicyCooldown(r, "guide")
+            end
             nav.persistDelete(r, "intel_empty_until_ts")
             tracker.intelEmptyUntilTs = nil
         end
@@ -1666,11 +1768,22 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevAllianceYield = curAllianceYield
             clearEmptyLock("alliance", true)
         end
+        local curAllianceTechDonated = summary.allianceTechDonated or 0
+        if curAllianceTechDonated > (tracker._prevAllianceTechDonated or 0) then
+            tracker._prevAllianceTechDonated = curAllianceTechDonated
+            clearEmptyLock("guide", true)
+            clearPolicyCooldown(r, "guide")
+            nav.persistDelete(r, "guide_last_empty_reason")
+            guideBlockedOnAllianceTech = false
+        end
         local curFurnaceYield = (summary.cityUpgradesStarted or 0) + (summary.speedupsUsed or 0)
         if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
-            clearEmptyLock("guide", true)
+            if not guideBlockedOnAllianceTech then
+                clearEmptyLock("guide", true)
+                clearPolicyCooldown(r, "guide")
+            end
         end
         local curCityUpgrades = summary.cityUpgradesStarted or 0
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
@@ -1706,7 +1819,10 @@ function M.register(rt, tracker, anchors, opts)
         end
         if tracker.resourcesRefilled then
             tracker.getMoreExhausted = false
-            clearEmptyLock("guide", true)
+            if not guideBlockedOnAllianceTech then
+                clearEmptyLock("guide", true)
+                clearPolicyCooldown(r, "guide")
+            end
             clearEmptyLock("furnace", true)
         end
         local curMissionsYield = summary.missionsClaimed or 0
@@ -1719,21 +1835,10 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevExploreYield = curExploreYield
             clearEmptyLock("explore", true)
         end
-        -- Wave 56.14 (ISS-8488809a): Do NOT clear `guide` empty lock/streak on `exploreBattlesWon`!
-        -- Winning exploration stages while a Chapter Quest waits on Furnace Lv.7 resources caused `mumu2`
-        -- to reset `guide`'s escalating `300s->600s->1200s` lock on every win (6 consecutive empty guide visits).
-        -- Only clear `guide` empty lock on actual city/quest progress (`missionsClaimed`, `cityUpgradesStarted`,
-        -- `speedupsUsed`, `resourcesRefilled`, `newSpeedupsHarvested`, or `intelClaimed`).
-        local curGuideProgress = (summary.missionsClaimed or 0)
-        if curGuideProgress > (tracker._prevGuideProgress or 0) then
-            tracker._prevGuideProgress = curGuideProgress
-            if not isEmptyLocked("intel") then
-                clearEmptyLock("guide", true)
-            end
-        end
-        if tracker.newSpeedupsHarvested and not isEmptyLocked("intel") then
-            clearEmptyLock("guide", true)
-        end
+        -- Wave 56.14 (ISS-8488809a) + Wave 56.75 (Ops Wave 40 / ISS-0733aebd): NEVER clear `guide`'s escalating
+        -- empty-visit lock or streak on `exploreBattlesWon`, `missionsClaimed`, or `newSpeedupsHarvested` when
+        -- build speedups are policy-denied (which previously caused every `daily_mail_claimed` / `daily_mission_claimed`
+        -- on `mumu2` to reset `guide` streak 2 -> 1 and trigger `INEFFECTIVE_VISIT_LOOP`!).
         local curHeroYield = (summary.heroFreeRecruited or 0) + (summary.heroLevelUps or 0)
             + (summary.heroStarUps or 0) + (summary.heroSkillUps or 0)
         if curHeroYield > (tracker._prevHeroYield or 0) then
@@ -1890,14 +1995,16 @@ function M.register(rt, tracker, anchors, opts)
         --    Full-screen city subscreen headers are strictly gated by `checkCitySubscreen` (`not cityHudVisible and not onWorldMapHud`)
         --    so City HUD / Day-0 can NEVER be hijacked and World Map ticks skip all city-only subscreen checks!
         --    Wave 48.1 guard: require `chief_orders_screen_marker` OR `hasTopBackArrow` for `chief_order_*_detail` (prevents 7-day Checkin FP!).
-        if checkCitySubscreen and not onGetMoreModal and allowChiefOrders and isReady("chief_orders")
+        if checkCitySubscreen and not onGetMoreModal and allowChiefOrders
+            and isPolicyModuleEnabled(r, "chief_orders") and isReady("chief_orders")
             and ((anchors.chief_orders_screen_marker and r.exists("chief_orders_screen_marker", { quiet = true }))
                 or (hasTopBackArrow
                     and ((anchors.chief_order_rush_build_detail and r.exists("chief_order_rush_build_detail", { quiet = true }))
                         or (anchors.chief_order_instant_prod_detail and r.exists("chief_order_instant_prod_detail", { quiet = true }))
                         or (anchors.chief_order_festivities_detail and r.exists("chief_order_festivities_detail", { quiet = true }))
                         or (anchors.chief_order_efficient_work_detail and r.exists("chief_order_efficient_work_detail", { quiet = true }))))) then
-            return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", 360)
+            local chiefCd = math.max(3600, resolvePolicyCooldownSec(r, "chief_orders", 3600))
+            return dispatchTo(r, "chief_orders_resume", sChiefOrdersEnter, "chief_orders", math.max(1800, math.floor(chiefCd / 2)), chiefCd)
         end
 
         local onVipScreen = checkCitySubscreen and nav.isVipScreen(r, anchors)
@@ -2175,7 +2282,8 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "research_resume", sResearchEnter, "research", 25)
         end
 
-        if checkCitySubscreen and not inBuildingDrawer and allowDaily and isReady("alliance")
+        if checkCitySubscreen and not inBuildingDrawer and not tracker.guideExitingAllianceTech
+            and allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
             and ((anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
                 or (anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))
                 or (anchors.btn_alliance_chest_tile and r.exists("btn_alliance_chest_tile", { quiet = true }))
@@ -2376,6 +2484,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker.inArenaFlow = false
         tracker.inAllianceFlow = false
         tracker.inHospitalFlow = false
+        tracker.guideExitingAllianceTech = false
         tracker.arenaQuickDeployed = false
         tracker.arenaDefenseSaveTapped = false
         tracker.subscreenBackArrowTries = 0
@@ -2398,9 +2507,10 @@ function M.register(rt, tracker, anchors, opts)
                     nav.persistDelete(r, "construction_busy_until_ts")
                     r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
                 end
-                if not isExploreDefeatLocked() and not isEmptyLocked("intel") then
+                if not isExploreDefeatLocked() and not isEmptyLocked("intel") and not guideBlockedOnAllianceTech then
                     clearEmptyLock("guide")
                     clearCooldown("guide")
+                    clearPolicyCooldown(r, "guide")
                 end
                 if tracker.furnaceBusyWaitingSpeedup then
                     tracker.furnaceBusyWaitingSpeedup = false
@@ -2442,10 +2552,13 @@ function M.register(rt, tracker, anchors, opts)
             tracker.needResourceRefill = false
         end
 
-        -- Priority 0b: FREE Chief Order `加速建造` (`-20%` build time for 5m using FREE `民意`) ONLY when red dot is active!
-        if allowChiefOrders and allowFurnaceClimb and isReady("chief_orders")
+        -- Priority 0b: FREE Chief Orders (`加速建造`/`立即生产`/`高效工作`/`节日庆典`) ONLY when policy enabled,
+        -- persisted `>= 3600s` cooldown is clear, AND `hud_btn_chief_orders_red` red dot is verified active!
+        if allowChiefOrders and allowFurnaceClimb
+            and isPolicyModuleEnabled(r, "chief_orders") and isReady("chief_orders")
             and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }) then
-            return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", 360)
+            local chiefCd = math.max(3600, resolvePolicyCooldownSec(r, "chief_orders", 3600))
+            return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", math.max(1800, math.floor(chiefCd / 2)), chiefCd)
         end
 
         -- Compute `worldUnlocked` ONCE cleanly on City HUD (reused across Priority 1a, 1d, 2e, Favorites & Standby).
@@ -2576,9 +2689,10 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2c: Alliance Chests + FREE Tech Donations + FREE Alliance Shop + FREE Alliance Help
-        -- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912): Pre-gate on `modAlliance.hasAnyDueSubflow` so City HUD does NOT
-        -- enter Alliance Hall blindly when all 5 subflows are on cooldown or lack a red-dot / schedule trigger!
-        if allowDaily and isReady("alliance")
+        -- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912) + Wave 56.75 (Ops Wave 40 / ISS-e0b3a299): Pre-gate on
+        -- `isPolicyModuleEnabled` + `isReady("alliance")` (honors `cond_cd:alliance_pipeline` 1800s `gated_standby`!)
+        -- + `modAlliance.hasAnyDueSubflow` (red dot OR genuinely due scheduled subflow ONLY!).
+        if allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
             and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
             and select(1, modAlliance.hasAnyDueSubflow(r, anchors)) then
             return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
@@ -2737,6 +2851,9 @@ function M.register(rt, tracker, anchors, opts)
                 if QQ_STANDBY_MODULES[key] and qqStandbyWakesInSlice >= MAX_QQ_STANDBY_WAKES_PER_SLICE then
                     return
                 end
+                if isPolicyCooldownActive(r, key) then
+                    return
+                end
                 if allowed and eligible and not isReady(key) and not isEmptyLocked(key) then
                     local remSec = getPersistCooldownRemaining(key)
                     local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
@@ -2754,7 +2871,7 @@ function M.register(rt, tracker, anchors, opts)
                 or not hasQQ
             local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
                 or not allowGuide or exploreDefeatLocked
-            consider("guide", allowGuide and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
+            consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch, hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops"), hasQQ)
@@ -2778,7 +2895,7 @@ function M.register(rt, tracker, anchors, opts)
                 select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
             consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))
-            consider("alliance", allowDaily,
+            consider("alliance", allowDaily and isPolicyModuleEnabled(r, "alliance"),
                 anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
                     and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
             consider("hero", allowHero and isPolicyModuleEnabled(r, "hero"),
