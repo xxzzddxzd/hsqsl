@@ -236,6 +236,39 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
     end
 
     -- 3. Try 1: tap once with generous settle delay and arm 1-round settle guard.
+    -- Wave 56.71 Round 2 (P0 mumu2): Defensive City/World HUD top-right paid-rail refusal guard!
+    -- NEVER allow any modal close-X tap to land inside the top-right paid rail (`bx > 1140 and byTop < 920`,
+    -- covering Cash Cart / + diamond / 超值活动 / 首充) while bright undimmed City/World HUD is visible!
+    local onHudNow = anchors and (
+        (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+        or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+        or M.isOnCityOrWorldHud(r, anchors)
+    )
+    if onHudNow and anchorName and anchors[anchorName] and type(opts.tapFn) ~= "function" then
+        local fx, fy, fm = r.find(anchorName, { quiet = true })
+        if not fx then
+            return false
+        end
+        local spec = anchors[anchorName]
+        local sx, sy = r.getScale()
+        if fm and fm.scaleX and fm.scaleY then
+            sx, sy = fm.scaleX, fm.scaleY
+        end
+        local safeSx = (sx and sx > 0) and sx or 1
+        local safeSy = (sy and sy > 0) and sy or 1
+        local tx = fx + ((spec.tapOffset and spec.tapOffset[1]) or 0) * safeSx
+        local ty = fy + ((spec.tapOffset and spec.tapOffset[2]) or 0) * safeSy
+        local bx = tx / safeSx
+        local byTop = ty / safeSy
+        if bx > 1140 and byTop < 920 then
+            r.trace("modal_close_paid_rail_blocked", {
+                anchor = key,
+                bx = math.floor(bx + 0.5),
+                by = math.floor(byTop + 0.5),
+            })
+            return false
+        end
+    end
     local tapAfterMs = opts.afterMs or (delay + 900)
     local tapped
     if type(opts.tapFn) == "function" then
@@ -624,6 +657,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
             or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
             or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+            or (opts.anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+            or (opts.anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
             or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
             or onTrialsPopup
         )
@@ -770,9 +805,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
-        -- Wave 56.38 Iter 4 (ISS-234451dd): Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`) modal
-        -- STRICTLY BEFORE `btn_confirm_green` can tap green `加入` (723,2080) and dismiss cleanly via top-right `×` (1335,413)!
-        if opts.anchors and opts.anchors.modal_alliance_switch_close_x
+        -- Wave 56.38 Iter 4 (ISS-234451dd) + Wave 56.71 Round 2 (P0 mumu2): Intercept "Inactive Alliance Leader — Switch Alliance?"
+        -- (`温馨提示`) modal STRICTLY OFF City/World HUD (`not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn`)
+        -- BEFORE `btn_confirm_green` can tap green `加入`, so World Map snow can NEVER trigger a tap on top-right `超值活动`!
+        if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
+            and opts.anchors and opts.anchors.modal_alliance_switch_close_x
             and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_alliance_switch_close_x", {
                 reason = "dismiss_alliance_switch_modal",
                 afterMs = delay + 900,
@@ -1354,7 +1391,11 @@ end
 -- bottom-right paid shop rail, and top-right cash promo rail.
 function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if not anchors then return false end
-    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    local allowWorldMap = opts and opts.allowWorldMap == true
+    local onWorldMapNow = allowWorldMap
+        and not M.isInCity(r, anchors)
+        and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+    if M.isOnCityOrWorldHud(r, anchors) and not onWorldMapNow then return false end
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
@@ -1364,14 +1405,14 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
-    local onArenaScreen = M.isArenaScreen(r, anchors)
+    local onArenaScreen = (not onWorldMapNow) and M.isArenaScreen(r, anchors)
     if onArenaScreen and tracker then
         tracker.inArenaFlow = true
     end
     local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
     local defeatUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts"))
     local exploreDefeatLocked = type(defeatUntil) == "number" and os.time() < defeatUntil
-    if exploreDefeatLocked and not inArena and (
+    if exploreDefeatLocked and not inArena and not onWorldMapNow and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
@@ -1380,8 +1421,9 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-    for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }) do
-        if anchors[handName] then
+    local handList = { "tutorial_hand_up", "tutorial_hand_ur", "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }
+    for _, handName in ipairs(handList) do
+        if anchors[handName] and not (onWorldMapNow and handName == "tutorial_hand_ur_emblem_info") then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
                 local spec = anchors[handName]
@@ -1402,15 +1444,16 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                     devW, devH = getScreenSize()
                 end
                 local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
-                local onCenteredModal = anchors.modal_upgrade_close_x
+                local onCenteredModal = (not onWorldMapNow) and anchors.modal_upgrade_close_x
                     and r.exists("modal_upgrade_close_x", { quiet = true })
-                -- Wave 55.3 (ISS-e7cd9104) + Wave 56.24 (ISS-da9fb8f7): Keep `inBottomRightPaidZone` strictly
-                -- blocking unknown subscreen bottom-right paid rails, while exempting verified zero-spend screens:
-                -- centered modals (`温度说明 >>`) and Exploration Arena (`探险竞技场` `防守` + `ui_panel_arena_arenapickpanel`
-                -- `保存`, both audited `risk=False, spend=[]` in hsqsl_meta)!
-                local allowBottomRight = (opts and opts.allowBottomRight == true) or onCenteredModal or inArena
+                -- Wave 55.3 (ISS-e7cd9104) + Wave 56.24 (ISS-da9fb8f7) + Wave 56.71 Round 2 (ISS-60c8c1e2):
+                -- Strictly block bottom-right paid rail (`bx > 1050, byBottom < 520`) and top-right cash rail
+                -- (`bx > 1140, byTop < 850` on World Map covering Cash Cart / `+` / `超值活动` / `首充` while permitting
+                -- Watchtower `0:00:02` at `bx~1320, byTop~1080`; `bx > 1140, byTop < 220` on subscreens except `emblem_info`).
+                local allowBottomRight = (not onWorldMapNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
                 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
-                local inTopRightCashZone = (bx > 1140 and byTop < 220 and handName ~= "tutorial_hand_ur_emblem_info")
+                local topRightMaxY = onWorldMapNow and 850 or 220
+                local inTopRightCashZone = (bx > 1140 and byTop < topRightMaxY and handName ~= "tutorial_hand_ur_emblem_info")
                 if not inBottomRightPaidZone and not inTopRightCashZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
                     if tracker then
@@ -1419,9 +1462,10 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                         r.tap(tx, ty, { raw = true, label = handName, afterMs = delay })
                     end
                     r.trace("recovery", {
-                        reason = "unblock_subscreen_tutorial_hand",
+                        reason = onWorldMapNow and "unblock_world_tutorial_hand" or "unblock_subscreen_tutorial_hand",
                         anchor = handName,
                         inArena = inArena,
+                        onWorldMap = onWorldMapNow,
                         bx = math.floor(bx + 0.5),
                         by = math.floor(byTop + 0.5),
                         byBottom = math.floor(byBottom + 0.5),
@@ -1628,11 +1672,23 @@ function M.tryBackOrClose(r, tracker, opts)
     end
     local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true })
-    -- Wave 34 / Wave 56.5 guard: on Lighthouse Intel map (`isIntelScreen`), prefer `btn_top_left_back_arrow`
-    -- BEFORE `modal_close_x_upper` / `modal_upgrade_close_x` so background pixels never false-close Intel map!
+    -- Wave 34 / Wave 56.5 / Wave 56.71 (ISS-fa713592) guard: on Lighthouse Intel map (`isIntelScreen`), unblock any
+    -- mandatory tutorial hand (e.g. Lv.6 upward-pointing hand on Hero Portrait pin where `<` & `key:back` are inert!)
+    -- first (bounded < 2), then prefer `btn_top_left_back_arrow` BEFORE modal close-X fallbacks!
     local onIntelMap = (not onCityOrWorldHud) and hasTopBackArrow and M.isIntelScreen(r, anchors)
-    if onIntelMap and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
-        return true
+    if onIntelMap then
+        if ((tracker.subscreenHandUnblockTries or 0) < 2)
+            and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+            tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+            tracker.subscreenBackArrowTries = 0
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
+            return true
+        end
+        if M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
+            return true
+        end
     end
 
     -- Wave 39 guard (ISS-d85ce407 / ISS-d7824a3c): on VIP screen, dismiss polar-bear `连续登录天数` modal first,
@@ -2032,7 +2088,9 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Android `key("back")`. Try 1 taps safe dark top backdrop `(720, 120, top)`; Try 2+ taps the FREE right blue
     -- `加入联盟` button via `modal_alliance_welcome_banner` tapOffset (NEVER left yellow `建立联盟`!) to reach the
     -- standard Alliance List (`alliance_join_screen_marker`) which has `<` back arrow!
-    if anchors and anchors.modal_alliance_switch_close_x
+    -- Wave 56.71 Round 2 (P0 mumu2): Strictly gate `modal_alliance_switch_close_x` OFF City/World HUD!
+    if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
+        and anchors and anchors.modal_alliance_switch_close_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
             reason = "dismiss_alliance_switch_modal",
             afterMs = delay + 900,
@@ -2201,6 +2259,8 @@ function M.registerOrientState(rt, tracker, nextState, opts)
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
                 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+                or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+                or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
                 or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))

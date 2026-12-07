@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.70",
-  "previousVersion": "1.50.69",
-  "verifiedRunId": "mumu1_20261205_022314_323f",
-  "verifiedBy": "",
-  "qaNotes": "",
-  "promotedAt": "2026-12-05T02:28:32.800Z",
+  "promotedVersion": "1.50.71",
+  "previousVersion": "1.50.70",
+  "verifiedRunId": "mumu1_20261206_235909_d5c4",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 36 v1.50.71 dual independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261206_235909_d5c4, 2/2 cycles, 0 issues, 0 spend, Diamonds 7903) + mumu2 720x1280 (mumu2_20261207_000320_ac13, 2/2 cycles, 0 issues, 0 modal_alliance_switch_close_x/paid-rail taps, 0 spend, Diamonds 10237); ISS-fa713592, ISS-d63726f2, ISS-60c8c1e2, ISS-f88b9c42 resolved by l2-qa.",
+  "promotedAt": "2026-12-07T00:10:00.994Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.51",
-      "previousVersion": "1.50.50",
-      "verifiedRunId": "phone_20261203_204639_8487",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 16 (Phase 2 Business Module #3 M_gather standalone mod_gather.lua composing S7_march + S5_queue + mumu2 hygiene ISS-497c2f24 & ISS-dc496ac4) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.51, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 36/36 PASS across all 9 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (live dry_commit_target btn_world_gather_deploy_blue 1099,3072), mumu1, mumu2 (world_search_tab_coal->march_queue_full->City HUD); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228->7228 87% effective, mumu2 6712 75% effective). Resolves ISS-8a2498cc, ISS-497c2f24, ISS-dc496ac4.",
-      "promotedAt": "2026-12-03T21:01:28.536Z"
-    },
     {
       "action": "promote",
       "version": "1.50.52",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-05T02:28:32.800Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.71",
+      "previousVersion": "1.50.70",
+      "verifiedRunId": "mumu1_20261206_235909_d5c4",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 36 v1.50.71 dual independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261206_235909_d5c4, 2/2 cycles, 0 issues, 0 spend, Diamonds 7903) + mumu2 720x1280 (mumu2_20261207_000320_ac13, 2/2 cycles, 0 issues, 0 modal_alliance_switch_close_x/paid-rail taps, 0 spend, Diamonds 10237); ISS-fa713592, ISS-d63726f2, ISS-60c8c1e2, ISS-f88b9c42 resolved by l2-qa.",
+      "promotedAt": "2026-12-07T00:10:00.994Z"
     }
   ]
 }

@@ -71,6 +71,8 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "tutorial_hand_dr",
     "tutorial_hand_down",
     "tutorial_hand_ul",
+    "tutorial_hand_up",
+    "tutorial_hand_ur",
     "chapter_header_title",
     "btn_claim_green",
     "btn_claim_all_green",
@@ -278,6 +280,11 @@ function M.register(rt, tracker, anchors, opts)
     -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
     if soloMod == "trials" or soloMod == "endlesstrial" or soloMod == "mod_trials" then
         return modTrials.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    -- Wave 56.71 (ISS-fa713592 / hsqsl#48): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "intel"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "intel" or soloMod == "mod_intel" then
+        return modIntel.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then
@@ -1738,13 +1745,37 @@ function M.register(rt, tracker, anchors, opts)
         )
         local hasTopBackArrow = checkCitySubscreen and anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true }) or false
+        local onIntelScreenQuick = checkCitySubscreen and not onGetMoreModal and hasTopBackArrow
+            and nav.isIntelScreen(r, anchors)
         local hasTutorialHand = not onGetMoreModal and not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
-            and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+            and ((anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+                or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
+                or (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
                 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true })))
         if hasTutorialHand then
-            if allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial then
+            -- Wave 56.71 (ISS-fa713592 + ISS-d63726f2): When a mandatory tutorial hand overlays the Lighthouse Intel map (`情报`,
+            -- e.g. Lv.6 upward-pointing hand on golden Hero Portrait pin), route directly to `mod_intel` (or unblock
+            -- immediately if `allowIntel==false`) BEFORE `follow_guide` so Intel handles the ensuing Hero Card end-to-end!
+            if onIntelScreenQuick then
+                if allowIntel then
+                    return dispatchTo(r, "intel_tutorial_hand", sIntelEnter, "intel", false)
+                elseif ((tracker.subscreenHandUnblockTries or 0) < 4)
+                    and nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+                    tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+                    tracker.subscreenBackArrowTries = 0
+                    return
+                end
+            -- Wave 56.71 Round 2 (ISS-60c8c1e2 / ISS-f88b9c42): Unblock mandatory World Map tutorial hands (e.g. Watchtower
+            -- `0:00:02` `tutorial_hand_ur` right after Gina's Intel Lv.6 cutscene) immediately with strict World Map paid-rail
+            -- guard (`bx > 1140, byTop < 850` blocked; Watchtower `bx~1320, byTop~1080` allowed), regardless of cooldowns!
+            elseif onWorldMapHud and ((tracker.subscreenHandUnblockTries or 0) < 4)
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true }) then
+                tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+                tracker.subscreenBackArrowTries = 0
+                return
+            elseif allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial then
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
             elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
@@ -2319,7 +2350,9 @@ function M.register(rt, tracker, anchors, opts)
             or (isReady("guide")
                 and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
                     or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
-                    or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))))) then
+                    or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+                    or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+                    or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))))) then
             return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2, 0)
         end
 

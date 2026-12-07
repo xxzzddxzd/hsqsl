@@ -656,6 +656,37 @@ M.GUIDE = {
         capture = { 1440, 3200 },
         attach = "top_right",
     },
+    -- Wave 56.71 (ISS-fa713592 / hsqsl#48): Upward-pointing cartoon tutorial hand (`手势引导`) pointing straight UP
+    -- (e.g. Intel Lv.6 golden Hero Portrait pin where `<` & `key:back` are disabled; 100% inside opaque brown glove +
+    -- white fuzzy cuff, all 9 points localGradient <= 4; `attach="auto"` maps full playable viewport across 3 resolutions).
+    tutorial_hand_up = {
+        mainColor = "0x8B5638",
+        offsets = "85|48|0xDDD4C8,56|-144|0xAF8061,42|-72|0xBFA697,71|-24|0xB59078,-29|-48|0x7B4C33,-15|-120|0xC9B7AB,85|-96|0xB18769,0|48|0xCEC4B7",
+        region = { 60, 140, 1380, 2400 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -35, -240 },
+        capture = { 1440, 2560 },
+        attach = "auto",
+    },
+    -- Wave 56.71 Round 2 (ISS-60c8c1e2 / ISS-f88b9c42): General full-viewport up-right cartoon tutorial hand (`↗`)
+    -- (e.g. World Map Watchtower `0:00:02` incoming-raid tutorial right after Gina Intel Lv.6 cutscene; 9 points 100%
+    -- inside opaque brown glove + cream-white fuzzy cuff; verified 8/8=100% TP across mumu1 1440x2560 + mumu2 720x1280,
+    -- 0/820=0.00% FP across full 828-PNG corpus; tapOffset {180,-132} lands dead-center on Watchtower across full bobbing cycle).
+    tutorial_hand_ur = {
+        mainColor = "0x915E3E",
+        offsets = "-77|-42|0xDED6CB,76|-71|0xBC9D8A,76|43|0x5E3E33,-77|43|0x6A6367,19|-57|0xCBB9AD,57|-14|0x7E4C32,-58|-71|0xAE8364,0|43|0x837A7B",
+        region = { 60, 140, 1380, 2400 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 180, -132 },
+        capture = { 1440, 2560 },
+        attach = "auto",
+    },
     quest_scroll_icon = {
         mainColor = "0xDCBEA0",
         offsets = "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
@@ -1013,19 +1044,20 @@ M.DAILY = {
         capture = { 720, 1280 },
         attach = "center",
     },
-    -- Wave 56.38 Iter 4 (ISS-234451dd): "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`) modal recommending
-    -- leaving current alliance to join another (`加入` at 723,2080). Locks onto the 4 static slate-blue Alliance stat icons
-    -- (`成员/实力/排名/等级` on white card, independent of crest color/name/font) and taps top-right `×` (1335,413)!
-    -- Verified 2/2 TP (`100331_c45f/cycle_2_after.png` & `issue_c2_stagnation.png`, score=1.00), 0/68 FP across 70 PNGs.
+    -- Wave 56.38 Iter 4 (ISS-234451dd) + Wave 56.71 Round 2 (P0 mumu2): "Inactive Alliance Leader — Switch Alliance?"
+    -- (`温馨提示`) modal recommending leaving current alliance. Re-extracted directly onto the blue modal header +
+    -- dimmed dark-navy backdrop above header (`0x0D1626`/`0x272F38`) + light-blue card body (`0xDAE6F6`/`0xC0D0E8`)
+    -- with short safe `tapOffset = { 447, -39 }` hitting top-right `×` (`1335,413`), eliminating the fragile snow-colored
+    -- stat-icon palette & diagonal offset that FP'd on 720p World Map! Verified 3/3 TP (`c45f` + `b48a`, score=1.0), 0/825 FP.
     modal_alliance_switch_close_x = {
-        mainColor = "0x476887",
-        offsets = "27|-195|0xE3EDFB,20|117|0xBECBDB,0|-117|0xA8B6C9,-28|78|0xE3EDFB,13|0|0x778CA4,-28|0|0x637C96,-28|-78|0xE3EDFB",
-        region = { 164, 1314, 271, 1786 },
-        similarity = 90,
-        minScore = 0.95,
+        mainColor = "0x6288C2",
+        offsets = "-302|-121|0x272F38,302|60|0xDAE6F6,-227|91|0xC0D0E8,-151|-60|0x3C5E91,151|-121|0x0D1626,302|-91|0x6288C2,151|121|0xC0D0E8,151|0|0x6288C2",
+        region = { 544, 274, 1426, 646 },
+        similarity = 92,
+        minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 1117, -1176 },
+        tapOffset = { 447, -39 },
         capture = { 1440, 2560 },
         attach = "center",
     },

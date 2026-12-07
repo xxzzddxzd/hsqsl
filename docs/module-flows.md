@@ -92,7 +92,12 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.70` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)**、**Wave 46 声明式游戏经济策略图谱（`gmide.economy.json` → `_G.GM_ECONOMY_POLICY` + `rt.canSpend`/`rt.commitSpend` 全链路消费门禁）**与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈：
+`whiteout-autoloop v1.50.71` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)**、**Wave 46 声明式游戏经济策略图谱（`gmide.economy.json` → `_G.GM_ECONOMY_POLICY` + `rt.canSpend`/`rt.commitSpend` 全链路消费门禁）**与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈：
+- **Wave 56.71（Ops Wave 36 / `ISS-fa713592` (`hsqsl#48`) + `ISS-d63726f2` (`hsqsl#51`) + `ISS-60c8c1e2` + `ISS-f88b9c42` + P0 `modal_alliance_switch_close_x` 野外零消费护盾）**：
+  - **P0 `modal_alliance_switch_close_x` 野外付费栏零误触根治**：重提 `modal_alliance_switch_close_x` 至蓝底 `温馨提示` 顶栏 + 顶栏外深蓝暗遮罩 + 浅蓝卡面，收紧短位移 `tapOffset={447,-39}` 直落右上 `×`（全量 828 图 **3/3 TP, 0/825 = 0.00% FP**），全仓所有调用点严格排除主城/野外 HUD；并在 `common_nav.dismissModalCloseX` 新增顶层防御护栏，若主城/野外 HUD 可见且任何关闭 `×` 落点落入右上付费栏（`bx > 1140, byTop < 920`，覆盖商城/`+`/超值活动/首充），直接拒点并发射 `modal_close_paid_rail_blocked`。
+  - **双端强制手势 `tutorial_hand_up`（情报 Lv.6 英雄图钉）+ 全屏 `tutorial_hand_ur`（野外警戒塔 `0:00:02`）**：全量 828 图验证 `tutorial_hand_up` **6/6 TP, 0/808 FP**、`tutorial_hand_ur` **8/8 TP, 0/820 FP**（`mumu1 1440×2560` + `mumu2 720×1280` 均为 `score=1.0`，`tapOffset={180,-132}` 覆盖手势往复动画中心）；`common_nav.tryTapSubscreenTutorialHand` 支持 `allowWorldMap=true` 且在野外严格封锁右上付费栏 `bx > 1140, byTop < 850` 与右下付费栏 `bx > 1050, byBottom < 520`（警戒塔 `bx~1320, byTop~1080` 安全通过）；`mod_autoloop.lua` 跨冷却直派 `intel_tutorial_hand` 并在野外即刻解阻塞强制手势。
+  - **`mod_intel.lua` 三段解阻塞 + 双有界防死锁**：`sMap` 在情报页优先级 0 先于常规图钉解阻塞手势，在野外亦先解阻塞 `tutorial_hand_ur` 并将 `hud_world_btn_intel` 重进封顶于 `st.intelReopenTries <= 2`（超限发 `intel_reopen_blocked` 优雅退 `sExit`，根除 `mumu1` 27 连点死锁）；`sAct` 5b 承接子页与野外后续手势；`sExit` 先检情报/野外手势，且 `tapBackArrowOrKey` 与 `hud_city_btn` 重试均封顶 `<= 3` 次（超限发 `intel_exit_blocked_bail`）；新增 7 场景 `solo_intel_scenarios.json`。
+  - **Wave 49 `toLuaLiteral()` 离线策略覆盖对齐**：`solo_accel` / `solo_accel_ops` / `solo_shop` / `solo_store` 接入点号/冒号键 `SKILL_PARAMS.economyPolicy` 运行时测试覆盖（`21/21` 套件 = `88/88` 场景全绿），同时保持生产 `gmide.economy.json` 100% 原样不变（`policyHash: 81c8d3a8c31a9c82`、`speedupsUsed: 0`）。
 - **Wave 56.70（Ops Wave 35 / `ISS-3a7bacfe` + `ISS-45805357` — `mumu1` 待机快捷队列循环与熔炉有限居中停滞误报双修）**：
   - **`ISS-3a7bacfe`**：在 `mod_autoloop.lua` 引入切片内局部状态 `standbyWokenInSlice` 与 `qqStandbyWakesInSlice`（0 `_G` 全局变量）：禁止在同一切片内二次待机唤醒已唤醒过的冷却模块；将快捷队列三线（`furnace`/`research`/`troops`）待机唤醒总量封顶于 `<= 2` 次（最多 4 次 `hud_quick_queue_tab_* ↔ quick_queue_close_arrow` 开合，远低于 `mumuMonitor` 9 次 `REPEATING_ACTION_LOOP` 阈值）；当上次待机唤醒为快捷队列模块时，排序优先挑选非快捷队列候选打断连续开合；当三队列均忙达封顶且无非快捷队列候选时，于 `standbyTicks >= 12`（~30s）安全写 `standby_idle` 检查点并 `SUCC_EXIT (autoloop_standby_all_cooldown)`。
   - **`ISS-45805357`**：在 `mod_city_ops.lua` `loop_furnace_open` 严格有限的一次性 `st.centeringFurnace` 居中流水线（`st.triedFurnaceFirst = true`）各推进节点（`pan_se` `1→2`、`pan_sw`/`preQqPanSpec` `3→4`、`furnace_climb_direct_fallback` + `clear_non_furnace_radial` 与 `timeout_fallback`）调用 `r.resetStagnation()`，确保主城 HUD 在滑屏居中与安全回退快捷队列期间保持 `screen_stagnant` 最大 `streak <= 2`，不再于成功打开快捷队列时误触 `MID_CYCLE_STAGNATION (streak=5)`。
@@ -1578,17 +1583,18 @@ review_notes: "" # <-- Wave 50/54/55/56.21 (ISS-5b2fb3fc) 已完成临界区保�
 
 - **源文件**：[mod_intel.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_intel.lua)
 - **执行流程链**：
-  `前提：野外已解锁且未处于 300s 野外锁定 → 主城点右下「野外」(hud_world_btn) 切至世界地图（若弹出「野外探索」未解锁弹窗 modal_wilderness_explore_close_x，立即点 X 关闭并锁野外 300s！）→ 在世界地图点右下灯塔「情报」图标 (hud_world_btn_intel) → 进入情报地图 (intel_screen_marker) → [优先级1] 优先点带绿色对勾✓的已完成图钉领取奖励 (intel_pin_completed_check) → [优先级2] 按顺序派驻未跳过的图钉：绿帐篷营救 → 灰帐篷 → 蓝骷髅 → 绿骷髅 → 灰骷髅 → 绿双剑 → 灰双剑 → 点进详情后依次点「前往查看」(btn_intel_goto_view_blue) → 绿「营救」(btn_intel_rescue_green) / 蓝「探险」(btn_intel_explore_blue) / 橙「攻击」(btn_world_beast_attack_orange) → 进布阵/出征点蓝「出征」(btn_world_march_deploy_blue) 或一键上阵+战斗 → 最多完成 6 个任务，或遇行军队列满 / 体力不足弹窗即中止 → 点右下「城镇」(hud_city_btn) 返回主城`
+  `前提：野外已解锁且未处于 600s 野外锁定 → 主城点右下「野外」(hud_world_btn) 切至世界地图（若弹出「野外探索」未解锁弹窗 modal_wilderness_explore_close_x，立即点 X 关闭并锁野外 600s！）→ 在世界地图点右下灯塔「情报」图标 (hud_world_btn_intel) → 进入情报地图 (intel_screen_marker) → [优先级0 · Wave 56.71] 若存在强制教学手势（含向上指 `tutorial_hand_up` 指向金色英雄头像图钉等）先经零消费守卫 `nav.tryTapSubscreenTutorialHand` 解阻塞（上限 `< 4`）并切入 `sAct` 承接对话/详情卡 → [优先级1] 点带绿色对勾✓的已完成图钉领取奖励 (intel_pin_completed_check) → [优先级2] 按顺序派驻未跳过的图钉：绿帐篷营救 → 灰帐篷 → 蓝骷髅 → 绿骷髅 → 灰骷髅 → 绿双剑 → 灰双剑 → 点进详情后依次点「前往查看」(btn_intel_goto_view_blue) → 绿「营救」(btn_intel_rescue_green) / 蓝「探险」(btn_intel_explore_blue) / 橙「攻击」(btn_world_beast_attack_orange) → 进布阵/出征点蓝「出征」(btn_world_march_deploy_blue) 或一键上阵+战斗（`sAct` 亦承接后续手势）→ 最多完成 6 个任务，或遇行军队列满 / 体力不足弹窗即中止 → `sExit` 先检手势解阻塞且 `tapBackArrowOrKey` 封顶 `<= 3` 次（超限发 `intel_exit_blocked_bail` 安全退出杜绝停滞）→ 点右下「城镇」(hud_city_btn) 返回主城`
 
 ```yaml
 module: lighthouse_intel
 source: modules/whiteout/mod_intel.lua
-trigger: worldUnlocked 且未处于 _G.GM_WILDERNESS_LOCKED_UNTIL_TS 锁定 (P18)
+trigger: worldUnlocked 且未处于 wilderness_locked_until_ts 锁定 (P18；情报页出现强制手势时 autoloop_hub 直接触发 intel_tutorial_hand 恢复；soloModule="intel" 直入三段式归位单测)
 cooldown:
   normal: 150 轮 / 210s
   on_wilderness_locked: 600s 硬锁 (同步跳过 world_gather；含 2 拍 650ms 切野外静默等待与 15s lastWorldSwitchTs 晚到捕锁)
 max_tasks_per_visit: 6
 pin_priority:
+  - -1. 强制教学手势解阻塞 (tutorial_hand_up / dl / dr / down / ul，经 inTopRightCashZone & inBottomRightPaidZone 零消费守卫，单趟 < 4 次)
   - 0. 已完成打勾图钉 (intel_pin_completed_check，领取奖励并重置加速耗尽标记)
   - 1. 绿/灰帐篷幸存者营救 (intel_pin_green_tent / grey_tent)
   - 2. 蓝/绿/灰骷髅野兽 (intel_pin_blue_skull / green_skull / grey_skull)
@@ -1599,16 +1605,16 @@ steps:
     action: 点 hud_world_btn（静默等待最多 2 拍 650ms 防慢机早退并写 lastWorldSwitchTs）→ 若弹未解锁窗点 X 锁 600s 并以 reason="wilderness_locked" 退出 → 否则点右下灯塔情报 hud_world_btn_intel
   - step: 2
     screen: 情报地图 (intel_screen_marker)
-    action: 先领全部 ✓ 图钉 → 按优先级点选未跳过图钉（同坐标卡 2 拍自动加入 skipCoords 跳过）
+    action: 先解阻塞强制教学手势 (tutorial_hand_up 等，切 sAct 承接对话/卡片) → 领全部 ✓ 图钉 → 按优先级点选未跳过图钉（同坐标卡 2 拍自动加入 skipCoords 跳过）
   - step: 3
     screen: 情报详情 / 世界目标 / 出征 / 探险战
-    action: 依次点前往查看 → 营救 / 探险 / 攻击 → 出征(或一键上阵+战斗) → 完成后重回情报页继续直到上限 6 个
+    action: 依次点前往查看 → 营救 / 探险 / 攻击 → 出征(或一键上阵+战斗) → 承接 5b 后续强制手势 → 完成后重回情报页继续直到上限 6 个
   - step: 4
     screen: 退回主城
-    action: 点右下「城镇」(hud_city_btn) 返回主城（Wave 56.7 不再假定镜头居中大熔炉）
-exit_condition: 完成 6 个情报、无剩余图钉（写入跨切片 300s `_G.GM_INTEL_EMPTY_UNTIL_TS` + 联动 `guide` 空跑退避防 `ISS-19123920` 循环）、行军队列满、野外未解锁（`wilderness_locked`）、或体力不足触发零耗钻中止；Wave 56.5/56.7/56.22 加固 `nav.isIntelScreen` + 跨分辨率不透明罐头/对勾锚点 + 2 拍切野外静默等待与 15s `lastWorldSwitchTs` 晚到捕锁
-zero_spend_guard: 体力不足弹出「获取更多」/资源不足/黄色钻钮时立即关闭并置 staminaLow=true 退出，绝不用钻买体力
-review_notes: "" # <-- Wave 56.5/56.7/56.22 已落地跨分辨率情报、联动空跑退避与慢机野外未解锁捕锁
+    action: sExit 先检手势解阻塞，tapBackArrowOrKey 重试封顶 <= 3 次（超限发 intel_exit_blocked_bail 优雅退出），否则点右下「城镇」(hud_city_btn) 返回主城
+exit_condition: 完成 6 个情报、无剩余图钉（写入跨切片 300s `intel_empty_until_ts` + 联动 `guide` 空跑退避防 `ISS-19123920` 循环）、行军队列满、野外未解锁（`wilderness_locked`）、情报页强制不可退兜底（`intel_exit_blocked`）、或体力不足触发零耗钻中止；Wave 56.71 (`ISS-fa713592`) 落地 `tutorial_hand_up` 三端解阻塞、有界退出防停滞与 4 场景 `solo_intel_scenarios.json`
+zero_spend_guard: 体力不足弹出「获取更多」/资源不足/黄色钻钮时立即关闭并置 staminaLow=true 退出；手势解阻塞严格禁入右上体力 `+` 现金区 (`bx > 1140 && byTop < 220`) 与右下付费栏，绝不用钻买体力
+review_notes: "" # <-- Wave 56.5/56.7/56.22/56.71 (ISS-fa713592) 已落地跨分辨率情报、向上强制手势解阻塞、有界退出与 solo_intel 回归
 ```
 
 ---

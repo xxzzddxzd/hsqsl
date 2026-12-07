@@ -73,6 +73,19 @@
       "name": "happy_path",
       "description": "3-Phase Homing -> Quick-Queue busy builder -> radial speedup -> free blue 使用 dryCommit (>=300px from yellow 立即完成) -> Post-Homing to City HUD",
       "advanceOnTap": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "speedup.build": { "d": "allow" },
+              "speedup.general": { "d": "allow" }
+            },
+            "edges": {
+              "edge:speedup.build->building_upgrade": { "d": "allow" }
+            }
+          }
+        }
+      },
       "expectExitStatus": [
         "SUCC_EXIT"
       ],
@@ -509,6 +522,19 @@
           "reason": "P0 cash/US$ milestone pack CTA"
         }
       ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "speedup.build": { "d": "allow" },
+              "speedup.general": { "d": "allow" }
+            },
+            "edges": {
+              "edge:speedup.build->building_upgrade": { "d": "allow" }
+            }
+          }
+        }
+      },
       "expectExitStatus": [
         "SUCC_EXIT"
       ],

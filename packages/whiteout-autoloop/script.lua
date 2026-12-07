@@ -2510,6 +2510,30 @@ tapOffset = { 167, -133 },
 capture = { 1440, 3200 },
 attach = "top_right",
 },
+tutorial_hand_up = {
+mainColor = "0x8B5638",
+offsets = "85|48|0xDDD4C8,56|-144|0xAF8061,42|-72|0xBFA697,71|-24|0xB59078,-29|-48|0x7B4C33,-15|-120|0xC9B7AB,85|-96|0xB18769,0|48|0xCEC4B7",
+region = { 60, 140, 1380, 2400 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -35, -240 },
+capture = { 1440, 2560 },
+attach = "auto",
+},
+tutorial_hand_ur = {
+mainColor = "0x915E3E",
+offsets = "-77|-42|0xDED6CB,76|-71|0xBC9D8A,76|43|0x5E3E33,-77|43|0x6A6367,19|-57|0xCBB9AD,57|-14|0x7E4C32,-58|-71|0xAE8364,0|43|0x837A7B",
+region = { 60, 140, 1380, 2400 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 180, -132 },
+capture = { 1440, 2560 },
+attach = "auto",
+},
 quest_scroll_icon = {
 mainColor = "0xDCBEA0",
 offsets = "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE",
@@ -2850,14 +2874,14 @@ capture = { 720, 1280 },
 attach = "center",
 },
 modal_alliance_switch_close_x = {
-mainColor = "0x476887",
-offsets = "27|-195|0xE3EDFB,20|117|0xBECBDB,0|-117|0xA8B6C9,-28|78|0xE3EDFB,13|0|0x778CA4,-28|0|0x637C96,-28|-78|0xE3EDFB",
-region = { 164, 1314, 271, 1786 },
-similarity = 90,
-minScore = 0.95,
+mainColor = "0x6288C2",
+offsets = "-302|-121|0x272F38,302|60|0xDAE6F6,-227|91|0xC0D0E8,-151|-60|0x3C5E91,151|-121|0x0D1626,302|-91|0x6288C2,151|121|0xC0D0E8,151|0|0x6288C2",
+region = { 544, 274, 1426, 646 },
+similarity = 92,
+minScore = 0.96,
 fallback = false,
 strictRegion = true,
-tapOffset = { 1117, -1176 },
+tapOffset = { 447, -39 },
 capture = { 1440, 2560 },
 attach = "center",
 },
@@ -6282,6 +6306,36 @@ end
 end
 return "key_back"
 end
+local onHudNow = anchors and (
+(anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+or M.isOnCityOrWorldHud(r, anchors)
+)
+if onHudNow and anchorName and anchors[anchorName] and type(opts.tapFn) ~= "function" then
+local fx, fy, fm = r.find(anchorName, { quiet = true })
+if not fx then
+return false
+end
+local spec = anchors[anchorName]
+local sx, sy = r.getScale()
+if fm and fm.scaleX and fm.scaleY then
+sx, sy = fm.scaleX, fm.scaleY
+end
+local safeSx = (sx and sx > 0) and sx or 1
+local safeSy = (sy and sy > 0) and sy or 1
+local tx = fx + ((spec.tapOffset and spec.tapOffset[1]) or 0) * safeSx
+local ty = fy + ((spec.tapOffset and spec.tapOffset[2]) or 0) * safeSy
+local bx = tx / safeSx
+local byTop = ty / safeSy
+if bx > 1140 and byTop < 920 then
+r.trace("modal_close_paid_rail_blocked", {
+anchor = key,
+bx = math.floor(bx + 0.5),
+by = math.floor(byTop + 0.5),
+})
+return false
+end
+end
 local tapAfterMs = opts.afterMs or (delay + 900)
 local tapped
 if type(opts.tapFn) == "function" then
@@ -6626,6 +6680,8 @@ or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = tru
 or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
 or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
 or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+or (opts.anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+or (opts.anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
 or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
 or onTrialsPopup
 )
@@ -6764,7 +6820,8 @@ or (opts.anchors.modal_speedup_header and r.exists("modal_speedup_header", { qui
 or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
 or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
 )
-if opts.anchors and opts.anchors.modal_alliance_switch_close_x
+if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
+and opts.anchors and opts.anchors.modal_alliance_switch_close_x
 and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_alliance_switch_close_x", {
 reason = "dismiss_alliance_switch_modal",
 afterMs = delay + 900,
@@ -7266,7 +7323,11 @@ return r.exists("research_screen_marker", { quiet = true })
 end
 function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
 if not anchors then return false end
-if M.isOnCityOrWorldHud(r, anchors) then return false end
+local allowWorldMap = opts and opts.allowWorldMap == true
+local onWorldMapNow = allowWorldMap
+and not M.isInCity(r, anchors)
+and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
+if M.isOnCityOrWorldHud(r, anchors) and not onWorldMapNow then return false end
 if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
 or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
 or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
@@ -7276,14 +7337,14 @@ or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defea
 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
 return false
 end
-local onArenaScreen = M.isArenaScreen(r, anchors)
+local onArenaScreen = (not onWorldMapNow) and M.isArenaScreen(r, anchors)
 if onArenaScreen and tracker then
 tracker.inArenaFlow = true
 end
 local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
 local defeatUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts"))
 local exploreDefeatLocked = type(defeatUntil) == "number" and os.time() < defeatUntil
-if exploreDefeatLocked and not inArena and (
+if exploreDefeatLocked and not inArena and not onWorldMapNow and (
 (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
@@ -7292,8 +7353,9 @@ or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { 
 return false
 end
 local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
-for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }) do
-if anchors[handName] then
+local handList = { "tutorial_hand_up", "tutorial_hand_ur", "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }
+for _, handName in ipairs(handList) do
+if anchors[handName] and not (onWorldMapNow and handName == "tutorial_hand_ur_emblem_info") then
 local px, py, m = r.find(handName, { quiet = true })
 if px then
 local spec = anchors[handName]
@@ -7314,11 +7376,12 @@ if type(getScreenSize) == "function" then
 devW, devH = getScreenSize()
 end
 local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
-local onCenteredModal = anchors.modal_upgrade_close_x
+local onCenteredModal = (not onWorldMapNow) and anchors.modal_upgrade_close_x
 and r.exists("modal_upgrade_close_x", { quiet = true })
-local allowBottomRight = (opts and opts.allowBottomRight == true) or onCenteredModal or inArena
+local allowBottomRight = (not onWorldMapNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
-local inTopRightCashZone = (bx > 1140 and byTop < 220 and handName ~= "tutorial_hand_ur_emblem_info")
+local topRightMaxY = onWorldMapNow and 850 or 220
+local inTopRightCashZone = (bx > 1140 and byTop < topRightMaxY and handName ~= "tutorial_hand_ur_emblem_info")
 if not inBottomRightPaidZone and not inTopRightCashZone
 and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
 if tracker then
@@ -7327,9 +7390,10 @@ else
 r.tap(tx, ty, { raw = true, label = handName, afterMs = delay })
 end
 r.trace("recovery", {
-reason = "unblock_subscreen_tutorial_hand",
+reason = onWorldMapNow and "unblock_world_tutorial_hand" or "unblock_subscreen_tutorial_hand",
 anchor = handName,
 inArena = inArena,
+onWorldMap = onWorldMapNow,
 bx = math.floor(bx + 0.5),
 by = math.floor(byTop + 0.5),
 byBottom = math.floor(byBottom + 0.5),
@@ -7509,8 +7573,19 @@ end
 local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
 and r.exists("btn_top_left_back_arrow", { quiet = true })
 local onIntelMap = (not onCityOrWorldHud) and hasTopBackArrow and M.isIntelScreen(r, anchors)
-if onIntelMap and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
+if onIntelMap then
+if ((tracker.subscreenHandUnblockTries or 0) < 2)
+and M.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+tracker.subscreenBackArrowTries = 0
+tracker._dismissSettleAnchor = nil
+tracker._dismissSettleRound = -1
+tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
 return true
+end
+if M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
+return true
+end
 end
 local onVipScreen = (not onCityOrWorldHud) and M.isVipScreen(r, anchors)
 if onVipScreen then
@@ -7869,7 +7944,8 @@ tracker.resetStreak()
 tracker.noActionRounds = 0
 return true
 end
-if anchors and anchors.modal_alliance_switch_close_x
+if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
+and anchors and anchors.modal_alliance_switch_close_x
 and M.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
 reason = "dismiss_alliance_switch_modal",
 afterMs = delay + 900,
@@ -8020,6 +8096,8 @@ if (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true }))
 or (not onTeamSetup and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
 or (not onTeamSetup and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
@@ -10210,6 +10288,7 @@ local prefix = opts.prefix or "intel"
 local nextState = opts.nextState
 local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
+local onFinish = opts.onFinish
 local maxTasks = tonumber(opts.maxTasks) or 6
 local delay = tracker.actionDelayMs
 local sEnter = prefix .. "_enter"
@@ -10239,6 +10318,10 @@ pinOpenSettleTicks = 0,
 awaitingWorldCard = false,
 postGotoViewWaitTicks = 0,
 exitReason = nil,
+tutorialHandUnblocks = 0,
+fromTutorialHand = false,
+intelReopenTries = 0,
+worldExitTries = 0,
 }
 local function resetFlow()
 st.enterTicks = 0
@@ -10263,6 +10346,10 @@ st.pinOpenSettleTicks = 0
 st.awaitingWorldCard = false
 st.postGotoViewWaitTicks = 0
 st.exitReason = nil
+st.tutorialHandUnblocks = 0
+st.fromTutorialHand = false
+st.intelReopenTries = 0
+st.worldExitTries = 0
 tracker.inWildernessEntry = false
 tracker.wildernessModalJustClosed = false
 end
@@ -10296,6 +10383,9 @@ staminaLow = st.staminaLow,
 })
 if wasEmpty and type(onEmptyVisit) == "function" then
 onEmptyVisit(r, finalReason)
+end
+if type(onFinish) == "function" then
+onFinish(finalReason)
 end
 resetFlow()
 tracker.resetStreak()
@@ -10440,6 +10530,27 @@ st.pinOpenSettleTicks = 0
 return sAct
 end
 if nav.isIntelScreen(r, anchors) then
+st.intelReopenTries = 0
+if st.tutorialHandUnblocks < 4
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { afterMs = delay + 900 }) then
+st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+st.mapMissTicks = 0
+st.actTicks = 0
+st.pinOpenSettleTicks = 0
+st.fromTutorialHand = true
+st.lastPinX = -1
+st.lastPinY = -1
+st.awaitingWorldCard = false
+st.postGotoViewWaitTicks = 0
+tracker.intelEmptyUntilTs = nil
+nav.persistDelete(r, "intel_empty_until_ts")
+r.resetStagnation()
+r.trace("intel_tutorial_hand_unblocked", {
+source = "intel_map",
+count = st.tutorialHandUnblocks,
+})
+return sAct
+end
 if anchors.intel_pin_completed_check then
 local px, py, m = r.find("intel_pin_completed_check", { quiet = true })
 if px and not (tracker.isSameSpot("intel_pin_completed_check", px, py) and tracker.streak >= 3) then
@@ -10498,6 +10609,25 @@ end
 r.sleep(350)
 return
 end
+local onWorldMap = (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))
+or (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+if onWorldMap then
+if st.tutorialHandUnblocks < 4
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 900 }) then
+st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+st.intelOpenSettleTicks = 0
+st.intelReopenTries = 0
+st.mapMissTicks = 0
+st.actTicks = 0
+st.pinOpenSettleTicks = 0
+st.fromTutorialHand = true
+r.resetStagnation()
+r.trace("intel_tutorial_hand_unblocked", {
+source = "world_map",
+count = st.tutorialHandUnblocks,
+})
+return sAct
+end
 if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
 if st.intelOpenSettleTicks < 4 then
 st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
@@ -10506,13 +10636,25 @@ r.sleep(500)
 return
 end
 if st.tasksDone < maxTasks and not st.staminaLow then
+if st.intelReopenTries >= 2 then
+r.trace("intel_reopen_blocked", {
+tries = st.intelReopenTries,
+handUnblocks = st.tutorialHandUnblocks,
+})
+st.exitReason = st.exitReason or "intel_reopen_blocked"
+st.exitTicks = 0
+return sExit
+end
+st.intelReopenTries = st.intelReopenTries + 1
 st.intelOpenSettleTicks = 0
 r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+r.trace("intel_reopen_tap", { attempt = st.intelReopenTries })
 st.mapMissTicks = 0
 return
 end
 st.exitTicks = 0
 return sExit
+end
 end
 st.mapMissTicks = st.mapMissTicks + 1
 if st.mapMissTicks >= 4 then
@@ -10547,6 +10689,7 @@ if px and not (tracker.isSameSpot(gotoKey, px, py) and tracker.streak >= 3) then
 r.resetStagnation()
 st.actTicks = 0
 st.pinOpenSettleTicks = 0
+st.fromTutorialHand = false
 st.awaitingWorldCard = true
 st.postGotoViewWaitTicks = 0
 tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
@@ -10563,6 +10706,7 @@ if px and not (tracker.isSameSpot(rescueKey, px, py) and tracker.streak >= 2) th
 r.resetStagnation()
 st.actTicks = 0
 st.pinOpenSettleTicks = 0
+st.fromTutorialHand = false
 st.awaitingWorldCard = false
 st.postGotoViewWaitTicks = 0
 st.lastPinX = -1
@@ -10673,15 +10817,30 @@ st.actTicks = 0
 r.trace("intel_battle_return", {})
 return sMap
 end
+if st.tutorialHandUnblocks < 4
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 800 }) then
+st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+st.actTicks = 0
+st.pinOpenSettleTicks = 0
+st.fromTutorialHand = true
+r.resetStagnation()
+r.trace("intel_tutorial_hand_unblocked", {
+source = "intel_act",
+count = st.tutorialHandUnblocks,
+})
+return
+end
 if nav.isIntelScreen(r, anchors) then
 st.combatWait = 0
-if st.lastPinX > 0 and st.pinOpenSettleTicks < 5 then
+if (st.lastPinX > 0 and st.pinOpenSettleTicks < 5)
+or (st.fromTutorialHand and st.pinOpenSettleTicks < 3) then
 st.pinOpenSettleTicks = st.pinOpenSettleTicks + 1
 r.heartbeat("intel_card_open_settle")
 r.sleep(500)
 return
 end
 st.pinOpenSettleTicks = 0
+st.fromTutorialHand = false
 if st.actTicks >= 1 and st.lastPinX > 0 then
 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
 st.lastPinX = -1
@@ -10742,14 +10901,64 @@ rt.state(sExit, function(r)
 if nav.isInCity(r, anchors) then
 return finishFlow(r, st.exitReason or "intel_complete")
 end
-if nav.isIntelScreen(r, anchors)
-and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
+if nav.isIntelScreen(r, anchors) then
+if st.tutorialHandUnblocks < 4
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { afterMs = delay + 900 }) then
+st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+st.exitTicks = 0
+st.actTicks = 0
+st.pinOpenSettleTicks = 0
+st.fromTutorialHand = true
+r.resetStagnation()
+r.trace("intel_tutorial_hand_unblocked", {
+source = "intel_exit",
+count = st.tutorialHandUnblocks,
+})
+return sAct
+end
+local backTries = (tracker and tracker.subscreenBackArrowTries) or 0
+local settlingBack = tracker and tracker._dismissSettleAnchor == "btn_top_left_back_arrow"
+if backTries < 3 or (backTries == 3 and settlingBack) then
+if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
 st.exitTicks = 0
 return
 end
-if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+else
+r.trace("intel_exit_blocked_bail", {
+backTries = backTries,
+handUnblocks = st.tutorialHandUnblocks,
+})
+return finishFlow(r, st.exitReason or "intel_exit_blocked")
+end
+end
+if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+if st.tutorialHandUnblocks < 4
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 900 }) then
+st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+st.exitTicks = 0
+st.actTicks = 0
+st.worldExitTries = 0
+st.pinOpenSettleTicks = 0
+st.fromTutorialHand = true
+r.resetStagnation()
+r.trace("intel_tutorial_hand_unblocked", {
+source = "intel_exit_world",
+count = st.tutorialHandUnblocks,
+})
+return sAct
+end
+st.worldExitTries = st.worldExitTries + 1
+if st.worldExitTries > 3 then
+r.trace("intel_exit_blocked_bail", {
+worldExitTries = st.worldExitTries,
+handUnblocks = st.tutorialHandUnblocks,
+})
+return finishFlow(r, st.exitReason or "intel_exit_blocked")
+end
+if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
 st.exitTicks = 0
 return
+end
 end
 if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
 if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
@@ -10776,6 +10985,79 @@ end
 r.sleep(400)
 end)
 return sEnter
+end
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+opts = opts or {}
+local delay = tracker.actionDelayMs
+local maxHomingSteps = tonumber(opts.maxHomingSteps) or 10
+local sHoming = "homing_to_city"
+local sDone = "intel_solo_done"
+local solo = {
+homingSteps = 0,
+lastReason = nil,
+exitSteps = 0,
+}
+local sIntelEnter = M.registerFlow(rt, tracker, anchors, {
+prefix = "intel_solo",
+nextState = sDone,
+maxTasks = tonumber(opts.maxTasks) or 2,
+onFinish = function(reason)
+solo.lastReason = reason
+end,
+})
+rt.state(sHoming, function(r)
+if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("intel_pre_homing_city", {})
+end
+solo.homingSteps = 0
+return sIntelEnter
+end
+if nav.isIntelScreen(r, anchors) then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("intel_dirty_start_map", {})
+end
+solo.homingSteps = 0
+return sIntelEnter
+end
+solo.homingSteps = solo.homingSteps + 1
+if solo.homingSteps > maxHomingSteps then
+r.fail("HOMING_FAILED")
+return
+end
+if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+end
+end)
+rt.state(sDone, function(r)
+if nav.isInCity(r, anchors) then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("intel_post_homing_city", { reason = solo.lastReason or "intel_complete" })
+end
+r.trace("intel_solo_done", { reason = solo.lastReason or "intel_complete" })
+r.succeed("intel_solo_complete:" .. tostring(solo.lastReason or "intel_complete"))
+return
+end
+if solo.lastReason == "intel_exit_blocked" then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("intel_exit_blocked_bail", { reason = solo.lastReason })
+end
+r.trace("intel_solo_done", { reason = solo.lastReason })
+r.succeed("intel_solo_complete:intel_exit_blocked")
+return
+end
+solo.exitSteps = solo.exitSteps + 1
+if solo.exitSteps > 8 then
+r.fail("POST_HOMING_FAILED")
+return
+end
+if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+end
+end)
+return sHoming
 end
 return M
 end
@@ -11845,7 +12127,10 @@ if closeConfirmModal(r, anchors, delayMs) then
 return false, "close_confirm_modal"
 end
 end
-if anchors.modal_alliance_switch_close_x
+if not navLib.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and navLib.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
 reason = "exit_shop_dismiss_alliance_switch",
 afterMs = delayMs + 750,
@@ -11950,7 +12235,10 @@ r.captureEvidence("shop_screen_entered", {})
 end
 return sAct
 end
-if anchors.modal_alliance_switch_close_x
+if not nav.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and nav.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
 reason = "shop_solo_dismiss_alliance_switch",
 afterMs = delay + 750,
@@ -12879,7 +13167,10 @@ st.homingIdleSteps = 0
 end
 end)
 rt.state(sEnter, function(r)
-if anchors.modal_alliance_switch_close_x
+if not nav.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
 r.resetStagnation()
 r.trace("alliance_solo_dismiss_switch_modal", {})
@@ -12931,7 +13222,10 @@ end
 r.sleep(350)
 end)
 rt.state(sAct, function(r)
-if anchors.modal_alliance_switch_close_x
+if not nav.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
 r.resetStagnation()
 return
@@ -17750,11 +18044,15 @@ st.ticks = 0
 r.trace("quick_troops_build_barracks", {})
 return
 end
-for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
-if anchors[handName] and r.tapAnchor(handName, { quiet = true, afterMs = delay + 750 }) then
+for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
+if anchors[handName] then
+local hpx, hpy, hm = r.find(handName, { quiet = true })
+if hpx and not (hpx > 1050 and hpy > 2150) and not (hpx > 1140 and hpy < 850) then
+tracker.tapMatch(r, anchors, handName, hpx, hpy, hm, delay + 750)
 st.ticks = 0
 r.trace("quick_troops_tutorial_hand", { anchor = handName })
 return
+end
 end
 end
 if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
@@ -17931,10 +18229,10 @@ end
 return false
 end
 local function findBuildTutorialHand(r)
-for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
+for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
 if anchors[handName] then
 local px, py, m = r.find(handName, { quiet = true })
-if px and not (px > 1050 and py > 2150) then
+if px and not (px > 1050 and py > 2150) and not (px > 1140 and py < 850) then
 return handName, px, py, m
 end
 end
@@ -17983,11 +18281,11 @@ r.trace(traceReason or "furnace_climb_radial_upgrade", { anchor = "btn_building_
 return true
 end
 end
-for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
+for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
 if anchors[handName] then
 local px, py, m = r.find(handName, { quiet = true })
-local isBottomRightHudHand = px and py and px > 1050 and py > 2150
-if px and not isBottomRightHudHand and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
+local isBlockedHudHand = px and py and ((px > 1050 and py > 2150) or (px > 1140 and py < 850))
+if px and not isBlockedHudHand and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
 st.missTicks = 0
 st.jumpedViaQuickQueue = false
 st.jumpSettleTicks = 0
@@ -19760,6 +20058,8 @@ local hasHand = r.exists("tutorial_hand_dl", { quiet = true })
 or r.exists("tutorial_hand_dr", { quiet = true })
 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
 if not hasHand or guideRounds >= budgetRounds + 6 then
 return maybeYield(r, "budget_expired")
 end
@@ -19861,6 +20161,31 @@ if px then
 if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
 tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
 return
+end
+end
+end
+local onHudForHand = nav.isOnCityOrWorldHud(r, anchors)
+local topRightMaxY = onHudForHand and 850 or 220
+for _, handName in ipairs({ "tutorial_hand_up", "tutorial_hand_ur" }) do
+if anchors[handName] then
+px, py, m = r.find(handName, { quiet = true })
+if px then
+local spec = anchors[handName]
+local sx, sy = r.getScale()
+if m and m.scaleX and m.scaleY then sx, sy = m.scaleX, m.scaleY end
+local safeSx = (sx and sx > 0) and sx or 1
+local safeSy = (sy and sy > 0) and sy or 1
+local tx = px + ((spec.tapOffset and spec.tapOffset[1]) or 0) * safeSx
+local ty = py + ((spec.tapOffset and spec.tapOffset[2]) or 0) * safeSy
+local bx, byTop = tx / safeSx, ty / safeSy
+local _, devH = 0, 0
+if type(getScreenSize) == "function" then _, devH = getScreenSize() end
+local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
+local inPaidRail = (bx > 1050 and byBottom < 520) or (bx > 1140 and byTop < topRightMaxY)
+if not inPaidRail and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
+tracker.tapMatch(r, anchors, handName, px, py, m, delay + 250)
+return
+end
 end
 end
 end
@@ -24393,7 +24718,10 @@ st.homingIdleSteps = 0
 end
 end)
 rt.state(sEnter, function(r)
-if anchors.modal_alliance_switch_close_x
+if not nav.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
 r.resetStagnation()
 return
@@ -25593,7 +25921,10 @@ if nextState then return nextState end
 r.succeed("trap_joy_complete")
 end
 rt.state(sEnter, function(r)
-if anchors.modal_alliance_switch_close_x
+if not nav.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
 r.resetStagnation()
 return
@@ -25770,7 +26101,10 @@ st.homingIdleSteps = 0
 end
 end)
 rt.state(sEnter, function(r)
-if anchors.modal_alliance_switch_close_x
+if not nav.isOnCityOrWorldHud(r, anchors)
+and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+and anchors.modal_alliance_switch_close_x
 and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
 r.resetStagnation()
 return
@@ -29672,6 +30006,8 @@ local GUIDE_SUBSCREEN_ANCHORS = {
 "tutorial_hand_dr",
 "tutorial_hand_down",
 "tutorial_hand_ul",
+"tutorial_hand_up",
+"tutorial_hand_ur",
 "chapter_header_title",
 "btn_claim_green",
 "btn_claim_all_green",
@@ -29831,6 +30167,9 @@ return modMacroPlan.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
 if soloMod == "trials" or soloMod == "endlesstrial" or soloMod == "mod_trials" then
 return modTrials.registerSoloTestFlow(rt, tracker, anchors, opts)
+end
+if soloMod == "intel" or soloMod == "mod_intel" then
+return modIntel.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
 local function allowModule(name, optVal)
 if soloMod then
@@ -31191,13 +31530,31 @@ or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { 
 )
 local hasTopBackArrow = checkCitySubscreen and anchors.btn_top_left_back_arrow
 and r.exists("btn_top_left_back_arrow", { quiet = true }) or false
+local onIntelScreenQuick = checkCitySubscreen and not onGetMoreModal and hasTopBackArrow
+and nav.isIntelScreen(r, anchors)
 local hasTutorialHand = not onGetMoreModal and not onExploreDefeat and not onRegularEventsQuick and not (exploreDefeatLocked and onExploreUiQuick)
-and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+and ((anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
+or (anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true })))
 if hasTutorialHand then
-if allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial then
+if onIntelScreenQuick then
+if allowIntel then
+return dispatchTo(r, "intel_tutorial_hand", sIntelEnter, "intel", false)
+elseif ((tracker.subscreenHandUnblockTries or 0) < 4)
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
+tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+tracker.subscreenBackArrowTries = 0
+return
+end
+elseif onWorldMapHud and ((tracker.subscreenHandUnblockTries or 0) < 4)
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true }) then
+tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+tracker.subscreenBackArrowTries = 0
+return
+elseif allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial then
 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
 elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
@@ -31654,7 +32011,9 @@ if allowGuide and not exploreDefeatLocked and ((anchors.modal_survivor_arrival_g
 or (isReady("guide")
 and ((anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
 or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
-or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))))) then
+or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))))) then
 return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2, 0)
 end
 if allowBag and tracker.needResourceRefill and isReady("bag_refill") then

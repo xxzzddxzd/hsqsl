@@ -896,7 +896,10 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     -- Phase 1: Entry Driver -> City HUD -> Alliance Hub / Territory / Unallied Join (dismissing Switch-Alliance `温馨提示` via `×`!).
     rt.state(sEnter, function(r)
-        if anchors.modal_alliance_switch_close_x
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and anchors.modal_alliance_switch_close_x
             and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
             r.resetStagnation()
             r.trace("alliance_solo_dismiss_switch_modal", {})
@@ -954,7 +957,10 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     -- Phase 2: Territory Warehouse / Unallied Auto-Apply (`commit = true`!).
     rt.state(sAct, function(r)
-        if anchors.modal_alliance_switch_close_x
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and anchors.modal_alliance_switch_close_x
             and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
             r.resetStagnation()
             return

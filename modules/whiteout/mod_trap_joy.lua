@@ -253,7 +253,10 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if anchors.modal_alliance_switch_close_x
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and anchors.modal_alliance_switch_close_x
             and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
             r.resetStagnation()
             return
@@ -451,7 +454,10 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     -- Phase 1: Entry Driver -> City HUD -> Alliance Hub -> `联盟领地` -> Tab 3 `特殊建筑` Bear Trap status.
     rt.state(sEnter, function(r)
-        if anchors.modal_alliance_switch_close_x
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and anchors.modal_alliance_switch_close_x
             and r.tapAnchor("modal_alliance_switch_close_x", { quiet = true, afterMs = delay + 550 }) then
             r.resetStagnation()
             return

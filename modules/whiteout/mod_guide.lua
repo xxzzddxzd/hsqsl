@@ -288,6 +288,8 @@ function M.register(rt, tracker, anchors, opts)
                 or r.exists("tutorial_hand_dr", { quiet = true })
                 or (anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
                 or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+                or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+                or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
             if not hasHand or guideRounds >= budgetRounds + 6 then
                 return maybeYield(r, "budget_expired")
             end
@@ -409,6 +411,33 @@ function M.register(rt, tracker, anchors, opts)
                     if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
                         tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
                         return
+                    end
+                end
+            end
+
+            -- Priority 2c/2d (Wave 56.71 / ISS-fa713592 + ISS-60c8c1e2): Forced tutorial pointers (straight up & up-right, zero-spend rail guarded)
+            local onHudForHand = nav.isOnCityOrWorldHud(r, anchors)
+            local topRightMaxY = onHudForHand and 850 or 220
+            for _, handName in ipairs({ "tutorial_hand_up", "tutorial_hand_ur" }) do
+                if anchors[handName] then
+                    px, py, m = r.find(handName, { quiet = true })
+                    if px then
+                        local spec = anchors[handName]
+                        local sx, sy = r.getScale()
+                        if m and m.scaleX and m.scaleY then sx, sy = m.scaleX, m.scaleY end
+                        local safeSx = (sx and sx > 0) and sx or 1
+                        local safeSy = (sy and sy > 0) and sy or 1
+                        local tx = px + ((spec.tapOffset and spec.tapOffset[1]) or 0) * safeSx
+                        local ty = py + ((spec.tapOffset and spec.tapOffset[2]) or 0) * safeSy
+                        local bx, byTop = tx / safeSx, ty / safeSy
+                        local _, devH = 0, 0
+                        if type(getScreenSize) == "function" then _, devH = getScreenSize() end
+                        local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
+                        local inPaidRail = (bx > 1050 and byBottom < 520) or (bx > 1140 and byTop < topRightMaxY)
+                        if not inPaidRail and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
+                            tracker.tapMatch(r, anchors, handName, px, py, m, delay + 250)
+                            return
+                        end
                     end
                 end
             end

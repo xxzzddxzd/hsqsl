@@ -613,7 +613,10 @@ function M.exitShop(r, anchors, navMod, tracker, opts)
         end
     end
 
-    if anchors.modal_alliance_switch_close_x
+    if not navLib.isOnCityOrWorldHud(r, anchors)
+        and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+        and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+        and anchors.modal_alliance_switch_close_x
         and navLib.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
             reason = "exit_shop_dismiss_alliance_switch",
             afterMs = delayMs + 750,
@@ -738,8 +741,11 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        -- Intercept Switch-Alliance `温馨提示` modal via `×` (NEVER green `加入`!)
-        if anchors.modal_alliance_switch_close_x
+        -- Intercept Switch-Alliance `温馨提示` modal via `×` (NEVER green `加入`!), strictly OFF City/World HUD!
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+            and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and anchors.modal_alliance_switch_close_x
             and nav.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
                 reason = "shop_solo_dismiss_alliance_switch",
                 afterMs = delay + 750,

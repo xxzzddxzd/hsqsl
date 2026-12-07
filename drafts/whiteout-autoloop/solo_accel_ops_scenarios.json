@@ -115,6 +115,24 @@
       "name": "happy_path",
       "description": "3-Phase Homing -> Quick-Queue (Priority 3 Research busy ahead of Troops busy) -> radial speedup -> free blue 使用 dryCommit (>=24px clear of yellow 立即完成 / 购买并使用 / 2nd Queue hire) -> Post-Homing to City HUD",
       "advanceOnTap": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "speedup.build": { "d": "allow" },
+              "speedup.research": { "d": "allow" },
+              "speedup.train": { "d": "allow" },
+              "speedup.heal": { "d": "allow" }
+            },
+            "edges": {
+              "edge:speedup.build->building_upgrade": { "d": "allow" },
+              "edge:speedup.research->tech_research": { "d": "allow" },
+              "edge:speedup.train->troop_power": { "d": "allow" },
+              "edge:speedup.heal->troop_healed": { "d": "allow" }
+            }
+          }
+        }
+      },
       "expectExitStatus": [
         "SUCC_EXIT"
       ],

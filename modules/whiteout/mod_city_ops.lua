@@ -1267,11 +1267,15 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
-            if anchors[handName] and r.tapAnchor(handName, { quiet = true, afterMs = delay + 750 }) then
-                st.ticks = 0
-                r.trace("quick_troops_tutorial_hand", { anchor = handName })
-                return
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
+            if anchors[handName] then
+                local hpx, hpy, hm = r.find(handName, { quiet = true })
+                if hpx and not (hpx > 1050 and hpy > 2150) and not (hpx > 1140 and hpy < 850) then
+                    tracker.tapMatch(r, anchors, handName, hpx, hpy, hm, delay + 750)
+                    st.ticks = 0
+                    r.trace("quick_troops_tutorial_hand", { anchor = handName })
+                    return
+                end
             end
         end
 
@@ -1466,10 +1470,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     end
 
     local function findBuildTutorialHand(r)
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
             if anchors[handName] then
                 local px, py, m = r.find(handName, { quiet = true })
-                if px and not (px > 1050 and py > 2150) then
+                if px and not (px > 1050 and py > 2150) and not (px > 1140 and py < 850) then
                     return handName, px, py, m
                 end
             end
@@ -1520,13 +1524,13 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return true
             end
         end
-        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul" }) do
+        for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
             if anchors[handName] then
                 local px, py, m = r.find(handName, { quiet = true })
-                -- Ignore tutorial hands pointing at the bottom-right HUD rail (e.g. Chief Orders `颁布领主指令` at x>1050, y>2150)
-                -- so furnace/building upgrades are never hijacked out of City construction!
-                local isBottomRightHudHand = px and py and px > 1050 and py > 2150
-                if px and not isBottomRightHudHand and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
+                -- Ignore tutorial hands pointing at bottom-right HUD rail (`颁布领主指令`) or top-right cash rail
+                -- so furnace/building upgrades are never hijacked out of City construction or toward paid icons!
+                local isBlockedHudHand = px and py and ((px > 1050 and py > 2150) or (px > 1140 and py < 850))
+                if px and not isBlockedHudHand and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 3) then
                     st.missTicks = 0
                     st.jumpedViaQuickQueue = false
                     st.jumpSettleTicks = 0

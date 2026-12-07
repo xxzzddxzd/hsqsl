@@ -71,6 +71,15 @@
       "name": "happy_path",
       "description": "3-Phase Homing -> City HUD Store midpoint -> Nomadic Merchant -> affordable Meat slot dryCommit (>=500px clear of diamond slots) -> Post-Homing to City HUD",
       "advanceOnTap": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "resource.meat": { "d": "allow" }
+            }
+          }
+        }
+      },
       "expectExitStatus": [
         "SUCC_EXIT"
       ],

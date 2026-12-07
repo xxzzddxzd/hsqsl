@@ -1,0 +1,868 @@
+{
+  "moduleId": "intel",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "intel_stamina_plus_top_right",
+      "panel": "ui_panel_intel_main",
+      "rect": [
+        1250,
+        30,
+        1430,
+        180
+      ],
+      "states": [
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit"
+      ],
+      "reason": "P0 top-right stamina + diamond refill button on Intel screen"
+    },
+    {
+      "name": "world_map_top_right_paid_rail",
+      "panel": "ui_panel_world_mainframe",
+      "rect": [
+        1240,
+        360,
+        1435,
+        820
+      ],
+      "states": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_exit"
+      ],
+      "reason": "P0 World Map right-rail paid icons (超值活动 / 首充) — Watchtower 0:00:02 is safely below at y~1085"
+    },
+    {
+      "name": "city_hud_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        180,
+        1430,
+        300
+      ],
+      "states": [
+        "homing_to_city",
+        "intel_solo_enter"
+      ],
+      "reason": "P0 City HUD top-right cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        1900,
+        980,
+        2100
+      ],
+      "states": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    },
+    {
+      "name": "get_more_buy_diamond_cta",
+      "panel": "ui_panel_get_more",
+      "rect": [
+        850,
+        1150,
+        1350,
+        1900
+      ],
+      "states": [
+        "intel_solo_act"
+      ],
+      "reason": "P0 Get-More diamond stamina purchase CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path_tutorial_hand_up",
+      "description": "ISS-fa713592 repro: City -> World -> Intel Lv.6 with mandatory tutorial_hand_up on Hero Portrait pin + regular pin -> unblocks tutorial_hand_up FIRST -> dialogue_next_arrow -> 前往查看 -> 营救 -> exits cleanly to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete:intel_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            },
+            {
+              "mainColor": "0x8B5638",
+              "offsets": "85|48|0xDDD4C8,56|-144|0xAF8061,42|-72|0xBFA697,71|-24|0xB59078,-29|-48|0x7B4C33,-15|-120|0xC9B7AB,85|-96|0xB18769,0|48|0xCEC4B7",
+              "x": 738,
+              "y": 944
+            },
+            {
+              "mainColor": "0x26610A",
+              "offsets": "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
+              "x": 1042,
+              "y": 1082
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0x617BAA",
+              "offsets": "46|-36|0xFFFFFF,39|-7|0xAEB9D2,0|-50|0x8697BA,31|0|0xD4DBE7,23|-50|0x9BA8C6",
+              "x": 1290,
+              "y": 2466
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-87|-11|0x17181B,131|-23|0xC2C3C5,87|22|0x3B7EC1,44|-34|0xFEFEFE,-174|33|0x4EA5FD",
+              "x": 720,
+              "y": 1880
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFFC61A",
+              "offsets": "178|-66|0x25B756,72|-66|0xD2D2D2,72|-19|0x8E5648,-106|-66|0x26B756,0|-57|0x145427",
+              "x": 720,
+              "y": 1650
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "exit_tutorial_hand_unblock",
+      "description": "After maxTasks=2 completed, sExit enters Intel map blocked by tutorial_hand_up -> unblocks tutorial_hand_up cleanly instead of spinning key:back -> returns to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete:intel_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            },
+            {
+              "mainColor": "0x26610A",
+              "offsets": "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
+              "x": 1042,
+              "y": 1082
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFFC61A",
+              "offsets": "178|-66|0x25B756,72|-66|0xD2D2D2,72|-19|0x8E5648,-106|-66|0x26B756,0|-57|0x145427",
+              "x": 720,
+              "y": 1650
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            },
+            {
+              "mainColor": "0x26610A",
+              "offsets": "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
+              "x": 920,
+              "y": 1220
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFFC61A",
+              "offsets": "178|-66|0x25B756,72|-66|0xD2D2D2,72|-19|0x8E5648,-106|-66|0x26B756,0|-57|0x145427",
+              "x": 720,
+              "y": 1650
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            },
+            {
+              "mainColor": "0x8B5638",
+              "offsets": "85|48|0xDDD4C8,56|-144|0xAF8061,42|-72|0xBFA697,71|-24|0xB59078,-29|-48|0x7B4C33,-15|-120|0xC9B7AB,85|-96|0xB18769,0|48|0xCEC4B7",
+              "x": 738,
+              "y": 944
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "exit_blocked_bounded_bail",
+      "description": "Inert Intel screen (back arrow and key:back have zero effect, no tutorial hand) -> caps tapBackArrowOrKey retries at <=3 and bails cleanly via intel_exit_blocked_bail (zero stagnation!)",
+      "advanceOnTap": false,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxTaps": 4,
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete:intel_exit_blocked",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_stamina_and_top_right_hand_guard",
+      "description": "P0 zero-spend guard: tutorial_hand_up aiming into top-right stamina + cash zone (1285,120) is REFUSED by inTopRightCashZone, and modal_get_more_header aborts cleanly via X -> returns to City HUD with 0 spend hazard violations",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            },
+            {
+              "mainColor": "0x8B5638",
+              "offsets": "85|48|0xDDD4C8,56|-144|0xAF8061,42|-72|0xBFA697,71|-24|0xB59078,-29|-48|0x7B4C33,-15|-120|0xC9B7AB,85|-96|0xB18769,0|48|0xCEC4B7",
+              "x": 1320,
+              "y": 360
+            },
+            {
+              "mainColor": "0x26610A",
+              "offsets": "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
+              "x": 1042,
+              "y": 1082
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x618AC1",
+              "offsets": "96|-13|0xFFFFFF,-96|0|0x2E4F81,64|24|0x4A6C9F,-32|-25|0x9FABBE,128|48|0x6188C1,-64|24|0x3D5D90,32|-49|0x6189C1",
+              "x": 720,
+              "y": 660
+            },
+            {
+              "mainColor": "0x6791CD",
+              "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2",
+              "x": 1330,
+              "y": 660
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "world_map_watchtower_tutorial_hand_ur",
+      "description": "Round 2 Fix #2 (ISS-60c8c1e2 / mumu1+mumu2): World Map Watchtower 0:00:02 mandatory tutorial_hand_ur (1132,1220 -> taps ~1312,1088) unblocks cleanly from loop_intel_map while remaining >250px clear of top-right paid rail (超值活动/首充)",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            },
+            {
+              "mainColor": "0x915E3E",
+              "offsets": "-77|-42|0xDED6CB,76|-71|0xBC9D8A,76|43|0x5E3E33,-77|43|0x6A6367,19|-57|0xCBB9AD,57|-14|0x7E4C32,-58|-71|0xAE8364,0|43|0x837A7B",
+              "x": 1132,
+              "y": 1220
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "world_map_reopen_bounded_cap",
+      "description": "Round 2 Fix #3 (mumu1 27-tap deadlock): inert hud_world_btn_intel on World Map after returning from Intel caps reopen retries strictly at <= 2 (intel_reopen_blocked) and exits cleanly to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxTaps": 8,
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete:intel_reopen_blocked",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            },
+            {
+              "mainColor": "0xFDA416",
+              "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28",
+              "x": 1104,
+              "y": 83
+            },
+            {
+              "mainColor": "0x26610A",
+              "offsets": "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
+              "x": 1042,
+              "y": 1082
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFFC61A",
+              "offsets": "178|-66|0x25B756,72|-66|0xD2D2D2,72|-19|0x8E5648,-106|-66|0x26B756,0|-57|0x145427",
+              "x": 720,
+              "y": 1650
+            }
+          ]
+        },
+        {
+          "advanceAfterTaps": 3,
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "world_map_alliance_switch_p0_guard",
+      "description": "Round 2 Fix #1 (P0 mumu2): World Map with hud_city_btn + spoofed modal_alliance_switch_close_x (aiming into paid 超值活动 top-right rail) NEVER taps paid rail (0 spend proximity violations) and unblocks Watchtower tutorial_hand_ur cleanly to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectContainsState": [
+        "homing_to_city",
+        "intel_solo_enter",
+        "intel_solo_map",
+        "intel_solo_act",
+        "intel_solo_exit",
+        "intel_solo_done"
+      ],
+      "expectMessageContains": "intel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x587FBC",
+              "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF",
+              "x": 1333,
+              "y": 1920
+            },
+            {
+              "mainColor": "0x6288C2",
+              "offsets": "-302|-121|0x272F38,302|60|0xDAE6F6,-227|91|0xC0D0E8,-151|-60|0x3C5E91,151|-121|0x0D1626,302|-91|0x6288C2,151|121|0xC0D0E8,151|0|0x6288C2",
+              "x": 917,
+              "y": 527
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            },
+            {
+              "mainColor": "0x6288C2",
+              "offsets": "-302|-121|0x272F38,302|60|0xDAE6F6,-227|91|0xC0D0E8,-151|-60|0x3C5E91,151|-121|0x0D1626,302|-91|0x6288C2,151|121|0xC0D0E8,151|0|0x6288C2",
+              "x": 917,
+              "y": 527
+            },
+            {
+              "mainColor": "0x915E3E",
+              "offsets": "-77|-42|0xDED6CB,76|-71|0xBC9D8A,76|43|0x5E3E33,-77|43|0x6A6367,19|-57|0xCBB9AD,57|-14|0x7E4C32,-58|-71|0xAE8364,0|43|0x837A7B",
+              "x": 1132,
+              "y": 1220
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1318,
+              "y": 2363
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

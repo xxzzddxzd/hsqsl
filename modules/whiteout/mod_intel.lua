@@ -24,6 +24,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
+    local onFinish = opts.onFinish
     local maxTasks = tonumber(opts.maxTasks) or 6
     local delay = tracker.actionDelayMs
 
@@ -55,6 +56,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         awaitingWorldCard = false,
         postGotoViewWaitTicks = 0,
         exitReason = nil,
+        tutorialHandUnblocks = 0,
+        fromTutorialHand = false,
+        intelReopenTries = 0,
+        worldExitTries = 0,
     }
 
     local function resetFlow()
@@ -80,6 +85,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.awaitingWorldCard = false
         st.postGotoViewWaitTicks = 0
         st.exitReason = nil
+        st.tutorialHandUnblocks = 0
+        st.fromTutorialHand = false
+        st.intelReopenTries = 0
+        st.worldExitTries = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -115,6 +124,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         })
         if wasEmpty and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, finalReason)
+        end
+        if type(onFinish) == "function" then
+            onFinish(finalReason)
         end
         resetFlow()
         tracker.resetStreak()
@@ -281,6 +293,31 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isIntelScreen(r, anchors) then
+            st.intelReopenTries = 0
+            -- Priority 0 (Wave 56.71 / ISS-fa713592): Unblock mandatory Intel tutorial hand (e.g. Lv.6 upward-pointing
+            -- hand on golden Hero Portrait pin) BEFORE tapping regular pins, because the spotlight overlay intercepts
+            -- all other pins, `<` back arrow, and Android `key:back`! Zero-spend guarded inside `tryTapSubscreenTutorialHand`.
+            if st.tutorialHandUnblocks < 4
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { afterMs = delay + 900 }) then
+                st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+                st.mapMissTicks = 0
+                st.actTicks = 0
+                st.pinOpenSettleTicks = 0
+                st.fromTutorialHand = true
+                st.lastPinX = -1
+                st.lastPinY = -1
+                st.awaitingWorldCard = false
+                st.postGotoViewWaitTicks = 0
+                tracker.intelEmptyUntilTs = nil
+                nav.persistDelete(r, "intel_empty_until_ts")
+                r.resetStagnation()
+                r.trace("intel_tutorial_hand_unblocked", {
+                    source = "intel_map",
+                    count = st.tutorialHandUnblocks,
+                })
+                return sAct
+            end
+
             -- Priority 1: Claim any completed Intel pin (white circle + green checkmark)
             if anchors.intel_pin_completed_check then
                 local px, py, m = r.find("intel_pin_completed_check", { quiet = true })
@@ -345,23 +382,55 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- Back on World Map after finishing a march/rescue -> re-enter Intel to claim reward or run next pin!
-        -- Wave 56.31 (ISS-6c3ab7e0 / 9939): Absorb up to 4 settle ticks right after tapping `hud_world_btn_intel` on slow 720p!
-        if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
-            if st.intelOpenSettleTicks < 4 then
-                st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
-                r.heartbeat("intel_map_open_settle")
-                r.sleep(500)
-                return
-            end
-            if st.tasksDone < maxTasks and not st.staminaLow then
+        -- Back on World Map after finishing a march/rescue -> FIRST check for mandatory World Map tutorial hands
+        -- (e.g. Watchtower `0:00:02` `tutorial_hand_ur` after Gina's Intel Lv.6 cutscene!), then allow at most 2 bounded
+        -- retries to re-enter Intel via `hud_world_btn_intel` (eliminating the 27-tap deadlock on `mumu1`)!
+        local onWorldMap = (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))
+            or (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+        if onWorldMap then
+            if st.tutorialHandUnblocks < 4
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 900 }) then
+                st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
                 st.intelOpenSettleTicks = 0
-                r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+                st.intelReopenTries = 0
                 st.mapMissTicks = 0
-                return
+                st.actTicks = 0
+                st.pinOpenSettleTicks = 0
+                st.fromTutorialHand = true
+                r.resetStagnation()
+                r.trace("intel_tutorial_hand_unblocked", {
+                    source = "world_map",
+                    count = st.tutorialHandUnblocks,
+                })
+                return sAct
             end
-            st.exitTicks = 0
-            return sExit
+            if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+                if st.intelOpenSettleTicks < 4 then
+                    st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
+                    r.heartbeat("intel_map_open_settle")
+                    r.sleep(500)
+                    return
+                end
+                if st.tasksDone < maxTasks and not st.staminaLow then
+                    if st.intelReopenTries >= 2 then
+                        r.trace("intel_reopen_blocked", {
+                            tries = st.intelReopenTries,
+                            handUnblocks = st.tutorialHandUnblocks,
+                        })
+                        st.exitReason = st.exitReason or "intel_reopen_blocked"
+                        st.exitTicks = 0
+                        return sExit
+                    end
+                    st.intelReopenTries = st.intelReopenTries + 1
+                    st.intelOpenSettleTicks = 0
+                    r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+                    r.trace("intel_reopen_tap", { attempt = st.intelReopenTries })
+                    st.mapMissTicks = 0
+                    return
+                end
+                st.exitTicks = 0
+                return sExit
+            end
         end
 
         st.mapMissTicks = st.mapMissTicks + 1
@@ -402,6 +471,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         st.actTicks = 0
                         st.pinOpenSettleTicks = 0
+                        st.fromTutorialHand = false
                         st.awaitingWorldCard = true
                         st.postGotoViewWaitTicks = 0
                         tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
@@ -420,6 +490,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     st.actTicks = 0
                     st.pinOpenSettleTicks = 0
+                    st.fromTutorialHand = false
                     st.awaitingWorldCard = false
                     st.postGotoViewWaitTicks = 0
                     st.lastPinX = -1
@@ -542,18 +613,36 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sMap
         end
 
+        -- 5b. Wave 56.71 (ISS-fa713592 + ISS-60c8c1e2): Unblock any follow-up mandatory tutorial hand on an Intel card,
+        --     subscreen, or World Map (`allowWorldMap = true`, bounded `< 4` & zero-spend guarded) before bouncing back to `sMap`!
+        if st.tutorialHandUnblocks < 4
+            and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 800 }) then
+            st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+            st.actTicks = 0
+            st.pinOpenSettleTicks = 0
+            st.fromTutorialHand = true
+            r.resetStagnation()
+            r.trace("intel_tutorial_hand_unblocked", {
+                source = "intel_act",
+                count = st.tutorialHandUnblocks,
+            })
+            return
+        end
+
         -- 6. Returned to Intel Map or World Map
         -- Wave 56.31 (ISS-6c3ab7e0 / 9939 r17->r18): On slow 720p (`mumu2`), tapping a pin takes ~2.5-3.5s to render the mission card;
-        -- absorb up to 5 settle ticks before bouncing back to `sMap` so we never miss the opening card!
+        -- absorb up to 5 settle ticks (or 3 ticks after unblocking a tutorial hand) before bouncing back to `sMap`!
         if nav.isIntelScreen(r, anchors) then
             st.combatWait = 0
-            if st.lastPinX > 0 and st.pinOpenSettleTicks < 5 then
+            if (st.lastPinX > 0 and st.pinOpenSettleTicks < 5)
+                or (st.fromTutorialHand and st.pinOpenSettleTicks < 3) then
                 st.pinOpenSettleTicks = st.pinOpenSettleTicks + 1
                 r.heartbeat("intel_card_open_settle")
                 r.sleep(500)
                 return
             end
             st.pinOpenSettleTicks = 0
+            st.fromTutorialHand = false
             if st.actTicks >= 1 and st.lastPinX > 0 then
                 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
                 st.lastPinX = -1
@@ -623,16 +712,71 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finishFlow(r, st.exitReason or "intel_complete")
         end
 
-        if nav.isIntelScreen(r, anchors)
-            and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
-            st.exitTicks = 0
-            return
+        if nav.isIntelScreen(r, anchors) then
+            -- Wave 56.71 (ISS-fa713592): Unblock any mandatory tutorial hand on Intel BEFORE attempting `<`/`key:back`!
+            if st.tutorialHandUnblocks < 4
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { afterMs = delay + 900 }) then
+                st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+                st.exitTicks = 0
+                st.actTicks = 0
+                st.pinOpenSettleTicks = 0
+                st.fromTutorialHand = true
+                r.resetStagnation()
+                r.trace("intel_tutorial_hand_unblocked", {
+                    source = "intel_exit",
+                    count = st.tutorialHandUnblocks,
+                })
+                return sAct
+            end
+            -- Bound `tapBackArrowOrKey` retries strictly below `MID_CYCLE_STAGNATION` (`tries <= 3`); if Intel still
+            -- refuses to exit (e.g. unknown forced overlay), bail cleanly via `finishFlow` instead of spinning `key:back`!
+            local backTries = (tracker and tracker.subscreenBackArrowTries) or 0
+            local settlingBack = tracker and tracker._dismissSettleAnchor == "btn_top_left_back_arrow"
+            if backTries < 3 or (backTries == 3 and settlingBack) then
+                if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_intel_back_arrow", verifiedBackArrow = true }) then
+                    st.exitTicks = 0
+                    return
+                end
+            else
+                r.trace("intel_exit_blocked_bail", {
+                    backTries = backTries,
+                    handUnblocks = st.tutorialHandUnblocks,
+                })
+                return finishFlow(r, st.exitReason or "intel_exit_blocked")
+            end
         end
 
-        if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
-            -- Wave 56.7: World->City preserves prior City camera pan (e.g. Lighthouse); do NOT falsely assert Furnace centered!
-            st.exitTicks = 0
-            return
+        if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            -- Wave 56.71 Round 2 (ISS-60c8c1e2): Unblock any mandatory World Map tutorial hand (e.g. Watchtower
+            -- `tutorial_hand_ur`) BEFORE tapping `hud_city_btn`, and bound `hud_city_btn` retries at <= 3!
+            if st.tutorialHandUnblocks < 4
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 900 }) then
+                st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
+                st.exitTicks = 0
+                st.actTicks = 0
+                st.worldExitTries = 0
+                st.pinOpenSettleTicks = 0
+                st.fromTutorialHand = true
+                r.resetStagnation()
+                r.trace("intel_tutorial_hand_unblocked", {
+                    source = "intel_exit_world",
+                    count = st.tutorialHandUnblocks,
+                })
+                return sAct
+            end
+            st.worldExitTries = st.worldExitTries + 1
+            if st.worldExitTries > 3 then
+                r.trace("intel_exit_blocked_bail", {
+                    worldExitTries = st.worldExitTries,
+                    handUnblocks = st.tutorialHandUnblocks,
+                })
+                return finishFlow(r, st.exitReason or "intel_exit_blocked")
+            end
+            if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                -- Wave 56.7: World->City preserves prior City camera pan (e.g. Lighthouse); do NOT falsely assert Furnace centered!
+                st.exitTicks = 0
+                return
+            end
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
@@ -664,6 +808,86 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     return sEnter
+end
+
+-- PR #48 3-Phase Homing Solo Test Driver (`soloModule == "intel"` or `"mod_intel"` ONLY; ZERO effect on normal autoloop):
+-- Verifies mandatory Intel tutorial hand unblock (`tutorial_hand_up`), bounded `sExit` bail, and zero-spend stamina guards.
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+    local maxHomingSteps = tonumber(opts.maxHomingSteps) or 10
+    local sHoming = "homing_to_city"
+    local sDone = "intel_solo_done"
+    local solo = {
+        homingSteps = 0,
+        lastReason = nil,
+        exitSteps = 0,
+    }
+
+    local sIntelEnter = M.registerFlow(rt, tracker, anchors, {
+        prefix = "intel_solo",
+        nextState = sDone,
+        maxTasks = tonumber(opts.maxTasks) or 2,
+        onFinish = function(reason)
+            solo.lastReason = reason
+        end,
+    })
+
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("intel_pre_homing_city", {})
+            end
+            solo.homingSteps = 0
+            return sIntelEnter
+        end
+        if nav.isIntelScreen(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("intel_dirty_start_map", {})
+            end
+            solo.homingSteps = 0
+            return sIntelEnter
+        end
+        solo.homingSteps = solo.homingSteps + 1
+        if solo.homingSteps > maxHomingSteps then
+            r.fail("HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    rt.state(sDone, function(r)
+        if nav.isInCity(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("intel_post_homing_city", { reason = solo.lastReason or "intel_complete" })
+            end
+            r.trace("intel_solo_done", { reason = solo.lastReason or "intel_complete" })
+            r.succeed("intel_solo_complete:" .. tostring(solo.lastReason or "intel_complete"))
+            return
+        end
+        if solo.lastReason == "intel_exit_blocked" then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("intel_exit_blocked_bail", { reason = solo.lastReason })
+            end
+            r.trace("intel_solo_done", { reason = solo.lastReason })
+            r.succeed("intel_solo_complete:intel_exit_blocked")
+            return
+        end
+        solo.exitSteps = solo.exitSteps + 1
+        if solo.exitSteps > 8 then
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    return sHoming
 end
 
 return M
