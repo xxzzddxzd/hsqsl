@@ -1058,6 +1058,279 @@
           ]
         }
       ]
+    },
+    {
+      "name": "wave51_tech_ocr_20_donates_and_arms_6h_cd",
+      "description": "Wave 51 Operator Policy (alliance.tech_donate minDonationsToEnter=20, refillCooldownSec=21600): OCR=20 enters Tech, dry-commits RIGHT BLUE donate ONLY, arms 6h (21600s) cooldown, returns cleanly to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "minSafeDistancePx": 24,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "alliance",
+          "soloAllianceMode": "pipeline",
+          "techCommit": true,
+          "soloOcrValues": {
+            "alliance.tech_donate": 20,
+            "alliance.tech_donate_modal": 20
+          },
+          "seedCooldowns": {
+            "alliance.territory_warehouse": 43200,
+            "alliance.shop": 43200
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "alliance.tech_donate": {
+              "enabled": true,
+              "cooldownSec": 21600,
+              "ocr": {
+                "mode": "number",
+                "polarity": "white_on_red",
+                "whitelist": "0123456789",
+                "op": ">=",
+                "threshold": 20
+              },
+              "params": {
+                "minDonationsToEnter": 20,
+                "maxDonationsPerVisit": 25,
+                "refillCooldownSec": 21600
+              }
+            }
+          }
+        }
+      },
+      "spendHazards": [
+        {
+          "name": "alliance_tech_left_diamond_donate_modal",
+          "panel": "ui_panel_alliancescience_donate",
+          "rect": [
+            120,
+            2340,
+            680,
+            2560
+          ],
+          "states": [
+            "alliance_solo_pipe_action"
+          ],
+          "reason": "P0 Alliance Tech left yellow diamond donate button"
+        }
+      ],
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "alliance_solo_pipe_enter",
+        "alliance_solo_pipe_action",
+        "alliance_solo_pipe_exit",
+        "alliance_solo_pipeline_done"
+      ],
+      "expectMessageContains": "alliance_solo_complete:min=20:cd=21600:armed=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x02DAFD",
+              "offsets": "86|59|0x032F48,86|-45|0xE4EBF3,-15|44|0x7493B6,43|44|0x20ACC6,86|14|0x07549E",
+              "x": 786,
+              "y": 2002
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x0D2E57",
+              "offsets": "103|23|0xFFFFFF,-77|-23|0x929497,77|-23|0xD0D1D1,-103|15|0x646973,-52|15|0xB7B8B8",
+              "x": 325,
+              "y": 213
+            },
+            {
+              "mainColor": "0xE5960E",
+              "offsets": "141|52|0x0D457D,81|0|0xC1DAFF,141|7|0xB16A06,81|32|0x70544E,20|45|0x12385F,-20|52|0x0D457D",
+              "x": 1087,
+              "y": 1269
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "209|-267|0xBFD0E8,-125|-267|0xBFD1E8,209|-33|0x9AE4FE,42|-267|0x7EA1C5,-125|-100|0xDAE6F7,167|-100|0x4F6D8C,-125|0|0x4FA5FC,0|-133|0xDBE7F7",
+              "x": 942,
+              "y": 2400
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1289,
+              "y": 800
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x0D2E57",
+              "offsets": "103|23|0xFFFFFF,-77|-23|0x929497,77|-23|0xD0D1D1,-103|15|0x646973,-52|15|0xB7B8B8",
+              "x": 325,
+              "y": 213
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x02DAFD",
+              "offsets": "86|59|0x032F48,86|-45|0xE4EBF3,-15|44|0x7493B6,43|44|0x20ACC6,86|14|0x07549E",
+              "x": 786,
+              "y": 2002
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave51_tech_ocr_19_below_20_skips_cleanly",
+      "description": "Wave 51 Operator Policy (alliance.tech_donate minDonationsToEnter=20): OCR=19 < 20 skips cleanly via module_condition_skipped (ocr_below_threshold) without entering Tech",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "alliance",
+          "soloAllianceMode": "pipeline",
+          "soloOcrValues": {
+            "alliance.tech_donate": 19
+          },
+          "seedCooldowns": {
+            "alliance.territory_warehouse": 43200,
+            "alliance.shop": 43200
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "alliance.tech_donate": {
+              "enabled": true,
+              "cooldownSec": 21600,
+              "params": {
+                "minDonationsToEnter": 20,
+                "maxDonationsPerVisit": 25,
+                "refillCooldownSec": 21600
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 2,
+      "expectContainsState": [
+        "alliance_solo_pipe_enter",
+        "alliance_solo_pipe_action",
+        "alliance_solo_pipe_exit",
+        "alliance_solo_pipeline_done"
+      ],
+      "expectMessageContains": "alliance_solo_complete:min=20:cd=21600:armed=false",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x02DAFD",
+              "offsets": "86|59|0x032F48,86|-45|0xE4EBF3,-15|44|0x7493B6,43|44|0x20ACC6,86|14|0x07549E",
+              "x": 786,
+              "y": 2002
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
     }
   ]
 }

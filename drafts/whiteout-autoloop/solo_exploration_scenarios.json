@@ -1,0 +1,456 @@
+{
+  "moduleId": "exploration",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "explore_get_more_buy_and_use_yellow",
+      "panel": "ui_panel_get_more",
+      "rect": [
+        980,
+        1180,
+        1340,
+        1350
+      ],
+      "states": [
+        "explore_solo_enter",
+        "explore_solo_hub",
+        "explore_solo_deploy"
+      ],
+      "reason": "P0 yellow diamond Buy & Use CTA on Get More modal"
+    },
+    {
+      "name": "explore_get_more_autofill_all",
+      "panel": "ui_panel_get_more",
+      "rect": [
+        460,
+        2450,
+        980,
+        2660
+      ],
+      "states": [
+        "explore_solo_hub",
+        "explore_solo_deploy"
+      ],
+      "reason": "P0 bottom Auto-Fill All (一键补齐所有) CTA on Get More modal"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "policy_6h_idle_chest_skips_when_under_6h_and_pushes",
+      "description": "Wave 51 Operator Policy (exploration cooldownSec=900, idleChestMinHours=6=21600s, allowStagePush=true): skips idle chest claimed 3h ago (<6h), proceeds to stage battle deploy dryCommit, exits cleanly to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "exploration",
+          "seedPersist": {
+            "explore_last_chest_ts": {
+              "offsetFromNowSec": -10800
+            }
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "exploration": {
+              "enabled": true,
+              "cooldownSec": 900,
+              "params": {
+                "idleChestMinHours": 6,
+                "allowStagePush": true
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "explore_solo_enter",
+        "explore_solo_hub",
+        "explore_solo_deploy",
+        "explore_solo_exit",
+        "explore_solo_done"
+      ],
+      "expectMessageContains": "explore_solo_complete:cd=900:chestCd=21600:push=true:claimed=false",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 125,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 150
+            },
+            {
+              "mainColor": "0x27B758",
+              "offsets": "-35|-142|0xBB713A,0|24|0xFEFEFE,69|-142|0xBEBDBC,34|-71|0x592E15,-70|-24|0x3D4B66,69|-24|0x0C172A",
+              "x": 1190,
+              "y": 2300
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-234|34|0x4FA5FC,-39|34|0x0E1219,-117|-21|0xFEFEFE,78|34|0x4FA5FC,-195|-21|0x4FA5FC,-156|34|0x4FA5FC,78|-21|0x4FA5FC",
+              "x": 795,
+              "y": 2985
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4999EB",
+              "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
+              "x": 385,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 1055,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 1055,
+              "y": 3037
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "policy_6h_idle_chest_claims_and_stage_push_disabled",
+      "description": "Wave 51 Operator Policy (idleChestMinHours=6, allowStagePush=false): claims idle chest when >6h elapsed and skips btn_explore_battle cleanly (0 dry commits)",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "exploration",
+          "seedPersist": {
+            "explore_last_chest_ts": {
+              "offsetFromNowSec": -22000
+            }
+          },
+          "modulePolicy": {
+            "exploration": {
+              "enabled": true,
+              "cooldownSec": 900,
+              "params": {
+                "idleChestMinHours": 6,
+                "allowStagePush": false
+              }
+            }
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "exploration": {
+              "enabled": true,
+              "cooldownSec": 900,
+              "params": {
+                "idleChestMinHours": 6,
+                "allowStagePush": false
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "explore_solo_enter",
+        "explore_solo_hub",
+        "explore_solo_exit",
+        "explore_solo_done"
+      ],
+      "expectMessageContains": "explore_solo_complete:cd=900:chestCd=21600:push=false:claimed=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 125,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 150
+            },
+            {
+              "mainColor": "0x27B758",
+              "offsets": "-35|-142|0xBB713A,0|24|0xFEFEFE,69|-142|0xBEBDBC,34|-71|0x592E15,-70|-24|0x3D4B66,69|-24|0x0C172A",
+              "x": 1190,
+              "y": 2300
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-234|34|0x4FA5FC,-39|34|0x0E1219,-117|-21|0xFEFEFE,78|34|0x4FA5FC,-195|-21|0x4FA5FC,-156|34|0x4FA5FC,78|-21|0x4FA5FC",
+              "x": 795,
+              "y": 2985
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x26B857",
+              "offsets": "44|-47|0xFEFEFE,-178|-81|0x25B756,178|11|0x26B857,-44|-70|0x7F8781,0|-70|0x10401D",
+              "x": 720,
+              "y": 2240
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fallback_without_policy_uses_defaults",
+      "description": "Clean fallback when _G.GM_MODULE_POLICY is absent: defaults to cooldownSec=900, chestCooldownSec=9000 (2.5h), allowStagePush=true",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "exploration",
+          "chestOnly": true
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "explore_solo_hub",
+        "explore_solo_exit",
+        "explore_solo_done"
+      ],
+      "expectMessageContains": "explore_solo_complete:cd=900:chestCd=9000:push=true:claimed=true",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 125,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 150
+            },
+            {
+              "mainColor": "0x27B758",
+              "offsets": "-35|-142|0xBB713A,0|24|0xFEFEFE,69|-142|0xBEBDBC,34|-71|0x592E15,-70|-24|0x3D4B66,69|-24|0x0C172A",
+              "x": 1190,
+              "y": 2300
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x26B857",
+              "offsets": "44|-47|0xFEFEFE,-178|-81|0x25B756,178|11|0x26B857,-44|-70|0x7F8781,0|-70|0x10401D",
+              "x": 720,
+              "y": 2240
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_get_more_abort_shield",
+      "description": "P0 Get More shield inside Exploration Hub: immediately closes modal_get_more_close_x (>=24px clear of Buy & Use / Auto-Fill All) and exits safely to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "exploration"
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "explore_solo_hub",
+        "explore_solo_done"
+      ],
+      "expectMessageContains": "explore_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 125,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6288C2",
+              "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF",
+              "x": 717,
+              "y": 659
+            },
+            {
+              "mainColor": "0x6791CD",
+              "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2",
+              "x": 1328,
+              "y": 678
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

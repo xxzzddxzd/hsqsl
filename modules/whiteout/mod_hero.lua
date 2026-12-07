@@ -9,11 +9,55 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
+local KEY_ANCHOR_MIN_KEYS = {
+    btn_recruit_silver_key_multi = 10,
+    btn_recruit_gold_key_multi = 10,
+    btn_recruit_silver_key_x2 = 2,
+    btn_recruit_silver_key_x1 = 1,
+    btn_recruit_gold_key_x1 = 1,
+}
+
+local EMPTY_SKILL_BACKOFF_SCHEDULE = { 1800, 3600, 7200 }
+
 local function resolveKeySpendTarget(keyAnchor)
     if string.find(tostring(keyAnchor or ""), "gold", 1, true) then
         return "item.gold_key", "edge:gold_key->hero_shard"
     end
     return "item.silver_key", "edge:silver_key->hero_shard"
+end
+
+-- Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): Reads `hero_hall_and_recruit` policy (`enabled`, `cooldownSec`,
+-- `params.minKeysToRecruit`) via `rt.getModulePolicy`/`rt.getModuleParam` with clean fallbacks when policy is absent.
+function M.readHeroPolicy(r, opts)
+    opts = opts or {}
+    local enabled = true
+    local cooldownSec = tonumber(opts.heroCooldownSec)
+    local minKeys = tonumber(opts.minKeysToRecruit)
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy("hero_hall_and_recruit")
+        if type(mp) == "table" then
+            if mp.enabled == false then
+                enabled = false
+            end
+            if cooldownSec == nil and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+                cooldownSec = math.floor(tonumber(mp.cooldownSec))
+            end
+        end
+    end
+    if minKeys == nil and r and type(r.getModuleParam) == "function" then
+        minKeys = tonumber(r.getModuleParam("hero_hall_and_recruit", "minKeysToRecruit", 1))
+    end
+    cooldownSec = (cooldownSec and cooldownSec > 0) and math.floor(cooldownSec) or 180
+    minKeys = (minKeys ~= nil) and math.max(0, math.floor(minKeys)) or 1
+    return enabled, cooldownSec, minKeys
+end
+
+local function isKeyAnchorAllowedByPolicy(keyAnchor, minKeysToRecruit)
+    if minKeysToRecruit <= 0 then
+        return false
+    end
+    local anchorKeys = KEY_ANCHOR_MIN_KEYS[keyAnchor] or 1
+    return anchorKeys >= minKeysToRecruit
 end
 
 -- Detects whether the current screen is Hero Recruitment (`英雄招募`) across 1440x3200, 1440x2560, and 720x1280.
@@ -89,9 +133,10 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
     if M.isOnRecruitScreen(r, anchors) then
         tracker.guidePendingKeyConfirm = false
         tracker.guideKeyConfirmTries = 0
-        if (tracker.guideKeyRecruits or 0) < cap then
+        local _, _, minKeysToRecruit = M.readHeroPolicy(r)
+        if (tracker.guideKeyRecruits or 0) < cap and minKeysToRecruit > 0 then
             for _, keyAnchor in ipairs({ "btn_recruit_silver_key_x1", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_gold_key_x1" }) do
-                if anchors[keyAnchor] then
+                if anchors[keyAnchor] and isKeyAnchorAllowedByPolicy(keyAnchor, minKeysToRecruit) then
                     local px, py = r.find(keyAnchor, { quiet = true })
                     if px and not (tracker.isSameSpot(keyAnchor, px, py) and tracker.streak >= 2) then
                         local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
@@ -207,6 +252,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         totalStarUps = 0,
         skillChecked = false,
         inSkillTab = false,
+        skillSubflowOpen = false,
+        skillManualShortage = false,
         skillSlotIdx = 1,
         skillSlotTapped = false,
         skillSlotTaps = 0,
@@ -229,6 +276,76 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or false
     end
 
+    local function hasSkillActiveRed(r)
+        return (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))
+            or (anchors.hero_detail_tab_skill_active_red_3tab and r.exists("hero_detail_tab_skill_active_red_3tab", { quiet = true }))
+            or false
+    end
+
+    local function isSkillTabEmptyCooling(r)
+        local untilTs = tonumber(nav.persistGet(r, "hero_skills_empty_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true, math.max(1, math.floor(untilTs - os.time()))
+            end
+            nav.persistDelete(r, "hero_skills_empty_until_ts")
+        end
+        return false, 0
+    end
+
+    local function clearEmptySkillTab(r)
+        nav.persistDelete(r, "hero_skills_empty_until_ts")
+        nav.persistDelete(r, "hero_skills_empty_streak")
+    end
+
+    local function recordEmptySkillTab(r, reason)
+        local prevStreak = tonumber(nav.persistGet(r, "hero_skills_empty_streak")) or 0
+        local nextStreak = (st.totalSkillUps > 0) and 1 or (prevStreak + 1)
+        local customCd = tonumber(opts.emptySkillCooldownSec)
+        local cdSec = customCd and customCd > 0 and math.floor(customCd)
+            or EMPTY_SKILL_BACKOFF_SCHEDULE[math.min(nextStreak, #EMPTY_SKILL_BACKOFF_SCHEDULE)]
+        nav.persistSet(r, "hero_skills_empty_streak", nextStreak)
+        nav.persistSet(r, "hero_skills_empty_until_ts", os.time() + cdSec)
+        r.trace("hero_skills_empty_backoff", {
+            cooldownSec = cdSec,
+            streak = nextStreak,
+            reason = reason or "skills_capped_or_insufficient_manuals",
+            browse = st.heroBrowseCount,
+        })
+        return cdSec, nextStreak
+    end
+
+    local function openSkillSubflow(r, meta)
+        if not st.skillSubflowOpen then
+            st.skillSubflowOpen = true
+            if type(r.enterSubflow) == "function" then
+                r.enterSubflow("hero:skills", meta or {})
+            end
+        end
+    end
+
+    local function closeSkillSubflow(r, reason)
+        if not st.skillSubflowOpen then
+            return
+        end
+        st.skillSubflowOpen = false
+        if type(r.exitSubflow) == "function" then
+            if st.heroSkillUps > 0 then
+                r.exitSubflow("hero:skills", {
+                    outcome = "effective",
+                    count = st.heroSkillUps,
+                    reason = reason or "skills_upgraded",
+                })
+            else
+                r.exitSubflow("hero:skills", {
+                    outcome = "busy",
+                    count = 0,
+                    reason = reason or (st.skillManualShortage and "skills_insufficient_manuals" or "skills_capped_or_insufficient_manuals"),
+                })
+            end
+        end
+    end
+
     local function resetHeroDetailState()
         st.heroLevelTaps = 0
         st.heroLevelShortage = false
@@ -236,6 +353,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.heroStarUps = 0
         st.skillChecked = false
         st.inSkillTab = false
+        st.skillSubflowOpen = false
+        st.skillManualShortage = false
         st.skillSlotIdx = 1
         st.skillSlotTapped = false
         st.skillSlotTaps = 0
@@ -295,13 +414,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        closeSkillSubflow(r, reason)
         local wasEmpty = (st.freeRecruits == 0 and st.keyRecruits == 0 and st.shardUnlocks == 0
             and st.totalLevelUps == 0 and st.totalStarUps == 0 and st.totalSkillUps == 0)
+        local finishStats = {
+            reason = reason or "hero_complete",
+            wasEmpty = wasEmpty,
+            freeRecruits = st.freeRecruits,
+            keyRecruits = st.keyRecruits,
+            totalLevelUps = st.totalLevelUps,
+            totalStarUps = st.totalStarUps,
+            totalSkillUps = st.totalSkillUps,
+        }
         if wasEmpty then
             r.trace("hero_all_capped_or_empty", { reason = reason or "hero_complete", topHeroInspected = st.topHeroInspected == true })
             if type(onEmptyVisit) == "function" then
                 onEmptyVisit(r, reason)
             end
+        end
+        if type(opts.onFinish) == "function" then
+            opts.onFinish(r, finishStats)
         end
         resetFlow()
         tracker.inHeroDetail = false
@@ -343,7 +475,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
                 or isHeroAttrTab(r)
                 or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
-                or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))) then
+                or hasSkillActiveRed(r)) then
             st.enterMisses = 0
             st.recruitDone = true
             resetHeroDetailState()
@@ -598,47 +730,66 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- 2. Strictly OWNED Silver/Gold Key recruits ONLY (sim=92 locked to Key icon + WHITE `x`; NEVER diamonds or red 0-key!)
         --    Wave 55 (Gap #04): includes Gold Key single-draw `btn_recruit_gold_key_x1` alongside multi & Silver Key `x1`/`x2`!
+        --    Wave 56.74: honors `hero_hall_and_recruit.params.minKeysToRecruit` (default 1; e.g. 10 restricts to multi-10 draws).
         local hasDiamondOverlay = anchors.btn_diamond_instant_yellow
             and r.exists("btn_diamond_instant_yellow", { quiet = true })
+        local _, heroPolicyCdSec, minKeysToRecruit = M.readHeroPolicy(r, opts)
         if not hasDiamondOverlay and st.keyRecruits < maxKeyRecruits and M.isOnRecruitScreen(r, anchors) then
             st.pendingKeyConfirm = false
             st.keyConfirmTries = 0
             for _, keyAnchor in ipairs({ "btn_recruit_silver_key_multi", "btn_recruit_gold_key_multi", "btn_recruit_silver_key_x2", "btn_recruit_silver_key_x1", "btn_recruit_gold_key_x1" }) do
                 if anchors[keyAnchor] and r.exists(keyAnchor, { quiet = true }) then
-                    local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
-                    local ok, tag = r.commitSpend(keyNode, keyAnchor, {
-                        edgeId = keyEdge,
-                        context = "hero_recruit",
-                        quiet = true,
-                        label = keyAnchor,
-                        afterMs = delay + 1200,
-                    })
-                    if ok then
-                        st.keyRecruits = st.keyRecruits + 1
-                        st.pendingKeyConfirm = (tag ~= "dry_commit")
-                        st.keyConfirmTries = 0
-                        st.recruitAnimTicks = 0
-                        r.resetStagnation()
-                        if summary then
-                            summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                    if not isKeyAnchorAllowedByPolicy(keyAnchor, minKeysToRecruit) then
+                        r.trace("hero_key_recruit_policy_skipped", {
+                            anchor = keyAnchor,
+                            minKeysToRecruit = minKeysToRecruit,
+                            anchorKeys = KEY_ANCHOR_MIN_KEYS[keyAnchor] or 1,
+                        })
+                    else
+                        local keyNode, keyEdge = resolveKeySpendTarget(keyAnchor)
+                        local ok, tag = r.commitSpend(keyNode, keyAnchor, {
+                            edgeId = keyEdge,
+                            context = "hero_recruit",
+                            quiet = true,
+                            label = keyAnchor,
+                            afterMs = delay + 1200,
+                        })
+                        if ok then
+                            st.keyRecruits = st.keyRecruits + 1
+                            st.pendingKeyConfirm = (tag ~= "dry_commit")
+                            st.keyConfirmTries = 0
+                            st.recruitAnimTicks = 0
+                            r.resetStagnation()
+                            if summary then
+                                summary.heroFreeRecruited = (summary.heroFreeRecruited or 0) + 1
+                            end
+                            r.trace("hero_key_recruit", {
+                                anchor = keyAnchor,
+                                item = keyNode,
+                                count = st.keyRecruits,
+                                minKeysToRecruit = minKeysToRecruit,
+                            })
+                            return
                         end
-                        r.trace("hero_key_recruit", { anchor = keyAnchor, item = keyNode, count = st.keyRecruits })
-                        return
                     end
                 end
             end
         end
 
         -- On recruit screen and no green free button left (or quota hit) -> back to Hero List
-        -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit so
-        -- `signal_hud_hero_red` (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
+        -- Anti-bounce: if 0 free/key recruits available (e.g. 0 keys or cooldown), cooldown hero_recruit using
+        -- `hero_hall_and_recruit.cooldownSec` (600s under Wave 51 policy; 180s fallback) so `signal_hud_hero_red`
+        -- (Hero Level-Up/Star-Up) does NOT bounce back into `英雄招募` on consecutive ticks!
         if M.isOnRecruitScreen(r, anchors) then
             if st.freeRecruits == 0 and st.keyRecruits == 0 then
                 tracker.heroRecruitSkipUntil = (tracker.totalRounds or 0) + heroRecruitCooldownRounds
-                nav.persistSet(r, "hero_recruit_empty_until_ts", os.time() + 180)
-                r.trace("hero_recruit_cooldown_set", { untilRound = tracker.heroRecruitSkipUntil, cooldownSec = 180 })
+                nav.persistSet(r, "hero_recruit_empty_until_ts", os.time() + heroPolicyCdSec)
+                r.trace("hero_recruit_cooldown_set", {
+                    untilRound = tracker.heroRecruitSkipUntil,
+                    cooldownSec = heroPolicyCdSec,
+                })
                 if type(onRecruitEmpty) == "function" then
-                    onRecruitEmpty(r)
+                    onRecruitEmpty(r, heroPolicyCdSec)
                 end
             end
             st.recruitDone = true
@@ -692,6 +843,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.heroLevelTaps = maxLevelUpsPerHero
                     r.trace("hero_detail_shortage_close", { reason = "hero_exp_shortage", heroTaps = st.heroLevelTaps })
                 else
+                    st.skillManualShortage = true
                     st.skillSlotIdx = st.skillSlotIdx + 1
                     st.skillSlotTapped = false
                     st.skillSlotTaps = 0
@@ -756,14 +908,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 2. Inside Hero `技能` tab with active red dot: upgrade skills using strictly FREE Skill Manuals ONLY!
-        --    Stops immediately when `技能` tab red dot disappears (manuals exhausted or cap hit).
-        if st.inSkillTab or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true })) then
+        -- 2. Inside Hero `技能` tab with active red dot (2-tab OR 3-tab `hero_detail_tab_skill_active_red_3tab`):
+        --    upgrade skills using strictly FREE Skill Manuals ONLY! Stops immediately when `技能` tab red dot
+        --    disappears (manuals exhausted or cap hit), arms persisted empty-skill backoff when 0 skills upgraded,
+        --    and emits balanced `rt.enterSubflow`/`rt.exitSubflow("hero:skills", ...)` telemetry!
+        if st.inSkillTab or hasSkillActiveRed(r) then
+            openSkillSubflow(r, { source = st.inSkillTab and "in_skill_tab" or "resume_skill_tab" })
             st.inSkillTab = true
             st.skillChecked = true
             st.detailWait = 0
-            local hasSkillRed = anchors.hero_detail_tab_skill_active_red
-                and r.exists("hero_detail_tab_skill_active_red", { quiet = true })
+            local hasSkillRed = hasSkillActiveRed(r)
             if hasSkillRed and st.heroSkillUps < maxSkillUpsPerHero and st.skillSlotIdx <= #SKILL_SLOTS then
                 if not st.skillSlotTapped then
                     local slot = SKILL_SLOTS[st.skillSlotIdx]
@@ -779,6 +933,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.skillSlotTaps = st.skillSlotTaps + 1
                     st.heroSkillUps = st.heroSkillUps + 1
                     st.totalSkillUps = st.totalSkillUps + 1
+                    clearEmptySkillTab(r)
                     if summary then
                         summary.heroSkillUps = (summary.heroSkillUps or 0) + 1
                     end
@@ -791,6 +946,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             -- Return from `技能` tab to `属性` tab so next-hero browsing works cleanly
+            local exitReason = st.heroSkillUps > 0 and "skills_upgraded"
+                or (st.skillManualShortage and "skills_insufficient_manuals" or "skills_capped_or_insufficient_manuals")
+            if st.heroSkillUps == 0 then
+                recordEmptySkillTab(r, exitReason)
+            end
+            closeSkillSubflow(r, exitReason)
             st.inSkillTab = false
             r.resetStagnation()
             r.tap(360, 3110, { attach = "bottom_left", label = "hero_return_attr_tab", afterMs = delay + 450 })
@@ -915,17 +1076,28 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            if not st.skillChecked and anchors.hero_detail_tab_skill_red
-                and r.tapAnchor("hero_detail_tab_skill_red", { quiet = true, afterMs = delay + 550 }) then
-                st.skillChecked = true
-                st.inSkillTab = true
-                st.skillSlotIdx = 1
-                st.skillSlotTapped = false
-                st.skillSlotTaps = 0
-                st.detailWait = 0
-                r.resetStagnation()
-                r.trace("hero_open_skills", {})
-                return
+            if not st.skillChecked and anchors.hero_detail_tab_skill_red then
+                local skillCooling, skillRemSec = isSkillTabEmptyCooling(r)
+                if skillCooling then
+                    st.skillChecked = true
+                    r.trace("hero_skills_cooldown_skip", {
+                        remainingSec = skillRemSec,
+                        browse = st.heroBrowseCount,
+                    })
+                elseif r.tapAnchor("hero_detail_tab_skill_red", { quiet = true, afterMs = delay + 550 }) then
+                    st.skillChecked = true
+                    st.inSkillTab = true
+                    st.skillManualShortage = false
+                    st.skillSlotIdx = 1
+                    st.skillSlotTapped = false
+                    st.skillSlotTaps = 0
+                    st.heroSkillUps = 0
+                    st.detailWait = 0
+                    r.resetStagnation()
+                    openSkillSubflow(r, { source = "tab_skill_red", browse = st.heroBrowseCount })
+                    r.trace("hero_open_skills", {})
+                    return
+                end
             end
 
             -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Safe zero-spend Hero Story subpath (`BtnStory` -> `ui_panel_hero_herostorypopuppanel`).
@@ -969,6 +1141,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if r.exists("hero_list_header", { quiet = true }) then
+            closeSkillSubflow(r, "returned_to_hero_list")
             st.levelUpDone = true
             st.exitTicks = 0
             return sExit
@@ -979,6 +1152,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.detailWait = st.detailWait + 1
         r.heartbeat("hero_detail_wait")
         if st.detailWait >= 9 then
+            closeSkillSubflow(r, "hero_detail_wait_timeout")
             st.levelUpDone = true
             st.exitTicks = 0
             return sExit
@@ -1012,6 +1186,141 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     return sEnter
+end
+
+-- Wave 56.74 (Ops Wave 39 / ISS-c58e484d + Wave 51 Policy): PR #48 3-Phase Homing Solo Test Driver
+-- (`soloModule == "hero"` | `"mod_hero"` | `"hero_hall_and_recruit"` ONLY; ZERO effect on normal 24/7 autoloop).
+-- Verifies 3-tab `hero:skills` upgrade via `hero_detail_tab_skill_active_red_3tab`, empty-skill persisted backoff
+-- (`hero_skills_empty_until_ts`) + clean skip on re-entry, balanced `rt.enterSubflow`/`rt.exitSubflow("hero:skills")`
+-- parity, and `hero_hall_and_recruit` policy (`cooldownSec=600`, `minKeysToRecruit`).
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+    local maxHomingSteps = tonumber(opts.maxHomingSteps) or 10
+    local sHoming = "homing_to_city"
+    local sDone = "hero_solo_done"
+    local params = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+
+    if type(params.seedPersist) == "table" then
+        for sk, sv in pairs(params.seedPersist) do
+            if type(sk) == "string" and sk ~= "" then
+                if type(sv) == "table" and tonumber(sv.offsetFromNowSec) then
+                    nav.persistSet(rt, sk, os.time() + tonumber(sv.offsetFromNowSec))
+                else
+                    nav.persistSet(rt, sk, sv)
+                end
+            end
+        end
+    end
+
+    local solo = {
+        homingSteps = 0,
+        exitSteps = 0,
+        finishStats = nil,
+        subflowEnters = 0,
+        subflowExits = 0,
+        lastExitOutcome = "none",
+    }
+
+    local origEnter = rt.enterSubflow
+    local origExit = rt.exitSubflow
+    if type(origEnter) == "function" then
+        rt.enterSubflow = function(name, meta)
+            if name == "hero:skills" then
+                solo.subflowEnters = solo.subflowEnters + 1
+            end
+            return origEnter(name, meta)
+        end
+    end
+    if type(origExit) == "function" then
+        rt.exitSubflow = function(name, exitOpts)
+            if name == "hero:skills" then
+                solo.subflowExits = solo.subflowExits + 1
+                solo.lastExitOutcome = type(exitOpts) == "table" and tostring(exitOpts.outcome or "empty") or tostring(exitOpts or "empty")
+            end
+            return origExit(name, exitOpts)
+        end
+    end
+
+    local sHeroEnter = M.registerFlow(rt, tracker, anchors, {
+        prefix = "hero_solo",
+        nextState = sDone,
+        maxHeroBrowse = tonumber(params.maxHeroBrowse) or 0,
+        maxFreeRecruits = tonumber(params.maxFreeRecruits) or 3,
+        maxKeyRecruits = tonumber(params.maxKeyRecruits) or 3,
+        isRecruitCooling = params.skipRecruit == true and function() return true end or nil,
+        onFinish = function(_r, stats)
+            solo.finishStats = stats
+        end,
+    })
+
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("hero_pre_homing_city", {})
+            end
+            solo.homingSteps = 0
+            return sHeroEnter
+        end
+        solo.homingSteps = solo.homingSteps + 1
+        if solo.homingSteps > maxHomingSteps then
+            r.fail("HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    rt.state(sDone, function(r)
+        if nav.isInCity(r, anchors) then
+            local _, policyCdSec, minKeys = M.readHeroPolicy(r, opts)
+            local skillBackoffUntil = tonumber(nav.persistGet(r, "hero_skills_empty_until_ts")) or 0
+            local skillBackoffArmed = skillBackoffUntil > os.time()
+            local recruitUntil = tonumber(nav.persistGet(r, "hero_recruit_empty_until_ts")) or 0
+            local recruitRemSec = recruitUntil > os.time() and math.floor(recruitUntil - os.time()) or 0
+            local balanced = (solo.subflowEnters == solo.subflowExits)
+            local stats = solo.finishStats or {}
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("hero_post_homing_city", {
+                    skillUps = stats.totalSkillUps or 0,
+                    balanced = balanced,
+                })
+            end
+            r.trace("hero_solo_done", {
+                skillUps = stats.totalSkillUps or 0,
+                keyRecruits = stats.keyRecruits or 0,
+                subflowEnters = solo.subflowEnters,
+                subflowExits = solo.subflowExits,
+                subflowBalanced = balanced,
+                lastExitOutcome = solo.lastExitOutcome,
+                skillBackoffArmed = skillBackoffArmed,
+                policyCooldownSec = policyCdSec,
+                minKeysToRecruit = minKeys,
+                recruitCooldownRemSec = recruitRemSec,
+            })
+            r.succeed("hero_solo_complete:skillUps=" .. tostring(stats.totalSkillUps or 0)
+                .. ":sf=" .. tostring(solo.subflowEnters) .. "/" .. tostring(solo.subflowExits)
+                .. ":out=" .. tostring(solo.lastExitOutcome)
+                .. ":backoff=" .. tostring(skillBackoffArmed)
+                .. ":cd=" .. tostring(policyCdSec)
+                .. ":minKeys=" .. tostring(minKeys)
+                .. ":keyRecruits=" .. tostring(stats.keyRecruits or 0))
+            return
+        end
+        solo.exitSteps = solo.exitSteps + 1
+        if solo.exitSteps > 8 then
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    return sHoming
 end
 
 return M

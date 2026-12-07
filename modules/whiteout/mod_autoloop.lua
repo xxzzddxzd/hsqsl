@@ -143,6 +143,7 @@ local HERO_SUBSCREEN_ANCHORS = {
     "modal_hero_story_close_x",
     "hero_starup_btn_red_dot",
     "hero_detail_tab_skill_active_red",
+    "hero_detail_tab_skill_active_red_3tab",
 }
 
 local RADIAL_ANCHORS = {
@@ -297,6 +298,14 @@ function M.register(rt, tracker, anchors, opts)
             prefix = "quick_troops_solo",
             maxBarracks = 1,
         })
+    end
+    -- Wave 56.74 (Ops Wave 39 / ISS-c58e484d + Wave 51 Policy): Solo routing for `hero` and `exploration` regression suites
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "hero" or soloMod == "mod_hero" or soloMod == "hero_hall_and_recruit" then
+        return modHero.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    if soloMod == "exploration" or soloMod == "explore" or soloMod == "mod_exploration" then
+        return modExplore.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
     local function allowModule(name, optVal)
         if soloMod then
@@ -485,6 +494,35 @@ function M.register(rt, tracker, anchors, opts)
         explore = 900,
         arena = 3600,
     }
+    -- Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): Dynamically resolve `enabled` & `cooldownSec` from
+    -- `_G.GM_MODULE_POLICY` via `rt.getModulePolicy(...)`, with clean fallbacks to `PERSIST_TTL_SEC` when absent.
+    local POLICY_MODULE_KEY_MAP = {
+        gather = "world_gather",
+        explore = "exploration",
+        hero = "hero_hall_and_recruit",
+        hero_recruit = "hero_hall_and_recruit",
+        troops = "quick_troops_and_barracks",
+    }
+    local function isPolicyModuleEnabled(r, key)
+        local polKey = POLICY_MODULE_KEY_MAP[key] or key
+        if r and type(r.getModulePolicy) == "function" then
+            local mp = r.getModulePolicy(polKey)
+            if type(mp) == "table" and mp.enabled == false then
+                return false
+            end
+        end
+        return true
+    end
+    local function resolvePolicyCooldownSec(r, key, defaultSec)
+        local polKey = POLICY_MODULE_KEY_MAP[key] or key
+        if r and type(r.getModulePolicy) == "function" then
+            local mp = r.getModulePolicy(polKey)
+            if type(mp) == "table" and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+                return math.floor(tonumber(mp.cooldownSec))
+            end
+        end
+        return defaultSec
+    end
     -- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
     -- Flat-key disk-backed `rt.persist` caches (`al_cd_<k>`, `al_eu_<k>`, `al_es_<k>`) — ZERO `_G.*` cross-slice globals!
     local persistedCooldowns = {}
@@ -582,6 +620,15 @@ function M.register(rt, tracker, anchors, opts)
             tracker.intelEmptyUntilTs = nil
             nav.persistDelete(rt, "intel_empty_until_ts")
             nav.persistSet(rt, "wave5673_research_intel_migrated", "1")
+        end
+        -- Wave 56.74 (Ops Wave 39 / ISS-c58e484d): One-shot migration on upgrade from v1.50.73 -> v1.50.74
+        -- clears any stale v1.50.73 `hero` empty-visit backoff caused by the 3-tab `hero:skills` active-dot gap ONCE!
+        if nav.persistGet(rt, "wave5674_hero_skills_migrated") ~= "1" then
+            setEmptyUntil("hero", nil)
+            setEmptyStreak("hero", 0)
+            nav.persistDelete(rt, "hero_skills_empty_until_ts")
+            nav.persistDelete(rt, "hero_skills_empty_streak")
+            nav.persistSet(rt, "wave5674_hero_skills_migrated", "1")
         end
     end
 
@@ -693,7 +740,7 @@ function M.register(rt, tracker, anchors, opts)
         if persistCooldowns then
             local ttl = persistSec
             if ttl == nil then
-                ttl = PERSIST_TTL_SEC[key]
+                ttl = resolvePolicyCooldownSec(rt, key, PERSIST_TTL_SEC[key])
             end
             if type(ttl) == "number" and ttl > 0 then
                 local targetTs = os.time() + ttl
@@ -784,7 +831,6 @@ function M.register(rt, tracker, anchors, opts)
     -- Tiered exponential explore defeat backoff persisted exclusively in `rt.persist` (ZERO `_G.GM_*` globals!):
     -- streak 1->5m, 2->15m, 3->30m, 4->1h, 5->2h, 6+->4h; resets to 0 on victory and steps down on real hero power growth!
     local EXPLORE_DEFEAT_BACKOFF_SCHEDULE = { 300, 900, 1800, 3600, 7200, 14400 }
-    local EXPLORE_CHEST_COOLDOWN_SEC = 9000 -- 2.5h (>> 45m overclaim threshold, << 7h+ cap)
     local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
     local guideDefeatCooldownRounds = tonumber(opts.guideDefeatCooldownRounds) or math.max(guideCooldownRounds, 120)
     local exploreDefeatCooldownSec = opts.exploreDefeatCooldownSec ~= nil
@@ -802,9 +848,10 @@ function M.register(rt, tracker, anchors, opts)
         return false
     end
     local function isExploreChestReady()
+        local _, _, chestCdSec = modExplore.readExplorePolicy(rt)
         local lastTs = tonumber(nav.persistGet(rt, "explore_last_chest_ts")) or 0
         if lastTs <= 0 then return true end
-        return (os.time() - lastTs) >= EXPLORE_CHEST_COOLDOWN_SEC
+        return (os.time() - lastTs) >= chestCdSec
     end
     local function armPostDefeatHeroCheck()
         -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): NEVER bypass an active `hero` empty-visit backoff lock,
@@ -1001,8 +1048,9 @@ function M.register(rt, tracker, anchors, opts)
         isRecruitCooling = function()
             return not isReady("hero_recruit")
         end,
-        onRecruitEmpty = function()
-            markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15)
+        onRecruitEmpty = function(r, cdSec)
+            local ttl = tonumber(cdSec) or resolvePolicyCooldownSec(r or rt, "hero_recruit", PERSIST_TTL_SEC.hero_recruit)
+            markCooldown("hero_recruit", tonumber(opts.heroRecruitCooldownRounds) or 15, ttl)
         end,
         onEmptyVisit = function(r, reason)
             -- Wave 56.52 (ISS-65ea3ca7 / ISS-0f1f8d75 / ISS-1893659e): Escalate empty/capped hero visits (`900->1800->3600s`)
@@ -1306,7 +1354,7 @@ function M.register(rt, tracker, anchors, opts)
             r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         onQueueFull = function(r, sec, reason)
-            local cdSec = tonumber(sec) or 180
+            local cdSec = math.max(tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 180))
             markCooldown("gather", math.max(90, math.floor(cdSec / 2)), cdSec)
             r.trace("gather_march_queue_full_cooldown", { reason = reason or "queue_full", cooldownSec = cdSec })
         end,
@@ -1428,11 +1476,12 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "march_queue_full" then
-                nav.persistSet(r, "march_queue_full_until_ts", os.time() + 120)
+                local gatherCd = math.max(120, resolvePolicyCooldownSec(r, "gather", 180))
+                nav.persistSet(r, "march_queue_full_until_ts", os.time() + gatherCd)
                 markCooldown("guide", 45, 120)
-                markCooldown("gather", 45, 120)
+                markCooldown("gather", math.max(45, math.floor(gatherCd / 2)), gatherCd)
                 markCooldown("intel", 45, 120)
-                r.trace("march_queue_full_cooldown", { cooldownSec = 120 })
+                r.trace("march_queue_full_cooldown", { cooldownSec = gatherCd })
                 return
             end
             if reason == "intel_handoff" then
@@ -1934,7 +1983,8 @@ function M.register(rt, tracker, anchors, opts)
         local onCoolingHeroRecruit = checkCitySubscreen and modHero.isOnRecruitScreen(r, anchors)
             and not isReady("hero_recruit")
             and not (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
-        if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit and allowHero and isReady("hero") then
+        if onHeroScreen and not onChatScreen and not inBuildingDrawer and not onCoolingHeroRecruit
+            and allowHero and isPolicyModuleEnabled(r, "hero") and isReady("hero") then
             local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
             if tracker.postDefeatHeroCheck and type(defeatTs) == "number" then
                 nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
@@ -1949,7 +1999,8 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
         )
-        if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked and allowGather and isReady("gather")
+        if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked
+            and allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather")
             and not (checkCitySubscreen and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             and ((onWorldMapHud
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
@@ -2002,7 +2053,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
-            and allowExplore and not exploreDefeatLocked then
+            and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
         end
@@ -2170,7 +2221,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
-            and allowExplore and not exploreDefeatLocked and isReady("explore")
+            and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked and isReady("explore")
             and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
@@ -2403,7 +2454,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
                 or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
             or false
-        local gatherBaseReady = allowGather and isReady("gather") and worldUnlocked
+        local gatherBaseReady = allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather") and worldUnlocked
             and not wildernessLocked and not marchQueueFullLocked
 
         -- Priority 1: Direct Great Furnace / Building progression via Left Quick-Queue Drawer (or centered camera)
@@ -2431,7 +2482,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "research", sResearchEnter, "research", 60)
         end
 
-        if allowTroops and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
+        if allowTroops and isPolicyModuleEnabled(r, "troops") and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
         end
 
@@ -2535,7 +2586,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (anti-bounce cooldown on empty recruit!)
         -- After an Exploration defeat, also allow a one-shot Hero Hall check via `hud_btn_hero` to grow squad power.
-        if allowHero and isReady("hero")
+        if allowHero and isPolicyModuleEnabled(r, "hero") and isReady("hero")
             and ((anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
                 or (tracker.postDefeatHeroCheck and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))) then
             local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
@@ -2573,13 +2624,14 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
+        local explorePolicyEnabled, _, _, exploreAllowStagePush = modExplore.readExplorePolicy(r)
         local exploreChestReady = isExploreChestReady()
-        if allowExplore and not exploreDefeatLocked and exploreChestReady and isReady("explore")
+        if allowExplore and explorePolicyEnabled and not exploreDefeatLocked and exploreChestReady and isReady("explore")
             and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
             return dispatchTo(r, "explore_red", sExpEnter, "explore")
         end
 
-        if allowExplore and not exploreDefeatLocked and isReady("explore")
+        if allowExplore and explorePolicyEnabled and not exploreDefeatLocked and (exploreAllowStagePush or exploreChestReady) and isReady("explore")
             and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) then
             return dispatchTo(r, "explore", sExpEnter, "explore")
         end
@@ -2705,7 +2757,7 @@ function M.register(rt, tracker, anchors, opts)
             consider("guide", allowGuide and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch, hasQQ)
-            consider("troops", allowTroops, hasQQ)
+            consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops"), hasQQ)
             consider("missions", allowDaily,
                 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                     or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
@@ -2729,13 +2781,14 @@ function M.register(rt, tracker, anchors, opts)
             consider("alliance", allowDaily,
                 anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
                     and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
-            consider("hero", allowHero,
+            consider("hero", allowHero and isPolicyModuleEnabled(r, "hero"),
                 anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
-            consider("explore", allowExplore and not exploreDefeatLocked,
+            consider("explore", allowExplore and explorePolicyEnabled and not exploreDefeatLocked
+                and (exploreAllowStagePush or exploreChestReady),
                 anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
             if not wildernessLocked and worldUnlocked then
                 consider("intel", allowIntel and not marchQueueFullLocked, true)
-                consider("gather", allowGather and not marchQueueFullLocked, true)
+                consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked, true)
             end
 
             -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist

@@ -9,6 +9,49 @@ local sharedFormation = require("whiteout.shared_formation")
 
 local M = {}
 
+-- Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): Reads `exploration` policy (`enabled`, `cooldownSec`,
+-- `params.idleChestMinHours`, `params.allowStagePush`) via `rt.getModulePolicy`/`rt.getModuleParam` with clean fallbacks.
+function M.readExplorePolicy(r, opts)
+    opts = opts or {}
+    local enabled = true
+    local cooldownSec = tonumber(opts.exploreCooldownSec)
+    local chestCooldownSec = tonumber(opts.exploreChestCooldownSec)
+    local allowStagePush = (opts.chestOnly ~= true)
+    local idleChestMinHours = nil
+
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy("exploration")
+        if type(mp) == "table" then
+            if mp.enabled == false then
+                enabled = false
+            end
+            if cooldownSec == nil and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+                cooldownSec = math.floor(tonumber(mp.cooldownSec))
+            end
+        end
+    end
+    if r and type(r.getModuleParam) == "function" then
+        local minH = tonumber(r.getModuleParam("exploration", "idleChestMinHours", nil))
+        if minH and minH > 0 then
+            idleChestMinHours = minH
+            if chestCooldownSec == nil then
+                chestCooldownSec = math.floor(minH * 3600)
+            end
+        end
+        if allowStagePush then
+            local stagePushParam = r.getModuleParam("exploration", "allowStagePush", nil)
+            if stagePushParam == false then
+                allowStagePush = false
+            end
+        end
+    end
+
+    cooldownSec = (cooldownSec and cooldownSec > 0) and math.floor(cooldownSec) or 900
+    chestCooldownSec = (chestCooldownSec and chestCooldownSec > 0) and math.floor(chestCooldownSec) or 9000
+    idleChestMinHours = idleChestMinHours or (chestCooldownSec / 3600)
+    return enabled, cooldownSec, chestCooldownSec, allowStagePush, idleChestMinHours
+end
+
 -- Wave 54 (ISS-83690de1): Detects active Exploration combat HUD (bottom-left Pause `||` or bottom-right Auto button).
 function M.isInLiveCombat(r, anchors)
     if not anchors then
@@ -371,15 +414,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return nil
     end
 
-    -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af IDLE_REWARD_OVERCLAIM): Persist `explore_last_chest_ts` in `rt.persist`
-    -- and enforce >= 2.5h (9000s) interval between idle chest claims (chest holds 7h+ — 0 overflow, eliminates <45m churn!).
-    local EXPLORE_CHEST_COOLDOWN_SEC = tonumber(opts.exploreChestCooldownSec) or 9000
+    -- Wave 56.67 + Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): Persist `explore_last_chest_ts` in `rt.persist`
+    -- and dynamically enforce `exploration.params.idleChestMinHours` (`6h = 21600s` under Wave 51 policy; `2.5h = 9000s` fallback).
     local function isExploreChestReady(r)
+        local _, _, chestCdSec = M.readExplorePolicy(r, opts)
         local lastTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
-        if lastTs <= 0 then return true end
-        return (os.time() - lastTs) >= EXPLORE_CHEST_COOLDOWN_SEC
+        if lastTs <= 0 then return true, chestCdSec end
+        return (os.time() - lastTs) >= chestCdSec, chestCdSec
     end
     local function recordExploreChestClaimed(r, source)
+        local _, _, chestCdSec, _, minHours = M.readExplorePolicy(r, opts)
         local nowTs = os.time()
         local prevTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
         local elapsedSec = (prevTs > 0) and math.max(0, nowTs - prevTs) or 0
@@ -390,7 +434,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.trace("explore_chest_claimed", {
             source = source or "hub",
             elapsedSinceLastSec = elapsedSec,
-            cooldownSec = EXPLORE_CHEST_COOLDOWN_SEC,
+            cooldownSec = chestCdSec,
+            idleChestMinHours = minHours,
         })
     end
 
@@ -418,6 +463,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
+        local stats = {
+            reason = reason or "exploration_complete",
+            battlesWon = st.battlesWon,
+            chestDone = st.chestDone == true,
+        }
+        if type(opts.onFinish) == "function" then
+            opts.onFinish(r, stats)
+        end
         resetFlow(r)
         tracker.resetStreak()
         if nextState then
@@ -600,15 +653,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 3. Open idle chest if green claim pill is visible AND >= 2.5h cooldown elapsed (IDLE_REWARD_OVERCLAIM guard!)
+        -- 3. Open idle chest if green claim pill is visible AND >= `idleChestMinHours` cooldown elapsed (IDLE_REWARD_OVERCLAIM guard!)
         -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), wait 1 settle tick after tapping `explore_idle_chest*`
         -- before marking `chestDone = true` and tapping `btn_explore_battle`, so the idle chest popup never arrives
         -- late over `sDeploy`!
-        if not st.chestDone and not isExploreChestReady(r) then
-            st.chestDone = true
-            r.trace("explore_chest_cooldown_skip", {
-                cooldownSec = EXPLORE_CHEST_COOLDOWN_SEC,
-            })
+        if not st.chestDone then
+            local chestReady, chestCdSec = isExploreChestReady(r)
+            if not chestReady then
+                st.chestDone = true
+                r.trace("explore_chest_cooldown_skip", {
+                    cooldownSec = chestCdSec,
+                    idleChestMinHours = chestCdSec / 3600,
+                })
+            end
         end
         local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
         if chestAnchor then
@@ -633,9 +690,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             r.trace("explore_chest_empty", {})
         end
 
-        -- 4. After idle chest phase: exit if chestOnly or battle quota met
+        -- 4. After idle chest phase: exit if chestOnly, allowStagePush == false, or battle quota met
         if st.chestDone then
-            if chestOnly or st.battlesWon >= maxBattles then
+            local _, _, _, allowStagePush, minHours = M.readExplorePolicy(r, opts)
+            if chestOnly or not allowStagePush or st.battlesWon >= maxBattles then
+                if not chestOnly and not allowStagePush then
+                    r.trace("explore_stage_push_disabled", { idleChestMinHours = minHours })
+                end
                 st.exitTicks = 0
                 return sExit
             end
@@ -992,6 +1053,104 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     return sEnter, sCombat
+end
+
+-- Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): PR #48 3-Phase Homing Solo Test Driver
+-- (`soloModule == "exploration"` | `"explore"` | `"mod_exploration"` ONLY; ZERO effect on normal 24/7 autoloop).
+-- Verifies `exploration.cooldownSec` (`900`), `params.idleChestMinHours` (`6` -> `21600s`), `params.allowStagePush`
+-- (`true`/`false`), and clean fallback when `_G.GM_MODULE_POLICY` is absent!
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+    local maxHomingSteps = tonumber(opts.maxHomingSteps) or 10
+    local sHoming = "homing_to_city"
+    local sDone = "explore_solo_done"
+    local params = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+
+    if type(params.seedPersist) == "table" then
+        for sk, sv in pairs(params.seedPersist) do
+            if type(sk) == "string" and sk ~= "" then
+                if type(sv) == "table" and tonumber(sv.offsetFromNowSec) then
+                    nav.persistSet(rt, sk, os.time() + tonumber(sv.offsetFromNowSec))
+                else
+                    nav.persistSet(rt, sk, sv)
+                end
+            end
+        end
+    end
+
+    local solo = {
+        homingSteps = 0,
+        exitSteps = 0,
+        finishStats = nil,
+    }
+    local summary = { exploreChestClaimed = false, exploreBattlesWon = 0 }
+
+    local sExpEnter = M.registerFlow(rt, tracker, anchors, {
+        prefix = "explore_solo",
+        chestOnly = params.chestOnly == true,
+        maxBattles = tonumber(params.maxExploreBattles) or 1,
+        nextState = sDone,
+        summary = summary,
+        onFinish = function(_r, stats)
+            solo.finishStats = stats
+        end,
+    })
+
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("explore_pre_homing_city", {})
+            end
+            solo.homingSteps = 0
+            return sExpEnter
+        end
+        solo.homingSteps = solo.homingSteps + 1
+        if solo.homingSteps > maxHomingSteps then
+            r.fail("HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    rt.state(sDone, function(r)
+        if nav.isInCity(r, anchors) then
+            local enabled, cdSec, chestCdSec, allowStagePush, minHours = M.readExplorePolicy(r, opts)
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("explore_post_homing_city", {
+                    chestClaimed = summary.exploreChestClaimed == true,
+                })
+            end
+            r.trace("explore_solo_done", {
+                enabled = enabled,
+                cooldownSec = cdSec,
+                chestCooldownSec = chestCdSec,
+                idleChestMinHours = minHours,
+                allowStagePush = allowStagePush,
+                chestClaimed = summary.exploreChestClaimed == true,
+                battlesWon = summary.exploreBattlesWon or 0,
+            })
+            r.succeed("explore_solo_complete:cd=" .. tostring(cdSec)
+                .. ":chestCd=" .. tostring(chestCdSec)
+                .. ":push=" .. tostring(allowStagePush)
+                .. ":claimed=" .. tostring(summary.exploreChestClaimed == true))
+            return
+        end
+        solo.exitSteps = solo.exitSteps + 1
+        if solo.exitSteps > 8 then
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    return sHoming
 end
 
 return M

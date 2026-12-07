@@ -740,6 +740,90 @@
           ]
         }
       ]
+    },
+    {
+      "name": "wave51_policy_cooldown_300s_on_queue_full",
+      "description": "Wave 51 Operator Policy (world_gather cooldownSec=300): march queue full modal arms 300s cooldown from rt.getModulePolicy('world_gather').cooldownSec, 0 commits, returns cleanly to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "gather"
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "world_gather": {
+              "enabled": true,
+              "cooldownSec": 300,
+              "params": {
+                "targetMineLevel": 6,
+                "resourcePriority": "auto_balanced",
+                "reserveMarchSlots": 0
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "gather_solo_enter",
+        "gather_solo_act",
+        "gather_homing_exit"
+      ],
+      "expectMessageContains": "gather_solo_complete:march_queue_full:cd=300",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6189C1",
+              "offsets": "-114|-23|0xFFFFFF,114|-23|0x325184,-57|-12|0x4B70A2,-85|-23|0xACBCCC,85|44|0x6288C2",
+              "x": 720,
+              "y": 1067
+            },
+            {
+              "mainColor": "0x6891CE",
+              "offsets": "-19|-49|0xC9DDFF,-29|-10|0x98B3DB,37|-59|0x628CCB,37|19|0x6590CD,18|-30|0x6087C0",
+              "x": 1327,
+              "y": 867
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE28A40",
+              "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D",
+              "x": 1305,
+              "y": 3045
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
     }
   ]
 }

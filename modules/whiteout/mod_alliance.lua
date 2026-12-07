@@ -564,6 +564,16 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         return fallback
     end
 
+    local function readPolicyCooldown(r, modKey, fallback)
+        if type(r.getModulePolicy) == "function" then
+            local mp = r.getModulePolicy(modKey)
+            if type(mp) == "table" and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+                return math.floor(tonumber(mp.cooldownSec))
+            end
+        end
+        return fallback
+    end
+
     local function markCond(r, modKey, outcome, condOpts)
         if type(r.markModuleCondition) == "function" then
             r.markModuleCondition(modKey, outcome, condOpts)
@@ -643,10 +653,13 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         tracker.inAllianceFlow = true
 
         local minTechDonations = tonumber(opts.minTechDonations)
-            or tonumber(readParam(r, "alliance.tech_donate", "minDonationsToEnter", 25)) or 25
+            or tonumber(readParam(r, "alliance.tech_donate", "minDonationsToEnter", 20)) or 20
         local maxTechDonations = tonumber(opts.maxTechDonations)
             or tonumber(readParam(r, "alliance.tech_donate", "maxDonationsPerVisit", 25)) or 25
-        local techRefillCooldownSec = tonumber(readParam(r, "alliance.tech_donate", "refillCooldownSec", 27000)) or 27000
+        local techRefillCooldownSec = tonumber(readParam(r, "alliance.tech_donate", "refillCooldownSec", nil))
+            or readPolicyCooldown(r, "alliance.tech_donate", 21600)
+        local chestCooldownSec = readPolicyCooldown(r, "alliance.chest", 300)
+        local helpCooldownSec = readPolicyCooldown(r, "alliance.help", 180)
         local maxChestClaims = tonumber(opts.maxChestClaims)
             or tonumber(readParam(r, "alliance.chest", "maxChestClaims", 10)) or 10
         local warehouseCooldownSec = (tonumber(readParam(r, "alliance.territory_warehouse", "warehouseCooldownHours", 12)) or 12) * 3600
@@ -845,7 +858,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             end
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
                 if st.chestClaims > 0 then
-                    markCond(r, "alliance.chest", "completed", { cooldownSec = 300 })
+                    markCond(r, "alliance.chest", "completed", { cooldownSec = chestCooldownSec })
                     closeSubflow(r, "alliance:chest", { outcome = "success", count = st.chestClaims, reason = "claimed" })
                 else
                     markCond(r, "alliance.chest", "empty_backoff", { cooldownSec = 1800 })
@@ -1013,7 +1026,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                     summary.allianceStatus = "helped"
                 end
                 r.trace("daily_alliance_status", { status = "helped_all" })
-                markCond(r, "alliance.help", "completed", { cooldownSec = 180 })
+                markCond(r, "alliance.help", "completed", { cooldownSec = helpCooldownSec })
                 closeSubflow(r, "alliance:help", { outcome = "success", count = 1, reason = "helped_all" })
                 if not st.shopOpened then
                     return
@@ -1026,7 +1039,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             end
             r.trace("daily_alliance_status", { status = st.helpTapped and "helped_all" or "no_pending_helps" })
             if st.helpTapped then
-                markCond(r, "alliance.help", "completed", { cooldownSec = 180 })
+                markCond(r, "alliance.help", "completed", { cooldownSec = helpCooldownSec })
                 closeSubflow(r, "alliance:help", { outcome = "success", count = 1, reason = "helped_all" })
             else
                 markCond(r, "alliance.help", "standby", { cooldownSec = 600 })
@@ -1311,8 +1324,20 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             maxShopBuys = tonumber(sp.maxShopBuys),
         })
         rt.state(sPipeDone, function(r)
-            r.trace("alliance_solo_done", { outcome = "pipeline_complete" })
-            r.succeed("alliance_solo_complete")
+            local techUntil = tonumber(nav.persistGet(r, "cond_cd:alliance.tech_donate")) or 0
+            local techRem = techUntil > 0 and math.max(0, math.floor(techUntil - os.time())) or 0
+            local minDon = (type(r.getModuleParam) == "function"
+                and tonumber(r.getModuleParam("alliance.tech_donate", "minDonationsToEnter", 20))) or 20
+            local refCd = (type(r.getModuleParam) == "function"
+                and tonumber(r.getModuleParam("alliance.tech_donate", "refillCooldownSec", nil))) or 21600
+            r.trace("alliance_solo_done", {
+                outcome = "pipeline_complete",
+                minDonationsToEnter = minDon,
+                refillCooldownSec = refCd,
+                techCooldownRemainingSec = techRem,
+            })
+            r.succeed("alliance_solo_complete:min=" .. tostring(minDon) .. ":cd=" .. tostring(refCd)
+                .. ":armed=" .. tostring(techRem > 0))
         end)
         return sPipeEnter
     end

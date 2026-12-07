@@ -2555,6 +2555,22 @@ M.HERO = {
         tapOffset = { -295, 70 },
         attach = "bottom_right",
     },
+    -- Wave 56.74 (Ops Wave 39 / ISS-c58e484d): 3-tab Hero Detail (`属性|技能|装备`) active middle `技能` tab red dot.
+    -- Extracted via `anchor_extract` strictly inside the text-free wide ice-white active tab body + top white bevel +
+    -- dark navy sky above + red dot (zero pixels on neighboring `装备` tab so it matches whether `装备` is locked or
+    -- unlocked; 2/2 TP score=1.00 on 3-tab active red dot, 0% FP on 720p City HUD `商店` red dot & full 3-res corpus!).
+    hero_detail_tab_skill_active_red_3tab = {
+        mainColor = "0xFF1E1F",
+        offsets = "-100|64|0xE0F0F3,-87|-22|0x224267,0|10|0xFE1E1F,-38|64|0xE1F0F3,-38|-22|0x224267,-62|21|0xE0F0F3,-62|-11|0xF7FBFC",
+        region = { 760, 2974, 975, 3130 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -200, 65 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
     btn_hero_skill_upgrade_blue = {
         mainColor = "0x4FA5FC",
         offsets = "36|20|0x111213,-36|27|0xFEFEFE,0|40|0x3168A0,18|40|0x9A9CA0,-71|-13|0x54A7FC,18|-6|0x204063",

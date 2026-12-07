@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.73",
-  "previousVersion": "1.50.72",
-  "verifiedRunId": "phone_20261207_051136_a21c",
+  "promotedVersion": "1.50.74",
+  "previousVersion": "1.50.73",
+  "verifiedRunId": "phone_20261207_072250_1f3a",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 38 v1.50.73 3-device independent L2 QA PASS: phone_20261207_051136_a21c (Intel tall card 3/3 hits + dispatch, modal_get_more_header live TP + 0 FP, 35551->35551), mumu1_20261207_045649_b651 (Tab 1 3/3 starts, 8628->8638), mumu2_20261207_050123_d9b1 (0 modal_get_more_header 720p FP, Tab 1 1/1 start, 10802->10802). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82.",
-  "promotedAt": "2026-12-07T05:18:14.304Z",
+  "qaNotes": "Ops Wave 39 v1.50.74 3-device independent L2 QA PASS: phone_20261207_072250_1f3a (ISS-c58e484d resolved: 9x hero_skill_up + 8x hero_level_up via hero_detail_tab_skill_active_red_3tab, balanced hero:skills subflow, +32,215 city power, 35,551->35,551 diamonds), mumu1_20261207_071245_245a (0 hero _3tab FP, live OCR 5->6, world_gather 300s / explore 900s / hero 600s / alliance.tech_donate gated, 8,838->8,838 diamonds), mumu2_20261207_071239_29e8 (0 720p shop reddot FP, live OCR 5->6, world_gather 300s, 10,882->10,882 diamonds). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82, needsRebuild=false.",
+  "promotedAt": "2026-12-07T07:34:05.996Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.54",
-      "previousVersion": "1.50.53",
-      "verifiedRunId": "phone_20261203_223024_a9f7",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 19 (Exact Two-Thirds Milestone 26/39 = 66.7%! N_auto_rally standalone mod_auto_rally.lua) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.54, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 48/48 PASS across all 12 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (pixel-verified RIGHT blue 开启 1007,2583 >370px clear of LEFT 停止), mumu1 & mumu2; L4 Live Fire activated real 8h Auto-Join Rally on phone (autoRallyActivations: 1) + L4 back-to-back idempotency (0 taps on LEFT 停止) + L4 default autoloop 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 26170->26170 100% effective, mumu1 7228 0% empty visits, mumu2 6782->6792 +10💎 exploreWins:1 Furnace Lv.10). Resolves ISS-6639e52a.",
-      "promotedAt": "2026-12-03T22:45:41.627Z"
-    },
     {
       "action": "promote",
       "version": "1.50.55",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 38 v1.50.73 3-device independent L2 QA PASS: phone_20261207_051136_a21c (Intel tall card 3/3 hits + dispatch, modal_get_more_header live TP + 0 FP, 35551->35551), mumu1_20261207_045649_b651 (Tab 1 3/3 starts, 8628->8638), mumu2_20261207_050123_d9b1 (0 modal_get_more_header 720p FP, Tab 1 1/1 start, 10802->10802). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82.",
       "promotedAt": "2026-12-07T05:18:14.304Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.74",
+      "previousVersion": "1.50.73",
+      "verifiedRunId": "phone_20261207_072250_1f3a",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 39 v1.50.74 3-device independent L2 QA PASS: phone_20261207_072250_1f3a (ISS-c58e484d resolved: 9x hero_skill_up + 8x hero_level_up via hero_detail_tab_skill_active_red_3tab, balanced hero:skills subflow, +32,215 city power, 35,551->35,551 diamonds), mumu1_20261207_071245_245a (0 hero _3tab FP, live OCR 5->6, world_gather 300s / explore 900s / hero 600s / alliance.tech_donate gated, 8,838->8,838 diamonds), mumu2_20261207_071239_29e8 (0 720p shop reddot FP, live OCR 5->6, world_gather 300s, 10,882->10,882 diamonds). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82, needsRebuild=false.",
+      "promotedAt": "2026-12-07T07:34:05.996Z"
     }
   ]
 }

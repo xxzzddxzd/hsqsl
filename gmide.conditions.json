@@ -1,15 +1,27 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-07T02:08:31.196Z",
+  "updatedAt": "2026-12-07T06:31:31.876Z",
+  "updatedBy": "l0-architect-operator",
+  "reason": "L0 Wave 51 data-driven operator optimization: alliance.tech_donate >=20 (6h CD, avoids 25/25 cap waste per user mandate), exploration idleChest 6h/900s (mumu1 10 empty vs 1 claim), world_gather 300s (285 queue locks), hero_hall_and_recruit 600s (hero:skills 6/7 empty).",
+  "changeHistory": [
+    {
+      "timestamp": "2026-12-07T06:31:31.876Z",
+      "updatedBy": "l0-architect-operator",
+      "reason": "L0 Wave 51 data-driven operator optimization: alliance.tech_donate >=20 (6h CD, avoids 25/25 cap waste per user mandate), exploration idleChest 6h/900s (mumu1 10 empty vs 1 claim), world_gather 300s (285 queue locks), hero_hall_and_recruit 600s (hero:skills 6/7 empty).",
+      "action": "bulk_save",
+      "moduleKey": "alliance.tech_donate,exploration,world_gather,hero_hall_and_recruit",
+      "policyHash": "63d0fe46a28c1368"
+    }
+  ],
   "modules": {
     "alliance.tech_donate": {
       "enabled": true,
-      "cooldownSec": 27000,
+      "cooldownSec": 21600,
       "params": {
-        "minDonationsToEnter": 25,
+        "minDonationsToEnter": 20,
         "maxDonationsPerVisit": 25,
-        "refillCooldownSec": 27000
+        "refillCooldownSec": 21600
       }
     },
     "alliance.chest": {
@@ -39,7 +51,7 @@
     },
     "world_gather": {
       "enabled": true,
-      "cooldownSec": 180,
+      "cooldownSec": 300,
       "params": {
         "targetMineLevel": 6,
         "resourcePriority": "auto_balanced",
@@ -53,6 +65,21 @@
         "targetTroopTier": 0,
         "troopTypeFocus": "all",
         "allowTrainingSpeedups": false
+      }
+    },
+    "exploration": {
+      "enabled": true,
+      "cooldownSec": 900,
+      "params": {
+        "idleChestMinHours": 6,
+        "allowStagePush": true
+      }
+    },
+    "hero_hall_and_recruit": {
+      "enabled": true,
+      "cooldownSec": 600,
+      "params": {
+        "minKeysToRecruit": 1
       }
     }
   }

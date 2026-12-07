@@ -63,6 +63,21 @@ local function readGatherParams(r, opts)
     return targetLvl, resPrio, reserveSlots, effectiveMax
 end
 
+local function readGatherCooldownSec(r, opts)
+    opts = opts or {}
+    local explicit = tonumber(opts.queueFullCooldownSec or opts.cooldownSec)
+    if explicit and explicit > 0 then
+        return math.floor(explicit)
+    end
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy("world_gather")
+        if type(mp) == "table" and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+            return math.floor(tonumber(mp.cooldownSec))
+        end
+    end
+    return 180
+end
+
 local function readDisplayedMineLevel(r, stepOffset)
     local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
     if type(sp) == "table" and sp["world_gather.mine_level"] ~= nil then
@@ -504,18 +519,19 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             tracker.marchQueueFull = true
         end
         local marchState = { dispatched = st.dispatchedInVisit }
+        local gatherCdSec = readGatherCooldownSec(r, opts)
         local mStatus, mDetail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, marchState, {
             commit = true,
             delayMs = delay,
-            queueFullCooldownSec = 180,
+            queueFullCooldownSec = gatherCdSec,
             labelPrefix = "world_gather",
         })
         if mStatus == "march_queue_full" then
             st.exitReason = "queue_full"
             if type(onQueueFull) == "function" then
-                onQueueFull(r, 180, "queue_full")
+                onQueueFull(r, gatherCdSec, "queue_full")
             end
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = 180 })
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = gatherCdSec })
             st.exitTicks = 0
             return sExit
         elseif mStatus == "hazard_blocked" then
@@ -588,7 +604,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
-            local fullSec = 180
+            local fullSec = readGatherCooldownSec(r, opts)
             nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
             st.exitReason = "queue_busy"
             if type(onQueueFull) == "function" then
@@ -844,16 +860,23 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
 
     -- Phase 2: Safe March Deploy via `shared_march.stepMarchDeploy(..., { commit = true })`!
     rt.state(sAct, function(r)
+        local gatherCdSec = readGatherCooldownSec(r, opts)
         local status, detail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, st.march, {
             commit = true,
             delayMs = delay,
+            queueFullCooldownSec = gatherCdSec,
             paidHazardRects = opts.paidHazardRects,
             labelPrefix = "gather_solo",
         })
         if status == "dry_commit" or status == "dispatched" or status == "march_queue_full"
             or status == "wilderness_locked" or status == "hazard_blocked" then
             st.outcome = status
-            r.trace("gather_solo_act_finish", { outcome = status, detail = detail, dispatched = st.march.dispatched })
+            r.trace("gather_solo_act_finish", {
+                outcome = status,
+                detail = detail,
+                dispatched = st.march.dispatched,
+                cooldownSec = gatherCdSec,
+            })
             st.exitSteps = 0
             return sExit
         end
@@ -872,13 +895,18 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
             local finalOutcome = st.outcome
             local dispatchedCount = st.march.dispatched
+            local gatherCdSec = readGatherCooldownSec(r, opts)
             tracker.inWildernessEntry = false
             if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
                 r.captureEvidence("gather_post_homing_city", { outcome = finalOutcome, dispatched = dispatchedCount })
             end
-            r.trace("gather_solo_done", { outcome = finalOutcome, dispatched = dispatchedCount })
+            r.trace("gather_solo_done", {
+                outcome = finalOutcome,
+                dispatched = dispatchedCount,
+                cooldownSec = gatherCdSec,
+            })
             resetSoloState()
-            r.succeed("gather_solo_complete")
+            r.succeed("gather_solo_complete:" .. tostring(finalOutcome) .. ":cd=" .. tostring(gatherCdSec))
             return
         end
 
