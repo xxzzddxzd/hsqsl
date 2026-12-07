@@ -60,6 +60,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         fromTutorialHand = false,
         intelReopenTries = 0,
         worldExitTries = 0,
+        headerFallbackStep = 0,
     }
 
     local function resetFlow()
@@ -89,6 +90,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.fromTutorialHand = false
         st.intelReopenTries = 0
         st.worldExitTries = 0
+        st.headerFallbackStep = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -308,6 +310,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.lastPinY = -1
                 st.awaitingWorldCard = false
                 st.postGotoViewWaitTicks = 0
+                st.headerFallbackStep = 0
                 tracker.intelEmptyUntilTs = nil
                 nav.persistDelete(r, "intel_empty_until_ts")
                 r.resetStagnation()
@@ -358,6 +361,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             st.pinOpenSettleTicks = 0
                             st.awaitingWorldCard = false
                             st.postGotoViewWaitTicks = 0
+                            st.headerFallbackStep = 0
                             tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
                             st.actTicks = 0
                             r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
@@ -462,9 +466,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 1. Intel Detail Modal (`前往查看` blue button — 1440p, 720p, or toast-proof card header above `已开启精简模式` toast!)
-        --    Strictly off Bag & City/World HUD; allow streak < 3 so tap 1 dismisses floating toast if needed and tap 2 hits `前往查看`!
+        --    Wave 56.73 (ISS-bf9d4650): Direct `btn_intel_goto_view_blue` / `_720p` now span taller high-tier cards
+        --    (y up to 2400 @ 1440x3200 / 1030 @ 720p). When toast-occluded and falling back to `modal_intel_card_header_720p`,
+        --    tap horizontally centered (`x=720, attach="center"`) across standard (2120) -> taller (2255) -> legacy 720p (2088)
+        --    CTA heights instead of adding `+74*scale` to a horizontally sliding blue header bar!
         if not nav.isBagScreen(r, anchors) and not nav.isOnCityOrWorldHud(r, anchors) then
-            for _, gotoKey in ipairs({ "btn_intel_goto_view_blue", "btn_intel_goto_view_blue_720p", "modal_intel_card_header_720p" }) do
+            for _, gotoKey in ipairs({ "btn_intel_goto_view_blue", "btn_intel_goto_view_blue_720p" }) do
                 if anchors[gotoKey] then
                     local px, py, m = r.find(gotoKey, { quiet = true })
                     if px and not (tracker.isSameSpot(gotoKey, px, py) and tracker.streak >= 3) then
@@ -474,11 +481,35 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         st.fromTutorialHand = false
                         st.awaitingWorldCard = true
                         st.postGotoViewWaitTicks = 0
+                        st.headerFallbackStep = 0
                         tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
                         r.trace("intel_goto_view", { anchor = gotoKey })
                         return
                     end
                 end
+            end
+            if anchors.modal_intel_card_header_720p and st.headerFallbackStep < 3
+                and r.exists("modal_intel_card_header_720p", { quiet = true }) then
+                st.headerFallbackStep = st.headerFallbackStep + 1
+                local fallbackYs = { 2140, 2255, 2088 }
+                local tapY = fallbackYs[st.headerFallbackStep] or 2140
+                r.resetStagnation()
+                st.actTicks = 0
+                st.pinOpenSettleTicks = 0
+                st.fromTutorialHand = false
+                st.awaitingWorldCard = true
+                st.postGotoViewWaitTicks = 0
+                r.tap(720, tapY, {
+                    attach = "center",
+                    label = "intel_card_header_goto_" .. tostring(st.headerFallbackStep),
+                    afterMs = delay + 1150,
+                })
+                r.trace("intel_goto_view", {
+                    anchor = "modal_intel_card_header_720p",
+                    step = st.headerFallbackStep,
+                    tapY = tapY,
+                })
+                return
             end
         end
 

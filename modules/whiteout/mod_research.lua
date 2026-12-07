@@ -13,9 +13,9 @@ local M = {}
 -- 3 columns x 4 vertical bands in 1440x3200 base coordinates (attach="center") for enumerating ALL visible
 -- unmaxed research nodes in a viewport (even when top/left unmaxed nodes are Academy-prereq-locked).
 local VISUAL_SCAN_BANDS = {
-    { 100, 620, 520, 1260 },
-    { 520, 620, 920, 1260 },
-    { 920, 620, 1340, 1260 },
+    { 100, 560, 520, 1260 },
+    { 520, 560, 920, 1260 },
+    { 920, 560, 1340, 1260 },
     { 100, 1220, 520, 1880 },
     { 520, 1220, 920, 1880 },
     { 920, 1220, 1340, 1880 },
@@ -43,6 +43,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onNoEligibleTech = opts.onNoEligibleTech
     local onAcademyPrereqJump = opts.onAcademyPrereqJump
+    local onFinish = opts.onFinish
+    local ignorePrereqCache = opts.ignorePrereqCache == true
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -194,6 +196,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             tried = tried,
             prereqLocked = prereqLocked,
         })
+        if type(onFinish) == "function" then
+            onFinish(finalReason)
+        end
         if nextState then return nextState end
         r.succeed("research_complete")
     end
@@ -204,7 +209,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if st.tabStats and st.tabStats[st.currentTab] then
                 st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
             end
-            nav.persistDelete(r, "research_prereq_locked_until_ts")
+            nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+            -- Wave 56.73 (ISS-db1e1385): Starting/completing tech can shift the game's Tier auto-scroll viewport,
+            -- so invalidate the TTL-bounded MAX-node coordinate cache whenever a research starts cleanly!
+            nav.persistDelete(r, "research_maxed_nodes_v2")
+            nav.persistDelete(r, "research_maxed_nodes_v2_ts")
             if summary then
                 summary.researchStarted = (summary.researchStarted or 0) + 1
             end
@@ -239,12 +248,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
         r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
     end
 
-    -- Wave 56.72 (Ops Wave 37 / mumu2 ISS-358bfb01): Monotonic persisted cache of confirmed MAXed tech nodes
-    -- (`tab:scroll:qx:qy`) — a MAXed tech never un-maxes, so skipping them in 0 taps prevents 720p runs from
-    -- burning 20+ rounds re-opening MAX modals on Tabs 1 & 2 before reaching startable Tab 3 nodes!
+    -- Wave 56.72 + Wave 56.73 (ISS-358bfb01 / ISS-db1e1385): TTL-bounded (1800s) persisted cache of confirmed MAXed
+    -- tech nodes (`research_maxed_nodes_v2`, auto-cleared on `research_started`). Cleanly bypasses any stale v1 entries
+    -- left by the legacy 720p MAX false-hit bug and prevents Tier auto-scroll shifts from ever starving a screen bucket!
+    local MAXED_CACHE_TTL_SEC = 1800
     local function loadPersistedMaxedNodes(r)
         local map = {}
-        local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+        local ts = tonumber(nav.persistGet(r, "research_maxed_nodes_v2_ts"))
+        if type(ts) == "number" and (os.time() - ts) > MAXED_CACHE_TTL_SEC then
+            nav.persistDelete(r, "research_maxed_nodes_v2")
+            nav.persistDelete(r, "research_maxed_nodes_v2_ts")
+            return map
+        end
+        local raw = nav.persistGet(r, "research_maxed_nodes_v2")
         if type(raw) == "string" and raw ~= "" then
             for tok in string.gmatch(raw, "[^|]+") do
                 if tok ~= "" then
@@ -257,7 +273,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function rememberPersistedMaxedNode(r, nodeKey)
         if type(nodeKey) ~= "string" or nodeKey == "" then return end
-        local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+        local raw = nav.persistGet(r, "research_maxed_nodes_v2")
         local list, seen = {}, {}
         if type(raw) == "string" and raw ~= "" then
             for tok in string.gmatch(raw, "[^|]+") do
@@ -272,7 +288,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             while #list > 64 do
                 table.remove(list, 1)
             end
-            nav.persistSet(r, "research_maxed_nodes_v1", table.concat(list, "|"))
+            nav.persistSet(r, "research_maxed_nodes_v2", table.concat(list, "|"))
+            nav.persistSet(r, "research_maxed_nodes_v2_ts", os.time())
         end
     end
 
@@ -358,16 +375,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     and ((anchors.quick_queue_builder1_busy_go
                         and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
                 if st.builder1Idle then
-                    nav.persistDelete(r, "research_prereq_locked_until_ts")
+                    nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
                 end
-                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
-                local prereqCacheActive = type(prereqUntil) == "number"
+                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
+                local prereqCacheActive = (not ignorePrereqCache)
+                    and type(prereqUntil) == "number"
                     and os.time() < prereqUntil
                 if anchors.quick_queue_research_idle_go
                     and r.exists("quick_queue_research_idle_go", { quiet = true }) then
-                    -- Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf): When Academy was recently confirmed 100% prereq-locked
-                    -- AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`), close Quick-Queue cleanly
-                    -- without wasting 30+ actions re-scanning locked tech nodes; auto-unlocks the instant Builder 1 is idle!
+                    -- Wave 56.22 + Wave 56.73 (ISS-ef42af76 / ISS-db1e1385): When Academy was recently confirmed 100% prereq-locked
+                    -- under v2 (`research_prereq_locked_until_ts_v2`) AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`),
+                    -- close Quick-Queue cleanly without wasting 30+ actions; auto-unlocks when Builder 1 is idle or `ignorePrereqCache=true`!
                     if prereqCacheActive and st.builder1Busy then
                         st.noEligible = true
                         st.prereqLockedBuilderBusy = true
@@ -918,7 +936,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and not st.builder1Idle
             if allPrereqLocked then
                 st.prereqLockedBuilderBusy = true
-                nav.persistSet(r, "research_prereq_locked_until_ts", os.time() + (st.builder1Busy and 3600 or 1800))
+                nav.persistSet(r, "research_prereq_locked_until_ts_v2", os.time() + (st.builder1Busy and 3600 or 1800))
                 r.trace("research_prereq_locked_builder_busy", {
                     source = "tree_scan",
                     tried = st.triedCount,
@@ -969,6 +987,98 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     return sEnter
+end
+
+-- Wave 56.73 (Ops Wave 38 / ISS-db1e1385): PR #48 3-Phase Homing Solo Test Driver (`soloModule == "research"` or `"mod_research"` ONLY;
+-- ZERO effect on normal 24/7 autoloop). Verifies Tab 1 (`发展`) unstarted (`0/3`) & partial (`1/3`) research starts across 3 resolutions,
+-- zero-spend yellow diamond guards, and clean Tab 1 -> Tab 2 fallback + post-homing to City HUD!
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+    opts = opts or {}
+    local delay = tracker.actionDelayMs
+    local maxHomingSteps = tonumber(opts.maxHomingSteps) or 10
+    local sHoming = "homing_to_city"
+    local sDone = "research_solo_done"
+    local solo = {
+        homingSteps = 0,
+        lastReason = nil,
+        exitSteps = 0,
+    }
+
+    local params = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+    local soloIgnorePrereq = true
+    if opts.ignorePrereqCache ~= nil then
+        soloIgnorePrereq = opts.ignorePrereqCache == true
+    elseif params.ignorePrereqCache ~= nil then
+        soloIgnorePrereq = params.ignorePrereqCache == true
+    end
+    if type(params.seedPersist) == "table" then
+        for sk, sv in pairs(params.seedPersist) do
+            if type(sk) == "string" and sk ~= "" then
+                if type(sv) == "table" and tonumber(sv.offsetFromNowSec) then
+                    nav.persistSet(rt, sk, os.time() + tonumber(sv.offsetFromNowSec))
+                else
+                    nav.persistSet(rt, sk, sv)
+                end
+            end
+        end
+    end
+
+    local sResearchEnter = M.registerFlow(rt, tracker, anchors, {
+        prefix = "research_solo",
+        nextState = sDone,
+        ignorePrereqCache = soloIgnorePrereq,
+        onFinish = function(reason)
+            solo.lastReason = reason
+        end,
+    })
+
+    rt.state(sHoming, function(r)
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("research_pre_homing_city", {})
+            end
+            solo.homingSteps = 0
+            return sResearchEnter
+        end
+        if nav.isResearchScreen(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("research_dirty_start_tree", {})
+            end
+            solo.homingSteps = 0
+            return sResearchEnter
+        end
+        solo.homingSteps = solo.homingSteps + 1
+        if solo.homingSteps > maxHomingSteps then
+            r.fail("HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    rt.state(sDone, function(r)
+        if nav.isInCity(r, anchors) then
+            if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+                r.captureEvidence("research_post_homing_city", { reason = solo.lastReason or "research_complete" })
+            end
+            r.trace("research_solo_done", { reason = solo.lastReason or "research_complete" })
+            r.succeed("research_solo_complete:" .. tostring(solo.lastReason or "research_complete"))
+            return
+        end
+        solo.exitSteps = solo.exitSteps + 1
+        if solo.exitSteps > 8 then
+            r.fail("POST_HOMING_FAILED")
+            return
+        end
+        if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.key("back", { afterMs = delay + 550 })
+            r.resetStagnation()
+        end
+    end)
+
+    return sHoming
 end
 
 return M

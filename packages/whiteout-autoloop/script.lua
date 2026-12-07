@@ -5909,14 +5909,15 @@ tapOffset = { -18, 12 },
 attach = "center",
 },
 modal_get_more_header = {
-mainColor = "0x618AC1",
-offsets = "96|-13|0xFFFFFF,-96|0|0x2E4F81,64|24|0x4A6C9F,-32|-25|0x9FABBE,128|48|0x6188C1,-64|24|0x3D5D90,32|-49|0x6189C1",
-region = { 526, 581, 914, 744 },
-similarity = 92,
+mainColor = "0x6288C2",
+offsets = "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF",
+region = { 145, 540, 915, 720 },
+similarity = 91,
 minScore = 0.96,
 fallback = false,
 strictRegion = true,
 tapOffset = { 0, 0 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 modal_get_more_close_x = {
@@ -6180,14 +6181,14 @@ tapOffset = { 111, -36 },
 attach = "center",
 },
 research_node_unmaxed = {
-mainColor = "0xF7F6E9",
-offsets = "-44|0|0x12365B,44|0|0x12395F,-70|0|0x0D467E,70|0|0x0D457D,68|-42|0x037DC3,-68|-42|0x0083CF,-72|-220|0x0D457D,72|-220|0x0D457D,0|-228|0x03A5FF",
-region = { 100, 620, 1340, 2900 },
-similarity = 86,
+mainColor = "0x017DC3",
+offsets = "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D",
+region = { 100, 560, 1340, 2900 },
+similarity = 91,
 minScore = 0.95,
 fallback = false,
 strictRegion = true,
-tapOffset = { 0, -110 },
+tapOffset = { -64, -75 },
 capture = { 1440, 3200 },
 attach = "center",
 },
@@ -6279,12 +6280,13 @@ attach = "center",
 btn_intel_goto_view_blue = {
 mainColor = "0x4FA5FC",
 offsets = "-87|-11|0x17181B,131|-23|0xC2C3C5,87|22|0x3B7EC1,44|-34|0xFEFEFE,-174|33|0x4EA5FD",
-region = { 451, 2071, 989, 2244 },
+region = { 451, 2071, 989, 2400 },
 similarity = 92,
 minScore = 0.96,
 fallback = false,
 strictRegion = true,
 tapOffset = { 0, -14 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 btn_intel_goto_view_blue_720p = {
@@ -11001,6 +11003,7 @@ tutorialHandUnblocks = 0,
 fromTutorialHand = false,
 intelReopenTries = 0,
 worldExitTries = 0,
+headerFallbackStep = 0,
 }
 local function resetFlow()
 st.enterTicks = 0
@@ -11029,6 +11032,7 @@ st.tutorialHandUnblocks = 0
 st.fromTutorialHand = false
 st.intelReopenTries = 0
 st.worldExitTries = 0
+st.headerFallbackStep = 0
 tracker.inWildernessEntry = false
 tracker.wildernessModalJustClosed = false
 end
@@ -11221,6 +11225,7 @@ st.lastPinX = -1
 st.lastPinY = -1
 st.awaitingWorldCard = false
 st.postGotoViewWaitTicks = 0
+st.headerFallbackStep = 0
 tracker.intelEmptyUntilTs = nil
 nav.persistDelete(r, "intel_empty_until_ts")
 r.resetStagnation()
@@ -11267,6 +11272,7 @@ st.attempts = st.attempts + 1
 st.pinOpenSettleTicks = 0
 st.awaitingWorldCard = false
 st.postGotoViewWaitTicks = 0
+st.headerFallbackStep = 0
 tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
 st.actTicks = 0
 r.trace("intel_open_pin", { pin = pinName, x = px, y = py })
@@ -11361,7 +11367,7 @@ st.exitTicks = 0
 return sExit
 end
 if not nav.isBagScreen(r, anchors) and not nav.isOnCityOrWorldHud(r, anchors) then
-for _, gotoKey in ipairs({ "btn_intel_goto_view_blue", "btn_intel_goto_view_blue_720p", "modal_intel_card_header_720p" }) do
+for _, gotoKey in ipairs({ "btn_intel_goto_view_blue", "btn_intel_goto_view_blue_720p" }) do
 if anchors[gotoKey] then
 local px, py, m = r.find(gotoKey, { quiet = true })
 if px and not (tracker.isSameSpot(gotoKey, px, py) and tracker.streak >= 3) then
@@ -11371,11 +11377,35 @@ st.pinOpenSettleTicks = 0
 st.fromTutorialHand = false
 st.awaitingWorldCard = true
 st.postGotoViewWaitTicks = 0
+st.headerFallbackStep = 0
 tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
 r.trace("intel_goto_view", { anchor = gotoKey })
 return
 end
 end
+end
+if anchors.modal_intel_card_header_720p and st.headerFallbackStep < 3
+and r.exists("modal_intel_card_header_720p", { quiet = true }) then
+st.headerFallbackStep = st.headerFallbackStep + 1
+local fallbackYs = { 2140, 2255, 2088 }
+local tapY = fallbackYs[st.headerFallbackStep] or 2140
+r.resetStagnation()
+st.actTicks = 0
+st.pinOpenSettleTicks = 0
+st.fromTutorialHand = false
+st.awaitingWorldCard = true
+st.postGotoViewWaitTicks = 0
+r.tap(720, tapY, {
+attach = "center",
+label = "intel_card_header_goto_" .. tostring(st.headerFallbackStep),
+afterMs = delay + 1150,
+})
+r.trace("intel_goto_view", {
+anchor = "modal_intel_card_header_720p",
+step = st.headerFallbackStep,
+tapY = tapY,
+})
+return
 end
 end
 for _, rescueKey in ipairs({ "btn_intel_rescue_green", "btn_intel_rescue_green_720p" }) do
@@ -22161,9 +22191,9 @@ package.preload["whiteout.mod_research"] = function(...)
 local nav = require("whiteout.common_nav")
 local M = {}
 local VISUAL_SCAN_BANDS = {
-{ 100, 620, 520, 1260 },
-{ 520, 620, 920, 1260 },
-{ 920, 620, 1340, 1260 },
+{ 100, 560, 520, 1260 },
+{ 520, 560, 920, 1260 },
+{ 920, 560, 1340, 1260 },
 { 100, 1220, 520, 1880 },
 { 520, 1220, 920, 1880 },
 { 920, 1220, 1340, 1880 },
@@ -22188,6 +22218,8 @@ local nextState = opts.nextState
 local summary = opts.summary
 local onNoEligibleTech = opts.onNoEligibleTech
 local onAcademyPrereqJump = opts.onAcademyPrereqJump
+local onFinish = opts.onFinish
+local ignorePrereqCache = opts.ignorePrereqCache == true
 local delay = tracker.actionDelayMs
 local sEnter = prefix .. "_enter"
 local sTree = prefix .. "_tree"
@@ -22331,6 +22363,9 @@ reason = finalReason,
 tried = tried,
 prereqLocked = prereqLocked,
 })
+if type(onFinish) == "function" then
+onFinish(finalReason)
+end
 if nextState then return nextState end
 r.succeed("research_complete")
 end
@@ -22340,7 +22375,9 @@ st.startedAny = true
 if st.tabStats and st.tabStats[st.currentTab] then
 st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
 end
-nav.persistDelete(r, "research_prereq_locked_until_ts")
+nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+nav.persistDelete(r, "research_maxed_nodes_v2")
+nav.persistDelete(r, "research_maxed_nodes_v2_ts")
 if summary then
 summary.researchStarted = (summary.researchStarted or 0) + 1
 end
@@ -22371,9 +22408,16 @@ return
 end
 r.tap(tabTap.x, tabTap.y, { attach = "top", label = tabTap.label, afterMs = delay + 550 })
 end
+local MAXED_CACHE_TTL_SEC = 1800
 local function loadPersistedMaxedNodes(r)
 local map = {}
-local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+local ts = tonumber(nav.persistGet(r, "research_maxed_nodes_v2_ts"))
+if type(ts) == "number" and (os.time() - ts) > MAXED_CACHE_TTL_SEC then
+nav.persistDelete(r, "research_maxed_nodes_v2")
+nav.persistDelete(r, "research_maxed_nodes_v2_ts")
+return map
+end
+local raw = nav.persistGet(r, "research_maxed_nodes_v2")
 if type(raw) == "string" and raw ~= "" then
 for tok in string.gmatch(raw, "[^|]+") do
 if tok ~= "" then
@@ -22385,7 +22429,7 @@ return map
 end
 local function rememberPersistedMaxedNode(r, nodeKey)
 if type(nodeKey) ~= "string" or nodeKey == "" then return end
-local raw = nav.persistGet(r, "research_maxed_nodes_v1")
+local raw = nav.persistGet(r, "research_maxed_nodes_v2")
 local list, seen = {}, {}
 if type(raw) == "string" and raw ~= "" then
 for tok in string.gmatch(raw, "[^|]+") do
@@ -22400,7 +22444,8 @@ list[#list + 1] = nodeKey
 while #list > 64 do
 table.remove(list, 1)
 end
-nav.persistSet(r, "research_maxed_nodes_v1", table.concat(list, "|"))
+nav.persistSet(r, "research_maxed_nodes_v2", table.concat(list, "|"))
+nav.persistSet(r, "research_maxed_nodes_v2_ts", os.time())
 end
 end
 local function findNextVisualUnmaxedNode(r)
@@ -22475,10 +22520,11 @@ st.builder1Busy = (not st.builder1Idle)
 and ((anchors.quick_queue_builder1_busy_go
 and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
 if st.builder1Idle then
-nav.persistDelete(r, "research_prereq_locked_until_ts")
+nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
 end
-local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
-local prereqCacheActive = type(prereqUntil) == "number"
+local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
+local prereqCacheActive = (not ignorePrereqCache)
+and type(prereqUntil) == "number"
 and os.time() < prereqUntil
 if anchors.quick_queue_research_idle_go
 and r.exists("quick_queue_research_idle_go", { quiet = true }) then
@@ -22984,7 +23030,7 @@ or (nonMaxedTried >= 3 and not st.startedAny))
 and not st.builder1Idle
 if allPrereqLocked then
 st.prereqLockedBuilderBusy = true
-nav.persistSet(r, "research_prereq_locked_until_ts", os.time() + (st.builder1Busy and 3600 or 1800))
+nav.persistSet(r, "research_prereq_locked_until_ts_v2", os.time() + (st.builder1Busy and 3600 or 1800))
 r.trace("research_prereq_locked_builder_busy", {
 source = "tree_scan",
 tried = st.triedCount,
@@ -23031,6 +23077,89 @@ return finish(r, "exit_timeout")
 end
 end)
 return sEnter
+end
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+opts = opts or {}
+local delay = tracker.actionDelayMs
+local maxHomingSteps = tonumber(opts.maxHomingSteps) or 10
+local sHoming = "homing_to_city"
+local sDone = "research_solo_done"
+local solo = {
+homingSteps = 0,
+lastReason = nil,
+exitSteps = 0,
+}
+local params = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or {}
+local soloIgnorePrereq = true
+if opts.ignorePrereqCache ~= nil then
+soloIgnorePrereq = opts.ignorePrereqCache == true
+elseif params.ignorePrereqCache ~= nil then
+soloIgnorePrereq = params.ignorePrereqCache == true
+end
+if type(params.seedPersist) == "table" then
+for sk, sv in pairs(params.seedPersist) do
+if type(sk) == "string" and sk ~= "" then
+if type(sv) == "table" and tonumber(sv.offsetFromNowSec) then
+nav.persistSet(rt, sk, os.time() + tonumber(sv.offsetFromNowSec))
+else
+nav.persistSet(rt, sk, sv)
+end
+end
+end
+end
+local sResearchEnter = M.registerFlow(rt, tracker, anchors, {
+prefix = "research_solo",
+nextState = sDone,
+ignorePrereqCache = soloIgnorePrereq,
+onFinish = function(reason)
+solo.lastReason = reason
+end,
+})
+rt.state(sHoming, function(r)
+if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("research_pre_homing_city", {})
+end
+solo.homingSteps = 0
+return sResearchEnter
+end
+if nav.isResearchScreen(r, anchors) then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("research_dirty_start_tree", {})
+end
+solo.homingSteps = 0
+return sResearchEnter
+end
+solo.homingSteps = solo.homingSteps + 1
+if solo.homingSteps > maxHomingSteps then
+r.fail("HOMING_FAILED")
+return
+end
+if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+end
+end)
+rt.state(sDone, function(r)
+if nav.isInCity(r, anchors) then
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("research_post_homing_city", { reason = solo.lastReason or "research_complete" })
+end
+r.trace("research_solo_done", { reason = solo.lastReason or "research_complete" })
+r.succeed("research_solo_complete:" .. tostring(solo.lastReason or "research_complete"))
+return
+end
+solo.exitSteps = solo.exitSteps + 1
+if solo.exitSteps > 8 then
+r.fail("POST_HOMING_FAILED")
+return
+end
+if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+end
+end)
+return sHoming
 end
 return M
 end
@@ -31578,6 +31707,9 @@ end
 if soloMod == "intel" or soloMod == "mod_intel" then
 return modIntel.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
+if soloMod == "research" or soloMod == "mod_research" then
+return modResearch.registerSoloTestFlow(rt, tracker, anchors, opts)
+end
 if soloMod == "quick_troops" or soloMod == "quick_troops_and_barracks" then
 return modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
 prefix = "quick_troops_solo",
@@ -31845,6 +31977,18 @@ local storeUntil = storeDoneSaved + 14400
 if os.time() < storeUntil then
 setEmptyUntil("store", math.max(tonumber(emptyUntilTs["store"]) or 0, storeUntil))
 end
+end
+if nav.persistGet(rt, "wave5673_research_intel_migrated") ~= "1" then
+setPersistedCooldown("research", nil)
+setEmptyUntil("research", nil)
+setEmptyStreak("research", 0)
+nav.persistDelete(rt, "research_prereq_locked_until_ts")
+nav.persistDelete(rt, "research_maxed_nodes_v1")
+setEmptyUntil("intel", nil)
+setEmptyStreak("intel", 0)
+tracker.intelEmptyUntilTs = nil
+nav.persistDelete(rt, "intel_empty_until_ts")
+nav.persistSet(rt, "wave5673_research_intel_migrated", "1")
 end
 end
 local function currentRound()
@@ -32554,7 +32698,7 @@ end,
 onAcademyPrereqJump = function()
 tracker.cameraCenteredOnBuilding = true
 tracker.researchPrereqLocked = false
-nav.persistDelete(rt, "research_prereq_locked_until_ts")
+nav.persistDelete(rt, "research_prereq_locked_until_ts_v2")
 clearEmptyLock("research", true)
 clearCooldown("furnace")
 markCooldown("research", 15, 60)
@@ -32662,7 +32806,7 @@ r.trace("guide_missions_modal_handoff", {})
 return
 end
 if reason == "research_screen_handoff" then
-local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
 local prereqLocked = type(prereqUntil) == "number"
 and os.time() < prereqUntil
 local researchReady = isReady("research")
@@ -32819,14 +32963,14 @@ if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
 tracker._prevCityUpgradesStarted = curCityUpgrades
 clearEmptyLock("research", true)
 tracker.researchPrereqLocked = false
-nav.persistDelete(r, "research_prereq_locked_until_ts")
+nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
 end
 local curResearchYield = summary.researchStarted or 0
 if curResearchYield > (tracker._prevResearchYield or 0) then
 tracker._prevResearchYield = curResearchYield
 clearEmptyLock("research", true)
 tracker.researchPrereqLocked = false
-nav.persistDelete(r, "research_prereq_locked_until_ts")
+nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
 end
 local curGatherYield = summary.gatherDispatched or 0
 if curGatherYield > (tracker._prevGatherYield or 0) then
@@ -33411,7 +33555,7 @@ if tracker.resourcesRefilled then
 tracker.resourcesRefilled = false
 clearEmptyLock("furnace")
 clearCooldown("furnace")
-local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
 local researchPrereqCached = type(prereqUntil) == "number"
 and os.time() < prereqUntil
 if not tracker.researchPrereqLocked and not researchPrereqCached then

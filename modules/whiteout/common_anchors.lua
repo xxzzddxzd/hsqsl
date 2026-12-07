@@ -3591,15 +3591,22 @@ M.CITY_OPS = {
         tapOffset = { -18, 12 },
         attach = "center",
     },
+    -- Wave 56.73 (Ops Wave 38 / ISS-85b2b1a2): Hardened `获取更多` header against 720p/16:9 Research Tech Detail
+    -- & Trials/Alliance modal FPs. Legacy 1-white-pixel generic blue bar false-hit Research modals at y=197..203
+    -- (720p) / y=392..403 (1440x2560) and `单次伤害成就` at y=698 (1440x3200). Replaced with 6 pure-white `0xFFFFFF`
+    -- glyph strokes across all 4 chars (`获`/`取`/`更`/`多`), 2 inter-char blue gaps (`-68|10`, `64|0`), 2 outer
+    -- 4-char width margins (`-162|0`, `162|0`), and left header solid-blue (`-540|0`, rejects Research `(!)` info
+    -- icon), bounded to `y={540..720}` (`1440x3200` center -> `220..400` @16:9, `110..200` @720p).
     modal_get_more_header = {
-        mainColor = "0x618AC1",
-        offsets = "96|-13|0xFFFFFF,-96|0|0x2E4F81,64|24|0x4A6C9F,-32|-25|0x9FABBE,128|48|0x6188C1,-64|24|0x3D5D90,32|-49|0x6189C1",
-        region = { 526, 581, 914, 744 },
-        similarity = 92,
+        mainColor = "0x6288C2",
+        offsets = "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF",
+        region = { 145, 540, 915, 720 },
+        similarity = 91,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     modal_get_more_close_x = {
@@ -3878,15 +3885,21 @@ M.RESEARCH = {
         tapOffset = { 111, -36 },
         attach = "center",
     },
+    -- Wave 56.73 (Ops Wave 38 / ISS-db1e1385 RESEARCH_TAB_STARVATION): Re-extracted via `anchor_extract` from
+    -- `wave38_tab1/phone_tab1_s0.png` (`器材优化II 0/3`) as a compact 56px-tall, icon-free lower-right blue hex bevel
+    -- (`0x017DC3`) + narrow `k/n` pill geometry (`134px` wide vs `160px` wide `MAX` pill; `-131|25|0xBCDCFD` hits bright
+    -- ice-blue left curved rim of `0/3`/`1/3`/`2/3`/`0/1` where `MAX` is dark interior `0x11375B` >170 RGB away, and
+    -- `similarity=91` tolerance=22 strictly separates `0x12365C` pill interior from `0x0D457D` canvas background!).
+    -- Eliminates top-apex `0|-228` artwork occlusion (`器材优化` microscope, `工具改良` lid) AND 720p `MAX`-pill FPs!
     research_node_unmaxed = {
-        mainColor = "0xF7F6E9",
-        offsets = "-44|0|0x12365B,44|0|0x12395F,-70|0|0x0D467E,70|0|0x0D457D,68|-42|0x037DC3,-68|-42|0x0083CF,-72|-220|0x0D457D,72|-220|0x0D457D,0|-228|0x03A5FF",
-        region = { 100, 620, 1340, 2900 },
-        similarity = 86,
+        mainColor = "0x017DC3",
+        offsets = "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D",
+        region = { 100, 560, 1340, 2900 },
+        similarity = 91,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, -110 },
+        tapOffset = { -64, -75 },
         capture = { 1440, 3200 },
         attach = "center",
     },
@@ -3984,19 +3997,24 @@ M.INTEL = {
         tapOffset = { 0, -1 },
         attach = "center",
     },
+    -- Wave 56.73 (Ops Wave 38 / ISS-bf9d4650 FUNNEL_DROP_OFF): Widen bottom y2 2244 -> 2400 (and 720p 950 -> 1030)
+    -- with explicit capture so taller high-tier blue-skull Intel cards whose `前往查看` sits at y~2255 (100px below
+    -- standard y~2156 cards) match directly instead of falling through to header-bar offset taps!
     btn_intel_goto_view_blue = {
         mainColor = "0x4FA5FC",
         offsets = "-87|-11|0x17181B,131|-23|0xC2C3C5,87|22|0x3B7EC1,44|-34|0xFEFEFE,-174|33|0x4EA5FD",
-        region = { 451, 2071, 989, 2244 },
+        region = { 451, 2071, 989, 2400 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, -14 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
-    -- Wave 56.31 (ISS-6c3ab7e0 / mumu2_w10_green_tent_card.png): 720p Intel Mission Card blue `前往查看` (clean glow-free).
-    -- Verified 3/3 TPs (`green_tent_card` + `skull_card` + live card, score>=0.8889, x=329..351, y=920 -> tap 329..351,884), 0/247 FPs!
+    -- Wave 56.31 (ISS-6c3ab7e0 / mumu2_w10_green_tent_card.png): 720p Intel Mission Card blue `前往查看` (clean glow-free;
+    -- keep y2=950 strictly above Research Speedup `一键使用` at y=2257 on 1440x3200; taller cards handled by
+    -- `btn_intel_goto_view_blue` y2=2400 0/975 FP + centered `modal_intel_card_header_720p` multi-height fallback).
     btn_intel_goto_view_blue_720p = {
         mainColor = "0x0573E8",
         offsets = "-103|-72|0x68B2FC,103|-63|0x4FA5FC,52|-27|0xF6F6F6,-77|0|0x0573E8,103|0|0x0573E8,-52|-45|0xBBBBBB,0|-63|0x4FA5FC,52|0|0x0573E8",

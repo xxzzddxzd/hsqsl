@@ -286,6 +286,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "intel" or soloMod == "mod_intel" then
         return modIntel.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.73 (Ops Wave 38 / ISS-db1e1385): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "research"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "research" or soloMod == "mod_research" then
+        return modResearch.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     -- Wave 56.72 (Wave 50 Benchmark Use Case 2): Solo routing for `quick_troops` / `quick_troops_and_barracks` parameterized tier tests
     if soloMod == "quick_troops" or soloMod == "quick_troops_and_barracks" then
         return modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
@@ -563,6 +568,20 @@ function M.register(rt, tracker, anchors, opts)
             if os.time() < storeUntil then
                 setEmptyUntil("store", math.max(tonumber(emptyUntilTs["store"]) or 0, storeUntil))
             end
+        end
+        -- Wave 56.73 (Ops Wave 38 / ISS-db1e1385 + ISS-bf9d4650): One-shot migration on upgrade from v1.50.72 -> v1.50.73
+        -- clears any poisoned v1.50.72 Research/Intel empty backoffs & legacy unversioned prereq/MAX caches ONCE!
+        if nav.persistGet(rt, "wave5673_research_intel_migrated") ~= "1" then
+            setPersistedCooldown("research", nil)
+            setEmptyUntil("research", nil)
+            setEmptyStreak("research", 0)
+            nav.persistDelete(rt, "research_prereq_locked_until_ts")
+            nav.persistDelete(rt, "research_maxed_nodes_v1")
+            setEmptyUntil("intel", nil)
+            setEmptyStreak("intel", 0)
+            tracker.intelEmptyUntilTs = nil
+            nav.persistDelete(rt, "intel_empty_until_ts")
+            nav.persistSet(rt, "wave5673_research_intel_migrated", "1")
         end
     end
 
@@ -1333,7 +1352,7 @@ function M.register(rt, tracker, anchors, opts)
         onAcademyPrereqJump = function()
             tracker.cameraCenteredOnBuilding = true
             tracker.researchPrereqLocked = false
-            nav.persistDelete(rt, "research_prereq_locked_until_ts")
+            nav.persistDelete(rt, "research_prereq_locked_until_ts_v2")
             clearEmptyLock("research", true)
             clearCooldown("furnace")
             markCooldown("research", 15, 60)
@@ -1444,7 +1463,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "research_screen_handoff" then
-                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+                local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
                 local prereqLocked = type(prereqUntil) == "number"
                     and os.time() < prereqUntil
                 local researchReady = isReady("research")
@@ -1609,14 +1628,14 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevCityUpgradesStarted = curCityUpgrades
             clearEmptyLock("research", true)
             tracker.researchPrereqLocked = false
-            nav.persistDelete(r, "research_prereq_locked_until_ts")
+            nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
         end
         local curResearchYield = summary.researchStarted or 0
         if curResearchYield > (tracker._prevResearchYield or 0) then
             tracker._prevResearchYield = curResearchYield
             clearEmptyLock("research", true)
             tracker.researchPrereqLocked = false
-            nav.persistDelete(r, "research_prereq_locked_until_ts")
+            nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
@@ -2343,7 +2362,7 @@ function M.register(rt, tracker, anchors, opts)
             tracker.resourcesRefilled = false
             clearEmptyLock("furnace")
             clearCooldown("furnace")
-            local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts"))
+            local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
             local researchPrereqCached = type(prereqUntil) == "number"
                 and os.time() < prereqUntil
             if not tracker.researchPrereqLocked and not researchPrereqCached then

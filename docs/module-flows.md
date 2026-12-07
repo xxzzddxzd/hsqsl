@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.70`**（Wave 56.70 / Ops Wave 35 `ISS-3a7bacfe` 待机唤醒快捷队列去重与 `<=2` 封顶 + `ISS-45805357` `loop_furnace_open` 有限居中阶段重置停滞计数 + Wave 56.69 `ISS-2dcc1bab`/`ISS-a3acab7f`/P0 `ISS-6072306a`，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`418` 个无损视觉锚点**、`35` 个主调度入口 / `40` 个业务与共享子流；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + **Wave 46 声明式经济策略图谱 `gmide.economy.json` (`_G.GM_ECONOMY_POLICY`) 与全链路 `rt.canSpend()`/`rt.commitSpend()` 消费门禁** + 10/10 共享叶子 + Phase 2 十四大业务模块 **34 / 39 = 87.2% 建成 + 133 runtime edges**！）
+> **对应代码基线**：**`whiteout-autoloop v1.50.73`**（Wave 56.73 / Ops Wave 38 `ISS-db1e1385` 三端研究 Tab 1 无遮挡窄胶囊 `research_node_unmaxed` 35/35 TP 0% FP + 版本化 `research_maxed_nodes_v2`/`research_prereq_locked_until_ts_v2` + 一次性升级迁移清旧锁 + `solo_research` 6 场景回归、`ISS-bf9d4650` 加高蓝骷髅情报卡 `btn_intel_goto_view_blue` `y2=2400` 0% FP + `modal_intel_card_header_720p` 居中多高度回退 + `solo_intel` 9 场景回归；承接 Wave 56.72 `gmide.conditions.json` / Wave 50 联盟五子项门控与 OCR>=25 + 采矿/训兵参数化输入，`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`425` 个无损视觉锚点**、`23/23` 离线单测套件 `104/104` 场景全绿；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + **Wave 46 声明式经济策略图谱 `gmide.economy.json` (`_G.GM_ECONOMY_POLICY`)**！）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防 + 策略图谱硬锁）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；`gmide.economy.json` 永久锁定 `cat.cash_premium` / `currency.real_cash` / `currency.frost_star` / `currency.diamond` / `currency.diamond_instant` 为 `hard_forbidden`，同时按用途/去向边/场景门控加速道具、联盟商店、游荡商人、按需资源箱与英雄养成消耗；全部打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,11 +27,11 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.70`）
+## 全局模块总览表（Master Module Overview · `v1.50.73`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.70`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)** + **`gmide.economy.json` Wave 46 策略门禁**）
-> 经济策略：[gmide.economy.json](file:///home/antigravity/xxzzddxzd/hsqsl/gmide.economy.json)（Dashboard Tab 6 / `gm-tool --economy-graph` 双向同步，打包时编译内嵌至 `_G.GM_ECONOMY_POLICY`）
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`418` 锚点）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.73`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)** + **`gmide.economy.json` Wave 46 策略门禁** + **`gmide.conditions.json` Wave 50 条件策略**）
+> 经济策略：[gmide.economy.json](file:///home/antigravity/xxzzddxzd/hsqsl/gmide.economy.json) · 条件策略：[gmide.conditions.json](file:///home/antigravity/xxzzddxzd/hsqsl/gmide.conditions.json)
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`425` 锚点）
 
 | 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.70 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
@@ -92,7 +92,11 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.71` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)**、**Wave 46 声明式游戏经济策略图谱（`gmide.economy.json` → `_G.GM_ECONOMY_POLICY` + `rt.canSpend`/`rt.commitSpend` 全链路消费门禁）**与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈：
+`whiteout-autoloop v1.50.73` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`** 三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)**、**Wave 46 声明式游戏经济策略图谱（`gmide.economy.json` → `_G.GM_ECONOMY_POLICY` + `rt.canSpend`/`rt.commitSpend` 全链路消费门禁）**、**Wave 50 条件策略（`gmide.conditions.json` → `_G.GM_MODULE_POLICY`）**与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈：
+- **Wave 56.73（Ops Wave 38 / `ISS-85b2b1a2` + `ISS-db1e1385` + `ISS-bf9d4650` — 720p `modal_get_more_header` 误触根治 + 三端研究 Tab 1 反饿死 + 情报加高卡回退修复）**：
+  - **`ISS-85b2b1a2`（`modal_get_more_header` 720p/16:9/20:9 弹窗误触根治）**：旧版 `modal_get_more_header` 仅含 1 个白字点与泛化蓝条色且纵向延至 `y2=744`，导致 720p 科研详情弹窗（`y=197..203`）、16:9 科研详情（`y=392..403`）、720p 联盟弹窗（`y=194`）及 20:9/720p `单次伤害成就`（`y=698`/`153`）误判触发 `ZERO_SPEND_MODAL_HAZARD_TAP`（实测 0 钻消耗）。现从三分辨率无损真样本重提 12 点高对比度签名：覆盖 `获取更多` 四字全部 6 处纯白 `0xFFFFFF` 笔画、2 处字间蓝缝（`-68|10`、`64|0`）、2 处四字外侧纯蓝边界（`±162|0`，排斥 5–6 字标题）及左侧纯蓝栏位（`-540|0`，正面击穿科研详情左上 `(!)` 信息图标），配合显式 `capture={1440,3200}`、`attach="center"`、`strictRegion=true`、`sim=91` 与紧致纵向搜索区 `region={145,540,915,720}`（映射 16:9 `220..400` / 720p `110..200`，兼容全部点位落于区域内）；Tier 2 全量 1,132 张三分辨率语料验证 **15/15 TP (100.00%)、0/1,117 FP (0.00%)**。
+  - **`ISS-db1e1385`（研究 Tab 1 饿死根治）**：重构 56px 紧凑无图标遮挡 `research_node_unmaxed`（35/35 TP, 0% FP）、顶带 `y1=560`、版本化 `research_maxed_nodes_v2`（1800s TTL）/ `research_prereq_locked_until_ts_v2` + `wave5673_research_intel_migrated` 一次性清旧锁与 `soloModule="research"` 6 场景回归。
+  - **`ISS-bf9d4650`（情报 `intel_goto_view` 漏斗加固）**：加宽 `btn_intel_goto_view_blue` 至 `y2=2400` 适配加高蓝骷髅卡，并将 `modal_intel_card_header_720p` 回退点击改为水平居中多高度（`2140→2255→2088`）消除右漂。
 - **Wave 56.71（Ops Wave 36 / `ISS-fa713592` (`hsqsl#48`) + `ISS-d63726f2` (`hsqsl#51`) + `ISS-60c8c1e2` + `ISS-f88b9c42` + P0 `modal_alliance_switch_close_x` 野外零消费护盾）**：
   - **P0 `modal_alliance_switch_close_x` 野外付费栏零误触根治**：重提 `modal_alliance_switch_close_x` 至蓝底 `温馨提示` 顶栏 + 顶栏外深蓝暗遮罩 + 浅蓝卡面，收紧短位移 `tapOffset={447,-39}` 直落右上 `×`（全量 828 图 **3/3 TP, 0/825 = 0.00% FP**），全仓所有调用点严格排除主城/野外 HUD；并在 `common_nav.dismissModalCloseX` 新增顶层防御护栏，若主城/野外 HUD 可见且任何关闭 `×` 落点落入右上付费栏（`bx > 1140, byTop < 920`，覆盖商城/`+`/超值活动/首充），直接拒点并发射 `modal_close_paid_rail_blocked`。
   - **双端强制手势 `tutorial_hand_up`（情报 Lv.6 英雄图钉）+ 全屏 `tutorial_hand_ur`（野外警戒塔 `0:00:02`）**：全量 828 图验证 `tutorial_hand_up` **6/6 TP, 0/808 FP**、`tutorial_hand_ur` **8/8 TP, 0/820 FP**（`mumu1 1440×2560` + `mumu2 720×1280` 均为 `score=1.0`，`tapOffset={180,-132}` 覆盖手势往复动画中心）；`common_nav.tryTapSubscreenTutorialHand` 支持 `allowWorldMap=true` 且在野外严格封锁右上付费栏 `bx > 1140, byTop < 850` 与右下付费栏 `bx > 1050, byBottom < 520`（警戒塔 `bx~1320, byTop~1080` 安全通过）；`mod_autoloop.lua` 跨冷却直派 `intel_tutorial_hand` 并在野外即刻解阻塞强制手势。
@@ -913,6 +917,7 @@ steps:
 exit_condition: 批量补足缺口 / 背包补货达 6 组 / 总使用达 8 次 / 无白名单资源箱 → 返回主城
 zero_spend_guard: >
   获取更多严禁点黄色「购买并使用」/ 黄色钻钮与底部「一键补齐所有」；
+  Wave 56.73 (`ISS-85b2b1a2`) 已将 `modal_get_more_header` 加固为四字 6 纯白笔画 + 2 字间蓝缝 + ±162 四字外缘 + `-540|0` 左栏无 `(!)` 图标 12 点签名与 `region={145,540,915,720}`（全量 1,132 图 15/15 TP、0.00% FP），杜绝科研/成就/联盟弹窗误判。
   背包严禁选中顶部钻石袋，refillMode 下未显式选中白名单箱子时拒绝点「使用」
 review_notes: "" # <-- Wave 54 (Gap #03) 已全面启用左侧零钻绿色批量按钮 (×N)，兼顾精准补货与防仓库溢出
 ```
@@ -1083,13 +1088,16 @@ cooldown:
   normal: 60 轮 / 210s
   on_no_eligible_tech: 指数退避 600s → 1200s → 1800s (EMPTY_BACKOFF_SCHEDULE.research + emptyLock 防待机提前唤醒；全前置锁且队列1施工忙时写 1h `_G.GM_RESEARCH_PREREQ_LOCKED_UNTIL_TS` 快捷队列零浪费秒退缓存，队列1空闲或 `cityUpgradesStarted` 即秒清锁)
   on_academy_prereq_jump: research 设 15 轮 / 60s，并立即清空 furnace 冷却去升科研所
-visual_scanner: # Wave 55 (Gap #02) + Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf)
-  anchor: research_node_unmaxed
-  grid_bands: 12 (3 列 × 4 纵向带 VISUAL_SCAN_BANDS，1440×3200 基准 attach="center")
+visual_scanner: # Wave 55 + Wave 56.69/56.72 + Wave 56.73 (ISS-db1e1385 RESEARCH_TAB_STARVATION)
+  anchor: research_node_unmaxed (56px 紧凑无图标遮挡右下蓝边 `0x017DC3` + 窄 `k/n` 胶囊几何 `134px` vs `MAX` `160px`，`sim=91` 严隔胶囊内底与画布，`tapOffset={-64,-75}`；全 975 张三分辨率语料 35/35 TP 0% FP)
+  grid_bands: 12 (3 列 × 4 纵向带 VISUAL_SCAN_BANDS，顶带 y1=560 覆盖 `1440×3200`/`1440×2560`/`720×1280` 顶行未满节点，attach="center")
+  maxed_cache: research_maxed_nodes_v2 (1800s TTL，且每次 `research_started` 自动清空防止 Tier 自动滚动后坐标桶脏缓存)
+  prereq_cache: research_prereq_locked_until_ts_v2 (版本化前置锁丢弃 v1.50.72 脏锁 + `mod_autoloop` `wave5673_research_intel_migrated` 一次性升级清旧退避；`opts.ignorePrereqCache=true` 供 `soloModule="research"` 实机验证直入科技树)
   tabs: [发展 (265,365), 经济 (720,365), 战斗 (1175,365)]
-  max_scrolls_per_tab: 2 (swipe 720,2250 -> 720,1050)
+  max_scrolls_per_tab: 4 (swipe 720,2250 -> 720,1050)
   max_free_research_speedups: 8 (btn_speedup_use_blue ONLY)
-  telemetry_alignment: 发出 research_started / research_busy / research_prereq_locked_builder_busy / research_done(reason=prereq_locked_builder_busy 等) 对齐 progressionMetrics & visitEffectiveness
+  solo_test: soloModule="research" (6 场景 `solo_research_scenarios.json`：Tab 1 `0/3` 1440×3200、Tab 1 `1/3` 1440×2560、Tab 1 `0/3` 720×1280 `btn_research_start_blue_720p`、P0 黄钻 `立即完成` 拒点守卫、Solo 忽略活跃 v2 前置锁直入、主循环升级忽略旧版 v1 前置锁)
+  telemetry_alignment: 发出 research_started / research_busy / research_tab_scan_summary / research_prereq_locked_builder_busy / research_done 对齐 progressionMetrics & visitEffectiveness
 steps:
   - step: 1
     screen: 快捷队列「城镇」页
@@ -1100,33 +1108,33 @@ steps:
   - step: 3
     screen: 科技研究树 (research_screen_marker，参考 Plate 17 右图)
     action: >
-      视觉扫描 12 个网格带定位未尝试的 research_node_unmaxed（跳过 MAX 与灰锁节点）→
-      当前视口无节点则纵向滚动（每标签最多 2 次）→ 依次扫完发展 / 经济 / 战斗三树
+      视觉扫描 12 个网格带 (y1=560..2940) 定位未尝试的 research_node_unmaxed（56px 窄胶囊+蓝边锚点天然跳过全部 MAX 与灰锁节点，免疫 `器材优化` 显微镜 / `工具改良` 箱盖顶部溢出与 `木材采集` 原木遮挡）→
+      当前视口无节点则纵向滚动（每标签最多 4 次，scroll>=2 无开研无锁时以双分辨率 `research_node_locked_grey*` 灰锁探针确认前置锁）→ 依次扫完发展 / 经济 / 战斗三树并输出 `research_tab_scan_summary`
   - step: 4
     screen: 科技详情弹窗 / 获取更多 / 免费加速
     action: >
-      有 btn_research_start_blue 则点研究 → 遇获取更多优先左侧零钻绿色批量钮 (btn_get_more_batch_green_large/_green，≤4次) →
-      下1拍点免费「联盟互助」(btn_research_alliance_help_blue) → 若开加速弹窗仅点免费蓝色「使用」(≤8次)
+      有右半屏 `btn_research_start_blue` / `btn_research_start_blue_720p`（`px >= 0.48*devW` 且无 `btn_diamond_instant_yellow`）则点研究 → 遇获取更多优先左侧零钻绿色批量钮 (btn_get_more_batch_green_large/_green，≤8次) →
+      下1拍点免费「联盟互助」(btn_research_alliance_help_blue) → 若开加速弹窗仅点免费蓝色「使用」(≤8次，受 `r.commitSpend` 策略门控)
   - step: 5
     screen: 前置科研所等级不足（队列1空闲 vs 施工忙）
     action: 三树遍历完毕后若队列1空闲则切回前置标签/滚动位并用 research_node_unmaxed + tapMatch 重开节点点 btn_research_prereq_goto_blue 跳转升级科研所；若队列1施工忙且全部未满级节点均被前置锁，发出 research_prereq_locked_builder_busy + research_done(reason="prereq_locked_builder_busy") 并进入 600→1200→1800s 退避
 exit_condition: 成功开启研究(+互助/免费加速)、已在研究中(research_busy)、全前置锁等待队列1(prereq_locked_builder_busy)、资源不足转背包、跳转升科研所、或三树均无可研
 zero_spend_guard: 绝不点黄色「立即完成」，绝不使用钻石补资源，加速窗仅点安全蓝钮「使用」
-review_notes: "" # <-- Wave 55 + Wave 56.22 (ISS-ef42af76 / ISS-f8f414bf) 已加固全前置锁施工忙遥测、1h 快捷队列秒退缓存与 600->1200->1800s 退避
+review_notes: "" # <-- Wave 56.73 (Ops Wave 38 / ISS-db1e1385) 已根治三端 Tab 1 饿死与 720p MAX 误触，补齐 4 场景跨三分辨率 solo_research 回归
 ```
 
 #### 目标按钮与界面标注图（Plate 17）
 
 ![科研所环形入口与科技研究树 16 点盲探落空可视化](./assets/flows/17_research_academy_tree.png)
 
-**Plate 17 图注（`phone 1440×3200` 实机截图 — Wave 55 修复对照）**：
+**Plate 17 图注（`phone 1440×3200` 实机截图 — Wave 55 / Wave 56.73 修复对照）**：
 - **左图（科研所环形菜单）**：**①** 左侧快捷队列跳转科研所 → **②** 点击固定坐标 `(975, 2085)` 打开研究树（命中「研究」按钮）。
-- **右图（科技研究「发展」树 — 历史 16 点盲探 vs Wave 55 视觉扫描对照）**：
+- **右图（科技研究「发展」树 — 历史 16 点盲探 vs Wave 55 / Wave 56.73 视觉扫描对照）**：
   - **① 发展 `(265,365)`** · **② 经济 `(720,365)`** · **③ 战斗 `(1175,365)`** · **④ 左上返回** · **识 `research_screen_marker`**。
-  - **Wave 55 已彻底修复**：旧版 6 个静态探针点（`P1~P6`）在自动滚动树上落空或误点 `MAX` 节点的问题已完全解决——新版 **`research_node_unmaxed`** 3×4 视觉网格扫描器会直接命中图中中央的 **「病房扩建II (1/3)」、「兵营扩建II (1/3)」、「器材优化II (0/3)」** 等未满级可研节点，并支持每标签 2 次有界滚动，已在 `phone` F13+ 实机持续产出 `research_started`！
+  - **Wave 56.73 (`ISS-db1e1385`) 彻底根治三端 Tab 1 饿死**：原 `research_node_unmaxed` 含顶部 `0|-228`（被 Tab 1 `器材优化` 显微镜与 `工具改良` 箱盖遮挡）及 `sim=86` 容差=35（在 720p 混淆 `MAX` 胶囊与画布），现已重提为 56px 无图标遮挡蓝边+窄 `k/n` 胶囊锚点（35/35 TP, 0% FP）并配合 `VISUAL_SCAN_BANDS` `y1=560` 与 1800s TTL 自清 `research_maxed_nodes_v2` 缓存！
 
-#### 演进状态（Wave 55）
-- **[已落地 · Wave 55]** `CANDIDATE_NODES` 16 点盲探已全面升级为 `research_node_unmaxed` 12 格视觉扫描器 + 有界滚动 + 零钻绿色批量补货 + 免费联盟互助 + 免费研究加速（≤8 次）。
+#### 演进状态（Wave 56.73）
+- **[已落地 · Wave 56.73]** `ISS-db1e1385` 三端 Tab 1 `0/3` & `1/3` 视觉扫描器全面升级（35/35 TP, 0/940 FP）+ 1800s TTL 自清 `research_maxed_nodes_v2` 缓存 + `soloModule="research"` 4 场景离线单测全绿。
 
 ---
 
@@ -1621,13 +1629,13 @@ steps:
     action: 先解阻塞强制教学手势 (tutorial_hand_up 等，切 sAct 承接对话/卡片) → 领全部 ✓ 图钉 → 按优先级点选未跳过图钉（同坐标卡 2 拍自动加入 skipCoords 跳过）
   - step: 3
     screen: 情报详情 / 世界目标 / 出征 / 探险战
-    action: 依次点前往查看 → 营救 / 探险 / 攻击 → 出征(或一键上阵+战斗) → 承接 5b 后续强制手势 → 完成后重回情报页继续直到上限 6 个
+    action: 依次点前往查看（`btn_intel_goto_view_blue` `y2=2400` 直覆标准 `y~2156` 与高阶加高蓝骷髅卡 `y~2255`；若被浮窗遮挡则 `modal_intel_card_header_720p` 水平居中 `x=720` 按 `2140→2255→2088` 步进点击杜绝右漂）→ 营救 / 探险 / 攻击 → 出征(或一键上阵+战斗) → 承接 5b 后续强制手势 → 完成后重回情报页继续直到上限 6 个
   - step: 4
     screen: 退回主城
     action: sExit 先检手势解阻塞，tapBackArrowOrKey 重试封顶 <= 3 次（超限发 intel_exit_blocked_bail 优雅退出），否则点右下「城镇」(hud_city_btn) 返回主城
-exit_condition: 完成 6 个情报、无剩余图钉（写入跨切片 300s `intel_empty_until_ts` + 联动 `guide` 空跑退避防 `ISS-19123920` 循环）、行军队列满、野外未解锁（`wilderness_locked`）、情报页强制不可退兜底（`intel_exit_blocked`）、或体力不足触发零耗钻中止；Wave 56.71 (`ISS-fa713592`) 落地 `tutorial_hand_up` 三端解阻塞、有界退出防停滞与 4 场景 `solo_intel_scenarios.json`
+exit_condition: 完成 6 个情报、无剩余图钉（写入跨切片 300s `intel_empty_until_ts` + 联动 `guide` 空跑退避防 `ISS-19123920` 循环）、行军队列满、野外未解锁（`wilderness_locked`）、情报页强制不可退兜底（`intel_exit_blocked`）、或体力不足触发零耗钻中止；Wave 56.73 (`ISS-bf9d4650`) 修复高阶加高蓝骷髅卡 `前往查看` 漏检与标题栏右漂，扩充 `solo_intel_scenarios.json` 至 9 场景全绿
 zero_spend_guard: 体力不足弹出「获取更多」/资源不足/黄色钻钮时立即关闭并置 staminaLow=true 退出；手势解阻塞严格禁入右上体力 `+` 现金区 (`bx > 1140 && byTop < 220`) 与右下付费栏，绝不用钻买体力
-review_notes: "" # <-- Wave 56.5/56.7/56.22/56.71 (ISS-fa713592) 已落地跨分辨率情报、向上强制手势解阻塞、有界退出与 solo_intel 回归
+review_notes: "" # <-- Wave 56.5/56.7/56.22/56.71/56.73 (ISS-fa713592 / ISS-bf9d4650) 已落地跨分辨率情报、加高卡前往查看居中多高度回退、向上强制手势解阻塞、有界退出与 9 场景 solo_intel 回归
 ```
 
 ---

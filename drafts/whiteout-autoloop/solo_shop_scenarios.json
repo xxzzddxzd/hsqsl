@@ -292,10 +292,10 @@
         {
           "matches": [
             {
-              "mainColor": "0x618AC1",
-              "offsets": "96|-13|0xFFFFFF,-96|0|0x2E4F81,64|24|0x4A6C9F,-32|-25|0x9FABBE,128|48|0x6188C1,-64|24|0x3D5D90,32|-49|0x6189C1",
+              "mainColor": "0x6288C2",
+              "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF",
               "x": 720,
-              "y": 662
+              "y": 658
             },
             {
               "mainColor": "0x6791CD",

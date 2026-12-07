@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.72",
-  "previousVersion": "1.50.71",
-  "verifiedRunId": "mumu1_20261207_023546_2ae5",
-  "verifiedBy": "",
-  "qaNotes": "",
-  "promotedAt": "2026-12-07T02:49:57.725Z",
+  "promotedVersion": "1.50.73",
+  "previousVersion": "1.50.72",
+  "verifiedRunId": "phone_20261207_051136_a21c",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 38 v1.50.73 3-device independent L2 QA PASS: phone_20261207_051136_a21c (Intel tall card 3/3 hits + dispatch, modal_get_more_header live TP + 0 FP, 35551->35551), mumu1_20261207_045649_b651 (Tab 1 3/3 starts, 8628->8638), mumu2_20261207_050123_d9b1 (0 modal_get_more_header 720p FP, Tab 1 1/1 start, 10802->10802). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82.",
+  "promotedAt": "2026-12-07T05:18:14.304Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.53",
-      "previousVersion": "1.50.52",
-      "verifiedRunId": "phone_20261203_215633_d0d8",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 18 (Phase 2 Business Module #5 N_ranked_events standalone mod_ranked_events.lua composing S9_event_claim) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.53, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): L1 --solo-dry-test 44/44 PASS across all 11 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (P0 hazard_turntable_paid_spin_yellow FIRED LIVE -> turntable_paid_spin_blocked with 0 spin taps), mumu1 & mumu2; L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 26170->26170 83% effective, mumu1 7228 ISS-66c76a46 resolved, mumu2 6722 100% effective +2 upgrades). Resolves ISS-4baea864 & ISS-66c76a46.",
-      "promotedAt": "2026-12-03T22:13:13.783Z"
-    },
     {
       "action": "promote",
       "version": "1.50.54",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-07T02:49:57.725Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.73",
+      "previousVersion": "1.50.72",
+      "verifiedRunId": "phone_20261207_051136_a21c",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 38 v1.50.73 3-device independent L2 QA PASS: phone_20261207_051136_a21c (Intel tall card 3/3 hits + dispatch, modal_get_more_header live TP + 0 FP, 35551->35551), mumu1_20261207_045649_b651 (Tab 1 3/3 starts, 8628->8638), mumu2_20261207_050123_d9b1 (0 modal_get_more_header 720p FP, Tab 1 1/1 start, 10802->10802). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82.",
+      "promotedAt": "2026-12-07T05:18:14.304Z"
     }
   ]
 }

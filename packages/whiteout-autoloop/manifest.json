@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.72（Wave 56.72 Ops Wave 37 — PR #63 Wave 50 首批落地 + 联盟全线自愈 hsqsl#56-#61 + mumu2 学院研究 ISS-358bfb01：gmide.conditions.json 声明式策略内嵌 _G.GM_MODULE_POLICY；联盟五子项独立 rt.shouldRun/rt.markModuleCondition 与 rt.enterSubflow/rt.exitSubflow 遥测 + 主城 hasAnyDueSubflow 预门控；联盟科技跨 3 分辨率 OCR >= 25 + 7.5h 蓄满冷却 + 无绿拇指金框未满科技兜底 alliance_tech_node_donatable + 0/500 FP 居中蓝捐 btn_alliance_tech_donate_blue；联盟商店无数字银币买手 btn_alliance_shop_buy_coin 2/2 TP 0/500 FP + 2h/12h 冷却；野外采集 targetMineLevel 跨 3 分辨率 OCR 校对与兵营 targetTroopTier 参数；mumu2 MAX 弹窗纯胶囊 research_modal_maxed_badge + 持久化 MAX 跳过；22/22 套件 96/96 场景全绿 + Clean-VM 0 globals + 32 模块 + 425 锚点）：严格零耗钻零消费（GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.72",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.73（Wave 56.73 Ops Wave 38 — ISS-85b2b1a2 modal_get_more_header 720p/16:9/20:9 弹窗误触根治 + ISS-db1e1385 三端科研 Tab 1 饿死根治 + ISS-bf9d4650 情报加高蓝骷髅卡前往查看漏检修复：重提 12 点四字纯白笔画+字间蓝缝+±162 外缘+左栏无(!)硬隔离 modal_get_more_header 全量 1,132 图 15/15 TP 0/1,117 FP；重提 56px 紧凑无图标遮挡右下蓝边+窄 k/n 胶囊 research_node_unmaxed 35/35 TP 0/955 FP + VISUAL_SCAN_BANDS 顶带 y1=560 + 版本化 research_maxed_nodes_v2 / research_prereq_locked_until_ts_v2 缓存与一次性升级清旧锁 + soloModule=research ignorePrereqCache 6 场景回归；加宽 btn_intel_goto_view_blue y2=2400 0/990 FP + modal_intel_card_header_720p 水平居中多高度 2140→2255→2088 回退 + solo_intel 9 场景回归；23/23 套件 104/104 场景全绿 + Clean-VM 0 globals + 32 模块 + 425 锚点；严格零耗钻零消费 GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
+  "version": "1.50.73",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.72（Wave 56.72 candidate：Wave 50 首批落地 + 联盟 OCR>=25/子流程门控/蓝捐银币锚点修复 + 采矿/训兵参数化输入 + mumu2 MAX 节点持久化跳过，22/22 套件 96/96 全绿）",
-    "successCondition": "Strictly enforces Wave 50 declarative module conditions (_G.GM_MODULE_POLICY from gmide.conditions.json): Alliance Tech Donate OCR >= 25 + 7.5h cooldown + alliance_tech_node_donatable fallback + 0/500 FP right-half blue donate ONLY; Alliance Chest/Help red-dot gating + Shop 0/500 FP silver-coin confirm & 2h/12h backoff + top-level hasAnyDueSubflow HUD pre-gate; World Gather targetMineLevel 3-res OCR calibration & Quick Troops targetTroopTier parameter; mumu2 icon-free research_modal_maxed_badge & persisted MAX-node skip; preserves verbatim gmide.economy.json (policyHash 81c8d3a8c31a9c82, 40/40 speedups deny) with strictly zero diamond/cash spending (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.73（Wave 56.73 candidate：ISS-85b2b1a2 modal_get_more_header 12点四字笔画+无(!)左栏硬隔离全量1,132图 15/15 TP 0% FP + ISS-db1e1385 三端 Tab 1 科研无遮挡锚点 35/35 TP 0% FP + ISS-bf9d4650 加高情报卡前往查看修复，23/23 套件 104/104 全绿）",
+    "successCondition": "Hardens modal_get_more_header against 720p/16:9/20:9 Research Tech Detail, Alliance, and Trials modal FPs via 12-point 4-char white strokes + inter-char blue gaps + ±162 margins + (-540,0) no-(!) check (15/15 TP, 0/1,117 FP across 1,132 lossless frames); eliminates Research Tab 1 starvation via 56px icon-free research_node_unmaxed (35/35 TP, 0/955 FP) + TTL auto-cleared research_maxed_nodes_v2 cache; resolves Intel taller-card funnel drop-off via widened btn_intel_goto_view_blue (y2=2400, 0/990 FP) + centered multi-height header fallback; preserves verbatim gmide.economy.json (policyHash 81c8d3a8c31a9c82) & gmide.conditions.json (policyHash 36916c6fe628c0b3) with strictly zero diamond/cash spending (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -1313,7 +1313,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796610421197,
+    "verifiedAt": 1796619211409,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1322,15 +1322,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1152807,
-      "uncompactedBytes": 1760232,
-      "savedBytes": 607425,
-      "savedPct": 34.51,
-      "jsonPayloadBytes": 1210425,
+      "rawBytes": 1157466,
+      "uncompactedBytes": 1769658,
+      "savedBytes": 612192,
+      "savedPct": 34.59,
+      "jsonPayloadBytes": 1215326,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 57.72,
+      "utilizationPct": 57.95,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1361,9 +1361,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 7
     },
-    "verifiedRunId": "mumu1_20261207_023546_2ae5",
-    "promotedAt": "2026-12-07T02:49:57.725Z",
-    "promotedBy": "",
-    "qaNotes": ""
+    "verifiedRunId": "phone_20261207_051136_a21c",
+    "promotedAt": "2026-12-07T05:18:14.304Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 38 v1.50.73 3-device independent L2 QA PASS: phone_20261207_051136_a21c (Intel tall card 3/3 hits + dispatch, modal_get_more_header live TP + 0 FP, 35551->35551), mumu1_20261207_045649_b651 (Tab 1 3/3 starts, 8628->8638), mumu2_20261207_050123_d9b1 (0 modal_get_more_header 720p FP, Tab 1 1/1 start, 10802->10802). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82."
   }
 }
