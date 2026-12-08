@@ -159,6 +159,7 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
         r.trace("ranked_event_dry_commit", { anchor = detail })
         return "dry_commit", detail
     elseif status == "claimed" then
+        state.claims = math.max(tonumber(state.claimed) or 0, (tonumber(state.claims) or 0) + 1)
         if summary then
             summary.rankedEventClaims = (summary.rankedEventClaims or 0) + 1
         end
@@ -169,6 +170,7 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
         })
         return "claimed", detail
     elseif status == "claimed_chest" then
+        state.chestClaims = (tonumber(state.chestClaims) or 0) + 1
         if summary then
             summary.rankedEventClaims = (summary.rankedEventClaims or 0) + 1
         end
@@ -178,17 +180,37 @@ function M.stepRankedEventClaim(r, anchors, state, opts)
             total = summary and summary.rankedEventClaims or state.chestClaims,
         })
         return "claimed_chest", detail
-    elseif status == "switched_tab" then
+    elseif status == "tab_switched" or status == "switched_tab" then
         return "switched_tab", detail
-    elseif status == "hazard_blocked" then
+    elseif status == "tab_swiped" or status == "dismissed_banner" then
+        return status, detail
+    elseif status == "paid_hazard_skipped" or status == "hazard_blocked" then
         r.trace("ranked_events_paid_tab_skipped", { reason = detail })
         return "hazard_blocked", detail
-    elseif status == "done" then
+    elseif status == "event_claim_done" or status == "event_claim_empty" or status == "done" then
+        local total = math.max(
+            tonumber(state.claimed) or 0,
+            (tonumber(state.claims) or 0) + (tonumber(state.chestClaims) or 0)
+        )
+        if status == "event_claim_empty" and detail == "no_free_claims" and total == 0 then
+            if type(r.persistSet) == "function" then
+                r.persistSet("ranked_events_done_ts", os.time())
+                local targetUntil = os.time() + 7200
+                local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+                if targetUntil > prevUntil then
+                    nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+                end
+            end
+            r.trace("ranked_events_none_active", { tabSwitches = state.tabSwitches, detail = detail })
+            return "no_claimable", detail
+        elseif status == "event_claim_empty" and total == 0 then
+            return "duration_cap", detail
+        end
         if type(r.persistSet) == "function" then
             r.persistSet("ranked_events_done_ts", os.time())
         end
-        if (state.claims + state.chestClaims) > 0 then
-            r.trace("ranked_events_all_claimed", { claims = state.claims, chests = state.chestClaims })
+        if total > 0 then
+            r.trace("ranked_events_all_claimed", { claims = state.claims, chests = state.chestClaims, total = total })
         else
             r.trace("ranked_events_none_active", { tabSwitches = state.tabSwitches })
         end
@@ -217,7 +239,16 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         outcome = "unknown",
         hazardDetail = nil,
-        claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
+        claim = {
+            claims = 0,
+            claimed = 0,
+            chestClaims = 0,
+            tabSwitches = 0,
+            swipedTabs = false,
+            visitedTabXs = {},
+            startedAt = nil,
+            paidTabsSkipped = 0,
+        },
     }
 
     local function resetFlow()
@@ -227,22 +258,30 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         st.outcome = "unknown"
         st.hazardDetail = nil
         st.claim.claims = 0
+        st.claim.claimed = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
+        st.claim.swipedTabs = false
+        st.claim.visitedTabXs = {}
+        st.claim.startedAt = nil
         st.claim.paidTabsSkipped = 0
     end
 
     local function finish(r, reason)
         local rawReason = reason or st.outcome or "ranked_events_done"
-        local total = st.claim.claims + st.claim.chestClaims
+        local total = math.max(
+            tonumber(st.claim.claimed) or 0,
+            (tonumber(st.claim.claims) or 0) + (tonumber(st.claim.chestClaims) or 0)
+        )
         local finalReason = (rawReason == "hazard_blocked" and total == 0) and "paid_tab_policy_denied" or rawReason
-        if rawReason == "hazard_blocked" and total == 0 then
+        if (rawReason == "hazard_blocked" or rawReason == "no_claimable") and total == 0 then
+            local cdSec = (rawReason == "no_claimable") and 7200 or 3600
             if type(r.markModuleCondition) == "function" then
-                r.markModuleCondition("regular_events", "empty_backoff", { cooldownSec = 3600 })
+                r.markModuleCondition("regular_events", "empty_backoff", { cooldownSec = cdSec })
             else
-                nav.persistSet(r, "cond_cd:regular_events", os.time() + 3600)
+                nav.persistSet(r, "cond_cd:regular_events", os.time() + cdSec)
             end
-            local targetUntil = os.time() + 3600
+            local targetUntil = os.time() + cdSec
             local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
             if targetUntil > prevUntil then
                 nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
@@ -323,11 +362,13 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
             maxTabSwitches = tonumber(opts.maxRankedTabSwitches) or 5,
             labelPrefix = "ranked_events",
         })
-        if status == "claimed" or status == "claimed_chest" or status == "switched_tab" or status == "paid_tab_skipped" then
+        if status == "claimed" or status == "claimed_chest" or status == "switched_tab"
+            or status == "tab_swiped" or status == "dismissed_banner" or status == "paid_tab_skipped" then
             st.waitTicks = 0
             return
         end
-        if status == "dry_commit" or status == "all_claimed" or status == "hazard_blocked" then
+        if status == "dry_commit" or status == "all_claimed" or status == "no_claimable"
+            or status == "duration_cap" or status == "hazard_blocked" then
             st.outcome = status
             if status == "hazard_blocked" then
                 st.hazardDetail = detail
@@ -338,7 +379,7 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 3 then
-            st.outcome = "ranked_events_none_active"
+            st.outcome = "ranked_events_wait_timeout"
             st.exitTicks = 0
             return sExit
         end
@@ -383,7 +424,16 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         exitSteps = 0,
         exitIdleSteps = 0,
         outcome = "unknown",
-        claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
+        claim = {
+            claims = 0,
+            claimed = 0,
+            chestClaims = 0,
+            tabSwitches = 0,
+            swipedTabs = false,
+            visitedTabXs = {},
+            startedAt = nil,
+            paidTabsSkipped = 0,
+        },
     }
 
     local function resetSoloState()
@@ -395,8 +445,12 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.exitIdleSteps = 0
         st.outcome = "unknown"
         st.claim.claims = 0
+        st.claim.claimed = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
+        st.claim.swipedTabs = false
+        st.claim.visitedTabXs = {}
+        st.claim.startedAt = nil
         st.claim.paidTabsSkipped = 0
     end
 
@@ -486,12 +540,14 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             paidHazardRects = opts.paidHazardRects,
             labelPrefix = "ranked_events_solo",
         })
-        if status == "switched_tab" or status == "paid_tab_skipped" then
+        if status == "switched_tab" or status == "tab_swiped"
+            or status == "dismissed_banner" or status == "paid_tab_skipped" then
             st.waitTicks = 0
             return
         end
         if status == "dry_commit" or status == "claimed" or status == "claimed_chest"
-            or status == "all_claimed" or status == "hazard_blocked" then
+            or status == "all_claimed" or status == "no_claimable"
+            or status == "duration_cap" or status == "hazard_blocked" then
             st.outcome = status
             r.trace("ranked_events_solo_act_finish", { outcome = status, detail = detail })
             st.exitSteps = 0

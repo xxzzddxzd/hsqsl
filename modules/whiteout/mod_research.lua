@@ -7,6 +7,7 @@
 -- Strictly ZERO diamond spending (never touches yellow `立即完成`!).
 
 local nav = require("whiteout.common_nav")
+local sharedQueue = require("whiteout.shared_queue")
 
 local M = {}
 
@@ -570,14 +571,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             st.tabSwitchTries = 0
-            st.builder1Idle = (anchors.quick_queue_builder1_idle_go
-                and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
-                or (anchors.quick_queue_builder1_idle_go_16x9
-                    and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))
-                or false
-            st.builder1Busy = (not st.builder1Idle)
-                and ((anchors.quick_queue_builder1_busy_go
-                    and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
+            local b1State = select(1, sharedQueue.classifyBuilder1State(r, anchors))
+            st.builder1Busy = (b1State == "busy")
+            st.builder1Idle = (b1State == "idle")
             if st.builder1Busy then
                 nav.persistSet(r, "research_builder1_was_busy", 1)
             elseif st.builder1Idle then
@@ -633,6 +629,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     return finish(r, "prereq_locked_builder_busy")
                 end
                 if r.tapAnchor("quick_queue_research_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                    nav.persistDelete(r, "research_busy_streak")
                     st.jumpedToBuilding = true
                     st.phase = 0
                     tracker.cameraCenteredOnFurnace = false

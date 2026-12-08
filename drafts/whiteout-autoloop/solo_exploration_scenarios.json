@@ -544,6 +544,152 @@
           ]
         }
       ]
+    },
+    {
+      "name": "wave51_post_victory_late_slice_yields_to_city_720p",
+      "description": "Ops Wave 51 Pillar 2 (720x1280): maxExploreBattles=2 with simulatedSliceElapsedSec=41 (<=42 so hub enters battle #1, >40 so after Victory when BOTH btn_explore_next_stage and btn_explore_return_city appear, sCombat emits explore_next_stage_slice_yield and taps btn_explore_return_city instead of chaining battle #2) -> clean SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "exploration",
+          "maxExploreBattles": 2,
+          "simulatedSliceElapsedSec": 41,
+          "seedPersist": {
+            "explore_last_chest_ts": {
+              "offsetFromNowSec": -3600
+            }
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "exploration": {
+              "enabled": true,
+              "cooldownSec": 900,
+              "params": {
+                "idleChestMinHours": 8,
+                "allowStagePush": true
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectMaxDryCommits": 1,
+      "expectMaxTaps": 6,
+      "expectContainsState": [
+        "homing_to_city",
+        "explore_solo_enter",
+        "explore_solo_hub",
+        "explore_solo_deploy",
+        "explore_solo_exit",
+        "explore_solo_done"
+      ],
+      "expectMessageContains": "explore_solo_complete:cd=900:chestCd=28800:push=true:claimed=false",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 63,
+              "y": 1216
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 134,
+              "y": 57
+            },
+            {
+              "mainColor": "0x4EA5FD",
+              "offsets": "-234|34|0x4FA5FC,-39|34|0x0E1219,-117|-21|0xFEFEFE,78|34|0x4FA5FC,-195|-21|0x4FA5FC,-156|34|0x4FA5FC,78|-21|0x4FA5FC",
+              "x": 397,
+              "y": 1172
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4999EB",
+              "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
+              "x": 193,
+              "y": 1198
+            },
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 528,
+              "y": 1189
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x27B656",
+              "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756",
+              "x": 528,
+              "y": 1189
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "-107|52|0x4DA4FB,107|41|0x4FA5FC,-27|21|0xFEFEFE,-107|-10|0x4FA5FC,80|-10|0x4FA5FC,53|41|0x4FA5FC,0|-60|0x3B221C,-80|-60|0x3B221C",
+              "x": 528,
+              "y": 1015
+            },
+            {
+              "mainColor": "0x4FA5FC",
+              "offsets": "53|21|0xFEFEFE,-80|-10|0x4FA5FC,107|-10|0x4FA5FC,-53|41|0x4FA5FC,0|52|0x4EA4FC,0|-60|0x3B221C,-80|-60|0x3B221C,80|-60|0x3B221C",
+              "x": 192,
+              "y": 1015
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            }
+          ]
+        }
+      ]
     }
   ]
 }

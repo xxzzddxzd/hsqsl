@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.85（Wave 56.85 Ops Wave 50：根治阻断工单 ISS-8e1ff34b hsqsl#113 野外行军X/Y搜索前满队列短路+搜索无结果6->5->4->1降级与1h缓存，以及 ISS-6ccce534 hsqsl#114 研究开工即写300s忙锁杜绝1轮后重派+仅清当前页签锁；Wave 69 ESC-93 7处单测坐标1:1区域校准；根治 mumu2 学院研究遮挡前置窗早退/Tab-3灰锁未发research_tab_skipped/空闲缺货跨切片刷页空转；对齐 mod_store 规范遥测；补齐 checkin 1帧淡入2拍缓冲；打通 mumu1 QQ furnace->research 忙锁跨模块同步、三端抗雪世界放大镜 world_btn_search_magnifier_16x9 与 march_queue_full 阶梯退避；474锚点、37/37套件214/214场景四组合全绿、Clean-VM 0 globals、0 违规）。",
-  "version": "1.50.85",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.86（Wave 56.86 Ops Wave 51：全节点 100% 闭环 events/ranked_events（isEventHubScreen 接入三端 events_regular_title_3res 排 Arena + 全扫 0 免费规范上报 reason=no_claimable + 2h 退避 + mod_ranked_events 返回码对齐）；mumu2 explore 切片时长预算消除 truncatedTail（>42s 延后推图 / 胜后 >40s 主动回城 + 1200ms 战时轮询）；mumu1 建造队列1三端进度条锚点 quick_queue_builder1_progress_green/track 统一 classifyBuilder1State（27/27 TP, 0/6 空闲 FP, 0/1,743 非QQ FP）、升级开工策略禁加速静默快退 upgrade_started_speedup_denied 保住 S 评级及全 rt.persist 连续忙锁阶梯退避 360/540/720s 与 300/480/600s；476锚点、38/38套件 225/225场景四组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.86",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.85（Wave 56.85 Ops Wave 50 candidate 含 ISS-8e1ff34b & ISS-6ccce534：474 锚点，37/37 套件 214/214 四组合全绿，0 消费）",
-    "successCondition": "Resolves blocking ISS-8e1ff34b (hsqsl#113) via 3-res pre-search World Map 行军 X/Y OCR queue-full short-circuit and Search-No-Result mine-level step-down (6->5->4->1 with 1h per-resource cap cache), and blocking ISS-6ccce534 (hsqsl#114) via immediate research_started 300s busy cooldown (preventing 1-round post-start QQ re-dispatch) + single-tab prereq lock invalidation preserving locked sibling tabs; calibrates 7 stale mock coordinates for Wave 69 ESC-93; resolves mumu2 research occluded prereq modal early bail (mumu2_145848), research:tab3 grey-locked research_tab_skipped (mumu2_150248), and cross-slice Builder-1-idle churn; aligns mod_store canonical telemetry; adds bounded 2-round daily_checkin_open_settle + already_claimed standby reason; adds QQ furnace->research busy cross-sync, snow-immune 3-res world_btn_search_magnifier_16x9 (20/20 TP, 0/1,716 FP), and consecutive march_queue_full streak backoff (480->720->960s); 474 anchors, 37/37 suites 214/214 scenarios 100% PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.86（Wave 56.86 Ops Wave 51 candidate：476 锚点，38/38 套件 225/225 场景四组合全绿，0 消费）",
+    "successCondition": "Closes the sole <100% node (events/ranked_events) via 3-res tab-invariant events_regular_title_3res in shared_event_claim.isEventHubScreen (excluding Arena/non-event screens) + canonical reason=no_claimable on genuine no_free_claims full hub scans with >=2h backoff (leaving duration_cap & wait timeouts unmasked) + full stepClaim return-code alignment in mod_ranked_events; eliminates mumu2 explore truncatedTail via 42s late-slice stage-push deferral, 40s post-victory return-city yield, and 1200ms (cap 65) live combat polling; resolves mumu1 Builder-1 busy/idle overlap via 3-res progress-bar anchors quick_queue_builder1_progress_green (27/27 TP, 0/6 idle FP, 0/1743 non-QQ FP) & quick_queue_builder1_progress_track (24/24 TP, 0/6 idle FP) in centralized sharedQueue.classifyBuilder1State, immediate post-upgrade speedup-denied fast exit (upgrade_started_speedup_denied + silent furnace_post_upgrade_busy_lock preserving S verdict), and rt.persist consecutive busy-lock escalation (construction 360->540->720s, research/troops 300->480->600s) with 3-queue cross-sync; 476 anchors, 38/38 suites 225/225 scenarios 100% PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1042,6 +1042,12 @@
     "quick_queue_builder1_busy_go": {
       "bundled": true
     },
+    "quick_queue_builder1_progress_green": {
+      "bundled": true
+    },
+    "quick_queue_builder1_progress_track": {
+      "bundled": true
+    },
     "quick_queue_troop_done_check": {
       "bundled": true
     },
@@ -1460,7 +1466,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796746481571,
+    "verifiedAt": 1796751150719,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1469,15 +1475,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1369727,
-      "uncompactedBytes": 2119883,
-      "savedBytes": 750156,
-      "savedPct": 35.39,
-      "jsonPayloadBytes": 1437950,
+      "rawBytes": 1380879,
+      "uncompactedBytes": 2136926,
+      "savedBytes": 756047,
+      "savedPct": 35.38,
+      "jsonPayloadBytes": 1449575,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 68.57,
+      "utilizationPct": 69.12,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1509,9 +1515,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu2_20261208_163728_0c4d",
-    "promotedAt": "2026-12-08T16:40:56.685Z",
-    "promotedBy": "l2-qa (mumu2: 2a9c+0c4d; phone: 6a91)",
-    "qaNotes": "Ops Wave 50 v1.50.85 independently verified on mumu2 720x1280 (mumu2_20261208_162515_2a9c 2/2 + mumu2_20261208_163728_0c4d 1/1, ISS-8e1ff34b resolved, 0 spend, 16754 diamonds intact) and phone 1440x3200 (phone_20261208_162536_6a91 2/2, ISS-6ccce534 resolved, 0 spend, 36819 diamonds intact). 37/37 suites 214/214 scenarios PASS across all 4 draft/candidate combinations under Wave 69 ESC-93 strict clipping."
+    "verifiedRunId": "mumu1_20261208_174924_cbac",
+    "promotedAt": "2026-12-08T17:55:19.449Z",
+    "promotedBy": "gmide-qa-watcher (mumu1+mumu2 Full Track)",
+    "qaNotes": "Ops Wave 51 v1.50.86 dual-resolution independent Full Track QA PASS: mumu1 (1440x2560, mumu1_20261208_174924_cbac, 2/2 cycles, 0 issues, 0 spend, 12138 diamonds) & mumu2 (720x1280, mumu2_20261208_174409_7505, 2/2 cycles, 0 issues, 0 spend, 16754 diamonds, effRate=0.667, truncatedTail=0)."
   }
 }

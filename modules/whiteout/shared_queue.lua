@@ -190,6 +190,43 @@ function M.scrollDailyTabDown(r, anchors, opts)
 end
 
 -- Reads Tab 1 (`城镇`) structured queue snapshot: Construction, Research, Barracks/Troops, Hospital, Hire-Queue Hazard.
+-- Wave 56.86 (Ops Wave 51): Unambiguous Builder-1 busy-vs-idle classifier across 20:9, 16:9, and 720p.
+-- Legacy `quick_queue_builder1_busy_go` only samples the blue GO circle and therefore ALSO matches truly IDLE
+-- Builder 1 (`队列1 空闲中` + red dot); checking the construction progress bar (`quick_queue_builder1_progress_green` /
+-- `quick_queue_builder1_progress_track`, 0% FP on IDLE) FIRST resolves both overlaps cleanly:
+--   1. Progress bar visible -> "busy" (overrides any speedup/help red dot on `idle_go` / `_16x9`!)
+--   2. No progress bar + `idle_go` / `_16x9` visible -> "idle" (overrides legacy `busy_go` circle FP!)
+--   3. Neither progress bar nor `idle_go` + `busy_go` visible -> "busy" (100% backwards-compat with legacy mocks!)
+function M.classifyBuilder1State(r, anchors)
+    if not anchors then
+        return "unknown", nil
+    end
+    local hasProgGreen = anchors.quick_queue_builder1_progress_green
+        and r.exists("quick_queue_builder1_progress_green", { quiet = true }) or false
+    local hasProgTrack = (not hasProgGreen)
+        and anchors.quick_queue_builder1_progress_track
+        and r.exists("quick_queue_builder1_progress_track", { quiet = true }) or false
+    local hasBusyGo = anchors.quick_queue_builder1_busy_go
+        and r.exists("quick_queue_builder1_busy_go", { quiet = true }) or false
+    if hasProgGreen or hasProgTrack then
+        return "busy", (hasBusyGo and "quick_queue_builder1_busy_go")
+            or (hasProgTrack and "quick_queue_builder1_progress_track")
+            or "quick_queue_builder1_progress_green"
+    end
+    if anchors.quick_queue_builder1_idle_go
+        and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
+        return "idle", "quick_queue_builder1_idle_go"
+    end
+    if anchors.quick_queue_builder1_idle_go_16x9
+        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }) then
+        return "idle", "quick_queue_builder1_idle_go_16x9"
+    end
+    if hasBusyGo then
+        return "busy", "quick_queue_builder1_busy_go"
+    end
+    return "unknown", nil
+end
+
 function M.readCitySnapshot(r, anchors)
     local snap = {
         tabActive = false,
@@ -210,16 +247,9 @@ function M.readCitySnapshot(r, anchors)
     snap.tabActive = nav.isQuickQueueCityTabActive(r, anchors) == true
     snap.dailyTabRed = M.hasDailyTabRedDot(r, anchors)
 
-    if anchors.quick_queue_builder1_idle_go and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
-        snap.builder1 = "idle"
-        snap.builder1Anchor = "quick_queue_builder1_idle_go"
-    elseif anchors.quick_queue_builder1_idle_go_16x9 and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }) then
-        snap.builder1 = "idle"
-        snap.builder1Anchor = "quick_queue_builder1_idle_go_16x9"
-    elseif anchors.quick_queue_builder1_busy_go and r.exists("quick_queue_builder1_busy_go", { quiet = true }) then
-        snap.builder1 = "busy"
-        snap.builder1Anchor = "quick_queue_builder1_busy_go"
-    end
+    local b1State, b1Anchor = M.classifyBuilder1State(r, anchors)
+    snap.builder1 = b1State
+    snap.builder1Anchor = b1Anchor
 
     if anchors.quick_queue_research_idle_go and r.exists("quick_queue_research_idle_go", { quiet = true }) then
         snap.research = "idle"

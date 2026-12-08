@@ -326,7 +326,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
         return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -486,6 +486,22 @@ function M.register(rt, tracker, anchors, opts)
     local QQ_STANDBY_MODULES = { furnace = true, research = true, troops = true }
     local MAX_QQ_STANDBY_WAKES_PER_SLICE = 2
     local cycleCount = 0
+    local sliceStartTs = os.time()
+    local maxSliceExploreStageSec = tonumber(opts.maxSliceExploreStageSec) or 42
+    local maxExploreNextStageSliceSec = tonumber(opts.maxExploreNextStageSliceSec) or 40
+    local exploreLateDeferredTraced = false
+    local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function"
+        and opts.getSliceElapsedSec
+        or function()
+            local sim = tonumber(opts.simulatedSliceElapsedSec)
+            if sim ~= nil then
+                return math.max(0, sim)
+            end
+            return math.max(0, os.time() - sliceStartTs)
+        end
+    local sliceExploreBudgetEnabled = (opts.disableSliceExploreBudget ~= true)
+        and (not soloMod or isAutoloopWave40Solo)
+        and (maxSliceExploreStageSec > 0)
     local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
     tracker.sliceStartHits = sliceStartHits
     tracker.reconnectTapsInSlice = 0
@@ -921,6 +937,22 @@ function M.register(rt, tracker, anchors, opts)
     end
     local restoredWildernessLock = isWildernessLocked()
 
+    -- Wave 56.86 (Ops Wave 51): Consecutive busy-lock escalation schedules persisted strictly in `rt.persist`
+    -- (0 cross-slice globals): reduces redundant Quick-Queue busy checks on long upgrades/research/training while
+    -- immediately resetting streak to 0 on real progress OR whenever Quick-Queue observes an idle/done queue!
+    local CONSTRUCTION_BUSY_SCHEDULE = { 360, 540, 720 }
+    local RESEARCH_BUSY_SCHEDULE = { 300, 480, 600 }
+    local TROOPS_BUSY_SCHEDULE = { 300, 480, 600 }
+    local function advanceBusyStreak(r, streakKey, schedule, resetFirst)
+        local prev = resetFirst and 0 or (tonumber(nav.persistGet(r or rt, streakKey)) or 0)
+        local nextStreak = prev + 1
+        nav.persistSet(r or rt, streakKey, nextStreak)
+        return schedule[math.min(nextStreak, #schedule)], nextStreak
+    end
+    local function resetBusyStreak(r, streakKey)
+        nav.persistDelete(r or rt, streakKey)
+    end
+
     local constructionBusyCooldownSec = tonumber(opts.constructionBusyCooldownSec) or 180
     local function isConstructionBusyLocked()
         local untilTs = tonumber(nav.persistGet(rt, "construction_busy_until_ts"))
@@ -940,8 +972,20 @@ function M.register(rt, tracker, anchors, opts)
         markCooldown("furnace", 75, remSec)
         restoredConstructionBusy = true
     end
-    local function markConstructionBusy(r, source, customSec)
-        local baseSec = math.max(constructionBusyCooldownSec, tonumber(customSec) or 0)
+    local function markConstructionBusy(r, source, customSec, busyOpts)
+        busyOpts = busyOpts or {}
+        local buildSpAllowed = r and type(r.canSpend) == "function"
+            and select(1, r.canSpend("speedup.build", {
+                edgeId = "edge:speedup.build->building_upgrade",
+                context = "furnace_climb",
+            })) or false
+        local useEscalation = (customSec == nil)
+            and ((not buildSpAllowed) or tracker.speedupsExhausted or busyOpts.useSchedule == true)
+        local schedSec, streak = nil, nil
+        if useEscalation then
+            schedSec, streak = advanceBusyStreak(r, "construction_busy_streak", CONSTRUCTION_BUSY_SCHEDULE, busyOpts.resetStreak == true)
+        end
+        local baseSec = math.max(constructionBusyCooldownSec, tonumber(customSec) or 0, tonumber(schedSec) or 0)
         local targetUntil = baseSec > 0 and (os.time() + baseSec) or 0
         local curUntil = tonumber(nav.persistGet(rt, "construction_busy_until_ts")) or 0
         if targetUntil > curUntil then
@@ -954,19 +998,29 @@ function M.register(rt, tracker, anchors, opts)
             and math.max(1, curUntil - os.time())
             or baseSec
         markCooldown("guide", 75, math.min(remSec, 240))
-        markCooldown("furnace", tracker.speedupsExhausted and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
+        markCooldown("furnace", (tracker.speedupsExhausted or not buildSpAllowed) and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
         if r then
-            r.trace("construction_busy_cooldown", {
-                source = source or "unknown",
-                cooldownSec = remSec,
-                round = currentRound(),
-            })
+            if busyOpts.silent == true then
+                r.trace("furnace_post_upgrade_busy_lock", {
+                    source = source or "upgrade_started_speedup_denied",
+                    cooldownSec = remSec,
+                    streak = streak or 1,
+                    round = currentRound(),
+                })
+            else
+                r.trace("construction_busy_cooldown", {
+                    source = source or "unknown",
+                    cooldownSec = remSec,
+                    streak = streak or 0,
+                    round = currentRound(),
+                })
+            end
         end
     end
 
-    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3 + ISS-a715c8c2 + ISS-0f8fdb46): Persisted Quick-Queue busy locks
-    -- (`troops_busy_until_ts`, `research_busy_until_ts`, `qq_daily_checked_until_ts`) and Stamina-First-Then-Long-Gather
-    -- gate (`intel_cleared_until_ts`, `intel_stamina_low_until_ts`), 100% Clean-VM `rt.persist`!
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3 + ISS-a715c8c2 + ISS-0f8fdb46) + Wave 56.86 (Ops Wave 51):
+    -- Persisted Quick-Queue busy locks (`troops_busy_until_ts`, `research_busy_until_ts`, `qq_daily_checked_until_ts`)
+    -- with consecutive busy-streak escalation (`300->480->600s`) and Stamina-First-Then-Long-Gather gate, 100% `rt.persist`!
     local function isTroopsBusyLocked()
         local untilTs = tonumber(nav.persistGet(rt, "troops_busy_until_ts"))
         if type(untilTs) == "number" then
@@ -975,8 +1029,10 @@ function M.register(rt, tracker, anchors, opts)
         end
         return false
     end
-    local function markTroopsBusy(r, source, customSec)
-        local sec = math.max(180, tonumber(customSec) or 300)
+    local function markTroopsBusy(r, source, customSec, busyOpts)
+        busyOpts = busyOpts or {}
+        local schedSec, streak = advanceBusyStreak(r, "troops_busy_streak", TROOPS_BUSY_SCHEDULE, busyOpts.resetStreak == true)
+        local sec = math.max(180, schedSec, tonumber(customSec) or 0)
         local targetUntil = os.time() + sec
         local prevUntil = tonumber(nav.persistGet(rt, "troops_busy_until_ts")) or 0
         if targetUntil > prevUntil then
@@ -984,7 +1040,7 @@ function M.register(rt, tracker, anchors, opts)
         end
         markCooldown("troops", math.max(90, math.floor(sec / 2)), sec)
         if r then
-            r.trace("troops_busy_cooldown", { source = source or "all_barracks_busy", cooldownSec = sec })
+            r.trace("troops_busy_cooldown", { source = source or "all_barracks_busy", cooldownSec = sec, streak = streak })
         end
     end
 
@@ -1004,8 +1060,11 @@ function M.register(rt, tracker, anchors, opts)
         end
         return false
     end
-    local function markResearchBusy(r, source, customSec)
-        local sec = math.max(210, tonumber(customSec) or 300)
+    local function markResearchBusy(r, source, customSec, busyOpts)
+        busyOpts = busyOpts or {}
+        local resetFirst = (busyOpts.resetStreak == true) or (source == "research_started")
+        local schedSec, streak = advanceBusyStreak(r, "research_busy_streak", RESEARCH_BUSY_SCHEDULE, resetFirst)
+        local sec = math.max(210, schedSec, tonumber(customSec) or 0)
         local targetUntil = os.time() + sec
         local prevUntil = tonumber(nav.persistGet(rt, "research_busy_until_ts")) or 0
         if targetUntil > prevUntil then
@@ -1013,7 +1072,7 @@ function M.register(rt, tracker, anchors, opts)
         end
         markCooldown("research", math.max(105, math.floor(sec / 2)), sec)
         if r then
-            r.trace("research_busy_cooldown", { source = source or "busy", cooldownSec = sec })
+            r.trace("research_busy_cooldown", { source = source or "busy", cooldownSec = sec, streak = streak })
         end
     end
 
@@ -1446,9 +1505,10 @@ function M.register(rt, tracker, anchors, opts)
         onDone = function(r, reason)
             markCooldown("ranked_events", 1200, 10800)
             setEmptyUntil("ranked_events", os.time() + 10800)
-            if reason == "paid_tab_policy_denied" or reason == "hazard_blocked" then
-                local evUntil = os.time() + 3600
-                markCooldown("events", 1800, 3600)
+            if reason == "paid_tab_policy_denied" or reason == "hazard_blocked" or reason == "no_claimable" then
+                local evCd = (reason == "no_claimable") and 7200 or 3600
+                local evUntil = os.time() + evCd
+                markCooldown("events", math.floor(evCd / 2), evCd)
                 if evUntil > (tonumber(emptyUntilTs["events"]) or 0) then
                     setEmptyUntil("events", evUntil)
                 end
@@ -1595,6 +1655,9 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_exp",
         chestOnly = false,
         maxBattles = tonumber(opts.maxExploreBattles) or 1,
+        getSliceElapsedSec = sliceExploreBudgetEnabled and getSliceElapsedSec or nil,
+        maxSliceExploreStageSec = maxSliceExploreStageSec,
+        maxNextStageSliceSec = maxExploreNextStageSliceSec,
         onDefeat = function(r)
             recordExploreDefeat(r, "exploration_flow")
         end,
@@ -1630,6 +1693,8 @@ function M.register(rt, tracker, anchors, opts)
         stateName = "exploration_battle",
         returnState = "follow_guide",
         defeatReturnState = hubState,
+        getSliceElapsedSec = sliceExploreBudgetEnabled and getSliceElapsedSec or nil,
+        maxNextStageSliceSec = maxExploreNextStageSliceSec,
         onDefeat = function(r)
             recordExploreDefeat(r, "guide_explore_hook")
         end,
@@ -1686,25 +1751,26 @@ function M.register(rt, tracker, anchors, opts)
         tracker._qqHandoffVisited = tracker._qqHandoffVisited or {}
         tracker._qqHandoffVisited[caller] = true
 
-        local b1BusyNow = anchors.quick_queue_builder1_busy_go
-            and r.exists("quick_queue_builder1_busy_go", { quiet = true }) or false
-        local b1IdleNow = (not b1BusyNow) and (((anchors.quick_queue_builder1_idle_go
-            and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
-            or (anchors.quick_queue_builder1_idle_go_16x9
-                and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))) or false)
+        local b1State = select(1, sharedQueue.classifyBuilder1State(r, anchors))
+        local b1BusyNow = (b1State == "busy")
+        local b1IdleNow = (b1State == "idle")
 
-        -- Wave 56.84 (Ops Wave 49 / ISS-17f135a6): Sync observed Tab 1 (`城镇`) Builder 1 busy state across modules!
-        -- When `research` or `troops` observes `quick_queue_builder1_busy_go` while `speedup.build` is policy-denied
-        -- or exhausted, persist `construction_busy_until_ts` (480s) immediately so `furnace_climb` / standby wake NEVER
-        -- redundantly re-opens Quick-Queue 7 rounds later just to see the same busy builder and close!
-        if caller ~= "furnace" and b1BusyNow and not isConstructionBusyLocked() then
+        -- Wave 56.84 + Wave 56.86 (Ops Wave 49/51): Full 3-Queue Cross-Sync & Immediate Idle Clear on ALREADY-OPEN Tab 1 (`城镇`)!
+        -- When Builder 1 is truly IDLE (progress bar absent + idle red dot present), immediately clear stale busy lock &
+        -- streak so real upgrades are never delayed; when Builder 1 is BUSY (progress bar present, or busy GO without idle
+        -- red dot) and `speedup.build` is policy-denied/exhausted, persist escalating `construction_busy` (360->540->720s)!
+        if b1IdleNow then
+            nav.persistDelete(r, "construction_busy_until_ts")
+            resetBusyStreak(r, "construction_busy_streak")
+            clearCooldown("furnace")
+        elseif caller ~= "furnace" and b1BusyNow and not isConstructionBusyLocked() then
             local buildSpAllowed = type(r.canSpend) == "function"
                 and select(1, r.canSpend("speedup.build", {
                     edgeId = "edge:speedup.build->building_upgrade",
                     context = "furnace_climb",
                 })) or false
             if (not buildSpAllowed) or tracker.speedupsExhausted then
-                markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), 480)
+                markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), nil, { useSchedule = true })
             end
         end
         -- Likewise, if Academy is already prereq-locked and Builder 1 is observed busy, sync `research_busy_until_ts`
@@ -1718,44 +1784,45 @@ function M.register(rt, tracker, anchors, opts)
         local troopsActionableNow = ((anchors.quick_queue_troop_done_check and r.exists("quick_queue_troop_done_check", { quiet = true }))
             or (anchors.quick_queue_troop_idle_go and r.exists("quick_queue_troop_idle_go", { quiet = true }))
             or (anchors.quick_queue_marksman_idle_go and r.exists("quick_queue_marksman_idle_go", { quiet = true }))) or false
-        if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
-            and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops")
-            and troopsActionableNow then
+        if troopsActionableNow then
             nav.persistDelete(r, "troops_busy_until_ts")
+            resetBusyStreak(r, "troops_busy_streak")
             clearCooldown("troops")
-            r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
-            return sQuickTroopsEnter
+            if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
+                and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops") then
+                r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
+                return sQuickTroopsEnter
+            end
         elseif caller ~= "troops" and allowTroops and (not troopsActionableNow) and not isTroopsBusyLocked()
-            and anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }) then
-            markTroopsBusy(r, "qq_sync_barracks_busy_" .. tostring(caller), 300)
+            and ((anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }))
+                or (nav.isQuickQueueCityTabActive(r, anchors) and (b1BusyNow or b1IdleNow))) then
+            markTroopsBusy(r, "qq_sync_barracks_busy_" .. tostring(caller))
         end
 
         -- 2. Live Academy research idle red dot on ALREADY-OPEN Tab 1 (`城镇`) (skip ONLY if confirmed prereq-locked while Builder 1 busy!)
-        -- Wave 56.85 (Ops Wave 50 / mumu1_152023): Also sync observed Research BUSY state while Tab 1 (`城镇`) is ALREADY
-        -- open in `furnace`/`troops` (`quick_queue_research_busy_go` OR confirmed active City tab without idle red dot),
-        -- eliminating the redundant `furnace -> close QQ -> research -> reopen QQ -> busy -> close QQ` bounce!
+        -- Wave 56.85 + Wave 56.86: Sync observed Research BUSY (`300->480->600s`) OR immediately clear busy lock/streak when idle!
         local researchIdleNow = anchors.quick_queue_research_idle_go
             and r.exists("quick_queue_research_idle_go", { quiet = true }) or false
-        if caller ~= "research" and not tracker._qqHandoffVisited["research"]
-            and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
-            and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked()))
-            and researchIdleNow then
+        if researchIdleNow then
             nav.persistDelete(r, "research_busy_until_ts")
-            clearCooldown("research")
-            r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
-            return sResearchEnter
+            resetBusyStreak(r, "research_busy_streak")
+            if caller ~= "research" and not tracker._qqHandoffVisited["research"]
+                and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
+                and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked())) then
+                clearCooldown("research")
+                r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
+                return sResearchEnter
+            end
         elseif caller ~= "research" and allowResearch and (not researchIdleNow) and not isResearchBusyLocked()
             and ((anchors.quick_queue_research_busy_go and r.exists("quick_queue_research_busy_go", { quiet = true }))
                 or (nav.isQuickQueueCityTabActive(r, anchors) and (b1BusyNow or b1IdleNow))) then
-            markResearchBusy(r, "qq_sync_research_busy_" .. tostring(caller), 300)
+            markResearchBusy(r, "qq_sync_research_busy_" .. tostring(caller))
         end
 
         -- 3. Live Builder 1 idle red dot on ALREADY-OPEN Tab 1 (`城镇`)
         if caller ~= "furnace" and not tracker._qqHandoffVisited["furnace"]
             and allowFurnaceClimb and not isEmptyLocked("furnace")
             and b1IdleNow then
-            nav.persistDelete(r, "construction_busy_until_ts")
-            clearCooldown("furnace")
             r.trace("qq_open_handoff", { from = caller, to = "furnace", busyReason = busyReason or "" })
             return sFurnaceClimb
         end
@@ -2045,7 +2112,7 @@ function M.register(rt, tracker, anchors, opts)
             r.trace("troops_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         onBusy = function(r, reason)
-            markTroopsBusy(r, reason, 300)
+            markTroopsBusy(r, reason)
         end,
         onQuickQueueBusyHandoff = function(r, caller, busyReason)
             return inspectOpenQuickQueueHandoff(r, caller, busyReason)
@@ -2166,7 +2233,13 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
         onBusy = function(r, reason, sec)
-            markResearchBusy(r, reason, sec or 300)
+            if reason == "research_started" then
+                markResearchBusy(r, reason, nil, { resetStreak = true })
+            elseif reason == "prereq_locked_builder_busy" then
+                markResearchBusy(r, reason, sec)
+            else
+                markResearchBusy(r, reason)
+            end
         end,
         onQuickQueueBusyHandoff = function(r, caller, busyReason)
             return inspectOpenQuickQueueHandoff(r, caller, busyReason)
@@ -2215,9 +2288,9 @@ function M.register(rt, tracker, anchors, opts)
                     context = "furnace_climb",
                 })) or false
             if (not buildSpAllowed) or tracker.speedupsExhausted then
-                -- Wave 56.79 (ISS-a715c8c2): Persist `construction_busy_until_ts` (480s) when Builder 1 is busy
-                -- and speedups are policy-denied/exhausted so `autoloop_standby_wake` NEVER loops QQ open->close!
-                markConstructionBusy(r, busyReason or "quick_queue_builder1_busy", 480)
+                -- Wave 56.79 + Wave 56.86: Persist escalating `construction_busy_until_ts` (`360->540->720s`)
+                -- when Builder 1 is busy and build speedups are policy-denied/exhausted!
+                markConstructionBusy(r, busyReason or "quick_queue_builder1_busy", nil, { useSchedule = true })
             else
                 markCooldown("furnace", 30, 240)
             end
@@ -2227,12 +2300,22 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
-            -- Wave 56.76 + Wave 56.77 (Ops Wave 41/42): Starting a city upgrade opens new survivor slots immediately
-            -- (clear `survivors` no-vacancy lock), while Builder 1 just became BUSY — NEVER wipe per-tab research
-            -- prereq locks until Builder 1 actually finishes and becomes idle (`mod_research.lua` `st.builder1Idle`)!
+            -- Wave 56.76 + Wave 56.77 + Wave 56.86: Starting a city upgrade opens new survivor slots immediately
+            -- and resets `construction_busy_streak` to 0 (so post-upgrade busy lock starts fresh at 360s)!
             if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
                 tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
+                resetBusyStreak(r, "construction_busy_streak")
                 clearEmptyLock("survivors", true)
+            end
+            if reason == "upgrade_started_speedup_denied" then
+                -- Persist fresh streak-1 (360s) busy lock silently (without emitting rollback event `construction_busy_cooldown`
+                -- within `confirmPromoteWindowRounds=2` of `city_ops_building_upgrade`, preserving `S` verdict!).
+                markConstructionBusy(r, "upgrade_started_speedup_denied", nil, {
+                    resetStreak = true,
+                    silent = true,
+                    useSchedule = true,
+                })
+                return
             end
             -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
             if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
@@ -2558,6 +2641,7 @@ function M.register(rt, tracker, anchors, opts)
         local curCityUpgrades = summary.cityUpgradesStarted or 0
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
             tracker._prevCityUpgradesStarted = curCityUpgrades
+            resetBusyStreak(r, "construction_busy_streak")
             nav.persistSet(r, "research_builder1_was_busy", 1)
             nav.persistDelete(r, "research_academy_jump_streak")
         end
@@ -2565,11 +2649,12 @@ function M.register(rt, tracker, anchors, opts)
         if curResearchYield > (tracker._prevResearchYield or 0) then
             tracker._prevResearchYield = curResearchYield
             clearEmptyLock("research", true)
+            resetBusyStreak(r, "research_busy_streak")
             tracker.researchPrereqLocked = false
             nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
             nav.persistDelete(r, "research_academy_jump_streak")
             if not isResearchBusyLocked() then
-                markResearchBusy(r, "research_started", resolvePolicyCooldownSec(r, "research", 300))
+                markResearchBusy(r, "research_started", nil, { resetStreak = true })
             end
         end
         local curGatherYield = summary.gatherDispatched or 0
@@ -2582,6 +2667,7 @@ function M.register(rt, tracker, anchors, opts)
         if curTroopsYield > (tracker._prevTroopsYield or 0) then
             tracker._prevTroopsYield = curTroopsYield
             clearEmptyLock("troops", true)
+            resetBusyStreak(r, "troops_busy_streak")
         end
         local curBagYield = summary.bagItemsUsed or 0
         if curBagYield > (tracker._prevBagYield or 0) then
@@ -3638,6 +3724,8 @@ function M.register(rt, tracker, anchors, opts)
 
         local explorePolicyEnabled, _, _, exploreAllowStagePush = modExplore.readExplorePolicy(r)
         local exploreChestReady = isExploreChestReady()
+        local sliceElapsedNow = sliceExploreBudgetEnabled and getSliceElapsedSec() or 0
+        local exploreLateSlice = sliceExploreBudgetEnabled and (sliceElapsedNow > maxSliceExploreStageSec)
         if allowExplore and explorePolicyEnabled and not exploreDefeatLocked and exploreChestReady and isReady("explore")
             and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
             return dispatchTo(r, "explore_red", sExpEnter, "explore")
@@ -3645,7 +3733,20 @@ function M.register(rt, tracker, anchors, opts)
 
         if allowExplore and explorePolicyEnabled and not exploreDefeatLocked and (exploreAllowStagePush or exploreChestReady) and isReady("explore")
             and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) then
-            return dispatchTo(r, "explore", sExpEnter, "explore")
+            -- Wave 56.86 (Ops Wave 51 / mumu2 truncatedTail fix): Never launch a 40-55s Exploration stage push
+            -- past 42s into a 90s slice; defer cleanly so it launches fresh early in the next slice with full headroom!
+            if exploreLateSlice and not exploreChestReady then
+                if not exploreLateDeferredTraced then
+                    exploreLateDeferredTraced = true
+                    r.trace("explore_late_slice_deferred", {
+                        source = "primary_dispatch",
+                        elapsedSec = sliceElapsedNow,
+                        limitSec = maxSliceExploreStageSec,
+                    })
+                end
+            else
+                return dispatchTo(r, "explore", sExpEnter, "explore")
+            end
         end
 
         -- When Guide & Exploration are on defeat cooldown on low-level accounts without Quick-Queue,
@@ -3816,9 +3917,21 @@ function M.register(rt, tracker, anchors, opts)
                     and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
             consider("hero", allowHero and isPolicyModuleEnabled(r, "hero"),
                 anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
+            local exploreStandbyEligible = anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) or false
+            if exploreStandbyEligible and exploreLateSlice and not exploreChestReady then
+                exploreStandbyEligible = false
+                if not exploreLateDeferredTraced then
+                    exploreLateDeferredTraced = true
+                    r.trace("explore_late_slice_deferred", {
+                        source = "standby_wake",
+                        elapsedSec = sliceElapsedNow,
+                        limitSec = maxSliceExploreStageSec,
+                    })
+                end
+            end
             consider("explore", allowExplore and explorePolicyEnabled and not exploreDefeatLocked
                 and (exploreAllowStagePush or exploreChestReady),
-                anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                exploreStandbyEligible)
             if not wildernessLocked and worldUnlocked then
                 consider("intel", allowIntel and not marchQueueFullLocked, true)
                 consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked

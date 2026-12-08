@@ -1183,6 +1183,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             st.tabSwitchTries = 0
             if anchors.quick_queue_troop_done_check
                 and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
+                nav.persistDelete(r, "troops_busy_streak")
                 st.ticks = 0
                 st.openTries = 0
                 st.fromDoneCheck = true
@@ -1198,6 +1199,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 st.triedMarksmanFallback = true
                 if anchors.quick_queue_marksman_idle_go
                     and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                    nav.persistDelete(r, "troops_busy_streak")
                     st.ticks = 0
                     st.openTries = 0
                     st.fromDoneCheck = false
@@ -1234,6 +1236,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             end
             if anchors.quick_queue_troop_idle_go
                 and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
+                nav.persistDelete(r, "troops_busy_streak")
                 st.ticks = 0
                 st.openTries = 0
                 st.fromDoneCheck = false
@@ -1569,6 +1572,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         speedupOpened = false,
         radialSpeedupTried = false,
         justStartedPrereqBuild = false,
+        justStartedUpgrade = false,
         justFinishedSpeedup = false,
         jumpedViaQuickQueue = false,
         jumpedBusyBuilder = false,
@@ -1610,6 +1614,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.speedupOpened = false
         st.radialSpeedupTried = false
         st.justStartedPrereqBuild = false
+        st.justStartedUpgrade = false
         st.justFinishedSpeedup = false
         st.jumpedViaQuickQueue = false
         st.jumpedBusyBuilder = false
@@ -2025,12 +2030,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 return
             end
             if cityTabActive or extremeFrostCityFallback then
-                local b1IdleKey = (anchors.quick_queue_builder1_idle_go
-                        and r.exists("quick_queue_builder1_idle_go", { quiet = true }) and "quick_queue_builder1_idle_go")
-                    or (anchors.quick_queue_builder1_idle_go_16x9
-                        and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }) and "quick_queue_builder1_idle_go_16x9")
-                    or nil
+                local b1State, b1Anchor = sharedQueue.classifyBuilder1State(r, anchors)
+                local b1IdleKey = (b1State == "idle") and b1Anchor or nil
                 if b1IdleKey then
+                    nav.persistDelete(r, "construction_busy_streak")
                     -- FURNACE-FIRST GUARANTEE: When Builder 1 is IDLE, ALWAYS route directly to Great Furnace
                     -- (deterministic `野外 -> 城镇` recenter landing Great Furnace dead-center `(720,1480)`)
                     -- BEFORE ever falling back to the game's generic idle-builder suggestion!
@@ -2330,6 +2333,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
         -- 0. Resource Shortage modal (`资源不足`) -> close & trigger safe Bag Coal/Iron crate refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+            st.justStartedUpgrade = false
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
                 if tracker.lastCityOpsAction == "get_more_close_empty" then
                     tracker.getMoreExhausted = false
@@ -2525,6 +2529,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.jumpedViaQuickQueue = false
             if wasModalUpgrade or wasPrereqGoto then
                 st.justStartedPrereqBuild = true
+                if wasModalUpgrade and not wasPrereqGoto and tracker.lastCityOpsAction == "progress" then
+                    st.justStartedUpgrade = true
+                end
                 st.triedFurnaceFirst = false
                 tracker.cameraCenteredOnBuilding = true
                 if wasPrereqGoto then
@@ -2656,6 +2663,21 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             st.exitLoops = 0
             return sExit
+        end
+
+        -- Wave 56.86 (Ops Wave 51 / mumu1_20261208_165805_2510 r=25-30): Right after a real building upgrade
+        -- commits cleanly (`st.justStartedUpgrade` with no `modal_get_more_header` shortage and back on clean
+        -- City HUD), if `speedup.build` is policy-denied by `gmide.economy.json`, immediately yield back to
+        -- `autoloop_hub` (`upgrade_started_speedup_denied`) instead of wasting 5 rounds tapping
+        -- `select_upgrading_prereq` and reopening Quick-Queue just to see the newly busy builder!
+        if st.justStartedUpgrade and nav.isInCity(r, anchors) and not hasAnyBuildUi(r) then
+            st.justStartedUpgrade = false
+            tracker._pendingUpgradeConfirm = false
+            local buildSpOk = select(1, isBuildSpeedupAllowed(r, "furnace_climb", false, "btn_speedup_use_blue"))
+            if not buildSpOk then
+                tracker.furnaceBusyWaitingSpeedup = true
+                return finish(r, "upgrade_started_speedup_denied")
+            end
         end
 
         -- 6. Right after jumping via Quick-Queue, starting an upgrade, OR finishing a speedup,

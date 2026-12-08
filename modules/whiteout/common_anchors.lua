@@ -3619,6 +3619,34 @@ M.CITY_OPS = {
         tapOffset = { -8, -17 },
         attach = "left",
     },
+    -- Wave 56.86 (Ops Wave 51): Unambiguous 3-res Builder-1 construction progress bar markers (gated strictly inside Tab 1 `城镇`).
+    -- Extracted via anchor_extract from wave49_mumu1_qq_city.png + wave45/mumu1_02_qq_tab1.png + wave38_tab1/mumu1_qq.png;
+    -- full-corpus anchor_batch_verify (1,771 PNGs): progress_green 27/27 Tab-1 BUSY TPs (score=1.00), progress_track 24/24 TPs,
+    -- BOTH 0/6 FPs on truly IDLE Builder-1 (`队列1 空闲中`) and 0/1,743 non-QQ FPs across 20:9, 16:9, and 720p!
+    quick_queue_builder1_progress_green = {
+        mainColor = "0x16B43B",
+        offsets = "-80|-19|0xFFFFFF,-80|19|0x3F7ED3,-40|25|0x3A4968,26|19|0x16B43B,26|-6|0x16B43B,-40|-19|0x4882D3,0|19|0x16B43B",
+        region = { 46, 710, 244, 880 },
+        similarity = 90,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -27, 0 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
+    quick_queue_builder1_progress_track = {
+        mainColor = "0x4CC6F4",
+        offsets = "-69|25|0x0D0D16,42|-19|0xFFFFFF,-41|-19|0x3E4D6F,28|25|0x2B8ECF,42|18|0x3CABE2,28|0|0x4AC3F1,14|12|0x4CC6F4",
+        region = { 666, 710, 869, 880 },
+        similarity = 90,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -13, 6 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
     quick_queue_troop_done_check = {
         mainColor = "0x1FFF6A",
         offsets = "23|-23|0xFF1E1F,-46|24|0x004413,0|24|0xF4FBF4,46|58|0x475372,-12|58|0x00A93B",

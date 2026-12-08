@@ -125,6 +125,8 @@ function M.register(rt, tracker, anchors, opts)
     local stateName = opts.stateName or "exploration_battle"
     local returnState = opts.returnState or "follow_guide"
     local defeatReturnState = opts.defeatReturnState or returnState
+    local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function" and opts.getSliceElapsedSec or nil
+    local maxNextStageSliceSec = tonumber(opts.maxNextStageSliceSec) or 40
     local delay = tracker.actionDelayMs
     local st = {
         quickDeployed = false,
@@ -271,6 +273,17 @@ function M.register(rt, tracker, anchors, opts)
                 opts.onVictory(r)
             end
             leaveCombatCritical(r)
+            local sliceElapsed = getSliceElapsedSec and tonumber(getSliceElapsedSec()) or nil
+            if sliceElapsed ~= nil and sliceElapsed > maxNextStageSliceSec then
+                r.trace("explore_next_stage_slice_yield", {
+                    source = "guide_explore_hook",
+                    elapsedSec = sliceElapsed,
+                    limitSec = maxNextStageSliceSec,
+                })
+                resetHook(r)
+                tracker.resetStreak()
+                return returnState
+            end
             if r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
                 resetHook(r)
                 tracker.resetStreak()
@@ -327,10 +340,10 @@ function M.register(rt, tracker, anchors, opts)
                     return
                 end
             end
-            if st.combatTicks < 45 or (not liveCombat and st.sawLiveCombat and st.postCombatNoUiTicks <= 5) then
+            if st.combatTicks < 65 or (not liveCombat and st.sawLiveCombat and st.postCombatNoUiTicks <= 5) then
                 st.combatTicks = st.combatTicks + 1
                 r.heartbeat("exploration_combat")
-                r.sleep(2000)
+                r.sleep(1200)
                 return
             end
             r.trace("explore_guide_combat_timeout", { combatTicks = st.combatTicks, liveCombat = liveCombat })
@@ -354,6 +367,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local maxBattles = tonumber(opts.maxBattles) or 2
     local maxBattleEntryTries = tonumber(opts.maxBattleEntryTries) or 2
     local onBlocked = opts.onBlocked
+    local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function" and opts.getSliceElapsedSec or nil
+    local maxSliceExploreStageSec = tonumber(opts.maxSliceExploreStageSec) or 42
+    local maxNextStageSliceSec = tonumber(opts.maxNextStageSliceSec) or 40
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -704,6 +720,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
             local _, _, _, allowStagePush, minHours = M.readExplorePolicy(r, opts)
             local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
             local defeatCooling = defeatUntil > os.time()
+            local sliceElapsed = getSliceElapsedSec and tonumber(getSliceElapsedSec()) or nil
+            local lateSliceStageDefer = (not chestOnly) and allowStagePush and (not defeatCooling)
+                and st.battlesWon == 0
+                and sliceElapsed ~= nil and sliceElapsed > maxSliceExploreStageSec
+            if lateSliceStageDefer then
+                r.trace("explore_late_slice_deferred", {
+                    source = "hub_chest_only_exit",
+                    elapsedSec = sliceElapsed,
+                    limitSec = maxSliceExploreStageSec,
+                    chestDone = st.chestDone == true,
+                })
+                st.exitTicks = 0
+                return sExit
+            end
             if chestOnly or not allowStagePush or defeatCooling or st.battlesWon >= maxBattles then
                 if defeatCooling then
                     r.trace("explore_cooldown_skip", {
@@ -932,7 +962,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.postCombatNoUiTicks = 0
             tracker.inExploreCombat = false
 
-            if st.battlesWon < maxBattles and hasNext
+            local sliceElapsed = getSliceElapsedSec and tonumber(getSliceElapsedSec()) or nil
+            local canChainNextStage = (sliceElapsed == nil) or (sliceElapsed <= maxNextStageSliceSec)
+            if st.battlesWon < maxBattles and hasNext and not canChainNextStage then
+                r.trace("explore_next_stage_slice_yield", {
+                    elapsedSec = sliceElapsed,
+                    limitSec = maxNextStageSliceSec,
+                    battlesWon = st.battlesWon,
+                    maxBattles = maxBattles,
+                })
+            end
+
+            if st.battlesWon < maxBattles and hasNext and canChainNextStage
                 and r.tapAnchor("btn_explore_next_stage", { quiet = true, afterMs = delay + 700 }) then
                 st.quickDeployed = false
                 st.deployWait = 0
@@ -949,9 +990,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- Wave 54 (ISS-83690de1) + Wave 56.21 (ISS-5b2fb3fc): Live Exploration combat (`explore_combat_pause_btn` /
-        -- `explore_combat_auto_btn`) enters Wave 8 critical section (`exploration_combat`) and emits clean
-        -- `heartbeat("exploration_combat")` + `sleep(2000)` until Victory/Defeat modal appears (bounded <= 45 ticks ~= 90s).
+        -- Wave 54 (ISS-83690de1) + Wave 56.21 (ISS-5b2fb3fc) + Wave 56.86 (Ops Wave 51): Live Exploration combat
+        -- (`explore_combat_pause_btn` / `explore_combat_auto_btn`) enters Wave 8 critical section (`exploration_combat`)
+        -- and emits clean `heartbeat("exploration_combat")` + `sleep(1200)` (40% faster Victory/Defeat detection,
+        -- bounded <= 65 ticks ~= 78s).
         local liveCombat = M.isInLiveCombat(r, anchors)
         if liveCombat then
             tracker.inExploreCombat = true
@@ -959,9 +1001,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.postCombatNoUiTicks = 0
             enterCombatCritical(r)
             st.combatTicks = st.combatTicks + 1
-            if st.combatTicks <= 45 then
+            if st.combatTicks <= 65 then
                 r.heartbeat("exploration_combat")
-                r.sleep(2000)
+                r.sleep(1200)
                 return
             end
             leaveCombatCritical(r)
@@ -1025,9 +1067,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         st.combatTicks = st.combatTicks + 1
-        if st.combatTicks <= 45 or (st.sawLiveCombat and st.postCombatNoUiTicks <= 5) then
+        if st.combatTicks <= 65 or (st.sawLiveCombat and st.postCombatNoUiTicks <= 5) then
             r.heartbeat("exploration_combat")
-            r.sleep(2000)
+            r.sleep(1200)
             return
         end
 
@@ -1103,10 +1145,14 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     }
     local summary = { exploreChestClaimed = false, exploreBattlesWon = 0 }
 
+    local simElapsed = tonumber(params.simulatedSliceElapsedSec)
     local sExpEnter = M.registerFlow(rt, tracker, anchors, {
         prefix = "explore_solo",
         chestOnly = params.chestOnly == true,
         maxBattles = tonumber(params.maxExploreBattles) or 1,
+        getSliceElapsedSec = simElapsed ~= nil and function() return simElapsed end or nil,
+        maxSliceExploreStageSec = tonumber(params.maxSliceExploreStageSec) or 42,
+        maxNextStageSliceSec = tonumber(params.maxExploreNextStageSliceSec) or 40,
         nextState = sDone,
         summary = summary,
         onFinish = function(_r, stats)

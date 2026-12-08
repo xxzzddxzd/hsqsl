@@ -1071,6 +1071,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         local claimedCount = (st.claim and st.claim.claimed) or 0
         local lastStatus = st.lastStatus
         local finalReason = (lastStatus == "paid_hazard_skipped" and "paid_tab_policy_denied")
+            or (lastStatus == "event_claim_empty" and st.lastDetail == "no_free_claims" and claimedCount == 0 and "no_claimable")
             or reason
             or "events_complete"
         local _, checkCd, emptyCd = M.readRegularEventsPolicy(r, opts)
@@ -1082,6 +1083,9 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
                     escalatedSec = select(1, onEmptyVisit(r, finalReason, baseEmpty))
                 end
                 local finalCd = math.max(3600, baseEmpty, tonumber(escalatedSec) or 0)
+                if finalReason == "no_claimable" then
+                    finalCd = math.max(7200, finalCd)
+                end
                 markRegularEventsCond(r, "empty_backoff", finalCd)
                 local targetUntil = os.time() + finalCd
                 local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
@@ -1211,6 +1215,10 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             }
             if status == "paid_hazard_skipped" and st.claim.claimed == 0 then
                 donePayload.reason = "paid_tab_policy_denied"
+            elseif status == "event_claim_empty" and detail == "no_free_claims" and st.claim.claimed == 0 then
+                -- Wave 56.86 (Ops Wave 51 / mumu2_165235_a626): Genuinely completed full hub scan with 0 free claims
+                -- -> canonical `no_claimable` standby reason (strictly NOT `duration_cap` or `waitTicks` timeout!).
+                donePayload.reason = "no_claimable"
             end
             r.trace("daily_events_done", donePayload)
             nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_events_done" })

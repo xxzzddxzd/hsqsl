@@ -50,10 +50,29 @@ function M.isEventHubScreen(r, anchors)
     if nav.isOnCityOrWorldHud(r, anchors) then
         return false
     end
-    return (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+    if (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
         or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
-        or (anchors.btn_event_claim_green_16x9 and r.exists("btn_event_claim_green_16x9", { quiet = true }))
-        or false
+        or (anchors.btn_event_claim_green_16x9 and r.exists("btn_event_claim_green_16x9", { quiet = true })) then
+        return true
+    end
+    -- Wave 56.86 (Ops Wave 51 / mumu2_20261208_165235_a626): Recognize Event Center via tab-invariant 3-res
+    -- `events_regular_title_3res` even after horizontal swipe scrolls Tab-1 `日历` off-screen left, strictly
+    -- excluding Arena (`探险竞技场`, which shares dark-blue top-bar text layout on 720p) & other non-event screens!
+    if anchors.events_regular_title_3res
+        and r.exists("events_regular_title_3res", { quiet = true })
+        and not nav.isArenaScreen(r, anchors)
+        and not nav.isMailScreen(r, anchors)
+        and not nav.isVipScreen(r, anchors)
+        and not nav.isBagScreen(r, anchors)
+        and not nav.isResearchScreen(r, anchors)
+        and not nav.isHospitalScreen(r, anchors)
+        and not nav.isStoreScreen(r, anchors)
+        and not nav.isIntelScreen(r, anchors)
+        and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        and not (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
+        return true
+    end
+    return false
 end
 
 -- Cross-resolution City HUD Regular Events red-dot signal check.
