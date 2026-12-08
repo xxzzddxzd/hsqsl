@@ -63,12 +63,22 @@ local function resolveScreenScale(r)
     return sx, sy, uniS, devW, devH
 end
 
--- Projects a 1440x3200 baseline rect with optional `attach = "right"` vertical centering shift
+-- Projects a 1440x3200 baseline rect with optional `attach = "right"` / `"bottom_right"` vertical shift
 -- so hazard exclusion zones remain exact across 1440x3200, 1440x2560 (16:9), and 720x1280 (0.5x).
 local function projectRect(rect, sx, sy, uniS, devH, attach)
     if attach == "right" or attach == "center" then
         local s = uniS
         local dy = (devH - 3200 * s) * 0.5
+        return {
+            rect[1] * s,
+            rect[2] * s + dy,
+            rect[3] * s,
+            rect[4] * s + dy,
+        }
+    end
+    if attach == "bottom_right" or attach == "bottom" then
+        local s = uniS
+        local dy = devH - 3200 * s
         return {
             rect[1] * s,
             rect[2] * s + dy,
@@ -111,8 +121,10 @@ local function isSafeRankTap(r, tx, ty, opts)
     local giftBase = { 1105, 1515, 1235, 1680 }
     local giftScaled = projectRect(giftBase, sx, sy, uniS, devH, "stretch")
     local giftAttached = projectRect(giftBase, sx, sy, uniS, devH, "right")
+    local giftBottom = projectRect(giftBase, sx, sy, uniS, devH, "bottom_right")
     if pointToRectDist(tx, ty, giftScaled) < safeMargin
-        or pointToRectDist(tx, ty, giftAttached) < safeMargin then
+        or pointToRectDist(tx, ty, giftAttached) < safeMargin
+        or pointToRectDist(tx, ty, giftBottom) < safeMargin then
         return false, "rank_gift_button_hazard"
     end
 
@@ -140,7 +152,8 @@ end
 function M.isChiefProfileScreen(r, anchors)
     if not anchors then return false end
     if nav.isOnCityOrWorldHud(r, anchors) then return false end
-    if anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }) then
+    if (anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }))
+        or (anchors.rank_other_profile_bottom_bar_720p and r.exists("rank_other_profile_bottom_bar_720p", { quiet = true })) then
         return false
     end
     return (anchors.player_btn_rank_bottom and r.exists("player_btn_rank_bottom", { quiet = true }))
@@ -171,6 +184,7 @@ function M.isOtherPlayerProfileScreen(r, anchors)
         return false
     end
     return (anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }))
+        or (anchors.rank_other_profile_bottom_bar_720p and r.exists("rank_other_profile_bottom_bar_720p", { quiet = true }))
         or false
 end
 
@@ -509,7 +523,7 @@ function M.registerRankFlow(rt, tracker, anchors, opts)
             return sExit
         end
         st.waitTicks = st.waitTicks + 1
-        if st.waitTicks >= 4 then
+        if st.waitTicks >= 6 then
             st.outcome = "rank_unavailable"
             st.exitTicks = 0
             return sExit

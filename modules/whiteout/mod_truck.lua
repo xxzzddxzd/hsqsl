@@ -145,6 +145,13 @@ function M.hasHudTruckEntry(r, anchors)
     return r.exists("hud_truck_escort_btn", { quiet = true })
 end
 
+function M.isTruckConfirmModal(r, anchors)
+    if not anchors then return false end
+    if nav.isOnCityOrWorldHud(r, anchors) then return false end
+    return (anchors.truck_btn_confirm_depart_blue and r.exists("truck_btn_confirm_depart_blue", { quiet = true }))
+        or false
+end
+
 function M.isTruckDepartureModal(r, anchors)
     if not anchors then return false end
     if nav.isOnCityOrWorldHud(r, anchors) then return false end
@@ -161,7 +168,9 @@ function M.isTruckOngoingScreen(r, anchors)
 end
 
 function M.isAnyTruckScreen(r, anchors)
-    return M.isTruckDepartureModal(r, anchors) or M.isTruckOngoingScreen(r, anchors)
+    return M.isTruckConfirmModal(r, anchors)
+        or M.isTruckDepartureModal(r, anchors)
+        or M.isTruckOngoingScreen(r, anchors)
 end
 
 function M.getCooldownRemaining(r, opts)
@@ -215,12 +224,68 @@ function M.stepTruckEscort(r, anchors, tracker, state, opts)
     state.dispatched = state.dispatched or 0
     state.claimed = state.claimed or 0
     state.slotTaps = state.slotTaps or 0
+    state.departTapped = state.departTapped == true
+    state.confirmTaps = state.confirmTaps or 0
 
     -- 0. Hard P0 Spend Hazard Shield (FAIL-CLOSED!)
     local hazardHit, hazardName = M.isSpendHazardPresent(r, anchors, opts)
     if hazardHit then
         r.trace("truck_hazard_blocked", { hazard = hazardName })
         return "hazard_blocked", hazardName
+    end
+
+    -- 0b. Wave 56.80 (Ops Wave 45 / phone_05_after_depart_tap.png): Non-SSR low-quality departure confirmation modal
+    -- (`提示: 当前货车品质并非最高，请确认是否护送?`) — tap ONLY free right blue `确定` (`truck_btn_confirm_depart_blue`)!
+    if M.isTruckConfirmModal(r, anchors) and state.confirmTaps < 2 then
+        local tx, ty = computeAnchorTapPoint(r, anchors, "truck_btn_confirm_depart_blue")
+        if tx then
+            local safeOk, unsafeReason = isSafeTruckTap(r, tx, ty, opts)
+            if not safeOk then
+                r.trace("truck_hazard_blocked", { reason = unsafeReason, anchor = "truck_btn_confirm_depart_blue" })
+                return "hazard_blocked", unsafeReason
+            end
+            if type(r.captureEvidence) == "function"
+                and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                    or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                r.captureEvidence("truck_before_commit", {
+                    anchor = "truck_btn_confirm_depart_blue",
+                    x = math.floor(tx + 0.5),
+                    y = math.floor(ty + 0.5),
+                })
+            end
+            state.confirmTaps = state.confirmTaps + 1
+            local ok, tag = r.tap(tx, ty, {
+                raw = true,
+                commit = commitFlag,
+                anchor = "truck_btn_confirm_depart_blue",
+                label = labelPrefix .. "_confirm_depart_blue",
+                afterMs = delayMs + 950,
+            })
+            if ok then
+                r.resetStagnation()
+                if tag == "dry_commit" then
+                    r.trace("truck_dry_commit", {
+                        anchor = "truck_btn_confirm_depart_blue",
+                        x = math.floor(tx + 0.5),
+                        y = math.floor(ty + 0.5),
+                    })
+                    return "dry_commit", "truck_btn_confirm_depart_blue"
+                end
+                state.departTapped = false
+                state.dispatched = state.dispatched + 1
+                persistTruckCooldown(r, TRUCK_DISPATCH_COOLDOWN_SEC)
+                if summary then
+                    summary.trucksDispatched = (summary.trucksDispatched or 0) + 1
+                end
+                r.trace("truck_dispatched", {
+                    anchor = "truck_btn_confirm_depart_blue",
+                    confirmedLowQuality = true,
+                    count = state.dispatched,
+                    cooldownSec = TRUCK_DISPATCH_COOLDOWN_SEC,
+                })
+                return "dispatched", "truck_btn_confirm_depart_blue"
+            end
+        end
     end
 
     -- 1. Truck Departure Modal (`truckescorttruckdeparturepanel`): tap ONLY free blue `护送` (`BtnDepart`)!
@@ -248,7 +313,7 @@ function M.stepTruckEscort(r, anchors, tracker, state, opts)
                     commit = commitFlag,
                     anchor = "truck_btn_depart_blue",
                     label = labelPrefix .. "_depart_blue",
-                    afterMs = delayMs + 850,
+                    afterMs = delayMs + 950,
                 })
                 if ok then
                     r.resetStagnation()
@@ -260,17 +325,16 @@ function M.stepTruckEscort(r, anchors, tracker, state, opts)
                         })
                         return "dry_commit", "truck_btn_depart_blue"
                     end
-                    state.dispatched = state.dispatched + 1
-                    persistTruckCooldown(r, TRUCK_DISPATCH_COOLDOWN_SEC)
-                    if summary then
-                        summary.trucksDispatched = (summary.trucksDispatched or 0) + 1
-                    end
-                    r.trace("truck_dispatched", {
+                    -- Wave 56.80: Stay in `sAct` for 1 tick after live `护送` tap so non-SSR confirmation modal
+                    -- (`truck_btn_confirm_depart_blue`) is confirmed immediately, while SSR direct departure
+                    -- completes cleanly on the next tick when returning to `truckescortactivityongoingsubpanel`!
+                    state.departTapped = true
+                    r.trace("truck_depart_tapped", {
                         anchor = "truck_btn_depart_blue",
-                        count = state.dispatched,
-                        cooldownSec = TRUCK_DISPATCH_COOLDOWN_SEC,
+                        x = math.floor(tx + 0.5),
+                        y = math.floor(ty + 0.5),
                     })
-                    return "dispatched", "truck_btn_depart_blue"
+                    return "progress", "awaiting_depart_confirm_or_road"
                 end
             end
         end
@@ -279,43 +343,64 @@ function M.stepTruckEscort(r, anchors, tracker, state, opts)
 
     -- 2. Ongoing Road Screen (`truckescortactivityongoingsubpanel`):
     if M.isTruckOngoingScreen(r, anchors) then
-        -- 2a. Claim any safe green arrival reward button (`btn_claim_green`) first if present!
-        if anchors and anchors.btn_claim_green then
-            local tx, ty = computeAnchorTapPoint(r, anchors, "btn_claim_green")
-            if tx then
-                local safeOk, unsafeReason = isSafeTruckTap(r, tx, ty, opts)
-                if not safeOk then
-                    r.trace("truck_hazard_blocked", { reason = unsafeReason, anchor = "btn_claim_green" })
-                    return "hazard_blocked", unsafeReason
-                end
-                if type(r.captureEvidence) == "function"
-                    and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
-                        or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
-                    r.captureEvidence("truck_before_commit", {
-                        anchor = "btn_claim_green",
-                        x = math.floor(tx + 0.5),
-                        y = math.floor(ty + 0.5),
+        -- 2a0. Live SSR direct departure returned straight to the road without a low-quality confirm modal!
+        if state.departTapped then
+            state.departTapped = false
+            state.dispatched = state.dispatched + 1
+            persistTruckCooldown(r, TRUCK_DISPATCH_COOLDOWN_SEC)
+            if summary then
+                summary.trucksDispatched = (summary.trucksDispatched or 0) + 1
+            end
+            r.trace("truck_dispatched", {
+                anchor = "truck_btn_depart_blue",
+                confirmedLowQuality = false,
+                count = state.dispatched,
+                cooldownSec = TRUCK_DISPATCH_COOLDOWN_SEC,
+            })
+            return "dispatched", "truck_btn_depart_blue"
+        end
+
+        -- 2a. Claim any completed truck reward chest bubble (`truck_slot_reward_chest`) or green claim CTA (`btn_claim_green`) first!
+        local rewardAnchors = { "truck_slot_reward_chest", "btn_claim_green" }
+        for i = 1, #rewardAnchors do
+            local rAnchor = rewardAnchors[i]
+            if anchors and anchors[rAnchor] then
+                local tx, ty = computeAnchorTapPoint(r, anchors, rAnchor)
+                if tx then
+                    local safeOk, unsafeReason = isSafeTruckTap(r, tx, ty, opts)
+                    if not safeOk then
+                        r.trace("truck_hazard_blocked", { reason = unsafeReason, anchor = rAnchor })
+                        return "hazard_blocked", unsafeReason
+                    end
+                    if type(r.captureEvidence) == "function"
+                        and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                            or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                        r.captureEvidence("truck_before_commit", {
+                            anchor = rAnchor,
+                            x = math.floor(tx + 0.5),
+                            y = math.floor(ty + 0.5),
+                        })
+                    end
+                    local ok, tag = r.tap(tx, ty, {
+                        raw = true,
+                        commit = commitFlag,
+                        anchor = rAnchor,
+                        label = labelPrefix .. "_claim_reward",
+                        afterMs = delayMs + 850,
                     })
-                end
-                local ok, tag = r.tap(tx, ty, {
-                    raw = true,
-                    commit = commitFlag,
-                    anchor = "btn_claim_green",
-                    label = labelPrefix .. "_claim_reward",
-                    afterMs = delayMs + 750,
-                })
-                if ok then
-                    r.resetStagnation()
-                    if tag == "dry_commit" then
-                        r.trace("truck_dry_commit", { anchor = "btn_claim_green", x = math.floor(tx + 0.5), y = math.floor(ty + 0.5) })
-                        return "dry_commit", "btn_claim_green"
+                    if ok then
+                        r.resetStagnation()
+                        if tag == "dry_commit" then
+                            r.trace("truck_dry_commit", { anchor = rAnchor, x = math.floor(tx + 0.5), y = math.floor(ty + 0.5) })
+                            return "dry_commit", rAnchor
+                        end
+                        state.claimed = state.claimed + 1
+                        if summary then
+                            summary.truckRewardsClaimed = (summary.truckRewardsClaimed or 0) + 1
+                        end
+                        r.trace("truck_reward_claimed", { anchor = rAnchor, count = state.claimed })
+                        return "reward_claimed", rAnchor
                     end
-                    state.claimed = state.claimed + 1
-                    if summary then
-                        summary.truckRewardsClaimed = (summary.truckRewardsClaimed or 0) + 1
-                    end
-                    r.trace("truck_reward_claimed", { anchor = "btn_claim_green", count = state.claimed })
-                    return "reward_claimed", "btn_claim_green"
                 end
             end
         end
@@ -361,7 +446,7 @@ end
 --   * Departure modal (no top-right X) -> safe hardware `r.key("back")` (never touches paid buttons!).
 --   * Ongoing road (`常规活动 / 雪原商路`) -> `btn_top_left_back_arrow` (`(86, 212)`, 1-tap straight to City HUD!).
 local function exitTruckOneStep(r, tracker, anchors, delay)
-    if M.isTruckDepartureModal(r, anchors) then
+    if M.isTruckConfirmModal(r, anchors) or M.isTruckDepartureModal(r, anchors) then
         r.key("back", { afterMs = delay + 550 })
         r.resetStagnation()
         return true, "departure_modal_key_back"
@@ -398,7 +483,7 @@ function M.registerTruckFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         outcome = "unknown",
-        work = { dispatched = 0, claimed = 0, slotTaps = 0 },
+        work = { dispatched = 0, claimed = 0, slotTaps = 0, departTapped = false, confirmTaps = 0 },
     }
 
     local function resetFlow()
@@ -409,6 +494,8 @@ function M.registerTruckFlow(rt, tracker, anchors, opts)
         st.work.dispatched = 0
         st.work.claimed = 0
         st.work.slotTaps = 0
+        st.work.departTapped = false
+        st.work.confirmTaps = 0
     end
 
     local function finish(r, reason, cdOverride)
@@ -561,7 +648,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         exitSteps = 0,
         exitIdleSteps = 0,
         outcome = "unknown",
-        work = { dispatched = 0, claimed = 0, slotTaps = 0 },
+        work = { dispatched = 0, claimed = 0, slotTaps = 0, departTapped = false, confirmTaps = 0 },
     }
 
     local function resetSoloState()
@@ -575,6 +662,8 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.work.dispatched = 0
         st.work.claimed = 0
         st.work.slotTaps = 0
+        st.work.departTapped = false
+        st.work.confirmTaps = 0
     end
 
     -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).

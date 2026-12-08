@@ -85,9 +85,24 @@ end
 function M.isPlayerProfileScreen(r, anchors)
     if not anchors then return false end
     if nav.isOnCityOrWorldHud(r, anchors) then return false end
-    return (anchors.player_main_screen_marker and r.exists("player_main_screen_marker", { quiet = true }))
+    if (anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }))
+        or (anchors.rank_other_profile_bottom_bar_720p and r.exists("rank_other_profile_bottom_bar_720p", { quiet = true })) then
+        return false
+    end
+    return (anchors.player_btn_rank_bottom and r.exists("player_btn_rank_bottom", { quiet = true }))
+        or (anchors.player_main_screen_marker and r.exists("player_main_screen_marker", { quiet = true }))
         or (anchors.player_troops_overview_marker and r.exists("player_troops_overview_marker", { quiet = true }))
         or false
+end
+
+local function findChiefAvatarAnchor(r, anchors)
+    if anchors and anchors.hud_chief_avatar_top_left and r.exists("hud_chief_avatar_top_left", { quiet = true }) then
+        return "hud_chief_avatar_top_left"
+    end
+    if anchors and anchors.rank_hud_chief_avatar_frost and r.exists("rank_hud_chief_avatar_frost", { quiet = true }) then
+        return "rank_hud_chief_avatar_frost"
+    end
+    return nil
 end
 
 -- Executes ONE bounded, fail-closed Chief Profile / Chief Gear step (`commit = true`!).
@@ -219,20 +234,25 @@ function M.registerPlayerFlow(rt, tracker, anchors, opts)
             st.waitTicks = 0
             return sAct
         end
-        if nav.isInCity(r, anchors) and anchors.hud_chief_avatar_top_left then
-            if st.enterTries >= 2 then
-                return finish(r, "player_avatar_unavailable")
-            end
-            st.enterTries = st.enterTries + 1
-            if r.tapAnchor("hud_chief_avatar_top_left", { quiet = true, afterMs = delay + 800 }) then
-                st.waitTicks = 0
-                r.resetStagnation()
-                r.trace("player_open_profile", { attempt = st.enterTries })
-                return
+        if nav.isInCity(r, anchors) then
+            local avatarAnchor = findChiefAvatarAnchor(r, anchors)
+            if avatarAnchor then
+                if st.enterTries >= 2 then
+                    return finish(r, "player_avatar_unavailable")
+                end
+                st.enterTries = st.enterTries + 1
+                if r.tapAnchor(avatarAnchor, { quiet = true, afterMs = delay + 800 }) then
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("player_open_profile", { attempt = st.enterTries, anchor = avatarAnchor })
+                    return
+                end
             end
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 4 then
+            st.outcome = "player_avatar_unavailable"
+            r.trace("player_avatar_unavailable", { waitTicks = st.waitTicks })
             st.exitTicks = 0
             return sExit
         end
@@ -382,11 +402,12 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 return sExit
             end
             st.enterTries = st.enterTries + 1
-            if anchors.hud_chief_avatar_top_left
-                and r.tapAnchor("hud_chief_avatar_top_left", { quiet = true, afterMs = delay + 800 }) then
+            local avatarAnchor = findChiefAvatarAnchor(r, anchors)
+            if avatarAnchor
+                and r.tapAnchor(avatarAnchor, { quiet = true, afterMs = delay + 800 }) then
                 st.waitTicks = 0
                 r.resetStagnation()
-                r.trace("player_solo_open_profile", { attempt = st.enterTries })
+                r.trace("player_solo_open_profile", { attempt = st.enterTries, anchor = avatarAnchor })
                 return
             end
             st.outcome = "gear_locked"

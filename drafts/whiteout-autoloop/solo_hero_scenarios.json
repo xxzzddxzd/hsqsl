@@ -796,6 +796,10 @@
           "soloModule": "hero",
           "skipRecruit": true,
           "maxHeroBrowse": 0
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {}
         }
       },
       "expectExitStatus": [

@@ -93,6 +93,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "modal_speedup_header",
     "arena_screen_header",
     "arena_screen_header_16x9",
+    "arena_screen_header_720p",
     "modal_arena_list_header",
     "btn_world_march_deploy_blue",
     "btn_world_beast_attack_orange",
@@ -528,6 +529,8 @@ function M.register(rt, tracker, anchors, opts)
         gather = 180,
         explore = 900,
         arena = 3600,
+        rank = 43200,
+        truck = 3600,
     }
     -- Wave 56.74 + Wave 56.75 + Wave 56.77 (Ops Wave 40/42): Dynamically resolve `enabled`, `cooldownSec`, and persisted
     -- `cond_cd:<polKey>` gates from `_G.GM_MODULE_POLICY` via `rt.getModulePolicy(...)` / `rt.persist`,
@@ -723,6 +726,29 @@ function M.register(rt, tracker, anchors, opts)
             setEmptyStreak("arena", 0)
             nav.persistDelete(rt, "qq_daily_checked_until_ts")
             nav.persistSet(rt, "wave5679_arena_daily_migrated", "1")
+        end
+        -- Wave 56.80 (Ops Wave 45 / ISS-a876392d + ISS-2605e41d): One-shot migration clears stale Wave 43 16:9/720p
+        -- `rank_done_ts` (from missed Heart), poisoned 1800s `qq_daily_checked_until_ts`, stale pre-reset `arena`/`player`
+        -- empty locks, and stale 16:9 `intel_cleared_until_ts` ONCE on upgrade to v1.50.80!
+        if nav.persistGet(rt, "wave5680_rank_qq_intel_migrated") ~= "1" then
+            nav.persistDelete(rt, "rank_done_ts")
+            setPersistedCooldown("rank", nil)
+            setEmptyUntil("rank", nil)
+            nav.persistDelete(rt, "qq_daily_checked_until_ts")
+            nav.persistDelete(rt, "arena_qq_handoff_until_ts")
+            setPersistedCooldown("arena", nil)
+            setEmptyUntil("arena", nil)
+            setEmptyStreak("arena", 0)
+            setPersistedCooldown("player", nil)
+            setEmptyUntil("player", nil)
+            setEmptyStreak("player", 0)
+            nav.persistDelete(rt, "intel_cleared_until_ts")
+            nav.persistDelete(rt, "intel_empty_until_ts")
+            setPersistedCooldown("intel", nil)
+            setEmptyUntil("intel", nil)
+            setEmptyStreak("intel", 0)
+            tracker.intelEmptyUntilTs = nil
+            nav.persistSet(rt, "wave5680_rank_qq_intel_migrated", "1")
         end
     end
 
@@ -1032,6 +1058,16 @@ function M.register(rt, tracker, anchors, opts)
         return not isIntelClearedForGather()
     end
 
+    -- Wave 56.80 (Ops Wave 45 / ISS-6e563a29): When `world_gather` is ready & deferred because `intel_cleared_until_ts`
+    -- is unset, NEVER let a stale generic `al_cd_intel` (e.g. 1500s leftover after `march_queue_full` or mid-slice cut)
+    -- deadlock BOTH `intel` and `world_gather`! Wake `intel` immediately so stamina tasks finish and unlock `gather`.
+    local function canWakeIntelForGatherDeferral(r)
+        return allowIntel and isPolicyModuleEnabled(r, "intel")
+            and not isEmptyLocked("intel")
+            and not isPolicyCooldownActive(r, "intel")
+            and not isIntelStaminaLow()
+    end
+
     -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af EXPLORE_DEFEAT_CHURN & IDLE_REWARD_OVERCLAIM):
     -- Tiered exponential explore defeat backoff persisted exclusively in `rt.persist` (ZERO `_G.GM_*` globals!):
     -- streak 1->5m, 2->15m, 3->30m, 4->1h, 5->2h, 6+->4h; resets to 0 on victory and steps down on real hero power growth!
@@ -1233,6 +1269,14 @@ function M.register(rt, tracker, anchors, opts)
 
     local sRedPacketEnter = modDaily.registerRedPacketFlow(rt, tracker, anchors, {
         prefix = "loop_red_packet",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("red_packet", 300, 600)
+            r.trace("red_packet_empty_visit_backoff", {
+                reason = reason or "empty",
+                cooldownSec = sec,
+                streak = streak,
+            })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -1253,15 +1297,20 @@ function M.register(rt, tracker, anchors, opts)
             end
         end,
         onQueueFull = function(r, sec, reason)
-            -- Wave 56.76 (ISS-a9331f6c / hsqsl#83): Persist real >=480s march_queue_full busy-lock cooldown across
-            -- BOTH `intel` and `gather` (never shortening existing lock), and cool coupled `guide` handoffs!
+            -- Wave 56.76 + Wave 56.80 (ISS-a9331f6c / ISS-6e563a29): Persist real >=480s march_queue_full busy-lock
+            -- cooldown across BOTH `intel` and `gather`, and align `intel`'s persisted cooldown to `targetUntil`
+            -- (not stale 1500s from `dispatchTo`) so `intel` wakes as soon as a march slot frees up!
             local cdSec = math.max(480, tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 480))
             local targetUntil = os.time() + cdSec
             local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
-            if targetUntil > prevUntil then
-                nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+            local lockUntil = math.max(targetUntil, prevUntil)
+            if lockUntil > prevUntil then
+                nav.persistSet(r, "march_queue_full_until_ts", lockUntil)
             end
-            markCooldown("intel", math.max(240, math.floor(cdSec / 2)), cdSec)
+            cooldowns["intel"] = currentRound() + math.max(240, math.floor(cdSec / 2))
+            if persistCooldowns then
+                setPersistedCooldown("intel", lockUntil)
+            end
             markCooldown("gather", math.max(240, math.floor(cdSec / 2)), cdSec)
             local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
             if type(handoffTs) == "number" and (os.time() - handoffTs) <= 90 then
@@ -1639,18 +1688,21 @@ function M.register(rt, tracker, anchors, opts)
         return nil
     end
 
-    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3 / hsqsl#98): Lightweight Quick-Queue Tab 3 (`日常`) Red-Dot Sweep FSM.
-    -- Strictly ZERO-SPEND: claims FREE green checkmarks (`btn_qq_daily_todo_claim_green`: `探险挂机收益`/`每日活跃激励`/
-    -- `仓库补给`/`丰盛的招待`), hands off FREE Arena (`quick_queue_arena_go_red`, NEVER un-dotted `钻石购买次数5/5`!),
-    -- and routes positively identified safe Daily rows (`高级招募`/`灯塔情报`/`联盟捐献`) into their zero-spend modules!
+    -- Wave 56.79 + Wave 56.80 (Ops Wave 44/45 / ISS-ca2c20a3 + ISS-a876392d + ISS-2605e41d):
+    -- Quick-Queue Tab 3 (`日常`) Red-Dot Sweep FSM with bounded enter/open settle windows (eliminating 1-frame snow-blip
+    -- & drawer slide-in race aborts!) and live post-reset `quick_queue_arena_go_red` (`5/5`) handoff!
     local qqDaily = {
         openTries = 0,
+        enterWaitTicks = 0,
+        openSettleTicks = 0,
         switchTries = 0,
         claims = 0,
         waitTicks = 0,
     }
     local function resetQqDaily()
         qqDaily.openTries = 0
+        qqDaily.enterWaitTicks = 0
+        qqDaily.openSettleTicks = 0
         qqDaily.switchTries = 0
         qqDaily.claims = 0
         qqDaily.waitTicks = 0
@@ -1659,32 +1711,75 @@ function M.register(rt, tracker, anchors, opts)
     rt.state(sQqDailyEnter, function(r)
         if nav.isQuickQueueOpen(r, anchors) then
             qqDaily.openTries = 0
+            qqDaily.enterWaitTicks = 0
+            qqDaily.openSettleTicks = 0
             qqDaily.switchTries = 0
             qqDaily.claims = 0
             qqDaily.waitTicks = 0
             return sQqDailyAct
         end
-        if nav.isInCity(r, anchors) and nav.hasQuickQueueTab(r, anchors) then
-            qqDaily.openTries = qqDaily.openTries + 1
-            if qqDaily.openTries <= 2 and nav.openQuickQueue(r, anchors, tracker.actionDelayMs + 550) then
-                r.resetStagnation()
-                r.trace("qq_daily_open_drawer", { attempt = qqDaily.openTries })
-                return sQqDailyAct
+        if nav.isInCity(r, anchors) then
+            if nav.hasQuickQueueTab(r, anchors) then
+                qqDaily.openTries = qqDaily.openTries + 1
+                if qqDaily.openTries <= 2 and nav.openQuickQueue(r, anchors, tracker.actionDelayMs + 650) then
+                    qqDaily.enterWaitTicks = 0
+                    qqDaily.openSettleTicks = 0
+                    r.resetStagnation()
+                    r.trace("qq_daily_open_drawer", { attempt = qqDaily.openTries })
+                    return sQqDailyAct
+                end
+            else
+                -- Absorb transient 1-2 frame `-50°C` blizzard particle occlusions on the left Quick-Queue tab
+                -- instead of immediately bailing with 0 taps & poisoning `qq_daily_checked_until_ts` for 1800s!
+                qqDaily.enterWaitTicks = qqDaily.enterWaitTicks + 1
+                if qqDaily.enterWaitTicks <= 3 then
+                    r.heartbeat("qq_daily_enter_settle")
+                    r.sleep(350)
+                    return
+                end
             end
         end
         resetQqDaily()
-        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 1800)
+        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 300)
+        r.trace("qq_daily_sweep_done", { claimed = 0, cooldownSec = 300, reason = "qq_tab_standby" })
         return hubState
     end)
 
     rt.state(sQqDailyAct, function(r)
         local delay = tracker.actionDelayMs
         if not nav.isQuickQueueOpen(r, anchors) then
+            -- Absorb drawer slide-in animation latency (up to 4 settle ticks ~1.6s) after `qq_daily_open_drawer`
+            -- instead of prematurely bouncing to `autoloop_hub` while leaving the drawer open!
+            if qqDaily.openTries > 0 and qqDaily.claims == 0 and qqDaily.openSettleTicks < 4 then
+                qqDaily.openSettleTicks = qqDaily.openSettleTicks + 1
+                r.heartbeat("qq_daily_open_settle")
+                r.sleep(400)
+                return
+            end
             local c = qqDaily.claims
+            -- Wave 56.80: Tapping `btn_qq_daily_todo_claim_green` on `探险挂机收益 已达上限` jumps straight to Explore Hub;
+            -- hand off directly into `sExploreEnter` to harvest the capped idle chest cleanly instead of bouncing back!
+            if c > 0 and allowExplore and isPolicyModuleEnabled(r, "explore")
+                and not nav.isArenaScreen(r, anchors)
+                and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                    or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
+                resetQqDaily()
+                clearCooldown("explore")
+                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                r.trace("qq_daily_handoff", { target = "explore", claimed = c })
+                return sExploreEnter
+            end
+            local cdSec = c > 0 and 900 or 300
             resetQqDaily()
-            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + (c > 0 and 900 or 1800))
+            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+            r.trace("qq_daily_sweep_done", {
+                claimed = c,
+                cooldownSec = cdSec,
+                reason = c > 0 and "claimed" or "drawer_open_standby",
+            })
             return hubState
         end
+        qqDaily.openSettleTicks = 0
 
         if not nav.isQuickQueueDailyTabActive(r, anchors) then
             qqDaily.switchTries = qqDaily.switchTries + 1
@@ -1694,7 +1789,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 1800)
-            r.trace("qq_daily_sweep_done", { claimed = qqDaily.claims, reason = "daily_tab_unavailable" })
+            r.trace("qq_daily_sweep_done", { claimed = qqDaily.claims, reason = "daily_tab_standby" })
             resetQqDaily()
             nav.closeQuickQueue(r, anchors, delay + 350)
             return hubState
@@ -1712,11 +1807,16 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2: FREE Arena daily attempts (`quick_queue_arena_go_red`, strictly WITH red dot — NEVER paid `钻石购买次数5/5`!)
-        if allowArena and not isEmptyLocked("arena")
+        -- Wave 56.80 (ISS-a876392d / ISS-2605e41d): A live `quick_queue_arena_go_red` (`挑战次数5/5`) proves daily attempts
+        -- have reset; clear any stale pre-reset `emptyLock("arena")` while enforcing a 600s anti-bounce handoff guard!
+        local arenaHandoffUntil = tonumber(nav.persistGet(r, "arena_qq_handoff_until_ts")) or 0
+        if allowArena and os.time() >= arenaHandoffUntil
             and anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
             local c = qqDaily.claims
             resetQqDaily()
+            clearEmptyLock("arena", true)
             clearCooldown("arena")
+            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
             r.trace("qq_daily_handoff", { target = "arena", claimed = c })
             return sArenaEnter
@@ -1786,7 +1886,7 @@ function M.register(rt, tracker, anchors, opts)
         r.trace("qq_daily_sweep_done", {
             claimed = finalClaimed,
             cooldownSec = cdSec,
-            reason = finalClaimed > 0 and "claimed" or "no_actionable_safe_daily_red",
+            reason = finalClaimed > 0 and "claimed" or "daily_standby",
         })
         resetQqDaily()
         nav.closeQuickQueue(r, anchors, delay + 350)
@@ -3112,13 +3212,18 @@ function M.register(rt, tracker, anchors, opts)
         -- dispatch `intel` FIRST before filling march slots with long multi-hour resource gathering!
         if gatherBaseReady and isGatherUrgentWakeActive() then
             if deferGatherForStamina then
+                local intelReadyNow = isReady("intel")
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "shortage_wake",
                     reason = "stamina_tasks_pending",
-                    intelReady = isReady("intel"),
+                    intelReady = intelReadyNow,
                     round = currentRound(),
                 })
-                if isReady("intel") then
+                if intelReadyNow then
+                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                elseif canWakeIntelForGatherDeferral(r) then
+                    clearCooldown("intel")
+                    r.trace("intel_deadlock_wake_for_gather", { lane = "shortage_wake", reason = "stale_intel_cd_without_cleared_marker" })
                     return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
                 end
             else
@@ -3163,13 +3268,18 @@ function M.register(rt, tracker, anchors, opts)
             or ((os.time() - lastGatherDispatchTs) >= GATHER_FAIRNESS_INTERVAL_SEC)
         if gatherBaseReady and gatherFairnessDue then
             if deferGatherForStamina then
+                local intelReadyNow = isReady("intel")
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "fairness",
                     reason = "stamina_tasks_pending",
-                    intelReady = isReady("intel"),
+                    intelReady = intelReadyNow,
                     round = currentRound(),
                 })
-                if isReady("intel") then
+                if intelReadyNow then
+                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                elseif canWakeIntelForGatherDeferral(r) then
+                    clearCooldown("intel")
+                    r.trace("intel_deadlock_wake_for_gather", { lane = "fairness", reason = "stale_intel_cd_without_cleared_marker" })
                     return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
                 end
             else
@@ -3302,12 +3412,20 @@ function M.register(rt, tracker, anchors, opts)
 
         if gatherBaseReady then
             if deferGatherForStamina then
+                local intelReadyNow = isReady("intel")
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "priority_2e",
                     reason = "stamina_tasks_pending",
-                    intelReady = isReady("intel"),
+                    intelReady = intelReadyNow,
                     round = currentRound(),
                 })
+                if intelReadyNow then
+                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                elseif canWakeIntelForGatherDeferral(r) then
+                    clearCooldown("intel")
+                    r.trace("intel_deadlock_wake_for_gather", { lane = "priority_2e", reason = "stale_intel_cd_without_cleared_marker" })
+                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                end
             else
                 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
             end
@@ -3409,8 +3527,9 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "trials", sTrialsEnter, "trials", 1800, 14400)
         end
 
-        -- Wave 56.78 (Ops Wave 43 / N_rank): Low-overhead 12h daily Leaderboard Free Like (`排行榜每日免费点赞`, 0 paid controls)!
-        if allowRank and isReady("rank") and not modRank.isOnDailyCooldown(r) and nav.hasQuickQueueTab(r, anchors) then
+        -- Wave 56.78 + Wave 56.80 (Ops Wave 43/45 / N_rank): Low-overhead 12h daily Leaderboard Free Like (`排行榜每日免费点赞`, 0 paid controls)!
+        if allowRank and isReady("rank") and not modRank.isOnDailyCooldown(r)
+            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)) then
             return dispatchTo(r, "rank", sRankEnter, "rank", 3600, 43200)
         end
 

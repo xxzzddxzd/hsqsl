@@ -693,10 +693,21 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 return true
             end
         end
-        -- Wave 41 + Wave 56.14 (ISS-fe8b5b28): Exploration Defeat (`失败`) modal (both 1-button early `explore_battle_defeat_banner`
-        -- and 2-button mid-game `explore_battle_defeat_return_city`) -> ALWAYS tap `返回城镇` BEFORE tutorial-hand preemption
-        -- / `prompt_tap_to_exit` and signal 300s exploration defeat cooldown!
-        if opts.anchors and (
+        -- Wave 41 + Wave 56.14 + Wave 56.80: Exploration Defeat (`失败`) modal (both 1-button early `explore_battle_defeat_banner`
+        -- and 2-button mid-game `explore_battle_defeat_return_city`) -> ALWAYS tap `返回城镇` BEFORE tutorial-hand preemption,
+        -- STRICTLY guarded off Chief Profile / Leaderboard screens (which have `btn_top_left_back_arrow` / `player_btn_rank_bottom`
+        -- / `rank_other_profile_bottom_bar`, never present on the full-screen Exploration Defeat modal!).
+        local curStateName = type(r.getState) == "function" and tostring(r.getState() or "") or ""
+        local inProfileOrRankState = string.find(curStateName, "player", 1, true) ~= nil
+            or string.find(curStateName, "rank", 1, true) ~= nil
+        local onProfileOrBackArrowSubscreen = opts.anchors and (
+            (opts.anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            or (opts.anchors.player_btn_rank_bottom and r.exists("player_btn_rank_bottom", { quiet = true }))
+            or (opts.anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }))
+            or (opts.anchors.rank_other_profile_bottom_bar_720p and r.exists("rank_other_profile_bottom_bar_720p", { quiet = true }))
+            or (opts.anchors.rank_main_screen_marker and r.exists("rank_main_screen_marker", { quiet = true }))
+        ) or false
+        if opts.anchors and not inProfileOrRankState and not onProfileOrBackArrowSubscreen and (
             (opts.anchors.explore_battle_defeat_banner and r.tapAnchor("explore_battle_defeat_banner", { quiet = true, afterMs = delay + 750 }))
             or (opts.anchors.explore_battle_defeat_return_city and r.tapAnchor("explore_battle_defeat_return_city", { quiet = true, afterMs = delay + 750 }))) then
             r.trace("explore_battle_defeat", { source = "global_interrupt" })
@@ -805,10 +816,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
-        -- Wave 56.38 Iter 4 (ISS-234451dd) + Wave 56.71 Round 2 (P0 mumu2): Intercept "Inactive Alliance Leader — Switch Alliance?"
-        -- (`温馨提示`) modal STRICTLY OFF City/World HUD (`not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn`)
-        -- BEFORE `btn_confirm_green` can tap green `加入`, so World Map snow can NEVER trigger a tap on top-right `超值活动`!
+        -- Wave 56.38 + Wave 56.71 + Wave 56.80: Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`)
+        -- STRICTLY OFF City/World HUD AND OFF known subscreens (especially `modal_arena_list_header` / Arena Hub,
+        -- where 16:9 Arena opponent picker false-matched `modal_alliance_switch_close_x` at (939,433) in mumu1 f4ee!).
         if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
+            and not inSubscreen
+            and not (opts.anchors and opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
             and opts.anchors and opts.anchors.modal_alliance_switch_close_x
             and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_alliance_switch_close_x", {
                 reason = "dismiss_alliance_switch_modal",
@@ -1080,15 +1093,16 @@ function M.isArenaScreen(r, anchors)
         or (anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
         or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-        or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
-        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
         or (anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
         or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
         return false
     end
+    -- Wave 56.80: Evaluate Arena-unique markers BEFORE `explore_hub_header` (since `探险竞技场` shares the `探险`
+    -- prefix on 720x1280 and caused `explore_hub_header` to suppress Arena Hub recognition on mumu2!).
     return (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
         or (anchors.arena_main_reward_icon and r.exists("arena_main_reward_icon", { quiet = true }))
+        or (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
         or (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
         or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
         or false

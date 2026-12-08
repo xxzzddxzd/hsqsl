@@ -454,6 +454,160 @@
           ]
         }
       ]
+    },
+    {
+      "name": "non_ssr_confirm_depart_modal",
+      "description": "Wave 56.80 (Ops Wave 45 / phone_05_after_depart_tap.png): Non-SSR low-quality departure warning modal (当前货车品质并非最高，请确认是否护送?) -> dryCommit taps ONLY right blue 确定 (1020,1969, clear of BtnRefresh & 取消!) -> key:back + Back arrow -> Clean City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xFFAE21",
+              "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+              "x": 1152,
+              "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFD6400",
+              "offsets": "176|69|0x3B97F7,118|-70|0x9AE8FF,-58|69|0xFF0000,118|69|0x0573E8,-58|-70|0xFF7012,0|52|0xED3E0B",
+              "x": 661,
+              "y": 1967
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "claim_completed_truck_reward_chest",
+      "description": "Wave 56.80 (Ops Wave 45 / phone_03_truck_main.png): Completed truck golden reward chest bubble (truck_slot_reward_chest) -> dryCommit harvest before opening idle slot -> Back arrow -> Clean City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xFFAE21",
+              "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+              "x": 1152,
+              "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0xE59D37",
+              "offsets": "61|12|0xFFFAF5,37|-37|0x686C76,-36|-50|0xFEB762,-36|50|0xE3825C,13|-25|0xA99E96,37|50|0xA5933B",
+              "x": 953,
+              "y": 1558
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
     }
   ]
 }

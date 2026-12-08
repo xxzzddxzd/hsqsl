@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.79（Wave 56.79 Ops Wave 44：P0 ISS-3ad1173b 浮动气泡付费栏护盾与安全平移 + ISS-ca2c20a3 快捷队列零关页跨栏交接与 16:9 日常红点清扫 + ISS-a715c8c2 邮件无变红点退避与持久化队列忙锁根除跨切片宏循环 + ISS-85253521 科研树触底检测根除三拍重复滑动循环 + ISS-0f8fdb46 野外体力任务优先于长耗时采集编排；451 锚点、33/33 套件 167/167 场景全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.79",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.80（Wave 56.80 Ops Wave 45：16:9/高阶灯塔情报 5 枚 0%-FP 新图钉 + ISS-6e563a29 防死锁 + ISS-a876392d/ISS-2605e41d 快捷队列日常防竞态与竞技场 5/5/探险箱直通 + 16:9 竞技场选敌防误关与原生 720p arena_screen_header_720p/rank_other_profile_bottom_bar_720p + 三分辨率无背景排行榜红心/Lv.7-14 领主档案/战败弹窗防误判 + N_truck 非 SSR 确认弹窗与宝箱收奖 + ISS-ef6f80b0/ISS-2a6c1aa0 联盟红包聊天缓冲与空访退避 + ESC-68 双全绿；460 锚点、33/33 套件 172/172 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.80",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,9 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.79（Wave 56.79 Ops Wave 44 candidate：P0 付费栏护盾 + 快捷队列红点闭环 + 科研触底防环 + 跨切片防环 + 体力优先野外编排，451 锚点，33/33 套件 167/167 全绿，0 消费）",
-    "successCondition": "Resolves P0 ISS-3ad1173b (floating city bubble HUD paid-rail exclusion mask + safe camera pan), ISS-ca2c20a3 (unified Quick-Queue Tab 1 zero-close handoff + 16:9/720p Tab 3 Daily red-dot sweep with 6 new 0%-FP anchors + widened Row-2 green checkmark), ISS-a715c8c2 (mail unchanged-badge backoff + persisted construction/troops/research busy locks halting cross-slice macro loops), ISS-85253521 (research tree pre-swipe snapshot scroll-bottom detection halting period-3 repeating loops), and ISS-0f8fdb46 (Stamina-First-Then-Long-Gather wilderness scheduling); preserves gmide.economy.json (81c8d3a8c31a9c82) & gmide.conditions.json (592b96b46b647b2c) verbatim, 33/33 solo suites (167/167 scenarios) PASS, crossSliceGlobalCount=0, strictly zero diamond/cash spend (SUCC_EXIT).",
-    "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.80（Wave 56.80 Ops Wave 45 candidate：460 锚点，33/33 套件 172/172 双全绿，0 消费）",
+    "successCondition": "Resolves lighthouse_intel 16:9/high-tier pins, ISS-6e563a29 intel/gather anti-deadlock, ISS-a876392d & ISS-2605e41d QQ Daily settle/Arena 5-of-5/Explore handoff, 16:9 Arena picker modal_alliance_switch_close_x guard, 720p arena_screen_header_720p & isArenaScreen explore_hub_header prefix fix, 720p rank_other_profile_bottom_bar_720p + 3-res rank_other_profile_heart_btn, Chief Profile explore_battle_defeat_return_city guard & Lv.7-14 player_btn_rank_bottom, N_truck non-SSR confirm & completed reward chest, ISS-ef6f80b0/ISS-2a6c1aa0 red_packet Chat settle/exit/backoff, chief_orders standby & alliance slow-load settle, and ESC-68 100% compiled+draft solo parity (33/33 suites, 172/172 scenarios); preserves gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -914,6 +913,9 @@
     "arena_screen_header_16x9": {
       "bundled": true
     },
+    "arena_screen_header_720p": {
+      "bundled": true
+    },
     "btn_arena_challenge_blue": {
       "bundled": true
     },
@@ -1229,6 +1231,21 @@
     "intel_pin_blue_skull": {
       "bundled": true
     },
+    "intel_pin_gold_skull": {
+      "bundled": true
+    },
+    "intel_pin_purple_skull": {
+      "bundled": true
+    },
+    "intel_pin_blue_swords": {
+      "bundled": true
+    },
+    "intel_pin_blue_skull_16x9": {
+      "bundled": true
+    },
+    "intel_pin_green_skull_16x9": {
+      "bundled": true
+    },
     "intel_battle_victory_banner": {
       "bundled": true
     },
@@ -1367,6 +1384,9 @@
     "rank_other_profile_bottom_bar": {
       "bundled": true
     },
+    "rank_other_profile_bottom_bar_720p": {
+      "bundled": true
+    },
     "hud_truck_escort_btn": {
       "bundled": true
     },
@@ -1384,6 +1404,12 @@
     },
     "truck_btn_depart_blue": {
       "bundled": true
+    },
+    "truck_btn_confirm_depart_blue": {
+      "bundled": true
+    },
+    "truck_slot_reward_chest": {
+      "bundled": true
     }
   },
   "modulePolicyHash": "592b96b46b647b2c",
@@ -1392,7 +1418,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796705906452,
+    "verifiedAt": 1796715569505,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1401,15 +1427,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1310950,
-      "uncompactedBytes": 2014991,
-      "savedBytes": 704041,
-      "savedPct": 34.94,
-      "jsonPayloadBytes": 1376398,
+      "rawBytes": 1324983,
+      "uncompactedBytes": 2038367,
+      "savedBytes": 713384,
+      "savedPct": 35,
+      "jsonPayloadBytes": 1391139,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 65.63,
+      "utilizationPct": 66.33,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1425,10 +1451,10 @@
     "economyPolicy": {
       "schemaVersion": "1.0",
       "gameId": "whiteout",
-      "policyHash": "81c8d3a8c31a9c82",
+      "policyHash": "995045a814f13929",
       "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.economy.json",
-      "allowedCount": 107,
-      "deniedCount": 1670,
+      "allowedCount": 106,
+      "deniedCount": 1671,
       "hardForbiddenCount": 22
     },
     "modulePolicyHash": "592b96b46b647b2c",
@@ -1441,9 +1467,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261208_050415_f5eb",
-    "promotedAt": "2026-12-08T05:23:22.605Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 44 v1.50.79 3-device independent L2 QA PASS: phone (phone_20261208_050415_f5eb, 35659->35669 +10, 0 issues, P0 ISS-3ad1173b resolved), mumu1 (mumu1_20261208_050436_7a83 + mumu1_20261208_051101_657c, 8938->8938 delta 0, 0 issues, ISS-a715c8c2 & ISS-85253521 resolved), mumu2 (mumu2_20261208_051645_25ac, 13374->13374 delta 0, 0 issues, ISS-ca2c20a3/#98 & ISS-0f8fdb46/#99 resolved). speedupsUsed=0, paidRailTaps=0 across all 3 devices."
+    "verifiedRunId": "phone_20261208_075647_d197",
+    "promotedAt": "2026-12-08T08:02:37.205Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "3/3 independent L2 QA PASS on v1.50.80 candidate: phone_20261208_075647_d197 (1440x3200, 36809->36809 delta 0), mumu1_20261208_074322_d91a (1440x2560, 8938->9758 delta +820, ISS-ef6f80b0/#105 & ISS-2a6c1aa0/#106 resolved), mumu2_20261208_074958_bfe8 (720x1280, 13568->13568 delta 0). 0 cash/diamond spend, speedupsUsed: 0 across all 3 devices."
   }
 }

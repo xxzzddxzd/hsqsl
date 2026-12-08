@@ -1348,7 +1348,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_alliance_wait")
-        if st.waitTicks >= 7 then
+        if st.waitTicks >= 10 then
             if summary and summary.allianceStatus == "skipped" then
                 summary.allianceStatus = "visited"
             end
@@ -1356,6 +1356,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(350)
     end)
 
     rt.state(sExit, function(r)

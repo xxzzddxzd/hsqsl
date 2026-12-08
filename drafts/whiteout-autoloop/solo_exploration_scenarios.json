@@ -309,6 +309,10 @@
         "SKILL_PARAMS": {
           "soloModule": "exploration",
           "chestOnly": true
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {}
         }
       },
       "expectExitStatus": [

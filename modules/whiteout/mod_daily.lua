@@ -1438,46 +1438,69 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
     local sClaim = prefix .. "_claim"
     local sExit = prefix .. "_exit"
 
+    local onEmptyVisit = opts.onEmptyVisit
+
     local st = {
         enterMisses = 0,
         waitTicks = 0,
+        chatOpenTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
         openedCard = false,
         claimed = false,
+        chatOpened = false,
     }
 
     local function resetFlow()
         st.enterMisses = 0
         st.waitTicks = 0
+        st.chatOpenTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
         st.openedCard = false
         st.claimed = false
+        st.chatOpened = false
     end
 
     local function finishFlow(r, reason)
+        local wasClaimed = st.claimed
+        local wasChatOpened = st.chatOpened
+        local finalReason = wasClaimed and "red_packet_claimed"
+            or (wasChatOpened and "red_packet_standby")
+            or reason
+            or "red_packet_complete"
+        r.trace("red_packet_done", {
+            reason = finalReason,
+            claimed = wasClaimed,
+            chatOpened = wasChatOpened,
+        })
+        if not wasClaimed and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
             return nextState
         end
-        r.succeed(reason or "red_packet_complete")
+        r.succeed(finalReason)
     end
 
     rt.state(sEnter, function(r)
         if (anchors.btn_red_packet_open_orange and r.exists("btn_red_packet_open_orange", { quiet = true }))
             or (anchors.chat_red_packet_card and r.exists("chat_red_packet_card", { quiet = true }))
-            or (anchors.modal_red_packet_close_x and r.exists("modal_red_packet_close_x", { quiet = true })) then
+            or (anchors.modal_red_packet_close_x and r.exists("modal_red_packet_close_x", { quiet = true }))
+            or (anchors.btn_chat_close_x and r.exists("btn_chat_close_x", { quiet = true })) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.chatOpenTicks = 0
             return sClaim
         end
 
         if anchors.signal_hud_red_packet
-            and r.tapAnchor("signal_hud_red_packet", { quiet = true, afterMs = delay + 750 }) then
+            and r.tapAnchor("signal_hud_red_packet", { quiet = true, afterMs = delay + 950 }) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.chatOpenTicks = 0
             r.trace("daily_red_packet_open_chat", {})
             return sClaim
         end
@@ -1487,6 +1510,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
             recordSkip(r, summary, "red_packet", "absent")
             return finishFlow(r, "red_packet_absent")
         end
+        r.sleep(350)
     end)
 
     rt.state(sClaim, function(r)
@@ -1494,6 +1518,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
             and r.tapAnchor("btn_red_packet_open_orange", { quiet = true, afterMs = delay + 950 }) then
             r.resetStagnation()
             st.claimed = true
+            st.chatOpened = true
             st.waitTicks = 0
             if summary then
                 summary.redPacketsClaimed = (summary.redPacketsClaimed or 0) + 1
@@ -1512,6 +1537,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
             and r.tapAnchor("chat_red_packet_card", { quiet = true, afterMs = delay + 750 }) then
             r.resetStagnation()
             st.openedCard = true
+            st.chatOpened = true
             st.waitTicks = 0
             r.trace("daily_red_packet_tap_card", {})
             return
@@ -1519,20 +1545,37 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
 
         if anchors.modal_red_packet_close_x
             and nav.dismissModalCloseX(r, tracker, anchors, "modal_red_packet_close_x", { reason = "close_red_packet_modal", afterMs = delay + 900 }) then
+            st.chatOpened = true
             st.exitTicks = 0
             return sExit
+        end
+
+        -- Wave 56.80 (ISS-ef6f80b0 / ISS-2a6c1aa0): Once Chat finishes sliding open (`btn_chat_close_x`),
+        -- wait up to 3 ticks for any red-packet card to settle before closing Chat cleanly inside `sExit`;
+        -- while Chat is still sliding open, wait up to 10 ticks (~4.5s) with `r.sleep(350)`!
+        if anchors.btn_chat_close_x and r.exists("btn_chat_close_x", { quiet = true }) then
+            st.chatOpened = true
+            st.chatOpenTicks = st.chatOpenTicks + 1
+            if st.chatOpenTicks >= 3 then
+                st.exitTicks = 0
+                return sExit
+            end
+            r.heartbeat("daily_red_packet_chat_scan")
+            r.sleep(350)
+            return
         end
 
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_red_packet_wait")
-        if st.waitTicks >= 4 then
+        if st.waitTicks >= 10 then
             st.exitTicks = 0
             return sExit
         end
+        r.sleep(350)
     end)
 
     rt.state(sExit, function(r)
-        if nav.isInCity(r, anchors) then
+        if nav.isInCity(r, anchors) and not (anchors.btn_chat_close_x and r.exists("btn_chat_close_x", { quiet = true })) then
             return finishFlow(r, "red_packet_complete")
         end
 
@@ -1551,6 +1594,15 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
             return
         end
 
+        if anchors.btn_chat_close_x
+            and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 750 }) then
+            st.chatOpened = true
+            st.exitTicks = 0
+            r.resetStagnation()
+            r.trace("recovery", { reason = "red_packet_exit_chat_close_x" })
+            return
+        end
+
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
             st.exitTicks = 0
             return
@@ -1560,6 +1612,7 @@ function M.registerRedPacketFlow(rt, tracker, anchors, opts)
         if st.exitTicks >= 6 then
             return finishFlow(r, "red_packet_exit_timeout")
         end
+        r.sleep(350)
     end)
 
     return sEnter

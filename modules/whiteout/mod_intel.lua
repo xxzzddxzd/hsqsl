@@ -8,11 +8,18 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
+-- Wave 56.80 (Ops Wave 45 / mumu1_10_intel_map.png): Prioritize high-tier Gold Fire Skull, Purple Skull,
+-- Blue Swords, and 16:9/720p Blue/Green Skulls alongside baseline 20:9 pins!
 local PIN_DISPATCH_ORDER = {
+    "intel_pin_gold_skull",
+    "intel_pin_purple_skull",
+    "intel_pin_blue_swords",
     "intel_pin_green_tent",
     "intel_pin_grey_tent",
     "intel_pin_blue_skull",
+    "intel_pin_blue_skull_16x9",
     "intel_pin_green_skull",
+    "intel_pin_green_skull_16x9",
     "intel_pin_grey_skull",
     "intel_pin_green_swords",
     "intel_pin_grey_swords",
@@ -149,6 +156,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or (type(wLockUntil) == "number" and os.time() < wLockUntil)
         local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
             or st.exitReason
+            or (st.claimed == 0 and st.dispatched == 0 and st.allPinsCleared
+                and (reason == nil or reason == "intel_complete") and "intel_all_claimed")
             or reason
             or "intel_complete"
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
@@ -446,7 +455,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
                 st.allPinsCleared = true
-                local clearedTtl = 1500
+                -- Wave 56.80 (Ops Wave 45): When 0 pins exist on a verified Intel map (`claimed==0 and dispatched==0`),
+                -- persist 3600s cleared TTL (while Tab 3 `日常` red dot still clears `intel_cleared_until_ts` immediately);
+                -- keep 1500s when marches were just dispatched so completed checkmarks are harvested promptly!
+                local clearedTtl = (st.claimed == 0 and st.dispatched == 0) and 3600 or 1500
                 nav.persistSet(r, "intel_cleared_until_ts", os.time() + clearedTtl)
                 r.trace("intel_stamina_tasks_cleared", {
                     reason = "all_pins_cleared",
@@ -455,7 +467,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     clearedTtlSec = clearedTtl,
                 })
                 if st.claimed == 0 and st.dispatched == 0 then
-                    local emptyUntil = os.time() + 300
+                    local emptyUntil = os.time() + 1800
                     tracker.intelEmptyUntilTs = emptyUntil
                     nav.persistSet(r, "intel_empty_until_ts", emptyUntil)
                 end

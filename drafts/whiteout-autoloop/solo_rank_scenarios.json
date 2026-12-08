@@ -165,10 +165,10 @@
               "y": 3140
             },
             {
-              "mainColor": "0xF25654",
-              "offsets": "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
-              "x": 1339,
-              "y": 1575
+              "mainColor": "0xEE5253",
+              "offsets": "27|21|0x252B51,-21|-16|0xFBA7A3,-28|16|0xC63747,20|-16|0xF26E6E,-7|21|0xED4D4F,6|-11|0xF35B57",
+              "x": 1330,
+              "y": 1577
             },
             {
               "mainColor": "0x9BD3FF",
@@ -362,10 +362,10 @@
               "y": 2412
             },
             {
-              "mainColor": "0xF25654",
-              "offsets": "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
-              "x": 1339,
-              "y": 1575
+              "mainColor": "0xEE5253",
+              "offsets": "27|21|0x252B51,-21|-16|0xFBA7A3,-28|16|0xC63747,20|-16|0xF26E6E,-7|21|0xED4D4F,6|-11|0xF35B57",
+              "x": 1330,
+              "y": 1577
             },
             {
               "mainColor": "0x9BD3FF",
@@ -443,10 +443,10 @@
               "y": 3140
             },
             {
-              "mainColor": "0xF25654",
-              "offsets": "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
-              "x": 1339,
-              "y": 1575
+              "mainColor": "0xEE5253",
+              "offsets": "27|21|0x252B51,-21|-16|0xFBA7A3,-28|16|0xC63747,20|-16|0xF26E6E,-7|21|0xED4D4F,6|-11|0xF35B57",
+              "x": 1330,
+              "y": 1577
             },
             {
               "mainColor": "0x9BD3FF",
@@ -479,6 +479,284 @@
               "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
               "x": 1281,
               "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cross_res_16x9_mumu1_heart_like_dry_commit",
+      "description": "Wave 56.80 (Ops Wave 45 / mumu1_08_rank_other_profile.png): 1440x2560 (16:9) full Leaderboard chain -> background-free Heart Like at (1331,1438) dryCommit (>=95px clear of 赠礼 across stretch/right/bottom_right!) -> Clean City HUD",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 111,
+              "y": 94
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4D5EA5",
+              "offsets": "42|-56|0xFAFEFF,85|55|0x30355F,-29|-56|0x353F7E,56|41|0xBCD1E3,85|-42|0x5E6DAC,28|0|0xC0EEFF,-29|55|0x4D5DA4",
+              "x": 872,
+              "y": 2458
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2F82DA",
+              "offsets": "197|-28|0xE4F3FF,-198|-56|0x0D477E,-149|55|0x2F82DA,98|27|0x2E82DA,-99|-14|0x2E82DB,197|55|0x2F82DA,98|-56|0x0D477E",
+              "x": 357,
+              "y": 541
+            },
+            {
+              "mainColor": "0x2F82DA",
+              "offsets": "-173|-43|0xE3F3FF,172|43|0x2E82DA,-87|11|0x2574A7,86|-32|0x2E82DA,-173|43|0x2E82DB,86|43|0x2F85DB",
+              "x": 412,
+              "y": 1401
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 100
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 613,
+              "y": 192
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 100
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2B8AF2",
+              "offsets": "296|-60|0xFEFEFE,-177|-120|0x9AE5FF,60|-120|0x35407D,178|-15|0x4EA6FD,-177|0|0x3290F4,-59|-105|0x4FA5FC",
+              "x": 268,
+              "y": 2498
+            },
+            {
+              "mainColor": "0xEE5253",
+              "offsets": "27|21|0x252B51,-21|-16|0xFBA7A3,-28|16|0xC63747,20|-16|0xF26E6E,-7|21|0xED4D4F,6|-11|0xF35B57",
+              "x": 1331,
+              "y": 1438
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 613,
+              "y": 192
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 100
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cross_res_720p_mumu2_heart_like_dry_commit",
+      "description": "Wave 56.80 (Ops Wave 45 QA Polish / issue_3cfda4689d.png): 720x1280 (0.5x) full Leaderboard chain -> native rank_other_profile_bottom_bar_720p at (201,1249) + background-free Heart Like at (663,718) dryCommit (>=45px clear of 赠礼!) -> Clean City HUD",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 640,
+              "y": 1192
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 55,
+              "y": 47
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4D5EA5",
+              "offsets": "42|-56|0xFAFEFF,85|55|0x30355F,-29|-56|0x353F7E,56|41|0xBCD1E3,85|-42|0x5E6DAC,28|0|0xC0EEFF,-29|55|0x4D5DA4",
+              "x": 436,
+              "y": 1229
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2F82DA",
+              "offsets": "197|-28|0xE4F3FF,-198|-56|0x0D477E,-149|55|0x2F82DA,98|27|0x2E82DA,-99|-14|0x2E82DB,197|55|0x2F82DA,98|-56|0x0D477E",
+              "x": 202,
+              "y": 282
+            },
+            {
+              "mainColor": "0x2F82DA",
+              "offsets": "-173|-43|0xE3F3FF,172|43|0x2E82DA,-87|11|0x2574A7,86|-32|0x2E82DA,-173|43|0x2E82DB,86|43|0x2F85DB",
+              "x": 195,
+              "y": 710
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 684,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 306,
+              "y": 97
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 684,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x1C81EE",
+              "offsets": "-88|-41|0xFEFEFE,88|-55|0x54A7FC,-29|-55|0x35407E,-146|0|0x2D8CF2,0|-55|0x9AE8FF,59|-7|0x4FA5FC",
+              "x": 201,
+              "y": 1249
+            },
+            {
+              "mainColor": "0xEE5253",
+              "offsets": "27|21|0x252B51,-21|-16|0xFBA7A3,-28|16|0xC63747,20|-16|0xF26E6E,-7|21|0xED4D4F,6|-11|0xF35B57",
+              "x": 663,
+              "y": 718
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 306,
+              "y": 97
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 684,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 640,
+              "y": 1192
             }
           ]
         }

@@ -2866,6 +2866,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         activeOrder = "",
         enactedOnCurrent = false,
         enactedCount = 0,
+        shelfVerifiedNoneReady = false,
     }
 
     local function resetFlow()
@@ -2881,6 +2882,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
         st.activeOrder = ""
         st.enactedOnCurrent = false
         st.enactedCount = 0
+        st.shelfVerifiedNoneReady = false
     end
 
     local function isConstructionBusy()
@@ -3042,6 +3044,7 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
                 r.trace("chief_order_select_festivities", {})
                 return sDetail
             end
+            st.shelfVerifiedNoneReady = true
             r.trace("chief_order_none_ready", {
                 enactedCount = st.enactedCount,
                 constructionBusy = isConstructionBusy(),
@@ -3155,7 +3158,9 @@ function M.registerChiefOrderFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, st.enactedCount > 0 and "chief_order_enacted" or "chief_order_checked")
+            local doneReason = st.enactedCount > 0 and "chief_order_enacted"
+                or (st.shelfVerifiedNoneReady and "chief_order_standby" or "chief_order_checked")
+            return finishFlow(r, doneReason)
         end
         if st.backSettleTicks > 0 and not nav.isOnCityOrWorldHud(r, anchors) then
             st.backSettleTicks = st.backSettleTicks - 1

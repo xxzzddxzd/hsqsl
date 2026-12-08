@@ -400,6 +400,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function hasExploreHubHeader(r)
+        if nav.isArenaScreen(r, anchors) then
+            return false
+        end
         return r.exists("explore_hub_header", { quiet = true })
             or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
     end
