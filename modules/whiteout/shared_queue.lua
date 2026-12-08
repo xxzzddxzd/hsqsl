@@ -135,9 +135,11 @@ function M.switchTab(r, anchors, tabName, opts)
     end
 
     if tabName == "daily" then
-        if anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }) then
+        if nav.isQuickQueueDailyTabActive(r, anchors) then
             return true, "already_daily"
         end
+        local ok, via = nav.trySwitchQuickQueueToDailyTab(r, anchors, delayMs + 500)
+        return ok, via == "daily_red_anchor" and "switched_daily" or ("switched_daily_" .. tostring(via or "fallback"))
     end
 
     local tabAnchor = nil
@@ -173,6 +175,12 @@ function M.switchTab(r, anchors, tabName, opts)
     return true, "switched_" .. tostring(tabName) .. "_fallback"
 end
 
+-- Checks if Tab 3 (`日常`) displays a red dot while Tab 1 (`城镇`) or Tab 2 (`野外`) is active.
+function M.hasDailyTabRedDot(r, anchors)
+    if not anchors then return false end
+    return (anchors.quick_queue_tab_daily_red and r.exists("quick_queue_tab_daily_red", { quiet = true })) == true
+end
+
 -- Reads Tab 1 (`城镇`) structured queue snapshot: Construction, Research, Barracks/Troops, Hospital, Hire-Queue Hazard.
 function M.readCitySnapshot(r, anchors)
     local snap = {
@@ -184,6 +192,7 @@ function M.readCitySnapshot(r, anchors)
         troops = "unknown",
         troopsAnchor = nil,
         hospital = "idle",
+        dailyTabRed = false,
         hasHireQueueHazard = false,
     }
     if not anchors then
@@ -191,6 +200,7 @@ function M.readCitySnapshot(r, anchors)
     end
 
     snap.tabActive = nav.isQuickQueueCityTabActive(r, anchors) == true
+    snap.dailyTabRed = M.hasDailyTabRedDot(r, anchors)
 
     if anchors.quick_queue_builder1_idle_go and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
         snap.builder1 = "idle"
@@ -252,7 +262,7 @@ function M.readWildernessSnapshot(r, anchors)
     end
     snap.wildernessTabOpen = M.isDrawerOpen(r, anchors)
         and not nav.isQuickQueueCityTabActive(r, anchors)
-        and not (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
+        and not nav.isQuickQueueDailyTabActive(r, anchors)
     snap.marchQueueFull = (anchors.modal_march_queue_full_header
         and r.exists("modal_march_queue_full_header", { quiet = true })) == true
     snap.hasGatherCta = (anchors.btn_world_gather_blue
@@ -260,23 +270,30 @@ function M.readWildernessSnapshot(r, anchors)
     return snap
 end
 
--- Reads Tab 3 (`日常`) structured snapshot (Arena daily free quota red dot, Intel, Daily Rewards).
+-- Reads Tab 3 (`日常`) structured snapshot (Arena daily free quota red dot, free green checkmarks, Intel/Recruit/Alliance rows).
 function M.readDailySnapshot(r, anchors)
     local snap = {
         tabActive = false,
         arena = "locked",
         arenaAnchor = nil,
+        hasTodoGreen = false,
+        hasRowGoRed = false,
     }
     if not anchors then
         return snap
     end
-    snap.tabActive = (anchors.quick_queue_tab_daily_active
-        and r.exists("quick_queue_tab_daily_active", { quiet = true })) == true
+    snap.tabActive = nav.isQuickQueueDailyTabActive(r, anchors) == true
     if anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
         snap.arena = "ready"
         snap.arenaAnchor = "quick_queue_arena_go_red"
     elseif anchors.quick_queue_arena_icon and r.exists("quick_queue_arena_icon", { quiet = true }) then
         snap.arena = "done"
+    end
+    if snap.tabActive then
+        snap.hasTodoGreen = (anchors.btn_qq_daily_todo_claim_green
+            and r.exists("btn_qq_daily_todo_claim_green", { quiet = true })) == true
+        snap.hasRowGoRed = (anchors.quick_queue_daily_row_go_red
+            and r.exists("quick_queue_daily_row_go_red", { quiet = true })) == true
     end
     return snap
 end

@@ -30,7 +30,7 @@ local VISUAL_SCAN_BANDS = {
 local TAB_TAPS = {
     [1] = { x = 265, y = 365, label = "research_tab_dev", name = "growth" },
     [2] = { x = 720, y = 365, label = "research_tab_eco", name = "economy" },
-    [3] = { x = 1175, y = 365, label = "research_tab_battle", name = "battle" },
+    [3] = { x = 1130, y = 365, label = "research_tab_battle", name = "battle" },
 }
 
 local MAX_SCROLLS_PER_TAB = 4
@@ -43,6 +43,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onNoEligibleTech = opts.onNoEligibleTech
     local onAcademyPrereqJump = opts.onAcademyPrereqJump
+    local onBusy = opts.onBusy
+    local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
     local onFinish = opts.onFinish
     local ignorePrereqCache = opts.ignorePrereqCache == true
     local delay = tracker.actionDelayMs
@@ -65,6 +67,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         currentTab = 0,
         scrollIdx = 0,
         triedNodes = {},
+        tabTriedCoords = {},
+        preSwipeCoords = nil,
+        preSwipeTab = 0,
         triedCount = 0,
         maxedCount = 0,
         lastNode = nil,
@@ -99,6 +104,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.currentTab = 0
         st.scrollIdx = 0
         st.triedNodes = {}
+        st.tabTriedCoords = {}
+        st.preSwipeCoords = nil
+        st.preSwipeTab = 0
         st.triedCount = 0
         st.maxedCount = 0
         st.lastNode = nil
@@ -352,6 +360,75 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
     end
 
+    -- Collect all currently visible `research_node_unmaxed` coordinates across the 12 grid bands
+    -- (used for bottom-of-tree / stuck-scroll detection to prevent ISS-85253521 period-3 swipe loops!).
+    local function collectVisibleUnmaxedCoords(r)
+        local coords = {}
+        if not (anchors and anchors.research_node_unmaxed) then
+            return coords
+        end
+        for bandIdx = 1, #VISUAL_SCAN_BANDS do
+            local px, py = r.find("research_node_unmaxed", {
+                quiet = true,
+                region = VISUAL_SCAN_BANDS[bandIdx],
+            })
+            if px then
+                local dup = false
+                for i = 1, #coords do
+                    if math.abs(coords[i].x - px) <= 28 and math.abs(coords[i].y - py) <= 28 then
+                        dup = true
+                        break
+                    end
+                end
+                if not dup then
+                    coords[#coords + 1] = { x = px, y = py, band = bandIdx }
+                end
+            end
+        end
+        return coords
+    end
+
+    local function isScrollUnchanged(prevCoords, curCoords)
+        if type(prevCoords) ~= "table" or #prevCoords == 0 or type(curCoords) ~= "table" or #curCoords == 0 then
+            return false
+        end
+        for i = 1, #curCoords do
+            local c = curCoords[i]
+            local matchedPrev = false
+            for j = 1, #prevCoords do
+                local p = prevCoords[j]
+                if math.abs(c.x - p.x) <= 28 and math.abs(c.y - p.y) <= 28 then
+                    matchedPrev = true
+                    break
+                end
+            end
+            if not matchedPrev then
+                return false
+            end
+        end
+        return true
+    end
+
+    local function wasTriedAtSameSpotPrevScroll(tabIdx, px, py, curScroll)
+        local list = st.tabTriedCoords and st.tabTriedCoords[tabIdx]
+        if type(list) ~= "table" then return false end
+        for i = 1, #list do
+            local item = list[i]
+            if item.scroll == (curScroll - 1)
+                and math.abs(item.x - px) <= 28 and math.abs(item.y - py) <= 28 then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function recordTriedCoord(tabIdx, px, py, curScroll)
+        st.tabTriedCoords = st.tabTriedCoords or {}
+        st.tabTriedCoords[tabIdx] = st.tabTriedCoords[tabIdx] or {}
+        local list = st.tabTriedCoords[tabIdx]
+        list[#list + 1] = { x = px, y = py, scroll = curScroll }
+    end
+
     -- Visual banded scanner for non-MAX unlocked tech nodes (`research_node_unmaxed`).
     -- Returns first untried (px, py, match, bandIdx, nodeKey) in current viewport, or nil.
     local function findNextVisualUnmaxedNode(r)
@@ -369,7 +446,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 local qy = math.floor(py / 90)
                 local nodeKey = tostring(st.currentTab) .. ":" .. tostring(st.scrollIdx) .. ":" .. tostring(qx) .. ":" .. tostring(qy)
                 if not st.triedNodes[nodeKey] and not persistedMaxed[nodeKey] then
-                    return px, py, m, bandIdx, nodeKey
+                    if wasTriedAtSameSpotPrevScroll(st.currentTab, px, py, st.scrollIdx) then
+                        st.triedNodes[nodeKey] = true
+                        r.trace("research_duplicate_node_skipped", {
+                            tab = st.currentTab,
+                            scroll = st.scrollIdx,
+                            x = px,
+                            y = py,
+                        })
+                    else
+                        return px, py, m, bandIdx, nodeKey
+                    end
                 end
             end
         end
@@ -423,8 +510,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- time out with `research_qq_timeout`!
         if nav.isQuickQueueOpen(r, anchors) then
             local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
-            local dailyActive = anchors.quick_queue_tab_daily_active
-                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            local dailyActive = nav.isQuickQueueDailyTabActive(r, anchors)
             local cityInactive = anchors.quick_queue_tab_city_inactive
                 and r.exists("quick_queue_tab_city_inactive", { quiet = true })
             local extremeFrostCityFallback = (not cityTabActive)
@@ -465,9 +551,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and os.time() < prereqUntil
             if anchors.quick_queue_research_idle_go
                 and r.exists("quick_queue_research_idle_go", { quiet = true }) then
-                -- Wave 56.22 + Wave 56.73 (ISS-ef42af76 / ISS-db1e1385): When Academy was recently confirmed 100% prereq-locked
-                -- under v2 (`research_prereq_locked_until_ts_v2`) AND Builder 1 is still actively busy (`quick_queue_builder1_busy_go`),
-                -- close Quick-Queue cleanly without wasting 30+ actions; auto-unlocks when Builder 1 is idle or `ignorePrereqCache=true`!
+                -- Wave 56.22 + Wave 56.73 + Wave 56.79: When Academy is prereq-locked while Builder 1 is busy,
+                -- hand off cleanly to another live Quick-Queue red dot (`troops` / `daily`) BEFORE closing drawer!
                 if prereqCacheActive and st.builder1Busy then
                     st.noEligible = true
                     st.prereqLockedBuilderBusy = true
@@ -476,6 +561,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         remainingSec = math.max(0, prereqUntil - os.time()),
                         builder1Busy = true,
                     })
+                    if type(onBusy) == "function" then
+                        onBusy(r, "prereq_locked_builder_busy", math.max(600, prereqUntil - os.time()))
+                    end
+                    local handoff = type(onQuickQueueBusyHandoff) == "function"
+                        and onQuickQueueBusyHandoff(r, "research", "prereq_locked_builder_busy") or nil
+                    if handoff then
+                        resetLocal()
+                        tracker.resetStreak()
+                        tracker.noActionRounds = 0
+                        r.trace("research_done", { reason = "qq_handoff:" .. tostring(handoff), tried = 0, prereqLocked = 0 })
+                        return handoff
+                    end
                     nav.closeQuickQueue(r, anchors, delay + 300)
                     return finish(r, "prereq_locked_builder_busy")
                 end
@@ -490,9 +587,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     return
                 end
             end
-            -- Research queue is already active / locked -> emit `research_busy` & close drawer cleanly!
+            -- Research queue is already active / locked -> persist busy lock & check live Quick-Queue handoff BEFORE closing!
             st.wasBusy = true
             r.trace("research_busy", { source = "quick_queue" })
+            if type(onBusy) == "function" then
+                onBusy(r, "busy", 300)
+            end
+            local handoff = type(onQuickQueueBusyHandoff) == "function"
+                and onQuickQueueBusyHandoff(r, "research", "busy") or nil
+            if handoff then
+                resetLocal()
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.trace("research_done", { reason = "qq_handoff:" .. tostring(handoff), tried = 0, prereqLocked = 0 })
+                return handoff
+            end
             nav.closeQuickQueue(r, anchors, delay + 300)
             return finish(r, "busy")
         end
@@ -903,11 +1012,38 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Visual scan of current viewport across all 12 grid bands (never taps MAX or grey locked nodes first!)
+            -- Wave 56.79 (Ops Wave 44 / ISS-85253521 / hsqsl#103): Post-swipe bottom-of-tree / stuck-scroll detector!
+            -- If a vertical swipe failed to move ANY visible `research_node_unmaxed` coordinate (`|dx|<=28, |dy|<=28`),
+            -- the tab has hit the bottom of its tree (e.g. `mumu1` Economy `铁矿产量I` at `(789, 1502)`). Immediately
+            -- skip remaining scrolls on this tab instead of re-tapping the identical node in a period-3 repeating loop!
             local curTabStats = st.tabStats and st.tabStats[st.currentTab]
-            local nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
+            local scrollHitBottom = false
+            if st.preSwipeCoords and st.preSwipeTab == st.currentTab then
+                local prevCoords = st.preSwipeCoords
+                st.preSwipeCoords = nil
+                st.preSwipeTab = 0
+                local curCoords = collectVisibleUnmaxedCoords(r)
+                if isScrollUnchanged(prevCoords, curCoords) then
+                    scrollHitBottom = true
+                    st.scrollIdx = MAX_SCROLLS_PER_TAB
+                    r.trace("research_scroll_bottom_reached", {
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        unchangedCount = #curCoords,
+                        sampleX = curCoords[1] and curCoords[1].x or 0,
+                        sampleY = curCoords[1] and curCoords[1].y or 0,
+                    })
+                end
+            end
+
+            -- Visual scan of current viewport across all 12 grid bands (never taps MAX or grey locked nodes first!)
+            local nx, ny, nm, bandIdx, nodeKey = nil, nil, nil, nil, nil
+            if not scrollHitBottom then
+                nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
+            end
             if nx then
                 st.triedNodes[nodeKey] = true
+                recordTriedCoord(st.currentTab, nx, ny, st.scrollIdx)
                 st.triedCount = st.triedCount + 1
                 if curTabStats then
                     curTabStats.candidates = curTabStats.candidates + 1
@@ -934,7 +1070,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- Wave 56.67 + Wave 56.69 (Ops Wave 34): Record visible grey Academy-locked tech nodes
             -- (`research_node_locked_grey_720p` / `research_node_locked_grey`) while scrolling whenever this tab has
             -- not yet started or confirmed a prereq-locked node (even if MAX nodes were tapped on scroll 0!).
-            if curTabStats and curTabStats.started == 0 and curTabStats.locked == 0 and not curTabStats.greyTapped then
+            if not scrollHitBottom and curTabStats and curTabStats.started == 0 and curTabStats.locked == 0 and not curTabStats.greyTapped then
                 local gx, gy, gm, greyAnchor = findGreyLockedNode(r)
                 if gx and greyAnchor then
                     curTabStats.greySeen = curTabStats.greySeen + 1
@@ -968,7 +1104,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             -- No untried unmaxed node in visible viewport -> bounded vertical scroll (up to 4 swipes/tab so Lv.13-15 Tab 1 reaches Tier III/IV!)
-            if st.scrollIdx < MAX_SCROLLS_PER_TAB then
+            -- Snapshot visible node coordinates BEFORE swiping so bottom-of-tree stalls exit immediately on next tick!
+            if not scrollHitBottom and st.scrollIdx < MAX_SCROLLS_PER_TAB then
+                st.preSwipeCoords = collectVisibleUnmaxedCoords(r)
+                st.preSwipeTab = st.currentTab
                 st.scrollIdx = st.scrollIdx + 1
                 r.resetStagnation()
                 r.trace("research_scroll_tree", { tab = st.currentTab, scroll = st.scrollIdx })
@@ -1003,6 +1142,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if nextTab then
                     st.currentTab = nextTab
                     st.scrollIdx = 0
+                    st.preSwipeCoords = nil
+                    st.preSwipeTab = 0
                     local tabTap = TAB_TAPS[nextTab]
                     r.resetStagnation()
                     r.trace("research_switch_tab", { tab = nextTab, name = tabTap.name })

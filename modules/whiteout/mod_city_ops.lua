@@ -1073,6 +1073,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
     local onResourceShortage = opts.onResourceShortage
+    local onBusy = opts.onBusy
+    local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
     local maxBarracks = tonumber(opts.maxBarracks) or 3
     local delay = tracker.actionDelayMs
 
@@ -1154,8 +1156,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
 
         if nav.isQuickQueueOpen(r, anchors) then
             local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
-            local dailyActive = anchors.quick_queue_tab_daily_active
-                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            local dailyActive = nav.isQuickQueueDailyTabActive(r, anchors)
             local cityInactive = anchors.quick_queue_tab_city_inactive
                 and r.exists("quick_queue_tab_city_inactive", { quiet = true })
             local extremeFrostCityFallback = (not cityTabActive)
@@ -1204,8 +1205,26 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
                     return sTrain
                 end
-                nav.closeQuickQueue(r, anchors, delay + 300)
                 st.sawBusy = true
+                if type(onBusy) == "function" then
+                    onBusy(r, "remaining_barracks_busy_or_unbuilt")
+                end
+                local handoff = type(onQuickQueueBusyHandoff) == "function"
+                    and onQuickQueueBusyHandoff(r, "troops", "remaining_barracks_busy_or_unbuilt") or nil
+                if handoff then
+                    local trained = st.trainedThisVisit
+                    st.trainedThisVisit = 0
+                    st.ticks = 0
+                    st.openTries = 0
+                    st.tabSwitchTries = 0
+                    st.skipTopUnbuilt = false
+                    st.triedMarksmanFallback = false
+                    st.sawBusy = false
+                    tracker.resetStreak()
+                    r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
+                    return handoff
+                end
+                nav.closeQuickQueue(r, anchors, delay + 300)
                 return finish(r, "remaining_barracks_busy_or_unbuilt")
             end
             if anchors.quick_queue_troop_idle_go
@@ -1220,8 +1239,26 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
                 return sTrain
             end
-            nav.closeQuickQueue(r, anchors, delay + 300)
             st.sawBusy = true
+            if type(onBusy) == "function" then
+                onBusy(r, "all_barracks_busy")
+            end
+            local handoff = type(onQuickQueueBusyHandoff) == "function"
+                and onQuickQueueBusyHandoff(r, "troops", "all_barracks_busy") or nil
+            if handoff then
+                local trained = st.trainedThisVisit
+                st.trainedThisVisit = 0
+                st.ticks = 0
+                st.openTries = 0
+                st.tabSwitchTries = 0
+                st.skipTopUnbuilt = false
+                st.triedMarksmanFallback = false
+                st.sawBusy = false
+                tracker.resetStreak()
+                r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
+                return handoff
+            end
+            nav.closeQuickQueue(r, anchors, delay + 300)
             return finish(r, "all_barracks_busy")
         end
 
@@ -1934,8 +1971,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- NEVER tap `队列2 购买队列` (paid/diamond queue!).
         if nav.isQuickQueueOpen(r, anchors) then
             local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
-            local dailyActive = anchors.quick_queue_tab_daily_active
-                and r.exists("quick_queue_tab_daily_active", { quiet = true })
+            local dailyActive = nav.isQuickQueueDailyTabActive(r, anchors)
             local cityInactive = anchors.quick_queue_tab_city_inactive
                 and r.exists("quick_queue_tab_city_inactive", { quiet = true })
             local extremeFrostCityFallback = (not cityTabActive)
@@ -1998,7 +2034,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         })
                         r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "qq_idle_jump_cap" })
                         if type(onBusy) == "function" then
-                            onBusy()
+                            onBusy(r, "speedup_empty_yield")
                         end
                         return finish(r, "furnace_climb_speedup_empty_yield")
                     end
@@ -2039,11 +2075,19 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         })
                     end
                 end
-                nav.closeQuickQueue(r, anchors, delay + 300)
                 tracker.furnaceBusyWaitingSpeedup = true
                 if type(onBusy) == "function" then
-                    onBusy()
+                    onBusy(r, "quick_queue_builder1_busy")
                 end
+                local handoff = type(opts.onQuickQueueBusyHandoff) == "function"
+                    and opts.onQuickQueueBusyHandoff(r, "furnace", "quick_queue_builder1_busy") or nil
+                if handoff then
+                    resetLocal()
+                    tracker.resetStreak()
+                    r.trace("furnace_climb_done", { reason = "qq_handoff:" .. tostring(handoff) })
+                    return handoff
+                end
+                nav.closeQuickQueue(r, anchors, delay + 300)
                 return finish(r, "quick_queue_builder1_busy")
             end
         end
@@ -2306,12 +2350,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
 
         -- 1c. FREE Alliance Help handshake bubble floating over upgrading building -> request help immediately!
-        --     Checks BOTH city-map scale (`btn_building_alliance_help_bubble_city`) and zoomed sheet bubble!
+        --     Wave 56.79 (P0 ISS-3ad1173b): Strictly routed via `nav.tapSafeCityBubble` so bubbles behind the 2-column
+        --     top-right City HUD paid/event rail (`x >= 0.67*W, y <= 0.44*H`) can NEVER trigger a paid-rail tap!
         for _, helpBubble in ipairs({ "btn_building_alliance_help_bubble_city", "btn_building_alliance_help_bubble" }) do
             if anchors[helpBubble] then
-                local px, py, m = r.find(helpBubble, { quiet = true })
-                if px and not (tracker.isSameSpot(helpBubble, px, py) and tracker.streak >= 2) then
-                    tracker.tapMatch(r, anchors, helpBubble, px, py, m, delay + 450)
+                local tappedHelp = nav.tapSafeCityBubble(r, tracker, anchors, helpBubble, {
+                    maxSameSpot = 2,
+                    afterMs = delay + 450,
+                })
+                if tappedHelp then
                     st.missTicks = 0
                     r.trace("furnace_climb_alliance_help_requested", { anchor = helpBubble })
                     return

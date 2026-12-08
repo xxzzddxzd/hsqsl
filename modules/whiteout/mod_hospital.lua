@@ -26,6 +26,7 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTicks = 0,
+        panTries = 0,
         actTicks = 0,
         exitTicks = 0,
         quickSelectTapped = false,
@@ -40,6 +41,7 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
 
     local function resetFlow()
         st.enterTicks = 0
+        st.panTries = 0
         st.actTicks = 0
         st.exitTicks = 0
         st.quickSelectTapped = false
@@ -94,14 +96,14 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
             return false
         end
         if anchors.btn_building_alliance_help_bubble_city
-            and r.tapAnchor("btn_building_alliance_help_bubble_city", { quiet = true, afterMs = delay + 450 }) then
+            and nav.tapSafeCityBubble(r, tracker, anchors, "btn_building_alliance_help_bubble_city", { afterMs = delay + 450 }) then
             st.helpTapped = true
             r.resetStagnation()
             r.trace("hospital_alliance_help", { source = "city_bubble" })
             return true
         end
         if anchors.btn_building_alliance_help_bubble
-            and r.tapAnchor("btn_building_alliance_help_bubble", { quiet = true, afterMs = delay + 450 }) then
+            and nav.tapSafeCityBubble(r, tracker, anchors, "btn_building_alliance_help_bubble", { afterMs = delay + 450 }) then
             st.helpTapped = true
             r.resetStagnation()
             r.trace("hospital_alliance_help", { source = "radial_bubble" })
@@ -114,18 +116,83 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
         tracker.inHospitalFlow = true
         if nav.isHospitalScreen(r, anchors) then
             st.enterTicks = 0
+            st.panTries = 0
             st.actTicks = 0
             return sAct
         end
 
-        if nav.isInCity(r, anchors)
-            and anchors.signal_city_hospital_wounded_bubble
-            and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
-            st.enterTicks = 0
-            st.actTicks = 0
-            r.resetStagnation()
-            r.trace("hospital_enter_bubble", {})
-            return sAct
+        -- Wave 56.79 (P0 ISS-3ad1173b / hsqsl#102): NEVER tap `signal_city_hospital_wounded_bubble` while it overlaps
+        -- the top-right City HUD event/paid-pack rail (`登录好礼`/`超值活动`/`首充`, `x >= 0.67*W, y <= 0.44*H`) or
+        -- any HUD chrome! Safely pan the center snowfield down-left (up to 2 tries) to pull the Infirmary clear of the
+        -- HUD rail; if still occluded after 2 pans, abort cleanly with backoff and ZERO paid-rail taps!
+        if nav.isInCity(r, anchors) and anchors.signal_city_hospital_wounded_bubble then
+            local bubbleInfo, bubbleStatus, blockedInfo = nav.findSafeCityBubble(r, anchors, "signal_city_hospital_wounded_bubble")
+            if bubbleStatus == "safe" and bubbleInfo then
+                local tapped = r.tap(bubbleInfo.tx, bubbleInfo.ty, {
+                    raw = true,
+                    anchor = "signal_city_hospital_wounded_bubble",
+                    label = "signal_city_hospital_wounded_bubble",
+                    afterMs = delay + 750,
+                })
+                if tapped then
+                    st.enterTicks = 0
+                    st.panTries = 0
+                    st.actTicks = 0
+                    r.resetStagnation()
+                    r.trace("hospital_enter_bubble", {
+                        tx = bubbleInfo.tx,
+                        ty = bubbleInfo.ty,
+                        pctW = bubbleInfo.pctW,
+                        pctH = bubbleInfo.pctH,
+                    })
+                    return sAct
+                end
+            elseif bubbleStatus == "hud_zone_blocked" and blockedInfo then
+                st.panTries = (st.panTries or 0) + 1
+                if st.panTries <= 2 then
+                    r.resetStagnation()
+                    r.trace("hospital_pan_clear_hud_rail", {
+                        attempt = st.panTries,
+                        zone = blockedInfo.zone,
+                        tx = blockedInfo.tx,
+                        ty = blockedInfo.ty,
+                        pctW = blockedInfo.pctW,
+                        pctH = blockedInfo.pctH,
+                    })
+                    if blockedInfo.zone == "top_right_event_paid_rail"
+                        or blockedInfo.zone == "runtime_paid_rail"
+                        or blockedInfo.zone == "top_hud_bar" then
+                        -- Drag center snowfield down-left to bring upper-right Infirmary into clear center viewport
+                        r.swipe(820, 1480, 420, 2060, 450, {
+                            attach = "center",
+                            label = "hospital_pan_from_top_right_" .. tostring(st.panTries),
+                            afterMs = delay + 550,
+                        })
+                    elseif blockedInfo.zone == "bottom_right_hud_rail" or blockedInfo.zone == "bottom_nav_bar" then
+                        r.swipe(760, 2020, 460, 1420, 450, {
+                            attach = "center",
+                            label = "hospital_pan_from_bottom_" .. tostring(st.panTries),
+                            afterMs = delay + 550,
+                        })
+                    else
+                        r.swipe(460, 1620, 860, 1620, 450, {
+                            attach = "center",
+                            label = "hospital_pan_from_left_" .. tostring(st.panTries),
+                            afterMs = delay + 550,
+                        })
+                    end
+                    return
+                end
+                r.trace("hospital_bubble_hud_blocked", {
+                    zone = blockedInfo.zone,
+                    tx = blockedInfo.tx,
+                    ty = blockedInfo.ty,
+                    pctW = blockedInfo.pctW,
+                    pctH = blockedInfo.pctH,
+                    pans = st.panTries - 1,
+                })
+                return finish(r, "bubble_occluded_by_hud")
+            end
         end
 
         st.enterTicks = st.enterTicks + 1

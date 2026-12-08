@@ -659,18 +659,22 @@ function M.registerAccelOpsFlow(rt, tracker, anchors, opts)
 
         -- On City HUD:
         if nav.isInCity(r, anchors) and not st.jumpedQueue then
-            -- Priority 1 check: if City Hospital wounded/healing bubble is visible, untried & heal speedups allowed, inspect once
+            -- Priority 1 check: if City Hospital wounded/healing bubble is visible (and strictly clear of HUD paid rail!), inspect once
             if not st.tried.hospital and not st.hospitalBubbleTapped
                 and select(1, M.isQueueLineAllowedByPolicy(r, "hospital", "accel_ops"))
-                and anchors.signal_city_hospital_wounded_bubble
-                and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
-                st.hospitalBubbleTapped = true
-                st.activeQueue = "hospital"
-                st.work.activeQueue = "hospital"
-                st.waitTicks = 0
-                r.resetStagnation()
-                r.trace("accel_ops_check_hospital", {})
-                return
+                and anchors.signal_city_hospital_wounded_bubble then
+                local tappedHosp, hospStatus = nav.tapSafeCityBubble(r, tracker, anchors, "signal_city_hospital_wounded_bubble", { afterMs = delay + 750 })
+                if tappedHosp then
+                    st.hospitalBubbleTapped = true
+                    st.activeQueue = "hospital"
+                    st.work.activeQueue = "hospital"
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("accel_ops_check_hospital", {})
+                    return
+                elseif hospStatus == "hud_zone_blocked" then
+                    st.tried.hospital = true
+                end
             end
 
             -- Otherwise open Left Quick-Queue Drawer (`S5_queue`)
@@ -964,15 +968,19 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         -- On City HUD -> Priority 1 Hospital bubble check, else open Quick-Queue drawer
         if nav.isInCity(r, anchors) and not st.jumpedQueue then
             if not st.tried.hospital and not st.hospitalBubbleTapped
-                and anchors.signal_city_hospital_wounded_bubble
-                and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
-                st.hospitalBubbleTapped = true
-                st.activeQueue = "hospital"
-                st.work.activeQueue = "hospital"
-                st.waitTicks = 0
-                r.resetStagnation()
-                r.trace("accel_ops_solo_check_hospital", {})
-                return
+                and anchors.signal_city_hospital_wounded_bubble then
+                local tappedHosp, hospStatus = nav.tapSafeCityBubble(r, tracker, anchors, "signal_city_hospital_wounded_bubble", { afterMs = delay + 750 })
+                if tappedHosp then
+                    st.hospitalBubbleTapped = true
+                    st.activeQueue = "hospital"
+                    st.work.activeQueue = "hospital"
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("accel_ops_solo_check_hospital", {})
+                    return
+                elseif hospStatus == "hud_zone_blocked" then
+                    st.tried.hospital = true
+                end
             end
             if not sharedQueue.hasQuickQueueTab(r, anchors) then
                 st.outcome = "locked"

@@ -1441,10 +1441,12 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "top_left",
     },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Widen y1 1280 -> 1000 & y2 2120 -> 2140 so 16:9 Row 2 (`探险挂机收益` at y=959)
+    -- and accounts without Arena unlocked always match free Daily Todo green checkmarks (3/3 TP across 20:9 + 16:9, 0% FP!).
     btn_qq_daily_todo_claim_green = {
         mainColor = "0x1FFF6D",
         offsets = "35|-26|0xFF1E1F,18|9|0xFEFFFE,-17|43|0x01AB3A,-26|-26|0x3E4B6B,44|34|0x0CC84D,35|-9|0xDD1610,-26|9|0x1FFF6C",
-        region = { 740, 1280, 880, 2120 },
+        region = { 740, 1000, 880, 2140 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4287,6 +4289,34 @@ M.ARENA = {
         capture = { 1440, 3200 },
         attach = "left",
     },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): 16:9/720p Left Quick-Queue Tab 3 (`日常`) active bright-blue header
+    -- (fixes 16:9 `quick_queue_tab_daily_active` miss on `mumu1_qq_daily_w44.png` where translucent `野外` tab shifted slightly).
+    quick_queue_tab_daily_active_16x9 = {
+        mainColor = "0x5BA2DC",
+        offsets = "153|-45|0x17284F,-153|44|0x205288,76|0|0xFCFCFC,153|44|0x79B6E6,-76|-34|0x353E5B,38|-34|0x4696D4,-38|22|0x6AACE1",
+        region = { 439, 440, 901, 650 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 75, 2 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue Tab 3 (`日常`) inactive tab WITH bright red dot
+    -- while Tab 1 (`城镇`) or Tab 2 (`野外`) is open (verified 5/5 TP across 20:9 + 16:9 incl. `-50°C` blizzard, 0% FP!).
+    quick_queue_tab_daily_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-110|47|0x9FD1F4,-47|58|0x1F5288,-79|-23|0x333C5B,0|58|0x1D5791,-47|12|0x1F5288,15|-11|0xFF1E1F,0|-11|0xFF1E1F",
+        region = { 720, 760, 935, 985 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -130, 22 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
     -- Left Quick-Queue `日常` Row 1 static Blue Shield-with-Sword vector icon (`竞技场`, CJK-font-independent).
     quick_queue_arena_icon = {
         mainColor = "0x3D7FD4",
@@ -4301,16 +4331,70 @@ M.ARENA = {
         attach = "left",
     },
     -- Left Quick-Queue `日常` Row 1 blue Go-Arrow WITH RED DOT (`挑战次数 > 0/5` self-gating zero-spend entry -> `ArenaMainPanel`).
+    -- Wave 56.79: Widen y1 1000 -> 940 for generous 16:9/720p headroom (`y=716` on `1440x2560`).
     quick_queue_arena_go_red = {
         mainColor = "0xFF1E1F",
         offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
-        region = { 740, 1000, 888, 1220 },
+        region = { 740, 940, 888, 1220 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { -21, 32 },
         capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` lower-row blue Go-Arrow WITH RED DOT.
+    -- STRICTLY checked ONLY when `nav.isQuickQueueDailyTabActive` is true and paired with a whitelisted safe row icon!
+    quick_queue_daily_row_go_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
+        region = { 740, 1220, 888, 2160 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -21, 32 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` Hero Recruit (`高级招募`) chest icon (0% FP).
+    quick_queue_daily_recruit_icon = {
+        mainColor = "0x407FD4",
+        offsets = "-51|75|0x465372,-31|11|0xCBE6EC,0|64|0x60A6E3,-20|53|0x135D89,-51|43|0x4F8DBA,21|32|0x4381D4,-10|32|0x3D6CA2",
+        region = { 14, 680, 165, 1800 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 702, 32 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` Lighthouse Intel (`灯塔情报`) circular lantern icon (0% FP).
+    quick_queue_daily_intel_icon = {
+        mainColor = "0x4381D6",
+        offsets = "68|-18|0xFEFFFF,17|-54|0x465372,34|-18|0xB0CCEE,26|-18|0x80AEE2,26|9|0x4A85D7,0|-27|0x447CCB,9|18|0x4480D5",
+        region = { 14, 1000, 165, 2160 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 759, -18 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` Alliance Tech Donate (`联盟捐献`) handshake icon (0% FP).
+    quick_queue_daily_alliance_icon = {
+        mainColor = "0x4381D5",
+        offsets = "49|40|0xFFFFFF,21|8|0x8CB1E5,-7|-16|0x465474,0|48|0x4381D5,49|-16|0x4481D5,14|-8|0x6C99DF,-7|24|0x4481D5",
+        region = { 14, 680, 165, 1800 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 746, 16 },
+        capture = { 1440, 2560 },
         attach = "left",
     },
     -- Top-center Arena Season Emblem over fiery orange `arena_single_bg_001` banner (CJK-font-independent screen marker for both `探险竞技场` & `万国远征竞技场`).

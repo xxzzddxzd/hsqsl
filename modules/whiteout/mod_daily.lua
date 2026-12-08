@@ -69,17 +69,25 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         return false
     end
 
-    local function finishFlow(r, reason)
-        local wasEmpty = (not st.anyClaimed and reason ~= "mail_skipped")
+    local function hasMailHudBadge(r)
+        return (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
+            or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
+            or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true }))
+            or false
+    end
+
+    local function finishFlow(r, reason, badgeUnchanged)
+        local wasEmpty = ((not st.anyClaimed) or badgeUnchanged == true) and reason ~= "mail_skipped"
+        local finalReason = badgeUnchanged and "mail_badge_unchanged" or (reason or "mail_complete")
         resetFlow()
         tracker.resetStreak()
         if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "mail_empty")
+            onEmptyVisit(r, finalReason)
         end
         if nextState then
             return nextState
         end
-        r.succeed(reason or "mail_complete")
+        r.succeed(finalReason)
     end
 
     rt.state(sEnter, function(r)
@@ -171,7 +179,14 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, "mail_complete")
+            -- Wave 56.79 (Ops Wave 44 / ISS-a715c8c2): If the HUD mail red badge STILL persists untouched right after
+            -- tapping `btn_mail_claim_all` with 0 unread tab switches (non-claimable unread report/notification!),
+            -- escalate empty backoff so `autoloop_standby_wake` NEVER loops Mail every watcher slice!
+            local badgePersisted = st.anyClaimed and st.tabSwitches == 0 and hasMailHudBadge(r)
+            if badgePersisted then
+                r.trace("daily_mail_badge_unchanged", { tabSwitches = st.tabSwitches })
+            end
+            return finishFlow(r, "mail_complete", badgePersisted)
         end
 
         st.exitLoops = st.exitLoops + 1

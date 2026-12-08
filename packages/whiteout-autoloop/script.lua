@@ -1099,14 +1099,126 @@ elapsed = elapsed + step
 end
 return nil, nil, nil
 end
-function rt.tapRaw(px, py, opts)
+function rt.isInHudPaidRail(x, y)
+local devW, devH = getDeviceSize()
+local nx, ny = tonumber(x), tonumber(y)
+if not nx or not ny or not devW or not devH or devW <= 0 or devH <= 0 then
+return false
+end
+return nx >= (devW * 0.86) and ny >= (devH * 0.14) and ny <= (devH * 0.38)
+end
+local function isCloseOrDismissLabel(name)
+if type(name) ~= "string" or name == "" then
+return false
+end
+local lower = string.lower(name)
+return lower:find("close_x", 1, true) ~= nil
+or lower:match("_close$") ~= nil
+or lower:find("dismiss", 1, true) ~= nil
+end
+rt.isCloseOrDismissLabel = isCloseOrDismissLabel
+local SAFE_HUD_PAID_RAIL_PREFIXES = {
+"hud_btn_events",
+"hud_btn_regular_events",
+"hud_btn_ranked_events",
+"hud_btn_checkin",
+"hud_btn_7day",
+"hud_btn_mail",
+"hud_btn_harvest",
+"hud_btn_alliance",
+"hud_btn_chief",
+"hud_btn_vip",
+"hud_btn_explore",
+"hud_btn_hero",
+"hud_btn_missions",
+"hud_btn_bag",
+"hud_vip",
+"hud_quick_queue",
+"signal_hud_",
+}
+local function isSafeHudPaidRailLabel(name)
+if type(name) ~= "string" or name == "" then
+return false
+end
+local lower = string.lower(name)
+if lower:find("paid", 1, true) ~= nil
+or lower:find("topup", 1, true) ~= nil
+or lower:find("recharge", 1, true) ~= nil
+or lower:find("cash", 1, true) ~= nil
+or lower:find("diamond", 1, true) ~= nil
+or lower:find("close", 1, true) ~= nil
+or lower:find("dismiss", 1, true) ~= nil then
+return false
+end
+if lower == "hud_world_btn" or lower == "hud_city_btn" or lower == "hud_world_btn_intel" then
+return true
+end
+for _, prefix in ipairs(SAFE_HUD_PAID_RAIL_PREFIXES) do
+if lower:sub(1, #prefix) == prefix then
+return true
+end
+end
+return false
+end
+rt.isSafeHudPaidRailLabel = isSafeHudPaidRailLabel
+local function blockIfHudPaidRail(label, tx, ty, opts, extra)
+opts = opts or {}
+if opts.allowPaidRail == true
+or isSafeHudPaidRailLabel(label)
+or not rt.isInHudPaidRail(tx, ty) then
+return false
+end
+local hudVisible = (rt._hudVisibleRound ~= nil and rt._hudVisibleRound == rt._round)
+local lazyProbe = false
+if not hudVisible and type(rt._cfg.anchors) == "table" then
+for _, hudName in ipairs({ "hud_world_btn", "hud_city_btn" }) do
+if rt._cfg.anchors[hudName] ~= nil then
+local okProbe, hx = pcall(rt.find, hudName, { quiet = true })
+if okProbe and hx ~= nil then
+hudVisible = true
+lazyProbe = true
+break
+end
+end
+end
+end
+if not hudVisible then
+return false
+end
+local lbl = type(label) == "string" and label or ""
+local isClose = isCloseOrDismissLabel(lbl)
+local traceEvent = isClose and "zero_spend_paid_rail_blocked" or "paid_rail_tap_blocked"
+local reason = isClose
+and ((extra and extra.reason) or "modal_close_x_in_hud_paid_rail")
+or "hud_paid_rail_non_whitelisted"
+local payload = {
+anchor = lbl,
+label = lbl,
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+hudAnchor = rt._hudVisibleAnchor or "",
+lazyProbe = lazyProbe,
+reason = reason,
+}
+if type(extra) == "table" then
+for k, v in pairs(extra) do
+if payload[k] == nil then
+payload[k] = v
+end
+end
+end
+rt.trace(traceEvent, payload)
+return true
+end
+local function doTapRaw(px, py, opts)
 checkStop()
 releaseScreen()
 opts = opts or {}
 local devW, devH = getDeviceSize()
 local sx = rt.getScale()
 local jitter = opts.jitter ~= nil and opts.jitter or rt._cfg.tapJitter
-local tx, ty = math.floor(px + 0.5), math.floor(py + 0.5)
+local baseTx, baseTy = math.floor(px + 0.5), math.floor(py + 0.5)
+local tx, ty = baseTx, baseTy
 if jitter > 0 then
 local scaledJitter = math.max(1, math.floor(jitter * sx + 0.5))
 tx = tx + math.random(-scaledJitter, scaledJitter)
@@ -1114,6 +1226,14 @@ ty = ty + math.random(-scaledJitter, scaledJitter)
 end
 tx = math.max(0, math.min(devW - 1, tx))
 ty = math.max(0, math.min(devH - 1, ty))
+if jitter > 0
+and opts.allowPaidRail ~= true
+and not isSafeHudPaidRailLabel(opts.label or opts.anchor)
+and not rt.isInHudPaidRail(baseTx, baseTy)
+and rt.isInHudPaidRail(tx, ty) then
+tx = math.max(0, math.min(devW - 1, baseTx))
+ty = math.max(0, math.min(devH - 1, baseTy))
+end
 local dur = tonumber(opts.durationMs) or rt._cfg.tapDurationMs
 if opts.commit == true and rt.isDryCommit() then
 rt.captureEvidence("dry_commit_" .. tostring(opts.label or opts.anchor or "tap"), {
@@ -1153,65 +1273,16 @@ rt.captureEvidence("post_commit_" .. tostring(opts.label or opts.anchor or "tap"
 end
 return true
 end
-function rt.isInHudPaidRail(x, y)
-local devW, devH = getDeviceSize()
-local nx, ny = tonumber(x), tonumber(y)
-if not nx or not ny or not devW or not devH or devW <= 0 or devH <= 0 then
-return false
-end
-return nx >= (devW * 0.86) and ny >= (devH * 0.14) and ny <= (devH * 0.38)
-end
-local function isCloseOrDismissLabel(name)
-if type(name) ~= "string" or name == "" then
-return false
-end
-local lower = string.lower(name)
-return lower:find("close_x", 1, true) ~= nil
-or lower:match("_close$") ~= nil
-or lower:find("dismiss", 1, true) ~= nil
-end
-rt.isCloseOrDismissLabel = isCloseOrDismissLabel
-local function blockIfHudPaidRail(label, tx, ty, opts, extra)
+function rt.tapRaw(px, py, opts)
 opts = opts or {}
-if not isCloseOrDismissLabel(label)
-or opts.allowPaidRail == true
-or not rt.isInHudPaidRail(tx, ty) then
+local tapLabel = opts.label or opts.anchor
+if blockIfHudPaidRail(tapLabel, px, py, opts, {
+via = "tapRaw",
+reason = "close_tap_in_hud_paid_rail",
+}) then
 return false
 end
-local hudVisible = (rt._hudVisibleRound ~= nil and rt._hudVisibleRound == rt._round)
-local lazyProbe = false
-if not hudVisible and type(rt._cfg.anchors) == "table" then
-for _, hudName in ipairs({ "hud_world_btn", "hud_city_btn" }) do
-if rt._cfg.anchors[hudName] ~= nil then
-local okProbe, hx = pcall(rt.find, hudName, { quiet = true })
-if okProbe and hx ~= nil then
-hudVisible = true
-lazyProbe = true
-break
-end
-end
-end
-end
-if not hudVisible then
-return false
-end
-local payload = {
-anchor = label,
-x = math.floor(tx + 0.5),
-y = math.floor(ty + 0.5),
-hudAnchor = rt._hudVisibleAnchor or "",
-lazyProbe = lazyProbe,
-reason = (extra and extra.reason) or "modal_close_x_in_hud_paid_rail",
-}
-if type(extra) == "table" then
-for k, v in pairs(extra) do
-if payload[k] == nil then
-payload[k] = v
-end
-end
-end
-rt.trace("zero_spend_paid_rail_blocked", payload)
-return true
+return doTapRaw(px, py, opts)
 end
 function rt.tap(x, y, opts)
 opts = opts or {}
@@ -1228,7 +1299,7 @@ reason = "close_tap_in_hud_paid_rail",
 }) then
 return false
 end
-return rt.tapRaw(px, py, opts)
+return doTapRaw(px, py, opts)
 end
 function rt.tapAnchor(anchorOrName, opts)
 opts = opts or {}
@@ -1265,7 +1336,7 @@ local tapOpts = {}
 for k, v in pairs(opts) do tapOpts[k] = v end
 tapOpts.label = tapOpts.label or name
 tapOpts.anchor = tapOpts.anchor or name
-return rt.tapRaw(tx, ty, tapOpts)
+return doTapRaw(tx, ty, tapOpts)
 end
 rt._economySpendCounts = {}
 local function getRawEconomyPolicy()
@@ -4024,7 +4095,7 @@ attach = "top_left",
 btn_qq_daily_todo_claim_green = {
 mainColor = "0x1FFF6D",
 offsets = "35|-26|0xFF1E1F,18|9|0xFEFFFE,-17|43|0x01AB3A,-26|-26|0x3E4B6B,44|34|0x0CC84D,35|-9|0xDD1610,-26|9|0x1FFF6C",
-region = { 740, 1280, 880, 2120 },
+region = { 740, 1000, 880, 2140 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -6693,6 +6764,30 @@ tapOffset = { 72, 5 },
 capture = { 1440, 3200 },
 attach = "left",
 },
+quick_queue_tab_daily_active_16x9 = {
+mainColor = "0x5BA2DC",
+offsets = "153|-45|0x17284F,-153|44|0x205288,76|0|0xFCFCFC,153|44|0x79B6E6,-76|-34|0x353E5B,38|-34|0x4696D4,-38|22|0x6AACE1",
+region = { 439, 440, 901, 650 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 75, 2 },
+capture = { 1440, 2560 },
+attach = "left",
+},
+quick_queue_tab_daily_red = {
+mainColor = "0xFF1E1F",
+offsets = "-110|47|0x9FD1F4,-47|58|0x1F5288,-79|-23|0x333C5B,0|58|0x1D5791,-47|12|0x1F5288,15|-11|0xFF1E1F,0|-11|0xFF1E1F",
+region = { 720, 760, 935, 985 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -130, 22 },
+capture = { 1440, 3200 },
+attach = "left",
+},
 quick_queue_arena_icon = {
 mainColor = "0x3D7FD4",
 offsets = "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4",
@@ -6708,13 +6803,61 @@ attach = "left",
 quick_queue_arena_go_red = {
 mainColor = "0xFF1E1F",
 offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
-region = { 740, 1000, 888, 1220 },
+region = { 740, 940, 888, 1220 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { -21, 32 },
 capture = { 1440, 3200 },
+attach = "left",
+},
+quick_queue_daily_row_go_red = {
+mainColor = "0xFF1E1F",
+offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
+region = { 740, 1220, 888, 2160 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -21, 32 },
+capture = { 1440, 3200 },
+attach = "left",
+},
+quick_queue_daily_recruit_icon = {
+mainColor = "0x407FD4",
+offsets = "-51|75|0x465372,-31|11|0xCBE6EC,0|64|0x60A6E3,-20|53|0x135D89,-51|43|0x4F8DBA,21|32|0x4381D4,-10|32|0x3D6CA2",
+region = { 14, 680, 165, 1800 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 702, 32 },
+capture = { 1440, 2560 },
+attach = "left",
+},
+quick_queue_daily_intel_icon = {
+mainColor = "0x4381D6",
+offsets = "68|-18|0xFEFFFF,17|-54|0x465372,34|-18|0xB0CCEE,26|-18|0x80AEE2,26|9|0x4A85D7,0|-27|0x447CCB,9|18|0x4480D5",
+region = { 14, 1000, 165, 2160 },
+similarity = 92,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 759, -18 },
+capture = { 1440, 3200 },
+attach = "left",
+},
+quick_queue_daily_alliance_icon = {
+mainColor = "0x4381D5",
+offsets = "49|40|0xFFFFFF,21|8|0x8CB1E5,-7|-16|0x465474,0|48|0x4381D5,49|-16|0x4481D5,14|-8|0x6C99DF,-7|24|0x4481D5",
+region = { 14, 680, 165, 1800 },
+similarity = 92,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 746, 16 },
+capture = { 1440, 2560 },
 attach = "left",
 },
 arena_main_banner_marker = {
@@ -8184,6 +8327,109 @@ or (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = tr
 or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
 or false
 end
+function M.isCityBubbleInHudExclusionZone(r, tx, ty)
+local nx, ny = tonumber(tx), tonumber(ty)
+if not nx or not ny then
+return true, "invalid_coord", 0, 0
+end
+local devW, devH = 1440, 3200
+if type(getScreenSize) == "function" then
+local gw, gh = getScreenSize()
+if type(gw) == "number" and gw > 0 and type(gh) == "number" and gh > 0 then
+devW, devH = gw, gh
+end
+end
+local pctW = nx / devW
+local pctH = ny / devH
+if r and type(r.isInHudPaidRail) == "function" and r.isInHudPaidRail(nx, ny) then
+return true, "runtime_paid_rail", pctW, pctH
+end
+if pctH < 0.14 then
+return true, "top_hud_bar", pctW, pctH
+end
+if pctW >= 0.67 and pctH <= 0.44 then
+return true, "top_right_event_paid_rail", pctW, pctH
+end
+if pctW >= 0.80 and pctH >= 0.72 then
+return true, "bottom_right_hud_rail", pctW, pctH
+end
+if pctH >= 0.87 then
+return true, "bottom_nav_bar", pctW, pctH
+end
+if pctW <= 0.08 then
+return true, "left_edge_hud", pctW, pctH
+end
+return false, nil, pctW, pctH
+end
+function M.findSafeCityBubble(r, anchors, anchorName, opts)
+opts = opts or {}
+if not (anchors and anchorName and anchors[anchorName]) then
+return nil, "not_found", nil
+end
+local px, py, m = r.find(anchorName, { quiet = opts.quiet ~= false })
+if not px then
+return nil, "not_found", nil
+end
+local spec = anchors[anchorName]
+local sx, sy = r.getScale()
+if m and m.scaleX and m.scaleY then
+sx, sy = m.scaleX, m.scaleY
+end
+local safeSx = (sx and sx > 0) and sx or 1.0
+local safeSy = (sy and sy > 0) and sy or 1.0
+local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+local tx = math.floor(px + ox * safeSx + 0.5)
+local ty = math.floor(py + oy * safeSy + 0.5)
+local blocked, zone, pctW, pctH = M.isCityBubbleInHudExclusionZone(r, tx, ty)
+if blocked then
+local info = {
+anchor = anchorName,
+x = px,
+y = py,
+tx = tx,
+ty = ty,
+zone = zone,
+pctW = math.floor(pctW * 1000 + 0.5) / 10,
+pctH = math.floor(pctH * 1000 + 0.5) / 10,
+}
+if opts.silentBlock ~= true then
+r.trace("city_bubble_hud_zone_blocked", info)
+end
+return nil, "hud_zone_blocked", info
+end
+return {
+anchor = anchorName,
+x = px,
+y = py,
+tx = tx,
+ty = ty,
+match = m,
+pctW = math.floor(pctW * 1000 + 0.5) / 10,
+pctH = math.floor(pctH * 1000 + 0.5) / 10,
+}, "safe", nil
+end
+function M.tapSafeCityBubble(r, tracker, anchors, anchorName, opts)
+opts = opts or {}
+local info, status, blockedInfo = M.findSafeCityBubble(r, anchors, anchorName, opts)
+if status ~= "safe" or not info then
+return false, status, blockedInfo
+end
+local maxSameSpot = tonumber(opts.maxSameSpot) or 0
+if maxSameSpot > 0 and tracker and tracker.isSameSpot(anchorName, info.x, info.y) and tracker.streak >= maxSameSpot then
+return false, "same_spot_capped", info
+end
+local tapped = r.tap(info.tx, info.ty, {
+raw = true,
+anchor = anchorName,
+label = opts.label or anchorName,
+afterMs = opts.afterMs or (tracker and (tracker.actionDelayMs + 550)) or 1100,
+})
+if tapped and tracker and type(tracker.recordTap) == "function" then
+tracker.recordTap(anchorName, info.x, info.y)
+end
+return tapped == true, tapped and "tapped" or "hud_zone_blocked", info
+end
 function M.markQuickQueueUnlocked(r)
 if r and type(r.persistSet) == "function" then
 local cur = M.persistGet(r, "qq_unlocked")
@@ -8196,6 +8442,16 @@ function M.isQuickQueueKnownUnlocked(r)
 if not r then return false end
 local v = M.persistGet(r, "qq_unlocked")
 return v == 1 or v == "1" or v == true
+end
+function M.hasQuickQueueRedDot(r, anchors)
+if not anchors then return false end
+local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
+or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
+if hit then
+M.markQuickQueueUnlocked(r)
+return true
+end
+return false
 end
 function M.hasQuickQueueTab(r, anchors)
 if not anchors then return false end
@@ -8234,6 +8490,61 @@ return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_a
 or (anchors.quick_queue_tab_city_active_frost and r.exists("quick_queue_tab_city_active_frost", { quiet = true }))
 or false
 end
+function M.isQuickQueueDailyTabActive(r, anchors)
+if not anchors then return false end
+return (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
+or (anchors.quick_queue_tab_daily_active_16x9 and r.exists("quick_queue_tab_daily_active_16x9", { quiet = true }))
+or false
+end
+function M.trySwitchQuickQueueToDailyTab(r, anchors, delay)
+local afterMs = delay or 500
+if M.isQuickQueueDailyTabActive(r, anchors) then
+return true, "already_daily"
+end
+if anchors and anchors.quick_queue_tab_daily_red
+and r.tapAnchor("quick_queue_tab_daily_red", { quiet = true, afterMs = afterMs }) then
+r.resetStagnation()
+return true, "daily_red_anchor"
+end
+if anchors and anchors.quick_queue_drawer_marker then
+local mx, my, mm = r.find("quick_queue_drawer_marker", { quiet = true })
+if mx then
+local sx, sy = r.getScale()
+if mm and mm.scaleX and mm.scaleY then
+sx, sy = mm.scaleX, mm.scaleY
+end
+r.tap(math.floor(mx + 290 * sx + 0.5), math.floor(my - 35 * sy + 0.5), {
+raw = true,
+label = "quick_queue_tab_daily_from_marker",
+afterMs = afterMs,
+})
+r.resetStagnation()
+return true, "drawer_marker_relative"
+end
+end
+for _, cityKey in ipairs({ "quick_queue_tab_city_active", "quick_queue_tab_city_active_frost", "quick_queue_tab_city_inactive" }) do
+if anchors and anchors[cityKey] then
+local cx, cy, cm = r.find(cityKey, { quiet = true })
+if cx then
+local sx, sy = r.getScale()
+if cm and cm.scaleX and cm.scaleY then
+sx, sy = cm.scaleX, cm.scaleY
+end
+local dx = (cityKey == "quick_queue_tab_city_active_frost") and 500 or 580
+r.tap(math.floor(cx + dx * sx + 0.5), math.floor(cy + 25 * sy + 0.5), {
+raw = true,
+label = "quick_queue_tab_daily_from_city",
+afterMs = afterMs,
+})
+r.resetStagnation()
+return true, "city_tab_relative"
+end
+end
+end
+r.tap(737, 910, { attach = "left", label = "quick_queue_tab_daily_fallback", afterMs = afterMs })
+r.resetStagnation()
+return true, "fixed_left_fallback"
+end
 function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
 local afterMs = delay or 450
 if anchors and anchors.quick_queue_tab_city_inactive
@@ -8257,8 +8568,9 @@ r.resetStagnation()
 return true, "drawer_marker_relative"
 end
 end
-if anchors and anchors.quick_queue_tab_daily_active then
-local dx, dy, dm = r.find("quick_queue_tab_daily_active", { quiet = true })
+for _, dailyKey in ipairs({ "quick_queue_tab_daily_active", "quick_queue_tab_daily_active_16x9" }) do
+if anchors and anchors[dailyKey] then
+local dx, dy, dm = r.find(dailyKey, { quiet = true })
 if dx then
 local sx, sy = r.getScale()
 if dm and dm.scaleX and dm.scaleY then
@@ -8271,6 +8583,7 @@ afterMs = afterMs,
 })
 r.resetStagnation()
 return true, "daily_tab_relative"
+end
 end
 end
 r.tap(157, 910, { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs })
@@ -8302,8 +8615,8 @@ if not hasDrawerOrCityCue then
 return false
 end
 local open = M.isQuickQueueCityTabActive(r, anchors)
+or M.isQuickQueueDailyTabActive(r, anchors)
 or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
-or (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
 or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
 or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
 or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
@@ -11941,6 +12254,8 @@ fromTutorialHand = false,
 intelReopenTries = 0,
 worldExitTries = 0,
 headerFallbackStep = 0,
+allPinsCleared = false,
+featureAbsent = false,
 }
 local function resetFlow()
 st.enterTicks = 0
@@ -11972,6 +12287,8 @@ st.fromTutorialHand = false
 st.intelReopenTries = 0
 st.worldExitTries = 0
 st.headerFallbackStep = 0
+st.allPinsCleared = false
+st.featureAbsent = false
 tracker.inWildernessEntry = false
 tracker.wildernessModalJustClosed = false
 end
@@ -11998,11 +12315,19 @@ local wasEmpty = (st.claimed == 0 and st.dispatched == 0
 and not isWildernessLocked
 and not st.staminaLow
 and not st.marchQueueFull)
+local hasMorePotential = (st.tasksDone >= maxTasks
+and not st.allPinsCleared
+and not st.staminaLow
+and not st.marchQueueFull
+and not isWildernessLocked)
 local finishMeta = {
 claimed = st.claimed,
 dispatched = st.dispatched,
 staminaLow = st.staminaLow,
 marchQueueFull = st.marchQueueFull,
+allPinsCleared = st.allPinsCleared,
+featureAbsent = st.featureAbsent,
+hasMorePotential = hasMorePotential,
 cooldownSec = st.queueFullCooldownSec,
 }
 r.trace("intel_done", {
@@ -12011,12 +12336,14 @@ claimed = st.claimed,
 dispatched = st.dispatched,
 staminaLow = st.staminaLow,
 marchQueueFull = st.marchQueueFull,
+allPinsCleared = st.allPinsCleared,
+hasMorePotential = hasMorePotential,
 })
 if wasEmpty and type(onEmptyVisit) == "function" then
 onEmptyVisit(r, finalReason)
 end
 if type(onFinish) == "function" then
-onFinish(finalReason, finishMeta)
+onFinish(r, finalReason, finishMeta)
 end
 resetFlow()
 tracker.resetStreak()
@@ -12116,6 +12443,8 @@ tracker.inWildernessEntry = false
 tracker.lastWorldSwitchTs = nil
 st.worldNoBtnTicks = st.worldNoBtnTicks + 1
 if st.worldNoBtnTicks >= 2 then
+st.featureAbsent = true
+nav.persistSet(r, "intel_cleared_until_ts", os.time() + 3600)
 if summary and type(summary.skippedFeatures) == "table" then
 summary.skippedFeatures[#summary.skippedFeatures + 1] = "lighthouse_intel"
 end
@@ -12240,6 +12569,15 @@ end
 end
 st.mapMissTicks = st.mapMissTicks + 1
 if st.mapMissTicks >= 2 then
+st.allPinsCleared = true
+local clearedTtl = 1500
+nav.persistSet(r, "intel_cleared_until_ts", os.time() + clearedTtl)
+r.trace("intel_stamina_tasks_cleared", {
+reason = "all_pins_cleared",
+claimed = st.claimed,
+dispatched = st.dispatched,
+clearedTtlSec = clearedTtl,
+})
 if st.claimed == 0 and st.dispatched == 0 then
 local emptyUntil = os.time() + 300
 tracker.intelEmptyUntilTs = emptyUntil
@@ -12333,8 +12671,17 @@ if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet 
 or (not nav.isOnCityOrWorldHud(r, anchors)
 and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
 st.staminaLow = true
+local staminaRegenSec = 1800
+nav.persistSet(r, "intel_stamina_low_until_ts", os.time() + staminaRegenSec)
+nav.persistSet(r, "intel_cleared_until_ts", os.time() + staminaRegenSec)
 nav.tryBackOrClose(r, tracker, { anchors = anchors })
-r.trace("intel_stamina_guard_abort", {})
+r.trace("intel_stamina_guard_abort", { staminaRegenSec = staminaRegenSec })
+r.trace("intel_stamina_tasks_cleared", {
+reason = "stamina_depleted",
+claimed = st.claimed,
+dispatched = st.dispatched,
+clearedTtlSec = staminaRegenSec,
+})
 st.exitTicks = 0
 return sExit
 end
@@ -12686,7 +13033,7 @@ maxTasks = tonumber(opts.maxTasks) or 2,
 onQueueFull = function(_r, fullSec)
 solo.queueFullCooldownSec = tonumber(fullSec) or 0
 end,
-onFinish = function(reason, meta)
+onFinish = function(_r, reason, meta)
 solo.lastReason = reason
 if type(meta) == "table" and tonumber(meta.cooldownSec) and tonumber(meta.cooldownSec) > 0 then
 solo.queueFullCooldownSec = tonumber(meta.cooldownSec)
@@ -15694,17 +16041,24 @@ end
 end
 return false
 end
-local function finishFlow(r, reason)
-local wasEmpty = (not st.anyClaimed and reason ~= "mail_skipped")
+local function hasMailHudBadge(r)
+return (anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
+or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
+or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true }))
+or false
+end
+local function finishFlow(r, reason, badgeUnchanged)
+local wasEmpty = ((not st.anyClaimed) or badgeUnchanged == true) and reason ~= "mail_skipped"
+local finalReason = badgeUnchanged and "mail_badge_unchanged" or (reason or "mail_complete")
 resetFlow()
 tracker.resetStreak()
 if wasEmpty and type(onEmptyVisit) == "function" then
-onEmptyVisit(r, reason or "mail_empty")
+onEmptyVisit(r, finalReason)
 end
 if nextState then
 return nextState
 end
-r.succeed(reason or "mail_complete")
+r.succeed(finalReason)
 end
 rt.state(sEnter, function(r)
 if nav.isMailScreen(r, anchors) then
@@ -15783,7 +16137,11 @@ r.sleep(350)
 end)
 rt.state(sExit, function(r)
 if nav.isInCity(r, anchors) then
-return finishFlow(r, "mail_complete")
+local badgePersisted = st.anyClaimed and st.tabSwitches == 0 and hasMailHudBadge(r)
+if badgePersisted then
+r.trace("daily_mail_badge_unchanged", { tabSwitches = st.tabSwitches })
+end
+return finishFlow(r, "mail_complete", badgePersisted)
 end
 st.exitLoops = st.exitLoops + 1
 if st.exitLoops >= 10 then
@@ -17188,9 +17546,11 @@ local ok, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delayMs + 450)
 return ok, via == "city_inactive_anchor" and "switched_city" or "switched_city_fallback"
 end
 if tabName == "daily" then
-if anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }) then
+if nav.isQuickQueueDailyTabActive(r, anchors) then
 return true, "already_daily"
 end
+local ok, via = nav.trySwitchQuickQueueToDailyTab(r, anchors, delayMs + 500)
+return ok, via == "daily_red_anchor" and "switched_daily" or ("switched_daily_" .. tostring(via or "fallback"))
 end
 local tabAnchor = nil
 if anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }) then
@@ -17221,6 +17581,10 @@ r.tap(fallbackX, 910, { attach = "left", label = label .. "_fallback", afterMs =
 r.resetStagnation()
 return true, "switched_" .. tostring(tabName) .. "_fallback"
 end
+function M.hasDailyTabRedDot(r, anchors)
+if not anchors then return false end
+return (anchors.quick_queue_tab_daily_red and r.exists("quick_queue_tab_daily_red", { quiet = true })) == true
+end
 function M.readCitySnapshot(r, anchors)
 local snap = {
 tabActive = false,
@@ -17231,12 +17595,14 @@ researchAnchor = nil,
 troops = "unknown",
 troopsAnchor = nil,
 hospital = "idle",
+dailyTabRed = false,
 hasHireQueueHazard = false,
 }
 if not anchors then
 return snap
 end
 snap.tabActive = nav.isQuickQueueCityTabActive(r, anchors) == true
+snap.dailyTabRed = M.hasDailyTabRedDot(r, anchors)
 if anchors.quick_queue_builder1_idle_go and r.exists("quick_queue_builder1_idle_go", { quiet = true }) then
 snap.builder1 = "idle"
 snap.builder1Anchor = "quick_queue_builder1_idle_go"
@@ -17291,7 +17657,7 @@ return snap
 end
 snap.wildernessTabOpen = M.isDrawerOpen(r, anchors)
 and not nav.isQuickQueueCityTabActive(r, anchors)
-and not (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
+and not nav.isQuickQueueDailyTabActive(r, anchors)
 snap.marchQueueFull = (anchors.modal_march_queue_full_header
 and r.exists("modal_march_queue_full_header", { quiet = true })) == true
 snap.hasGatherCta = (anchors.btn_world_gather_blue
@@ -17303,17 +17669,24 @@ local snap = {
 tabActive = false,
 arena = "locked",
 arenaAnchor = nil,
+hasTodoGreen = false,
+hasRowGoRed = false,
 }
 if not anchors then
 return snap
 end
-snap.tabActive = (anchors.quick_queue_tab_daily_active
-and r.exists("quick_queue_tab_daily_active", { quiet = true })) == true
+snap.tabActive = nav.isQuickQueueDailyTabActive(r, anchors) == true
 if anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
 snap.arena = "ready"
 snap.arenaAnchor = "quick_queue_arena_go_red"
 elseif anchors.quick_queue_arena_icon and r.exists("quick_queue_arena_icon", { quiet = true }) then
 snap.arena = "done"
+end
+if snap.tabActive then
+snap.hasTodoGreen = (anchors.btn_qq_daily_todo_claim_green
+and r.exists("btn_qq_daily_todo_claim_green", { quiet = true })) == true
+snap.hasRowGoRed = (anchors.quick_queue_daily_row_go_red
+and r.exists("quick_queue_daily_row_go_red", { quiet = true })) == true
 end
 return snap
 end
@@ -20617,6 +20990,8 @@ local nextState = opts.nextState
 local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
 local onResourceShortage = opts.onResourceShortage
+local onBusy = opts.onBusy
+local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
 local maxBarracks = tonumber(opts.maxBarracks) or 3
 local delay = tracker.actionDelayMs
 local sQueue = prefix .. "_queue"
@@ -20692,8 +21067,7 @@ return sTrain
 end
 if nav.isQuickQueueOpen(r, anchors) then
 local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
-local dailyActive = anchors.quick_queue_tab_daily_active
-and r.exists("quick_queue_tab_daily_active", { quiet = true })
+local dailyActive = nav.isQuickQueueDailyTabActive(r, anchors)
 local cityInactive = anchors.quick_queue_tab_city_inactive
 and r.exists("quick_queue_tab_city_inactive", { quiet = true })
 local extremeFrostCityFallback = (not cityTabActive)
@@ -20742,8 +21116,26 @@ tracker.cameraCenteredOnFurnace = false
 r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
 return sTrain
 end
-nav.closeQuickQueue(r, anchors, delay + 300)
 st.sawBusy = true
+if type(onBusy) == "function" then
+onBusy(r, "remaining_barracks_busy_or_unbuilt")
+end
+local handoff = type(onQuickQueueBusyHandoff) == "function"
+and onQuickQueueBusyHandoff(r, "troops", "remaining_barracks_busy_or_unbuilt") or nil
+if handoff then
+local trained = st.trainedThisVisit
+st.trainedThisVisit = 0
+st.ticks = 0
+st.openTries = 0
+st.tabSwitchTries = 0
+st.skipTopUnbuilt = false
+st.triedMarksmanFallback = false
+st.sawBusy = false
+tracker.resetStreak()
+r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
+return handoff
+end
+nav.closeQuickQueue(r, anchors, delay + 300)
 return finish(r, "remaining_barracks_busy_or_unbuilt")
 end
 if anchors.quick_queue_troop_idle_go
@@ -20758,8 +21150,26 @@ tracker.cameraCenteredOnFurnace = false
 r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
 return sTrain
 end
-nav.closeQuickQueue(r, anchors, delay + 300)
 st.sawBusy = true
+if type(onBusy) == "function" then
+onBusy(r, "all_barracks_busy")
+end
+local handoff = type(onQuickQueueBusyHandoff) == "function"
+and onQuickQueueBusyHandoff(r, "troops", "all_barracks_busy") or nil
+if handoff then
+local trained = st.trainedThisVisit
+st.trainedThisVisit = 0
+st.ticks = 0
+st.openTries = 0
+st.tabSwitchTries = 0
+st.skipTopUnbuilt = false
+st.triedMarksmanFallback = false
+st.sawBusy = false
+tracker.resetStreak()
+r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
+return handoff
+end
+nav.closeQuickQueue(r, anchors, delay + 300)
 return finish(r, "all_barracks_busy")
 end
 if nav.isInCity(r, anchors) then
@@ -21400,8 +21810,7 @@ return
 end
 if nav.isQuickQueueOpen(r, anchors) then
 local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
-local dailyActive = anchors.quick_queue_tab_daily_active
-and r.exists("quick_queue_tab_daily_active", { quiet = true })
+local dailyActive = nav.isQuickQueueDailyTabActive(r, anchors)
 local cityInactive = anchors.quick_queue_tab_city_inactive
 and r.exists("quick_queue_tab_city_inactive", { quiet = true })
 local extremeFrostCityFallback = (not cityTabActive)
@@ -21457,7 +21866,7 @@ closes = st.emptySpeedupCloses or 0,
 })
 r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "qq_idle_jump_cap" })
 if type(onBusy) == "function" then
-onBusy()
+onBusy(r, "speedup_empty_yield")
 end
 return finish(r, "furnace_climb_speedup_empty_yield")
 end
@@ -21497,11 +21906,19 @@ reason = buildSpReason or "policy_denied",
 })
 end
 end
-nav.closeQuickQueue(r, anchors, delay + 300)
 tracker.furnaceBusyWaitingSpeedup = true
 if type(onBusy) == "function" then
-onBusy()
+onBusy(r, "quick_queue_builder1_busy")
 end
+local handoff = type(opts.onQuickQueueBusyHandoff) == "function"
+and opts.onQuickQueueBusyHandoff(r, "furnace", "quick_queue_builder1_busy") or nil
+if handoff then
+resetLocal()
+tracker.resetStreak()
+r.trace("furnace_climb_done", { reason = "qq_handoff:" .. tostring(handoff) })
+return handoff
+end
+nav.closeQuickQueue(r, anchors, delay + 300)
 return finish(r, "quick_queue_builder1_busy")
 end
 end
@@ -21726,9 +22143,11 @@ end
 end
 for _, helpBubble in ipairs({ "btn_building_alliance_help_bubble_city", "btn_building_alliance_help_bubble" }) do
 if anchors[helpBubble] then
-local px, py, m = r.find(helpBubble, { quiet = true })
-if px and not (tracker.isSameSpot(helpBubble, px, py) and tracker.streak >= 2) then
-tracker.tapMatch(r, anchors, helpBubble, px, py, m, delay + 450)
+local tappedHelp = nav.tapSafeCityBubble(r, tracker, anchors, helpBubble, {
+maxSameSpot = 2,
+afterMs = delay + 450,
+})
+if tappedHelp then
 st.missTicks = 0
 r.trace("furnace_climb_alliance_help_requested", { anchor = helpBubble })
 return
@@ -24021,7 +24440,7 @@ local VISUAL_SCAN_BANDS = {
 local TAB_TAPS = {
 [1] = { x = 265, y = 365, label = "research_tab_dev", name = "growth" },
 [2] = { x = 720, y = 365, label = "research_tab_eco", name = "economy" },
-[3] = { x = 1175, y = 365, label = "research_tab_battle", name = "battle" },
+[3] = { x = 1130, y = 365, label = "research_tab_battle", name = "battle" },
 }
 local MAX_SCROLLS_PER_TAB = 4
 local MAX_FREE_RESEARCH_SPEEDUPS = 8
@@ -24032,6 +24451,8 @@ local nextState = opts.nextState
 local summary = opts.summary
 local onNoEligibleTech = opts.onNoEligibleTech
 local onAcademyPrereqJump = opts.onAcademyPrereqJump
+local onBusy = opts.onBusy
+local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
 local onFinish = opts.onFinish
 local ignorePrereqCache = opts.ignorePrereqCache == true
 local delay = tracker.actionDelayMs
@@ -24051,6 +24472,9 @@ tabSwitchTries = 0,
 currentTab = 0,
 scrollIdx = 0,
 triedNodes = {},
+tabTriedCoords = {},
+preSwipeCoords = nil,
+preSwipeTab = 0,
 triedCount = 0,
 maxedCount = 0,
 lastNode = nil,
@@ -24084,6 +24508,9 @@ st.tabSwitchTries = 0
 st.currentTab = 0
 st.scrollIdx = 0
 st.triedNodes = {}
+st.tabTriedCoords = {}
+st.preSwipeCoords = nil
+st.preSwipeTab = 0
 st.triedCount = 0
 st.maxedCount = 0
 st.lastNode = nil
@@ -24312,6 +24739,69 @@ nav.persistSet(r, "research_maxed_nodes_v2", table.concat(list, "|"))
 nav.persistSet(r, "research_maxed_nodes_v2_ts", os.time())
 end
 end
+local function collectVisibleUnmaxedCoords(r)
+local coords = {}
+if not (anchors and anchors.research_node_unmaxed) then
+return coords
+end
+for bandIdx = 1, #VISUAL_SCAN_BANDS do
+local px, py = r.find("research_node_unmaxed", {
+quiet = true,
+region = VISUAL_SCAN_BANDS[bandIdx],
+})
+if px then
+local dup = false
+for i = 1, #coords do
+if math.abs(coords[i].x - px) <= 28 and math.abs(coords[i].y - py) <= 28 then
+dup = true
+break
+end
+end
+if not dup then
+coords[#coords + 1] = { x = px, y = py, band = bandIdx }
+end
+end
+end
+return coords
+end
+local function isScrollUnchanged(prevCoords, curCoords)
+if type(prevCoords) ~= "table" or #prevCoords == 0 or type(curCoords) ~= "table" or #curCoords == 0 then
+return false
+end
+for i = 1, #curCoords do
+local c = curCoords[i]
+local matchedPrev = false
+for j = 1, #prevCoords do
+local p = prevCoords[j]
+if math.abs(c.x - p.x) <= 28 and math.abs(c.y - p.y) <= 28 then
+matchedPrev = true
+break
+end
+end
+if not matchedPrev then
+return false
+end
+end
+return true
+end
+local function wasTriedAtSameSpotPrevScroll(tabIdx, px, py, curScroll)
+local list = st.tabTriedCoords and st.tabTriedCoords[tabIdx]
+if type(list) ~= "table" then return false end
+for i = 1, #list do
+local item = list[i]
+if item.scroll == (curScroll - 1)
+and math.abs(item.x - px) <= 28 and math.abs(item.y - py) <= 28 then
+return true
+end
+end
+return false
+end
+local function recordTriedCoord(tabIdx, px, py, curScroll)
+st.tabTriedCoords = st.tabTriedCoords or {}
+st.tabTriedCoords[tabIdx] = st.tabTriedCoords[tabIdx] or {}
+local list = st.tabTriedCoords[tabIdx]
+list[#list + 1] = { x = px, y = py, scroll = curScroll }
+end
 local function findNextVisualUnmaxedNode(r)
 if not (anchors and anchors.research_node_unmaxed) then
 return nil
@@ -24327,7 +24817,17 @@ local qx = math.floor(px / 90)
 local qy = math.floor(py / 90)
 local nodeKey = tostring(st.currentTab) .. ":" .. tostring(st.scrollIdx) .. ":" .. tostring(qx) .. ":" .. tostring(qy)
 if not st.triedNodes[nodeKey] and not persistedMaxed[nodeKey] then
+if wasTriedAtSameSpotPrevScroll(st.currentTab, px, py, st.scrollIdx) then
+st.triedNodes[nodeKey] = true
+r.trace("research_duplicate_node_skipped", {
+tab = st.currentTab,
+scroll = st.scrollIdx,
+x = px,
+y = py,
+})
+else
 return px, py, m, bandIdx, nodeKey
+end
 end
 end
 end
@@ -24370,8 +24870,7 @@ return sExit
 end
 if nav.isQuickQueueOpen(r, anchors) then
 local cityTabActive = nav.isQuickQueueCityTabActive(r, anchors)
-local dailyActive = anchors.quick_queue_tab_daily_active
-and r.exists("quick_queue_tab_daily_active", { quiet = true })
+local dailyActive = nav.isQuickQueueDailyTabActive(r, anchors)
 local cityInactive = anchors.quick_queue_tab_city_inactive
 and r.exists("quick_queue_tab_city_inactive", { quiet = true })
 local extremeFrostCityFallback = (not cityTabActive)
@@ -24420,6 +24919,18 @@ source = "quick_queue_cached",
 remainingSec = math.max(0, prereqUntil - os.time()),
 builder1Busy = true,
 })
+if type(onBusy) == "function" then
+onBusy(r, "prereq_locked_builder_busy", math.max(600, prereqUntil - os.time()))
+end
+local handoff = type(onQuickQueueBusyHandoff) == "function"
+and onQuickQueueBusyHandoff(r, "research", "prereq_locked_builder_busy") or nil
+if handoff then
+resetLocal()
+tracker.resetStreak()
+tracker.noActionRounds = 0
+r.trace("research_done", { reason = "qq_handoff:" .. tostring(handoff), tried = 0, prereqLocked = 0 })
+return handoff
+end
 nav.closeQuickQueue(r, anchors, delay + 300)
 return finish(r, "prereq_locked_builder_busy")
 end
@@ -24436,6 +24947,18 @@ end
 end
 st.wasBusy = true
 r.trace("research_busy", { source = "quick_queue" })
+if type(onBusy) == "function" then
+onBusy(r, "busy", 300)
+end
+local handoff = type(onQuickQueueBusyHandoff) == "function"
+and onQuickQueueBusyHandoff(r, "research", "busy") or nil
+if handoff then
+resetLocal()
+tracker.resetStreak()
+tracker.noActionRounds = 0
+r.trace("research_done", { reason = "qq_handoff:" .. tostring(handoff), tried = 0, prereqLocked = 0 })
+return handoff
+end
 nav.closeQuickQueue(r, anchors, delay + 300)
 return finish(r, "busy")
 end
@@ -24818,9 +25341,31 @@ tapResearchTab(r, tabTap)
 return
 end
 local curTabStats = st.tabStats and st.tabStats[st.currentTab]
-local nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
+local scrollHitBottom = false
+if st.preSwipeCoords and st.preSwipeTab == st.currentTab then
+local prevCoords = st.preSwipeCoords
+st.preSwipeCoords = nil
+st.preSwipeTab = 0
+local curCoords = collectVisibleUnmaxedCoords(r)
+if isScrollUnchanged(prevCoords, curCoords) then
+scrollHitBottom = true
+st.scrollIdx = MAX_SCROLLS_PER_TAB
+r.trace("research_scroll_bottom_reached", {
+tab = st.currentTab,
+scroll = st.scrollIdx,
+unchangedCount = #curCoords,
+sampleX = curCoords[1] and curCoords[1].x or 0,
+sampleY = curCoords[1] and curCoords[1].y or 0,
+})
+end
+end
+local nx, ny, nm, bandIdx, nodeKey = nil, nil, nil, nil, nil
+if not scrollHitBottom then
+nx, ny, nm, bandIdx, nodeKey = findNextVisualUnmaxedNode(r)
+end
 if nx then
 st.triedNodes[nodeKey] = true
+recordTriedCoord(st.currentTab, nx, ny, st.scrollIdx)
 st.triedCount = st.triedCount + 1
 if curTabStats then
 curTabStats.candidates = curTabStats.candidates + 1
@@ -24843,7 +25388,7 @@ tried = st.triedCount,
 })
 return
 end
-if curTabStats and curTabStats.started == 0 and curTabStats.locked == 0 and not curTabStats.greyTapped then
+if not scrollHitBottom and curTabStats and curTabStats.started == 0 and curTabStats.locked == 0 and not curTabStats.greyTapped then
 local gx, gy, gm, greyAnchor = findGreyLockedNode(r)
 if gx and greyAnchor then
 curTabStats.greySeen = curTabStats.greySeen + 1
@@ -24873,7 +25418,9 @@ return
 end
 end
 end
-if st.scrollIdx < MAX_SCROLLS_PER_TAB then
+if not scrollHitBottom and st.scrollIdx < MAX_SCROLLS_PER_TAB then
+st.preSwipeCoords = collectVisibleUnmaxedCoords(r)
+st.preSwipeTab = st.currentTab
 st.scrollIdx = st.scrollIdx + 1
 r.resetStagnation()
 r.trace("research_scroll_tree", { tab = st.currentTab, scroll = st.scrollIdx })
@@ -24906,6 +25453,8 @@ end
 if nextTab then
 st.currentTab = nextTab
 st.scrollIdx = 0
+st.preSwipeCoords = nil
+st.preSwipeTab = 0
 local tabTap = TAB_TAPS[nextTab]
 r.resetStagnation()
 r.trace("research_switch_tab", { tab = nextTab, name = tabTap.name })
@@ -25105,6 +25654,7 @@ local sAct = prefix .. "_act"
 local sExit = prefix .. "_exit"
 local st = {
 enterTicks = 0,
+panTries = 0,
 actTicks = 0,
 exitTicks = 0,
 quickSelectTapped = false,
@@ -25118,6 +25668,7 @@ exitReason = nil,
 }
 local function resetFlow()
 st.enterTicks = 0
+st.panTries = 0
 st.actTicks = 0
 st.exitTicks = 0
 st.quickSelectTapped = false
@@ -25169,14 +25720,14 @@ if st.helpTapped then
 return false
 end
 if anchors.btn_building_alliance_help_bubble_city
-and r.tapAnchor("btn_building_alliance_help_bubble_city", { quiet = true, afterMs = delay + 450 }) then
+and nav.tapSafeCityBubble(r, tracker, anchors, "btn_building_alliance_help_bubble_city", { afterMs = delay + 450 }) then
 st.helpTapped = true
 r.resetStagnation()
 r.trace("hospital_alliance_help", { source = "city_bubble" })
 return true
 end
 if anchors.btn_building_alliance_help_bubble
-and r.tapAnchor("btn_building_alliance_help_bubble", { quiet = true, afterMs = delay + 450 }) then
+and nav.tapSafeCityBubble(r, tracker, anchors, "btn_building_alliance_help_bubble", { afterMs = delay + 450 }) then
 st.helpTapped = true
 r.resetStagnation()
 r.trace("hospital_alliance_help", { source = "radial_bubble" })
@@ -25188,17 +25739,77 @@ rt.state(sEnter, function(r)
 tracker.inHospitalFlow = true
 if nav.isHospitalScreen(r, anchors) then
 st.enterTicks = 0
+st.panTries = 0
 st.actTicks = 0
 return sAct
 end
-if nav.isInCity(r, anchors)
-and anchors.signal_city_hospital_wounded_bubble
-and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
+if nav.isInCity(r, anchors) and anchors.signal_city_hospital_wounded_bubble then
+local bubbleInfo, bubbleStatus, blockedInfo = nav.findSafeCityBubble(r, anchors, "signal_city_hospital_wounded_bubble")
+if bubbleStatus == "safe" and bubbleInfo then
+local tapped = r.tap(bubbleInfo.tx, bubbleInfo.ty, {
+raw = true,
+anchor = "signal_city_hospital_wounded_bubble",
+label = "signal_city_hospital_wounded_bubble",
+afterMs = delay + 750,
+})
+if tapped then
 st.enterTicks = 0
+st.panTries = 0
 st.actTicks = 0
 r.resetStagnation()
-r.trace("hospital_enter_bubble", {})
+r.trace("hospital_enter_bubble", {
+tx = bubbleInfo.tx,
+ty = bubbleInfo.ty,
+pctW = bubbleInfo.pctW,
+pctH = bubbleInfo.pctH,
+})
 return sAct
+end
+elseif bubbleStatus == "hud_zone_blocked" and blockedInfo then
+st.panTries = (st.panTries or 0) + 1
+if st.panTries <= 2 then
+r.resetStagnation()
+r.trace("hospital_pan_clear_hud_rail", {
+attempt = st.panTries,
+zone = blockedInfo.zone,
+tx = blockedInfo.tx,
+ty = blockedInfo.ty,
+pctW = blockedInfo.pctW,
+pctH = blockedInfo.pctH,
+})
+if blockedInfo.zone == "top_right_event_paid_rail"
+or blockedInfo.zone == "runtime_paid_rail"
+or blockedInfo.zone == "top_hud_bar" then
+r.swipe(820, 1480, 420, 2060, 450, {
+attach = "center",
+label = "hospital_pan_from_top_right_" .. tostring(st.panTries),
+afterMs = delay + 550,
+})
+elseif blockedInfo.zone == "bottom_right_hud_rail" or blockedInfo.zone == "bottom_nav_bar" then
+r.swipe(760, 2020, 460, 1420, 450, {
+attach = "center",
+label = "hospital_pan_from_bottom_" .. tostring(st.panTries),
+afterMs = delay + 550,
+})
+else
+r.swipe(460, 1620, 860, 1620, 450, {
+attach = "center",
+label = "hospital_pan_from_left_" .. tostring(st.panTries),
+afterMs = delay + 550,
+})
+end
+return
+end
+r.trace("hospital_bubble_hud_blocked", {
+zone = blockedInfo.zone,
+tx = blockedInfo.tx,
+ty = blockedInfo.ty,
+pctW = blockedInfo.pctW,
+pctH = blockedInfo.pctH,
+pans = st.panTries - 1,
+})
+return finish(r, "bubble_occluded_by_hud")
+end
 end
 st.enterTicks = st.enterTicks + 1
 if nav.isInCity(r, anchors) then
@@ -28398,7 +29009,7 @@ return r.exists("city_buff_screen_marker", { quiet = true })
 end
 function M.isDailyTodoOpen(r, anchors)
 if not anchors then return false end
-return (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
+return nav.isQuickQueueDailyTabActive(r, anchors)
 or (anchors.btn_qq_daily_todo_claim_green and r.exists("btn_qq_daily_todo_claim_green", { quiet = true }))
 or false
 end
@@ -31544,8 +32155,9 @@ end
 if nav.isInCity(r, anchors) and not st.jumpedQueue then
 if not st.tried.hospital and not st.hospitalBubbleTapped
 and select(1, M.isQueueLineAllowedByPolicy(r, "hospital", "accel_ops"))
-and anchors.signal_city_hospital_wounded_bubble
-and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
+and anchors.signal_city_hospital_wounded_bubble then
+local tappedHosp, hospStatus = nav.tapSafeCityBubble(r, tracker, anchors, "signal_city_hospital_wounded_bubble", { afterMs = delay + 750 })
+if tappedHosp then
 st.hospitalBubbleTapped = true
 st.activeQueue = "hospital"
 st.work.activeQueue = "hospital"
@@ -31553,6 +32165,9 @@ st.waitTicks = 0
 r.resetStagnation()
 r.trace("accel_ops_check_hospital", {})
 return
+elseif hospStatus == "hud_zone_blocked" then
+st.tried.hospital = true
+end
 end
 if not sharedQueue.hasQuickQueueTab(r, anchors) then
 st.outcome = "locked"
@@ -31814,8 +32429,9 @@ return sExit
 end
 if nav.isInCity(r, anchors) and not st.jumpedQueue then
 if not st.tried.hospital and not st.hospitalBubbleTapped
-and anchors.signal_city_hospital_wounded_bubble
-and r.tapAnchor("signal_city_hospital_wounded_bubble", { quiet = true, afterMs = delay + 750 }) then
+and anchors.signal_city_hospital_wounded_bubble then
+local tappedHosp, hospStatus = nav.tapSafeCityBubble(r, tracker, anchors, "signal_city_hospital_wounded_bubble", { afterMs = delay + 750 })
+if tappedHosp then
 st.hospitalBubbleTapped = true
 st.activeQueue = "hospital"
 st.work.activeQueue = "hospital"
@@ -31823,6 +32439,9 @@ st.waitTicks = 0
 r.resetStagnation()
 r.trace("accel_ops_solo_check_hospital", {})
 return
+elseif hospStatus == "hud_zone_blocked" then
+st.tried.hospital = true
+end
 end
 if not sharedQueue.hasQuickQueueTab(r, anchors) then
 st.outcome = "locked"
@@ -34958,7 +35577,7 @@ end
 if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
 return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -34993,6 +35612,12 @@ local allowTrials = allowModule("trials", opts.allowTrials)
 local allowRank = allowModule("rank", isAutoloopWave40Solo and (opts.allowRank == true) or opts.allowRank)
 local allowTruck = allowModule("truck", isAutoloopWave40Solo and (opts.allowTruck == true) or opts.allowTruck)
 local allowDaily = allowModule("daily", opts.allowDaily)
+local isLegacyWaveSolo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
+local qqDailyOpt = (opts.allowQqDaily ~= false) and (allowDaily or allowArena or allowBankEmbassy)
+if isLegacyWaveSolo then
+qqDailyOpt = (opts.allowQqDaily == true)
+end
+local allowQqDaily = allowModule("qq_daily", qqDailyOpt)
 local allowBag = (soloMod == "bag") or ((not soloMod) and opts.allowBag == true)
 local allowSurvivors = allowModule("survivors", opts.allowSurvivors)
 local allowIntel = allowModule("intel", opts.allowIntel)
@@ -35225,6 +35850,7 @@ gather = { 300, 600, 1200 },
 hero = { 300, 600, 1200 },
 chief_orders = { 3600, 7200, 14400 },
 bag = { 300, 600, 1200 },
+mail = { 600, 1200, 2400 },
 missions = { 1800, 3600, 7200 },
 explore = { 300, 600, 1200 },
 }
@@ -35324,6 +35950,13 @@ setEmptyStreak("hero", 0)
 nav.persistDelete(rt, "hero_skills_empty_until_ts")
 nav.persistDelete(rt, "hero_skills_empty_streak")
 nav.persistSet(rt, "wave5674_hero_skills_migrated", "1")
+end
+if nav.persistGet(rt, "wave5679_arena_daily_migrated") ~= "1" then
+setPersistedCooldown("arena", nil)
+setEmptyUntil("arena", nil)
+setEmptyStreak("arena", 0)
+nav.persistDelete(rt, "qq_daily_checked_until_ts")
+nav.persistSet(rt, "wave5679_arena_daily_migrated", "1")
 end
 end
 local function currentRound()
@@ -35488,8 +36121,9 @@ markCooldown("guide", 75, remSec)
 markCooldown("furnace", 75, remSec)
 restoredConstructionBusy = true
 end
-local function markConstructionBusy(r, source)
-local targetUntil = constructionBusyCooldownSec > 0 and (os.time() + constructionBusyCooldownSec) or 0
+local function markConstructionBusy(r, source, customSec)
+local baseSec = math.max(constructionBusyCooldownSec, tonumber(customSec) or 0)
+local targetUntil = baseSec > 0 and (os.time() + baseSec) or 0
 local curUntil = tonumber(nav.persistGet(rt, "construction_busy_until_ts")) or 0
 if targetUntil > curUntil then
 nav.persistSet(rt, "construction_busy_until_ts", targetUntil)
@@ -35497,9 +36131,9 @@ curUntil = targetUntil
 end
 local remSec = isConstructionBusyLocked()
 and math.max(1, curUntil - os.time())
-or constructionBusyCooldownSec
-markCooldown("guide", 75, remSec)
-markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, math.max(remSec, 240))
+or baseSec
+markCooldown("guide", 75, math.min(remSec, 240))
+markCooldown("furnace", tracker.speedupsExhausted and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
 if r then
 r.trace("construction_busy_cooldown", {
 source = source or "unknown",
@@ -35507,6 +36141,103 @@ cooldownSec = remSec,
 round = currentRound(),
 })
 end
+end
+local function isTroopsBusyLocked()
+local untilTs = tonumber(nav.persistGet(rt, "troops_busy_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then return true end
+nav.persistDelete(rt, "troops_busy_until_ts")
+end
+return false
+end
+local function markTroopsBusy(r, source, customSec)
+local sec = math.max(180, tonumber(customSec) or 300)
+local targetUntil = os.time() + sec
+local prevUntil = tonumber(nav.persistGet(rt, "troops_busy_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(rt, "troops_busy_until_ts", targetUntil)
+end
+markCooldown("troops", math.max(90, math.floor(sec / 2)), sec)
+if r then
+r.trace("troops_busy_cooldown", { source = source or "all_barracks_busy", cooldownSec = sec })
+end
+end
+local function isResearchBusyLocked()
+local untilTs = tonumber(nav.persistGet(rt, "research_busy_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then return true end
+nav.persistDelete(rt, "research_busy_until_ts")
+end
+return false
+end
+local function isResearchPrereqLocked()
+local untilTs = tonumber(nav.persistGet(rt, "research_prereq_locked_until_ts_v2"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then return true end
+nav.persistDelete(rt, "research_prereq_locked_until_ts_v2")
+end
+return false
+end
+local function markResearchBusy(r, source, customSec)
+local sec = math.max(210, tonumber(customSec) or 300)
+local targetUntil = os.time() + sec
+local prevUntil = tonumber(nav.persistGet(rt, "research_busy_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(rt, "research_busy_until_ts", targetUntil)
+end
+markCooldown("research", math.max(105, math.floor(sec / 2)), sec)
+if r then
+r.trace("research_busy_cooldown", { source = source or "busy", cooldownSec = sec })
+end
+end
+local function isQqDailyCooling()
+local untilTs = tonumber(nav.persistGet(rt, "qq_daily_checked_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then return true end
+nav.persistDelete(rt, "qq_daily_checked_until_ts")
+end
+return false
+end
+local function isIntelStaminaLow()
+local untilTs = tonumber(nav.persistGet(rt, "intel_stamina_low_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then return true end
+nav.persistDelete(rt, "intel_stamina_low_until_ts")
+end
+return false
+end
+local function isIntelClearedForGather()
+if not allowIntel or not isPolicyModuleEnabled(rt, "intel") then
+return true
+end
+if isEmptyLocked("intel") or isIntelStaminaLow() then
+return true
+end
+local clearedUntil = tonumber(nav.persistGet(rt, "intel_cleared_until_ts"))
+if type(clearedUntil) == "number" then
+if os.time() < clearedUntil then return true end
+nav.persistDelete(rt, "intel_cleared_until_ts")
+end
+return false
+end
+local function isGatherStaminaFirstEnabled(r)
+if r and type(r.getModuleParam) == "function" then
+local v = r.getModuleParam("world_gather", "prioritizeStaminaBeforeGather", true)
+if v == false then return false end
+end
+return true
+end
+local function shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)
+if not isGatherStaminaFirstEnabled(r) then
+return false
+end
+if not allowIntel or not isPolicyModuleEnabled(r, "intel") then
+return false
+end
+if not worldUnlocked or wildernessLocked or marchQueueFullLocked then
+return false
+end
+return not isIntelClearedForGather()
 end
 local EXPLORE_DEFEAT_BACKOFF_SCHEDULE = { 300, 900, 1800, 3600, 7200, 14400 }
 local exploreDefeatCooldownRounds = tonumber(opts.exploreDefeatCooldownRounds) or 200
@@ -35632,7 +36363,7 @@ end,
 local sMailEnter = modDaily.registerMailFlow(rt, tracker, anchors, {
 prefix = "loop_mail",
 onEmptyVisit = function(r, reason)
-local sec, streak = markEmptyBackoff("mail", 150, 300)
+local sec, streak = markEmptyBackoff("mail", 300, 600)
 r.trace("mail_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
 end,
 nextState = hubState,
@@ -35724,6 +36455,23 @@ nav.persistDelete(r, "guide_intel_handoff_ts")
 markCooldown("guide", math.max(120, math.floor(math.min(cdSec, 480) / 2)), math.min(cdSec, 480))
 end
 r.trace("intel_march_queue_full_cooldown", { reason = reason or "march_queue_full", cooldownSec = cdSec })
+end,
+onFinish = function(r, reason, meta)
+if type(meta) ~= "table" then return end
+if meta.hasMorePotential then
+nav.persistDelete(r, "intel_cleared_until_ts")
+clearCooldown("intel")
+r.trace("intel_more_stamina_tasks_pending", {
+claimed = meta.claimed or 0,
+dispatched = meta.dispatched or 0,
+})
+elseif meta.allPinsCleared or meta.staminaLow or meta.featureAbsent then
+local ttl = meta.featureAbsent and 3600 or (meta.staminaLow and 1800 or 1500)
+local curCleared = tonumber(nav.persistGet(r, "intel_cleared_until_ts")) or 0
+if (os.time() + ttl) > curCleared then
+nav.persistSet(r, "intel_cleared_until_ts", os.time() + ttl)
+end
+end
 end,
 nextState = hubState,
 summary = summary,
@@ -35991,11 +36739,200 @@ end,
 nextState = hubState,
 summary = summary,
 })
-local sQuickTroopsEnter = modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
+local sQuickTroopsEnter, sResearchEnter, sFurnaceClimb, sArenaEnter, sArenaHub
+local sQqDailyEnter = "loop_qq_daily_enter"
+local sQqDailyAct = "loop_qq_daily_act"
+local function inspectOpenQuickQueueHandoff(r, caller, busyReason)
+if not nav.isQuickQueueOpen(r, anchors) or not nav.isQuickQueueCityTabActive(r, anchors) then
+return nil
+end
+tracker._qqHandoffVisited = tracker._qqHandoffVisited or {}
+tracker._qqHandoffVisited[caller] = true
+if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
+and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops")
+and ((anchors.quick_queue_troop_done_check and r.exists("quick_queue_troop_done_check", { quiet = true }))
+or (anchors.quick_queue_troop_idle_go and r.exists("quick_queue_troop_idle_go", { quiet = true }))
+or (anchors.quick_queue_marksman_idle_go and r.exists("quick_queue_marksman_idle_go", { quiet = true }))) then
+nav.persistDelete(r, "troops_busy_until_ts")
+clearCooldown("troops")
+r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
+return sQuickTroopsEnter
+end
+local b1BusyNow = anchors.quick_queue_builder1_busy_go
+and r.exists("quick_queue_builder1_busy_go", { quiet = true }) or false
+if caller ~= "research" and not tracker._qqHandoffVisited["research"]
+and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
+and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked()))
+and anchors.quick_queue_research_idle_go and r.exists("quick_queue_research_idle_go", { quiet = true }) then
+nav.persistDelete(r, "research_busy_until_ts")
+clearCooldown("research")
+r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
+return sResearchEnter
+end
+if caller ~= "furnace" and not tracker._qqHandoffVisited["furnace"]
+and allowFurnaceClimb and not isEmptyLocked("furnace")
+and ((anchors.quick_queue_builder1_idle_go and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
+or (anchors.quick_queue_builder1_idle_go_16x9 and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))) then
+nav.persistDelete(r, "construction_busy_until_ts")
+clearCooldown("furnace")
+r.trace("qq_open_handoff", { from = caller, to = "furnace", busyReason = busyReason or "" })
+return sFurnaceClimb
+end
+if allowQqDaily and not tracker._qqHandoffVisited["qq_daily"] and not isQqDailyCooling()
+and sharedQueue.hasDailyTabRedDot(r, anchors) then
+tracker._qqHandoffVisited["qq_daily"] = true
+r.trace("qq_open_handoff", { from = caller, to = "qq_daily", busyReason = busyReason or "" })
+return sQqDailyAct
+end
+return nil
+end
+local qqDaily = {
+openTries = 0,
+switchTries = 0,
+claims = 0,
+waitTicks = 0,
+}
+local function resetQqDaily()
+qqDaily.openTries = 0
+qqDaily.switchTries = 0
+qqDaily.claims = 0
+qqDaily.waitTicks = 0
+end
+rt.state(sQqDailyEnter, function(r)
+if nav.isQuickQueueOpen(r, anchors) then
+qqDaily.openTries = 0
+qqDaily.switchTries = 0
+qqDaily.claims = 0
+qqDaily.waitTicks = 0
+return sQqDailyAct
+end
+if nav.isInCity(r, anchors) and nav.hasQuickQueueTab(r, anchors) then
+qqDaily.openTries = qqDaily.openTries + 1
+if qqDaily.openTries <= 2 and nav.openQuickQueue(r, anchors, tracker.actionDelayMs + 550) then
+r.resetStagnation()
+r.trace("qq_daily_open_drawer", { attempt = qqDaily.openTries })
+return sQqDailyAct
+end
+end
+resetQqDaily()
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 1800)
+return hubState
+end)
+rt.state(sQqDailyAct, function(r)
+local delay = tracker.actionDelayMs
+if not nav.isQuickQueueOpen(r, anchors) then
+local c = qqDaily.claims
+resetQqDaily()
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + (c > 0 and 900 or 1800))
+return hubState
+end
+if not nav.isQuickQueueDailyTabActive(r, anchors) then
+qqDaily.switchTries = qqDaily.switchTries + 1
+if qqDaily.switchTries <= 2 then
+local _, via = nav.trySwitchQuickQueueToDailyTab(r, anchors, delay + 550)
+r.trace("qq_daily_switch_tab", { attempt = qqDaily.switchTries, via = via })
+return
+end
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 1800)
+r.trace("qq_daily_sweep_done", { claimed = qqDaily.claims, reason = "daily_tab_unavailable" })
+resetQqDaily()
+nav.closeQuickQueue(r, anchors, delay + 350)
+return hubState
+end
+if qqDaily.claims < 6 and anchors.btn_qq_daily_todo_claim_green
+and r.tapAnchor("btn_qq_daily_todo_claim_green", { quiet = true, afterMs = delay + 700 }) then
+qqDaily.claims = qqDaily.claims + 1
+qqDaily.waitTicks = 0
+r.resetStagnation()
+summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+r.trace("qq_daily_todo_claimed", { count = qqDaily.claims })
+return
+end
+if allowArena and not isEmptyLocked("arena")
+and anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
+local c = qqDaily.claims
+resetQqDaily()
+clearCooldown("arena")
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+return sArenaEnter
+end
+if anchors.quick_queue_daily_row_go_red then
+local gx, gy, gm = r.find("quick_queue_daily_row_go_red", { quiet = true })
+if gx and gy then
+local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
+local rowTol = 90 * sy
+if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero")
+and anchors.quick_queue_daily_recruit_icon then
+local ix, iy = r.find("quick_queue_daily_recruit_icon", { quiet = true })
+if ix and math.abs(iy - gy) <= rowTol then
+local c = qqDaily.claims
+resetQqDaily()
+clearCooldown("hero")
+clearCooldown("hero_recruit")
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+nav.closeQuickQueue(r, anchors, delay + 350)
+r.trace("qq_daily_handoff", { target = "hero", claimed = c })
+return sHeroEnter
+end
+end
+if allowIntel and isPolicyModuleEnabled(r, "intel")
+and not isWildernessLocked() and not isMarchQueueFullLocked()
+and not isEmptyLocked("intel") and not isIntelStaminaLow()
+and anchors.quick_queue_daily_intel_icon then
+local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
+if ix and math.abs(iy - gy) <= rowTol then
+local c = qqDaily.claims
+resetQqDaily()
+nav.persistDelete(r, "intel_cleared_until_ts")
+clearCooldown("intel")
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+nav.closeQuickQueue(r, anchors, delay + 350)
+r.trace("qq_daily_handoff", { target = "intel", claimed = c })
+return sIntelEnter
+end
+end
+if allowDaily and isPolicyModuleEnabled(r, "alliance")
+and not isPolicyCooldownActive(r, "alliance")
+and not isPolicyCooldownActive(r, "alliance.tech_donate")
+and not isEmptyLocked("alliance")
+and anchors.quick_queue_daily_alliance_icon then
+local ix, iy = r.find("quick_queue_daily_alliance_icon", { quiet = true })
+if ix and math.abs(iy - gy) <= rowTol then
+local c = qqDaily.claims
+resetQqDaily()
+clearCooldown("alliance")
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+nav.closeQuickQueue(r, anchors, delay + 350)
+r.trace("qq_daily_handoff", { target = "alliance", claimed = c })
+return sAllianceEnter
+end
+end
+end
+end
+local finalClaimed = qqDaily.claims
+local cdSec = finalClaimed > 0 and 900 or 1800
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+r.trace("qq_daily_sweep_done", {
+claimed = finalClaimed,
+cooldownSec = cdSec,
+reason = finalClaimed > 0 and "claimed" or "no_actionable_safe_daily_red",
+})
+resetQqDaily()
+nav.closeQuickQueue(r, anchors, delay + 350)
+return hubState
+end)
+sQuickTroopsEnter = modCityOps.registerQuickTroopsFlow(rt, tracker, anchors, {
 prefix = "loop_quick_troops",
 onEmptyVisit = function(r, reason)
 local sec, streak = markEmptyBackoff("troops", 120, 300)
 r.trace("troops_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+end,
+onBusy = function(r, reason)
+markTroopsBusy(r, reason, 300)
+end,
+onQuickQueueBusyHandoff = function(r, caller, busyReason)
+return inspectOpenQuickQueueHandoff(r, caller, busyReason)
 end,
 onResourceShortage = function(r, reason)
 local sec, streak = markEmptyBackoff("troops", 120, 300)
@@ -36023,7 +36960,7 @@ end,
 nextState = hubState,
 summary = summary,
 })
-local sArenaEnter, sArenaHub = modArena.registerArenaFlow(rt, tracker, anchors, {
+sArenaEnter, sArenaHub = modArena.registerArenaFlow(rt, tracker, anchors, {
 prefix = "loop_arena",
 maxBattles = tonumber(opts.maxArenaBattles) or 2,
 onDailyDone = function(r, reason)
@@ -36093,10 +37030,16 @@ or isConstructionBusyLocked()
 or not isReady("furnace")
 end,
 })
-local sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
+sResearchEnter = modResearch.registerFlow(rt, tracker, anchors, {
 prefix = "loop_research",
 nextState = hubState,
 summary = summary,
+onBusy = function(r, reason, sec)
+markResearchBusy(r, reason, sec or 300)
+end,
+onQuickQueueBusyHandoff = function(r, caller, busyReason)
+return inspectOpenQuickQueueHandoff(r, caller, busyReason)
+end,
 onNoEligibleTech = function(r, info)
 local reason = (type(info) == "table" and info.reason) or "no_eligible_tech"
 local sec, streak = markEmptyBackoff("research", 150, 600)
@@ -36118,19 +37061,32 @@ onAcademyPrereqJump = function()
 tracker.cameraCenteredOnBuilding = true
 tracker.researchPrereqLocked = false
 nav.persistDelete(rt, "research_prereq_locked_until_ts_v2")
+nav.persistDelete(rt, "research_busy_until_ts")
 clearEmptyLock("research", true)
 clearCooldown("furnace")
 markCooldown("research", 15, 60)
 end,
 })
-local sFurnaceClimb = modCityOps.registerFurnaceClimbFlow(rt, tracker, anchors, {
+sFurnaceClimb = modCityOps.registerFurnaceClimbFlow(rt, tracker, anchors, {
 prefix = "loop_furnace",
 nextState = hubState,
 summary = summary,
 maxSteps = furnaceClimbSteps,
 tapCenterOnOpen = not allowGuide,
-onBusy = function()
-markCooldown("furnace", tracker.speedupsExhausted and 75 or 30, 240)
+onBusy = function(r, busyReason)
+local buildSpAllowed = r and type(r.canSpend) == "function"
+and select(1, r.canSpend("speedup.build", {
+edgeId = "edge:speedup.build->building_upgrade",
+context = "furnace_climb",
+})) or false
+if (not buildSpAllowed) or tracker.speedupsExhausted then
+markConstructionBusy(r, busyReason or "quick_queue_builder1_busy", 480)
+else
+markCooldown("furnace", 30, 240)
+end
+end,
+onQuickQueueBusyHandoff = function(r, caller, busyReason)
+return inspectOpenQuickQueueHandoff(r, caller, busyReason)
 end,
 onDone = function(r, reason)
 tracker.furnaceUpgradeSheetNoAction = false
@@ -37025,6 +37981,7 @@ tracker.subscreenHandUnblockTries = 0
 tracker.buildingDrawerDismissTries = 0
 tracker.worldOverlayDismissTries = 0
 tracker.worldExitTries = 0
+tracker._qqHandoffVisited = {}
 if tracker.newSpeedupsHarvested then
 tracker.newSpeedupsHarvested = false
 local buildSpeedupAllowed = select(1, r.canSpend("speedup.build", {
@@ -37091,13 +38048,25 @@ or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))
 or false
 local gatherBaseReady = allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather") and worldUnlocked
 and not wildernessLocked and not marchQueueFullLocked
-if allowFurnaceClimb and isReady("furnace")
+local deferGatherForStamina = shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)
+if allowFurnaceClimb and isReady("furnace") and not isConstructionBusyLocked()
 and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
 or nav.hasQuickQueueTab(r, anchors)
 or not allowGuide) then
 return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
 end
 if gatherBaseReady and isGatherUrgentWakeActive() then
+if deferGatherForStamina then
+r.trace("gather_deferred_for_stamina_tasks", {
+lane = "shortage_wake",
+reason = "stamina_tasks_pending",
+intelReady = isReady("intel"),
+round = currentRound(),
+})
+if isReady("intel") then
+return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+end
+else
 r.trace("gather_priority_dispatch", {
 lane = "shortage_wake",
 resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
@@ -37105,10 +38074,16 @@ round = currentRound(),
 })
 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
 end
-if allowResearch and isPolicyModuleEnabled(r, "research") and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
+end
+if allowResearch and isPolicyModuleEnabled(r, "research") and isReady("research")
+and not isResearchBusyLocked()
+and not (isResearchPrereqLocked() and isConstructionBusyLocked())
+and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "research", sResearchEnter, "research", 60)
 end
-if allowTroops and isPolicyModuleEnabled(r, "troops") and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
+if allowTroops and isPolicyModuleEnabled(r, "troops") and isReady("troops")
+and not isTroopsBusyLocked()
+and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
 end
 if allowHospital and isReady("hospital")
@@ -37120,12 +38095,24 @@ local lastGatherDispatchTs = tonumber(nav.persistGet(r, "last_gather_dispatch_ts
 local gatherFairnessDue = (lastGatherDispatchTs == nil)
 or ((os.time() - lastGatherDispatchTs) >= GATHER_FAIRNESS_INTERVAL_SEC)
 if gatherBaseReady and gatherFairnessDue then
+if deferGatherForStamina then
+r.trace("gather_deferred_for_stamina_tasks", {
+lane = "fairness",
+reason = "stamina_tasks_pending",
+intelReady = isReady("intel"),
+round = currentRound(),
+})
+if isReady("intel") then
+return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+end
+else
 r.trace("gather_priority_dispatch", {
 lane = "fairness",
 elapsedSec = lastGatherDispatchTs and math.max(0, os.time() - lastGatherDispatchTs) or -1,
 round = currentRound(),
 })
 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
+end
 end
 if allowGuide and not exploreDefeatLocked and isReady("guide")
 and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
@@ -37204,11 +38191,23 @@ and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true
 tracker.speedupsExhausted = false
 return dispatchTo(r, "bag", sBagAct, "bag")
 end
+if allowQqDaily and not isQqDailyCooling() and nav.hasQuickQueueRedDot(r, anchors) then
+return dispatchTo(r, "qq_daily_sweep", sQqDailyEnter, nil, false)
+end
 if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
 return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
 end
 if gatherBaseReady then
+if deferGatherForStamina then
+r.trace("gather_deferred_for_stamina_tasks", {
+lane = "priority_2e",
+reason = "stamina_tasks_pending",
+intelReady = isReady("intel"),
+round = currentRound(),
+})
+else
 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
+end
 end
 if allowGuide and not exploreDefeatLocked and isReady("guide") then
 return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
@@ -37312,10 +38311,13 @@ or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = 
 or not hasQQ
 local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
 or not allowGuide or exploreDefeatLocked
+local troopsBusyLocked = isTroopsBusyLocked()
+local researchBusyLocked = isResearchBusyLocked()
+or (isResearchPrereqLocked() and constructionBusyLocked)
 consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
 consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
-consider("research", allowResearch and isPolicyModuleEnabled(r, "research"), hasQQ)
-consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops"), hasQQ)
+consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
+consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
 consider("missions", allowDaily and isPolicyModuleEnabled(r, "missions"),
 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
@@ -37346,10 +38348,18 @@ and (exploreAllowStagePush or exploreChestReady),
 anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
 if not wildernessLocked and worldUnlocked then
 consider("intel", allowIntel and not marchQueueFullLocked, true)
-consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked, true)
+consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked
+and not deferGatherForStamina, true)
 end
+local buildSpeedupAllowedNow = type(r.canSpend) == "function"
+and select(1, r.canSpend("speedup.build", {
+edgeId = "edge:speedup.build->building_upgrade",
+context = "autoloop",
+})) or false
 if #candidates == 0 and constructionBusyLocked and standbyTicks >= 12 then
+if buildSpeedupAllowedNow then
 consider("furnace", allowFurnaceClimb, furnaceEligible)
+end
 consider("guide", allowGuide and not exploreDefeatLocked, guideEligible)
 end
 if #candidates > 0 then
@@ -37481,6 +38491,7 @@ allowTrials = PARAMS.allowTrials,
 allowRank = PARAMS.allowRank,
 allowTruck = PARAMS.allowTruck,
 allowDaily = PARAMS.allowDaily,
+allowQqDaily = PARAMS.allowQqDaily,
 allowBag = PARAMS.allowBag == true,
 allowSurvivors = PARAMS.allowSurvivors,
 allowIntel = PARAMS.allowIntel,

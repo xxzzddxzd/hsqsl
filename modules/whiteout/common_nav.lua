@@ -1097,6 +1097,122 @@ end
 -- Wave 56.76 (Ops Wave 41): Durable Quick-Queue unlock flag (`qq_unlocked=1` in `rt.persist`).
 -- Once a Lv.7+ account unlocks Quick-Queue it never reverts; remembering unlock prevents `-50°C` blizzard
 -- frost occlusion from misrouting Lv.15+ `furnace` / `troops` into Pre-QQ (<Lv.7) blind taps!
+-- Wave 56.79 (Ops Wave 44 / P0 ISS-3ad1173b / hsqsl#102): Strict P0 City HUD paid-rail & chrome exclusion mask for
+-- ALL floating world-space city bubbles (`signal_city_hospital_wounded_bubble`, `btn_building_alliance_help_bubble[_city]`)
+-- across 20:9 (`1440x3200`), 16:9 (`1440x2560`), and 0.5x (`720x1280`). Covers BOTH columns of the top-right HUD event/
+-- paid-pack rail (`x >= 0.67*W, y <= 0.44*H`: `超值活动`, `登录好礼`, `首充`, `秘宝二选一`, `霜龙霸主`, `除雪小分队`,
+-- `常规活动`, `生存者试炼`, `钓鱼锦标赛`, `妙趣奇旅`, `宝石大师礼包`) PLUS Wave 60 `rt.isInHudPaidRail`, top diamond/cash
+-- bar, bottom nav bar, bottom-right HUD rail, and left Quick-Queue edge!
+function M.isCityBubbleInHudExclusionZone(r, tx, ty)
+    local nx, ny = tonumber(tx), tonumber(ty)
+    if not nx or not ny then
+        return true, "invalid_coord", 0, 0
+    end
+    local devW, devH = 1440, 3200
+    if type(getScreenSize) == "function" then
+        local gw, gh = getScreenSize()
+        if type(gw) == "number" and gw > 0 and type(gh) == "number" and gh > 0 then
+            devW, devH = gw, gh
+        end
+    end
+    local pctW = nx / devW
+    local pctH = ny / devH
+    if r and type(r.isInHudPaidRail) == "function" and r.isInHudPaidRail(nx, ny) then
+        return true, "runtime_paid_rail", pctW, pctH
+    end
+    if pctH < 0.14 then
+        return true, "top_hud_bar", pctW, pctH
+    end
+    if pctW >= 0.67 and pctH <= 0.44 then
+        return true, "top_right_event_paid_rail", pctW, pctH
+    end
+    if pctW >= 0.80 and pctH >= 0.72 then
+        return true, "bottom_right_hud_rail", pctW, pctH
+    end
+    if pctH >= 0.87 then
+        return true, "bottom_nav_bar", pctW, pctH
+    end
+    if pctW <= 0.08 then
+        return true, "left_edge_hud", pctW, pctH
+    end
+    return false, nil, pctW, pctH
+end
+
+-- Finds a floating world-space City bubble anchor and validates its computed tap point against `isCityBubbleInHudExclusionZone`.
+-- Returns: (infoTable | nil), status ("safe" | "hud_zone_blocked" | "not_found"), blockedInfo.
+function M.findSafeCityBubble(r, anchors, anchorName, opts)
+    opts = opts or {}
+    if not (anchors and anchorName and anchors[anchorName]) then
+        return nil, "not_found", nil
+    end
+    local px, py, m = r.find(anchorName, { quiet = opts.quiet ~= false })
+    if not px then
+        return nil, "not_found", nil
+    end
+    local spec = anchors[anchorName]
+    local sx, sy = r.getScale()
+    if m and m.scaleX and m.scaleY then
+        sx, sy = m.scaleX, m.scaleY
+    end
+    local safeSx = (sx and sx > 0) and sx or 1.0
+    local safeSy = (sy and sy > 0) and sy or 1.0
+    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+    local tx = math.floor(px + ox * safeSx + 0.5)
+    local ty = math.floor(py + oy * safeSy + 0.5)
+    local blocked, zone, pctW, pctH = M.isCityBubbleInHudExclusionZone(r, tx, ty)
+    if blocked then
+        local info = {
+            anchor = anchorName,
+            x = px,
+            y = py,
+            tx = tx,
+            ty = ty,
+            zone = zone,
+            pctW = math.floor(pctW * 1000 + 0.5) / 10,
+            pctH = math.floor(pctH * 1000 + 0.5) / 10,
+        }
+        if opts.silentBlock ~= true then
+            r.trace("city_bubble_hud_zone_blocked", info)
+        end
+        return nil, "hud_zone_blocked", info
+    end
+    return {
+        anchor = anchorName,
+        x = px,
+        y = py,
+        tx = tx,
+        ty = ty,
+        match = m,
+        pctW = math.floor(pctW * 1000 + 0.5) / 10,
+        pctH = math.floor(pctH * 1000 + 0.5) / 10,
+    }, "safe", nil
+end
+
+-- Safely taps a floating City bubble ONLY when its tap target lies strictly outside all HUD / paid-rail exclusion zones.
+-- Returns: tapped (bool), status ("tapped" | "hud_zone_blocked" | "not_found" | "same_spot_capped"), infoOrBlocked.
+function M.tapSafeCityBubble(r, tracker, anchors, anchorName, opts)
+    opts = opts or {}
+    local info, status, blockedInfo = M.findSafeCityBubble(r, anchors, anchorName, opts)
+    if status ~= "safe" or not info then
+        return false, status, blockedInfo
+    end
+    local maxSameSpot = tonumber(opts.maxSameSpot) or 0
+    if maxSameSpot > 0 and tracker and tracker.isSameSpot(anchorName, info.x, info.y) and tracker.streak >= maxSameSpot then
+        return false, "same_spot_capped", info
+    end
+    local tapped = r.tap(info.tx, info.ty, {
+        raw = true,
+        anchor = anchorName,
+        label = opts.label or anchorName,
+        afterMs = opts.afterMs or (tracker and (tracker.actionDelayMs + 550)) or 1100,
+    })
+    if tapped and tracker and type(tracker.recordTap) == "function" then
+        tracker.recordTap(anchorName, info.x, info.y)
+    end
+    return tapped == true, tapped and "tapped" or "hud_zone_blocked", info
+end
+
 function M.markQuickQueueUnlocked(r)
     if r and type(r.persistSet) == "function" then
         local cur = M.persistGet(r, "qq_unlocked")
@@ -1113,6 +1229,17 @@ function M.isQuickQueueKnownUnlocked(r)
 end
 
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
+function M.hasQuickQueueRedDot(r, anchors)
+    if not anchors then return false end
+    local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
+    if hit then
+        M.markQuickQueueUnlocked(r)
+        return true
+    end
+    return false
+end
+
 function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
     local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
@@ -1155,9 +1282,71 @@ function M.isQuickQueueCityTabActive(r, anchors)
         or false
 end
 
+-- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Cross-res `日常` (Tab 3) active detector (covers 20:9 `1440x3200` AND
+-- 16:9 `1440x2560` / 0.5x `720x1280` where `quick_queue_tab_daily_active_16x9` catches the 16:9 translucent shift!).
+function M.isQuickQueueDailyTabActive(r, anchors)
+    if not anchors then return false end
+    return (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
+        or (anchors.quick_queue_tab_daily_active_16x9 and r.exists("quick_queue_tab_daily_active_16x9", { quiet = true }))
+        or false
+end
+
+-- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Deterministically switch an open Quick-Queue drawer to Tab 3 (`日常`),
+-- tapping `quick_queue_tab_daily_red` directly when visible, else anchor-relative off `quick_queue_drawer_marker` /
+-- `quick_queue_tab_city_active` / `quick_queue_tab_city_active_frost` (100% cross-res safe across 20:9, 16:9 & 720p!).
+function M.trySwitchQuickQueueToDailyTab(r, anchors, delay)
+    local afterMs = delay or 500
+    if M.isQuickQueueDailyTabActive(r, anchors) then
+        return true, "already_daily"
+    end
+    if anchors and anchors.quick_queue_tab_daily_red
+        and r.tapAnchor("quick_queue_tab_daily_red", { quiet = true, afterMs = afterMs }) then
+        r.resetStagnation()
+        return true, "daily_red_anchor"
+    end
+    if anchors and anchors.quick_queue_drawer_marker then
+        local mx, my, mm = r.find("quick_queue_drawer_marker", { quiet = true })
+        if mx then
+            local sx, sy = r.getScale()
+            if mm and mm.scaleX and mm.scaleY then
+                sx, sy = mm.scaleX, mm.scaleY
+            end
+            r.tap(math.floor(mx + 290 * sx + 0.5), math.floor(my - 35 * sy + 0.5), {
+                raw = true,
+                label = "quick_queue_tab_daily_from_marker",
+                afterMs = afterMs,
+            })
+            r.resetStagnation()
+            return true, "drawer_marker_relative"
+        end
+    end
+    for _, cityKey in ipairs({ "quick_queue_tab_city_active", "quick_queue_tab_city_active_frost", "quick_queue_tab_city_inactive" }) do
+        if anchors and anchors[cityKey] then
+            local cx, cy, cm = r.find(cityKey, { quiet = true })
+            if cx then
+                local sx, sy = r.getScale()
+                if cm and cm.scaleX and cm.scaleY then
+                    sx, sy = cm.scaleX, cm.scaleY
+                end
+                local dx = (cityKey == "quick_queue_tab_city_active_frost") and 500 or 580
+                r.tap(math.floor(cx + dx * sx + 0.5), math.floor(cy + 25 * sy + 0.5), {
+                    raw = true,
+                    label = "quick_queue_tab_daily_from_city",
+                    afterMs = afterMs,
+                })
+                r.resetStagnation()
+                return true, "city_tab_relative"
+            end
+        end
+    end
+    r.tap(737, 910, { attach = "left", label = "quick_queue_tab_daily_fallback", afterMs = afterMs })
+    r.resetStagnation()
+    return true, "fixed_left_fallback"
+end
+
 -- Wave 56.76 (Ops Wave 41): Deterministically switch an open Quick-Queue drawer to Tab 1 (`城镇`), using
 -- `quick_queue_tab_city_inactive` first, then exact anchor-relative coordinates off `quick_queue_drawer_marker` /
--- `quick_queue_tab_daily_active` (100% immune to 720p font blur & `-50°C` blizzard frost!).
+-- `quick_queue_tab_daily_active*` (100% immune to 720p font blur & `-50°C` blizzard frost!).
 function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
     local afterMs = delay or 450
     if anchors and anchors.quick_queue_tab_city_inactive
@@ -1181,20 +1370,22 @@ function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
             return true, "drawer_marker_relative"
         end
     end
-    if anchors and anchors.quick_queue_tab_daily_active then
-        local dx, dy, dm = r.find("quick_queue_tab_daily_active", { quiet = true })
-        if dx then
-            local sx, sy = r.getScale()
-            if dm and dm.scaleX and dm.scaleY then
-                sx, sy = dm.scaleX, dm.scaleY
+    for _, dailyKey in ipairs({ "quick_queue_tab_daily_active", "quick_queue_tab_daily_active_16x9" }) do
+        if anchors and anchors[dailyKey] then
+            local dx, dy, dm = r.find(dailyKey, { quiet = true })
+            if dx then
+                local sx, sy = r.getScale()
+                if dm and dm.scaleX and dm.scaleY then
+                    sx, sy = dm.scaleX, dm.scaleY
+                end
+                r.tap(math.floor(dx - 505 * sx + 0.5), math.floor(dy + 0.5), {
+                    raw = true,
+                    label = "quick_queue_tab_city_from_daily",
+                    afterMs = afterMs,
+                })
+                r.resetStagnation()
+                return true, "daily_tab_relative"
             end
-            r.tap(math.floor(dx - 505 * sx + 0.5), math.floor(dy + 0.5), {
-                raw = true,
-                label = "quick_queue_tab_city_from_daily",
-                afterMs = afterMs,
-            })
-            r.resetStagnation()
-            return true, "daily_tab_relative"
         end
     end
     r.tap(157, 910, { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs })
@@ -1236,8 +1427,8 @@ function M.isQuickQueueOpen(r, anchors)
         return false
     end
     local open = M.isQuickQueueCityTabActive(r, anchors)
+        or M.isQuickQueueDailyTabActive(r, anchors)
         or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
-        or (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
         or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
         or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
         or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))

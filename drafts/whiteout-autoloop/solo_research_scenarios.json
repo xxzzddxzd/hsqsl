@@ -866,6 +866,201 @@
           ]
         }
       ]
+    },
+    {
+      "name": "economy_scroll_bottom_stops_period3_loop_mumu1_1440x2560",
+      "description": "ISS-85253521 / hsqsl#103 exact mumu1 repro (1440x2560): Tab 1 cached locked -> Tab 2 Economy shows 铁矿产量I at (789,1502) -> tap -> btn_research_prereq_goto_blue -> close -> swipe leaves (789,1502) unchanged -> immediately detects research_scroll_bottom_reached & switches to Tab 3 (NO 9-action period-3 loop!) -> starts Battle tech cleanly -> City HUD",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "research",
+          "ignorePrereqCache": false,
+          "seedPersist": {
+            "research_tab_locked_until_v1_1": {
+              "offsetFromNowSec": 3600
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxTaps": 8,
+      "expectContainsState": [
+        "homing_to_city",
+        "research_solo_enter",
+        "research_solo_tree",
+        "research_solo_exit",
+        "research_solo_done"
+      ],
+      "expectMessageContains": "research_solo_complete:started",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 110
+            },
+            {
+              "mainColor": "0x396FB3",
+              "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
+              "x": 93,
+              "y": 422
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 110
+            },
+            {
+              "mainColor": "0x396FB3",
+              "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
+              "x": 93,
+              "y": 422
+            },
+            {
+              "mainColor": "0x017DC3",
+              "offsets": "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D",
+              "x": 789,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6892CE",
+              "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE",
+              "x": 1310,
+              "y": 550
+            },
+            {
+              "mainColor": "0x167CED",
+              "offsets": "159|-45|0xFEFEFE,-63|-9|0xDA3737,95|-9|0xA3A5A7,32|-72|0x90D3FD,95|-63|0x4FA4FC,64|-9|0x404D5D",
+              "x": 1030,
+              "y": 1805
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 110
+            },
+            {
+              "mainColor": "0x396FB3",
+              "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
+              "x": 93,
+              "y": 422
+            },
+            {
+              "mainColor": "0x017DC3",
+              "offsets": "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D",
+              "x": 789,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 110
+            },
+            {
+              "mainColor": "0x396FB3",
+              "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
+              "x": 93,
+              "y": 422
+            },
+            {
+              "mainColor": "0x017DC3",
+              "offsets": "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D",
+              "x": 789,
+              "y": 1502
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 110
+            },
+            {
+              "mainColor": "0x396FB3",
+              "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
+              "x": 93,
+              "y": 422
+            },
+            {
+              "mainColor": "0x017DC3",
+              "offsets": "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D",
+              "x": 420,
+              "y": 1220
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6892CE",
+              "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE",
+              "x": 1310,
+              "y": 550
+            },
+            {
+              "mainColor": "0x58A9FD",
+              "offsets": "48|53|0x182B44,-96|-8|0x99E2FF,-24|38|0x787878,48|7|0x4693E1,48|30|0x2B6399",
+              "x": 1005,
+              "y": 1990
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 110
+            },
+            {
+              "mainColor": "0x396FB3",
+              "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7",
+              "x": 93,
+              "y": 422
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
     }
   ]
 }

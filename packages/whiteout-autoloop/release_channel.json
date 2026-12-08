@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.78",
-  "previousVersion": "1.50.77",
-  "verifiedRunId": "mumu2_20261208_041510_0d7a",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 43 v1.50.78 independent 3-device L2 QA PASS (Phase 2 34/39->36/39: N_rank mod_rank.lua + N_truck mod_truck.lua, 445 lossless anchors, 32/32 solo suites 160/160 PASS, Clean-VM 0 globals, 0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_034949_5ecc + solo N_rank/N_truck L3+L4 (35659->35659 d0, 0 issues, 6 frames archived to Golden Corpus); mumu1 1440x2560 mumu1_20261208_040245_f0e9 + solo N_truck 0-tap self-gate & N_rank 16:9 fail-closed (8938->8938 d0, 0 issues); mumu2 720x1280 mumu2_20261208_041510_0d7a + solo N_truck 0-tap self-gate & N_rank 720p fail-closed (13374->13374 d0, 0 issues).",
-  "promotedAt": "2026-12-08T04:20:48.690Z",
+  "promotedVersion": "1.50.79",
+  "previousVersion": "1.50.78",
+  "verifiedRunId": "phone_20261208_050415_f5eb",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 44 v1.50.79 3-device independent L2 QA PASS: phone (phone_20261208_050415_f5eb, 35659->35669 +10, 0 issues, P0 ISS-3ad1173b resolved), mumu1 (mumu1_20261208_050436_7a83 + mumu1_20261208_051101_657c, 8938->8938 delta 0, 0 issues, ISS-a715c8c2 & ISS-85253521 resolved), mumu2 (mumu2_20261208_051645_25ac, 13374->13374 delta 0, 0 issues, ISS-ca2c20a3/#98 & ISS-0f8fdb46/#99 resolved). speedupsUsed=0, paidRailTaps=0 across all 3 devices.",
+  "promotedAt": "2026-12-08T05:23:22.605Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.59",
-      "previousVersion": "1.50.58",
-      "verifiedRunId": "phone_20261204_013534_3efb",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 24 v1.50.59 (N_merc_duel ISS-fd177f37 + mumu2 ISS-cf427795 + ISS-8f518cf4): 4/4 solo_merc_duel_scenarios (64/64 total), crossSliceGlobalCount=0, GM_ASSET_ZERO_SPEND_GATE=strict pass; independent L2 QA verified L3+L4 across phone (phone_20261204_013534_3efb + phone_20261204_013700_a986, Power +1,392, 0 spend), mumu1 (mumu1_20261204_014152_bc52 + mumu1_20261204_014255_21b8, 0 spend), mumu2 (mumu2_20261204_014711_4654 + mumu2_20261204_014807_d89d, 2c, 0 spend); 2 Merc/Duel PNGs archived to golden_corpus (62 total).",
-      "promotedAt": "2026-12-04T01:53:43.607Z"
-    },
     {
       "action": "promote",
       "version": "1.50.60",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 43 v1.50.78 independent 3-device L2 QA PASS (Phase 2 34/39->36/39: N_rank mod_rank.lua + N_truck mod_truck.lua, 445 lossless anchors, 32/32 solo suites 160/160 PASS, Clean-VM 0 globals, 0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_034949_5ecc + solo N_rank/N_truck L3+L4 (35659->35659 d0, 0 issues, 6 frames archived to Golden Corpus); mumu1 1440x2560 mumu1_20261208_040245_f0e9 + solo N_truck 0-tap self-gate & N_rank 16:9 fail-closed (8938->8938 d0, 0 issues); mumu2 720x1280 mumu2_20261208_041510_0d7a + solo N_truck 0-tap self-gate & N_rank 720p fail-closed (13374->13374 d0, 0 issues).",
       "promotedAt": "2026-12-08T04:20:48.690Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.79",
+      "previousVersion": "1.50.78",
+      "verifiedRunId": "phone_20261208_050415_f5eb",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 44 v1.50.79 3-device independent L2 QA PASS: phone (phone_20261208_050415_f5eb, 35659->35669 +10, 0 issues, P0 ISS-3ad1173b resolved), mumu1 (mumu1_20261208_050436_7a83 + mumu1_20261208_051101_657c, 8938->8938 delta 0, 0 issues, ISS-a715c8c2 & ISS-85253521 resolved), mumu2 (mumu2_20261208_051645_25ac, 13374->13374 delta 0, 0 issues, ISS-ca2c20a3/#98 & ISS-0f8fdb46/#99 resolved). speedupsUsed=0, paidRailTaps=0 across all 3 devices.",
+      "promotedAt": "2026-12-08T05:23:22.605Z"
     }
   ]
 }

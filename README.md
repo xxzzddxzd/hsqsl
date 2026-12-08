@@ -10,15 +10,15 @@
 ├── gmide.economy.json                 # Wave 46 声明式游戏经济与消耗品策略图谱（P0 现金/霜星/钻石永久硬锁 + 用户 Dashboard Tab 6 规则，打包时自动编译内嵌至 `_G.GM_ECONOMY_POLICY`）
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 34 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 445 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.78 Ops Wave 43 新增 `M.RANK` 9 锚点与 `M.TRUCK` 6 锚点，及 Wave 56.77 720p/16:9 野外放大镜 `world_btn_search_magnifier_720p`）
-│   ├── common_nav.lua                 # 全局打断与通用返回/导航 + Wave 56.57 (`ISS-d8736dfa`) `gmEngine 1.4.0` Clean-VM 磁盘持久化 (`nav.persistGet/Set/Delete/All`，全仓 `crossSliceGlobalCount = 0`) + Wave 56.76 持久化快捷队列解锁标记 `qq_unlocked`、抗霜冻 `isQuickQueueCityTabActive` 与锚点相对 `trySwitchQuickQueueToCityTab` + Wave 56.71 P0 `dismissModalCloseX` 付费栏拒点护盾
-│   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（Wave 56.76 接入 `nav.isQuickQueueCityTabActive` 与 `nav.trySwitchQuickQueueToCityTab` 抗 `-50°C` 暴风雪与 720p `日常→城镇` 切页；`mod_arena`、`shared_accel`、`mod_gather`、`mod_bank_embassy` 与 `mod_accel_ops` 已接入复用）
+│   ├── common_anchors.lua             # 451 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；含 Wave 56.79 Ops Wave 44 新增 6 枚跨分辨率快捷队列日常红点锚点 `quick_queue_tab_daily_active_16x9`/`quick_queue_tab_daily_red`/`quick_queue_daily_row_go_red`/`quick_queue_daily_recruit_icon`/`quick_queue_daily_intel_icon`/`quick_queue_daily_alliance_icon` 并放宽 16:9 Row 2 `btn_qq_daily_todo_claim_green` 与 `quick_queue_arena_go_red` 顶界，及 Wave 56.78 `M.RANK`/`M.TRUCK` 15 锚点）
+│   ├── common_nav.lua                 # 全局打断与通用返回/导航 + Wave 56.79 P0 `ISS-3ad1173b` 浮动主城气泡 HUD 付费栏禁区掩码 (`isCityBubbleInHudExclusionZone`/`findSafeCityBubble`/`tapSafeCityBubble`，全量隔离右上两列活动/付费栏 `x>=0.67W,y<=0.44H` + Wave 60 `rt.isInHudPaidRail`) 与 16:9/720p `isQuickQueueDailyTabActive`/`trySwitchQuickQueueToDailyTab` + Wave 56.57 Clean-VM `rt.persist` (`crossSliceGlobalCount = 0`) + Wave 56.76 持久化 `qq_unlocked` 与抗霜冻快捷队列
+│   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（Wave 56.79 接入跨分辨率 `nav.isQuickQueueDailyTabActive`/`trySwitchQuickQueueToDailyTab` 与 `hasDailyTabRedDot` + `readDailySnapshot` 免费绿勾/日常红点识别；Wave 56.76 抗 `-50°C` 暴风雪切页）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语
 │   ├── shared_march.lua               # S7 通用野外行军、免费体力与集结派兵共享原语（Wave 56.77 接入 `world_btn_search_magnifier_720p`）
 │   ├── shared_accel.lua               # S8 通用免费加速弹窗安全加速器共享原语
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费领奖原语（Wave 56.77 增补 `hazard_turntable_paid_spin_yellow` + `btn_buy_use_yellow` P0 盾与 `event_hub_paid_or_empty_until_ts` 持久化）
 │   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语
-│   ├── mod_autoloop.lua               # 「自循环」感知调度器（Wave 56.78 接入 `N_rank` 12h 周期巡检与 `N_truck` 主城 HUD 自门控派车，保留 Wave 56.77 全部策略与退避加固；支持 `rt.getSoloModule()` 三十二大离线回归单测套件）
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（Wave 56.79 Ops Wave 44：新增快捷队列零关页跨栏交接 `inspectOpenQuickQueueHandoff` 与 Tab 3 `日常` 红点清扫 `loop_qq_daily_enter/act`、持久化施工/训兵/科研忙锁 + 邮件无变红点退避根除跨切片宏循环、以及野外「体力任务优先、长耗时采集后置」`prioritizeStaminaBeforeGather` 编排；支持 `rt.getSoloModule()` 三十三大离线回归单测套件）
 │   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.75 强化 `hasAnyDueSubflow` 首行拦截 `alliance_pipeline` `gated_standby` 1800s、收敛 `alliance_warehouse_ts` 与 `cond_cd:alliance.territory_warehouse` 含 `tile_unavailable` 12h 冷却、阻断无红点 `chest`/`help` 空进，并保留 L0 `alliance.tech_donate` OCR>=20 + 6h `21600s` 蓄满冷却）
 │   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.77 新增 `world_btn_search_magnifier_720p`、入图前 `queue_full` 忙态判断、主城 `hud_world_btn` 2 拍防闪烁重试、野外 1 拍动画缓冲与 `loop_gather_search` 1 次自动重开放大镜；接入 `world_gather.cooldownSec` `480s` 与 `targetMineLevel=6` 跨 3 分辨率 OCR 矿级校对）
 │   ├── mod_hero_equip.lua             # M_hero Lv.15+ 英雄装备（`快速穿戴`/`专属装备激活`/免费经验强化，严禁 `一键脱下` 与 `前往获取`，完整兼容 Lv.<15 `equip_tab_padlock_lv15` 6h 退避）与特训营共鸣模块（Wave 56.52 + Wave 56.65 `ISS-bc51e6f5`）
@@ -34,14 +34,14 @@
 │   ├── mod_trials.lua                 # N_trials 无尽试炼免费领奖与试炼编排模块（Wave 56.63 Phase 2 #14 `ISS-34fee430` — 34/39）
 │   ├── mod_rank.lua                   # N_rank 排行榜每日免费点赞模块（Wave 56.78 Ops Wave 43 — 35/39：抗霜冻三分辨率头像入页 → 领主档案 `排行榜` → 跨区无关 `个人实力`/`大熔炉等级` → 榜一 `playerotherpanel` 红心点赞 `{ commit = true }`，P0 硬隔离相邻 `赠礼` 与 `BtnReName`，`>=12h` `rt.persist` 冷却 + `soloModule="rank"` 5 场景单测）
 │   ├── mod_truck.lua                  # N_truck 商队护送 / 雪原商路 / 镖车模块（Wave 56.78 Ops Wave 43 — **36/39 = 92.3%**：主城 HUD `hud_truck_escort_btn` 自门控零开销 → `雪原商路` 免费领奖或道路绿 `+` 开出发窗 → 仅点免费蓝 `护送` `{ commit = true }`，P0 永久硬禁 `BtnRefresh` 券/钻刷新与 PvP 页签，`rt.persist` 1h/4h 冷却 + `soloModule="truck"` 5 场景单测）
-│   ├── mod_city_ops.lua               # 城内建设、熔炉优先（Wave 56.76 暴风雪抗霜冻快捷队列与持久化 `qq_unlocked` 防错走 Pre-QQ 盲点科研所）、快捷队列训兵（Wave 56.76 分离 `openTries`/`ticks` 抗 720p 闪烁与 `日常→城镇` 切页）、幸存者抵达接纳与视觉蓝 `+` 精准排班（Wave 56.76 `ISS-df6635c9` 零盲点灰 `+`、P0 `loop_survivors_exit` 首选硬件 `key("back")` 彻底消除右缘 `首充` 付费栏穿透、有界秒退防跨切片宏循环）、领主指令、按需零钻批量补货与队列加速（复用 `shared_accel`）
-│   ├── mod_hospital.lua               # 医务所伤兵免费治疗（Wave 56.40 P4 Pilot `ISS-c46e8c68`：主城伤兵气泡/子页恢复 → `快速选择` → 免费蓝色 `治疗` → 自动回城顺手点免费联盟互助气泡；零伤兵指数退避 `600→1200→1800s`、治疗中忙态保护、缺货零钻批量补货/唤醒采集；P0 严禁点击黄色 `立即完成`）
-│   ├── mod_arena.lua                  # 探险/万国远征竞技场每日免费挑战（Wave 56.42–43 `ISS-e08d9c03` + `S6_formation`：左侧快捷队列 Tab 3「日常」红点自门控直达 `ArenaMainPanel` → 跳过首访对话/强制防守 → 挑底部第 5/4 行低战力对手 → 复用 `shared_formation` 双兼容 SLG `进攻阵容配置` 蓝「开始战斗」与 5 英雄布阵且支持 `dryCommit` 预演，单趟限 `<=2` 场；`0/5` 或未解锁直锁 `>=6h`；P0 严禁点 `BtnShop`、`+` 与刷新）
+│   ├── mod_city_ops.lua               # 城内建设、熔炉优先与快捷队列训兵（Wave 56.79 接入 `onQuickQueueBusyHandoff` 零关页转交与持久化队列忙锁、建筑联盟互助气泡 `nav.tapSafeCityBubble` 付费栏防误触；含 Wave 56.76 抗霜冻快捷队列、幸存者蓝 `+` 精准排班与硬件 `back` 安全退页）、领主指令、零钻补货与队列加速
+│   ├── mod_hospital.lua               # 医务所伤兵免费治疗（Wave 56.79 P0 `ISS-3ad1173b`：接入 `nav.findSafeCityBubble`/`tapSafeCityBubble` 彻底禁点右上付费/活动栏内伤兵气泡，被遮挡时安全拖移中区雪地 <=2 次将医务所拉出至中屏后再治，仍被遮挡则零误触退避；P0 严禁点击黄色 `立即完成`）
+│   ├── mod_arena.lua                  # 探险/万国远征竞技场每日免费挑战（Wave 56.42–43 `ISS-e08d9c03` + `S6_formation` + Wave 56.79 16:9/720p `quick_queue_tab_daily_active_16x9` 识别修复：Tab 3「日常」红点自门控直达 `ArenaMainPanel` → 挑弱敌 → 复用 `shared_formation`，单趟限 `<=2` 场；P0 严禁点 `BtnShop`、`+` 与刷新）
 │   ├── mod_store.lua                  # N_store 游荡商人 / 神秘商店零消费兑换（Wave 56.49 Phase 2 #1 `ISS-6ab1341b`：组合 `shared_shop`，仅兑换正白名单可负担基础资源槽位 `store_vendor_price_meat_safe` 与严格绿底 `免费刷新` `btn_store_vendor_free_refresh`，全不可逆点击带 `{ commit = true }` + `captureEvidence("store_before_commit")` 每次落指后重扫防新刷钻石槽误触，长冷却 `>=4h`，内置 `soloModule="store"` 三段式归位单测驱动；P0 严禁点钻石槽/付费刷新/`+`）
-│   ├── mod_daily.lua                  # 每日任务/成长/章节领取（Wave 56.77 `ISS-fce37b84` 新增 720p 淡入/切页缓冲、空日常成长页探测、2 拍入页容错与 `cond_cd:daily_missions` `1800→7200s` 退避）、常规活动（Wave 56.77 `ISS-bac21c24` 接入 `regular_events` `rt.shouldRun`/`rt.getModuleParam`、`30m` 检查冷却、`>=1h` 持久化退避与 P0 `paid_tab_policy_denied`）、VIP、邮件多标签红点巡检、丰收与欢宴/红包
+│   ├── mod_daily.lua                  # 每日任务/成长/章节领取（Wave 56.77 `ISS-fce37b84` 720p 淡入/切页缓冲与退避）、常规活动（Wave 56.77 `ISS-bac21c24` 30m 冷却与付费页签盾）、VIP、邮件多标签一键领取（Wave 56.79 `ISS-a715c8c2` 识别 `daily_mail_badge_unchanged` 无变红点持久化 `600→2400s` 退避根除跨切片循环）、丰收与欢宴/红包
 │   ├── mod_guide.lua                  # 新手/章节引导、建筑前置自动追踪（Wave 56.75 `ISS-0733aebd` 新增 Priority `3b4` 识别 720p/20:9 `nav.isAllianceTechScreen` 冷却零停滞即刻退避或就绪无损交接 `alliance_tech_handoff`，配合 `mod_autoloop` 持久化 `cond_cd:guide_progression` 彻底消除联盟科技弹跳循环；内置 `soloModule="guide"` 回归单测）与 Day-0 流程
-│   ├── mod_intel.lua                  # 灯塔情报（Wave 56.76 `ISS-a9331f6c` 统一行军队列满策略化 `>=480s` 不缩短冷却、`reason="march_queue_full"` 忙态遥测、`onQueueFull` 联动锁与领完 `✓` 后冷却免派兵 + `solo_intel` 10 场景回归；Wave 56.73 `ISS-bf9d4650` 加宽 `btn_intel_goto_view_blue` `y2=2400` 与居中多高度回退；Wave 56.71 `ISS-fa713592` 强制手势零消费解阻塞 + 有界重开与退出防停滞）
-│   ├── mod_research.lua               # 学院研究（Wave 56.77 Ops Wave 42：忙态分标签前置锁延至 `3600s` 覆盖满锁 Tab 2，并对视觉验证 `btn_research_prereq_goto_blue` 的纯灰锁页签发射 `research_tab_skipped` 归类合法 `busy_lock`；含 Wave 56.76 抗霜冻快捷队列、Wave 56.73 `research_node_unmaxed`、`soloModule="research"` 6 场景、零钻批量补货与联盟互助）
+│   ├── mod_intel.lua                  # 灯塔情报（Wave 56.79 `ISS-0f8fdb46` 持久化 `intel_cleared_until_ts` / `intel_stamina_low_until_ts` 与 `hasMorePotential`，确保体力情报彻底清空或体力耗尽后才解锁长耗时采集；含 Wave 56.76 行军队列满 `>=480s` 联动锁与 Wave 56.71 强制手势解阻塞）
+│   ├── mod_research.lua               # 学院研究（Wave 56.79 `ISS-85253521` 划动前记录可见未满科技坐标，触底无位移 `<=28px` 即发 `research_scroll_bottom_reached` 秒切下页彻底根除三拍重复循环，并接入快捷队列零关页交接；含 Wave 56.77 忙态分标签 `3600s` 缓存与灰锁 `busy_lock`）
 │   ├── mod_hero.lua                   # 英雄招募（Wave 56.74 接入 `hero_hall_and_recruit` `cooldownSec=600`/`minKeysToRecruit` 策略与 `soloModule="hero"` 6 场景回归；跨切片持久化 `hero_recruit` 冷却防重复空进 + 兼容特训营双布局/免费/银金单多抽 + 可招募碎片解锁）、720p/1440p 升级/升星/技能（Wave 56.74 `ISS-c58e484d` 新增 3 标签页激活态 `技能` 红点 `hero_detail_tab_skill_active_red_3tab` + `rt.persist` 空技能页退避 `hero_skills_empty_until_ts` + 成对 `rt.enterSubflow`/`rt.exitSubflow("hero:skills")` 遥测，根治 3 标签页技能页空进空出循环）、红点门控零消费英雄故事与 `bottom_right` 翻页
 │   └── mod_exploration.lua            # 探险推图与挂机收益领取（Wave 56.74 接入 `exploration` `cooldownSec=900`/`idleChestMinHours=6` (`21600s`)/`allowStagePush` 策略与 `soloModule="exploration"` 4 场景回归；Wave 56.69 P0 `ISS-6072306a` `modal_get_more_header` 三段强拦截 + `shared_formation` 布阵与实时战斗临界区心跳）
 ├── drafts/                            # 各功能技能源码入口（供 gmIDEv2 luaBundler 打包）
@@ -51,7 +51,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY` + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.78 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.78 / Ops Wave 43：Phase 2 叶子模块 **34/39 → 36/39 (92.3%)** — 新增零消费 `N_rank` (`mod_rank.lua`) + `N_truck` (`mod_truck.lua`)，445 锚点，32/32 套件 160/160 场景全绿，`crossSliceGlobalCount = 0`）
+    ├── whiteout-autoloop/             # v1.50.79 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.79 / Ops Wave 44：P0 `ISS-3ad1173b` 浮动气泡付费栏护盾 + `ISS-ca2c20a3` 快捷队列零关页交接与 16:9 日常红点清扫 + `ISS-a715c8c2` 跨切片宏循环根治 + `ISS-85253521` 科研触底防环 + `ISS-0f8fdb46` 野外体力任务优先编排；451 锚点，33/33 套件 167/167 场景全绿，`crossSliceGlobalCount = 0`）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -63,7 +63,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.78`，内嵌 `gmRuntime v2.6.0` + `ESC-50` 惰性 HUD 护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.79`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `自循环.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

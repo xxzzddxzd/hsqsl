@@ -1144,7 +1144,10 @@
           "modules": {
             "world_gather": {
               "enabled": true,
-              "cooldownSec": 480
+              "cooldownSec": 480,
+              "params": {
+                "prioritizeStaminaBeforeGather": false
+              }
             }
           }
         }

@@ -91,6 +91,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         intelReopenTries = 0,
         worldExitTries = 0,
         headerFallbackStep = 0,
+        allPinsCleared = false,
+        featureAbsent = false,
     }
 
     local function resetFlow()
@@ -123,6 +125,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.intelReopenTries = 0
         st.worldExitTries = 0
         st.headerFallbackStep = 0
+        st.allPinsCleared = false
+        st.featureAbsent = false
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -151,11 +155,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
             and not isWildernessLocked
             and not st.staminaLow
             and not st.marchQueueFull)
+        local hasMorePotential = (st.tasksDone >= maxTasks
+            and not st.allPinsCleared
+            and not st.staminaLow
+            and not st.marchQueueFull
+            and not isWildernessLocked)
         local finishMeta = {
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
             marchQueueFull = st.marchQueueFull,
+            allPinsCleared = st.allPinsCleared,
+            featureAbsent = st.featureAbsent,
+            hasMorePotential = hasMorePotential,
             cooldownSec = st.queueFullCooldownSec,
         }
         r.trace("intel_done", {
@@ -164,12 +176,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
             marchQueueFull = st.marchQueueFull,
+            allPinsCleared = st.allPinsCleared,
+            hasMorePotential = hasMorePotential,
         })
         if wasEmpty and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, finalReason)
         end
         if type(onFinish) == "function" then
-            onFinish(finalReason, finishMeta)
+            onFinish(r, finalReason, finishMeta)
         end
         resetFlow()
         tracker.resetStreak()
@@ -285,6 +299,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             tracker.lastWorldSwitchTs = nil
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
             if st.worldNoBtnTicks >= 2 then
+                st.featureAbsent = true
+                nav.persistSet(r, "intel_cleared_until_ts", os.time() + 3600)
                 if summary and type(summary.skippedFeatures) == "table" then
                     summary.skippedFeatures[#summary.skippedFeatures + 1] = "lighthouse_intel"
                 end
@@ -424,9 +440,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 end
             end
 
-            -- No more claimable or dispatchable pins visible on Intel map
+            -- No more claimable or dispatchable pins visible on Intel map -> stamina Intel tasks 100% cleared!
+            -- Wave 56.79 (ISS-0f8fdb46 / hsqsl#99): Persist `intel_cleared_until_ts` (1500s) even when `claimed+dispatched>0`
+            -- earlier in this visit so `world_gather` immediately unlocks ONLY AFTER all stamina Intel tasks finish!
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
+                st.allPinsCleared = true
+                local clearedTtl = 1500
+                nav.persistSet(r, "intel_cleared_until_ts", os.time() + clearedTtl)
+                r.trace("intel_stamina_tasks_cleared", {
+                    reason = "all_pins_cleared",
+                    claimed = st.claimed,
+                    dispatched = st.dispatched,
+                    clearedTtlSec = clearedTtl,
+                })
                 if st.claimed == 0 and st.dispatched == 0 then
                     local emptyUntil = os.time() + 300
                     tracker.intelEmptyUntilTs = emptyUntil
@@ -525,12 +552,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
         -- 0. STRICT ZERO-DIAMOND STAMINA GUARD: if shortage / get-more / diamond modal pops up, abort cleanly!
+        --    Wave 56.79 (ISS-0f8fdb46): Stamina is depleted -> persist `intel_stamina_low_until_ts` & `intel_cleared_until_ts`
+        --    (1800s regen window) so long-duration `world_gather` immediately unlocks without starving marches!
         if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             or (not nav.isOnCityOrWorldHud(r, anchors)
                 and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
             st.staminaLow = true
+            local staminaRegenSec = 1800
+            nav.persistSet(r, "intel_stamina_low_until_ts", os.time() + staminaRegenSec)
+            nav.persistSet(r, "intel_cleared_until_ts", os.time() + staminaRegenSec)
             nav.tryBackOrClose(r, tracker, { anchors = anchors })
-            r.trace("intel_stamina_guard_abort", {})
+            r.trace("intel_stamina_guard_abort", { staminaRegenSec = staminaRegenSec })
+            r.trace("intel_stamina_tasks_cleared", {
+                reason = "stamina_depleted",
+                claimed = st.claimed,
+                dispatched = st.dispatched,
+                clearedTtlSec = staminaRegenSec,
+            })
             st.exitTicks = 0
             return sExit
         end
@@ -933,7 +971,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         onQueueFull = function(_r, fullSec)
             solo.queueFullCooldownSec = tonumber(fullSec) or 0
         end,
-        onFinish = function(reason, meta)
+        onFinish = function(_r, reason, meta)
             solo.lastReason = reason
             if type(meta) == "table" and tonumber(meta.cooldownSec) and tonumber(meta.cooldownSec) > 0 then
                 solo.queueFullCooldownSec = tonumber(meta.cooldownSec)

@@ -88,7 +88,7 @@ end
 
 function M.isDailyTodoOpen(r, anchors)
     if not anchors then return false end
-    return (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
+    return nav.isQuickQueueDailyTabActive(r, anchors)
         or (anchors.btn_qq_daily_todo_claim_green and r.exists("btn_qq_daily_todo_claim_green", { quiet = true }))
         or false
 end
