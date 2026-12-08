@@ -220,6 +220,7 @@ function M.registerMercDuelFlow(rt, tracker, anchors, opts)
         duelTabTapped = false,
         waitTicks = 0,
         exitTicks = 0,
+        lockPersisted = false,
         outcome = "unknown",
         work = { actions = 0 },
     }
@@ -229,8 +230,27 @@ function M.registerMercDuelFlow(rt, tracker, anchors, opts)
         st.duelTabTapped = false
         st.waitTicks = 0
         st.exitTicks = 0
+        st.lockPersisted = false
         st.outcome = "unknown"
         st.work.actions = 0
+    end
+
+    local function persistNotOpen(r, reason)
+        st.outcome = "merc_not_open"
+        if not st.lockPersisted then
+            st.lockPersisted = true
+            nav.persistSet(r, "merc_duel_done_ts", os.time())
+            r.trace("merc_not_open", {
+                actions = st.work.actions,
+                cooldownSec = MERC_DUEL_COOLDOWN_SEC,
+                reason = reason or "not_open",
+            })
+            r.trace("duel_not_open", {
+                actions = st.work.actions,
+                cooldownSec = MERC_DUEL_COOLDOWN_SEC,
+                reason = reason or "not_open",
+            })
+        end
     end
 
     local function finish(r, reason)
@@ -258,7 +278,7 @@ function M.registerMercDuelFlow(rt, tracker, anchors, opts)
                 r.trace("merc_duel_open_tab", {})
                 return
             end
-            st.outcome = "merc_not_open"
+            persistNotOpen(r, "duel_tab_no_screen")
             st.exitTicks = 0
             return sExit
         end
@@ -271,12 +291,13 @@ function M.registerMercDuelFlow(rt, tracker, anchors, opts)
                     return
                 end
             else
+                persistNotOpen(r, "events_entry_absent")
                 return finish(r, "merc_not_open")
             end
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 4 then
-            st.outcome = "merc_not_open"
+            persistNotOpen(r, "enter_wait_timeout")
             st.exitTicks = 0
             return sExit
         end
@@ -293,13 +314,16 @@ function M.registerMercDuelFlow(rt, tracker, anchors, opts)
         if status == "dry_commit" or status == "claimed" or status == "not_open"
             or status == "locked" or status == "hazard_blocked" then
             st.outcome = status
+            if status == "not_open" or status == "locked" then
+                st.lockPersisted = true
+            end
             r.trace("merc_duel_act_finish", { outcome = status, detail = detail })
             st.exitTicks = 0
             return sExit
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 3 then
-            st.outcome = "merc_not_open"
+            persistNotOpen(r, "act_wait_timeout")
             st.exitTicks = 0
             return sExit
         end

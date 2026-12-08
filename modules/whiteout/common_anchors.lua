@@ -1330,12 +1330,13 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "top_left",
     },
-    -- Wave 56.50 (Ops Wave 15 / M_alliance / ISS-3cedd887): Alliance Territory & Warehouse anchors
-    -- extracted strictly from lossless 1440x3200 PNGs (`p5_phone_alliance_02_hub/03_territory/04_warehouse.png`); 0% FP across 500 3-res PNGs!
+    -- Wave 56.50 (Ops Wave 15 / M_alliance / ISS-3cedd887) + Wave 56.88 (Ops Wave 53): Alliance Territory & Warehouse anchors
+    -- extracted strictly from lossless 1440x3200 PNGs (`p5_phone_alliance_02_hub/03_territory/04_warehouse.png`);
+    -- W56.88 widens `btn_alliance_territory_tile` `y1: 1639->1480` to cover 16:9 (`y=1603`) & 720p (`y=801`) no-notch `-138px` offset!
     btn_alliance_territory_tile = {
         mainColor = "0x00DAFC",
         offsets = "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
-        region = { 69, 1639, 261, 1846 },
+        region = { 69, 1480, 261, 1846 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -1380,12 +1381,13 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "center",
     },
-    -- Wave 56.54 (Ops Wave 19 / N_auto_rally / ISS-6639e52a): Alliance War & 8h Auto-Join Rally anchors
-    -- extracted strictly from lossless 1440x3200 PNGs (`p5_phone_auto_rally_01..03.png`); ALL 5 verified 0% FP across 500 3-res PNGs!
+    -- Wave 56.54 (Ops Wave 19 / N_auto_rally / ISS-6639e52a) + Wave 56.88 (Ops Wave 53): Alliance War & 8h Auto-Join Rally anchors
+    -- extracted strictly from lossless 1440x3200 PNGs (`p5_phone_auto_rally_01..03.png`);
+    -- W56.88 widens `btn_alliance_war_tile` `y1: 1364->1200` to cover 16:9 (`y=1312`) & 720p (`y=656`) no-notch `-138px` offset!
     btn_alliance_war_tile = {
         mainColor = "0x00DBFD",
         offsets = "-104|16|0xD97E16,-59|-16|0x04519B,-30|47|0xE8FCFB,-74|16|0xA0AECD,-119|-47|0x00DBFD,-119|78|0x07DAFC,0|-47|0x00DBFD",
-        region = { 59, 1364, 256, 1571 },
+        region = { 59, 1200, 256, 1571 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,

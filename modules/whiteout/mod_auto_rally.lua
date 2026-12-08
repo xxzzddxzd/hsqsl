@@ -130,9 +130,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
     end
 
     if isUnalliedScreen(r, anchors) then
-        if type(r.persistSet) == "function" then
-            r.persistSet("auto_rally_enabled_ts", os.time())
-        end
+        nav.persistSet(r, "auto_rally_enabled_ts", os.time())
         r.trace("auto_rally_no_alliance", {})
         return "no_alliance", "unallied"
     end
@@ -168,7 +166,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
                         y = math.floor(ty + 0.5),
                     })
                 end
-                local prevTs = (type(r.persistGet) == "function") and (tonumber(r.persistGet("auto_rally_enabled_ts")) or 0) or 0
+                local prevTs = tonumber(nav.persistGet(r, "auto_rally_enabled_ts")) or 0
                 local ok, tag = r.tap(tx, ty, {
                     raw = true,
                     commit = commitFlag,
@@ -190,9 +188,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
                     if summary then
                         summary.autoRallyActivations = (summary.autoRallyActivations or 0) + 1
                     end
-                    if type(r.persistSet) == "function" then
-                        r.persistSet("auto_rally_enabled_ts", os.time())
-                    end
+                    nav.persistSet(r, "auto_rally_enabled_ts", os.time())
                     local evt = prevTs > 0 and "auto_rally_renewed" or "auto_rally_enabled"
                     r.trace(evt, {
                         count = state.activations,
@@ -204,9 +200,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
         end
 
         -- Already Active! Do NOT tap left `停止`; persist 7.5h cooldown & close popup cleanly!
-        if type(r.persistSet) == "function" then
-            r.persistSet("auto_rally_enabled_ts", os.time())
-        end
+        nav.persistSet(r, "auto_rally_enabled_ts", os.time())
         r.trace("auto_rally_already_active", { cooldownSec = AUTO_RALLY_RENEW_SEC })
         return "already_active", "enable_btn_inactive"
     end
@@ -220,9 +214,7 @@ function M.stepAutoRally(r, anchors, tracker, state, opts)
             r.trace("auto_rally_open_setting", {})
             return "opened_setting", "btn_alliance_war_auto_join"
         end
-        if type(r.persistSet) == "function" then
-            r.persistSet("auto_rally_enabled_ts", os.time())
-        end
+        nav.persistSet(r, "auto_rally_enabled_ts", os.time())
         r.trace("auto_rally_locked", { reason = "auto_join_btn_absent" })
         return "locked", "auto_join_btn_absent"
     end
@@ -248,6 +240,7 @@ function M.registerAutoRallyFlow(rt, tracker, anchors, opts)
         warTapped = false,
         waitTicks = 0,
         exitTicks = 0,
+        lockPersisted = false,
         outcome = "unknown",
         work = { activations = 0, autoJoinTapped = false },
     }
@@ -257,9 +250,22 @@ function M.registerAutoRallyFlow(rt, tracker, anchors, opts)
         st.warTapped = false
         st.waitTicks = 0
         st.exitTicks = 0
+        st.lockPersisted = false
         st.outcome = "unknown"
         st.work.activations = 0
         st.work.autoJoinTapped = false
+    end
+
+    local function persistLocked(r, reason)
+        st.outcome = "auto_rally_locked"
+        if not st.lockPersisted then
+            st.lockPersisted = true
+            nav.persistSet(r, "auto_rally_enabled_ts", os.time())
+            r.trace("auto_rally_locked", {
+                reason = reason or "locked",
+                cooldownSec = AUTO_RALLY_RENEW_SEC,
+            })
+        end
     end
 
     local function finish(r, reason)
@@ -288,12 +294,13 @@ function M.registerAutoRallyFlow(rt, tracker, anchors, opts)
                 r.trace("auto_rally_open_war", {})
                 return sAct
             end
-            st.outcome = "auto_rally_locked"
+            persistLocked(r, "war_tile_absent")
             st.exitTicks = 0
             return sExit
         end
         if nav.isInCity(r, anchors) and anchors.hud_btn_alliance then
             if st.enterTries >= 2 then
+                persistLocked(r, "alliance_entry_unavailable")
                 return finish(r, "auto_rally_locked")
             end
             st.enterTries = st.enterTries + 1
@@ -304,6 +311,7 @@ function M.registerAutoRallyFlow(rt, tracker, anchors, opts)
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 4 then
+            persistLocked(r, "enter_wait_timeout")
             st.exitTicks = 0
             return sExit
         end
@@ -324,13 +332,16 @@ function M.registerAutoRallyFlow(rt, tracker, anchors, opts)
         if status == "enabled" or status == "already_active" or status == "dry_commit"
             or status == "no_alliance" or status == "locked" or status == "hazard_blocked" then
             st.outcome = status
+            if status == "already_active" or status == "no_alliance" or status == "locked" or status == "enabled" then
+                st.lockPersisted = true
+            end
             r.trace("auto_rally_act_finish", { outcome = status, detail = detail })
             st.exitTicks = 0
             return sExit
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 3 then
-            st.outcome = "auto_rally_locked"
+            persistLocked(r, "act_wait_timeout")
             st.exitTicks = 0
             return sExit
         end

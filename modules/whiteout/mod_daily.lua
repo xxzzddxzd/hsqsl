@@ -596,6 +596,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         activityChestsClaimed = 0,
         tabSwitchTries = 0,
         checkedGrowth = false,
+        recognizedMissionsModal = false,
         dailyFadeSettleTicks = 0,
         growthSwitchSettleTicks = 0,
         chapterFadeSettleTicks = 0,
@@ -610,6 +611,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
+        st.recognizedMissionsModal = false
         st.dailyFadeSettleTicks = 0
         st.growthSwitchSettleTicks = 0
         st.chapterFadeSettleTicks = 0
@@ -737,6 +739,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 or (hasMissionsHeader and not st.checkedGrowth))
 
         if onDailyTab then
+            st.recognizedMissionsModal = true
             if st.claimed < maxMissionClaims then
                 local claimAnchor = nil
                 if anchors.btn_missions_claim_all_green
@@ -824,12 +827,21 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            r.trace("daily_missions_done", { claimed = st.claimed, checkedGrowth = st.checkedGrowth })
+            local dailyDoneReason = (st.claimed > 0) and "claimed"
+                or (st.checkedGrowth and "all_already_claimed" or nil)
+            r.trace("daily_missions_done", {
+                claimed = st.claimed,
+                checkedGrowth = st.checkedGrowth,
+                reason = dailyDoneReason,
+            })
             st.exitTicks = 0
             return sExit
         end
 
         if not nav.isInCity(r, anchors) and (hasDailyTabInactive or st.checkedGrowth or anchors.missions_tab_daily_inactive) then
+            if hasDailyTabInactive then
+                st.recognizedMissionsModal = true
+            end
             if st.claimed < maxMissionClaims then
                 local gClaimAnchor = nil
                 if anchors.btn_missions_claim_all_green
@@ -863,7 +875,12 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                     r.sleep(450)
                     return
                 end
-                r.trace("growth_missions_done", { claimed = st.claimed })
+                local growthDoneReason = (st.claimed > 0) and "claimed"
+                    or (st.recognizedMissionsModal and "all_already_claimed" or nil)
+                r.trace("growth_missions_done", {
+                    claimed = st.claimed,
+                    reason = growthDoneReason,
+                })
                 st.exitTicks = 0
                 return sExit
             end

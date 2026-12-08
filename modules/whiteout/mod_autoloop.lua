@@ -331,7 +331,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
         return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -503,6 +503,8 @@ function M.register(rt, tracker, anchors, opts)
     local maxSliceExploreStageSec = tonumber(opts.maxSliceExploreStageSec) or 42
     local maxExploreNextStageSliceSec = tonumber(opts.maxExploreNextStageSliceSec) or 40
     local exploreLateDeferredTraced = false
+    local maxSlicePeriodicSec = tonumber(opts.maxSlicePeriodicSec) or 72
+    local periodicLateDeferredTraced = false
     local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function"
         and opts.getSliceElapsedSec
         or function()
@@ -515,6 +517,9 @@ function M.register(rt, tracker, anchors, opts)
     local sliceExploreBudgetEnabled = (opts.disableSliceExploreBudget ~= true)
         and (not soloMod or isAutoloopWave40Solo)
         and (maxSliceExploreStageSec > 0)
+    local slicePeriodicBudgetEnabled = (opts.disableSlicePeriodicBudget ~= true)
+        and (not soloMod or isAutoloopWave40Solo)
+        and (maxSlicePeriodicSec > 0)
     local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
     tracker.sliceStartHits = sliceStartHits
     tracker.reconnectTapsInSlice = 0
@@ -724,6 +729,21 @@ function M.register(rt, tracker, anchors, opts)
             local storeUntil = storeDoneSaved + 14400
             if os.time() < storeUntil then
                 setEmptyUntil("store", math.max(tonumber(emptyUntilTs["store"]) or 0, storeUntil))
+            end
+        end
+        local periodicTsSpecs = {
+            { persistKey = "trap_joy_done_ts", modKey = "trap_joy", ttl = 10800 },
+            { persistKey = "auto_rally_enabled_ts", modKey = "auto_rally", ttl = 27000 },
+            { persistKey = "merc_duel_done_ts", modKey = "merc_duel", ttl = 10800 },
+        }
+        for i = 1, #periodicTsSpecs do
+            local sp = periodicTsSpecs[i]
+            local savedTs = tonumber(nav.persistGet(rt, sp.persistKey))
+            if type(savedTs) == "number" and savedTs > 0 then
+                local untilTs = savedTs + sp.ttl
+                if os.time() < untilTs then
+                    setEmptyUntil(sp.modKey, math.max(tonumber(emptyUntilTs[sp.modKey]) or 0, untilTs))
+                end
             end
         end
         -- Wave 56.73 (Ops Wave 38 / ISS-db1e1385 + ISS-bf9d4650): One-shot migration on upgrade from v1.50.72 -> v1.50.73
@@ -1014,6 +1034,7 @@ function M.register(rt, tracker, anchors, opts)
             or baseSec
         markCooldown("guide", 75, math.min(remSec, 240))
         markCooldown("furnace", (tracker.speedupsExhausted or not buildSpAllowed) and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
+        standbyWokenInSlice["furnace"] = true
         if r then
             if busyOpts.silent == true then
                 r.trace("furnace_post_upgrade_busy_lock", {
@@ -1054,6 +1075,7 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistSet(rt, "troops_busy_until_ts", targetUntil)
         end
         markCooldown("troops", math.max(90, math.floor(sec / 2)), sec)
+        standbyWokenInSlice["troops"] = true
         if r then
             r.trace("troops_busy_cooldown", { source = source or "all_barracks_busy", cooldownSec = sec, streak = streak })
         end
@@ -1086,6 +1108,7 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistSet(rt, "research_busy_until_ts", targetUntil)
         end
         markCooldown("research", math.max(105, math.floor(sec / 2)), sec)
+        standbyWokenInSlice["research"] = true
         if r then
             r.trace("research_busy_cooldown", { source = source or "busy", cooldownSec = sec, streak = streak })
         end
@@ -1968,6 +1991,14 @@ function M.register(rt, tracker, anchors, opts)
         return hubState
     end)
 
+    local function hasVisibleMissionClaimAnchor(r, anc)
+        return (anc.btn_missions_claim_all_green and r.exists("btn_missions_claim_all_green", { quiet = true }))
+            or (anc.btn_mission_claim_green and r.exists("btn_mission_claim_green", { quiet = true }))
+            or (anc.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
+            or (anc.missions_tab_growth_inactive_red and r.exists("missions_tab_growth_inactive_red", { quiet = true }))
+            or false
+    end
+
     rt.state(sQqDailyAct, function(r)
         local delay = tracker.actionDelayMs
         if not nav.isQuickQueueOpen(r, anchors) then
@@ -1991,6 +2022,41 @@ function M.register(rt, tracker, anchors, opts)
                 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                 r.trace("qq_daily_handoff", { target = "explore", claimed = c })
                 return sExploreEnter
+            end
+            -- Wave 56.88 (Ops Wave 53 / mumu2_205439): Tapping `btn_qq_daily_todo_claim_green` on `每日活跃激励` jumps
+            -- straight onto `missions_header_daily` even when all mission rows are already claimed! Hand off ONLY if a
+            -- visible green claim/growth-red anchor is present; otherwise close cleanly via `<` so `autoloop_hub` NEVER
+            -- dispatches a doomed `missions_resume` deepEmpty visit!
+            if c > 0 and not nav.isInCity(r, anchors) then
+                local hasWilderness = anchors.modal_wilderness_explore_close_x
+                    and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+                local onMissionsNow = (not hasWilderness)
+                    and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+                        or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
+                if onMissionsNow then
+                    if allowDaily and isPolicyModuleEnabled(r, "missions") and not isEmptyLocked("missions")
+                        and hasVisibleMissionClaimAnchor(r, anchors) then
+                        resetQqDaily()
+                        clearCooldown("missions")
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                        r.trace("qq_daily_handoff", { target = "missions", claimed = c })
+                        return sMissionsEnter
+                    end
+                    tracker.lastQqDailyExitRound = currentRound()
+                    if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_dismiss_empty_missions" }) then
+                        nav.tryBackOrClose(r, tracker, { anchors = anchors })
+                    end
+                    resetQqDaily()
+                    nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                    r.trace("qq_daily_sweep_done", {
+                        claimed = c,
+                        cooldownSec = 900,
+                        reason = "claimed",
+                        closedSubscreen = "missions_empty",
+                    })
+                    return hubState
+                end
+                tracker.lastQqDailyExitRound = currentRound()
             end
             local cdSec = c > 0 and 900 or 300
             resetQqDaily()
@@ -2149,6 +2215,16 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onBusy = function(r, reason)
             markTroopsBusy(r, reason)
+        end,
+        onDone = function(r, reason, trained)
+            standbyWokenInSlice["troops"] = true
+            if (tonumber(trained) or 0) == 0
+                and type(reason) == "string"
+                and (string.find(reason, "already_training", 1, true) ~= nil
+                    or string.find(reason, "busy", 1, true) ~= nil)
+                and not isTroopsBusyLocked() then
+                markTroopsBusy(r, reason)
+            end
         end,
         onQuickQueueBusyHandoff = function(r, caller, busyReason)
             return inspectOpenQuickQueueHandoff(r, caller, busyReason)
@@ -2579,15 +2655,22 @@ function M.register(rt, tracker, anchors, opts)
         if customCooldown ~= false then
             markCooldown(countKey or key, customCooldown, customPersistSec)
         end
+        -- Wave 56.88 (Ops Wave 53 / mumu1_205355): Once any Quick-Queue core pillar (`furnace`/`research`/`troops`)
+        -- has already been dispatched in this 90s slice, mark it in `standbyWokenInSlice` so `autoloop_standby_wake`
+        -- NEVER wakes the exact same QQ module again 12s later in the same slice!
+        local dispatchGroup = countKey or key
+        if QQ_STANDBY_MODULES[dispatchGroup] then
+            standbyWokenInSlice[dispatchGroup] = true
+        end
         if countKey and summary.dispatched[countKey] ~= nil then
             summary.dispatched[countKey] = summary.dispatched[countKey] + 1
         end
-        if (countKey or key) == "gather" then
+        if dispatchGroup == "gather" then
             nav.persistSet(r, "last_gather_dispatch_ts", os.time())
             nav.persistDelete(r, "gather_urgent_wake_until_ts")
             tracker.urgentGatherWake = false
         end
-        r.trace("autoloop_dispatch", { module = key, group = countKey or key, target = targetState, round = currentRound() })
+        r.trace("autoloop_dispatch", { module = key, group = dispatchGroup, target = targetState, round = currentRound() })
         return targetState
     end
 
@@ -3095,17 +3178,29 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
         end
-        -- Wave 56.13 (ISS-3f873082): When ALREADY on an open Daily Missions modal (`missions_header_daily` /
-        -- `missions_tab_daily_active`), resume `loop_missions_claim` DIRECTLY BEFORE `guide_resume` can hijack
-        -- `btn_claim_green` into `chapter_tasks`!
+        -- Wave 56.13 (ISS-3f873082) + Wave 56.88 (Ops Wave 53 / mumu2_205439): When ALREADY on an open Daily Missions
+        -- modal (`missions_header_daily` / `missions_tab_daily_active`), resume `loop_missions_claim` ONLY when `missions`
+        -- is ready/not empty-locked AND (not fresh from `qq_daily_sweep` OR a green claim / growth red-dot anchor is visible).
+        -- Otherwise immediately close the modal via `<` back arrow so neither `missions_resume` nor `guide_resume` loops!
         local hasWildernessModalEarly = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         local onDailyMissionsModal = checkCitySubscreen and not hasWildernessModalEarly
             and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
                 or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
-        if onDailyMissionsModal and allowDaily and isReady("missions") then
-            r.resetStagnation()
-            return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
+        local justFromQqDaily = (tracker.lastQqDailyExitRound ~= nil)
+            and ((currentRound() - tracker.lastQqDailyExitRound) <= 4)
+        if onDailyMissionsModal then
+            local canResumeMissions = allowDaily and isPolicyModuleEnabled(r, "missions")
+                and isReady("missions")
+                and (not justFromQqDaily or hasVisibleMissionClaimAnchor(r, anchors))
+            if canResumeMissions then
+                r.resetStagnation()
+                return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
+            end
+            if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "dismiss_gated_missions_modal" }) then
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            end
+            return
         end
 
         -- Wave 56.49 (N_store / ISS-6ab1341b) + Wave 56.81: Resume Nomadic Merchant (`游荡商人`) OR Mystery Shop (`神秘商店` -> switch tab) if already open!
@@ -3302,12 +3397,13 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "checkin_resume", sCheckinEnter, "checkin")
         end
 
-        -- ISS-MUMU2-02 guard: require `missions_header_daily` (and exclude Wilderness modal) so
-        -- monochrome blue buttons/cards on other modals can never hijack `missions_resume`.
+        -- ISS-MUMU2-02 guard + Wave 56.88: require `missions_header_daily` (excluding Wilderness modal) and honor
+        -- `justFromQqDaily` empty suppression (also handled earlier in `onDailyMissionsModal`).
         local hasWildernessModal = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         if checkCitySubscreen and not hasWildernessModal and allowDaily
             and isPolicyModuleEnabled(r, "missions") and isReady("missions")
+            and (not justFromQqDaily or hasVisibleMissionClaimAnchor(r, anchors))
             and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
@@ -3823,14 +3919,38 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
         end
 
+        -- Wave 56.88 (Ops Wave 53 / mumu2_204325): Late-slice periodic Alliance budget guard (`elapsedSec < 72s` in a
+        -- 90s slice) prevents kicking off 4-step periodic Alliance subflows (`auto_rally`, `bank_embassy`, `trap_joy`,
+        -- `merc_duel`, `mobilization`) with <18s remaining where slice EOF would cut off `sExit -> finish()`!
+        local periodicElapsedNow = slicePeriodicBudgetEnabled and getSliceElapsedSec() or 0
+        local periodicLateSlice = slicePeriodicBudgetEnabled and (periodicElapsedNow >= maxSlicePeriodicSec)
+        local function deferLatePeriodic(r, modName)
+            if not periodicLateDeferredTraced then
+                periodicLateDeferredTraced = true
+                r.trace("periodic_late_slice_deferred", {
+                    module = modName,
+                    elapsedSec = periodicElapsedNow,
+                    limitSec = maxSlicePeriodicSec,
+                })
+            end
+        end
+
         -- Wave 56.54 (N_auto_rally / ISS-6639e52a): Low-overhead 7.5h periodic Auto-Join Rally activation/renewal!
         if allowAutoRally and isReady("auto_rally") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "auto_rally", sAutoRallyEnter, "auto_rally", 2400, 27000)
+            if periodicLateSlice then
+                deferLatePeriodic(r, "auto_rally")
+            else
+                return dispatchTo(r, "auto_rally", sAutoRallyEnter, "auto_rally", 2400, 27000)
+            end
         end
 
         -- Wave 56.55 (N_bank_embassy / ISS-d7e35e8d): Low-overhead 4h periodic Embassy Help & Daily Todo green checkmarks!
         if allowBankEmbassy and isReady("bank_embassy") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "bank_embassy", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
+            if periodicLateSlice then
+                deferLatePeriodic(r, "bank_embassy")
+            else
+                return dispatchTo(r, "bank_embassy", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
+            end
         end
 
         -- Wave 56.56 (N_player / ISS-6f2cc729): Low-overhead 6h periodic Chief Profile & Gear check!
@@ -3840,12 +3960,20 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Wave 56.58 (N_trap_joy / ISS-40ad78c1): Low-overhead 3h periodic Bear Trap & Crazy Joe check!
         if allowTrapJoy and isReady("trap_joy") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "trap_joy", sTrapJoyEnter, "trap_joy", 1200, 10800)
+            if periodicLateSlice then
+                deferLatePeriodic(r, "trap_joy")
+            else
+                return dispatchTo(r, "trap_joy", sTrapJoyEnter, "trap_joy", 1200, 10800)
+            end
         end
 
         -- Wave 56.59 (N_merc_duel / ISS-fd177f37): Low-overhead 3h periodic Mercenary & Alliance Duel check!
         if allowMercDuel and isReady("merc_duel") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
+            if periodicLateSlice then
+                deferLatePeriodic(r, "merc_duel")
+            else
+                return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
+            end
         end
 
         -- Wave 56.60 (N_accel_ops / ISS-ae4942b2): Low-overhead 30m–60m periodic 4-Line Free Speedup Orchestrator
@@ -3890,7 +4018,11 @@ function M.register(rt, tracker, anchors, opts)
             and select(1, modMobilization.findEventsHubEntry(r, anchors))
             and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)
                 or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))) then
-            return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
+            if periodicLateSlice then
+                deferLatePeriodic(r, "mobilization")
+            else
+                return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
+            end
         end
 
         -- 3. Idle / Cycle Watch

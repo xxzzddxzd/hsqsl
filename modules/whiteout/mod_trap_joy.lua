@@ -226,6 +226,7 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
         specialTabTapped = false,
         waitTicks = 0,
         exitTicks = 0,
+        lockPersisted = false,
         outcome = "unknown",
         work = { actions = 0 },
     }
@@ -236,8 +237,35 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
         st.specialTabTapped = false
         st.waitTicks = 0
         st.exitTicks = 0
+        st.lockPersisted = false
         st.outcome = "unknown"
         st.work.actions = 0
+    end
+
+    local function persistLockedOrNotOpen(r, outcome, reason)
+        st.outcome = outcome
+        if not st.lockPersisted then
+            st.lockPersisted = true
+            nav.persistSet(r, "trap_joy_done_ts", os.time())
+            if outcome == "trap_not_open" then
+                r.trace("trap_not_open", {
+                    actions = st.work.actions,
+                    cooldownSec = TRAP_JOY_COOLDOWN_SEC,
+                    reason = reason or "not_open",
+                })
+                r.trace("joy_not_open", {
+                    actions = st.work.actions,
+                    cooldownSec = TRAP_JOY_COOLDOWN_SEC,
+                    reason = reason or "not_open",
+                })
+            else
+                r.trace("trap_joy_locked", {
+                    actions = st.work.actions,
+                    cooldownSec = TRAP_JOY_COOLDOWN_SEC,
+                    reason = reason or "locked",
+                })
+            end
+        end
     end
 
     local function finish(r, reason)
@@ -274,7 +302,7 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
                 r.trace("trap_joy_open_special_tab", {})
                 return sAct
             end
-            st.outcome = "trap_not_open"
+            persistLockedOrNotOpen(r, "trap_not_open", "special_tab_no_trap")
             st.exitTicks = 0
             return sExit
         end
@@ -287,12 +315,13 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
                 r.trace("trap_joy_open_territory", {})
                 return
             end
-            st.outcome = "trap_joy_locked"
+            persistLockedOrNotOpen(r, "trap_joy_locked", "territory_tile_absent")
             st.exitTicks = 0
             return sExit
         end
         if nav.isInCity(r, anchors) and anchors.hud_btn_alliance then
             if st.enterTries >= 2 then
+                persistLockedOrNotOpen(r, "trap_joy_locked", "alliance_entry_unavailable")
                 return finish(r, "trap_joy_locked")
             end
             st.enterTries = st.enterTries + 1
@@ -303,6 +332,7 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 4 then
+            persistLockedOrNotOpen(r, "trap_not_open", "enter_wait_timeout")
             st.exitTicks = 0
             return sExit
         end
@@ -319,13 +349,16 @@ function M.registerTrapJoyFlow(rt, tracker, anchors, opts)
         if status == "dry_commit" or status == "claimed" or status == "not_open"
             or status == "locked" or status == "hazard_blocked" then
             st.outcome = status
+            if status == "not_open" or status == "locked" then
+                st.lockPersisted = true
+            end
             r.trace("trap_joy_act_finish", { outcome = status, detail = detail })
             st.exitTicks = 0
             return sExit
         end
         st.waitTicks = st.waitTicks + 1
         if st.waitTicks >= 3 then
-            st.outcome = "trap_not_open"
+            persistLockedOrNotOpen(r, "trap_not_open", "act_wait_timeout")
             st.exitTicks = 0
             return sExit
         end

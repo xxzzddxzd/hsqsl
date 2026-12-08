@@ -1074,6 +1074,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
     local onEmptyVisit = opts.onEmptyVisit
     local onResourceShortage = opts.onResourceShortage
     local onBusy = opts.onBusy
+    local onDone = opts.onDone
     local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
     local maxBarracks = tonumber(opts.maxBarracks) or 3
     local delay = tracker.actionDelayMs
@@ -1085,6 +1086,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
     local st = {
         trainedThisVisit = 0,
         ticks = 0,
+        barracksNoBtnTicks = 0,
         openTries = 0,
         tabSwitchTries = 0,
         exitTicks = 0,
@@ -1095,7 +1097,9 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         tierSelected = false,
         tierStripSwiped = false,
         fromDoneCheck = false,
+        refilledThisVisit = false,
         sawBusy = false,
+        busyReported = false,
         shortageHit = false,
         exitReason = nil,
     }
@@ -1106,9 +1110,11 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         local wasBusy = st.sawBusy
             or string.find(finalReason, "busy", 1, true) ~= nil
             or string.find(finalReason, "already_training", 1, true) ~= nil
+        local busyReported = st.busyReported
         local wasShortage = st.shortageHit or finalReason == "resource_shortage"
         st.trainedThisVisit = 0
         st.ticks = 0
+        st.barracksNoBtnTicks = 0
         st.openTries = 0
         st.tabSwitchTries = 0
         st.exitTicks = 0
@@ -1119,7 +1125,9 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         st.tierSelected = false
         st.tierStripSwiped = false
         st.fromDoneCheck = false
+        st.refilledThisVisit = false
         st.sawBusy = false
+        st.busyReported = false
         st.shortageHit = false
         st.exitReason = nil
         tracker.resetStreak()
@@ -1127,9 +1135,16 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if trained == 0 then
             if wasShortage and type(onResourceShortage) == "function" then
                 onResourceShortage(r, finalReason)
-            elseif not wasBusy and type(onEmptyVisit) == "function" then
+            elseif wasBusy then
+                if not busyReported and type(onBusy) == "function" then
+                    onBusy(r, finalReason)
+                end
+            elseif type(onEmptyVisit) == "function" then
                 onEmptyVisit(r, finalReason)
             end
+        end
+        if type(onDone) == "function" then
+            onDone(r, finalReason, trained)
         end
         if nextState then return nextState end
         r.succeed("quick_troops_complete")
@@ -1149,6 +1164,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
             or (not hasTopBackArrow and not onCityHud and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
             st.ticks = 0
+            st.barracksNoBtnTicks = 0
+            st.refilledThisVisit = false
             st.trainTapped = false
             st.trainVerifyTicks = 0
             st.tierSelected = false
@@ -1185,6 +1202,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
                 nav.persistDelete(r, "troops_busy_streak")
                 st.ticks = 0
+                st.barracksNoBtnTicks = 0
+                st.refilledThisVisit = false
                 st.openTries = 0
                 st.fromDoneCheck = true
                 st.trainTapped = false
@@ -1201,6 +1220,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
                     nav.persistDelete(r, "troops_busy_streak")
                     st.ticks = 0
+                    st.barracksNoBtnTicks = 0
+                    st.refilledThisVisit = false
                     st.openTries = 0
                     st.fromDoneCheck = false
                     st.trainTapped = false
@@ -1213,6 +1234,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 end
                 st.sawBusy = true
                 if type(onBusy) == "function" then
+                    st.busyReported = true
                     onBusy(r, "remaining_barracks_busy_or_unbuilt")
                 end
                 local handoff = type(onQuickQueueBusyHandoff) == "function"
@@ -1221,12 +1243,15 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     local trained = st.trainedThisVisit
                     st.trainedThisVisit = 0
                     st.ticks = 0
+                    st.barracksNoBtnTicks = 0
+                    st.refilledThisVisit = false
                     st.openTries = 0
                     st.fromDoneCheck = false
                     st.tabSwitchTries = 0
                     st.skipTopUnbuilt = false
                     st.triedMarksmanFallback = false
                     st.sawBusy = false
+                    st.busyReported = false
                     tracker.resetStreak()
                     r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
                     return handoff
@@ -1238,6 +1263,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
                 nav.persistDelete(r, "troops_busy_streak")
                 st.ticks = 0
+                st.barracksNoBtnTicks = 0
+                st.refilledThisVisit = false
                 st.openTries = 0
                 st.fromDoneCheck = false
                 st.trainTapped = false
@@ -1250,6 +1277,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             end
             st.sawBusy = true
             if type(onBusy) == "function" then
+                st.busyReported = true
                 onBusy(r, "all_barracks_busy")
             end
             local handoff = type(onQuickQueueBusyHandoff) == "function"
@@ -1258,11 +1286,14 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 local trained = st.trainedThisVisit
                 st.trainedThisVisit = 0
                 st.ticks = 0
+                st.barracksNoBtnTicks = 0
+                st.refilledThisVisit = false
                 st.openTries = 0
                 st.tabSwitchTries = 0
                 st.skipTopUnbuilt = false
                 st.triedMarksmanFallback = false
                 st.sawBusy = false
+                st.busyReported = false
                 tracker.resetStreak()
                 r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
                 return handoff
@@ -1338,6 +1369,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.exitTicks = 0
                     return sExit
                 end
+                st.refilledThisVisit = true
+                st.barracksNoBtnTicks = 0
                 st.ticks = 0
                 return
             end
@@ -1411,6 +1444,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))) then
             if stepSelectTroopTier(r, st, targetTier, delay) then
                 st.ticks = 0
+                st.barracksNoBtnTicks = 0
                 return
             end
         end
@@ -1419,6 +1453,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             st.trainTapped = true
             st.trainVerifyTicks = 0
             st.ticks = 0
+            st.barracksNoBtnTicks = 0
             r.resetStagnation()
             r.trace("quick_troops_train_tap", {
                 visit = st.trainedThisVisit + 1,
@@ -1427,8 +1462,9 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if targetTier > 0 and st.tierSelected and anchors.barracks_screen_marker
-            and r.exists("barracks_screen_marker", { quiet = true }) then
+        local onBarracksNow = anchors.barracks_screen_marker
+            and r.exists("barracks_screen_marker", { quiet = true }) or false
+        if targetTier > 0 and st.tierSelected and onBarracksNow then
             r.trace("quick_troops_target_tier_locked", { targetTier = targetTier })
             st.sawBusy = true
             st.exitReason = "target_tier_locked"
@@ -1441,12 +1477,14 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if not hasTopBackArrow and anchors.btn_building_radial_train
             and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
             st.ticks = 0
+            st.barracksNoBtnTicks = 0
             return
         end
 
         -- Unbuilt Barracks empty-plot `建造` CTA (e.g. `矛兵营` 1s build unlocked at Furnace Lv.9)
         if anchors.btn_build_bottom and r.tapAnchor("btn_build_bottom", { quiet = true, afterMs = delay + 750 }) then
             st.ticks = 0
+            st.barracksNoBtnTicks = 0
             r.trace("quick_troops_build_barracks", {})
             return
         end
@@ -1455,21 +1493,43 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             if anchors[handName] then
                 local hpx, hpy, hm = r.find(handName, { quiet = true })
                 if hpx and not (hpx > 1050 and hpy > 2150) and not (hpx > 1140 and hpy < 850) then
+                    local sy = (hm and hm.scaleY and hm.scaleY > 0) and hm.scaleY or (select(2, r.getScale()) or 1.0)
                     tracker.tapMatch(r, anchors, handName, hpx, hpy, hm, delay + 750)
                     st.ticks = 0
-                    r.trace("quick_troops_tutorial_hand", { anchor = handName })
+                    st.barracksNoBtnTicks = 0
+                    -- Wave 56.88 (Ops Wave 53 / mumu1_205355): When tutorial hand overlays Barracks lower train CTA,
+                    -- mark `trainTapped=true` so the next frame's `barracks_training_progress_bar` confirms `trained=1`
+                    -- instead of misclassifying our own newly started training as `barracks_already_training`!
+                    local tappedTrainCta = onBarracksNow and (hpy >= (1900 * sy))
+                    if tappedTrainCta then
+                        st.trainTapped = true
+                        st.trainVerifyTicks = 0
+                    end
+                    r.trace("quick_troops_tutorial_hand", {
+                        anchor = handName,
+                        trainCta = tappedTrainCta or nil,
+                        y = hpy,
+                    })
                     return
                 end
             end
         end
 
-        if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
-            st.ticks = st.ticks + 1
-            if st.ticks < 2 then
-                r.sleep(350)
+        -- Wave 56.88 (Ops Wave 53 / mumu1_205919): Use dedicated `st.barracksNoBtnTicks` (isolated from shortage-refill
+        -- modal fade-in `st.ticks`) so Barracks gets full settle ticks (`< 3` after refill, `< 2` normally) to render
+        -- `btn_troop_train_blue` after `modal_get_more_header` closes!
+        if onBarracksNow then
+            st.barracksNoBtnTicks = st.barracksNoBtnTicks + 1
+            local maxNoBtnSettle = st.refilledThisVisit and 3 or 2
+            if st.barracksNoBtnTicks < maxNoBtnSettle then
+                r.heartbeat("quick_troops_barracks_settle")
+                r.sleep(400)
                 return
             end
-            r.trace("quick_troops_barracks_no_btn", { trained = st.trainedThisVisit })
+            r.trace("quick_troops_barracks_no_btn", {
+                trained = st.trainedThisVisit,
+                refilled = st.refilledThisVisit,
+            })
             st.exitReason = "barracks_no_btn"
             st.exitTicks = 0
             return sExit
@@ -1501,11 +1561,14 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             r.sleep(450)
             return
         end
-        local maxEnterTicks = st.fromDoneCheck and 7 or 5
+        local maxEnterTicks = (st.fromDoneCheck or st.refilledThisVisit) and 7 or 5
         if st.ticks >= maxEnterTicks then
             st.exitReason = st.exitReason or "barracks_enter_timeout"
             st.exitTicks = 0
             return sExit
+        end
+        if hasTopBackArrow and not nav.isInCity(r, anchors) then
+            r.sleep(350)
         end
     end)
 
@@ -1513,6 +1576,9 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
                 st.ticks = 0
+                st.barracksNoBtnTicks = 0
+                st.refilledThisVisit = false
+                st.busyReported = false
                 st.openTries = 0
                 st.fromDoneCheck = false
                 st.tabSwitchTries = 0
@@ -1521,6 +1587,9 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             end
             if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill and not st.shortageHit then
                 st.ticks = 0
+                st.barracksNoBtnTicks = 0
+                st.refilledThisVisit = false
+                st.busyReported = false
                 st.openTries = 0
                 st.fromDoneCheck = false
                 st.tabSwitchTries = 0

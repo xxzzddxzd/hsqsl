@@ -3993,7 +3993,7 @@ attach = "top_left",
 btn_alliance_territory_tile = {
 mainColor = "0x00DAFC",
 offsets = "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC",
-region = { 69, 1639, 261, 1846 },
+region = { 69, 1480, 261, 1846 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -4041,7 +4041,7 @@ attach = "center",
 btn_alliance_war_tile = {
 mainColor = "0x00DBFD",
 offsets = "-104|16|0xD97E16,-59|-16|0x04519B,-30|47|0xE8FCFB,-74|16|0xA0AECD,-119|-47|0x00DBFD,-119|78|0x07DAFC,0|-47|0x00DBFD",
-region = { 59, 1364, 256, 1571 },
+region = { 59, 1200, 256, 1571 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -17584,6 +17584,7 @@ claimed = 0,
 activityChestsClaimed = 0,
 tabSwitchTries = 0,
 checkedGrowth = false,
+recognizedMissionsModal = false,
 dailyFadeSettleTicks = 0,
 growthSwitchSettleTicks = 0,
 chapterFadeSettleTicks = 0,
@@ -17597,6 +17598,7 @@ st.claimed = 0
 st.activityChestsClaimed = 0
 st.tabSwitchTries = 0
 st.checkedGrowth = false
+st.recognizedMissionsModal = false
 st.dailyFadeSettleTicks = 0
 st.growthSwitchSettleTicks = 0
 st.chapterFadeSettleTicks = 0
@@ -17707,6 +17709,7 @@ and not hasDailyTabInactive
 and (hasDailyTabActive
 or (hasMissionsHeader and not st.checkedGrowth))
 if onDailyTab then
+st.recognizedMissionsModal = true
 if st.claimed < maxMissionClaims then
 local claimAnchor = nil
 if anchors.btn_missions_claim_all_green
@@ -17781,11 +17784,20 @@ r.heartbeat("daily_missions_growth_settle")
 r.sleep(450)
 return
 end
-r.trace("daily_missions_done", { claimed = st.claimed, checkedGrowth = st.checkedGrowth })
+local dailyDoneReason = (st.claimed > 0) and "claimed"
+or (st.checkedGrowth and "all_already_claimed" or nil)
+r.trace("daily_missions_done", {
+claimed = st.claimed,
+checkedGrowth = st.checkedGrowth,
+reason = dailyDoneReason,
+})
 st.exitTicks = 0
 return sExit
 end
 if not nav.isInCity(r, anchors) and (hasDailyTabInactive or st.checkedGrowth or anchors.missions_tab_daily_inactive) then
+if hasDailyTabInactive then
+st.recognizedMissionsModal = true
+end
 if st.claimed < maxMissionClaims then
 local gClaimAnchor = nil
 if anchors.btn_missions_claim_all_green
@@ -17819,7 +17831,12 @@ r.heartbeat("daily_missions_growth_settle")
 r.sleep(450)
 return
 end
-r.trace("growth_missions_done", { claimed = st.claimed })
+local growthDoneReason = (st.claimed > 0) and "claimed"
+or (st.recognizedMissionsModal and "all_already_claimed" or nil)
+r.trace("growth_missions_done", {
+claimed = st.claimed,
+reason = growthDoneReason,
+})
 st.exitTicks = 0
 return sExit
 end
@@ -22450,6 +22467,7 @@ local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
 local onResourceShortage = opts.onResourceShortage
 local onBusy = opts.onBusy
+local onDone = opts.onDone
 local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
 local maxBarracks = tonumber(opts.maxBarracks) or 3
 local delay = tracker.actionDelayMs
@@ -22459,6 +22477,7 @@ local sExit = prefix .. "_exit"
 local st = {
 trainedThisVisit = 0,
 ticks = 0,
+barracksNoBtnTicks = 0,
 openTries = 0,
 tabSwitchTries = 0,
 exitTicks = 0,
@@ -22469,7 +22488,9 @@ trainVerifyTicks = 0,
 tierSelected = false,
 tierStripSwiped = false,
 fromDoneCheck = false,
+refilledThisVisit = false,
 sawBusy = false,
+busyReported = false,
 shortageHit = false,
 exitReason = nil,
 }
@@ -22479,9 +22500,11 @@ local trained = st.trainedThisVisit
 local wasBusy = st.sawBusy
 or string.find(finalReason, "busy", 1, true) ~= nil
 or string.find(finalReason, "already_training", 1, true) ~= nil
+local busyReported = st.busyReported
 local wasShortage = st.shortageHit or finalReason == "resource_shortage"
 st.trainedThisVisit = 0
 st.ticks = 0
+st.barracksNoBtnTicks = 0
 st.openTries = 0
 st.tabSwitchTries = 0
 st.exitTicks = 0
@@ -22492,7 +22515,9 @@ st.trainVerifyTicks = 0
 st.tierSelected = false
 st.tierStripSwiped = false
 st.fromDoneCheck = false
+st.refilledThisVisit = false
 st.sawBusy = false
+st.busyReported = false
 st.shortageHit = false
 st.exitReason = nil
 tracker.resetStreak()
@@ -22500,9 +22525,16 @@ r.trace("quick_troops_done", { reason = finalReason, trained = trained })
 if trained == 0 then
 if wasShortage and type(onResourceShortage) == "function" then
 onResourceShortage(r, finalReason)
-elseif not wasBusy and type(onEmptyVisit) == "function" then
+elseif wasBusy then
+if not busyReported and type(onBusy) == "function" then
+onBusy(r, finalReason)
+end
+elseif type(onEmptyVisit) == "function" then
 onEmptyVisit(r, finalReason)
 end
+end
+if type(onDone) == "function" then
+onDone(r, finalReason, trained)
 end
 if nextState then return nextState end
 r.succeed("quick_troops_complete")
@@ -22520,6 +22552,8 @@ if (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quie
 or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
 or (not hasTopBackArrow and not onCityHud and anchors.btn_building_radial_train and r.exists("btn_building_radial_train", { quiet = true })) then
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
 st.trainTapped = false
 st.trainVerifyTicks = 0
 st.tierSelected = false
@@ -22555,6 +22589,8 @@ if anchors.quick_queue_troop_done_check
 and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
 nav.persistDelete(r, "troops_busy_streak")
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
 st.openTries = 0
 st.fromDoneCheck = true
 st.trainTapped = false
@@ -22571,6 +22607,8 @@ if anchors.quick_queue_marksman_idle_go
 and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
 nav.persistDelete(r, "troops_busy_streak")
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
 st.openTries = 0
 st.fromDoneCheck = false
 st.trainTapped = false
@@ -22583,6 +22621,7 @@ return sTrain
 end
 st.sawBusy = true
 if type(onBusy) == "function" then
+st.busyReported = true
 onBusy(r, "remaining_barracks_busy_or_unbuilt")
 end
 local handoff = type(onQuickQueueBusyHandoff) == "function"
@@ -22591,12 +22630,15 @@ if handoff then
 local trained = st.trainedThisVisit
 st.trainedThisVisit = 0
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
 st.openTries = 0
 st.fromDoneCheck = false
 st.tabSwitchTries = 0
 st.skipTopUnbuilt = false
 st.triedMarksmanFallback = false
 st.sawBusy = false
+st.busyReported = false
 tracker.resetStreak()
 r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
 return handoff
@@ -22608,6 +22650,8 @@ if anchors.quick_queue_troop_idle_go
 and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
 nav.persistDelete(r, "troops_busy_streak")
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
 st.openTries = 0
 st.fromDoneCheck = false
 st.trainTapped = false
@@ -22620,6 +22664,7 @@ return sTrain
 end
 st.sawBusy = true
 if type(onBusy) == "function" then
+st.busyReported = true
 onBusy(r, "all_barracks_busy")
 end
 local handoff = type(onQuickQueueBusyHandoff) == "function"
@@ -22628,11 +22673,14 @@ if handoff then
 local trained = st.trainedThisVisit
 st.trainedThisVisit = 0
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
 st.openTries = 0
 st.tabSwitchTries = 0
 st.skipTopUnbuilt = false
 st.triedMarksmanFallback = false
 st.sawBusy = false
+st.busyReported = false
 tracker.resetStreak()
 r.trace("quick_troops_done", { reason = "qq_handoff:" .. tostring(handoff), trained = trained })
 return handoff
@@ -22698,6 +22746,8 @@ resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_reso
 st.exitTicks = 0
 return sExit
 end
+st.refilledThisVisit = true
+st.barracksNoBtnTicks = 0
 st.ticks = 0
 return
 end
@@ -22767,6 +22817,7 @@ and ((anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet 
 or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))) then
 if stepSelectTroopTier(r, st, targetTier, delay) then
 st.ticks = 0
+st.barracksNoBtnTicks = 0
 return
 end
 end
@@ -22774,6 +22825,7 @@ if anchors.btn_troop_train_blue and r.tapAnchor("btn_troop_train_blue", { quiet 
 st.trainTapped = true
 st.trainVerifyTicks = 0
 st.ticks = 0
+st.barracksNoBtnTicks = 0
 r.resetStagnation()
 r.trace("quick_troops_train_tap", {
 visit = st.trainedThisVisit + 1,
@@ -22781,8 +22833,9 @@ targetTier = targetTier,
 })
 return
 end
-if targetTier > 0 and st.tierSelected and anchors.barracks_screen_marker
-and r.exists("barracks_screen_marker", { quiet = true }) then
+local onBarracksNow = anchors.barracks_screen_marker
+and r.exists("barracks_screen_marker", { quiet = true }) or false
+if targetTier > 0 and st.tierSelected and onBarracksNow then
 r.trace("quick_troops_target_tier_locked", { targetTier = targetTier })
 st.sawBusy = true
 st.exitReason = "target_tier_locked"
@@ -22794,10 +22847,12 @@ and r.exists("btn_top_left_back_arrow", { quiet = true })
 if not hasTopBackArrow and anchors.btn_building_radial_train
 and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
 st.ticks = 0
+st.barracksNoBtnTicks = 0
 return
 end
 if anchors.btn_build_bottom and r.tapAnchor("btn_build_bottom", { quiet = true, afterMs = delay + 750 }) then
 st.ticks = 0
+st.barracksNoBtnTicks = 0
 r.trace("quick_troops_build_barracks", {})
 return
 end
@@ -22805,20 +22860,36 @@ for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_ha
 if anchors[handName] then
 local hpx, hpy, hm = r.find(handName, { quiet = true })
 if hpx and not (hpx > 1050 and hpy > 2150) and not (hpx > 1140 and hpy < 850) then
+local sy = (hm and hm.scaleY and hm.scaleY > 0) and hm.scaleY or (select(2, r.getScale()) or 1.0)
 tracker.tapMatch(r, anchors, handName, hpx, hpy, hm, delay + 750)
 st.ticks = 0
-r.trace("quick_troops_tutorial_hand", { anchor = handName })
+st.barracksNoBtnTicks = 0
+local tappedTrainCta = onBarracksNow and (hpy >= (1900 * sy))
+if tappedTrainCta then
+st.trainTapped = true
+st.trainVerifyTicks = 0
+end
+r.trace("quick_troops_tutorial_hand", {
+anchor = handName,
+trainCta = tappedTrainCta or nil,
+y = hpy,
+})
 return
 end
 end
 end
-if anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }) then
-st.ticks = st.ticks + 1
-if st.ticks < 2 then
-r.sleep(350)
+if onBarracksNow then
+st.barracksNoBtnTicks = st.barracksNoBtnTicks + 1
+local maxNoBtnSettle = st.refilledThisVisit and 3 or 2
+if st.barracksNoBtnTicks < maxNoBtnSettle then
+r.heartbeat("quick_troops_barracks_settle")
+r.sleep(400)
 return
 end
-r.trace("quick_troops_barracks_no_btn", { trained = st.trainedThisVisit })
+r.trace("quick_troops_barracks_no_btn", {
+trained = st.trainedThisVisit,
+refilled = st.refilledThisVisit,
+})
 st.exitReason = "barracks_no_btn"
 st.exitTicks = 0
 return sExit
@@ -22846,17 +22917,23 @@ elseif st.ticks == 4 and nav.isInCity(r, anchors) then
 r.sleep(450)
 return
 end
-local maxEnterTicks = st.fromDoneCheck and 7 or 5
+local maxEnterTicks = (st.fromDoneCheck or st.refilledThisVisit) and 7 or 5
 if st.ticks >= maxEnterTicks then
 st.exitReason = st.exitReason or "barracks_enter_timeout"
 st.exitTicks = 0
 return sExit
+end
+if hasTopBackArrow and not nav.isInCity(r, anchors) then
+r.sleep(350)
 end
 end)
 rt.state(sExit, function(r)
 if nav.isInCity(r, anchors) then
 if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
+st.busyReported = false
 st.openTries = 0
 st.fromDoneCheck = false
 st.tabSwitchTries = 0
@@ -22865,6 +22942,9 @@ return sQueue
 end
 if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill and not st.shortageHit then
 st.ticks = 0
+st.barracksNoBtnTicks = 0
+st.refilledThisVisit = false
+st.busyReported = false
 st.openTries = 0
 st.fromDoneCheck = false
 st.tabSwitchTries = 0
@@ -30398,9 +30478,7 @@ r.trace("auto_rally_hazard_blocked", { hazard = hazardName })
 return "hazard_blocked", hazardName
 end
 if isUnalliedScreen(r, anchors) then
-if type(r.persistSet) == "function" then
-r.persistSet("auto_rally_enabled_ts", os.time())
-end
+nav.persistSet(r, "auto_rally_enabled_ts", os.time())
 r.trace("auto_rally_no_alliance", {})
 return "no_alliance", "unallied"
 end
@@ -30432,7 +30510,7 @@ x = math.floor(tx + 0.5),
 y = math.floor(ty + 0.5),
 })
 end
-local prevTs = (type(r.persistGet) == "function") and (tonumber(r.persistGet("auto_rally_enabled_ts")) or 0) or 0
+local prevTs = tonumber(nav.persistGet(r, "auto_rally_enabled_ts")) or 0
 local ok, tag = r.tap(tx, ty, {
 raw = true,
 commit = commitFlag,
@@ -30454,9 +30532,7 @@ state.activations = (state.activations or 0) + 1
 if summary then
 summary.autoRallyActivations = (summary.autoRallyActivations or 0) + 1
 end
-if type(r.persistSet) == "function" then
-r.persistSet("auto_rally_enabled_ts", os.time())
-end
+nav.persistSet(r, "auto_rally_enabled_ts", os.time())
 local evt = prevTs > 0 and "auto_rally_renewed" or "auto_rally_enabled"
 r.trace(evt, {
 count = state.activations,
@@ -30466,9 +30542,7 @@ return "enabled", evt
 end
 end
 end
-if type(r.persistSet) == "function" then
-r.persistSet("auto_rally_enabled_ts", os.time())
-end
+nav.persistSet(r, "auto_rally_enabled_ts", os.time())
 r.trace("auto_rally_already_active", { cooldownSec = AUTO_RALLY_RENEW_SEC })
 return "already_active", "enable_btn_inactive"
 end
@@ -30480,9 +30554,7 @@ r.resetStagnation()
 r.trace("auto_rally_open_setting", {})
 return "opened_setting", "btn_alliance_war_auto_join"
 end
-if type(r.persistSet) == "function" then
-r.persistSet("auto_rally_enabled_ts", os.time())
-end
+nav.persistSet(r, "auto_rally_enabled_ts", os.time())
 r.trace("auto_rally_locked", { reason = "auto_join_btn_absent" })
 return "locked", "auto_join_btn_absent"
 end
@@ -30503,6 +30575,7 @@ enterTries = 0,
 warTapped = false,
 waitTicks = 0,
 exitTicks = 0,
+lockPersisted = false,
 outcome = "unknown",
 work = { activations = 0, autoJoinTapped = false },
 }
@@ -30511,9 +30584,21 @@ st.enterTries = 0
 st.warTapped = false
 st.waitTicks = 0
 st.exitTicks = 0
+st.lockPersisted = false
 st.outcome = "unknown"
 st.work.activations = 0
 st.work.autoJoinTapped = false
+end
+local function persistLocked(r, reason)
+st.outcome = "auto_rally_locked"
+if not st.lockPersisted then
+st.lockPersisted = true
+nav.persistSet(r, "auto_rally_enabled_ts", os.time())
+r.trace("auto_rally_locked", {
+reason = reason or "locked",
+cooldownSec = AUTO_RALLY_RENEW_SEC,
+})
+end
 end
 local function finish(r, reason)
 local finalReason = reason or st.outcome or "auto_rally_done"
@@ -30540,12 +30625,13 @@ r.resetStagnation()
 r.trace("auto_rally_open_war", {})
 return sAct
 end
-st.outcome = "auto_rally_locked"
+persistLocked(r, "war_tile_absent")
 st.exitTicks = 0
 return sExit
 end
 if nav.isInCity(r, anchors) and anchors.hud_btn_alliance then
 if st.enterTries >= 2 then
+persistLocked(r, "alliance_entry_unavailable")
 return finish(r, "auto_rally_locked")
 end
 st.enterTries = st.enterTries + 1
@@ -30556,6 +30642,7 @@ end
 end
 st.waitTicks = st.waitTicks + 1
 if st.waitTicks >= 4 then
+persistLocked(r, "enter_wait_timeout")
 st.exitTicks = 0
 return sExit
 end
@@ -30575,13 +30662,16 @@ end
 if status == "enabled" or status == "already_active" or status == "dry_commit"
 or status == "no_alliance" or status == "locked" or status == "hazard_blocked" then
 st.outcome = status
+if status == "already_active" or status == "no_alliance" or status == "locked" or status == "enabled" then
+st.lockPersisted = true
+end
 r.trace("auto_rally_act_finish", { outcome = status, detail = detail })
 st.exitTicks = 0
 return sExit
 end
 st.waitTicks = st.waitTicks + 1
 if st.waitTicks >= 3 then
-st.outcome = "auto_rally_locked"
+persistLocked(r, "act_wait_timeout")
 st.exitTicks = 0
 return sExit
 end
@@ -31882,6 +31972,7 @@ territoryTapped = false,
 specialTabTapped = false,
 waitTicks = 0,
 exitTicks = 0,
+lockPersisted = false,
 outcome = "unknown",
 work = { actions = 0 },
 }
@@ -31891,8 +31982,34 @@ st.territoryTapped = false
 st.specialTabTapped = false
 st.waitTicks = 0
 st.exitTicks = 0
+st.lockPersisted = false
 st.outcome = "unknown"
 st.work.actions = 0
+end
+local function persistLockedOrNotOpen(r, outcome, reason)
+st.outcome = outcome
+if not st.lockPersisted then
+st.lockPersisted = true
+nav.persistSet(r, "trap_joy_done_ts", os.time())
+if outcome == "trap_not_open" then
+r.trace("trap_not_open", {
+actions = st.work.actions,
+cooldownSec = TRAP_JOY_COOLDOWN_SEC,
+reason = reason or "not_open",
+})
+r.trace("joy_not_open", {
+actions = st.work.actions,
+cooldownSec = TRAP_JOY_COOLDOWN_SEC,
+reason = reason or "not_open",
+})
+else
+r.trace("trap_joy_locked", {
+actions = st.work.actions,
+cooldownSec = TRAP_JOY_COOLDOWN_SEC,
+reason = reason or "locked",
+})
+end
+end
 end
 local function finish(r, reason)
 local finalReason = reason or st.outcome or "trap_joy_done"
@@ -31927,7 +32044,7 @@ r.resetStagnation()
 r.trace("trap_joy_open_special_tab", {})
 return sAct
 end
-st.outcome = "trap_not_open"
+persistLockedOrNotOpen(r, "trap_not_open", "special_tab_no_trap")
 st.exitTicks = 0
 return sExit
 end
@@ -31940,12 +32057,13 @@ r.resetStagnation()
 r.trace("trap_joy_open_territory", {})
 return
 end
-st.outcome = "trap_joy_locked"
+persistLockedOrNotOpen(r, "trap_joy_locked", "territory_tile_absent")
 st.exitTicks = 0
 return sExit
 end
 if nav.isInCity(r, anchors) and anchors.hud_btn_alliance then
 if st.enterTries >= 2 then
+persistLockedOrNotOpen(r, "trap_joy_locked", "alliance_entry_unavailable")
 return finish(r, "trap_joy_locked")
 end
 st.enterTries = st.enterTries + 1
@@ -31956,6 +32074,7 @@ end
 end
 st.waitTicks = st.waitTicks + 1
 if st.waitTicks >= 4 then
+persistLockedOrNotOpen(r, "trap_not_open", "enter_wait_timeout")
 st.exitTicks = 0
 return sExit
 end
@@ -31971,13 +32090,16 @@ labelPrefix = "trap_joy",
 if status == "dry_commit" or status == "claimed" or status == "not_open"
 or status == "locked" or status == "hazard_blocked" then
 st.outcome = status
+if status == "not_open" or status == "locked" then
+st.lockPersisted = true
+end
 r.trace("trap_joy_act_finish", { outcome = status, detail = detail })
 st.exitTicks = 0
 return sExit
 end
 st.waitTicks = st.waitTicks + 1
 if st.waitTicks >= 3 then
-st.outcome = "trap_not_open"
+persistLockedOrNotOpen(r, "trap_not_open", "act_wait_timeout")
 st.exitTicks = 0
 return sExit
 end
@@ -32391,6 +32513,7 @@ enterTries = 0,
 duelTabTapped = false,
 waitTicks = 0,
 exitTicks = 0,
+lockPersisted = false,
 outcome = "unknown",
 work = { actions = 0 },
 }
@@ -32399,8 +32522,26 @@ st.enterTries = 0
 st.duelTabTapped = false
 st.waitTicks = 0
 st.exitTicks = 0
+st.lockPersisted = false
 st.outcome = "unknown"
 st.work.actions = 0
+end
+local function persistNotOpen(r, reason)
+st.outcome = "merc_not_open"
+if not st.lockPersisted then
+st.lockPersisted = true
+nav.persistSet(r, "merc_duel_done_ts", os.time())
+r.trace("merc_not_open", {
+actions = st.work.actions,
+cooldownSec = MERC_DUEL_COOLDOWN_SEC,
+reason = reason or "not_open",
+})
+r.trace("duel_not_open", {
+actions = st.work.actions,
+cooldownSec = MERC_DUEL_COOLDOWN_SEC,
+reason = reason or "not_open",
+})
+end
 end
 local function finish(r, reason)
 local finalReason = reason or st.outcome or "merc_duel_done"
@@ -32426,7 +32567,7 @@ r.resetStagnation()
 r.trace("merc_duel_open_tab", {})
 return
 end
-st.outcome = "merc_not_open"
+persistNotOpen(r, "duel_tab_no_screen")
 st.exitTicks = 0
 return sExit
 end
@@ -32439,12 +32580,13 @@ st.waitTicks = 0
 return
 end
 else
+persistNotOpen(r, "events_entry_absent")
 return finish(r, "merc_not_open")
 end
 end
 st.waitTicks = st.waitTicks + 1
 if st.waitTicks >= 4 then
-st.outcome = "merc_not_open"
+persistNotOpen(r, "enter_wait_timeout")
 st.exitTicks = 0
 return sExit
 end
@@ -32460,13 +32602,16 @@ labelPrefix = "merc_duel",
 if status == "dry_commit" or status == "claimed" or status == "not_open"
 or status == "locked" or status == "hazard_blocked" then
 st.outcome = status
+if status == "not_open" or status == "locked" then
+st.lockPersisted = true
+end
 r.trace("merc_duel_act_finish", { outcome = status, detail = detail })
 st.exitTicks = 0
 return sExit
 end
 st.waitTicks = st.waitTicks + 1
 if st.waitTicks >= 3 then
-st.outcome = "merc_not_open"
+persistNotOpen(r, "act_wait_timeout")
 st.exitTicks = 0
 return sExit
 end
@@ -38633,7 +38778,7 @@ end
 if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
 return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -38799,6 +38944,8 @@ local sliceStartTs = os.time()
 local maxSliceExploreStageSec = tonumber(opts.maxSliceExploreStageSec) or 42
 local maxExploreNextStageSliceSec = tonumber(opts.maxExploreNextStageSliceSec) or 40
 local exploreLateDeferredTraced = false
+local maxSlicePeriodicSec = tonumber(opts.maxSlicePeriodicSec) or 72
+local periodicLateDeferredTraced = false
 local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function"
 and opts.getSliceElapsedSec
 or function()
@@ -38811,6 +38958,9 @@ end
 local sliceExploreBudgetEnabled = (opts.disableSliceExploreBudget ~= true)
 and (not soloMod or isAutoloopWave40Solo)
 and (maxSliceExploreStageSec > 0)
+local slicePeriodicBudgetEnabled = (opts.disableSlicePeriodicBudget ~= true)
+and (not soloMod or isAutoloopWave40Solo)
+and (maxSlicePeriodicSec > 0)
 local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
 tracker.sliceStartHits = sliceStartHits
 tracker.reconnectTapsInSlice = 0
@@ -39014,6 +39164,21 @@ if type(storeDoneSaved) == "number" and storeDoneSaved > 0 then
 local storeUntil = storeDoneSaved + 14400
 if os.time() < storeUntil then
 setEmptyUntil("store", math.max(tonumber(emptyUntilTs["store"]) or 0, storeUntil))
+end
+end
+local periodicTsSpecs = {
+{ persistKey = "trap_joy_done_ts", modKey = "trap_joy", ttl = 10800 },
+{ persistKey = "auto_rally_enabled_ts", modKey = "auto_rally", ttl = 27000 },
+{ persistKey = "merc_duel_done_ts", modKey = "merc_duel", ttl = 10800 },
+}
+for i = 1, #periodicTsSpecs do
+local sp = periodicTsSpecs[i]
+local savedTs = tonumber(nav.persistGet(rt, sp.persistKey))
+if type(savedTs) == "number" and savedTs > 0 then
+local untilTs = savedTs + sp.ttl
+if os.time() < untilTs then
+setEmptyUntil(sp.modKey, math.max(tonumber(emptyUntilTs[sp.modKey]) or 0, untilTs))
+end
 end
 end
 if nav.persistGet(rt, "wave5673_research_intel_migrated") ~= "1" then
@@ -39273,6 +39438,7 @@ and math.max(1, curUntil - os.time())
 or baseSec
 markCooldown("guide", 75, math.min(remSec, 240))
 markCooldown("furnace", (tracker.speedupsExhausted or not buildSpAllowed) and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
+standbyWokenInSlice["furnace"] = true
 if r then
 if busyOpts.silent == true then
 r.trace("furnace_post_upgrade_busy_lock", {
@@ -39309,6 +39475,7 @@ if targetUntil > prevUntil then
 nav.persistSet(rt, "troops_busy_until_ts", targetUntil)
 end
 markCooldown("troops", math.max(90, math.floor(sec / 2)), sec)
+standbyWokenInSlice["troops"] = true
 if r then
 r.trace("troops_busy_cooldown", { source = source or "all_barracks_busy", cooldownSec = sec, streak = streak })
 end
@@ -39340,6 +39507,7 @@ if targetUntil > prevUntil then
 nav.persistSet(rt, "research_busy_until_ts", targetUntil)
 end
 markCooldown("research", math.max(105, math.floor(sec / 2)), sec)
+standbyWokenInSlice["research"] = true
 if r then
 r.trace("research_busy_cooldown", { source = source or "busy", cooldownSec = sec, streak = streak })
 end
@@ -40130,6 +40298,13 @@ nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 300)
 r.trace("qq_daily_sweep_done", { claimed = 0, cooldownSec = 300, reason = "qq_tab_standby" })
 return hubState
 end)
+local function hasVisibleMissionClaimAnchor(r, anc)
+return (anc.btn_missions_claim_all_green and r.exists("btn_missions_claim_all_green", { quiet = true }))
+or (anc.btn_mission_claim_green and r.exists("btn_mission_claim_green", { quiet = true }))
+or (anc.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
+or (anc.missions_tab_growth_inactive_red and r.exists("missions_tab_growth_inactive_red", { quiet = true }))
+or false
+end
 rt.state(sQqDailyAct, function(r)
 local delay = tracker.actionDelayMs
 if not nav.isQuickQueueOpen(r, anchors) then
@@ -40149,6 +40324,37 @@ clearCooldown("explore")
 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
 r.trace("qq_daily_handoff", { target = "explore", claimed = c })
 return sExploreEnter
+end
+if c > 0 and not nav.isInCity(r, anchors) then
+local hasWilderness = anchors.modal_wilderness_explore_close_x
+and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+local onMissionsNow = (not hasWilderness)
+and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
+or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
+if onMissionsNow then
+if allowDaily and isPolicyModuleEnabled(r, "missions") and not isEmptyLocked("missions")
+and hasVisibleMissionClaimAnchor(r, anchors) then
+resetQqDaily()
+clearCooldown("missions")
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+r.trace("qq_daily_handoff", { target = "missions", claimed = c })
+return sMissionsEnter
+end
+tracker.lastQqDailyExitRound = currentRound()
+if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_dismiss_empty_missions" }) then
+nav.tryBackOrClose(r, tracker, { anchors = anchors })
+end
+resetQqDaily()
+nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+r.trace("qq_daily_sweep_done", {
+claimed = c,
+cooldownSec = 900,
+reason = "claimed",
+closedSubscreen = "missions_empty",
+})
+return hubState
+end
+tracker.lastQqDailyExitRound = currentRound()
 end
 local cdSec = c > 0 and 900 or 300
 resetQqDaily()
@@ -40288,6 +40494,16 @@ r.trace("troops_empty_visit_backoff", { reason = reason or "empty", cooldownSec 
 end,
 onBusy = function(r, reason)
 markTroopsBusy(r, reason)
+end,
+onDone = function(r, reason, trained)
+standbyWokenInSlice["troops"] = true
+if (tonumber(trained) or 0) == 0
+and type(reason) == "string"
+and (string.find(reason, "already_training", 1, true) ~= nil
+or string.find(reason, "busy", 1, true) ~= nil)
+and not isTroopsBusyLocked() then
+markTroopsBusy(r, reason)
+end
 end,
 onQuickQueueBusyHandoff = function(r, caller, busyReason)
 return inspectOpenQuickQueueHandoff(r, caller, busyReason)
@@ -40697,15 +40913,19 @@ end
 if customCooldown ~= false then
 markCooldown(countKey or key, customCooldown, customPersistSec)
 end
+local dispatchGroup = countKey or key
+if QQ_STANDBY_MODULES[dispatchGroup] then
+standbyWokenInSlice[dispatchGroup] = true
+end
 if countKey and summary.dispatched[countKey] ~= nil then
 summary.dispatched[countKey] = summary.dispatched[countKey] + 1
 end
-if (countKey or key) == "gather" then
+if dispatchGroup == "gather" then
 nav.persistSet(r, "last_gather_dispatch_ts", os.time())
 nav.persistDelete(r, "gather_urgent_wake_until_ts")
 tracker.urgentGatherWake = false
 end
-r.trace("autoloop_dispatch", { module = key, group = countKey or key, target = targetState, round = currentRound() })
+r.trace("autoloop_dispatch", { module = key, group = dispatchGroup, target = targetState, round = currentRound() })
 return targetState
 end
 rt.state(hubState, function(r)
@@ -41131,9 +41351,20 @@ and r.exists("modal_wilderness_explore_close_x", { quiet = true })
 local onDailyMissionsModal = checkCitySubscreen and not hasWildernessModalEarly
 and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
 or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
-if onDailyMissionsModal and allowDaily and isReady("missions") then
+local justFromQqDaily = (tracker.lastQqDailyExitRound ~= nil)
+and ((currentRound() - tracker.lastQqDailyExitRound) <= 4)
+if onDailyMissionsModal then
+local canResumeMissions = allowDaily and isPolicyModuleEnabled(r, "missions")
+and isReady("missions")
+and (not justFromQqDaily or hasVisibleMissionClaimAnchor(r, anchors))
+if canResumeMissions then
 r.resetStagnation()
 return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
+end
+if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "dismiss_gated_missions_modal" }) then
+nav.tryBackOrClose(r, tracker, { anchors = anchors })
+end
+return
 end
 if checkCitySubscreen and allowStore and isReady("store")
 and (nav.isStoreScreen(r, anchors)
@@ -41286,6 +41517,7 @@ local hasWildernessModal = checkCitySubscreen and anchors.modal_wilderness_explo
 and r.exists("modal_wilderness_explore_close_x", { quiet = true })
 if checkCitySubscreen and not hasWildernessModal and allowDaily
 and isPolicyModuleEnabled(r, "missions") and isReady("missions")
+and (not justFromQqDaily or hasVisibleMissionClaimAnchor(r, anchors))
 and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
 return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
 end
@@ -41693,20 +41925,48 @@ and not isEventHubBackoffLocked(r)
 and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
 end
+local periodicElapsedNow = slicePeriodicBudgetEnabled and getSliceElapsedSec() or 0
+local periodicLateSlice = slicePeriodicBudgetEnabled and (periodicElapsedNow >= maxSlicePeriodicSec)
+local function deferLatePeriodic(r, modName)
+if not periodicLateDeferredTraced then
+periodicLateDeferredTraced = true
+r.trace("periodic_late_slice_deferred", {
+module = modName,
+elapsedSec = periodicElapsedNow,
+limitSec = maxSlicePeriodicSec,
+})
+end
+end
 if allowAutoRally and isReady("auto_rally") and nav.hasQuickQueueTab(r, anchors) then
+if periodicLateSlice then
+deferLatePeriodic(r, "auto_rally")
+else
 return dispatchTo(r, "auto_rally", sAutoRallyEnter, "auto_rally", 2400, 27000)
 end
+end
 if allowBankEmbassy and isReady("bank_embassy") and nav.hasQuickQueueTab(r, anchors) then
+if periodicLateSlice then
+deferLatePeriodic(r, "bank_embassy")
+else
 return dispatchTo(r, "bank_embassy", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
+end
 end
 if allowPlayer and isReady("player") and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "player", sPlayerEnter, "player", 2400, 21600)
 end
 if allowTrapJoy and isReady("trap_joy") and nav.hasQuickQueueTab(r, anchors) then
+if periodicLateSlice then
+deferLatePeriodic(r, "trap_joy")
+else
 return dispatchTo(r, "trap_joy", sTrapJoyEnter, "trap_joy", 1200, 10800)
 end
+end
 if allowMercDuel and isReady("merc_duel") and nav.hasQuickQueueTab(r, anchors) then
+if periodicLateSlice then
+deferLatePeriodic(r, "merc_duel")
+else
 return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
+end
 end
 if allowAccelOps and isReady("accel_ops") and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "accel_ops", sAccelOpsEnter, "accel_ops", 900, 1800)
@@ -41733,7 +41993,11 @@ and (type(r.shouldRun) ~= "function" or select(1, r.shouldRun("mobilization", { 
 and select(1, modMobilization.findEventsHubEntry(r, anchors))
 and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)
 or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))) then
+if periodicLateSlice then
+deferLatePeriodic(r, "mobilization")
+else
 return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
+end
 end
 cycleCount = cycleCount + 1
 summary.cycles = cycleCount
@@ -41935,8 +42199,10 @@ furnaceClimbSteps = PARAMS.furnaceClimbSteps,
 maxExploreBattles = PARAMS.maxExploreBattles,
 maxSliceExploreStageSec = PARAMS.maxSliceExploreStageSec,
 maxExploreNextStageSliceSec = PARAMS.maxExploreNextStageSliceSec,
+maxSlicePeriodicSec = PARAMS.maxSlicePeriodicSec,
 simulatedSliceElapsedSec = PARAMS.simulatedSliceElapsedSec,
 disableSliceExploreBudget = PARAMS.disableSliceExploreBudget,
+disableSlicePeriodicBudget = PARAMS.disableSlicePeriodicBudget,
 maxArenaBattles = PARAMS.maxArenaBattles,
 maxStoreTrades = PARAMS.maxStoreTrades,
 maxStoreFreeRefreshes = PARAMS.maxStoreFreeRefreshes,

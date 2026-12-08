@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.87（Wave 56.87 Ops Wave 52：新增 N_mobilization 联盟总动员零消费领奖与白名单安全接单闭环达成 37/39=94.9% 里程碑，抗暴风雪无红点 hud_btn_events_regular 优先入页 + 1 拍重检 + 未入页绝不误写 4h 锁，领后自动消奖励弹窗 + 领态不变里程碑闭窗与产出结果防覆盖，双屏障 P0 硬禁耗钻/礼包卡/购买确认/买券绿+/橙钮刷新；根治 mumu1 explore_red 8h+ 满箱冰蓝光环漏检，新增 explore_idle_chest_full 2/2 TP 0/1,811 FP + 1 拍闪光重试 + 1800s 空箱退避 + standby_wake 晚切片双门控 + 规范 *_standby 收口；492 锚点、39/39 套件 236/236 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
-  "version": "1.50.87",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.88（Wave 56.88 Ops Wave 53：trap_joy/auto_rally/merc_duel 退窗前持久化与规范忙锁 + 3 端放宽 btn_alliance_territory_tile/btn_alliance_war_tile 38/38 TP 0/1,839 FP + 周期联盟 <72s 晚切片预算守卫 + qq_daily_sweep 跳入无领钮每日任务直接 < 闭窗防误派 missions_resume 与 all_already_claimed 规范收口 + quick_troops 兵营引导手势认训/补货淡入独立缓冲 barracksNoBtnTicks/barracks_already_training 300s 忙锁与同切片 QQ 待机唤醒去重；492 锚点、40/40 套件 244/244 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.88",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.87（Wave 56.87 Ops Wave 52 candidate：N_mobilization 37/39 = 94.9% + explore_red 满箱与晚切片收口，492 锚点，39/39 套件 236/236 场景四组合全绿，0 消费）",
-    "successCondition": "Adds N_mobilization (mod_mobilization.lua, 37/39 = 94.9% leaf milestone) empirically Mode B calibrated across all 3 fleet devices (phone 15-tab + mumu1 9-tab negative evidence; mumu2 720p full live board/milestone/quest/count-popup capture, 16,804->16,804 diamonds delta=0) with blizzard-proof red-dot-free hud_btn_events_regular entry (M.findEventsHubEntry + 1-tick settle retry, never persists 4h cooldown on transient no_events_hud_entry), marquee-free mobilization_screen_marker, inactive tab sweep mobilization_tab_inactive, zero-spend 联盟里程碑 一键领取 (commit=true, mobilization_reward_claimed) + post-claim prompt_tap_to_exit/banner_chapter_reward dismissal + claim-state-invariant mobilization_milestone_modal_marker & milestoneModalExpected belt-and-suspenders close-X + completed-progress preservation, double-barrier whitelisted safe task acceptance (Wolf/Beast + unclaimed Meat Gather, commit=true, mobilization_task_accepted), P0 hard exclusion of diamond-pile/gift-pack cards, 购买确认 BtnAdd, ticket green +, orange 刷新任务, and policy-denied speedup cards (>=24px), plus independent 3h/4h rt.persist cooldown; fixes mumu1 explore_red 16:9 8h+ full-chest ice-blue halo miss via explore_idle_chest_full (2/2 TP, 0/1,811 FP), 1-tick 450ms settle retry, 1800s explore_chest_empty_until_ts backoff, standby_wake late-slice red-dot+ready gate, and semantic explore_done standby exit reasons; 492 anchors, 39/39 suites 236/236 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.88（Wave 56.88 Ops Wave 53 candidate：联盟周期子流闭环+3端磁贴+晚切片守卫+qq_daily空任务闭窗+quick_troops双修复与同切片QQ待机去重，492 锚点，40/40 套件 244/244 场景四组合全绿，0 消费）",
+    "successCondition": "Ops Wave 53 (v1.50.88): (1) mod_trap_joy/mod_auto_rally/mod_merc_duel persist cooldown (trap_joy_done_ts/auto_rally_enabled_ts/merc_duel_done_ts, restored on slice boot) & emit canonical lock/not_open traces BEFORE sExit; widened btn_alliance_territory_tile (y1: 1639->1480) & btn_alliance_war_tile (y1: 1364->1200) achieve 38/38 TP across 1440x3200/1440x2560/720x1280 and 0/1,839 FP; mod_autoloop enforces <72s periodic late-slice budget guard (periodic_late_slice_deferred); (2) loop_qq_daily_act dismisses empty missions_header_daily inline via < and autoloop_hub blocks doomed missions_resume while mod_daily emits canonical reason=all_already_claimed on recognized 0-claim Daily+Growth sweeps; (3) mod_city_ops quick_troops marks trainTapped on lower Barracks tutorial_hand CTA (hpy>=1900*sy), isolates dedicated barracksNoBtnTicks (<3 after refill, <2 normally) from modal fade-in ticks, reports persisted >=300s troops_busy_cooldown on barracks_already_training, and mod_autoloop marks dispatched QQ pillars in standbyWokenInSlice to prevent 12s same-slice re-wakes; 492 anchors, 40/40 suites 244/244 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1514,7 +1514,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796760665503,
+    "verifiedAt": 1796765677247,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1523,16 +1523,16 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1427414,
-      "uncompactedBytes": 2207617,
-      "savedBytes": 780203,
-      "savedPct": 35.34,
-      "jsonPayloadBytes": 1498304,
+      "rawBytes": 1436055,
+      "uncompactedBytes": 2222250,
+      "savedBytes": 786195,
+      "savedPct": 35.38,
+      "jsonPayloadBytes": 1507367,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 71.44,
-      "status": "ok"
+      "utilizationPct": 71.88,
+      "status": "warn"
     },
     "assetZeroSpendAudit": {
       "checked": true,
@@ -1563,9 +1563,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu2_20261208_203406_8da4",
-    "promotedAt": "2026-12-08T20:39:27.068Z",
-    "promotedBy": "l2-qa-watcher-a+b",
-    "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups."
+    "verifiedRunId": "mumu1_20261208_220517_d8f4",
+    "promotedAt": "2026-12-08T22:14:39.859Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 53 v1.50.88 3-device multi-res independent L2 QA PASS (0 spend, 0 speedups, 0 issues, 16 lossless PNGs inspected): mumu2 720x1280 (mumu2_20261208_215432_ce64, 0b12, trap_joy solo afea; 16854->16854), mumu1 1440x2560 (mumu1_20261208_220517_d8f4, trap_joy solo 7e17; effRate 0.800; 12238->12238), phone 1440x3200 (phone_20261208_221125_8298; effRate 1.000; 36829->36829)."
   }
 }

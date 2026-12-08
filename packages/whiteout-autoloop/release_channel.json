@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.87",
-  "previousVersion": "1.50.86",
-  "verifiedRunId": "mumu2_20261208_203406_8da4",
-  "verifiedBy": "l2-qa-watcher-a+b",
-  "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups.",
-  "promotedAt": "2026-12-08T20:39:27.068Z",
+  "promotedVersion": "1.50.88",
+  "previousVersion": "1.50.87",
+  "verifiedRunId": "mumu1_20261208_220517_d8f4",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 53 v1.50.88 3-device multi-res independent L2 QA PASS (0 spend, 0 speedups, 0 issues, 16 lossless PNGs inspected): mumu2 720x1280 (mumu2_20261208_215432_ce64, 0b12, trap_joy solo afea; 16854->16854), mumu1 1440x2560 (mumu1_20261208_220517_d8f4, trap_joy solo 7e17; effRate 0.800; 12238->12238), phone 1440x3200 (phone_20261208_221125_8298; effRate 1.000; 36829->36829).",
+  "promotedAt": "2026-12-08T22:14:39.859Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.68",
-      "previousVersion": "1.50.67",
-      "verifiedRunId": "mumu2_20261204_104400_bc11",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 33 v1.50.68 dual-device QA PASS: mumu1 1440x2560 (mumu1_20261204_102452_82e2: 2/2 cycles, 0 issues, speedupsUsed=0, Diamonds 7518->7518) + mumu2 720x1280 (mumu2_20261204_104400_bc11: 2/2 cycles, 0 issues, live economy_spend_blocked speedup.train / edge_policy_denied hardForbidden=false, speedupsUsed=0, Diamonds 7157->7157, Power +4455, ISS-858a1306 fixed & resolved). policyHash=81c8d3a8c31a9c82 (user verbatim gmide.economy.json), 0 ECONOMY_POLICY_VIOLATION.",
-      "promotedAt": "2026-12-04T10:51:52.799Z"
-    },
     {
       "action": "promote",
       "version": "1.50.69",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa-watcher-a+b",
       "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups.",
       "promotedAt": "2026-12-08T20:39:27.068Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.88",
+      "previousVersion": "1.50.87",
+      "verifiedRunId": "mumu1_20261208_220517_d8f4",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 53 v1.50.88 3-device multi-res independent L2 QA PASS (0 spend, 0 speedups, 0 issues, 16 lossless PNGs inspected): mumu2 720x1280 (mumu2_20261208_215432_ce64, 0b12, trap_joy solo afea; 16854->16854), mumu1 1440x2560 (mumu1_20261208_220517_d8f4, trap_joy solo 7e17; effRate 0.800; 12238->12238), phone 1440x3200 (phone_20261208_221125_8298; effRate 1.000; 36829->36829).",
+      "promotedAt": "2026-12-08T22:14:39.859Z"
     }
   ]
 }
