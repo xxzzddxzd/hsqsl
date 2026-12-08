@@ -39,6 +39,25 @@ local MINE_LEVEL_OCR_SPEC = {
     whitelist = "0123456789",
 }
 
+-- Wave 56.85 (Ops Wave 50 / ISS-8e1ff34b): Empirically verified 3-res World Map `行军 X/Y` counter OCR specs
+-- (`ocr_probe` 7/7 verified: mumu1 1440x2560 2/2 conf=0.88 & 1/2 conf=0.88, mumu2 720x1280 expanded/collapsed 2/2
+-- conf=0.83 & 0-march snow nil, phone 1440x3200 2/3 & 2/2 conf=0.85!).
+local MARCH_RATIO_OCR_SPEC_20x9 = {
+    region = { 380, 565, 485, 645 },
+    capture = { 1440, 3200 },
+    attach = "top_left",
+    polarity = "light_on_dark",
+    whitelist = "0123456789/",
+}
+local MARCH_RATIO_OCR_SPEC_16x9 = {
+    region = { 380, 435, 485, 515 },
+    capture = { 1440, 2560 },
+    attach = "top_left",
+    polarity = "light_on_dark",
+    whitelist = "0123456789/",
+}
+local MAX_MINE_LEVEL_CACHE_TTL_SEC = 3600
+
 local function readGatherParams(r, opts)
     opts = opts or {}
     local baseMax = tonumber(opts.maxMarches) or 4
@@ -96,6 +115,69 @@ local function readDisplayedMineLevel(r, stepOffset)
     return nil
 end
 
+local function resourceKeyFromTab(tabKey)
+    if type(tabKey) ~= "string" then return "any" end
+    local res = tabKey:match("^world_search_tab_([%a_]+)$")
+    return res or "any"
+end
+
+local function getCachedMaxMineLevel(r, tabKey)
+    local resKey = resourceKeyFromTab(tabKey)
+    local expTs = tonumber(nav.persistGet(r, "gather_max_mine_lvl_exp_" .. resKey))
+    local cached = tonumber(nav.persistGet(r, "gather_max_mine_lvl_" .. resKey))
+    if type(expTs) == "number" and os.time() < expTs
+        and type(cached) == "number" and cached >= 1 and cached <= 8 then
+        return math.floor(cached)
+    end
+    return nil
+end
+
+local function setCachedMaxMineLevel(r, tabKey, lvl)
+    local n = math.floor(tonumber(lvl) or 0)
+    if n < 1 or n > 8 then return end
+    local resKey = resourceKeyFromTab(tabKey)
+    nav.persistSet(r, "gather_max_mine_lvl_" .. resKey, n)
+    nav.persistSet(r, "gather_max_mine_lvl_exp_" .. resKey, os.time() + MAX_MINE_LEVEL_CACHE_TTL_SEC)
+end
+
+local function readWorldMarchQueueRatio(r)
+    local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
+    if type(sp) == "table" and sp["world_gather.march_ratio"] ~= nil then
+        local raw = sp["world_gather.march_ratio"]
+        if type(raw) == "string" then
+            local u, c = raw:match("(%d+)%s*/%s*(%d+)")
+            u, c = tonumber(u), tonumber(c)
+            if u and c and c >= 1 and c <= 6 and u >= 1 and u <= c then
+                return u, c, { ok = true, text = raw, confidence = 0.99, engine = "solo_override" }
+            end
+        elseif type(raw) == "table" then
+            local u = tonumber(raw.used ~= nil and raw.used or raw.current)
+            local c = tonumber(raw.max ~= nil and raw.max or raw.cap)
+            if u and c and c >= 1 and c <= 6 and u >= 1 and u <= c then
+                return u, c, { ok = true, text = tostring(u) .. "/" .. tostring(c), confidence = 0.99, engine = "solo_override" }
+            end
+        end
+    end
+    if r and type(r.ocrRatio) == "function" then
+        local devW, devH = 1440, 3200
+        if type(getScreenSize) == "function" then
+            local gw, gh = getScreenSize()
+            if tonumber(gw) and tonumber(gw) > 0 and tonumber(gh) and tonumber(gh) > 0 then
+                devW, devH = tonumber(gw), tonumber(gh)
+            end
+        end
+        local spec = ((devH / devW) >= 2.0) and MARCH_RATIO_OCR_SPEC_20x9 or MARCH_RATIO_OCR_SPEC_16x9
+        local used, cap, meta = r.ocrRatio(spec, { label = "world_gather.march_ratio" })
+        local conf = (type(meta) == "table" and tonumber(meta.confidence)) or 1.0
+        if type(used) == "number" and type(cap) == "number"
+            and cap >= 1 and cap <= 6 and used >= 1 and used <= cap
+            and conf >= 0.70 then
+            return math.floor(used), math.floor(cap), meta
+        end
+    end
+    return nil, nil, nil
+end
+
 local function stepAdjustMineLevel(r, st, targetLevel, delay)
     if st.levelAdjusted then return false end
     local steps = st.levelAdjustSteps or 0
@@ -105,11 +187,34 @@ local function stepAdjustMineLevel(r, st, targetLevel, delay)
     end
     local curLvl = readDisplayedMineLevel(r, st.levelSimDelta or 0)
     if curLvl == nil then
+        if (st.forceStepDownTaps or 0) > 0 then
+            st.forceStepDownTaps = st.forceStepDownTaps - 1
+            st.levelAdjustSteps = steps + 1
+            st.levelSimDelta = (st.levelSimDelta or 0) - 1
+            r.tap(132, 2746, {
+                attach = "bottom",
+                label = "world_gather_mine_level_minus",
+                afterMs = math.min(delay, 280),
+            })
+            r.resetStagnation()
+            r.trace("world_gather_adjust_mine_level", {
+                current = 0,
+                target = targetLevel,
+                dir = "down",
+                forced = true,
+                step = st.levelAdjustSteps,
+            })
+            if st.forceStepDownTaps <= 0 then
+                st.levelAdjusted = true
+            end
+            return true
+        end
         st.levelAdjusted = true
         return false
     end
     if curLvl == targetLevel then
         st.levelAdjusted = true
+        st.forceStepDownTaps = 0
         r.trace("world_gather_mine_level_ready", {
             current = curLvl,
             target = targetLevel,
@@ -134,6 +239,7 @@ local function stepAdjustMineLevel(r, st, targetLevel, delay)
         })
         return true
     end
+    st.forceStepDownTaps = math.max(0, (st.forceStepDownTaps or 0) - 1)
     st.levelSimDelta = (st.levelSimDelta or 0) - 1
     r.tap(132, 2746, {
         attach = "bottom",
@@ -192,6 +298,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         levelAdjusted = false,
         levelAdjustSteps = 0,
         levelSimDelta = 0,
+        effectiveMineLevel = nil,
+        levelStepDowns = 0,
+        forceStepDownTaps = 0,
+        marchRatioChecked = false,
         searched = false,
         searchTicks = 0,
         gatherTapped = false,
@@ -215,6 +325,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.levelAdjusted = false
         st.levelAdjustSteps = 0
         st.levelSimDelta = 0
+        st.effectiveMineLevel = nil
+        st.levelStepDowns = 0
+        st.forceStepDownTaps = 0
+        st.marchRatioChecked = false
         st.searched = false
         st.searchTicks = 0
         st.searchReopenTries = 0
@@ -247,6 +361,53 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return true, math.max(1, math.floor(qUntil - os.time()))
         end
         return false, 0
+    end
+
+    -- Wave 56.85 (Ops Wave 50 / mumu1 effRate): Modest streak backoff on consecutive `march_queue_full`
+    -- (480s -> 720s -> 960s capped at 960s on default 480s policy; resets cleanly on successful dispatch!).
+    local function recordQueueFullBackoff(r, baseSec)
+        local base = math.max(60, math.floor(tonumber(baseSec) or 180))
+        local streak = (tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0) + 1
+        nav.persistSet(r, "gather_queue_full_streak", streak)
+        local mult = (streak <= 1) and 1.0 or ((streak == 2) and 1.5 or 2.0)
+        local escalated = math.floor(base * mult + 0.5)
+        if base <= 960 then
+            escalated = math.min(960, escalated)
+        end
+        local finalSec = math.max(base, escalated)
+        local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+        local targetUntil = os.time() + finalSec
+        if targetUntil > prevUntil then
+            nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+        end
+        return finalSec, streak
+    end
+
+    local function shortCircuitFullMarchRatio(r, used, cap, source)
+        tracker.inWildernessEntry = false
+        tracker.lastWorldSwitchTs = nil
+        st.exitReason = "queue_full"
+        local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
+        if type(onQueueFull) == "function" then
+            onQueueFull(r, fullSec, "queue_full", fullStreak)
+        end
+        r.trace("march_queue_full", {
+            dispatched = st.dispatchedInVisit,
+            cooldownSec = fullSec,
+            used = used,
+            max = cap,
+            source = source or "world_hud_ratio",
+        })
+        r.trace("world_gather_queue_full_dismissed", {
+            dispatched = st.dispatchedInVisit,
+            cooldownSec = fullSec,
+            streak = fullStreak,
+            used = used,
+            max = cap,
+            source = source or "world_hud_ratio",
+        })
+        st.exitTicks = 0
+        return sExit
     end
 
     local function finishFlow(r, reason)
@@ -288,11 +449,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if qFullPersisted or sharedMarch.isMarchQueueFull(r, anchors, tracker) then
             tracker.inWildernessEntry = false
             st.exitReason = "queue_full"
-            local fullSec = readGatherCooldownSec(r, opts)
             if not qFullPersisted then
-                nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+                local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
                 if type(onQueueFull) == "function" then
-                    onQueueFull(r, fullSec, "queue_full")
+                    onQueueFull(r, fullSec, "queue_full", fullStreak)
                 end
             end
             if nav.isInCity(r, anchors) then
@@ -326,7 +486,18 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sSearch
         end
 
-        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+        -- Wave 56.85 (Ops Wave 50 / ISS-8e1ff34b): Pre-Search `行军 X/Y` full short-circuit on World Map!
+        -- Before tapping Search magnifier, read top-left `行军 X/Y` ratio; if `used >= cap` (e.g. `2/2`, `3/3`),
+        -- emit `march_queue_full` + backed-off cooldown and return cleanly to City (`B` busy-lock, 0 wasted Search taps!).
+        if sharedMarch.isOnWorldMap(r, anchors) and not st.marchRatioChecked then
+            st.marchRatioChecked = true
+            local usedMarches, maxCap = readWorldMarchQueueRatio(r)
+            if usedMarches and maxCap and usedMarches >= maxCap then
+                return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
+            end
+        end
+
+        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
             if anchors[magAnchor]
                 and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
                 tracker.inWildernessEntry = false
@@ -410,17 +581,17 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
+        local maxEnterTicks = st.worldSwitches >= 1 and 7 or 5
         if st.enterTicks >= maxEnterTicks then
             tracker.inWildernessEntry = false
             st.exitTicks = 0
             return sExit
         end
         if st.worldSwitches >= 1 then
-            if st.enterTicks == 3 or st.enterTicks == 6 then
+            if st.enterTicks == 2 or st.enterTicks == 4 then
                 r.heartbeat("world_gather_world_transition")
             end
-            r.sleep(450)
+            r.sleep(700)
         end
     end)
 
@@ -524,12 +695,15 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                             st.resourceSelected = true
                             st.selectedTab = tabKey
                             st.selectedPrioritized = (tabKey == preferredTab)
+                            local cachedCap = getCachedMaxMineLevel(r, tabKey)
+                            st.effectiveMineLevel = (cachedCap and cachedCap < targetMineLevel) and cachedCap or targetMineLevel
                             st.searchTicks = 0
                             r.trace("world_gather_select_resource", {
                                 tab = tabKey,
                                 prioritized = st.selectedPrioritized,
                                 priorityParam = resourcePriority,
-                                targetMineLevel = targetMineLevel,
+                                targetMineLevel = st.effectiveMineLevel,
+                                cachedCap = cachedCap,
                                 rotation = curRot,
                             })
                             return
@@ -538,14 +712,22 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     st.resourceSelected = true
                 end
 
-                -- Wave 56.72 (Wave 50 Benchmark Use Case 2): OCR-driven mine level calibration (`targetMineLevel`, 1..8)
-                if stepAdjustMineLevel(r, st, targetMineLevel, delay) then
+                local effectiveTargetLvl = st.effectiveMineLevel
+                if not effectiveTargetLvl then
+                    local cachedCap = getCachedMaxMineLevel(r, st.selectedTab)
+                    effectiveTargetLvl = (cachedCap and cachedCap < targetMineLevel) and cachedCap or targetMineLevel
+                    st.effectiveMineLevel = effectiveTargetLvl
+                end
+
+                -- Wave 56.72 + Wave 56.85 (ISS-8e1ff34b): OCR-driven mine level calibration & step-down (`1..8`)
+                if stepAdjustMineLevel(r, st, effectiveTargetLvl, delay) then
                     st.searchTicks = 0
                     return
                 end
             end
 
-            local submitMineLvl, submitResPrio = readGatherParams(r, opts)
+            local baseMineLvl, submitResPrio = readGatherParams(r, opts)
+            local submitMineLvl = st.effectiveMineLevel or baseMineLvl
             if not st.searched
                 and r.tapAnchor(searchBtn, { quiet = true, afterMs = delay + 1250 }) then
                 st.searched = true
@@ -561,23 +743,33 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         st.searchTicks = st.searchTicks + 1
-        -- Wave 56.77 (mumu2 005318_72ad): If `loop_gather_search` is still sitting on bare World Map (`hud_city_btn`)
-        -- after 2 ticks because the first magnifier tap was dropped during World Map transition, retry opening search ONCE!
+        -- Wave 56.77 + Wave 56.85 (ISS-8e1ff34b): Check march queue full & World Map `行军 X/Y` before timing out!
         if sharedMarch.isMarchQueueFull(r, anchors, tracker) then
-            local fullSec = readGatherCooldownSec(r, opts)
-            nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+            local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
             st.exitReason = "queue_full"
             if type(onQueueFull) == "function" then
-                onQueueFull(r, fullSec, "queue_full")
+                onQueueFull(r, fullSec, "queue_full", fullStreak)
             end
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec, source = "search_wait" })
+            r.trace("world_gather_queue_full_dismissed", {
+                dispatched = st.dispatchedInVisit,
+                cooldownSec = fullSec,
+                streak = fullStreak,
+                source = "search_wait",
+            })
             st.exitTicks = 0
             return sExit
+        end
+        if sharedMarch.isOnWorldMap(r, anchors) and (not st.marchRatioChecked or st.searchTicks == 4) then
+            st.marchRatioChecked = true
+            local usedMarches, maxCap = readWorldMarchQueueRatio(r)
+            if usedMarches and maxCap and usedMarches >= maxCap then
+                return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "search_wait_hud_ratio")
+            end
         end
         if st.searchTicks == 2 and st.searchReopenTries < 1 and sharedMarch.isOnWorldMap(r, anchors) then
             st.searchReopenTries = st.searchReopenTries + 1
             st.searchTicks = 0
-            for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+            for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
                 if anchors[magAnchor]
                     and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
                     r.resetStagnation()
@@ -612,11 +804,16 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             labelPrefix = "world_gather",
         })
         if mStatus == "march_queue_full" then
+            local fullSec, fullStreak = recordQueueFullBackoff(r, gatherCdSec)
             st.exitReason = "queue_full"
             if type(onQueueFull) == "function" then
-                onQueueFull(r, gatherCdSec, "queue_full")
+                onQueueFull(r, fullSec, "queue_full", fullStreak)
             end
-            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = gatherCdSec })
+            r.trace("world_gather_queue_full_dismissed", {
+                dispatched = st.dispatchedInVisit,
+                cooldownSec = fullSec,
+                streak = fullStreak,
+            })
             st.exitTicks = 0
             return sExit
         elseif mStatus == "hazard_blocked" then
@@ -631,6 +828,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         elseif mStatus == "dispatched" then
+            nav.persistDelete(r, "gather_queue_full_streak")
             local nextRot = (tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0) + 1
             tracker.gatherRotation = nextRot
             nav.persistSet(r, "gather_rotation", nextRot)
@@ -687,15 +885,46 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.85 (Ops Wave 50 / ISS-8e1ff34b): Search-No-Result Mine-Level Step-Down (`6 -> 5 -> 4 -> ... -> 1`)!
+        -- When `btn_world_search_blue` remains visible 2 ticks after submitting a search ("未找到目标" in outer frostland),
+        -- step down `effectiveMineLevel - 1`, cache the reachable cap for 1h, and return to `sSearch` to re-search!
+        if not st.gatherTapped and searchMode ~= "beast" and st.actTicks >= 2 then
+            local searchStillOpen = (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+                or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+            if searchStillOpen then
+                local baseTarget = select(1, readGatherParams(r, opts))
+                local curSearchLvl = st.effectiveMineLevel or baseTarget
+                if curSearchLvl > 1 and (st.levelStepDowns or 0) < 5 then
+                    local nextLvl = curSearchLvl - 1
+                    st.effectiveMineLevel = nextLvl
+                    st.levelStepDowns = (st.levelStepDowns or 0) + 1
+                    st.forceStepDownTaps = 1
+                    st.searched = false
+                    st.levelAdjusted = false
+                    st.levelAdjustSteps = 0
+                    st.searchTicks = 0
+                    st.actTicks = 0
+                    setCachedMaxMineLevel(r, st.selectedTab, nextLvl)
+                    r.resetStagnation()
+                    r.trace("world_gather_mine_level_stepdown", {
+                        from = curSearchLvl,
+                        to = nextLvl,
+                        tab = st.selectedTab or "",
+                        stepDowns = st.levelStepDowns,
+                    })
+                    return sSearch
+                end
+            end
+        end
+
         st.actTicks = st.actTicks + 1
         if st.gatherTapped and st.actTicks >= 2 then
-            local fullSec = readGatherCooldownSec(r, opts)
-            nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+            local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
             st.exitReason = "queue_busy"
             if type(onQueueFull) == "function" then
-                onQueueFull(r, fullSec, "queue_busy")
+                onQueueFull(r, fullSec, "queue_busy", fullStreak)
             end
-            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
+            r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec, streak = fullStreak })
             st.exitTicks = 0
             return sExit
         end

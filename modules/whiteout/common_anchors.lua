@@ -3295,6 +3295,21 @@ M.CITY_OPS = {
         capture = { 720, 1280 },
         attach = "bottom_left",
     },
+    -- Wave 56.85 (Ops Wave 50 / mumu1 16:9 World Map daylight-snow magnifier): Snow-immune inner-circle `🔍`
+    -- extracted via anchor_extract from mumu1_20261208_151119_143a/cycle_1_before.png (1440x2560); verified
+    -- 4/4 TP (score=1.00) on 1440x2560 World Map + cross-res 20:9/720p TP, 0% non-World-Map FP across corpus!
+    world_btn_search_magnifier_16x9 = {
+        mainColor = "0x737B9B",
+        offsets = "29|36|0xFFFFFF,-38|-9|0xDADBE1,-38|45|0x737B9B,38|-27|0x737B9B,0|45|0x737B9B",
+        region = { 22, 1686, 160, 1818 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 8 },
+        capture = { 1440, 2560 },
+        attach = "bottom_left",
+    },
     world_search_tab_wood = {
         mainColor = "0x4372A1",
         offsets = "41|131|0xFEFEFE,101|37|0xC2C2C4,-40|75|0x433B43,61|-19|0x8996AF,-40|131|0x2C507E",

@@ -229,6 +229,8 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         enterMisses = 0,
         claimTapped = false,
         sawLoginGifts = false,
+        justTappedEntry = false,
+        openSettleTicks = 0,
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -238,6 +240,8 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         st.enterMisses = 0
         st.claimTapped = false
         st.sawLoginGifts = false
+        st.justTappedEntry = false
+        st.openSettleTicks = 0
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
@@ -246,13 +250,14 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     local function finishFlow(r, reason)
         local claimed = st.claimTapped and 1 or 0
         local finalReason = st.claimTapped and "claimed"
-            or (st.sawLoginGifts and "already_claimed_or_paid_only")
+            or (st.sawLoginGifts and "already_claimed")
             or reason
             or "checkin_complete"
         r.trace("daily_checkin_done", {
             claimed = claimed,
             sawLoginGifts = st.sawLoginGifts,
             reason = finalReason,
+            detail = (not st.claimTapped and st.sawLoginGifts) and "paid_only_or_already_claimed" or nil,
         })
         if not st.claimTapped and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, finalReason)
@@ -282,6 +287,8 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
             or (anchors.signal_hud_7day_calendar_red and r.tapAnchor("signal_hud_7day_calendar_red", { quiet = true, afterMs = delay + 650 })) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.justTappedEntry = true
+            st.openSettleTicks = 0
             return sClaim
         end
 
@@ -346,8 +353,20 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) then
+            local hasBackArrow = anchors.btn_top_left_back_arrow
+                and r.exists("btn_top_left_back_arrow", { quiet = true })
+            -- Wave 56.85 (Ops Wave 50 / mumu1_145058): Tolerate up to 2 fade-in settle ticks right after tapping
+            -- `signal_hud_7day_calendar_red` when `hud_world_btn` lingers for 1 frame before `登录好礼` finishes opening!
+            if st.justTappedEntry and not st.claimTapped and not st.sawLoginGifts
+                and not hasBackArrow and st.openSettleTicks < 2 then
+                st.openSettleTicks = st.openSettleTicks + 1
+                r.heartbeat("daily_checkin_open_settle")
+                r.sleep(450)
+                return
+            end
             return finishFlow(r, "checkin_complete")
         end
+        st.justTappedEntry = false
 
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_checkin_wait")

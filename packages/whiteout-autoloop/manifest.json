@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.84（Wave 56.84 Ops Wave 49：根治 ISS-17f135a6 快捷队列日常红点背景偏移漏检/未滚折下方及 Tab-1 忙态未跨模块同步引发的冗余开关侧栏，新增 100% 不透明背景免疫 quick_queue_tab_daily_active_opaque、Tab 3 折下方 2 次滚动清扫、多行红点 Y 带消歧与 Tab-1 忙态跨模块同步；同步扩容 mod_store 游荡商人木/铁安全槽、落指前红字不可负担拦截 store_vendor_price_unaffordable_red + 6 槽分格兜底、16:9 免费刷新 y1=420 与 Tab-1/Tab-2 游荡商人自动切页；473 锚点、36/36 套件 203/203 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.84",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.85（Wave 56.85 Ops Wave 50：根治阻断工单 ISS-8e1ff34b hsqsl#113 野外行军X/Y搜索前满队列短路+搜索无结果6->5->4->1降级与1h缓存，以及 ISS-6ccce534 hsqsl#114 研究开工即写300s忙锁杜绝1轮后重派+仅清当前页签锁；Wave 69 ESC-93 7处单测坐标1:1区域校准；根治 mumu2 学院研究遮挡前置窗早退/Tab-3灰锁未发research_tab_skipped/空闲缺货跨切片刷页空转；对齐 mod_store 规范遥测；补齐 checkin 1帧淡入2拍缓冲；打通 mumu1 QQ furnace->research 忙锁跨模块同步、三端抗雪世界放大镜 world_btn_search_magnifier_16x9 与 march_queue_full 阶梯退避；474锚点、37/37套件214/214场景四组合全绿、Clean-VM 0 globals、0 违规）。",
+  "version": "1.50.85",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.84（Wave 56.84 Ops Wave 49 candidate：473 锚点，36/36 套件 203/203 双全绿，0 消费）",
-    "successCondition": "Resolves ISS-17f135a6 (QUICK_QUEUE_RED_DOT_CHURN on mumu1 via 100% opaque quick_queue_tab_daily_active_opaque across all 3 resolutions incl. -50C blizzard, bounded 2x downward Tab 3 Daily scroll reaching below-the-fold 每日活跃激励 可领取 & 灯塔情报 red dots, multi-row Y-band red-dot disambiguation hasDailyRowGoRedNearY, unactionable-red 1800s backoff, cross-module Tab 1 busy sync inside inspectOpenQuickQueueHandoff preventing redundant furnace/research/troops QQ bounces, and Priority 1b2 Tab-1-busy qq_daily_sweep) + expands mod_store Nomadic Merchant to all 4 basic resources (Meat/Wood/Coal/Iron) with pre-tap unaffordable red-price rejection (store_vendor_price_unaffordable_red), 6-band shelf fallback, 16:9 free refresh y1=420, Tab 1 + Tab 2 store_tab_vendor_inactive switching, and free-refresh blockedSlotKeys reset; 473 anchors, 36/36 suites 203/203 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.85（Wave 56.85 Ops Wave 50 candidate 含 ISS-8e1ff34b & ISS-6ccce534：474 锚点，37/37 套件 214/214 四组合全绿，0 消费）",
+    "successCondition": "Resolves blocking ISS-8e1ff34b (hsqsl#113) via 3-res pre-search World Map 行军 X/Y OCR queue-full short-circuit and Search-No-Result mine-level step-down (6->5->4->1 with 1h per-resource cap cache), and blocking ISS-6ccce534 (hsqsl#114) via immediate research_started 300s busy cooldown (preventing 1-round post-start QQ re-dispatch) + single-tab prereq lock invalidation preserving locked sibling tabs; calibrates 7 stale mock coordinates for Wave 69 ESC-93; resolves mumu2 research occluded prereq modal early bail (mumu2_145848), research:tab3 grey-locked research_tab_skipped (mumu2_150248), and cross-slice Builder-1-idle churn; aligns mod_store canonical telemetry; adds bounded 2-round daily_checkin_open_settle + already_claimed standby reason; adds QQ furnace->research busy cross-sync, snow-immune 3-res world_btn_search_magnifier_16x9 (20/20 TP, 0/1,716 FP), and consecutive march_queue_full streak backoff (480->720->960s); 474 anchors, 37/37 suites 214/214 scenarios 100% PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -949,6 +949,9 @@
     "world_btn_search_magnifier_720p": {
       "bundled": true
     },
+    "world_btn_search_magnifier_16x9": {
+      "bundled": true
+    },
     "world_search_tab_wood": {
       "bundled": true
     },
@@ -1457,7 +1460,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796740028555,
+    "verifiedAt": 1796746481571,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1466,15 +1469,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1356759,
-      "uncompactedBytes": 2097124,
-      "savedBytes": 740365,
-      "savedPct": 35.3,
-      "jsonPayloadBytes": 1424400,
+      "rawBytes": 1369727,
+      "uncompactedBytes": 2119883,
+      "savedBytes": 750156,
+      "savedPct": 35.39,
+      "jsonPayloadBytes": 1437950,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 67.92,
+      "utilizationPct": 68.57,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1506,9 +1509,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu1_20261208_143318_9835",
-    "promotedAt": "2026-12-08T14:50:57.519Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 49 v1.50.84 verified across 3 live cycles on mumu1 (1440x2560, mumu1_20261208_143318_9835 + mumu1_20261208_143815_4daf): 0 issues, 0 spend, diamonds 12138->12138 (OCR 0.9104), speedupsUsed=0, power +3546, ISS-17f135a6 resolved with 0 Quick-Queue churn bounces, 36/36 suites 203/203 scenarios 4-combo parity PASS."
+    "verifiedRunId": "mumu2_20261208_163728_0c4d",
+    "promotedAt": "2026-12-08T16:40:56.685Z",
+    "promotedBy": "l2-qa (mumu2: 2a9c+0c4d; phone: 6a91)",
+    "qaNotes": "Ops Wave 50 v1.50.85 independently verified on mumu2 720x1280 (mumu2_20261208_162515_2a9c 2/2 + mumu2_20261208_163728_0c4d 1/1, ISS-8e1ff34b resolved, 0 spend, 16754 diamonds intact) and phone 1440x3200 (phone_20261208_162536_6a91 2/2, ISS-6ccce534 resolved, 0 spend, 36819 diamonds intact). 37/37 suites 214/214 scenarios PASS across all 4 draft/candidate combinations under Wave 69 ESC-93 strict clipping."
   }
 }

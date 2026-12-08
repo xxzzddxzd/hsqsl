@@ -379,7 +379,7 @@ function M.stepRallyJoinOrSearch(r, anchors, navMod, tracker, state, opts)
 
     -- On World Map -> tap bottom-left Search Magnifier!
     if M.isOnWorldMap(r, anchors) and not state.searched then
-        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
             if anchors[magAnchor] and r.tapAnchor(magAnchor, { quiet = true, afterMs = delayMs + 750 }) then
                 r.resetStagnation()
                 r.trace("march_open_search_magnifier", { anchor = magAnchor })

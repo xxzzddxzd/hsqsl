@@ -5838,6 +5838,18 @@ tapOffset = { 4, 4 },
 capture = { 720, 1280 },
 attach = "bottom_left",
 },
+world_btn_search_magnifier_16x9 = {
+mainColor = "0x737B9B",
+offsets = "29|36|0xFFFFFF,-38|-9|0xDADBE1,-38|45|0x737B9B,38|-27|0x737B9B,0|45|0x737B9B",
+region = { 22, 1686, 160, 1818 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, 8 },
+capture = { 1440, 2560 },
+attach = "bottom_left",
+},
 world_search_tab_wood = {
 mainColor = "0x4372A1",
 offsets = "41|131|0xFEFEFE,101|37|0xC2C2C4,-40|75|0x433B43,61|-19|0x8996AF,-40|131|0x2C507E",
@@ -16947,6 +16959,8 @@ local st = {
 enterMisses = 0,
 claimTapped = false,
 sawLoginGifts = false,
+justTappedEntry = false,
+openSettleTicks = 0,
 waitTicks = 0,
 exitTicks = 0,
 exitLoops = 0,
@@ -16955,6 +16969,8 @@ local function resetFlow()
 st.enterMisses = 0
 st.claimTapped = false
 st.sawLoginGifts = false
+st.justTappedEntry = false
+st.openSettleTicks = 0
 st.waitTicks = 0
 st.exitTicks = 0
 st.exitLoops = 0
@@ -16962,13 +16978,14 @@ end
 local function finishFlow(r, reason)
 local claimed = st.claimTapped and 1 or 0
 local finalReason = st.claimTapped and "claimed"
-or (st.sawLoginGifts and "already_claimed_or_paid_only")
+or (st.sawLoginGifts and "already_claimed")
 or reason
 or "checkin_complete"
 r.trace("daily_checkin_done", {
 claimed = claimed,
 sawLoginGifts = st.sawLoginGifts,
 reason = finalReason,
+detail = (not st.claimTapped and st.sawLoginGifts) and "paid_only_or_already_claimed" or nil,
 })
 if not st.claimTapped and type(onEmptyVisit) == "function" then
 onEmptyVisit(r, finalReason)
@@ -16996,6 +17013,8 @@ if (anchors.hud_btn_7day_checkin and r.tapAnchor("hud_btn_7day_checkin", { quiet
 or (anchors.signal_hud_7day_calendar_red and r.tapAnchor("signal_hud_7day_calendar_red", { quiet = true, afterMs = delay + 650 })) then
 st.enterMisses = 0
 st.waitTicks = 0
+st.justTappedEntry = true
+st.openSettleTicks = 0
 return sClaim
 end
 st.enterMisses = st.enterMisses + 1
@@ -17053,8 +17072,18 @@ st.exitTicks = 0
 return sExit
 end
 if nav.isInCity(r, anchors) then
+local hasBackArrow = anchors.btn_top_left_back_arrow
+and r.exists("btn_top_left_back_arrow", { quiet = true })
+if st.justTappedEntry and not st.claimTapped and not st.sawLoginGifts
+and not hasBackArrow and st.openSettleTicks < 2 then
+st.openSettleTicks = st.openSettleTicks + 1
+r.heartbeat("daily_checkin_open_settle")
+r.sleep(450)
+return
+end
 return finishFlow(r, "checkin_complete")
 end
+st.justTappedEntry = false
 st.waitTicks = st.waitTicks + 1
 r.heartbeat("daily_checkin_wait")
 if st.waitTicks >= 4 then
@@ -19751,7 +19780,7 @@ return "search_submitted", searchBtn
 end
 end
 if M.isOnWorldMap(r, anchors) and not state.searched then
-for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
 if anchors[magAnchor] and r.tapAnchor(magAnchor, { quiet = true, afterMs = delayMs + 750 }) then
 r.resetStagnation()
 r.trace("march_open_search_magnifier", { anchor = magAnchor })
@@ -20015,6 +20044,21 @@ attach = "bottom",
 polarity = "dark_on_light",
 whitelist = "0123456789",
 }
+local MARCH_RATIO_OCR_SPEC_20x9 = {
+region = { 380, 565, 485, 645 },
+capture = { 1440, 3200 },
+attach = "top_left",
+polarity = "light_on_dark",
+whitelist = "0123456789/",
+}
+local MARCH_RATIO_OCR_SPEC_16x9 = {
+region = { 380, 435, 485, 515 },
+capture = { 1440, 2560 },
+attach = "top_left",
+polarity = "light_on_dark",
+whitelist = "0123456789/",
+}
+local MAX_MINE_LEVEL_CACHE_TTL_SEC = 3600
 local function readGatherParams(r, opts)
 opts = opts or {}
 local baseMax = tonumber(opts.maxMarches) or 4
@@ -20069,6 +20113,65 @@ end
 end
 return nil
 end
+local function resourceKeyFromTab(tabKey)
+if type(tabKey) ~= "string" then return "any" end
+local res = tabKey:match("^world_search_tab_([%a_]+)$")
+return res or "any"
+end
+local function getCachedMaxMineLevel(r, tabKey)
+local resKey = resourceKeyFromTab(tabKey)
+local expTs = tonumber(nav.persistGet(r, "gather_max_mine_lvl_exp_" .. resKey))
+local cached = tonumber(nav.persistGet(r, "gather_max_mine_lvl_" .. resKey))
+if type(expTs) == "number" and os.time() < expTs
+and type(cached) == "number" and cached >= 1 and cached <= 8 then
+return math.floor(cached)
+end
+return nil
+end
+local function setCachedMaxMineLevel(r, tabKey, lvl)
+local n = math.floor(tonumber(lvl) or 0)
+if n < 1 or n > 8 then return end
+local resKey = resourceKeyFromTab(tabKey)
+nav.persistSet(r, "gather_max_mine_lvl_" .. resKey, n)
+nav.persistSet(r, "gather_max_mine_lvl_exp_" .. resKey, os.time() + MAX_MINE_LEVEL_CACHE_TTL_SEC)
+end
+local function readWorldMarchQueueRatio(r)
+local sp = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS.soloOcrValues or nil
+if type(sp) == "table" and sp["world_gather.march_ratio"] ~= nil then
+local raw = sp["world_gather.march_ratio"]
+if type(raw) == "string" then
+local u, c = raw:match("(%d+)%s*/%s*(%d+)")
+u, c = tonumber(u), tonumber(c)
+if u and c and c >= 1 and c <= 6 and u >= 1 and u <= c then
+return u, c, { ok = true, text = raw, confidence = 0.99, engine = "solo_override" }
+end
+elseif type(raw) == "table" then
+local u = tonumber(raw.used ~= nil and raw.used or raw.current)
+local c = tonumber(raw.max ~= nil and raw.max or raw.cap)
+if u and c and c >= 1 and c <= 6 and u >= 1 and u <= c then
+return u, c, { ok = true, text = tostring(u) .. "/" .. tostring(c), confidence = 0.99, engine = "solo_override" }
+end
+end
+end
+if r and type(r.ocrRatio) == "function" then
+local devW, devH = 1440, 3200
+if type(getScreenSize) == "function" then
+local gw, gh = getScreenSize()
+if tonumber(gw) and tonumber(gw) > 0 and tonumber(gh) and tonumber(gh) > 0 then
+devW, devH = tonumber(gw), tonumber(gh)
+end
+end
+local spec = ((devH / devW) >= 2.0) and MARCH_RATIO_OCR_SPEC_20x9 or MARCH_RATIO_OCR_SPEC_16x9
+local used, cap, meta = r.ocrRatio(spec, { label = "world_gather.march_ratio" })
+local conf = (type(meta) == "table" and tonumber(meta.confidence)) or 1.0
+if type(used) == "number" and type(cap) == "number"
+and cap >= 1 and cap <= 6 and used >= 1 and used <= cap
+and conf >= 0.70 then
+return math.floor(used), math.floor(cap), meta
+end
+end
+return nil, nil, nil
+end
 local function stepAdjustMineLevel(r, st, targetLevel, delay)
 if st.levelAdjusted then return false end
 local steps = st.levelAdjustSteps or 0
@@ -20078,11 +20181,34 @@ return false
 end
 local curLvl = readDisplayedMineLevel(r, st.levelSimDelta or 0)
 if curLvl == nil then
+if (st.forceStepDownTaps or 0) > 0 then
+st.forceStepDownTaps = st.forceStepDownTaps - 1
+st.levelAdjustSteps = steps + 1
+st.levelSimDelta = (st.levelSimDelta or 0) - 1
+r.tap(132, 2746, {
+attach = "bottom",
+label = "world_gather_mine_level_minus",
+afterMs = math.min(delay, 280),
+})
+r.resetStagnation()
+r.trace("world_gather_adjust_mine_level", {
+current = 0,
+target = targetLevel,
+dir = "down",
+forced = true,
+step = st.levelAdjustSteps,
+})
+if st.forceStepDownTaps <= 0 then
+st.levelAdjusted = true
+end
+return true
+end
 st.levelAdjusted = true
 return false
 end
 if curLvl == targetLevel then
 st.levelAdjusted = true
+st.forceStepDownTaps = 0
 r.trace("world_gather_mine_level_ready", {
 current = curLvl,
 target = targetLevel,
@@ -20107,6 +20233,7 @@ step = st.levelAdjustSteps,
 })
 return true
 end
+st.forceStepDownTaps = math.max(0, (st.forceStepDownTaps or 0) - 1)
 st.levelSimDelta = (st.levelSimDelta or 0) - 1
 r.tap(132, 2746, {
 attach = "bottom",
@@ -20159,6 +20286,10 @@ beastSelected = false,
 levelAdjusted = false,
 levelAdjustSteps = 0,
 levelSimDelta = 0,
+effectiveMineLevel = nil,
+levelStepDowns = 0,
+forceStepDownTaps = 0,
+marchRatioChecked = false,
 searched = false,
 searchTicks = 0,
 gatherTapped = false,
@@ -20181,6 +20312,10 @@ st.beastSelected = false
 st.levelAdjusted = false
 st.levelAdjustSteps = 0
 st.levelSimDelta = 0
+st.effectiveMineLevel = nil
+st.levelStepDowns = 0
+st.forceStepDownTaps = 0
+st.marchRatioChecked = false
 st.searched = false
 st.searchTicks = 0
 st.searchReopenTries = 0
@@ -20211,6 +20346,49 @@ if type(qUntil) == "number" and os.time() < qUntil then
 return true, math.max(1, math.floor(qUntil - os.time()))
 end
 return false, 0
+end
+local function recordQueueFullBackoff(r, baseSec)
+local base = math.max(60, math.floor(tonumber(baseSec) or 180))
+local streak = (tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0) + 1
+nav.persistSet(r, "gather_queue_full_streak", streak)
+local mult = (streak <= 1) and 1.0 or ((streak == 2) and 1.5 or 2.0)
+local escalated = math.floor(base * mult + 0.5)
+if base <= 960 then
+escalated = math.min(960, escalated)
+end
+local finalSec = math.max(base, escalated)
+local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+local targetUntil = os.time() + finalSec
+if targetUntil > prevUntil then
+nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+end
+return finalSec, streak
+end
+local function shortCircuitFullMarchRatio(r, used, cap, source)
+tracker.inWildernessEntry = false
+tracker.lastWorldSwitchTs = nil
+st.exitReason = "queue_full"
+local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
+if type(onQueueFull) == "function" then
+onQueueFull(r, fullSec, "queue_full", fullStreak)
+end
+r.trace("march_queue_full", {
+dispatched = st.dispatchedInVisit,
+cooldownSec = fullSec,
+used = used,
+max = cap,
+source = source or "world_hud_ratio",
+})
+r.trace("world_gather_queue_full_dismissed", {
+dispatched = st.dispatchedInVisit,
+cooldownSec = fullSec,
+streak = fullStreak,
+used = used,
+max = cap,
+source = source or "world_hud_ratio",
+})
+st.exitTicks = 0
+return sExit
 end
 local function finishFlow(r, reason)
 local isWildernessLocked = reason == "wilderness_locked"
@@ -20248,11 +20426,10 @@ local qFullPersisted = isPersistedMarchQueueFull(r)
 if qFullPersisted or sharedMarch.isMarchQueueFull(r, anchors, tracker) then
 tracker.inWildernessEntry = false
 st.exitReason = "queue_full"
-local fullSec = readGatherCooldownSec(r, opts)
 if not qFullPersisted then
-nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
 if type(onQueueFull) == "function" then
-onQueueFull(r, fullSec, "queue_full")
+onQueueFull(r, fullSec, "queue_full", fullStreak)
 end
 end
 if nav.isInCity(r, anchors) then
@@ -20281,7 +20458,14 @@ tracker.lastWorldSwitchTs = nil
 st.searchTicks = 0
 return sSearch
 end
-for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+if sharedMarch.isOnWorldMap(r, anchors) and not st.marchRatioChecked then
+st.marchRatioChecked = true
+local usedMarches, maxCap = readWorldMarchQueueRatio(r)
+if usedMarches and maxCap and usedMarches >= maxCap then
+return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
+end
+end
+for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
 if anchors[magAnchor]
 and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
 tracker.inWildernessEntry = false
@@ -20357,17 +20541,17 @@ return sExit
 end
 return
 end
-local maxEnterTicks = st.worldSwitches >= 1 and 10 or 5
+local maxEnterTicks = st.worldSwitches >= 1 and 7 or 5
 if st.enterTicks >= maxEnterTicks then
 tracker.inWildernessEntry = false
 st.exitTicks = 0
 return sExit
 end
 if st.worldSwitches >= 1 then
-if st.enterTicks == 3 or st.enterTicks == 6 then
+if st.enterTicks == 2 or st.enterTicks == 4 then
 r.heartbeat("world_gather_world_transition")
 end
-r.sleep(450)
+r.sleep(700)
 end
 end)
 rt.state(sSearch, function(r)
@@ -20465,12 +20649,15 @@ if anchors[tabKey] and r.tapAnchor(tabKey, { quiet = true, afterMs = delay + 550
 st.resourceSelected = true
 st.selectedTab = tabKey
 st.selectedPrioritized = (tabKey == preferredTab)
+local cachedCap = getCachedMaxMineLevel(r, tabKey)
+st.effectiveMineLevel = (cachedCap and cachedCap < targetMineLevel) and cachedCap or targetMineLevel
 st.searchTicks = 0
 r.trace("world_gather_select_resource", {
 tab = tabKey,
 prioritized = st.selectedPrioritized,
 priorityParam = resourcePriority,
-targetMineLevel = targetMineLevel,
+targetMineLevel = st.effectiveMineLevel,
+cachedCap = cachedCap,
 rotation = curRot,
 })
 return
@@ -20478,12 +20665,19 @@ end
 end
 st.resourceSelected = true
 end
-if stepAdjustMineLevel(r, st, targetMineLevel, delay) then
+local effectiveTargetLvl = st.effectiveMineLevel
+if not effectiveTargetLvl then
+local cachedCap = getCachedMaxMineLevel(r, st.selectedTab)
+effectiveTargetLvl = (cachedCap and cachedCap < targetMineLevel) and cachedCap or targetMineLevel
+st.effectiveMineLevel = effectiveTargetLvl
+end
+if stepAdjustMineLevel(r, st, effectiveTargetLvl, delay) then
 st.searchTicks = 0
 return
 end
 end
-local submitMineLvl, submitResPrio = readGatherParams(r, opts)
+local baseMineLvl, submitResPrio = readGatherParams(r, opts)
+local submitMineLvl = st.effectiveMineLevel or baseMineLvl
 if not st.searched
 and r.tapAnchor(searchBtn, { quiet = true, afterMs = delay + 1250 }) then
 st.searched = true
@@ -20499,20 +20693,31 @@ end
 end
 st.searchTicks = st.searchTicks + 1
 if sharedMarch.isMarchQueueFull(r, anchors, tracker) then
-local fullSec = readGatherCooldownSec(r, opts)
-nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
 st.exitReason = "queue_full"
 if type(onQueueFull) == "function" then
-onQueueFull(r, fullSec, "queue_full")
+onQueueFull(r, fullSec, "queue_full", fullStreak)
 end
-r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec, source = "search_wait" })
+r.trace("world_gather_queue_full_dismissed", {
+dispatched = st.dispatchedInVisit,
+cooldownSec = fullSec,
+streak = fullStreak,
+source = "search_wait",
+})
 st.exitTicks = 0
 return sExit
+end
+if sharedMarch.isOnWorldMap(r, anchors) and (not st.marchRatioChecked or st.searchTicks == 4) then
+st.marchRatioChecked = true
+local usedMarches, maxCap = readWorldMarchQueueRatio(r)
+if usedMarches and maxCap and usedMarches >= maxCap then
+return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "search_wait_hud_ratio")
+end
 end
 if st.searchTicks == 2 and st.searchReopenTries < 1 and sharedMarch.isOnWorldMap(r, anchors) then
 st.searchReopenTries = st.searchReopenTries + 1
 st.searchTicks = 0
-for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
 if anchors[magAnchor]
 and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
 r.resetStagnation()
@@ -20545,11 +20750,16 @@ queueFullCooldownSec = gatherCdSec,
 labelPrefix = "world_gather",
 })
 if mStatus == "march_queue_full" then
+local fullSec, fullStreak = recordQueueFullBackoff(r, gatherCdSec)
 st.exitReason = "queue_full"
 if type(onQueueFull) == "function" then
-onQueueFull(r, gatherCdSec, "queue_full")
+onQueueFull(r, fullSec, "queue_full", fullStreak)
 end
-r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = gatherCdSec })
+r.trace("world_gather_queue_full_dismissed", {
+dispatched = st.dispatchedInVisit,
+cooldownSec = fullSec,
+streak = fullStreak,
+})
 st.exitTicks = 0
 return sExit
 elseif mStatus == "hazard_blocked" then
@@ -20564,6 +20774,7 @@ elseif mStatus == "dry_commit" then
 st.exitTicks = 0
 return sExit
 elseif mStatus == "dispatched" then
+nav.persistDelete(r, "gather_queue_full_streak")
 local nextRot = (tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0) + 1
 tracker.gatherRotation = nextRot
 nav.persistSet(r, "gather_rotation", nextRot)
@@ -20617,15 +20828,42 @@ end
 end
 end
 end
+if not st.gatherTapped and searchMode ~= "beast" and st.actTicks >= 2 then
+local searchStillOpen = (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+if searchStillOpen then
+local baseTarget = select(1, readGatherParams(r, opts))
+local curSearchLvl = st.effectiveMineLevel or baseTarget
+if curSearchLvl > 1 and (st.levelStepDowns or 0) < 5 then
+local nextLvl = curSearchLvl - 1
+st.effectiveMineLevel = nextLvl
+st.levelStepDowns = (st.levelStepDowns or 0) + 1
+st.forceStepDownTaps = 1
+st.searched = false
+st.levelAdjusted = false
+st.levelAdjustSteps = 0
+st.searchTicks = 0
+st.actTicks = 0
+setCachedMaxMineLevel(r, st.selectedTab, nextLvl)
+r.resetStagnation()
+r.trace("world_gather_mine_level_stepdown", {
+from = curSearchLvl,
+to = nextLvl,
+tab = st.selectedTab or "",
+stepDowns = st.levelStepDowns,
+})
+return sSearch
+end
+end
+end
 st.actTicks = st.actTicks + 1
 if st.gatherTapped and st.actTicks >= 2 then
-local fullSec = readGatherCooldownSec(r, opts)
-nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+local fullSec, fullStreak = recordQueueFullBackoff(r, readGatherCooldownSec(r, opts))
 st.exitReason = "queue_busy"
 if type(onQueueFull) == "function" then
-onQueueFull(r, fullSec, "queue_busy")
+onQueueFull(r, fullSec, "queue_busy", fullStreak)
 end
-r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec })
+r.trace("world_gather_queue_busy", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec, streak = fullStreak })
 st.exitTicks = 0
 return sExit
 end
@@ -25400,6 +25638,7 @@ triedCount = 0,
 maxedCount = 0,
 lastNode = nil,
 modalTicks = 0,
+modalCloseRetries = 0,
 exitTicks = 0,
 jumpedToBuilding = false,
 builder1Idle = false,
@@ -25439,6 +25678,7 @@ st.triedCount = 0
 st.maxedCount = 0
 st.lastNode = nil
 st.modalTicks = 0
+st.modalCloseRetries = 0
 st.exitTicks = 0
 st.jumpedToBuilding = false
 st.builder1Idle = false
@@ -25473,7 +25713,7 @@ nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
 end
 end
 local function getPerTabPrereqLockRemSec(r, tabIdx)
-if ignorePrereqCache or st.builder1Idle then
+if ignorePrereqCache then
 return 0
 end
 local ts = tonumber(nav.persistGet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx)))
@@ -25481,6 +25721,22 @@ if type(ts) == "number" and ts > os.time() then
 return math.max(1, ts - os.time())
 end
 return 0
+end
+local function allPerTabPrereqLocked(r)
+if ignorePrereqCache then
+return false, 0
+end
+local minRem = nil
+for ti = 1, #TAB_TAPS do
+local rem = getPerTabPrereqLockRemSec(r, ti)
+if rem <= 0 then
+return false, 0
+end
+if not minRem or rem < minRem then
+minRem = rem
+end
+end
+return true, minRem or 0
 end
 local function isTabConfirmedPrereqLocked(ts)
 if not ts or ts.started > 0 or ts.locked < 1 then
@@ -25493,7 +25749,7 @@ local nonMaxed = math.max(0, (ts.candidates or 0) - (ts.maxed or 0))
 return nonMaxed >= 1 and ts.locked >= nonMaxed
 end
 local function maybeCacheTabPrereqLock(r, tabIdx)
-if ignorePrereqCache or st.builder1Idle then return 0 end
+if ignorePrereqCache then return 0 end
 local ts = st.tabStats and st.tabStats[tabIdx]
 if not isTabConfirmedPrereqLocked(ts) then return 0 end
 local ttl = st.builder1Busy and TAB_PREREQ_LOCK_BUSY_TTL_SEC or TAB_PREREQ_LOCK_TTL_SEC
@@ -25505,7 +25761,7 @@ local ts = st.tabStats and st.tabStats[tabIdx]
 if not ts or ts.emitted then return end
 ts.emitted = true
 local tabMeta = TAB_TAPS[tabIdx]
-if not reason and ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 and not st.builder1Idle then
+if not reason and ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 then
 r.trace("research_tab_skipped", {
 tab = tabIdx,
 name = tabMeta and tabMeta.name or ("tab" .. tostring(tabIdx)),
@@ -25513,6 +25769,7 @@ reason = "all_remaining_prereq_locked",
 locked = ts.locked,
 greyLockedSeen = ts.greySeen,
 builder1Busy = st.builder1Busy == true,
+builder1Idle = st.builder1Idle == true,
 cachedTtlSec = tonumber(cachedTtlSec) or 0,
 })
 return
@@ -25566,6 +25823,8 @@ tracker.resetStreak()
 tracker.noActionRounds = 0
 if jumpedAcademy and type(onAcademyPrereqJump) == "function" then
 onAcademyPrereqJump(r)
+elseif started and type(onBusy) == "function" then
+onBusy(r, "research_started", 300)
 elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
 onNoEligibleTech(r, {
 reason = finalReason,
@@ -25593,7 +25852,9 @@ if st.tabStats and st.tabStats[st.currentTab] then
 st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
 end
 nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
-clearAllPerTabPrereqLocks(r)
+if st.currentTab and st.currentTab >= 1 then
+nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(st.currentTab))
+end
 nav.persistDelete(r, "research_maxed_nodes_v2")
 nav.persistDelete(r, "research_maxed_nodes_v2_ts")
 if summary then
@@ -25828,26 +26089,36 @@ or false
 st.builder1Busy = (not st.builder1Idle)
 and ((anchors.quick_queue_builder1_busy_go
 and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
-if st.builder1Idle then
+if st.builder1Busy then
+nav.persistSet(r, "research_builder1_was_busy", 1)
+elseif st.builder1Idle then
+local sawBuilderBusy = tonumber(nav.persistGet(r, "research_builder1_was_busy")) == 1
+if sawBuilderBusy then
+nav.persistDelete(r, "research_builder1_was_busy")
+nav.persistDelete(r, "research_academy_jump_streak")
 nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
 clearAllPerTabPrereqLocks(r)
+end
 end
 local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
 local prereqCacheActive = (not ignorePrereqCache)
 and type(prereqUntil) == "number"
 and os.time() < prereqUntil
+local allTabsCached, minTabRem = allPerTabPrereqLocked(r)
 if anchors.quick_queue_research_idle_go
 and r.exists("quick_queue_research_idle_go", { quiet = true }) then
-if prereqCacheActive and st.builder1Busy then
-local remSec = math.max(0, prereqUntil - os.time())
+if (prereqCacheActive and st.builder1Busy) or allTabsCached then
+local isBuilderBusyCache = prereqCacheActive and st.builder1Busy
+local remSec = isBuilderBusyCache and math.max(0, prereqUntil - os.time()) or minTabRem
 local busyWaitSec = math.min(600, math.max(300, remSec))
 st.wasBusy = true
 st.prereqLockedBuilderBusy = true
 r.trace("research_prereq_locked_builder_busy", {
-source = "quick_queue_cached",
+source = isBuilderBusyCache and "quick_queue_cached" or "all_tabs_cached_qq",
 remainingSec = remSec,
 busyWaitSec = busyWaitSec,
-builder1Busy = true,
+builder1Busy = st.builder1Busy == true,
+builder1Idle = st.builder1Idle == true,
 })
 if type(onBusy) == "function" then
 onBusy(r, "prereq_locked_builder_busy", busyWaitSec)
@@ -26132,11 +26403,14 @@ r.resetStagnation()
 r.trace("research_prereq_goto_academy", { lockedCount = st.prereqLockedCount + 1 })
 return finish(r, "academy_prereq_jump")
 end
-if (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+local hasModalCloseAnchor = (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
 or (anchors.modal_close_x_mid and r.exists("modal_close_x_mid", { quiet = true }))
-or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
+or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true }))
+if hasModalCloseAnchor or hasPrereqGoto then
+local firstVisitToModal = (st.modalCloseRetries or 0) == 0
 local isMaxedModal = (not hasPrereqGoto)
 and (anchors.research_modal_maxed_badge and r.exists("research_modal_maxed_badge", { quiet = true }) or false)
+if firstVisitToModal then
 if hasPrereqGoto then
 st.prereqLockedCount = st.prereqLockedCount + 1
 if st.tabStats and st.tabStats[st.currentTab] then
@@ -26176,20 +26450,50 @@ hasDiamondOverlay = hasDiamondOverlay == true,
 nodeKey = (st.lastNode and st.lastNode.key) or "",
 })
 end
+end
 if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
 or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
 or (anchors.chapter_dialog_close and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 })) then
 r.resetStagnation()
 st.modalTicks = 0
+st.modalCloseRetries = 0
 st.startPending = false
 st.startAttempts = 0
 st.getMoreUses = 0
 st.getMoreBatchUses = 0
 return
 end
+st.modalCloseRetries = (st.modalCloseRetries or 0) + 1
+st.modalTicks = 0
+st.startPending = false
+st.startAttempts = 0
+if st.modalCloseRetries <= 2 then
+r.resetStagnation()
+r.tap(1278, 740, { attach = "center", label = "research_modal_close_x_fallback", afterMs = delay + 450 })
+r.trace("research_modal_close_fallback", {
+attempt = st.modalCloseRetries,
+via = "close_x_coord",
+tab = st.currentTab,
+scroll = st.scrollIdx,
+})
+return
+elseif st.modalCloseRetries == 3 then
+r.resetStagnation()
+r.key("back", { afterMs = delay + 450 })
+r.trace("research_modal_close_fallback", {
+attempt = st.modalCloseRetries,
+via = "key_back",
+tab = st.currentTab,
+scroll = st.scrollIdx,
+})
+return
+end
+st.exitTicks = 0
+return sExit
 end
 if nav.isResearchScreen(r, anchors) then
 st.modalTicks = 0
+st.modalCloseRetries = 0
 if st.jumpingToAcademy then
 st.jumpRetries = st.jumpRetries + 1
 if st.jumpRetries > 5 then
@@ -26473,13 +26777,32 @@ st.exitTicks = 0
 return sExit
 end
 st.modalTicks = st.modalTicks + 1
-if st.modalTicks == 2 then
-if not (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 })) then
-r.tap(640, 520, { attach = "top", label = "research_dismiss_modal", afterMs = delay + 400 })
-end
+if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
+or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
+or (anchors.chapter_dialog_close and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 })) then
+r.resetStagnation()
+st.modalTicks = 0
+st.modalCloseRetries = 0
 return
 end
-if st.modalTicks >= 4 then
+if st.modalTicks == 2 then
+local hasTreeBackArrow = anchors.btn_top_left_back_arrow
+and r.exists("btn_top_left_back_arrow", { quiet = true })
+if hasTreeBackArrow then
+r.heartbeat("research_tree_occluded_wait")
+r.sleep(450)
+return
+end
+r.tap(1278, 740, { attach = "center", label = "research_dismiss_modal", afterMs = delay + 400 })
+return
+end
+if st.modalTicks == 4 then
+r.resetStagnation()
+r.key("back", { afterMs = delay + 450 })
+r.trace("research_modal_back_fallback", { tab = st.currentTab, scroll = st.scrollIdx })
+return
+end
+if st.modalTicks >= 6 then
 st.exitTicks = 0
 return sExit
 end
@@ -27745,6 +28068,13 @@ item = spendNode,
 trades = state.trades,
 total = summary and summary.storeTrades or state.trades,
 })
+r.trace("shop_exchange_done", {
+module = "store",
+anchor = slotAnchor,
+item = spendNode,
+trades = state.trades,
+total = summary and summary.storeTrades or state.trades,
+})
 return "bought_resource_slot", slotAnchor
 elseif commitFlag and tag and tag ~= "anchor_not_found" then
 policyDeniedAny = true
@@ -27785,6 +28115,11 @@ if summary then
 summary.storeFreeRefreshes = (summary.storeFreeRefreshes or 0) + 1
 end
 r.trace("store_free_refreshed", { count = state.freeRefreshes })
+r.trace("shop_free_refresh", {
+module = "store",
+anchor = refDetail or "",
+count = state.freeRefreshes,
+})
 return "free_refreshed", refDetail
 elseif refStatus == "hazard_blocked" then
 return "hazard_blocked", refDetail
@@ -27816,6 +28151,7 @@ tabSwitchTries = 0,
 waitTicks = 0,
 exitTicks = 0,
 outcome = "unknown",
+detail = nil,
 vendor = { trades = 0, freeRefreshes = 0 },
 }
 local function resetFlow()
@@ -27824,6 +28160,7 @@ st.tabSwitchTries = 0
 st.waitTicks = 0
 st.exitTicks = 0
 st.outcome = "unknown"
+st.detail = nil
 st.vendor.trades = 0
 st.vendor.freeRefreshes = 0
 st.vendor.lastSlotPosKey = nil
@@ -27834,6 +28171,9 @@ local function finish(r, reason)
 local finalReason = reason or st.outcome or "store_done"
 local trades = st.vendor.trades
 local refreshes = st.vendor.freeRefreshes
+if finalReason == "store_empty" and trades == 0 and refreshes == 0 then
+finalReason = (st.detail == "policy_denied") and "policy_denied" or "no_free_refresh"
+end
 nav.persistSet(r, "store_last_done_ts", os.time())
 r.trace("store_done", { reason = finalReason, trades = trades, freeRefreshes = refreshes })
 if type(onDone) == "function" then
@@ -27910,6 +28250,7 @@ return
 end
 if status == "dry_commit" or status == "store_done" or status == "store_empty" or status == "hazard_blocked" then
 st.outcome = status
+st.detail = detail
 r.trace("store_act_finish", { outcome = status, detail = detail, trades = st.vendor.trades, freeRefreshes = st.vendor.freeRefreshes })
 st.exitTicks = 0
 return sExit
@@ -36796,7 +37137,7 @@ end
 if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
 return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -37379,6 +37720,8 @@ if targetUntil > curUntil then
 nav.persistSet(rt, "construction_busy_until_ts", targetUntil)
 curUntil = targetUntil
 end
+nav.persistSet(rt, "research_builder1_was_busy", 1)
+nav.persistDelete(rt, "research_academy_jump_streak")
 local remSec = isConstructionBusyLocked()
 and math.max(1, curUntil - os.time())
 or baseSec
@@ -38080,14 +38423,20 @@ elseif caller ~= "troops" and allowTroops and (not troopsActionableNow) and not 
 and anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }) then
 markTroopsBusy(r, "qq_sync_barracks_busy_" .. tostring(caller), 300)
 end
+local researchIdleNow = anchors.quick_queue_research_idle_go
+and r.exists("quick_queue_research_idle_go", { quiet = true }) or false
 if caller ~= "research" and not tracker._qqHandoffVisited["research"]
 and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
 and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked()))
-and anchors.quick_queue_research_idle_go and r.exists("quick_queue_research_idle_go", { quiet = true }) then
+and researchIdleNow then
 nav.persistDelete(r, "research_busy_until_ts")
 clearCooldown("research")
 r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
 return sResearchEnter
+elseif caller ~= "research" and allowResearch and (not researchIdleNow) and not isResearchBusyLocked()
+and ((anchors.quick_queue_research_busy_go and r.exists("quick_queue_research_busy_go", { quiet = true }))
+or (nav.isQuickQueueCityTabActive(r, anchors) and (b1BusyNow or b1IdleNow))) then
+markResearchBusy(r, "qq_sync_research_busy_" .. tostring(caller), 300)
 end
 if caller ~= "furnace" and not tracker._qqHandoffVisited["furnace"]
 and allowFurnaceClimb and not isEmptyLocked("furnace")
@@ -38416,10 +38765,19 @@ onEmptyVisit = function(r, reason)
 local sec, streak = markEmptyBackoff("gather", 120, 300)
 r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
 end,
-onQueueFull = function(r, sec, reason)
+onQueueFull = function(r, sec, reason, streak)
 local cdSec = math.max(tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 180))
+local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+local targetUntil = os.time() + cdSec
+if targetUntil > prevUntil then
+nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+end
 markCooldown("gather", math.max(90, math.floor(cdSec / 2)), cdSec)
-r.trace("gather_march_queue_full_cooldown", { reason = reason or "queue_full", cooldownSec = cdSec })
+r.trace("gather_march_queue_full_cooldown", {
+reason = reason or "queue_full",
+cooldownSec = cdSec,
+streak = tonumber(streak) or 1,
+})
 end,
 nextState = hubState,
 summary = summary,
@@ -38482,7 +38840,10 @@ nav.persistDelete(rt, "research_prereq_locked_until_ts_v2")
 nav.persistDelete(rt, "research_busy_until_ts")
 clearEmptyLock("research", true)
 clearCooldown("furnace")
-markCooldown("research", 15, 60)
+local jumpStreak = (tonumber(nav.persistGet(rt, "research_academy_jump_streak")) or 0) + 1
+nav.persistSet(rt, "research_academy_jump_streak", jumpStreak)
+local researchCd = (jumpStreak >= 2) and 600 or 180
+markCooldown("research", math.max(60, math.floor(researchCd / 2)), researchCd)
 end,
 })
 sFurnaceClimb = modCityOps.registerFurnaceClimbFlow(rt, tracker, anchors, {
@@ -38821,6 +39182,8 @@ end
 local curCityUpgrades = summary.cityUpgradesStarted or 0
 if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
 tracker._prevCityUpgradesStarted = curCityUpgrades
+nav.persistSet(r, "research_builder1_was_busy", 1)
+nav.persistDelete(r, "research_academy_jump_streak")
 end
 local curResearchYield = summary.researchStarted or 0
 if curResearchYield > (tracker._prevResearchYield or 0) then
@@ -38828,11 +39191,16 @@ tracker._prevResearchYield = curResearchYield
 clearEmptyLock("research", true)
 tracker.researchPrereqLocked = false
 nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+nav.persistDelete(r, "research_academy_jump_streak")
+if not isResearchBusyLocked() then
+markResearchBusy(r, "research_started", resolvePolicyCooldownSec(r, "research", 300))
+end
 end
 local curGatherYield = summary.gatherDispatched or 0
 if curGatherYield > (tracker._prevGatherYield or 0) then
 tracker._prevGatherYield = curGatherYield
 clearEmptyLock("gather", true)
+nav.persistDelete(r, "gather_queue_full_streak")
 end
 local curTroopsYield = summary.troopsTrained or 0
 if curTroopsYield > (tracker._prevTroopsYield or 0) then

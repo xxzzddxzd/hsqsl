@@ -326,7 +326,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
         return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -948,6 +948,8 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistSet(rt, "construction_busy_until_ts", targetUntil)
             curUntil = targetUntil
         end
+        nav.persistSet(rt, "research_builder1_was_busy", 1)
+        nav.persistDelete(rt, "research_academy_jump_streak")
         local remSec = isConstructionBusyLocked()
             and math.max(1, curUntil - os.time())
             or baseSec
@@ -1729,14 +1731,23 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- 2. Live Academy research idle red dot on ALREADY-OPEN Tab 1 (`城镇`) (skip ONLY if confirmed prereq-locked while Builder 1 busy!)
+        -- Wave 56.85 (Ops Wave 50 / mumu1_152023): Also sync observed Research BUSY state while Tab 1 (`城镇`) is ALREADY
+        -- open in `furnace`/`troops` (`quick_queue_research_busy_go` OR confirmed active City tab without idle red dot),
+        -- eliminating the redundant `furnace -> close QQ -> research -> reopen QQ -> busy -> close QQ` bounce!
+        local researchIdleNow = anchors.quick_queue_research_idle_go
+            and r.exists("quick_queue_research_idle_go", { quiet = true }) or false
         if caller ~= "research" and not tracker._qqHandoffVisited["research"]
             and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
             and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked()))
-            and anchors.quick_queue_research_idle_go and r.exists("quick_queue_research_idle_go", { quiet = true }) then
+            and researchIdleNow then
             nav.persistDelete(r, "research_busy_until_ts")
             clearCooldown("research")
             r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
             return sResearchEnter
+        elseif caller ~= "research" and allowResearch and (not researchIdleNow) and not isResearchBusyLocked()
+            and ((anchors.quick_queue_research_busy_go and r.exists("quick_queue_research_busy_go", { quiet = true }))
+                or (nav.isQuickQueueCityTabActive(r, anchors) and (b1BusyNow or b1IdleNow))) then
+            markResearchBusy(r, "qq_sync_research_busy_" .. tostring(caller), 300)
         end
 
         -- 3. Live Builder 1 idle red dot on ALREADY-OPEN Tab 1 (`城镇`)
@@ -2107,10 +2118,19 @@ function M.register(rt, tracker, anchors, opts)
             local sec, streak = markEmptyBackoff("gather", 120, 300)
             r.trace("gather_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
-        onQueueFull = function(r, sec, reason)
+        onQueueFull = function(r, sec, reason, streak)
             local cdSec = math.max(tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 180))
+            local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+            local targetUntil = os.time() + cdSec
+            if targetUntil > prevUntil then
+                nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+            end
             markCooldown("gather", math.max(90, math.floor(cdSec / 2)), cdSec)
-            r.trace("gather_march_queue_full_cooldown", { reason = reason or "queue_full", cooldownSec = cdSec })
+            r.trace("gather_march_queue_full_cooldown", {
+                reason = reason or "queue_full",
+                cooldownSec = cdSec,
+                streak = tonumber(streak) or 1,
+            })
         end,
         nextState = hubState,
         summary = summary,
@@ -2175,7 +2195,10 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistDelete(rt, "research_busy_until_ts")
             clearEmptyLock("research", true)
             clearCooldown("furnace")
-            markCooldown("research", 15, 60)
+            local jumpStreak = (tonumber(nav.persistGet(rt, "research_academy_jump_streak")) or 0) + 1
+            nav.persistSet(rt, "research_academy_jump_streak", jumpStreak)
+            local researchCd = (jumpStreak >= 2) and 600 or 180
+            markCooldown("research", math.max(60, math.floor(researchCd / 2)), researchCd)
         end,
     })
 
@@ -2535,6 +2558,8 @@ function M.register(rt, tracker, anchors, opts)
         local curCityUpgrades = summary.cityUpgradesStarted or 0
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
             tracker._prevCityUpgradesStarted = curCityUpgrades
+            nav.persistSet(r, "research_builder1_was_busy", 1)
+            nav.persistDelete(r, "research_academy_jump_streak")
         end
         local curResearchYield = summary.researchStarted or 0
         if curResearchYield > (tracker._prevResearchYield or 0) then
@@ -2542,11 +2567,16 @@ function M.register(rt, tracker, anchors, opts)
             clearEmptyLock("research", true)
             tracker.researchPrereqLocked = false
             nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+            nav.persistDelete(r, "research_academy_jump_streak")
+            if not isResearchBusyLocked() then
+                markResearchBusy(r, "research_started", resolvePolicyCooldownSec(r, "research", 300))
+            end
         end
         local curGatherYield = summary.gatherDispatched or 0
         if curGatherYield > (tracker._prevGatherYield or 0) then
             tracker._prevGatherYield = curGatherYield
             clearEmptyLock("gather", true)
+            nav.persistDelete(r, "gather_queue_full_streak")
         end
         local curTroopsYield = summary.troopsTrained or 0
         if curTroopsYield > (tracker._prevTroopsYield or 0) then

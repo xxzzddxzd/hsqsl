@@ -349,6 +349,13 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                                 trades = state.trades,
                                 total = summary and summary.storeTrades or state.trades,
                             })
+                            r.trace("shop_exchange_done", {
+                                module = "store",
+                                anchor = slotAnchor,
+                                item = spendNode,
+                                trades = state.trades,
+                                total = summary and summary.storeTrades or state.trades,
+                            })
                             return "bought_resource_slot", slotAnchor
                         elseif commitFlag and tag and tag ~= "anchor_not_found" then
                             policyDeniedAny = true
@@ -392,6 +399,11 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                 summary.storeFreeRefreshes = (summary.storeFreeRefreshes or 0) + 1
             end
             r.trace("store_free_refreshed", { count = state.freeRefreshes })
+            r.trace("shop_free_refresh", {
+                module = "store",
+                anchor = refDetail or "",
+                count = state.freeRefreshes,
+            })
             return "free_refreshed", refDetail
         elseif refStatus == "hazard_blocked" then
             return "hazard_blocked", refDetail
@@ -429,6 +441,7 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         outcome = "unknown",
+        detail = nil,
         vendor = { trades = 0, freeRefreshes = 0 },
     }
 
@@ -438,6 +451,7 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.outcome = "unknown"
+        st.detail = nil
         st.vendor.trades = 0
         st.vendor.freeRefreshes = 0
         st.vendor.lastSlotPosKey = nil
@@ -449,6 +463,9 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         local finalReason = reason or st.outcome or "store_done"
         local trades = st.vendor.trades
         local refreshes = st.vendor.freeRefreshes
+        if finalReason == "store_empty" and trades == 0 and refreshes == 0 then
+            finalReason = (st.detail == "policy_denied") and "policy_denied" or "no_free_refresh"
+        end
         nav.persistSet(r, "store_last_done_ts", os.time())
         r.trace("store_done", { reason = finalReason, trades = trades, freeRefreshes = refreshes })
         if type(onDone) == "function" then
@@ -529,6 +546,7 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         end
         if status == "dry_commit" or status == "store_done" or status == "store_empty" or status == "hazard_blocked" then
             st.outcome = status
+            st.detail = detail
             r.trace("store_act_finish", { outcome = status, detail = detail, trades = st.vendor.trades, freeRefreshes = st.vendor.freeRefreshes })
             st.exitTicks = 0
             return sExit

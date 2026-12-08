@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.84",
-  "previousVersion": "1.50.83",
-  "verifiedRunId": "mumu1_20261208_143318_9835",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 49 v1.50.84 verified across 3 live cycles on mumu1 (1440x2560, mumu1_20261208_143318_9835 + mumu1_20261208_143815_4daf): 0 issues, 0 spend, diamonds 12138->12138 (OCR 0.9104), speedupsUsed=0, power +3546, ISS-17f135a6 resolved with 0 Quick-Queue churn bounces, 36/36 suites 203/203 scenarios 4-combo parity PASS.",
-  "promotedAt": "2026-12-08T14:50:57.519Z",
+  "promotedVersion": "1.50.85",
+  "previousVersion": "1.50.84",
+  "verifiedRunId": "mumu2_20261208_163728_0c4d",
+  "verifiedBy": "l2-qa (mumu2: 2a9c+0c4d; phone: 6a91)",
+  "qaNotes": "Ops Wave 50 v1.50.85 independently verified on mumu2 720x1280 (mumu2_20261208_162515_2a9c 2/2 + mumu2_20261208_163728_0c4d 1/1, ISS-8e1ff34b resolved, 0 spend, 16754 diamonds intact) and phone 1440x3200 (phone_20261208_162536_6a91 2/2, ISS-6ccce534 resolved, 0 spend, 36819 diamonds intact). 37/37 suites 214/214 scenarios PASS across all 4 draft/candidate combinations under Wave 69 ESC-93 strict clipping.",
+  "promotedAt": "2026-12-08T16:40:56.685Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.65",
-      "previousVersion": "1.50.64",
-      "verifiedRunId": "phone_20261204_074226_4117",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 30 v1.50.65 (Live-Unlocked Lv.15+ Hero Gear & Exclusive Gear in mod_hero_equip.lua, 414 anchors, 133 runtime edges, 86 golden corpus PNGs, 1,012KB compacted / 50.6% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 7/7 new anchors 0.00% FP + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (a341 DRY_COMMIT_PASS 226px + 4117 live Molly 雪精灵 activation heroGearUpgrades=1 exact +30,000 Power -> 2,116,857! + 2783 idempotent PASS + 6f47 autoloop 100% effective 0 issues, ISS-fa642302 resolved), mumu1 Lv.<15 (74d6 DRY_COMMIT_PASS hero_equip_not_unlocked 6h CD 92px + c191 autoloop 0% ineff 0 issues, ISS-90aa4b44 resolved, 1,151,674 Power), mumu2 Lv.10 (8e90 DRY_COMMIT_PASS 379px + 8bb3 autoloop 0 issues, 748,489 Power Research Lv.6, +50 diamonds). ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-bc51e6f5 (hsqsl#28), ISS-90aa4b44 (hsqsl#29), & ISS-fa642302 (hsqsl#30).",
-      "promotedAt": "2026-12-04T07:58:42.336Z"
-    },
     {
       "action": "promote",
       "version": "1.50.66",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 49 v1.50.84 verified across 3 live cycles on mumu1 (1440x2560, mumu1_20261208_143318_9835 + mumu1_20261208_143815_4daf): 0 issues, 0 spend, diamonds 12138->12138 (OCR 0.9104), speedupsUsed=0, power +3546, ISS-17f135a6 resolved with 0 Quick-Queue churn bounces, 36/36 suites 203/203 scenarios 4-combo parity PASS.",
       "promotedAt": "2026-12-08T14:50:57.519Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.85",
+      "previousVersion": "1.50.84",
+      "verifiedRunId": "mumu2_20261208_163728_0c4d",
+      "verifiedBy": "l2-qa (mumu2: 2a9c+0c4d; phone: 6a91)",
+      "qaNotes": "Ops Wave 50 v1.50.85 independently verified on mumu2 720x1280 (mumu2_20261208_162515_2a9c 2/2 + mumu2_20261208_163728_0c4d 1/1, ISS-8e1ff34b resolved, 0 spend, 16754 diamonds intact) and phone 1440x3200 (phone_20261208_162536_6a91 2/2, ISS-6ccce534 resolved, 0 spend, 36819 diamonds intact). 37/37 suites 214/214 scenarios PASS across all 4 draft/candidate combinations under Wave 69 ESC-93 strict clipping.",
+      "promotedAt": "2026-12-08T16:40:56.685Z"
     }
   ]
 }

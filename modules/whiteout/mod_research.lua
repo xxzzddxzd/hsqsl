@@ -74,6 +74,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         maxedCount = 0,
         lastNode = nil,
         modalTicks = 0,
+        modalCloseRetries = 0,
         exitTicks = 0,
         jumpedToBuilding = false,
         builder1Idle = false,
@@ -114,6 +115,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.maxedCount = 0
         st.lastNode = nil
         st.modalTicks = 0
+        st.modalCloseRetries = 0
         st.exitTicks = 0
         st.jumpedToBuilding = false
         st.builder1Idle = false
@@ -154,7 +156,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function getPerTabPrereqLockRemSec(r, tabIdx)
-        if ignorePrereqCache or st.builder1Idle then
+        if ignorePrereqCache then
             return 0
         end
         local ts = tonumber(nav.persistGet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx)))
@@ -162,6 +164,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return math.max(1, ts - os.time())
         end
         return 0
+    end
+
+    local function allPerTabPrereqLocked(r)
+        if ignorePrereqCache then
+            return false, 0
+        end
+        local minRem = nil
+        for ti = 1, #TAB_TAPS do
+            local rem = getPerTabPrereqLockRemSec(r, ti)
+            if rem <= 0 then
+                return false, 0
+            end
+            if not minRem or rem < minRem then
+                minRem = rem
+            end
+        end
+        return true, minRem or 0
     end
 
     local function isTabConfirmedPrereqLocked(ts)
@@ -176,7 +195,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function maybeCacheTabPrereqLock(r, tabIdx)
-        if ignorePrereqCache or st.builder1Idle then return 0 end
+        if ignorePrereqCache then return 0 end
         local ts = st.tabStats and st.tabStats[tabIdx]
         if not isTabConfirmedPrereqLocked(ts) then return 0 end
         local ttl = st.builder1Busy and TAB_PREREQ_LOCK_BUSY_TTL_SEC or TAB_PREREQ_LOCK_TTL_SEC
@@ -184,15 +203,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return ttl
     end
 
-    -- Wave 56.67 + Wave 56.69 + Wave 56.77 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary`
-    -- (or `research_tab_skipped` when a tab has 0 bright unmaxed nodes + visually confirmed `btn_research_prereq_goto_blue`
-    -- on a grey Academy-locked node while Builder 1 is NOT idle — preserving regression detection whenever `locked == 0`!).
+    -- Wave 56.67 + Wave 56.69 + Wave 56.77 + Wave 56.85 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary`
+    -- (or `research_tab_skipped` whenever a tab has 0 bright unmaxed nodes + visually confirmed `btn_research_prereq_goto_blue`
+    -- on a grey Academy-locked node — including right before `research_trigger_academy_upgrade`, while preserving regression
+    -- detection whenever `locked == 0`!).
     local function emitTabScanSummary(r, tabIdx, reason, cachedTtlSec)
         local ts = st.tabStats and st.tabStats[tabIdx]
         if not ts or ts.emitted then return end
         ts.emitted = true
         local tabMeta = TAB_TAPS[tabIdx]
-        if not reason and ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 and not st.builder1Idle then
+        if not reason and ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 then
             r.trace("research_tab_skipped", {
                 tab = tabIdx,
                 name = tabMeta and tabMeta.name or ("tab" .. tostring(tabIdx)),
@@ -200,6 +220,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 locked = ts.locked,
                 greyLockedSeen = ts.greySeen,
                 builder1Busy = st.builder1Busy == true,
+                builder1Idle = st.builder1Idle == true,
                 cachedTtlSec = tonumber(cachedTtlSec) or 0,
             })
             return
@@ -254,6 +275,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         tracker.noActionRounds = 0
         if jumpedAcademy and type(onAcademyPrereqJump) == "function" then
             onAcademyPrereqJump(r)
+        elseif started and type(onBusy) == "function" then
+            -- Wave 56.85 (Ops Wave 50 / ISS-6ccce534 hsqsl#114): Immediately mark Research busy when a new tech
+            -- starts (including after zero-close `qq_open_handoff`, which cleared cooldown prior to entry!), so
+            -- `autoloop_hub` NEVER re-dispatches `research` 1 round later just to bounce Quick-Queue on `research_busy`!
+            onBusy(r, "research_started", 300)
         elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
             onNoEligibleTech(r, {
                 reason = finalReason,
@@ -282,7 +308,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.tabStats[st.currentTab].started = st.tabStats[st.currentTab].started + 1
             end
             nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
-            clearAllPerTabPrereqLocks(r)
+            -- Wave 56.85 (Ops Wave 50 / ISS-6ccce534 hsqsl#114): Starting a tech in Tab 2/3 does NOT upgrade the
+            -- Academy building! Clear ONLY the current tab's lock so confirmed Academy-prereq-locked sibling tabs
+            -- (e.g. Tab 1 `growth` with `maxed=1, locked=2`) stay cached across research cycles!
+            if st.currentTab and st.currentTab >= 1 then
+                nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(st.currentTab))
+            end
             -- Wave 56.73 (ISS-db1e1385): Starting/completing tech can shift the game's Tier auto-scroll viewport,
             -- so invalidate the TTL-bounded MAX-node coordinate cache whenever a research starts cleanly!
             nav.persistDelete(r, "research_maxed_nodes_v2")
@@ -547,30 +578,44 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.builder1Busy = (not st.builder1Idle)
                 and ((anchors.quick_queue_builder1_busy_go
                     and r.exists("quick_queue_builder1_busy_go", { quiet = true })) or false)
-            if st.builder1Idle then
-                nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
-                clearAllPerTabPrereqLocks(r)
+            if st.builder1Busy then
+                nav.persistSet(r, "research_builder1_was_busy", 1)
+            elseif st.builder1Idle then
+                -- Wave 56.85 (Ops Wave 50 / mumu2 cross-slice tab churn): Only invalidate persisted prereq-locked
+                -- caches when Builder 1 actually completed a construction (`research_builder1_was_busy == 1`)!
+                -- When Builder 1 stays idle because of resource shortage (no upgrade started), preserve the TTL-bounded
+                -- per-tab prereq cache across slices instead of re-probing all 3 tabs every slice!
+                local sawBuilderBusy = tonumber(nav.persistGet(r, "research_builder1_was_busy")) == 1
+                if sawBuilderBusy then
+                    nav.persistDelete(r, "research_builder1_was_busy")
+                    nav.persistDelete(r, "research_academy_jump_streak")
+                    nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
+                    clearAllPerTabPrereqLocks(r)
+                end
             end
             local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
             local prereqCacheActive = (not ignorePrereqCache)
                 and type(prereqUntil) == "number"
                 and os.time() < prereqUntil
+            local allTabsCached, minTabRem = allPerTabPrereqLocked(r)
             if anchors.quick_queue_research_idle_go
                 and r.exists("quick_queue_research_idle_go", { quiet = true }) then
-                -- Wave 56.22 + Wave 56.73 + Wave 56.79 + Wave 56.81 (ISS-cb5fe970): When Academy is prereq-locked while
-                -- Builder 1 is busy, hand off cleanly to another live Quick-Queue red dot (`troops` / `daily`) BEFORE closing!
-                -- Cap `onBusy` to <= 600s (instead of passing up to 3600s `prereqUntil - os.time()`!) and mark `st.wasBusy = true`
-                -- so we preserve the real 3600s prereq cache without starving `research` for 45m after Builder 1 finishes!
-                if prereqCacheActive and st.builder1Busy then
-                    local remSec = math.max(0, prereqUntil - os.time())
+                -- Wave 56.22 + Wave 56.73 + Wave 56.79 + Wave 56.81 + Wave 56.85 (ISS-cb5fe970 / mumu2 churn):
+                -- When Academy is prereq-locked while Builder 1 is busy OR all 3 tabs are already confirmed prereq-locked
+                -- within TTL (and no building upgrade finished in between), hand off cleanly to another live Quick-Queue
+                -- red dot (`troops` / `daily`) BEFORE closing without re-entering the Research Tree!
+                if (prereqCacheActive and st.builder1Busy) or allTabsCached then
+                    local isBuilderBusyCache = prereqCacheActive and st.builder1Busy
+                    local remSec = isBuilderBusyCache and math.max(0, prereqUntil - os.time()) or minTabRem
                     local busyWaitSec = math.min(600, math.max(300, remSec))
                     st.wasBusy = true
                     st.prereqLockedBuilderBusy = true
                     r.trace("research_prereq_locked_builder_busy", {
-                        source = "quick_queue_cached",
+                        source = isBuilderBusyCache and "quick_queue_cached" or "all_tabs_cached_qq",
                         remainingSec = remSec,
                         busyWaitSec = busyWaitSec,
-                        builder1Busy = true,
+                        builder1Busy = st.builder1Busy == true,
+                        builder1Idle = st.builder1Idle == true,
                     })
                     if type(onBusy) == "function" then
                         onBusy(r, "prereq_locked_builder_busy", busyWaitSec)
@@ -880,67 +925,104 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finish(r, "academy_prereq_jump")
         end
 
-        if (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+        local hasModalCloseAnchor = (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
             or (anchors.modal_close_x_mid and r.exists("modal_close_x_mid", { quiet = true }))
-            or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true })) then
+            or (anchors.chapter_dialog_close and r.exists("chapter_dialog_close", { quiet = true }))
+        -- Wave 56.85 (Ops Wave 50 / mumu2_145848): Also catch tech-prereq modals when `btn_research_prereq_goto_blue`
+        -- is visible even if `modal_upgrade_close_x` is briefly occluded (e.g. post-swipe accidental open or toast banner),
+        -- closing cleanly and resuming the tab scan instead of bailing prematurely to `loop_research_exit`!
+        if hasModalCloseAnchor or hasPrereqGoto then
+            local firstVisitToModal = (st.modalCloseRetries or 0) == 0
             local isMaxedModal = (not hasPrereqGoto)
                 and (anchors.research_modal_maxed_badge and r.exists("research_modal_maxed_badge", { quiet = true }) or false)
-            if hasPrereqGoto then
-                st.prereqLockedCount = st.prereqLockedCount + 1
-                if st.tabStats and st.tabStats[st.currentTab] then
-                    st.tabStats[st.currentTab].locked = st.tabStats[st.currentTab].locked + 1
+            if firstVisitToModal then
+                if hasPrereqGoto then
+                    st.prereqLockedCount = st.prereqLockedCount + 1
+                    if st.tabStats and st.tabStats[st.currentTab] then
+                        st.tabStats[st.currentTab].locked = st.tabStats[st.currentTab].locked + 1
+                    end
+                    if st.lastNode and (st.lastNode.scroll == 0 or st.prereqJumpTab == 0) then
+                        st.prereqJumpTab = st.lastNode.tab
+                        st.prereqJumpScroll = st.lastNode.scroll or 0
+                        st.prereqJumpBand = st.lastNode.band or 0
+                        st.prereqJumpX = st.lastNode.x
+                        st.prereqJumpY = st.lastNode.y
+                    end
+                    r.trace("research_node_prereq_locked", {
+                        count = st.prereqLockedCount,
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                    })
+                elseif isMaxedModal then
+                    st.maxedCount = (st.maxedCount or 0) + 1
+                    if st.tabStats and st.tabStats[st.currentTab] then
+                        st.tabStats[st.currentTab].maxed = (st.tabStats[st.currentTab].maxed or 0) + 1
+                    end
+                    if st.lastNode and st.lastNode.key then
+                        rememberPersistedMaxedNode(r, st.lastNode.key)
+                    end
+                    r.trace("research_node_maxed_skipped", {
+                        count = st.maxedCount,
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        nodeKey = (st.lastNode and st.lastNode.key) or "",
+                    })
+                else
+                    r.trace("research_node_unstartable_modal", {
+                        tab = st.currentTab,
+                        scroll = st.scrollIdx,
+                        hasDiamondOverlay = hasDiamondOverlay == true,
+                        nodeKey = (st.lastNode and st.lastNode.key) or "",
+                    })
                 end
-                if st.lastNode and (st.lastNode.scroll == 0 or st.prereqJumpTab == 0) then
-                    st.prereqJumpTab = st.lastNode.tab
-                    st.prereqJumpScroll = st.lastNode.scroll or 0
-                    st.prereqJumpBand = st.lastNode.band or 0
-                    st.prereqJumpX = st.lastNode.x
-                    st.prereqJumpY = st.lastNode.y
-                end
-                r.trace("research_node_prereq_locked", {
-                    count = st.prereqLockedCount,
-                    tab = st.currentTab,
-                    scroll = st.scrollIdx,
-                })
-            elseif isMaxedModal then
-                st.maxedCount = (st.maxedCount or 0) + 1
-                if st.tabStats and st.tabStats[st.currentTab] then
-                    st.tabStats[st.currentTab].maxed = (st.tabStats[st.currentTab].maxed or 0) + 1
-                end
-                if st.lastNode and st.lastNode.key then
-                    rememberPersistedMaxedNode(r, st.lastNode.key)
-                end
-                r.trace("research_node_maxed_skipped", {
-                    count = st.maxedCount,
-                    tab = st.currentTab,
-                    scroll = st.scrollIdx,
-                    nodeKey = (st.lastNode and st.lastNode.key) or "",
-                })
-            else
-                r.trace("research_node_unstartable_modal", {
-                    tab = st.currentTab,
-                    scroll = st.scrollIdx,
-                    hasDiamondOverlay = hasDiamondOverlay == true,
-                    nodeKey = (st.lastNode and st.lastNode.key) or "",
-                })
             end
             if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
                 or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
                 or (anchors.chapter_dialog_close and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 })) then
                 r.resetStagnation()
                 st.modalTicks = 0
+                st.modalCloseRetries = 0
                 st.startPending = false
                 st.startAttempts = 0
                 st.getMoreUses = 0
                 st.getMoreBatchUses = 0
                 return
             end
+            -- Fallback close when `btn_research_prereq_goto_blue` is visible while close-X anchor is transiently occluded:
+            st.modalCloseRetries = (st.modalCloseRetries or 0) + 1
+            st.modalTicks = 0
+            st.startPending = false
+            st.startAttempts = 0
+            if st.modalCloseRetries <= 2 then
+                r.resetStagnation()
+                r.tap(1278, 740, { attach = "center", label = "research_modal_close_x_fallback", afterMs = delay + 450 })
+                r.trace("research_modal_close_fallback", {
+                    attempt = st.modalCloseRetries,
+                    via = "close_x_coord",
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                })
+                return
+            elseif st.modalCloseRetries == 3 then
+                r.resetStagnation()
+                r.key("back", { afterMs = delay + 450 })
+                r.trace("research_modal_close_fallback", {
+                    attempt = st.modalCloseRetries,
+                    via = "key_back",
+                    tab = st.currentTab,
+                    scroll = st.scrollIdx,
+                })
+                return
+            end
+            st.exitTicks = 0
+            return sExit
         end
 
         -- 4. On Research Tree canvas: visually locate next UNMAXED unlocked node (`research_node_unmaxed`)
         --    across Growth (1) -> Economy (2) -> Battle (3) with up to 4 vertical swipes per tab!
         if nav.isResearchScreen(r, anchors) then
             st.modalTicks = 0
+            st.modalCloseRetries = 0
             if st.jumpingToAcademy then
                 st.jumpRetries = st.jumpRetries + 1
                 if st.jumpRetries > 5 then
@@ -1255,14 +1337,35 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Grace wait / dismiss transient tech modal before abandoning research tree
+        -- Wave 56.85 (Ops Wave 50 / mumu2_145848): Never blindly tap `(640,520)` into the middle of the Research Tree
+        -- when `btn_top_left_back_arrow` confirms the tree is simply occluded by a transient banner/scroll!
         st.modalTicks = st.modalTicks + 1
-        if st.modalTicks == 2 then
-            if not (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 })) then
-                r.tap(640, 520, { attach = "top", label = "research_dismiss_modal", afterMs = delay + 400 })
-            end
+        if (anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }))
+            or (anchors.modal_close_x_mid and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 400 }))
+            or (anchors.chapter_dialog_close and r.tapAnchor("chapter_dialog_close", { quiet = true, afterMs = delay + 400 })) then
+            r.resetStagnation()
+            st.modalTicks = 0
+            st.modalCloseRetries = 0
             return
         end
-        if st.modalTicks >= 4 then
+        if st.modalTicks == 2 then
+            local hasTreeBackArrow = anchors.btn_top_left_back_arrow
+                and r.exists("btn_top_left_back_arrow", { quiet = true })
+            if hasTreeBackArrow then
+                r.heartbeat("research_tree_occluded_wait")
+                r.sleep(450)
+                return
+            end
+            r.tap(1278, 740, { attach = "center", label = "research_dismiss_modal", afterMs = delay + 400 })
+            return
+        end
+        if st.modalTicks == 4 then
+            r.resetStagnation()
+            r.key("back", { afterMs = delay + 450 })
+            r.trace("research_modal_back_fallback", { tab = st.currentTab, scroll = st.scrollIdx })
+            return
+        end
+        if st.modalTicks >= 6 then
             st.exitTicks = 0
             return sExit
         end
