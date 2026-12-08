@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.88（Wave 56.88 Ops Wave 53：trap_joy/auto_rally/merc_duel 退窗前持久化与规范忙锁 + 3 端放宽 btn_alliance_territory_tile/btn_alliance_war_tile 38/38 TP 0/1,839 FP + 周期联盟 <72s 晚切片预算守卫 + qq_daily_sweep 跳入无领钮每日任务直接 < 闭窗防误派 missions_resume 与 all_already_claimed 规范收口 + quick_troops 兵营引导手势认训/补货淡入独立缓冲 barracksNoBtnTicks/barracks_already_training 300s 忙锁与同切片 QQ 待机唤醒去重；492 锚点、40/40 套件 244/244 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
-  "version": "1.50.88",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.89（Wave 56.89 Ops Wave 54：三端抗提示多标签 获取更多 统一补货 modCityOps.tryGetMoreRefillStep 赋能城建/学院/医务所/训兵 + N_mobilization 板面活跃倒计时条守卫 mobilization_task_active_timer、蓝色公共野兽安全卡 mobilization_task_wolf_blue (+30) 与 1h (3600s) 活跃活动冷却 + phone Lv.16 兵营训兵轮盘僵局破除 btn_building_radial_instant_diamond / 顶温标牌直达大熔炉 modal_temp_info_jump_furnace / 抗悬浮球升炉 btn_furnace_drawer_upgrade_left 与 prereq_training_busy 180s 短重试；502 锚点、41/41 套件 252/252 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.89",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.88（Wave 56.88 Ops Wave 53 candidate：联盟周期子流闭环+3端磁贴+晚切片守卫+qq_daily空任务闭窗+quick_troops双修复与同切片QQ待机去重，492 锚点，40/40 套件 244/244 场景四组合全绿，0 消费）",
-    "successCondition": "Ops Wave 53 (v1.50.88): (1) mod_trap_joy/mod_auto_rally/mod_merc_duel persist cooldown (trap_joy_done_ts/auto_rally_enabled_ts/merc_duel_done_ts, restored on slice boot) & emit canonical lock/not_open traces BEFORE sExit; widened btn_alliance_territory_tile (y1: 1639->1480) & btn_alliance_war_tile (y1: 1364->1200) achieve 38/38 TP across 1440x3200/1440x2560/720x1280 and 0/1,839 FP; mod_autoloop enforces <72s periodic late-slice budget guard (periodic_late_slice_deferred); (2) loop_qq_daily_act dismisses empty missions_header_daily inline via < and autoloop_hub blocks doomed missions_resume while mod_daily emits canonical reason=all_already_claimed on recognized 0-claim Daily+Growth sweeps; (3) mod_city_ops quick_troops marks trainTapped on lower Barracks tutorial_hand CTA (hpy>=1900*sy), isolates dedicated barracksNoBtnTicks (<3 after refill, <2 normally) from modal fade-in ticks, reports persisted >=300s troops_busy_cooldown on barracks_already_training, and mod_autoloop marks dispatched QQ pillars in standbyWokenInSlice to prevent 12s same-slice re-wakes; 492 anchors, 40/40 suites 244/244 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.89（Wave 56.89 Ops Wave 54 candidate：抗灰提示多标签获取更多统一补货 + 联盟总动员板面活跃守卫/蓝狼/1h冷却 + phone Lv.16兵营训兵轮盘破局与温度说明直达大熔炉，502 锚点，41/41 套件 252/252 场景四组合全绿，0 消费）",
+    "successCondition": "Ops Wave 54 (v1.50.89): (1) Unified toast-immune multi-tab modal_get_more_header refill via shared modCityOps.tryGetMoreRefillStep across mod_city_ops/mod_research/mod_hospital/quick_troops using 3-res lossless anchors get_more_tab_red_dot_inactive (21/21 TP, 0 FP), get_more_tab_red_dot_active, get_more_bar_satisfied_green (21/21 TP, 0 FP), get_more_res_wood/meat + widened iron/coal; (2) N_mobilization board active-task guard mobilization_task_active_timer (0 FP on all inactive mobilization boards), Blue Public Wolf card mobilization_task_wolf_blue (2/2 TP, 0/1,915 FP), 3600s active-event cooldown (14400s when tabConfirmedAbsent), and solo persist overwrite; (3) phone Lv.16 barracks-training radial deadlock fix with read-only btn_building_radial_instant_diamond (10/10 TP across 20:9/720p, 0 FP), guarded top-center temp badge -> modal_temp_info_jump_furnace (1/1 TP, 0/1,916 FP) -> KM-safe btn_furnace_drawer_upgrade_left (6/6 TP, 0 FP), safe left-snow radial dismiss (200,1400), and prereq_training_busy 180s non-busy cooldown; 502 anchors, 41/41 suites 252/252 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -167,6 +167,9 @@
       "bundled": true
     },
     "btn_temp_info_goto_furnace": {
+      "bundled": true
+    },
+    "modal_temp_info_jump_furnace": {
       "bundled": true
     },
     "hud_btn_explore": {
@@ -859,6 +862,9 @@
     "btn_furnace_drawer_upgrade": {
       "bundled": true
     },
+    "btn_furnace_drawer_upgrade_left": {
+      "bundled": true
+    },
     "btn_prereq_goto_blue": {
       "bundled": true
     },
@@ -1000,6 +1006,9 @@
     "btn_building_radial_speedup": {
       "bundled": true
     },
+    "btn_building_radial_instant_diamond": {
+      "bundled": true
+    },
     "hud_quick_queue_tab": {
       "bundled": true
     },
@@ -1121,6 +1130,21 @@
       "bundled": true
     },
     "get_more_res_coal": {
+      "bundled": true
+    },
+    "get_more_res_wood": {
+      "bundled": true
+    },
+    "get_more_res_meat": {
+      "bundled": true
+    },
+    "get_more_tab_red_dot_inactive": {
+      "bundled": true
+    },
+    "get_more_tab_red_dot_active": {
+      "bundled": true
+    },
+    "get_more_bar_satisfied_green": {
       "bundled": true
     },
     "btn_get_more_batch_green_large": {
@@ -1486,6 +1510,12 @@
     "mobilization_task_wolf_public": {
       "bundled": true
     },
+    "mobilization_task_active_timer": {
+      "bundled": true
+    },
+    "mobilization_task_wolf_blue": {
+      "bundled": true
+    },
     "mobilization_task_gather_meat_safe": {
       "bundled": true
     },
@@ -1514,7 +1544,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796765677247,
+    "verifiedAt": 1796772581612,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1523,15 +1553,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1436055,
-      "uncompactedBytes": 2222250,
-      "savedBytes": 786195,
-      "savedPct": 35.38,
-      "jsonPayloadBytes": 1507367,
+      "rawBytes": 1445992,
+      "uncompactedBytes": 2237375,
+      "savedBytes": 791383,
+      "savedPct": 35.37,
+      "jsonPayloadBytes": 1517750,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 71.88,
+      "utilizationPct": 72.37,
       "status": "warn"
     },
     "assetZeroSpendAudit": {
@@ -1563,9 +1593,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu1_20261208_220517_d8f4",
-    "promotedAt": "2026-12-08T22:14:39.859Z",
+    "verifiedRunId": "phone_20261208_234100_f1c0",
+    "promotedAt": "2026-12-08T23:53:58.462Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 53 v1.50.88 3-device multi-res independent L2 QA PASS (0 spend, 0 speedups, 0 issues, 16 lossless PNGs inspected): mumu2 720x1280 (mumu2_20261208_215432_ce64, 0b12, trap_joy solo afea; 16854->16854), mumu1 1440x2560 (mumu1_20261208_220517_d8f4, trap_joy solo 7e17; effRate 0.800; 12238->12238), phone 1440x3200 (phone_20261208_221125_8298; effRate 1.000; 36829->36829)."
+    "qaNotes": "Ops Wave 54 (v1.50.89) independent 3-res live candidate QA PASS: mumu2 720p (mumu2_20261208_233342_bbab solo mobilization board-timer + mumu2_20261208_233459_258e 2-cycle 5/5 eff=1.0, 16854->16854), phone 20:9 (phone_20261208_234100_f1c0 2-cycle Pillar 3 temp-jump+drawer-upgrade + Pillar 1 meat/wood refills, 36829->36829), mumu1 16:9 (mumu1_20261208_234903_eaa8 2-cycle gather+troops+SUCC_EXIT, 12238->12238); 0 issues, 0 spend, speedupsUsed=0 across all 3 resolutions."
   }
 }

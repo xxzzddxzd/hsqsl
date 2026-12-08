@@ -8,6 +8,7 @@
 
 local nav = require("whiteout.common_nav")
 local sharedQueue = require("whiteout.shared_queue")
+local modCityOps = require("whiteout.mod_city_ops")
 
 local M = {}
 
@@ -767,90 +768,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Wave 54/55 (Gap #03): prioritize zero-diamond left green batch button (`×54` / `×107`) before single green `使用` or Bag refill!
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             st.startPending = false
-            local detectedRes = (anchors.get_more_res_iron and r.exists("get_more_res_iron", { quiet = true }) and "iron")
-                or (anchors.get_more_res_coal and r.exists("get_more_res_coal", { quiet = true }) and "coal")
-                or nil
-            if detectedRes then
-                tracker.lastShortageResource = detectedRes
-                nav.persistSet(r, "last_shortage_resource", detectedRes)
-                nav.persistSet(r, "last_shortage_ts", os.time())
-                r.trace("shortage_resource_detected", { resource = detectedRes, source = "research" })
-            end
-            local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
-                and r.exists("btn_diamond_instant_yellow", { quiet = true })
-            local boxRes = (detectedRes == "iron" or detectedRes == "coal") and detectedRes
-                or ((tracker.lastShortageResource == "iron" or tracker.lastShortageResource == "coal") and tracker.lastShortageResource)
-                or "meat"
-            if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
-                for _, batchSpec in ipairs({
-                    { anchor = "btn_get_more_batch_green_large", tier = "large", suffix = "box_10k" },
-                    { anchor = "btn_get_more_batch_green", tier = "all", suffix = "box_1k" },
-                }) do
-                    if anchors[batchSpec.anchor] then
-                        local bx, by = r.find(batchSpec.anchor, { quiet = true })
-                        if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-                            local boxNodeId = "resource." .. boxRes .. "." .. batchSpec.suffix
-                            local ok = r.commitSpend(boxNodeId, batchSpec.anchor, {
-                                context = "shortage_refill",
-                                quiet = true,
-                                label = batchSpec.anchor,
-                                afterMs = delay + 150,
-                            })
-                            if ok then
-                                tracker.recordTap(batchSpec.anchor, bx, by)
-                                st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
-                                r.resetStagnation()
-                                if summary then
-                                    summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
-                                end
-                                r.trace("shortage_batch_refill", {
-                                    source = "research",
-                                    anchor = batchSpec.anchor,
-                                    item = boxNodeId,
-                                    tier = batchSpec.tier,
-                                    batchUses = st.getMoreBatchUses,
-                                })
-                                r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, item = boxNodeId, uses = st.getMoreBatchUses })
-                                return
-                            end
-                        end
-                    end
+            local gmHandled, gmOutcome = modCityOps.tryGetMoreRefillStep(r, tracker, anchors, summary, {
+                source = "research",
+                emitResearchEvent = true,
+            })
+            if gmHandled then
+                if gmOutcome == "empty" then
+                    tracker.getMoreExhausted = false
+                    tracker.needResourceRefill = true
+                    r.trace("research_resource_shortage", {
+                        resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "unknown",
+                        usedInVisit = st.getMoreUses or 0,
+                        batchUses = st.getMoreBatchUses or 0,
+                    })
+                    st.exitTicks = 0
+                    return sExit
                 end
-            end
-            if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
-                and r.exists("btn_get_more_use_green_large", { quiet = true }) then
-                local boxNodeId = "resource." .. boxRes .. ".box_10k"
-                if r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
-                    context = "shortage_refill",
-                    quiet = true,
-                    afterMs = math.min(delay, 480),
-                }) then
-                    st.getMoreUses = st.getMoreUses + 1
-                    r.resetStagnation()
-                    r.trace("research_get_more_use_green", { tier = "large", item = boxNodeId, uses = st.getMoreUses })
-                    return
+                if gmOutcome == "refilled" then
+                    st.getMoreUses = (st.getMoreUses or 0) + 1
                 end
-            end
-            if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
-                and r.exists("btn_get_more_use_green", { quiet = true }) then
-                local boxNodeId = "resource." .. boxRes .. ".box_1k"
-                if r.commitSpend(boxNodeId, "btn_get_more_use_green", {
-                    context = "shortage_refill",
-                    quiet = true,
-                    afterMs = math.min(delay, 480),
-                }) then
-                    st.getMoreUses = st.getMoreUses + 1
-                    r.resetStagnation()
-                    r.trace("research_get_more_use_green", { tier = "small", item = boxNodeId, uses = st.getMoreUses })
-                    return
-                end
-            end
-            if anchors.modal_get_more_close_x
-                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
-                tracker.needResourceRefill = true
-                r.trace("research_resource_shortage", { usedInVisit = st.getMoreUses, batchUses = st.getMoreBatchUses or 0 })
-                st.exitTicks = 0
-                return sExit
+                return
             end
         end
 

@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.88",
-  "previousVersion": "1.50.87",
-  "verifiedRunId": "mumu1_20261208_220517_d8f4",
+  "promotedVersion": "1.50.89",
+  "previousVersion": "1.50.88",
+  "verifiedRunId": "phone_20261208_234100_f1c0",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 53 v1.50.88 3-device multi-res independent L2 QA PASS (0 spend, 0 speedups, 0 issues, 16 lossless PNGs inspected): mumu2 720x1280 (mumu2_20261208_215432_ce64, 0b12, trap_joy solo afea; 16854->16854), mumu1 1440x2560 (mumu1_20261208_220517_d8f4, trap_joy solo 7e17; effRate 0.800; 12238->12238), phone 1440x3200 (phone_20261208_221125_8298; effRate 1.000; 36829->36829).",
-  "promotedAt": "2026-12-08T22:14:39.859Z",
+  "qaNotes": "Ops Wave 54 (v1.50.89) independent 3-res live candidate QA PASS: mumu2 720p (mumu2_20261208_233342_bbab solo mobilization board-timer + mumu2_20261208_233459_258e 2-cycle 5/5 eff=1.0, 16854->16854), phone 20:9 (phone_20261208_234100_f1c0 2-cycle Pillar 3 temp-jump+drawer-upgrade + Pillar 1 meat/wood refills, 36829->36829), mumu1 16:9 (mumu1_20261208_234903_eaa8 2-cycle gather+troops+SUCC_EXIT, 12238->12238); 0 issues, 0 spend, speedupsUsed=0 across all 3 resolutions.",
+  "promotedAt": "2026-12-08T23:53:58.462Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.69",
-      "previousVersion": "1.50.68",
-      "verifiedRunId": "mumu2_20261205_020014_19cc",
-      "verifiedBy": "",
-      "qaNotes": "",
-      "promotedAt": "2026-12-05T02:06:33.144Z"
-    },
     {
       "action": "promote",
       "version": "1.50.70",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 53 v1.50.88 3-device multi-res independent L2 QA PASS (0 spend, 0 speedups, 0 issues, 16 lossless PNGs inspected): mumu2 720x1280 (mumu2_20261208_215432_ce64, 0b12, trap_joy solo afea; 16854->16854), mumu1 1440x2560 (mumu1_20261208_220517_d8f4, trap_joy solo 7e17; effRate 0.800; 12238->12238), phone 1440x3200 (phone_20261208_221125_8298; effRate 1.000; 36829->36829).",
       "promotedAt": "2026-12-08T22:14:39.859Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.89",
+      "previousVersion": "1.50.88",
+      "verifiedRunId": "phone_20261208_234100_f1c0",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 54 (v1.50.89) independent 3-res live candidate QA PASS: mumu2 720p (mumu2_20261208_233342_bbab solo mobilization board-timer + mumu2_20261208_233459_258e 2-cycle 5/5 eff=1.0, 16854->16854), phone 20:9 (phone_20261208_234100_f1c0 2-cycle Pillar 3 temp-jump+drawer-upgrade + Pillar 1 meat/wood refills, 36829->36829), mumu1 16:9 (mumu1_20261208_234903_eaa8 2-cycle gather+troops+SUCC_EXIT, 12238->12238); 0 issues, 0 spend, speedupsUsed=0 across all 3 resolutions.",
+      "promotedAt": "2026-12-08T23:53:58.462Z"
     }
   ]
 }

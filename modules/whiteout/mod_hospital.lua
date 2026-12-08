@@ -217,8 +217,11 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             st.cureTapped = false
             st.cureVerifyTicks = 0
-            if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
-                if tracker.lastCityOpsAction == "get_more_close_empty" then
+            local gmHandled, gmOutcome = modCityOps.tryGetMoreRefillStep(r, tracker, anchors, summary, {
+                source = "hospital",
+            })
+            if gmHandled then
+                if gmOutcome == "empty" then
                     tracker.getMoreExhausted = false
                     st.shortageHit = true
                     st.exitReason = "resource_shortage"

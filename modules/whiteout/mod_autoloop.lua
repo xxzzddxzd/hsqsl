@@ -52,6 +52,7 @@ local INTEL_SUBSCREEN_ANCHORS = {
 local FURNACE_SUBSCREEN_ANCHORS = {
     "modal_get_more_header",
     "btn_furnace_drawer_upgrade",
+    "btn_furnace_drawer_upgrade_left",
     "btn_upgrade_bottom_right_blue",
     "btn_furnace_speedup_bottom_right",
     "btn_building_alliance_help_bubble_city",
@@ -86,6 +87,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_upgrade_bottom",
     "btn_building_header_upgrade",
     "btn_furnace_drawer_upgrade",
+    "btn_furnace_drawer_upgrade_left",
     "btn_upgrade_bottom_right_blue",
     "btn_prereq_goto_blue",
     "btn_prereq_goto_blue_720p",
@@ -331,7 +333,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
         return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53" or soloMod == "autoloop_wave54")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -1698,7 +1700,7 @@ function M.register(rt, tracker, anchors, opts)
     local sMobilizationEnter = modMobilization.registerMobilizationFlow(rt, tracker, anchors, {
         prefix = "loop_mobilization",
         onDone = function(r, reason, actions, cdSec)
-            local ttl = tonumber(cdSec) or 10800
+            local ttl = tonumber(cdSec) or 3600
             local cdRounds = math.max(90, math.floor(ttl / 2))
             markCooldown("mobilization", cdRounds, ttl)
             if ttl >= 1800 then
@@ -2427,6 +2429,15 @@ function M.register(rt, tracker, anchors, opts)
                     silent = true,
                     useSchedule = true,
                 })
+                return
+            end
+            if reason == "prereq_training_busy" then
+                -- Wave 56.89 (Ops Wave 54): Builder 1 was confirmed IDLE on Quick-Queue, only blocked by a prerequisite
+                -- barracks currently training troops -> clear busy lock & apply short 180s non-busy retry cooldown!
+                nav.persistDelete(r, "construction_busy_until_ts")
+                resetBusyStreak(r, "construction_busy_streak")
+                markCooldown("furnace", 90, 180)
+                r.trace("furnace_prereq_training_busy_cooldown", { cooldownSec = 180, constructionBusy = false })
                 return
             end
             -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!

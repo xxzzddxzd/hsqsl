@@ -1076,6 +1076,318 @@
           ]
         }
       ]
+    },
+    {
+      "name": "wave54_active_task_timer_skips_card_scan_but_claims_milestone_720p",
+      "description": "Ops Wave 54 Pillar 2 (mumu2_02_mob_board_top.png repro, 720x1280): Active task countdown bar (mobilization_task_active_timer) coexists with Exclusive Wolf icon and BtnMilestone red dot -> STILL claims BtnMilestone 一键领取 (1 commit!), then detects board active timer, emits mobilization_task_already_active (source=board_timer), skips active Wolf card cleanly (0 quest modal opens), and persists 3600s active-event cooldown!",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "mobilization"
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinDryCommits": 1,
+      "expectMaxDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "mobilization_solo_enter",
+        "mobilization_solo_act",
+        "mobilization_homing_exit"
+      ],
+      "expectContainsTrace": [
+        "mobilization_task_already_active"
+      ],
+      "expectForbiddenTrace": [
+        "mobilization_open_safe_card",
+        "mobilization_task_accepted"
+      ],
+      "expectMessageContains": "mobilization_solo_complete:completed",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 665,
+              "y": 152
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 162,
+              "y": 41
+            },
+            {
+              "mainColor": "0x957FFD",
+              "offsets": "32|-26|0x336499,6|-21|0xFBF9FF,-13|-10|0x795DB1,25|6|0x2E5B8D,0|-21|0xD0B3FD,-20|11|0x336399",
+              "x": 528,
+              "y": 139
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xDC67E4",
+              "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1",
+              "x": 522,
+              "y": 533
+            },
+            {
+              "mainColor": "0xFF1E1F",
+              "offsets": "-39|36|0xF2F3F3,-5|42|0x34100A,-5|0|0xFF1E1F,0|48|0x571706,-39|0|0x39130B,0|24|0x37120B",
+              "x": 683,
+              "y": 429
+            },
+            {
+              "mainColor": "0xFAB437",
+              "offsets": "-31|16|0x26201F,-46|64|0x7F7174,-15|16|0xFFFAF3,-46|48|0xBDB4BA,8|64|0xFAB73A,-23|48|0x4E453A",
+              "x": 228,
+              "y": 658
+            },
+            {
+              "mainColor": "0xFFA422",
+              "offsets": "-21|26|0x3C465E,27|16|0xFFFFDF,27|-10|0xFFA422,-14|-10|0xFFA422,13|-10|0xFFA422,20|0|0xFFA422,0|-10|0xFFA422",
+              "x": 89,
+              "y": 815
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6288C2",
+              "offsets": "-32|103|0x9DCDF9,-32|-15|0x4D6C9B,20|59|0xB6D7F7,-32|29|0xDAE6F6,13|103|0x9ECDF8,-12|73|0xAED3F8",
+              "x": 80,
+              "y": 172
+            },
+            {
+              "mainColor": "0x25B756",
+              "offsets": "-114|69|0xDAE6F6,114|58|0x05831D,-85|-12|0x25B756,85|-12|0x25B756,-57|46|0x25B756,57|46|0x25B756",
+              "x": 360,
+              "y": 1064
+            },
+            {
+              "mainColor": "0x6892CD",
+              "offsets": "-25|30|0xDAE6F6,25|-31|0x618BCB,-25|-31|0x6892CD,6|-23|0xC5DCFF,-25|0|0x648ECC,25|7|0x6590CC",
+              "x": 664,
+              "y": 173
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x6288C2",
+              "offsets": "-32|103|0x9DCDF9,-32|-15|0x4D6C9B,20|59|0xB6D7F7,-32|29|0xDAE6F6,13|103|0x9ECDF8,-12|73|0xAED3F8",
+              "x": 80,
+              "y": 172
+            },
+            {
+              "mainColor": "0x6892CD",
+              "offsets": "-25|30|0xDAE6F6,25|-31|0x618BCB,-25|-31|0x6892CD,6|-23|0xC5DCFF,-25|0|0x648ECC,25|7|0x6590CC",
+              "x": 664,
+              "y": 173
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xDC67E4",
+              "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1",
+              "x": 522,
+              "y": 533
+            },
+            {
+              "mainColor": "0xFAB437",
+              "offsets": "-31|16|0x26201F,-46|64|0x7F7174,-15|16|0xFFFAF3,-46|48|0xBDB4BA,8|64|0xFAB73A,-23|48|0x4E453A",
+              "x": 228,
+              "y": 658
+            },
+            {
+              "mainColor": "0xFFA422",
+              "offsets": "-21|26|0x3C465E,27|16|0xFFFFDF,27|-10|0xFFA422,-14|-10|0xFFA422,13|-10|0xFFA422,20|0|0xFFA422,0|-10|0xFFA422",
+              "x": 89,
+              "y": 815
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave54_blue_public_wolf_safe_card_accept_720p",
+      "description": "Ops Wave 54 Pillar 2 (mumu2_04_mob_board_scrolled.png repro, 720x1280): Scrolled board shows Blue Public Wolf (+30, mobilization_task_wolf_blue) beside P0 Gift+Diamond hazard -> opens Blue Wolf card (>=24px clear of hazards), passes double-barrier check, accepts blue 接受 (1 commit!), and exits cleanly to City HUD!",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "mobilization"
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinDryCommits": 1,
+      "expectMaxDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "mobilization_solo_enter",
+        "mobilization_solo_act",
+        "mobilization_homing_exit"
+      ],
+      "expectContainsTrace": [
+        "mobilization_open_safe_card"
+      ],
+      "expectMessageContains": "mobilization_solo_complete:completed",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            },
+            {
+              "mainColor": "0x5BC643",
+              "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290",
+              "x": 665,
+              "y": 152
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x134370",
+              "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66",
+              "x": 162,
+              "y": 41
+            },
+            {
+              "mainColor": "0x957FFD",
+              "offsets": "32|-26|0x336499,6|-21|0xFBF9FF,-13|-10|0x795DB1,25|6|0x2E5B8D,0|-21|0xD0B3FD,-20|11|0x336399",
+              "x": 528,
+              "y": 139
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xDC67E4",
+              "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1",
+              "x": 522,
+              "y": 533
+            },
+            {
+              "mainColor": "0x96C2E7",
+              "offsets": "-12|-62|0x2C2724,-25|0|0x7B6C6C,12|-49|0xFCFAF4,-37|-37|0xC9BAAB,0|-25|0x574D40,50|-87|0x96C2E7,50|13|0x96C2E7",
+              "x": 152,
+              "y": 1135
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xE7B1FF",
+              "offsets": "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6",
+              "x": 319,
+              "y": 757
+            },
+            {
+              "mainColor": "0x0573E8",
+              "offsets": "-29|-46|0xFEFEFE,112|-74|0x6CB3FC,-113|-9|0x4FA5FC,84|0|0x0573E8,-57|0|0x0573E8,28|-65|0x4FA5FC",
+              "x": 523,
+              "y": 861
+            },
+            {
+              "mainColor": "0x648ECC",
+              "offsets": "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC",
+              "x": 665,
+              "y": 411
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xDC67E4",
+              "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1",
+              "x": 522,
+              "y": 533
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 56,
+              "y": 48
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 641,
+              "y": 1193
+            }
+          ]
+        }
+      ]
     }
   ]
 }

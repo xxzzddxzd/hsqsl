@@ -40,8 +40,8 @@ local sharedEventClaim = require("whiteout.shared_event_claim")
 
 local M = {}
 
-local MOBILIZATION_COOLDOWN_SEC = 10800       -- 3h (normal / completed / no_tasks)
-local MOBILIZATION_NOT_OPEN_COOLDOWN_SEC = 14400 -- 4h (event inactive / tab absent)
+local MOBILIZATION_COOLDOWN_SEC = 3600        -- 1h (active event: harvest completed tasks & milestones faster)
+local MOBILIZATION_NOT_OPEN_COOLDOWN_SEC = 14400 -- 4h (event inactive / tab confirmed absent)
 
 local MOBILIZATION_HAZARD_ANCHORS = {
     "mobilization_buy_confirm_guard",
@@ -60,6 +60,7 @@ local MOBILIZATION_HAZARD_ANCHORS = {
 local MOBILIZATION_SAFE_TASK_ANCHORS = {
     "mobilization_task_wolf_exclusive",
     "mobilization_task_wolf_public",
+    "mobilization_task_wolf_blue",
     "mobilization_task_gather_meat_safe",
 }
 
@@ -631,7 +632,20 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
         end
     end
 
-    -- 3c. Scan ONLY whitelisted zero-spend safe non-speedup task cards (Wolf/Beast & unclaimed Meat Gather)!
+    -- 3b2. Wave 56.89 (Ops Wave 54): Board-level active-task guard (`mobilization_task_active_timer`) —
+    --      if an active task countdown bar is visible on the board, skip card scanning cleanly (zero wasted taps,
+    --      zero exposure to active-task `放弃` modal) while still allowing `3a` milestones & `3b` board claims!
+    if state.tasksAccepted < 1 and not state.taskAcceptedOrBusy
+        and anchors.mobilization_task_active_timer
+        and r.exists("mobilization_task_active_timer", { quiet = true }) then
+        state.taskAcceptedOrBusy = true
+        r.trace("mobilization_task_already_active", {
+            source = "board_timer",
+            anchor = "mobilization_task_active_timer",
+        })
+    end
+
+    -- 3c. Scan ONLY whitelisted zero-spend safe non-speedup task cards (Gold/Purple/Blue Wolf & unclaimed Meat Gather)!
     if state.tasksAccepted < 1 and not state.taskAcceptedOrBusy and state.safeCardTries < maxSafeCardTries then
         local safeCards = opts.safeTaskAnchors or MOBILIZATION_SAFE_TASK_ANCHORS
         for i = 1, #safeCards do
@@ -1191,11 +1205,15 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
                 r.captureEvidence("mobilization_post_homing_city", { outcome = finalOutcome })
             end
+            if finalOutcome == "completed" or finalOutcome == "mobilization_no_tasks" then
+                M.persistCooldown(r, MOBILIZATION_COOLDOWN_SEC)
+            end
             r.trace("mobilization_done", {
                 reason = finalOutcome,
                 rewards = rewards,
                 tasks = tasks,
                 actions = actions,
+                cooldownSec = (finalOutcome == "mobilization_not_open") and MOBILIZATION_NOT_OPEN_COOLDOWN_SEC or MOBILIZATION_COOLDOWN_SEC,
             })
             r.trace("mobilization_solo_done", {
                 outcome = finalOutcome,

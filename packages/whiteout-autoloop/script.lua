@@ -3194,6 +3194,18 @@ tapOffset = { -2, 2 },
 capture = { 720, 1280 },
 attach = "center",
 },
+modal_temp_info_jump_furnace = {
+mainColor = "0x3E84D6",
+offsets = "60|58|0xFEFFFF,-60|47|0x0D3E7C,-60|-34|0x0D3E7C,45|0|0x4084D5,-15|35|0x4B89D6,30|35|0x3F84D5",
+region = { 1050, 2100, 1360, 2380 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 5, 7 },
+capture = { 1440, 3200 },
+attach = "center",
+},
 hud_btn_explore = {
 mainColor = "0x4E6FA7",
 offsets = "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
@@ -5537,6 +5549,18 @@ similarity = 88,
 tapOffset = { 0, -30 },
 attach = "bottom_right",
 },
+btn_furnace_drawer_upgrade_left = {
+mainColor = "0x0673E9",
+offsets = "56|-45|0xFEFEFE,-75|-63|0x52A7FD,-75|0|0x0573E9,0|-63|0x4FA5FC,75|0|0x0673E8,-75|-72|0x98E6FF",
+region = { 1040, 2000, 1320, 2220 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 10, -36 },
+capture = { 1440, 3200 },
+attach = "bottom_right",
+},
 btn_prereq_goto_blue = {
 mainColor = "0x1D80EE",
 offsets = "-120|-31|0xFEFEFE,-48|-31|0x101722,24|-83|0x5697C5,-168|-72|0x4FA5FC,-24|-52|0x285582",
@@ -6010,6 +6034,18 @@ fallback = false,
 tapOffset = { -13, 2 },
 attach = "center",
 },
+btn_building_radial_instant_diamond = {
+mainColor = "0x4888D0",
+offsets = "8|12|0x79C1EE,-14|23|0x5375AE,22|-7|0x6A8ED3,4|-3|0x426FC6,4|12|0x61A4DC,22|23|0x698DD3",
+region = { 460, 2060, 720, 2260 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 38, -51 },
+capture = { 1440, 3200 },
+attach = "center",
+},
 hud_quick_queue_tab = {
 mainColor = "0x677FA7",
 offsets = "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5",
@@ -6373,7 +6409,7 @@ attach = "center",
 get_more_res_iron = {
 mainColor = "0x3D4C62",
 offsets = "54|-72|0xDDDED7,-53|-54|0x888E92,71|0|0xB6BABC,-18|-89|0x6C7378,-35|-54|0x1F2121,-53|35|0xCFD2D3,54|-36|0x4B5E6E",
-region = { 94, 369, 326, 601 },
+region = { 94, 369, 326, 840 },
 similarity = 88,
 minScore = 0.95,
 fallback = false,
@@ -6385,12 +6421,72 @@ attach = "center",
 get_more_res_coal = {
 mainColor = "0xAE9E85",
 offsets = "-18|53|0x141209,71|-71|0x60686D,71|71|0xCFD2D3,-36|-53|0x393B48,53|18|0x8E7D67,0|-36|0xC8B9A1,-53|18|0x2A292C",
-region = { 94, 369, 326, 601 },
+region = { 94, 369, 326, 840 },
 similarity = 88,
 minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { 0, 0 },
+capture = { 1440, 2560 },
+attach = "center",
+},
+get_more_res_wood = {
+mainColor = "0xBB6B38",
+offsets = "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53",
+region = { 94, 680, 326, 1210 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, 0 },
+capture = { 1440, 3200 },
+attach = "center",
+},
+get_more_res_meat = {
+mainColor = "0xCD5743",
+offsets = "-16|8|0xF1DFC8,-16|-32|0x686F74,16|16|0xD8B181,32|-32|0x484B4C,0|24|0xA36B4C,24|0|0xECCD9E",
+region = { 44, 180, 166, 420 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, 0 },
+capture = { 720, 1280 },
+attach = "center",
+},
+get_more_tab_red_dot_inactive = {
+mainColor = "0xFF1E1F",
+offsets = "-28|-28|0x6A9FD6,-14|-14|0xEB1815,7|-14|0xFF1E1F,-7|-7|0xFF1E1F,-28|28|0x6A9FD6,28|28|0x6A9FD6",
+region = { 240, 320, 1410, 560 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -110, 40 },
+capture = { 1440, 2560 },
+attach = "center",
+},
+get_more_tab_red_dot_active = {
+mainColor = "0xFF1E1F",
+offsets = "-42|47|0xDAE6F6,41|-28|0x94B5DC,0|10|0xD4160D,10|-9|0xFF1E1F,0|-9|0xFF1E1F,10|0|0xFF1F1F,31|47|0xDAE6F7",
+region = { 100, 620, 1410, 880 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { -110, 40 },
+capture = { 1440, 3200 },
+attach = "center",
+},
+get_more_bar_satisfied_green = {
+mainColor = "0x1CBF47",
+offsets = "62|32|0xD3DFEF,62|-32|0x5A7586,-63|-32|0x3F956B,-63|24|0x1CC145,-32|8|0x30C250,31|16|0x1CC145",
+region = { 1000, 620, 1300, 890 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -8, 0 },
 capture = { 1440, 2560 },
 attach = "center",
 },
@@ -7760,6 +7856,30 @@ minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { -14, 5 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_task_active_timer = {
+mainColor = "0xFFA422",
+offsets = "-21|26|0x3C465E,27|16|0xFFFFDF,27|-10|0xFFA422,-14|-10|0xFFA422,13|-10|0xFFA422,20|0|0xFFA422,0|-10|0xFFA422",
+region = { 40, 740, 680, 1255 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 102, -98 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_task_wolf_blue = {
+mainColor = "0x96C2E7",
+offsets = "-12|-62|0x2C2724,-25|0|0x7B6C6C,12|-49|0xFCFAF4,-37|-37|0xC9BAAB,0|-25|0x574D40,50|-87|0x96C2E7,50|13|0x96C2E7",
+region = { 40, 585, 680, 1255 },
+similarity = 91,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { -7, -22 },
 capture = { 720, 1280 },
 attach = "top",
 },
@@ -21553,11 +21673,20 @@ local nodeId = "resource." .. res .. "." .. (isLarge and "box_10k" or "box_1k")
 local edgeId = isLarge and ("edge:" .. res .. "_box_10k->" .. res) or nil
 return nodeId, edgeId
 end
-function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
+function M.tryGetMoreRefillStep(r, tracker, anchors, summary, opts)
+opts = opts or {}
+if not (anchors and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true })) then
+tracker.getMoreTabSwitchesInVisit = 0
+tracker.getMoreEmptyTabSwitches = 0
+return false, nil
+end
 local delay = tracker.actionDelayMs
-local skipTrain = type(opts) == "table" and opts.skipTrain == true
-tracker.lastCityOpsAction = nil
-if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+local source = tostring(opts.source or "city_ops")
+local maxTabSwitches = tonumber(opts.maxTabSwitches) or 6
+local maxBatchUses = tonumber(opts.maxBatchUses) or 8
+local maxLargeUses = tonumber(opts.maxLargeUses) or 16
+local maxSmallUses = tonumber(opts.maxSmallUses) or 12
+local emitResearchEvent = opts.emitResearchEvent == true
 if tracker._pendingUpgradeConfirm then
 tracker._pendingUpgradeConfirm = false
 if summary and (summary.cityUpgradesStarted or 0) > 0 then
@@ -21569,16 +21698,76 @@ if anchors.get_more_res_iron and r.exists("get_more_res_iron", { quiet = true })
 detectedShortage = "iron"
 elseif anchors.get_more_res_coal and r.exists("get_more_res_coal", { quiet = true }) then
 detectedShortage = "coal"
+elseif anchors.get_more_res_wood and r.exists("get_more_res_wood", { quiet = true }) then
+detectedShortage = "wood"
+elseif anchors.get_more_res_meat and r.exists("get_more_res_meat", { quiet = true }) then
+detectedShortage = "meat"
 end
-if detectedShortage then
+local hasFullGreenBar = anchors.get_more_bar_satisfied_green
+and r.exists("get_more_bar_satisfied_green", { quiet = true }) or false
+local hasSiblingRedDot = anchors.get_more_tab_red_dot_inactive
+and r.exists("get_more_tab_red_dot_inactive", { quiet = true }) or false
+local hasActiveRedDot = anchors.get_more_tab_red_dot_active
+and r.exists("get_more_tab_red_dot_active", { quiet = true }) or false
+local activeSatisfied = hasFullGreenBar or (hasSiblingRedDot and not hasActiveRedDot)
+if detectedShortage and not activeSatisfied then
 local changed = tracker.lastShortageResource ~= detectedShortage
 or nav.persistGet(r, "last_shortage_resource") ~= detectedShortage
 tracker.lastShortageResource = detectedShortage
 nav.persistSet(r, "last_shortage_resource", detectedShortage)
 nav.persistSet(r, "last_shortage_ts", os.time())
-if changed then
-r.trace("shortage_resource_detected", { resource = detectedShortage, source = "city_ops" })
+if changed or emitResearchEvent then
+r.trace("shortage_resource_detected", { resource = detectedShortage, source = source })
 end
+end
+local tabSwitches = tracker.getMoreTabSwitchesInVisit or 0
+local emptyTabSwitches = tracker.getMoreEmptyTabSwitches or 0
+local function trySwitchSiblingTab(switchReason, isEmptySwitch)
+if not hasSiblingRedDot or tabSwitches >= maxTabSwitches then
+return false
+end
+if isEmptySwitch and emptyTabSwitches >= 3 then
+return false
+end
+if r.tapAnchor("get_more_tab_red_dot_inactive", { quiet = true, afterMs = delay + 450 }) then
+tracker.getMoreUsesInVisit = 0
+tracker.getMoreBatchUsesInVisit = 0
+tracker.getMoreTabSwitchesInVisit = tabSwitches + 1
+tracker.getMoreEmptyTabSwitches = isEmptySwitch and (emptyTabSwitches + 1) or 0
+tracker.resetStreak()
+r.resetStagnation()
+r.trace("get_more_switch_shortage_tab", {
+source = source,
+fromRes = detectedShortage or "unknown",
+reason = switchReason,
+tabSwitches = tracker.getMoreTabSwitchesInVisit,
+})
+tracker.lastCityOpsAction = "progress"
+return true
+end
+return false
+end
+if activeSatisfied then
+if trySwitchSiblingTab(hasFullGreenBar and "active_bar_full" or "active_red_dot_cleared", false) then
+return true, "switched_tab"
+end
+if anchors.modal_get_more_close_x
+and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
+tracker.getMoreUsesInVisit = 0
+tracker.getMoreBatchUsesInVisit = 0
+tracker.getMoreTabSwitchesInVisit = 0
+tracker.getMoreEmptyTabSwitches = 0
+tracker.resetStreak()
+r.resetStagnation()
+r.trace("get_more_all_satisfied", {
+source = source,
+resource = detectedShortage or "unknown",
+tabSwitches = tabSwitches,
+})
+tracker.lastCityOpsAction = "get_more_all_satisfied"
+return true, "all_satisfied"
+end
+return false, nil
 end
 local getMoreUses = tracker.getMoreUsesInVisit or 0
 local batchUses = tracker.getMoreBatchUsesInVisit or 0
@@ -21586,13 +21775,13 @@ local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
 and r.exists("btn_diamond_instant_yellow", { quiet = true })
 local policyDeniedBox = false
 local boxResHint = detectedShortage or tracker.lastShortageResource
-if not hasYellowDiamondOverlay and batchUses < 8 then
+if not hasYellowDiamondOverlay and batchUses < maxBatchUses then
 for _, batchSpec in ipairs({
 { anchor = "btn_get_more_batch_green_large", tier = "large" },
 { anchor = "btn_get_more_batch_green", tier = "all" },
 }) do
 if anchors[batchSpec.anchor] then
-local bx, by, bm = r.find(batchSpec.anchor, { quiet = true })
+local bx, by = r.find(batchSpec.anchor, { quiet = true })
 if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
 local boxNodeId = resolveShortageBoxNode(boxResHint, batchSpec.tier)
 local ok, tag = r.commitSpend(boxNodeId, batchSpec.anchor, {
@@ -21605,19 +21794,23 @@ if ok then
 tracker.recordTap(batchSpec.anchor, bx, by)
 r.resetStagnation()
 tracker.getMoreBatchUsesInVisit = batchUses + 1
+tracker.getMoreEmptyTabSwitches = 0
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
 r.trace("shortage_batch_refill", {
-source = "city_ops",
+source = source,
 anchor = batchSpec.anchor,
 item = boxNodeId,
 tier = batchSpec.tier,
 batchUses = tracker.getMoreBatchUsesInVisit,
 count = summary and summary.bagItemsUsed or 1,
 })
+if emitResearchEvent then
+r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, item = boxNodeId, uses = tracker.getMoreBatchUsesInVisit })
+end
 tracker.lastCityOpsAction = "progress"
-return true
+return true, "refilled"
 elseif tag and tag ~= "anchor_not_found" then
 policyDeniedBox = true
 end
@@ -21625,7 +21818,7 @@ end
 end
 end
 end
-if not hasYellowDiamondOverlay and getMoreUses < 16 and anchors.btn_get_more_use_green_large
+if not hasYellowDiamondOverlay and getMoreUses < maxLargeUses and anchors.btn_get_more_use_green_large
 and r.exists("btn_get_more_use_green_large", { quiet = true }) then
 local boxNodeId = resolveShortageBoxNode(boxResHint, "large")
 local ok, tag = r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
@@ -21636,17 +21829,22 @@ afterMs = math.min(delay, 420),
 if ok then
 r.resetStagnation()
 tracker.getMoreUsesInVisit = getMoreUses + 1
+tracker.getMoreEmptyTabSwitches = 0
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
+if emitResearchEvent then
+r.trace("research_get_more_use_green", { tier = "large", item = boxNodeId, uses = tracker.getMoreUsesInVisit })
+else
 r.trace("city_ops_get_more_use_green", { tier = "large", item = boxNodeId, uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+end
 tracker.lastCityOpsAction = "progress"
-return true
+return true, "refilled"
 elseif tag and tag ~= "anchor_not_found" then
 policyDeniedBox = true
 end
 end
-if not hasYellowDiamondOverlay and getMoreUses < 12 and anchors.btn_get_more_use_green
+if not hasYellowDiamondOverlay and getMoreUses < maxSmallUses and anchors.btn_get_more_use_green
 and r.exists("btn_get_more_use_green", { quiet = true }) then
 local boxNodeId = resolveShortageBoxNode(boxResHint, "small")
 local ok, tag = r.commitSpend(boxNodeId, "btn_get_more_use_green", {
@@ -21657,15 +21855,23 @@ afterMs = math.min(delay, 420),
 if ok then
 r.resetStagnation()
 tracker.getMoreUsesInVisit = getMoreUses + 1
+tracker.getMoreEmptyTabSwitches = 0
 if summary then
 summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
 end
+if emitResearchEvent then
+r.trace("research_get_more_use_green", { tier = "small", item = boxNodeId, uses = tracker.getMoreUsesInVisit })
+else
 r.trace("city_ops_get_more_use_green", { tier = "small", item = boxNodeId, uses = tracker.getMoreUsesInVisit, count = summary and summary.bagItemsUsed or 1 })
+end
 tracker.lastCityOpsAction = "progress"
-return true
+return true, "refilled"
 elseif tag and tag ~= "anchor_not_found" then
 policyDeniedBox = true
 end
+end
+if trySwitchSiblingTab(policyDeniedBox and "tab_policy_denied" or "tab_exhausted", true) then
+return true, "switched_tab"
 end
 local stillHasGreenBags = (not policyDeniedBox) and (not hasYellowDiamondOverlay) and (
 (anchors.btn_get_more_batch_green_large and r.exists("btn_get_more_batch_green_large", { quiet = true }))
@@ -21677,21 +21883,35 @@ if anchors.modal_get_more_close_x
 and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
 tracker.getMoreUsesInVisit = 0
 tracker.getMoreBatchUsesInVisit = 0
+tracker.getMoreTabSwitchesInVisit = 0
+tracker.getMoreEmptyTabSwitches = 0
 tracker.resetStreak()
 if stillHasGreenBags then
-r.trace("city_ops_get_more_visit_cap", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
+r.trace("city_ops_get_more_visit_cap", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
 tracker.lastCityOpsAction = "progress"
+return true, "visit_cap"
 else
 if policyDeniedBox then
-r.trace("city_ops_get_more_policy_denied", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+r.trace("city_ops_get_more_policy_denied", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
 end
-r.trace("city_ops_get_more_close_empty", { usedInVisit = getMoreUses, batchUsesInVisit = batchUses, policyDenied = policyDeniedBox })
+r.trace("city_ops_get_more_close_empty", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses, policyDenied = policyDeniedBox })
 tracker.getMoreExhausted = true
 tracker.needResourceRefill = true
 tracker.lastCityOpsAction = "get_more_close_empty"
+return true, "empty"
 end
+end
+return false, nil
+end
+function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
+local delay = tracker.actionDelayMs
+local skipTrain = type(opts) == "table" and opts.skipTrain == true
+tracker.lastCityOpsAction = nil
+local gmHandled = M.tryGetMoreRefillStep(r, tracker, anchors, summary, {
+source = (type(opts) == "table" and opts.getMoreSource) or "city_ops",
+})
+if gmHandled then
 return true
-end
 else
 tracker._pendingUpgradeConfirm = false
 tracker.getMoreUsesInVisit = 0
@@ -22018,16 +22238,20 @@ local inFurnitureDrawer = (anchors.building_tab_furniture_active and r.exists("b
 or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
 local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
 and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
-if not inFurnitureDrawer and not furnaceSheetSettling and anchors.btn_furnace_drawer_upgrade then
-local px, py, m = r.find("btn_furnace_drawer_upgrade", { quiet = true })
-if px and not (tracker.isSameSpot("btn_furnace_drawer_upgrade", px, py) and tracker.streak >= 2) then
+if not inFurnitureDrawer and not furnaceSheetSettling then
+for _, upgKey in ipairs({ "btn_furnace_drawer_upgrade", "btn_furnace_drawer_upgrade_left" }) do
+if anchors[upgKey] then
+local px, py, m = r.find(upgKey, { quiet = true })
+if px and not (tracker.isSameSpot(upgKey, px, py) and tracker.streak >= 2) then
 tracker.cameraCenteredOnFurnace = true
 tracker.cameraCenteredOnBuilding = false
 tracker._furnaceSheetSettleRound = tracker.totalRounds or 0
-tracker.tapMatch(r, anchors, "btn_furnace_drawer_upgrade", px, py, m, delay + 1150)
-r.trace("city_ops_furnace_upgrade_open", {})
+tracker.tapMatch(r, anchors, upgKey, px, py, m, delay + 1150)
+r.trace("city_ops_furnace_upgrade_open", { anchor = upgKey })
 tracker.lastCityOpsAction = "furnace_upgrade_open"
 return true
+end
+end
 end
 end
 local hasTopBackArrow = anchors.btn_top_left_back_arrow
@@ -22735,7 +22959,7 @@ end
 if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
 st.trainTapped = false
 st.trainVerifyTicks = 0
-if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
+if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true, getMoreSource = "quick_troops" }) then
 if tracker.lastCityOpsAction == "get_more_close_empty" then
 tracker.getMoreExhausted = false
 st.shortageHit = true
@@ -23009,6 +23233,10 @@ furnaceUpgradeOpenCount = 0,
 onFurnaceUpgradeSheet = false,
 furnaceUpgradeSheetWait = 0,
 headerUpgradeSettleTicks = 0,
+qqConfirmedIdle = false,
+tempJumpTried = false,
+pendingTempBadgeTap = false,
+prereqTrainingBusyExit = false,
 }
 local PRE_QQ_PANS = {
 { name = "ne", x1 = 1100, y1 = 1040, x2 = 300, y2 = 2040 },
@@ -23051,6 +23279,10 @@ st.furnaceUpgradeSheetWait = 0
 st.headerUpgradeSettleTicks = 0
 st.quickQueueJumps = 0
 st.emptySpeedupCloses = 0
+st.qqConfirmedIdle = false
+st.tempJumpTried = false
+st.pendingTempBadgeTap = false
+st.prereqTrainingBusyExit = false
 st.startCityUpgrades = summary and (summary.cityUpgradesStarted or 0) or 0
 end
 local function finish(r, reason)
@@ -23068,12 +23300,35 @@ local function isInFurnitureDrawer(r)
 return (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
 or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
 end
+local function hasFurnaceDrawerUpgrade(r)
+return (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+or (anchors.btn_furnace_drawer_upgrade_left and r.exists("btn_furnace_drawer_upgrade_left", { quiet = true }))
+or false
+end
+local function isRadialTrainingBlocked(r)
+local hasTopBackArrow = anchors.btn_top_left_back_arrow
+and r.exists("btn_top_left_back_arrow", { quiet = true })
+if hasTopBackArrow then
+return false, nil
+end
+if anchors.btn_building_radial_upgrade and r.exists("btn_building_radial_upgrade", { quiet = true }) then
+return false, nil
+end
+if anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }) then
+return true, "btn_building_radial_instant_diamond"
+end
+if anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }) then
+return true, "btn_building_radial_speedup"
+end
+return false, nil
+end
 local function hasFurnaceUi(r)
 local inFurnDrawer = isInFurnitureDrawer(r)
 local keys = {
 "modal_get_more_header",
 "modal_speedup_header",
 "btn_furnace_drawer_upgrade",
+"btn_furnace_drawer_upgrade_left",
 "btn_upgrade_bottom_right_blue",
 "btn_furnace_speedup_bottom_right",
 "btn_building_alliance_help_bubble_city",
@@ -23085,7 +23340,8 @@ local keys = {
 }
 for i = 1, #keys do
 local k = keys[i]
-if (not inFurnDrawer or k ~= "btn_furnace_drawer_upgrade")
+local isDrawerUpg = (k == "btn_furnace_drawer_upgrade" or k == "btn_furnace_drawer_upgrade_left")
+if (not inFurnDrawer or not isDrawerUpg)
 and anchors[k] and r.exists(k, { quiet = true }) then
 return true
 end
@@ -23145,6 +23401,9 @@ r.trace(traceReason or "furnace_climb_radial_upgrade", { anchor = "btn_building_
 return true
 end
 end
+if select(1, isRadialTrainingBlocked(r)) then
+return false
+end
 for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
 if anchors[handName] then
 local px, py, m = r.find(handName, { quiet = true })
@@ -23172,9 +23431,7 @@ end
 return finish(r, "budget_reached")
 end
 local readyForFurnaceUi = (not st.centeringFurnace) or (st.furnaceCenterStage >= 2)
-local hasSimpleFurnaceDrawer = (not isInFurnitureDrawer(r))
-and anchors.btn_furnace_drawer_upgrade
-and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
+local hasSimpleFurnaceDrawer = (not isInFurnitureDrawer(r)) and hasFurnaceDrawerUpgrade(r)
 if (readyForFurnaceUi and hasFurnaceUi(r)) or hasSimpleFurnaceDrawer then
 if hasSimpleFurnaceDrawer then
 tracker.cameraCenteredOnFurnace = true
@@ -23183,13 +23440,14 @@ st.centeringFurnace = false
 st.furnaceCenterStage = 0
 st.furnaceCenterTicks = 0
 st.postFurnaceTapWait = 0
+st.pendingTempBadgeTap = false
 st.awaitingTempBadge = false
 st.tempBadgeWait = 0
 st.openPhase = 0
 st.missTicks = 0
 return sAct
 end
-if not st.centeringFurnace and hasAnyBuildUi(r) then
+if not st.centeringFurnace and not st.pendingTempBadgeTap and not st.awaitingTempBadge and hasAnyBuildUi(r) then
 st.centeringFurnace = false
 st.furnaceCenterStage = 0
 st.furnaceCenterTicks = 0
@@ -23206,6 +23464,18 @@ r.heartbeat("furnace_drawer_settle")
 r.sleep(550)
 return
 end
+if st.pendingTempBadgeTap then
+st.pendingTempBadgeTap = false
+st.tempJumpTried = true
+st.triedTempBadge = true
+st.awaitingTempBadge = true
+st.tempBadgeWait = 0
+st.openPhase = 0
+r.resetStagnation()
+r.trace("furnace_climb_tap_temp_badge", { source = "guarded_temp_jump", qqConfirmedIdle = st.qqConfirmedIdle == true })
+r.tap(720, 280, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
+return
+end
 if st.awaitingTempBadge then
 if nav.tryTapSubscreenTutorialHand(r, tracker, anchors) then
 st.awaitingTempBadge = false
@@ -23214,16 +23484,21 @@ tracker.cameraCenteredOnFurnace = true
 r.trace("furnace_climb_temp_badge_tutorial_jump", {})
 return
 end
-if anchors.btn_temp_info_goto_furnace
+local tempJumpAnchor = (anchors.modal_temp_info_jump_furnace
+and r.exists("modal_temp_info_jump_furnace", { quiet = true }) and "modal_temp_info_jump_furnace")
+or (anchors.btn_temp_info_goto_furnace
+and r.exists("btn_temp_info_goto_furnace", { quiet = true }) and "btn_temp_info_goto_furnace")
+or nil
+if tempJumpAnchor
 and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
-and r.tapAnchor("btn_temp_info_goto_furnace", { quiet = true, afterMs = delay + 750 }) then
+and r.tapAnchor(tempJumpAnchor, { quiet = true, afterMs = delay + 750 }) then
 st.awaitingTempBadge = false
 st.tempBadgeWait = 0
 tracker.cameraCenteredOnFurnace = true
 tracker.cameraCenteredOnBuilding = false
 st.openPhase = 0
 r.resetStagnation()
-r.trace("furnace_climb_temp_info_goto_furnace", {})
+r.trace("furnace_climb_temp_info_goto_furnace", { anchor = tempJumpAnchor })
 return
 end
 if nav.isInCity(r, anchors) and st.tempBadgeWait < 1 then
@@ -23236,7 +23511,9 @@ st.awaitingTempBadge = false
 st.tempBadgeWait = 0
 if not nav.isInCity(r, anchors) then
 r.trace("furnace_climb_temp_badge_dismiss_modal", {})
+if not (anchors.modal_get_more_close_x and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 })) then
 nav.tryBackOrClose(r, tracker, { anchors = anchors })
+end
 return
 end
 end
@@ -23360,8 +23637,23 @@ st.preQqPanSpec = nil
 tracker.cameraCenteredOnFurnace = false
 r.resetStagnation()
 r.trace("furnace_climb_direct_fallback", {})
+if st.qqConfirmedIdle and not st.tempJumpTried then
 if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
-r.tap(640, 520, { attach = "top", label = "clear_non_furnace_radial", afterMs = delay + 350 })
+st.pendingTempBadgeTap = true
+r.tap(200, 1400, { attach = "center", label = "clear_non_furnace_radial", afterMs = delay + 350 })
+else
+st.tempJumpTried = true
+st.triedTempBadge = true
+st.awaitingTempBadge = true
+st.tempBadgeWait = 0
+st.openPhase = 0
+r.trace("furnace_climb_tap_temp_badge", { source = "direct_fallback_temp_jump", qqConfirmedIdle = true })
+r.tap(720, 280, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
+end
+return
+end
+if nav.isInCity(r, anchors) and (hasAnyBuildUi(r) or not nav.hasQuickQueueTab(r, anchors)) then
+r.tap(200, 1400, { attach = "center", label = "clear_non_furnace_radial", afterMs = delay + 350 })
 end
 return
 end
@@ -23409,6 +23701,7 @@ if cityTabActive or extremeFrostCityFallback then
 local b1State, b1Anchor = sharedQueue.classifyBuilder1State(r, anchors)
 local b1IdleKey = (b1State == "idle") and b1Anchor or nil
 if b1IdleKey then
+st.qqConfirmedIdle = true
 nav.persistDelete(r, "construction_busy_streak")
 if not st.triedFurnaceFirst then
 st.triedFurnaceFirst = true
@@ -23430,17 +23723,13 @@ end
 local upgradesDelta = (summary and (summary.cityUpgradesStarted or 0) or 0) - (st.startCityUpgrades or 0)
 if upgradesDelta <= 0 and ((st.emptySpeedupCloses or 0) >= 1 or (st.quickQueueJumps or 0) >= 2) then
 nav.closeQuickQueue(r, anchors, delay + 300)
-tracker.furnaceBusyWaitingSpeedup = true
 r.trace("furnace_climb_speedup_empty_yield", {
 reason = "qq_idle_jump_cap",
 jumps = st.quickQueueJumps or 0,
 closes = st.emptySpeedupCloses or 0,
+qqConfirmedIdle = true,
 })
-r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "qq_idle_jump_cap" })
-if type(onBusy) == "function" then
-onBusy(r, "speedup_empty_yield")
-end
-return finish(r, "furnace_climb_speedup_empty_yield")
+return finish(r, "prereq_training_busy")
 end
 if r.tapAnchor(b1IdleKey, { quiet = true, afterMs = delay + 1000 }) then
 st.openPhase = 0
@@ -23455,6 +23744,7 @@ r.trace("furnace_climb_qq_builder1_idle", { anchor = b1IdleKey, jumps = st.quick
 return sAct
 end
 end
+st.qqConfirmedIdle = false
 if not tracker.speedupsExhausted and not st.jumpedBusyBuilder then
 local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "furnace_climb", true, "quick_queue_builder1_busy_go")
 if buildSpOk then
@@ -23644,6 +23934,24 @@ tracker.speedupClosedEmpty = false
 tracker.speedupsExhausted = true
 st.radialSpeedupTried = true
 st.emptySpeedupCloses = (st.emptySpeedupCloses or 0) + 1
+if st.qqConfirmedIdle and not st.jumpedBusyBuilder then
+r.trace("furnace_climb_radial_training_blocked", {
+source = "speedup_closed_empty",
+tempJumpTried = st.tempJumpTried == true,
+})
+if not st.tempJumpTried then
+st.tempJumpTried = true
+st.pendingTempBadgeTap = true
+st.centeringFurnace = false
+st.openPhase = 0
+r.resetStagnation()
+return sOpen
+end
+st.prereqTrainingBusyExit = true
+st.exitTicks = 0
+st.exitLoops = 0
+return sExit
+end
 tracker.furnaceBusyWaitingSpeedup = true
 r.trace("furnace_climb_speedup_empty_yield", {
 reason = "speedup_closed_empty",
@@ -23711,6 +24019,31 @@ st.exitTicks = 0
 return sExit
 end
 return
+end
+end
+if st.qqConfirmedIdle and not st.jumpedBusyBuilder then
+local radBlocked, radAnchor = isRadialTrainingBlocked(r)
+if radBlocked then
+r.trace("furnace_climb_radial_training_blocked", {
+anchor = radAnchor,
+tempJumpTried = st.tempJumpTried == true,
+})
+st.jumpedViaQuickQueue = false
+st.jumpSettleTicks = 0
+st.missTicks = 0
+if not st.tempJumpTried then
+st.tempJumpTried = true
+st.pendingTempBadgeTap = true
+st.centeringFurnace = false
+st.openPhase = 0
+r.resetStagnation()
+r.tap(200, 1400, { attach = "center", label = "furnace_dismiss_training_radial", afterMs = delay + 450 })
+return sOpen
+end
+st.prereqTrainingBusyExit = true
+st.exitTicks = 0
+st.exitLoops = 0
+return sExit
 end
 end
 if st.jumpedViaQuickQueue and not st.jumpedBusyBuilder then
@@ -23809,8 +24142,7 @@ and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 
 local willReopenFurnaceDrawer = (not wasModalUpgrade) and (not wasPrereqGoto)
 and (not isInFurnitureDrawer(r))
 and (not furnaceSheetSettling)
-and anchors.btn_furnace_drawer_upgrade
-and r.exists("btn_furnace_drawer_upgrade", { quiet = true })
+and hasFurnaceDrawerUpgrade(r)
 if willReopenFurnaceDrawer and st.furnaceUpgradeOpenCount >= 1 then
 r.trace("furnace_climb_upgrade_sheet_no_action_break", {
 opens = st.furnaceUpgradeOpenCount,
@@ -24026,6 +24358,16 @@ st.missTicks = 0
 local rsn = tracker.lastBackOrCloseReason
 if rsn == "close_speedup_modal" then
 st.emptySpeedupCloses = (st.emptySpeedupCloses or 0) + 1
+if st.qqConfirmedIdle and not st.jumpedBusyBuilder then
+r.trace("furnace_climb_radial_training_blocked", {
+source = "close_speedup_modal",
+tempJumpTried = st.tempJumpTried == true,
+})
+st.prereqTrainingBusyExit = true
+st.exitTicks = 0
+st.exitLoops = 0
+return sExit
+end
 tracker.furnaceBusyWaitingSpeedup = true
 r.trace("furnace_climb_speedup_empty_yield", {
 reason = "close_speedup_modal",
@@ -24071,10 +24413,11 @@ rt.state(sExit, function(r)
 if nav.isInCity(r, anchors) then
 if not st.clearedExitRadial and not nav.hasQuickQueueTab(r, anchors) then
 st.clearedExitRadial = true
-r.tap(640, 520, { attach = "top", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
+r.tap(200, 1400, { attach = "center", label = "furnace_exit_clear_radial", afterMs = delay + 350 })
 return
 end
-local doneReason = (st.speedupsExhaustedExit and "furnace_climb_speedup_empty_yield")
+local doneReason = (st.prereqTrainingBusyExit and "prereq_training_busy")
+or (st.speedupsExhaustedExit and "furnace_climb_speedup_empty_yield")
 or (tracker.furnaceResourcesExhausted and "resources_exhausted")
 or (tracker.furnaceUpgradeSheetNoAction and "furnace_upgrade_sheet_no_action")
 or "exited_to_city"
@@ -26017,6 +26360,7 @@ package.loaded["whiteout.mod_research"] = nil
 package.preload["whiteout.mod_research"] = function(...)
 local nav = require("whiteout.common_nav")
 local sharedQueue = require("whiteout.shared_queue")
+local modCityOps = require("whiteout.mod_city_ops")
 local M = {}
 local VISUAL_SCAN_BANDS = {
 { 100, 560, 520, 1260 },
@@ -26691,90 +27035,26 @@ return sExit
 end
 if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
 st.startPending = false
-local detectedRes = (anchors.get_more_res_iron and r.exists("get_more_res_iron", { quiet = true }) and "iron")
-or (anchors.get_more_res_coal and r.exists("get_more_res_coal", { quiet = true }) and "coal")
-or nil
-if detectedRes then
-tracker.lastShortageResource = detectedRes
-nav.persistSet(r, "last_shortage_resource", detectedRes)
-nav.persistSet(r, "last_shortage_ts", os.time())
-r.trace("shortage_resource_detected", { resource = detectedRes, source = "research" })
-end
-local hasYellowDiamondOverlay = anchors.btn_diamond_instant_yellow
-and r.exists("btn_diamond_instant_yellow", { quiet = true })
-local boxRes = (detectedRes == "iron" or detectedRes == "coal") and detectedRes
-or ((tracker.lastShortageResource == "iron" or tracker.lastShortageResource == "coal") and tracker.lastShortageResource)
-or "meat"
-if not hasYellowDiamondOverlay and (st.getMoreBatchUses or 0) < 8 then
-for _, batchSpec in ipairs({
-{ anchor = "btn_get_more_batch_green_large", tier = "large", suffix = "box_10k" },
-{ anchor = "btn_get_more_batch_green", tier = "all", suffix = "box_1k" },
-}) do
-if anchors[batchSpec.anchor] then
-local bx, by = r.find(batchSpec.anchor, { quiet = true })
-if bx and not (tracker.isSameSpot(batchSpec.anchor, bx, by) and tracker.streak >= 6) then
-local boxNodeId = "resource." .. boxRes .. "." .. batchSpec.suffix
-local ok = r.commitSpend(boxNodeId, batchSpec.anchor, {
-context = "shortage_refill",
-quiet = true,
-label = batchSpec.anchor,
-afterMs = delay + 150,
-})
-if ok then
-tracker.recordTap(batchSpec.anchor, bx, by)
-st.getMoreBatchUses = (st.getMoreBatchUses or 0) + 1
-r.resetStagnation()
-if summary then
-summary.bagItemsUsed = (summary.bagItemsUsed or 0) + 1
-end
-r.trace("shortage_batch_refill", {
+local gmHandled, gmOutcome = modCityOps.tryGetMoreRefillStep(r, tracker, anchors, summary, {
 source = "research",
-anchor = batchSpec.anchor,
-item = boxNodeId,
-tier = batchSpec.tier,
-batchUses = st.getMoreBatchUses,
+emitResearchEvent = true,
 })
-r.trace("research_get_more_use_green", { tier = "batch_" .. batchSpec.tier, item = boxNodeId, uses = st.getMoreBatchUses })
-return
-end
-end
-end
-end
-end
-if not hasYellowDiamondOverlay and st.getMoreUses < 16 and anchors.btn_get_more_use_green_large
-and r.exists("btn_get_more_use_green_large", { quiet = true }) then
-local boxNodeId = "resource." .. boxRes .. ".box_10k"
-if r.commitSpend(boxNodeId, "btn_get_more_use_green_large", {
-context = "shortage_refill",
-quiet = true,
-afterMs = math.min(delay, 480),
-}) then
-st.getMoreUses = st.getMoreUses + 1
-r.resetStagnation()
-r.trace("research_get_more_use_green", { tier = "large", item = boxNodeId, uses = st.getMoreUses })
-return
-end
-end
-if not hasYellowDiamondOverlay and st.getMoreUses < 12 and anchors.btn_get_more_use_green
-and r.exists("btn_get_more_use_green", { quiet = true }) then
-local boxNodeId = "resource." .. boxRes .. ".box_1k"
-if r.commitSpend(boxNodeId, "btn_get_more_use_green", {
-context = "shortage_refill",
-quiet = true,
-afterMs = math.min(delay, 480),
-}) then
-st.getMoreUses = st.getMoreUses + 1
-r.resetStagnation()
-r.trace("research_get_more_use_green", { tier = "small", item = boxNodeId, uses = st.getMoreUses })
-return
-end
-end
-if anchors.modal_get_more_close_x
-and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
+if gmHandled then
+if gmOutcome == "empty" then
+tracker.getMoreExhausted = false
 tracker.needResourceRefill = true
-r.trace("research_resource_shortage", { usedInVisit = st.getMoreUses, batchUses = st.getMoreBatchUses or 0 })
+r.trace("research_resource_shortage", {
+resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "unknown",
+usedInVisit = st.getMoreUses or 0,
+batchUses = st.getMoreBatchUses or 0,
+})
 st.exitTicks = 0
 return sExit
+end
+if gmOutcome == "refilled" then
+st.getMoreUses = (st.getMoreUses or 0) + 1
+end
+return
 end
 end
 if not nav.isOnCityOrWorldHud(r, anchors)
@@ -27532,8 +27812,11 @@ tracker.inHospitalFlow = true
 if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
 st.cureTapped = false
 st.cureVerifyTicks = 0
-if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
-if tracker.lastCityOpsAction == "get_more_close_empty" then
+local gmHandled, gmOutcome = modCityOps.tryGetMoreRefillStep(r, tracker, anchors, summary, {
+source = "hospital",
+})
+if gmHandled then
+if gmOutcome == "empty" then
 tracker.getMoreExhausted = false
 st.shortageHit = true
 st.exitReason = "resource_shortage"
@@ -37435,7 +37718,7 @@ package.preload["whiteout.mod_mobilization"] = function(...)
 local nav = require("whiteout.common_nav")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local M = {}
-local MOBILIZATION_COOLDOWN_SEC = 10800
+local MOBILIZATION_COOLDOWN_SEC = 3600
 local MOBILIZATION_NOT_OPEN_COOLDOWN_SEC = 14400
 local MOBILIZATION_HAZARD_ANCHORS = {
 "mobilization_buy_confirm_guard",
@@ -37453,6 +37736,7 @@ local MOBILIZATION_HAZARD_ANCHORS = {
 local MOBILIZATION_SAFE_TASK_ANCHORS = {
 "mobilization_task_wolf_exclusive",
 "mobilization_task_wolf_public",
+"mobilization_task_wolf_blue",
 "mobilization_task_gather_meat_safe",
 }
 local MOBILIZATION_BOARD_CLAIM_ANCHORS = {
@@ -37959,6 +38243,15 @@ end
 end
 end
 end
+end
+if state.tasksAccepted < 1 and not state.taskAcceptedOrBusy
+and anchors.mobilization_task_active_timer
+and r.exists("mobilization_task_active_timer", { quiet = true }) then
+state.taskAcceptedOrBusy = true
+r.trace("mobilization_task_already_active", {
+source = "board_timer",
+anchor = "mobilization_task_active_timer",
+})
 end
 if state.tasksAccepted < 1 and not state.taskAcceptedOrBusy and state.safeCardTries < maxSafeCardTries then
 local safeCards = opts.safeTaskAnchors or MOBILIZATION_SAFE_TASK_ANCHORS
@@ -38476,11 +38769,15 @@ local actions = st.work.actions or 0
 if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
 r.captureEvidence("mobilization_post_homing_city", { outcome = finalOutcome })
 end
+if finalOutcome == "completed" or finalOutcome == "mobilization_no_tasks" then
+M.persistCooldown(r, MOBILIZATION_COOLDOWN_SEC)
+end
 r.trace("mobilization_done", {
 reason = finalOutcome,
 rewards = rewards,
 tasks = tasks,
 actions = actions,
+cooldownSec = (finalOutcome == "mobilization_not_open") and MOBILIZATION_NOT_OPEN_COOLDOWN_SEC or MOBILIZATION_COOLDOWN_SEC,
 })
 r.trace("mobilization_solo_done", {
 outcome = finalOutcome,
@@ -38561,6 +38858,7 @@ local INTEL_SUBSCREEN_ANCHORS = {
 local FURNACE_SUBSCREEN_ANCHORS = {
 "modal_get_more_header",
 "btn_furnace_drawer_upgrade",
+"btn_furnace_drawer_upgrade_left",
 "btn_upgrade_bottom_right_blue",
 "btn_furnace_speedup_bottom_right",
 "btn_building_alliance_help_bubble_city",
@@ -38593,6 +38891,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
 "btn_upgrade_bottom",
 "btn_building_header_upgrade",
 "btn_furnace_drawer_upgrade",
+"btn_furnace_drawer_upgrade_left",
 "btn_upgrade_bottom_right_blue",
 "btn_prereq_goto_blue",
 "btn_prereq_goto_blue_720p",
@@ -38778,7 +39077,7 @@ end
 if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
 return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53" or soloMod == "autoloop_wave54")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -40041,7 +40340,7 @@ summary = summary,
 local sMobilizationEnter = modMobilization.registerMobilizationFlow(rt, tracker, anchors, {
 prefix = "loop_mobilization",
 onDone = function(r, reason, actions, cdSec)
-local ttl = tonumber(cdSec) or 10800
+local ttl = tonumber(cdSec) or 3600
 local cdRounds = math.max(90, math.floor(ttl / 2))
 markCooldown("mobilization", cdRounds, ttl)
 if ttl >= 1800 then
@@ -40693,6 +40992,13 @@ resetStreak = true,
 silent = true,
 useSchedule = true,
 })
+return
+end
+if reason == "prereq_training_busy" then
+nav.persistDelete(r, "construction_busy_until_ts")
+resetBusyStreak(r, "construction_busy_streak")
+markCooldown("furnace", 90, 180)
+r.trace("furnace_prereq_training_busy_cooldown", { cooldownSec = 180, constructionBusy = false })
 return
 end
 if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
