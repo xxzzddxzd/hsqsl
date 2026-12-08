@@ -127,10 +127,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.tabStats = newTabStats()
     end
 
-    -- Wave 56.76 (Ops Wave 41): Bounded per-tab prereq-locked cache (`research_tab_locked_until_v1_<tab>`, 1800s TTL).
-    -- Auto-clears whenever Builder 1 is idle, any research starts, or `ignorePrereqCache=true` so newly unlocked
-    -- Academy tiers are ALWAYS rescanned immediately while maxed+grey-locked tabs emit clean `research_tab_skipped`!
+    -- Wave 56.76 + Wave 56.77 (Ops Wave 41/42): Bounded per-tab prereq-locked cache (`research_tab_locked_until_v1_<tab>`,
+    -- 3600s when Builder 1 is busy / 1800s otherwise). Auto-clears whenever Builder 1 becomes idle, any research starts,
+    -- or `ignorePrereqCache=true` so newly unlocked Academy tiers are ALWAYS rescanned immediately while confirmed
+    -- prereq-locked tabs emit clean `research_tab_skipped` (`busy_lock`)!
     local TAB_PREREQ_LOCK_TTL_SEC = 1800
+    local TAB_PREREQ_LOCK_BUSY_TTL_SEC = 3600
     local function clearAllPerTabPrereqLocks(r)
         for ti = 1, #TAB_TAPS do
             nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
@@ -148,22 +150,46 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return 0
     end
 
-    local function maybeCacheTabPrereqLock(r, tabIdx)
-        if ignorePrereqCache or st.builder1Idle then return end
-        local ts = st.tabStats and st.tabStats[tabIdx]
-        if not ts then return end
-        if ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 then
-            nav.persistSet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx), os.time() + TAB_PREREQ_LOCK_TTL_SEC)
+    local function isTabConfirmedPrereqLocked(ts)
+        if not ts or ts.started > 0 or ts.locked < 1 then
+            return false
         end
+        if ts.candidates == 0 and ts.greySeen >= 1 then
+            return true
+        end
+        local nonMaxed = math.max(0, (ts.candidates or 0) - (ts.maxed or 0))
+        return nonMaxed >= 1 and ts.locked >= nonMaxed
     end
 
-    -- Wave 56.67 + Wave 56.69 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary` once per visited tab,
-    -- distinguishing confirmed MAX-node taps (`research_modal_maxed_badge`) and grey Academy-locked probes from `tapped_no_start`!
-    local function emitTabScanSummary(r, tabIdx, reason)
+    local function maybeCacheTabPrereqLock(r, tabIdx)
+        if ignorePrereqCache or st.builder1Idle then return 0 end
+        local ts = st.tabStats and st.tabStats[tabIdx]
+        if not isTabConfirmedPrereqLocked(ts) then return 0 end
+        local ttl = st.builder1Busy and TAB_PREREQ_LOCK_BUSY_TTL_SEC or TAB_PREREQ_LOCK_TTL_SEC
+        nav.persistSet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx), os.time() + ttl)
+        return ttl
+    end
+
+    -- Wave 56.67 + Wave 56.69 + Wave 56.77 (Section 3.6 Standard Macro Probe): Emit `research_tab_scan_summary`
+    -- (or `research_tab_skipped` when a tab has 0 bright unmaxed nodes + visually confirmed `btn_research_prereq_goto_blue`
+    -- on a grey Academy-locked node while Builder 1 is NOT idle — preserving regression detection whenever `locked == 0`!).
+    local function emitTabScanSummary(r, tabIdx, reason, cachedTtlSec)
         local ts = st.tabStats and st.tabStats[tabIdx]
         if not ts or ts.emitted then return end
         ts.emitted = true
         local tabMeta = TAB_TAPS[tabIdx]
+        if not reason and ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 and not st.builder1Idle then
+            r.trace("research_tab_skipped", {
+                tab = tabIdx,
+                name = tabMeta and tabMeta.name or ("tab" .. tostring(tabIdx)),
+                reason = "all_remaining_prereq_locked",
+                locked = ts.locked,
+                greyLockedSeen = ts.greySeen,
+                builder1Busy = st.builder1Busy == true,
+                cachedTtlSec = tonumber(cachedTtlSec) or 0,
+            })
+            return
+        end
         local finalReason = reason
         if not finalReason then
             if ts.started > 0 then
@@ -954,9 +980,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Exhausted scrolls on current tab -> cache confirmed grey-prereq-locked tab & advance to next non-cached tab!
-            maybeCacheTabPrereqLock(r, st.currentTab)
-            emitTabScanSummary(r, st.currentTab)
+            -- Exhausted scrolls on current tab -> cache confirmed prereq-locked tab & advance to next non-cached tab!
+            local cachedTtl = maybeCacheTabPrereqLock(r, st.currentTab)
+            emitTabScanSummary(r, st.currentTab, nil, cachedTtl)
             if st.currentTab < #TAB_TAPS then
                 local nextTab = nil
                 for ti = st.currentTab + 1, #TAB_TAPS do

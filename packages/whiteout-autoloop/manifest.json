@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.76（Wave 56.76 Ops Wave 41 — P0/P1 ISS-df6635c9 幸存者视觉蓝+快速排班、loop_survivors_exit 硬件 key(back) 消除右缘首充付费栏穿透与无空位待机锁 + P1 ISS-a9331f6c 行军队列满 >=480s 跨模块统一锁定与主城 P2e 阻断 + Wave 54 <100% furnace/troops/research -50°C 暴风雪快捷队列与日常→城镇切页加固 + 分标签 research_tab_skipped 缓存 + P0 modal_upgrade_close_x 0%-FP 重构与 Wave 54 ESC-50 惰性 HUD 护盾内嵌；429 锚点、29/29 套件 141/141 场景全绿、Clean-VM 0 globals、严格零耗钻零消费 GM_ASSET_ZERO_SPEND_GATE=strict 通过）。",
-  "version": "1.50.76",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.77（Wave 56.77 Ops Wave 42 — P1 ISS-bac21c24/hsqsl#87 regular_events 30m(1800s) 检查冷却 + >=1h(3600s) 持久化空访/付费页签退避与 ranked_events 联动耦合 + rt.shouldRun/rt.getModuleParam 接入 + P1 ISS-fce37b84/hsqsl#85 daily_missions 720p 淡入/切页等待、空日常探测成长页与 >=30m 退避 + world_gather 720p 无损放大镜锚点(13/13 TP, 0/1,391 FP)/入图缓冲/搜矿重试/闪帧恢复 + research:tab1 灰锁确认 research_tab_skipped 归类 busy_lock 与建楼开建保锁；430 锚点、30/30 套件 150/150 场景全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.77",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.76（Wave 56.76 Ops Wave 41 candidate：P0/P1 ISS-df6635c9 幸存者视觉蓝+排班与 key(back) 零首充穿透退出 + P1 ISS-a9331f6c 行军队列满 >=480s 跨模块统一锁定 + furnace/troops/research 暴风雪/快捷队列三连修 + P0 modal_upgrade_close_x 重构与 ESC-50 惰性 HUD 护盾，29/29 套件 141/141 全绿）",
-    "successCondition": "Resolves P0/P1 ISS-df6635c9 (survivors_assign_plus_blue 9/9 TP 0% FP visual assignment + loop_survivors_exit hardware key(back) primary dismissal eliminating right-edge 首充 paid-rail bleed-through + setEmptyUntil 900s standby guard), P1 ISS-a9331f6c (policy-aware >=480s non-shortening march_queue_full_until_ts in mod_intel, clean busy_lock reason=march_queue_full telemetry, onQueueFull cooling intel+gather, and strict not marchQueueFullLocked guard on mod_autoloop Priority 2e intel dispatch & guide intel_handoff), Wave 54 <100% furnace/troops/research empties (hud_quick_queue_tab_blizzard_red + quick_queue_tab_city_active_frost + persisted qq_unlocked + trySwitchQuickQueueToCityTab + troops openTries split + research per-tab prereq-locked skip cache), and P0 Safety Shield (hardened modal_upgrade_close_x 0% HUD FP across 1,274 PNGs + bundled Wave 54 ESC-50 lazy HUD probe); gmide.conditions.json policyHash dea711b53cdabc92 in_sync, verbatim gmide.economy.json policyHash 81c8d3a8c31a9c82, 29/29 suites (141/141 scenarios) PASS, crossSliceGlobalCount=0, strictly zero diamond/cash spend (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.77（Wave 56.77 Ops Wave 42 candidate：ISS-bac21c24 regular_events 30m 冷却+>=1h退避与 ranked_events 联动 + ISS-fce37b84 daily_missions 720p 稳定化 + world_gather 720p 检索与忙态修复 + research:tab1 灰锁 busy_lock 归类，30/30 套件 150/150 全绿）",
+    "successCondition": "Resolves P1 ISS-bac21c24 / hsqsl#87 (gmide.conditions.json regular_events cooldownSec=1800 policyHash=592b96b46b647b2c preserving all 11 prior overrides verbatim, rt.shouldRun/rt.getModuleParam/rt.markModuleCondition wiring, >=3600s empty/paid-tab backoff + ranked_events coupling + paid_tab_policy_denied), P1 ISS-fce37b84 / hsqsl#85 (daily_missions 720p fade/growth-switch settle, empty-daily Growth tab probe, 2-miss enter tolerance, >=1800s cond_cd:daily_missions backoff), world_gather 720p empties (lossless world_btn_search_magnifier_720p 13/13 TP 0/1,391 FP across 1,404 PNGs + pre-dispatch queue_full + 2-tick hud_world_btn retry + 1-tick World Map settle + sSearch reopen retry), and research:tab1 mumu1 empties (non-premature prereq lock preservation on cityUpgradesStarted, 3600s busy per-tab TTL, research_tab_skipped busy_lock on verified grey-locked tabs); verbatim gmide.economy.json policyHash 81c8d3a8c31a9c82, 30/30 suites (150/150 scenarios) PASS, crossSliceGlobalCount=0, strictly zero diamond/cash spend (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -1318,15 +1318,18 @@
     },
     "trials_achievement_popup_marker": {
       "bundled": true
+    },
+    "world_btn_search_magnifier_720p": {
+      "bundled": true
     }
   },
-  "modulePolicyHash": "dea711b53cdabc92",
+  "modulePolicyHash": "592b96b46b647b2c",
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796640510358,
+    "verifiedAt": 1796693993542,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1335,15 +1338,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1213600,
-      "uncompactedBytes": 1859778,
-      "savedBytes": 646178,
+      "rawBytes": 1230115,
+      "uncompactedBytes": 1884892,
+      "savedBytes": 654777,
       "savedPct": 34.74,
-      "jsonPayloadBytes": 1274134,
+      "jsonPayloadBytes": 1291428,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 60.76,
+      "utilizationPct": 61.58,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1365,19 +1368,19 @@
       "deniedCount": 1670,
       "hardForbiddenCount": 22
     },
-    "modulePolicyHash": "dea711b53cdabc92",
+    "modulePolicyHash": "592b96b46b647b2c",
     "moduleConditions": {
       "schemaVersion": "1.0",
-      "policyHash": "dea711b53cdabc92",
+      "policyHash": "592b96b46b647b2c",
       "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.conditions.json",
       "businessModules": 36,
       "subModules": 5,
       "ocrEnabledCount": 10,
-      "customizedCount": 11
+      "customizedCount": 12
     },
-    "verifiedRunId": "mumu1_20261207_105137_4cef",
-    "promotedAt": "2026-12-07T11:10:29.156Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 41 v1.50.76 3-device independent L2 QA PASS: mumu1_20261207_105137_4cef (1440x2560, 8848->8848, 0 issues, live P0 survivors_panel_exit_back + ISS-df6635c9), phone_20261207_105748_1c0c (1440x3200, 35551->35551, 0 issues, ISS-a9331f6c 480s march_queue_full), mumu2_20261207_110422_0834 (720x1280 0.5x, 11264->11264, 0 issues); speedupsUsed=0 across all 3."
+    "verifiedRunId": "mumu2_20261208_021409_2083",
+    "promotedAt": "2026-12-08T02:25:48.477Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1)."
   }
 }

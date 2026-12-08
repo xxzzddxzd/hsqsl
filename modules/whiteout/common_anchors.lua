@@ -3178,6 +3178,20 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "bottom_left",
     },
+    -- Wave 56.77 (Ops Wave 42 / mumu2 005318_72ad): 720p/16:9 inner-lens World Map `🔍` search magnifier
+    -- extracted via anchor_extract from issue_5b7636d941.png (720x1280); verified 2/2 TP (720x1280 + 1440x2560), 0% FP!
+    world_btn_search_magnifier_720p = {
+        mainColor = "0x7F7897",
+        offsets = "19|15|0xFFFAFA,8|18|0x6C5F75,-11|18|0x8C7593,19|-10|0x7D7998,-11|-10|0xFEF3F3,15|4|0x7E7898",
+        region = { 12, 846, 78, 910 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 4, 4 },
+        capture = { 720, 1280 },
+        attach = "bottom_left",
+    },
     world_search_tab_wood = {
         mainColor = "0x4372A1",
         offsets = "41|131|0xFEFEFE,101|37|0xC2C2C4,-40|75|0x433B43,61|-19|0x8996AF,-40|131|0x2C507E",

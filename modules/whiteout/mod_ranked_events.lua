@@ -216,6 +216,7 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         outcome = "unknown",
+        hazardDetail = nil,
         claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
     }
 
@@ -224,6 +225,7 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.outcome = "unknown"
+        st.hazardDetail = nil
         st.claim.claims = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
@@ -231,9 +233,26 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
     end
 
     local function finish(r, reason)
-        local finalReason = reason or st.outcome or "ranked_events_done"
+        local rawReason = reason or st.outcome or "ranked_events_done"
         local total = st.claim.claims + st.claim.chestClaims
-        r.trace("ranked_events_done", { reason = finalReason, claimed = total })
+        local finalReason = (rawReason == "hazard_blocked" and total == 0) and "paid_tab_policy_denied" or rawReason
+        if rawReason == "hazard_blocked" and total == 0 then
+            if type(r.markModuleCondition) == "function" then
+                r.markModuleCondition("regular_events", "empty_backoff", { cooldownSec = 3600 })
+            else
+                nav.persistSet(r, "cond_cd:regular_events", os.time() + 3600)
+            end
+            local targetUntil = os.time() + 3600
+            local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+            if targetUntil > prevUntil then
+                nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+            end
+        end
+        r.trace("ranked_events_done", {
+            reason = finalReason,
+            hazard = st.hazardDetail or "",
+            claimed = total,
+        })
         if type(onDone) == "function" then
             onDone(r, finalReason, total)
         end
@@ -249,6 +268,27 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
             return sAct
         end
         if nav.isInCity(r, anchors) then
+            -- Wave 56.77 (ISS-bac21c24 / hsqsl#87): Never re-enter the shared Regular Events Hub
+            -- (`signal_hud_events_regular_red_16x9`) while `regular_events` is already on persisted empty/paid backoff!
+            local paidEmptyUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts"))
+            if type(paidEmptyUntil) == "number" and os.time() < paidEmptyUntil then
+                r.trace("module_condition_skipped", {
+                    module = "regular_events",
+                    caller = "ranked_events",
+                    reason = "event_hub_backoff_active",
+                    remainingSec = math.max(1, math.floor(paidEmptyUntil - os.time())),
+                    gated = true,
+                })
+                return finish(r, "events_hub_backoff_standby")
+            end
+            if type(r.shouldRun) == "function" then
+                local okRun = r.shouldRun("regular_events", {
+                    anyAnchors = { "signal_hud_events_regular_red", "signal_hud_events_regular_red_16x9" },
+                })
+                if not okRun then
+                    return finish(r, "events_hub_backoff_standby")
+                end
+            end
             local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
             if hasEntry and entryAnchor and st.enterTries < 2 then
                 st.enterTries = st.enterTries + 1
@@ -289,6 +329,9 @@ function M.registerRankedEventsFlow(rt, tracker, anchors, opts)
         end
         if status == "dry_commit" or status == "all_claimed" or status == "hazard_blocked" then
             st.outcome = status
+            if status == "hazard_blocked" then
+                st.hazardDetail = detail
+            end
             r.trace("ranked_events_act_finish", { outcome = status, detail = detail })
             st.exitTicks = 0
             return sExit

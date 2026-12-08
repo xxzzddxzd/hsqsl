@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.76",
-  "previousVersion": "1.50.75",
-  "verifiedRunId": "mumu1_20261207_105137_4cef",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 41 v1.50.76 3-device independent L2 QA PASS: mumu1_20261207_105137_4cef (1440x2560, 8848->8848, 0 issues, live P0 survivors_panel_exit_back + ISS-df6635c9), phone_20261207_105748_1c0c (1440x3200, 35551->35551, 0 issues, ISS-a9331f6c 480s march_queue_full), mumu2_20261207_110422_0834 (720x1280 0.5x, 11264->11264, 0 issues); speedupsUsed=0 across all 3.",
-  "promotedAt": "2026-12-07T11:10:29.156Z",
+  "promotedVersion": "1.50.77",
+  "previousVersion": "1.50.76",
+  "verifiedRunId": "mumu2_20261208_021409_2083",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1).",
+  "promotedAt": "2026-12-08T02:25:48.477Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.57",
-      "previousVersion": "1.50.56",
-      "verifiedRunId": "phone_20261204_001136_2542",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 22 (ISS-d8736dfa gmEngine 1.4.0 Clean-VM Readiness: crossSliceGlobalCount 17->0, gmEngine140Readiness.ready=true) PASSED full offline + 3-device live QA (v1.50.57, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings): 3-VM isolated lua5.2 rt.persist round-trip 14/14 keys PASS, L1 56/56 PASS across all 14 solo suites; live back-to-back cross-slice rt.persist cooldown persistence verified on phone (ac90->2542: furnace/research/troops 0 re-entries), 0 issues, 0 bottlenecks, & exact 0 diamond spend across all 3 devices (phone 27283->27283 1,915,296 Power, mumu1 7328->7328 1,051,355 Power, mumu2 6987). Resolves ISS-d8736dfa.",
-      "promotedAt": "2026-12-04T00:22:48.131Z"
-    },
     {
       "action": "promote",
       "version": "1.50.58",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 41 v1.50.76 3-device independent L2 QA PASS: mumu1_20261207_105137_4cef (1440x2560, 8848->8848, 0 issues, live P0 survivors_panel_exit_back + ISS-df6635c9), phone_20261207_105748_1c0c (1440x3200, 35551->35551, 0 issues, ISS-a9331f6c 480s march_queue_full), mumu2_20261207_110422_0834 (720x1280 0.5x, 11264->11264, 0 issues); speedupsUsed=0 across all 3.",
       "promotedAt": "2026-12-07T11:10:29.156Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.77",
+      "previousVersion": "1.50.76",
+      "verifiedRunId": "mumu2_20261208_021409_2083",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1).",
+      "promotedAt": "2026-12-08T02:25:48.477Z"
     }
   ]
 }

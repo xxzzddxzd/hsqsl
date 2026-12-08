@@ -1161,12 +1161,73 @@ return false
 end
 return nx >= (devW * 0.86) and ny >= (devH * 0.14) and ny <= (devH * 0.38)
 end
+local function isCloseOrDismissLabel(name)
+if type(name) ~= "string" or name == "" then
+return false
+end
+local lower = string.lower(name)
+return lower:find("close_x", 1, true) ~= nil
+or lower:match("_close$") ~= nil
+or lower:find("dismiss", 1, true) ~= nil
+end
+rt.isCloseOrDismissLabel = isCloseOrDismissLabel
+local function blockIfHudPaidRail(label, tx, ty, opts, extra)
+opts = opts or {}
+if not isCloseOrDismissLabel(label)
+or opts.allowPaidRail == true
+or not rt.isInHudPaidRail(tx, ty) then
+return false
+end
+local hudVisible = (rt._hudVisibleRound ~= nil and rt._hudVisibleRound == rt._round)
+local lazyProbe = false
+if not hudVisible and type(rt._cfg.anchors) == "table" then
+for _, hudName in ipairs({ "hud_world_btn", "hud_city_btn" }) do
+if rt._cfg.anchors[hudName] ~= nil then
+local okProbe, hx = pcall(rt.find, hudName, { quiet = true })
+if okProbe and hx ~= nil then
+hudVisible = true
+lazyProbe = true
+break
+end
+end
+end
+end
+if not hudVisible then
+return false
+end
+local payload = {
+anchor = label,
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+hudAnchor = rt._hudVisibleAnchor or "",
+lazyProbe = lazyProbe,
+reason = (extra and extra.reason) or "modal_close_x_in_hud_paid_rail",
+}
+if type(extra) == "table" then
+for k, v in pairs(extra) do
+if payload[k] == nil then
+payload[k] = v
+end
+end
+end
+rt.trace("zero_spend_paid_rail_blocked", payload)
+return true
+end
 function rt.tap(x, y, opts)
 opts = opts or {}
+local px, py
 if opts.raw then
-return rt.tapRaw(x, y, opts)
+px, py = x, y
+else
+px, py = rt.mapPoint(x, y, opts.attach, opts.capture)
 end
-local px, py = rt.mapPoint(x, y, opts.attach, opts.capture)
+local tapLabel = opts.label or opts.anchor
+if blockIfHudPaidRail(tapLabel, px, py, opts, {
+via = "tap",
+reason = "close_tap_in_hud_paid_rail",
+}) then
+return false
+end
 return rt.tapRaw(px, py, opts)
 end
 function rt.tapAnchor(anchorOrName, opts)
@@ -1192,36 +1253,13 @@ local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
 local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
 local tx = px + ox * sx
 local ty = py + oy * sy
-if type(name) == "string" and name:match("^modal_.*_close_x$")
-and opts.allowPaidRail ~= true
-and rt.isInHudPaidRail(tx, ty) then
-local hudVisible = (rt._hudVisibleRound ~= nil and rt._hudVisibleRound == rt._round)
-local lazyProbe = false
-if not hudVisible and type(rt._cfg.anchors) == "table" then
-for _, hudName in ipairs({ "hud_world_btn", "hud_city_btn" }) do
-if rt._cfg.anchors[hudName] ~= nil then
-local okProbe, hx = pcall(rt.find, hudName, { quiet = true })
-if okProbe and hx ~= nil then
-hudVisible = true
-lazyProbe = true
-break
-end
-end
-end
-end
-if hudVisible then
-rt.trace("zero_spend_paid_rail_blocked", {
-anchor = name,
-x = math.floor(tx + 0.5),
-y = math.floor(ty + 0.5),
+if blockIfHudPaidRail(name, tx, ty, opts, {
 hitX = px,
 hitY = py,
-hudAnchor = rt._hudVisibleAnchor or "",
-lazyProbe = lazyProbe,
+via = "tapAnchor",
 reason = "modal_close_x_in_hud_paid_rail",
-})
+}) then
 return false
-end
 end
 local tapOpts = {}
 for k, v in pairs(opts) do tapOpts[k] = v end
@@ -2559,7 +2597,7 @@ edges = {["edge:real_cash->frost_star"]={d="hard_forbidden",f="currency.real_cas
 }
 _G.GM_MODULE_POLICY = {
 schemaVersion = "1.0",
-policyHash = "dea711b53cdabc92",
+policyHash = "592b96b46b647b2c",
 modules = {
 ["alliance.tech_donate"] = {enabled=true, kind="ocr_threshold", cooldownSec=21600, ocr={["mode"]="number",["polarity"]="white_on_red",["whitelist"]="0123456789",["op"]=">=",["threshold"]=20}, params={["minDonationsToEnter"]=20,["maxDonationsPerVisit"]=25,["refillCooldownSec"]=21600}},
 ["alliance.chest"] = {enabled=true, kind="red_dot", cooldownSec=300, anyAnchors={"signal_alliance_chest_red","btn_alliance_chest_tile"}, params={["maxChestClaims"]=10}},
@@ -2581,7 +2619,7 @@ modules = {
 ["mail_claim"] = {enabled=true, kind="red_dot", cooldownSec=180, anyAnchors={"signal_hud_mail_badge","signal_hud_mail_badge_v2","signal_hud_mail_badge_v3"}},
 ["checkin_and_login_gifts"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_7day_red","signal_hud_7day_calendar_red"}},
 ["vip_daily_points"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_vip_red"}},
-["regular_events"] = {enabled=true, kind="red_dot", cooldownSec=180, anyAnchors={"signal_hud_events_regular_red"}},
+["regular_events"] = {enabled=true, kind="red_dot", cooldownSec=1800, anyAnchors={"signal_hud_events_regular_red"}},
 ["seasonal_harvest_feast"] = {enabled=true, kind="red_dot", cooldownSec=240, anyAnchors={"signal_hud_harvest_feast_red"}},
 ["alliance_red_packet"] = {enabled=true, kind="bubble_signal", cooldownSec=120, anyAnchors={"signal_hud_red_packet"}},
 ["chief_orders"] = {enabled=true, kind="red_dot", cooldownSec=3600, anyAnchors={"hud_btn_chief_orders_red"}},
@@ -5631,6 +5669,18 @@ fallback = false,
 strictRegion = true,
 tapOffset = { 0, 9 },
 capture = { 1440, 2560 },
+attach = "bottom_left",
+},
+world_btn_search_magnifier_720p = {
+mainColor = "0x7F7897",
+offsets = "19|15|0xFFFAFA,8|18|0x6C5F75,-11|18|0x8C7593,19|-10|0x7D7998,-11|-10|0xFEF3F3,15|4|0x7E7898",
+region = { 12, 846, 78, 910 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 4, 4 },
+capture = { 720, 1280 },
 attach = "bottom_left",
 },
 world_search_tab_wood = {
@@ -12550,6 +12600,8 @@ local DEFAULT_PAID_HAZARD_ANCHORS = {
 "modal_milestone_pack_close_x",
 "btn_diamond_instant_yellow",
 "btn_instant_finish_diamond_bottom",
+"btn_buy_use_yellow",
+"hazard_turntable_paid_spin_yellow",
 "modal_hire_builder_queue",
 }
 function M.isEventHubScreen(r, anchors)
@@ -12668,7 +12720,17 @@ state.visitedTabXs = state.visitedTabXs or {}
 state.startedAt = state.startedAt or os.time()
 local hazardHit, hazardName = M.isPaidPassHazardPresent(r, anchors, opts)
 if hazardHit then
-r.trace("event_claim_paid_hazard_skipped", { hazard = hazardName, claimed = state.claimed })
+local backoffSec = math.max(3600, tonumber(opts.emptyBackoffSec) or 3600)
+local targetUntil = os.time() + backoffSec
+local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+end
+r.trace("event_claim_paid_hazard_skipped", {
+hazard = hazardName,
+claimed = state.claimed,
+backoffSec = backoffSec,
+})
 return "paid_hazard_skipped", hazardName
 end
 if maxDurationSec > 0 and (os.time() - state.startedAt) >= maxDurationSec then
@@ -12835,6 +12897,12 @@ return "event_claim_done", "all_tabs_claimed"
 end
 if type(r.persistSet) == "function" then
 r.persistSet("event_claim_last_empty_ts", os.time())
+end
+local emptyBackoffSec = math.max(3600, tonumber(opts.emptyBackoffSec) or 3600)
+local targetUntil = os.time() + emptyBackoffSec
+local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
 end
 return "event_claim_empty", "no_free_claims"
 end
@@ -15840,6 +15908,8 @@ claimed = 0,
 activityChestsClaimed = 0,
 tabSwitchTries = 0,
 checkedGrowth = false,
+dailyFadeSettleTicks = 0,
+growthSwitchSettleTicks = 0,
 chapterFadeSettleTicks = 0,
 exitTicks = 0,
 exitLoops = 0,
@@ -15851,16 +15921,39 @@ st.claimed = 0
 st.activityChestsClaimed = 0
 st.tabSwitchTries = 0
 st.checkedGrowth = false
+st.dailyFadeSettleTicks = 0
+st.growthSwitchSettleTicks = 0
 st.chapterFadeSettleTicks = 0
 st.exitTicks = 0
 st.exitLoops = 0
 end
-local function finishFlow(r, reason)
-local wasEmpty = (st.claimed == 0 and st.activityChestsClaimed == 0 and reason ~= "missions_skipped")
+local function markMissionsCond(r, outcome, cdSec)
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("daily_missions", outcome, { cooldownSec = cdSec })
+elseif outcome == "clear_cooldown" then
+nav.persistDelete(r, "cond_cd:daily_missions")
+elseif type(cdSec) == "number" and cdSec > 0 then
+nav.persistSet(r, "cond_cd:daily_missions", os.time() + math.floor(cdSec))
+end
+end
+local function finishFlow(r, reason, finishOpts)
+finishOpts = finishOpts or {}
+local gated = finishOpts.skipEmptyBackoff == true
+local totalClaimed = (st.claimed or 0) + (st.activityChestsClaimed or 0)
+local wasEmpty = (totalClaimed == 0 and reason ~= "missions_skipped" and not gated)
 resetFlow()
 tracker.resetStreak()
-if wasEmpty and type(onEmptyVisit) == "function" then
-onEmptyVisit(r, reason or "missions_empty")
+if not gated then
+if totalClaimed > 0 then
+markMissionsCond(r, "clear_cooldown", 0)
+elseif wasEmpty then
+local escalatedSec = nil
+if type(onEmptyVisit) == "function" then
+escalatedSec = select(1, onEmptyVisit(r, reason or "missions_empty"))
+end
+local finalCd = math.max(1800, tonumber(escalatedSec) or 1800)
+markMissionsCond(r, "empty_backoff", finalCd)
+end
 end
 if nextState then
 return nextState
@@ -15877,6 +15970,12 @@ st.enterMisses = 0
 st.waitTicks = 0
 return sClaim
 end
+if nav.isInCity(r, anchors) and opts.enforceConditionGate ~= false and type(r.shouldRun) == "function" then
+local okRun, skipReason = r.shouldRun("daily_missions", {})
+if not okRun then
+return finishFlow(r, "missions_gated_" .. tostring(skipReason or "skipped"), { skipEmptyBackoff = true })
+end
+end
 if (anchors.hud_btn_missions and r.tapAnchor("hud_btn_missions", { quiet = true, afterMs = delay + 600 }))
 or (anchors.signal_hud_missions_badge and r.tapAnchor("signal_hud_missions_badge", { quiet = true, afterMs = delay + 600 }))
 or (anchors.signal_hud_missions_badge_v2 and r.tapAnchor("signal_hud_missions_badge_v2", { quiet = true, afterMs = delay + 600 })) then
@@ -15885,7 +15984,7 @@ st.waitTicks = 0
 return sClaim
 end
 st.enterMisses = st.enterMisses + 1
-if nav.isInCity(r, anchors) then
+if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
 recordSkip(r, summary, "daily_missions", "locked_or_absent")
 return finishFlow(r, "missions_skipped")
 end
@@ -15896,6 +15995,7 @@ if st.enterMisses >= 4 then
 recordSkip(r, summary, "daily_missions", "entry_timeout")
 return finishFlow(r, "missions_skipped")
 end
+r.sleep(350)
 end)
 rt.state(sClaim, function(r)
 if anchors.banner_chapter_reward
@@ -15929,6 +16029,7 @@ and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green",
 or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
 r.resetStagnation()
 st.claimed = st.claimed + 1
+st.dailyFadeSettleTicks = 0
 tracker.speedupsExhausted = false
 tracker.newSpeedupsHarvested = true
 if summary then
@@ -15938,14 +16039,55 @@ st.waitTicks = 0
 r.trace("daily_mission_claimed", { count = st.claimed })
 return
 end
+if st.claimed == 0 and not st.checkedGrowth and st.dailyFadeSettleTicks < 1 then
+st.dailyFadeSettleTicks = st.dailyFadeSettleTicks + 1
+r.heartbeat("daily_missions_fade_settle")
+r.sleep(450)
+return
+end
 if not st.checkedGrowth and anchors.missions_tab_growth_inactive_red
 and r.tapAnchor("missions_tab_growth_inactive_red", { quiet = true, afterMs = delay + 600 }) then
 st.checkedGrowth = true
+st.growthSwitchSettleTicks = 0
 st.waitTicks = 0
-r.trace("daily_missions_switch_growth", {})
+r.trace("daily_missions_switch_growth", { via = "red_dot" })
 return
 end
-r.trace("daily_missions_done", { claimed = st.claimed })
+if st.claimed == 0 and not st.checkedGrowth and not nav.isOnCityOrWorldHud(r, anchors) then
+st.checkedGrowth = true
+st.growthSwitchSettleTicks = 0
+st.waitTicks = 0
+local dx, dy, dm = nil, nil, nil
+if anchors.missions_tab_daily_active then
+dx, dy, dm = r.find("missions_tab_daily_active", { quiet = true })
+end
+r.resetStagnation()
+if dx then
+local sx = (dm and dm.scaleX) or select(1, r.getScale()) or 1.0
+local sy = (dm and dm.scaleY) or select(2, r.getScale()) or 1.0
+r.tap(math.floor(dx - 456 * sx + 0.5), math.floor(dy - 30 * sy + 0.5), {
+raw = true,
+label = "missions_tab_growth_probe",
+afterMs = delay + 600,
+})
+r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_relative" })
+else
+r.tap(720, 2575, {
+attach = "center",
+label = "missions_tab_growth_probe",
+afterMs = delay + 600,
+})
+r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_center" })
+end
+return
+end
+if st.checkedGrowth and st.growthSwitchSettleTicks < 1 then
+st.growthSwitchSettleTicks = st.growthSwitchSettleTicks + 1
+r.heartbeat("daily_missions_growth_settle")
+r.sleep(450)
+return
+end
+r.trace("daily_missions_done", { claimed = st.claimed, checkedGrowth = st.checkedGrowth })
 st.exitTicks = 0
 return sExit
 end
@@ -16040,6 +16182,58 @@ end
 end)
 return sEnter
 end
+function M.readRegularEventsPolicy(r, opts)
+opts = opts or {}
+local enabled = true
+local cooldownSec = tonumber(opts.cooldownSec)
+local emptyCooldownSec = tonumber(opts.emptyCooldownSec)
+local maxEmptyCooldownSec = tonumber(opts.maxEmptyCooldownSec)
+local maxClaims = tonumber(opts.maxEventClaims)
+local maxTabs = tonumber(opts.maxTabSwitches)
+if r and type(r.getModulePolicy) == "function" then
+local mp = r.getModulePolicy("regular_events")
+if type(mp) == "table" then
+if mp.enabled == false then
+enabled = false
+end
+if cooldownSec == nil and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+cooldownSec = math.floor(tonumber(mp.cooldownSec))
+end
+end
+end
+if r and type(r.getModuleParam) == "function" then
+if emptyCooldownSec == nil then
+local pEmpty = tonumber(r.getModuleParam("regular_events", "emptyCooldownSec", nil))
+if pEmpty and pEmpty > 0 then
+emptyCooldownSec = math.floor(pEmpty)
+end
+end
+if maxEmptyCooldownSec == nil then
+local pMaxEmpty = tonumber(r.getModuleParam("regular_events", "maxEmptyCooldownSec", nil))
+if pMaxEmpty and pMaxEmpty > 0 then
+maxEmptyCooldownSec = math.floor(pMaxEmpty)
+end
+end
+if maxClaims == nil then
+local pClaims = tonumber(r.getModuleParam("regular_events", "maxClaimsPerVisit", nil))
+if pClaims and pClaims > 0 then
+maxClaims = math.floor(pClaims)
+end
+end
+if maxTabs == nil then
+local pTabs = tonumber(r.getModuleParam("regular_events", "maxTabSwitches", nil))
+if pTabs and pTabs > 0 then
+maxTabs = math.floor(pTabs)
+end
+end
+end
+cooldownSec = math.max(1800, (cooldownSec and cooldownSec > 0) and math.floor(cooldownSec) or 1800)
+emptyCooldownSec = math.max(3600, (emptyCooldownSec and emptyCooldownSec > 0) and math.floor(emptyCooldownSec) or 3600)
+maxEmptyCooldownSec = math.max(emptyCooldownSec, (maxEmptyCooldownSec and maxEmptyCooldownSec > 0) and math.floor(maxEmptyCooldownSec) or 7200)
+maxClaims = (maxClaims and maxClaims > 0) and math.floor(maxClaims) or 12
+maxTabs = (maxTabs and maxTabs > 0) and math.floor(maxTabs) or 4
+return enabled, cooldownSec, emptyCooldownSec, maxEmptyCooldownSec, maxClaims, maxTabs
+end
 function M.registerEventsFlow(rt, tracker, anchors, opts)
 opts = opts or {}
 local prefix = opts.prefix or "daily_events"
@@ -16047,8 +16241,6 @@ local nextState = opts.nextState
 local summary = opts.summary
 local onEmptyVisit = opts.onEmptyVisit
 local onClaimed = opts.onClaimed
-local maxEventClaims = tonumber(opts.maxEventClaims) or 12
-local maxTabSwitches = tonumber(opts.maxTabSwitches) or 4
 local delay = tracker.actionDelayMs
 local sEnter = prefix .. "_enter"
 local sClaim = prefix .. "_claim"
@@ -16058,6 +16250,8 @@ enterMisses = 0,
 waitTicks = 0,
 exitTicks = 0,
 exitLoops = 0,
+lastStatus = nil,
+lastDetail = nil,
 claim = {
 claimed = 0,
 chestClaims = 0,
@@ -16072,6 +16266,8 @@ st.enterMisses = 0
 st.waitTicks = 0
 st.exitTicks = 0
 st.exitLoops = 0
+st.lastStatus = nil
+st.lastDetail = nil
 st.claim.claimed = 0
 st.claim.chestClaims = 0
 st.claim.tabSwitches = 0
@@ -16079,13 +16275,44 @@ st.claim.swipedTabs = false
 st.claim.visitedTabXs = {}
 st.claim.startedAt = nil
 end
-local function finishFlow(r, reason)
+local function markRegularEventsCond(r, outcome, cdSec)
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("regular_events", outcome, { cooldownSec = cdSec })
+elseif type(cdSec) == "number" and cdSec > 0 then
+nav.persistSet(r, "cond_cd:regular_events", os.time() + math.floor(cdSec))
+end
+end
+local function finishFlow(r, reason, finishOpts)
+finishOpts = finishOpts or {}
+local gated = finishOpts.skipEmptyBackoff == true
 local claimedCount = (st.claim and st.claim.claimed) or 0
-local finalReason = reason or "events_complete"
-if claimedCount == 0 and type(onEmptyVisit) == "function" then
-onEmptyVisit(r, finalReason)
-elseif claimedCount > 0 and type(onClaimed) == "function" then
-onClaimed(r, claimedCount)
+local lastStatus = st.lastStatus
+local finalReason = (lastStatus == "paid_hazard_skipped" and "paid_tab_policy_denied")
+or reason
+or "events_complete"
+local _, checkCd, emptyCd = M.readRegularEventsPolicy(r, opts)
+if not gated then
+if claimedCount == 0 then
+local baseEmpty = math.max(3600, emptyCd)
+local escalatedSec = nil
+if type(onEmptyVisit) == "function" then
+escalatedSec = select(1, onEmptyVisit(r, finalReason, baseEmpty))
+end
+local finalCd = math.max(3600, baseEmpty, tonumber(escalatedSec) or 0)
+markRegularEventsCond(r, "empty_backoff", finalCd)
+local targetUntil = os.time() + finalCd
+local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+end
+else
+local doneCd = math.max(1800, checkCd)
+markRegularEventsCond(r, "completed", doneCd)
+nav.persistDelete(r, "event_hub_paid_or_empty_until_ts")
+if type(onClaimed) == "function" then
+onClaimed(r, claimedCount, doneCd)
+end
+end
 end
 resetFlow()
 tracker.resetStreak()
@@ -16101,6 +16328,34 @@ st.waitTicks = 0
 st.claim.startedAt = os.time()
 return sClaim
 end
+if nav.isInCity(r, anchors) then
+local okRun, skipReason = true, nil
+if type(r.shouldRun) == "function" then
+okRun, skipReason = r.shouldRun("regular_events", {
+anyAnchors = { "signal_hud_events_regular_red", "signal_hud_events_regular_red_16x9" },
+})
+else
+local polEnabled = select(1, M.readRegularEventsPolicy(r, opts))
+if not polEnabled then
+okRun, skipReason = false, "disabled_by_policy"
+elseif not select(1, sharedEventClaim.hasEventHudEntry(r, anchors)) then
+okRun, skipReason = false, "anchor_condition_unmet"
+end
+end
+if not okRun then
+return finishFlow(r, "events_gated_" .. tostring(skipReason or "skipped"), { skipEmptyBackoff = true })
+end
+local paidEmptyUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts"))
+if type(paidEmptyUntil) == "number" and os.time() < paidEmptyUntil then
+r.trace("module_condition_skipped", {
+module = "regular_events",
+reason = "event_hub_backoff_active",
+remainingSec = math.max(1, math.floor(paidEmptyUntil - os.time())),
+gated = true,
+})
+return finishFlow(r, "events_gated_backoff_active", { skipEmptyBackoff = true })
+end
+end
 local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
 if hasEntry and entryAnchor
 and r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 750 }) then
@@ -16113,21 +16368,23 @@ end
 st.enterMisses = st.enterMisses + 1
 if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
 recordSkip(r, summary, "events", "no_red_dot_or_absent")
-return finishFlow(r, "events_skipped")
+return finishFlow(r, "events_skipped", { skipEmptyBackoff = true })
 end
 if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
 return
 end
 if st.enterMisses >= 4 then
 recordSkip(r, summary, "events", "entry_timeout")
-return finishFlow(r, "events_skipped")
+return finishFlow(r, "events_skipped", { skipEmptyBackoff = true })
 end
 end)
 rt.state(sClaim, function(r)
 if sharedEventClaim.isEventHubScreen(r, anchors)
+or select(1, sharedEventClaim.isPaidPassHazardPresent(r, anchors))
 or (anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
 or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true })) then
 st.waitTicks = 0
+local _, _, emptyCd, _, maxEventClaims, maxTabSwitches = M.readRegularEventsPolicy(r, opts)
 local status, detail = sharedEventClaim.stepClaim(r, anchors, st.claim, {
 tracker = tracker,
 summary = summary,
@@ -16136,6 +16393,7 @@ delayMs = delay,
 maxClaims = maxEventClaims,
 maxTabSwitches = maxTabSwitches,
 maxDurationSec = tonumber(opts.maxDurationSec) or 45,
+emptyBackoffSec = emptyCd,
 labelPrefix = "daily_events",
 })
 if status == "claimed" then
@@ -16150,12 +16408,18 @@ return
 elseif status == "dismissed_banner" then
 return
 end
-r.trace("daily_events_done", {
+st.lastStatus = status
+st.lastDetail = detail
+local donePayload = {
 claimed = st.claim.claimed,
 tabSwitches = st.claim.tabSwitches,
 status = status,
 detail = detail,
-})
+}
+if status == "paid_hazard_skipped" and st.claim.claimed == 0 then
+donePayload.reason = "paid_tab_policy_denied"
+end
+r.trace("daily_events_done", donePayload)
 nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_events_done" })
 st.exitTicks = 0
 return sExit
@@ -18048,7 +18312,7 @@ return "search_submitted", searchBtn
 end
 end
 if M.isOnWorldMap(r, anchors) and not state.searched then
-for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day" }) do
+for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
 if anchors[magAnchor] and r.tapAnchor(magAnchor, { quiet = true, afterMs = delayMs + 750 }) then
 r.resetStagnation()
 r.trace("march_open_search_magnifier", { anchor = magAnchor })
@@ -18440,9 +18704,12 @@ local sExit = prefix .. "_exit"
 local st = {
 enterTicks = 0,
 worldNoBtnTicks = 0,
+worldBtnMissTicks = 0,
+worldSettleTicks = 0,
 worldSwitches = 0,
 worldTapWaitTicks = 0,
 magnifierFallbackTapped = false,
+searchReopenTries = 0,
 swipedTabs = false,
 swipeTries = 0,
 tabOccludedTicks = 0,
@@ -18477,10 +18744,13 @@ st.levelAdjustSteps = 0
 st.levelSimDelta = 0
 st.searched = false
 st.searchTicks = 0
+st.searchReopenTries = 0
 st.gatherTapped = false
 st.actTicks = 0
 st.enterTicks = 0
 st.worldNoBtnTicks = 0
+st.worldBtnMissTicks = 0
+st.worldSettleTicks = 0
 st.worldTapWaitTicks = 0
 st.magnifierFallbackTapped = false
 end
@@ -18496,6 +18766,13 @@ st.exitReason = nil
 tracker.inWildernessEntry = false
 tracker.wildernessModalJustClosed = false
 end
+local function isPersistedMarchQueueFull(r)
+local qUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
+if type(qUntil) == "number" and os.time() < qUntil then
+return true, math.max(1, math.floor(qUntil - os.time()))
+end
+return false, 0
+end
 local function finishFlow(r, reason)
 local isWildernessLocked = reason == "wilderness_locked"
 or st.exitReason == "wilderness_locked"
@@ -18504,7 +18781,10 @@ local finalReason = (st.dispatchedInVisit == 0 and isWildernessLocked and "wilde
 or st.exitReason
 or reason
 or "complete"
-local isLegitBusy = isWildernessLocked or finalReason == "queue_full" or finalReason == "queue_busy"
+local isLegitBusy = isWildernessLocked
+or finalReason == "queue_full"
+or finalReason == "queue_busy"
+or finalReason == "world_switch_busy"
 local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
 r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
 if wasEmpty and type(onEmptyVisit) == "function" then
@@ -18518,8 +18798,26 @@ end
 rt.state(sEnter, function(r)
 if sharedMarch.isWildernessLocked(r, anchors, tracker) then
 tracker.inWildernessEntry = false
+st.exitReason = "wilderness_locked"
 if nav.isInCity(r, anchors) then
 return finishFlow(r, "wilderness_locked")
+end
+st.exitTicks = 0
+return sExit
+end
+local qFullPersisted = isPersistedMarchQueueFull(r)
+if qFullPersisted or sharedMarch.isMarchQueueFull(r, anchors, tracker) then
+tracker.inWildernessEntry = false
+st.exitReason = "queue_full"
+local fullSec = readGatherCooldownSec(r, opts)
+if not qFullPersisted then
+nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+if type(onQueueFull) == "function" then
+onQueueFull(r, fullSec, "queue_full")
+end
+end
+if nav.isInCity(r, anchors) then
+return finishFlow(r, "queue_full")
 end
 st.exitTicks = 0
 return sExit
@@ -18544,13 +18842,14 @@ tracker.lastWorldSwitchTs = nil
 st.searchTicks = 0
 return sSearch
 end
-for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day" }) do
+for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
 if anchors[magAnchor]
 and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
 tracker.inWildernessEntry = false
 tracker.lastWorldSwitchTs = nil
 st.enterTicks = 0
 st.searchTicks = 0
+st.worldSettleTicks = 0
 r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
 return sSearch
 end
@@ -18568,11 +18867,19 @@ tracker.inWildernessEntry = true
 tracker.lastWorldSwitchTs = os.time()
 st.worldSwitches = st.worldSwitches + 1
 st.worldTapWaitTicks = 0
+st.worldBtnMissTicks = 0
 st.enterTicks = 0
 r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
 return
 end
+if st.worldSwitches < 3 and st.worldBtnMissTicks < 2 then
+st.worldBtnMissTicks = st.worldBtnMissTicks + 1
+r.heartbeat("world_gather_world_btn_retry")
+r.sleep(450)
+return
+end
 tracker.inWildernessEntry = false
+st.exitReason = (st.worldSwitches == 0) and "wilderness_locked" or "world_switch_busy"
 st.exitTicks = 0
 return sExit
 end
@@ -18580,6 +18887,12 @@ st.enterTicks = st.enterTicks + 1
 if sharedMarch.isOnWorldMap(r, anchors) then
 tracker.inWildernessEntry = false
 tracker.lastWorldSwitchTs = nil
+if st.worldSettleTicks < 1 then
+st.worldSettleTicks = st.worldSettleTicks + 1
+r.heartbeat("world_gather_world_settle")
+r.sleep(600)
+return
+end
 if not st.magnifierFallbackTapped then
 st.magnifierFallbackTapped = true
 st.searchTicks = 0
@@ -18746,6 +19059,33 @@ return sAct
 end
 end
 st.searchTicks = st.searchTicks + 1
+if sharedMarch.isMarchQueueFull(r, anchors, tracker) then
+local fullSec = readGatherCooldownSec(r, opts)
+nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+st.exitReason = "queue_full"
+if type(onQueueFull) == "function" then
+onQueueFull(r, fullSec, "queue_full")
+end
+r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec, source = "search_wait" })
+st.exitTicks = 0
+return sExit
+end
+if st.searchTicks == 2 and st.searchReopenTries < 1 and sharedMarch.isOnWorldMap(r, anchors) then
+st.searchReopenTries = st.searchReopenTries + 1
+st.searchTicks = 0
+for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+if anchors[magAnchor]
+and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
+r.resetStagnation()
+r.trace("world_gather_reopen_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
+return
+end
+end
+r.tap(90, 2390, { attach = "bottom_left", label = "world_search_magnifier_retry", afterMs = delay + 750 })
+r.resetStagnation()
+r.trace("world_gather_reopen_search", { marchIndex = st.dispatchedInVisit + 1, anchor = "magnifier_bottom_left_retry" })
+return
+end
 if st.searchTicks >= 6 then
 st.exitTicks = 0
 return sExit
@@ -23588,6 +23928,7 @@ st.prereqLockedBuilderBusy = false
 st.tabStats = newTabStats()
 end
 local TAB_PREREQ_LOCK_TTL_SEC = 1800
+local TAB_PREREQ_LOCK_BUSY_TTL_SEC = 3600
 local function clearAllPerTabPrereqLocks(r)
 for ti = 1, #TAB_TAPS do
 nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
@@ -23603,19 +23944,41 @@ return math.max(1, ts - os.time())
 end
 return 0
 end
+local function isTabConfirmedPrereqLocked(ts)
+if not ts or ts.started > 0 or ts.locked < 1 then
+return false
+end
+if ts.candidates == 0 and ts.greySeen >= 1 then
+return true
+end
+local nonMaxed = math.max(0, (ts.candidates or 0) - (ts.maxed or 0))
+return nonMaxed >= 1 and ts.locked >= nonMaxed
+end
 local function maybeCacheTabPrereqLock(r, tabIdx)
-if ignorePrereqCache or st.builder1Idle then return end
+if ignorePrereqCache or st.builder1Idle then return 0 end
 local ts = st.tabStats and st.tabStats[tabIdx]
-if not ts then return end
-if ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 then
-nav.persistSet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx), os.time() + TAB_PREREQ_LOCK_TTL_SEC)
+if not isTabConfirmedPrereqLocked(ts) then return 0 end
+local ttl = st.builder1Busy and TAB_PREREQ_LOCK_BUSY_TTL_SEC or TAB_PREREQ_LOCK_TTL_SEC
+nav.persistSet(r, "research_tab_locked_until_v1_" .. tostring(tabIdx), os.time() + ttl)
+return ttl
 end
-end
-local function emitTabScanSummary(r, tabIdx, reason)
+local function emitTabScanSummary(r, tabIdx, reason, cachedTtlSec)
 local ts = st.tabStats and st.tabStats[tabIdx]
 if not ts or ts.emitted then return end
 ts.emitted = true
 local tabMeta = TAB_TAPS[tabIdx]
+if not reason and ts.started == 0 and ts.candidates == 0 and ts.locked >= 1 and ts.greySeen >= 1 and not st.builder1Idle then
+r.trace("research_tab_skipped", {
+tab = tabIdx,
+name = tabMeta and tabMeta.name or ("tab" .. tostring(tabIdx)),
+reason = "all_remaining_prereq_locked",
+locked = ts.locked,
+greyLockedSeen = ts.greySeen,
+builder1Busy = st.builder1Busy == true,
+cachedTtlSec = tonumber(cachedTtlSec) or 0,
+})
+return
+end
 local finalReason = reason
 if not finalReason then
 if ts.started > 0 then
@@ -24337,8 +24700,8 @@ afterMs = delay + 550,
 })
 return
 end
-maybeCacheTabPrereqLock(r, st.currentTab)
-emitTabScanSummary(r, st.currentTab)
+local cachedTtl = maybeCacheTabPrereqLock(r, st.currentTab)
+emitTabScanSummary(r, st.currentTab, nil, cachedTtl)
 if st.currentTab < #TAB_TAPS then
 local nextTab = nil
 for ti = st.currentTab + 1, #TAB_TAPS do
@@ -26992,6 +27355,7 @@ enterTries = 0,
 waitTicks = 0,
 exitTicks = 0,
 outcome = "unknown",
+hazardDetail = nil,
 claim = { claims = 0, chestClaims = 0, tabSwitches = 0, paidTabsSkipped = 0 },
 }
 local function resetFlow()
@@ -26999,15 +27363,33 @@ st.enterTries = 0
 st.waitTicks = 0
 st.exitTicks = 0
 st.outcome = "unknown"
+st.hazardDetail = nil
 st.claim.claims = 0
 st.claim.chestClaims = 0
 st.claim.tabSwitches = 0
 st.claim.paidTabsSkipped = 0
 end
 local function finish(r, reason)
-local finalReason = reason or st.outcome or "ranked_events_done"
+local rawReason = reason or st.outcome or "ranked_events_done"
 local total = st.claim.claims + st.claim.chestClaims
-r.trace("ranked_events_done", { reason = finalReason, claimed = total })
+local finalReason = (rawReason == "hazard_blocked" and total == 0) and "paid_tab_policy_denied" or rawReason
+if rawReason == "hazard_blocked" and total == 0 then
+if type(r.markModuleCondition) == "function" then
+r.markModuleCondition("regular_events", "empty_backoff", { cooldownSec = 3600 })
+else
+nav.persistSet(r, "cond_cd:regular_events", os.time() + 3600)
+end
+local targetUntil = os.time() + 3600
+local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+end
+end
+r.trace("ranked_events_done", {
+reason = finalReason,
+hazard = st.hazardDetail or "",
+claimed = total,
+})
 if type(onDone) == "function" then
 onDone(r, finalReason, total)
 end
@@ -27022,6 +27404,25 @@ st.waitTicks = 0
 return sAct
 end
 if nav.isInCity(r, anchors) then
+local paidEmptyUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts"))
+if type(paidEmptyUntil) == "number" and os.time() < paidEmptyUntil then
+r.trace("module_condition_skipped", {
+module = "regular_events",
+caller = "ranked_events",
+reason = "event_hub_backoff_active",
+remainingSec = math.max(1, math.floor(paidEmptyUntil - os.time())),
+gated = true,
+})
+return finish(r, "events_hub_backoff_standby")
+end
+if type(r.shouldRun) == "function" then
+local okRun = r.shouldRun("regular_events", {
+anyAnchors = { "signal_hud_events_regular_red", "signal_hud_events_regular_red_16x9" },
+})
+if not okRun then
+return finish(r, "events_hub_backoff_standby")
+end
+end
 local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
 if hasEntry and entryAnchor and st.enterTries < 2 then
 st.enterTries = st.enterTries + 1
@@ -27061,6 +27462,9 @@ return
 end
 if status == "dry_commit" or status == "all_claimed" or status == "hazard_blocked" then
 st.outcome = status
+if status == "hazard_blocked" then
+st.hazardDetail = detail
+end
 r.trace("ranked_events_act_finish", { outcome = status, detail = detail })
 st.exitTicks = 0
 return sExit
@@ -33106,7 +33510,7 @@ end
 if soloMod == "guide" or soloMod == "guide_progression" or soloMod == "mod_guide" then
 return modGuide.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -33284,7 +33688,7 @@ harvest_feast = 240,
 alliance = 180,
 hero = 180,
 hero_recruit = 180,
-events = 300,
+events = 1800,
 intel = 1500,
 gather = 180,
 explore = 900,
@@ -33299,6 +33703,9 @@ troops = "quick_troops_and_barracks",
 alliance = "alliance_pipeline",
 chief_orders = "chief_orders",
 guide = "guide_progression",
+events = "regular_events",
+missions = "daily_missions",
+research = "academy_research",
 }
 local function isPolicyModuleEnabled(r, key)
 local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -33335,12 +33742,22 @@ local function clearPolicyCooldown(r, key)
 local polKey = POLICY_MODULE_KEY_MAP[key] or key
 nav.persistDelete(r or rt, "cond_cd:" .. tostring(polKey or ""))
 end
+local function isEventHubBackoffLocked(r)
+local untilTs = tonumber(nav.persistGet(r or rt, "event_hub_paid_or_empty_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then
+return true, math.max(1, math.floor(untilTs - os.time()))
+end
+nav.persistDelete(r or rt, "event_hub_paid_or_empty_until_ts")
+end
+return false, 0
+end
 local persistedCooldowns = {}
 local emptyUntilTs = {}
 local emptyStreak = {}
 local EMPTY_BACKOFF_SCHEDULE = {
 intel = { 1500, 2700, 3600 },
-events = { 2700, 3600, 5400 },
+events = { 3600, 5400, 7200 },
 guide = { 300, 900, 1800 },
 research = { 600, 1200, 1800 },
 hospital = { 600, 1200, 1800 },
@@ -33353,7 +33770,7 @@ gather = { 300, 600, 1200 },
 hero = { 300, 600, 1200 },
 chief_orders = { 3600, 7200, 14400 },
 bag = { 300, 600, 1200 },
-missions = { 300, 600, 1200 },
+missions = { 1800, 3600, 7200 },
 explore = { 300, 600, 1200 },
 }
 local function setPersistedCooldown(key, ts)
@@ -33788,13 +34205,28 @@ summary = summary,
 })
 local sEventsEnter = modDaily.registerEventsFlow(rt, tracker, anchors, {
 prefix = "loop_events",
-onEmptyVisit = function(r, reason)
-local sec, streak = markEmptyBackoff("events", 1350, 2700)
-r.trace("events_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+onEmptyVisit = function(r, reason, minEmptySec)
+local baseEmpty = math.max(3600, tonumber(minEmptySec) or 3600)
+local sched = { baseEmpty, math.max(5400, math.floor(baseEmpty * 1.5)), math.max(7200, baseEmpty * 2) }
+local sec, streak = markEmptyBackoff("events", math.max(1800, math.floor(baseEmpty / 2)), baseEmpty, sched)
+local targetUntil = os.time() + sec
+markCooldown("ranked_events", math.max(1800, math.floor(sec / 2)), sec)
+if targetUntil > (tonumber(emptyUntilTs["ranked_events"]) or 0) then
+setEmptyUntil("ranked_events", targetUntil)
+end
+r.trace("events_empty_visit_backoff", {
+reason = reason or "empty",
+cooldownSec = sec,
+streak = streak,
+coupledRankedEvents = true,
+})
+return sec, streak
 end,
-onClaimed = function(r, claimedCount)
+onClaimed = function(r, claimedCount, checkCdSec)
+local cdSec = math.max(1800, tonumber(checkCdSec) or resolvePolicyCooldownSec(r, "events", 1800))
 clearEmptyLock("events", true)
-r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0 })
+markCooldown("events", math.max(900, math.floor(cdSec / 2)), cdSec)
+r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0, cooldownSec = cdSec })
 end,
 nextState = hubState,
 summary = summary,
@@ -33845,8 +34277,9 @@ local sMissionsEnter = modDaily.registerMissionsFlow(rt, tracker, anchors, {
 prefix = "loop_missions",
 maxMissionClaims = tonumber(opts.maxMissionClaims) or 10,
 onEmptyVisit = function(r, reason)
-local sec, streak = markEmptyBackoff("missions", 150, 300)
+local sec, streak = markEmptyBackoff("missions", 900, 1800)
 r.trace("missions_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+return sec, streak
 end,
 nextState = hubState,
 summary = summary,
@@ -33892,6 +34325,13 @@ prefix = "loop_ranked_events",
 onDone = function(r, reason)
 markCooldown("ranked_events", 1200, 10800)
 setEmptyUntil("ranked_events", os.time() + 10800)
+if reason == "paid_tab_policy_denied" or reason == "hazard_blocked" then
+local evUntil = os.time() + 3600
+markCooldown("events", 1800, 3600)
+if evUntil > (tonumber(emptyUntilTs["events"]) or 0) then
+setEmptyUntil("events", evUntil)
+end
+end
 r.trace("ranked_events_cooldown_set", { reason = reason, cooldownSec = 10800 })
 end,
 nextState = hubState,
@@ -34218,9 +34658,6 @@ tracker.furnaceUpgradeSheetNoAction = false
 if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
 tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
 clearEmptyLock("survivors", true)
-for ti = 1, 3 do
-nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
-end
 end
 if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
 local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
@@ -34320,8 +34757,12 @@ r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = gSec, streak = g
 return
 end
 if reason == "missions_modal_handoff" then
+if not isEmptyLocked("missions") and not isPolicyCooldownActive(r, "missions") then
 clearCooldown("missions")
-r.trace("guide_missions_modal_handoff", {})
+end
+r.trace("guide_missions_modal_handoff", {
+emptyLocked = isEmptyLocked("missions") or isPolicyCooldownActive(r, "missions"),
+})
 return
 end
 if reason == "research_screen_handoff" then
@@ -34527,9 +34968,6 @@ end
 local curCityUpgrades = summary.cityUpgradesStarted or 0
 if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
 tracker._prevCityUpgradesStarted = curCityUpgrades
-clearEmptyLock("research", true)
-tracker.researchPrereqLocked = false
-nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
 end
 local curResearchYield = summary.researchStarted or 0
 if curResearchYield > (tracker._prevResearchYield or 0) then
@@ -34568,6 +35006,7 @@ local curMissionsYield = summary.missionsClaimed or 0
 if curMissionsYield > (tracker._prevMissionsYield or 0) then
 tracker._prevMissionsYield = curMissionsYield
 clearEmptyLock("missions", true)
+clearPolicyCooldown(r, "missions")
 end
 local curExploreYield = (summary.exploreBattlesWon or 0) + (summary.exploreChestClaimed and 1 or 0)
 if curExploreYield > (tracker._prevExploreYield or 0) then
@@ -34930,8 +35369,10 @@ or nav.isAllianceTechScreen(r, anchors)
 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
 return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
 end
-if onRegularEventsQuick and allowDaily and isReady("events") then
-return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
+if onRegularEventsQuick and allowDaily and isPolicyModuleEnabled(r, "events")
+and isReady("events") and not isEventHubBackoffLocked(r) then
+local evCd = math.max(1800, resolvePolicyCooldownSec(r, "events", 1800))
+return dispatchTo(r, "events_resume", sEventsEnter, "events", math.max(900, math.floor(evCd / 2)), evCd)
 end
 if checkCitySubscreen and allowDaily and isReady("harvest_feast")
 and anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }) then
@@ -34978,7 +35419,8 @@ return dispatchTo(r, "checkin_resume", sCheckinEnter, "checkin")
 end
 local hasWildernessModal = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
 and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-if checkCitySubscreen and not hasWildernessModal and allowDaily and isReady("missions")
+if checkCitySubscreen and not hasWildernessModal and allowDaily
+and isPolicyModuleEnabled(r, "missions") and isReady("missions")
 and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
 return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
 end
@@ -35173,7 +35615,7 @@ round = currentRound(),
 })
 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
 end
-if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
+if allowResearch and isPolicyModuleEnabled(r, "research") and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "research", sResearchEnter, "research", 60)
 end
 if allowTroops and isPolicyModuleEnabled(r, "troops") and isReady("troops") and nav.hasQuickQueueTab(r, anchors) then
@@ -35201,7 +35643,7 @@ or (not nav.hasQuickQueueTab(r, anchors)
 and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
 return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
 end
-if allowDaily and isReady("missions")
+if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
 and ((anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
 tracker.speedupsExhausted = false
@@ -35261,9 +35703,11 @@ end
 tracker.postDefeatHeroCheck = false
 return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
 end
-if allowDaily and isReady("events")
+if allowDaily and isPolicyModuleEnabled(r, "events") and isReady("events")
+and not isEventHubBackoffLocked(r)
 and select(1, sharedEventClaim.hasEventHudEntry(r, anchors)) then
-return dispatchTo(r, "events", sEventsEnter, "events", 120)
+local evCd = math.max(1800, resolvePolicyCooldownSec(r, "events", 1800))
+return dispatchTo(r, "events", sEventsEnter, "events", math.max(900, math.floor(evCd / 2)), evCd)
 end
 if allowBag and allowDaily and isReady("bag")
 and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
@@ -35301,7 +35745,10 @@ end
 if allowHeroEquip and isReady("hero_equip") and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "hero_equip", sHeroEquipEnter, "hero_equip", 1800, 14400)
 end
-if allowRankedEvents and isReady("ranked_events") and nav.hasQuickQueueTab(r, anchors) then
+if allowRankedEvents and isPolicyModuleEnabled(r, "events") and isReady("ranked_events")
+and not isEmptyLocked("events") and not isPolicyCooldownActive(r, "events")
+and not isEventHubBackoffLocked(r)
+and nav.hasQuickQueueTab(r, anchors) then
 return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
 end
 if allowAutoRally and isReady("auto_rally") and nav.hasQuickQueueTab(r, anchors) then
@@ -35371,9 +35818,9 @@ local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.came
 or not allowGuide or exploreDefeatLocked
 consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
 consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
-consider("research", allowResearch, hasQQ)
+consider("research", allowResearch and isPolicyModuleEnabled(r, "research"), hasQQ)
 consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops"), hasQQ)
-consider("missions", allowDaily,
+consider("missions", allowDaily and isPolicyModuleEnabled(r, "missions"),
 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
 consider("survivors", allowSurvivors,
@@ -35389,7 +35836,7 @@ anchors.signal_hud_vip_red and r.exists("signal_hud_vip_red", { quiet = true }))
 consider("checkin", allowDaily,
 (anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
 or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
-consider("events", allowDaily,
+consider("events", allowDaily and isPolicyModuleEnabled(r, "events") and not isEventHubBackoffLocked(r),
 select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
 consider("bag", allowBag and allowDaily,
 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))

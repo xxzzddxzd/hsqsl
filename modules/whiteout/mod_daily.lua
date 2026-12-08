@@ -539,6 +539,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         activityChestsClaimed = 0,
         tabSwitchTries = 0,
         checkedGrowth = false,
+        dailyFadeSettleTicks = 0,
+        growthSwitchSettleTicks = 0,
         chapterFadeSettleTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -551,17 +553,41 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
+        st.dailyFadeSettleTicks = 0
+        st.growthSwitchSettleTicks = 0
         st.chapterFadeSettleTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
     end
 
-    local function finishFlow(r, reason)
-        local wasEmpty = (st.claimed == 0 and st.activityChestsClaimed == 0 and reason ~= "missions_skipped")
+    local function markMissionsCond(r, outcome, cdSec)
+        if type(r.markModuleCondition) == "function" then
+            r.markModuleCondition("daily_missions", outcome, { cooldownSec = cdSec })
+        elseif outcome == "clear_cooldown" then
+            nav.persistDelete(r, "cond_cd:daily_missions")
+        elseif type(cdSec) == "number" and cdSec > 0 then
+            nav.persistSet(r, "cond_cd:daily_missions", os.time() + math.floor(cdSec))
+        end
+    end
+
+    local function finishFlow(r, reason, finishOpts)
+        finishOpts = finishOpts or {}
+        local gated = finishOpts.skipEmptyBackoff == true
+        local totalClaimed = (st.claimed or 0) + (st.activityChestsClaimed or 0)
+        local wasEmpty = (totalClaimed == 0 and reason ~= "missions_skipped" and not gated)
         resetFlow()
         tracker.resetStreak()
-        if wasEmpty and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, reason or "missions_empty")
+        if not gated then
+            if totalClaimed > 0 then
+                markMissionsCond(r, "clear_cooldown", 0)
+            elseif wasEmpty then
+                local escalatedSec = nil
+                if type(onEmptyVisit) == "function" then
+                    escalatedSec = select(1, onEmptyVisit(r, reason or "missions_empty"))
+                end
+                local finalCd = math.max(1800, tonumber(escalatedSec) or 1800)
+                markMissionsCond(r, "empty_backoff", finalCd)
+            end
         end
         if nextState then
             return nextState
@@ -580,6 +606,13 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             return sClaim
         end
 
+        if nav.isInCity(r, anchors) and opts.enforceConditionGate ~= false and type(r.shouldRun) == "function" then
+            local okRun, skipReason = r.shouldRun("daily_missions", {})
+            if not okRun then
+                return finishFlow(r, "missions_gated_" .. tostring(skipReason or "skipped"), { skipEmptyBackoff = true })
+            end
+        end
+
         if (anchors.hud_btn_missions and r.tapAnchor("hud_btn_missions", { quiet = true, afterMs = delay + 600 }))
             or (anchors.signal_hud_missions_badge and r.tapAnchor("signal_hud_missions_badge", { quiet = true, afterMs = delay + 600 }))
             or (anchors.signal_hud_missions_badge_v2 and r.tapAnchor("signal_hud_missions_badge_v2", { quiet = true, afterMs = delay + 600 })) then
@@ -589,7 +622,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         end
 
         st.enterMisses = st.enterMisses + 1
-        if nav.isInCity(r, anchors) then
+        -- Wave 56.77 (ISS-fce37b84 / mumu2 002554): Tolerate 1-frame 720p HUD badge flicker before skipping!
+        if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
             recordSkip(r, summary, "daily_missions", "locked_or_absent")
             return finishFlow(r, "missions_skipped")
         end
@@ -602,6 +636,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             recordSkip(r, summary, "daily_missions", "entry_timeout")
             return finishFlow(r, "missions_skipped")
         end
+        r.sleep(350)
     end)
 
     rt.state(sClaim, function(r)
@@ -640,6 +675,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                     or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
+                st.dailyFadeSettleTicks = 0
                 tracker.speedupsExhausted = false
                 tracker.newSpeedupsHarvested = true
                 if summary then
@@ -650,15 +686,66 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            if not st.checkedGrowth and anchors.missions_tab_growth_inactive_red
-                and r.tapAnchor("missions_tab_growth_inactive_red", { quiet = true, afterMs = delay + 600 }) then
-                st.checkedGrowth = true
-                st.waitTicks = 0
-                r.trace("daily_missions_switch_growth", {})
+            -- Wave 56.77 (ISS-fce37b84 / mumu2 720p): Absorb 1 fade-in settle tick on Daily tab before exiting
+            -- with claimed=0 so slow 720p modal row rendering never causes premature empty visits!
+            if st.claimed == 0 and not st.checkedGrowth and st.dailyFadeSettleTicks < 1 then
+                st.dailyFadeSettleTicks = st.dailyFadeSettleTicks + 1
+                r.heartbeat("daily_missions_fade_settle")
+                r.sleep(450)
                 return
             end
 
-            r.trace("daily_missions_done", { claimed = st.claimed })
+            if not st.checkedGrowth and anchors.missions_tab_growth_inactive_red
+                and r.tapAnchor("missions_tab_growth_inactive_red", { quiet = true, afterMs = delay + 600 }) then
+                st.checkedGrowth = true
+                st.growthSwitchSettleTicks = 0
+                st.waitTicks = 0
+                r.trace("daily_missions_switch_growth", { via = "red_dot" })
+                return
+            end
+
+            -- Wave 56.77 (ISS-fce37b84 / mumu2 720p): When Daily tab yields 0 green claims after settling despite
+            -- an active HUD red badge, probe the adjacent non-spend `成长任务` tab ONCE so downscaled/numbered
+            -- 720p Growth badges are never skipped!
+            if st.claimed == 0 and not st.checkedGrowth and not nav.isOnCityOrWorldHud(r, anchors) then
+                st.checkedGrowth = true
+                st.growthSwitchSettleTicks = 0
+                st.waitTicks = 0
+                local dx, dy, dm = nil, nil, nil
+                if anchors.missions_tab_daily_active then
+                    dx, dy, dm = r.find("missions_tab_daily_active", { quiet = true })
+                end
+                r.resetStagnation()
+                if dx then
+                    local sx = (dm and dm.scaleX) or select(1, r.getScale()) or 1.0
+                    local sy = (dm and dm.scaleY) or select(2, r.getScale()) or 1.0
+                    r.tap(math.floor(dx - 456 * sx + 0.5), math.floor(dy - 30 * sy + 0.5), {
+                        raw = true,
+                        label = "missions_tab_growth_probe",
+                        afterMs = delay + 600,
+                    })
+                    r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_relative" })
+                else
+                    r.tap(720, 2575, {
+                        attach = "center",
+                        label = "missions_tab_growth_probe",
+                        afterMs = delay + 600,
+                    })
+                    r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_center" })
+                end
+                return
+            end
+
+            -- Wave 56.77 (mumu2 001618 r8->r9): Absorb 1 settle tick if `missions_header_daily` lingers for 1 frame
+            -- right after tapping Growth tab so Growth missions are never aborted before rendering!
+            if st.checkedGrowth and st.growthSwitchSettleTicks < 1 then
+                st.growthSwitchSettleTicks = st.growthSwitchSettleTicks + 1
+                r.heartbeat("daily_missions_growth_settle")
+                r.sleep(450)
+                return
+            end
+
+            r.trace("daily_missions_done", { claimed = st.claimed, checkedGrowth = st.checkedGrowth })
             st.exitTicks = 0
             return sExit
         end
@@ -767,8 +854,67 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     return sEnter
 end
 
+-- Wave 56.77 (Ops Wave 42 / ISS-bac21c24 / hsqsl#87): Declarative policy reader for `regular_events`
+-- via `rt.getModulePolicy` / `rt.getModuleParam` with 30m (1800s) check cooldown & >= 1h (3600s) empty/paid backoff floor!
+function M.readRegularEventsPolicy(r, opts)
+    opts = opts or {}
+    local enabled = true
+    local cooldownSec = tonumber(opts.cooldownSec)
+    local emptyCooldownSec = tonumber(opts.emptyCooldownSec)
+    local maxEmptyCooldownSec = tonumber(opts.maxEmptyCooldownSec)
+    local maxClaims = tonumber(opts.maxEventClaims)
+    local maxTabs = tonumber(opts.maxTabSwitches)
+
+    if r and type(r.getModulePolicy) == "function" then
+        local mp = r.getModulePolicy("regular_events")
+        if type(mp) == "table" then
+            if mp.enabled == false then
+                enabled = false
+            end
+            if cooldownSec == nil and tonumber(mp.cooldownSec) and tonumber(mp.cooldownSec) > 0 then
+                cooldownSec = math.floor(tonumber(mp.cooldownSec))
+            end
+        end
+    end
+    if r and type(r.getModuleParam) == "function" then
+        if emptyCooldownSec == nil then
+            local pEmpty = tonumber(r.getModuleParam("regular_events", "emptyCooldownSec", nil))
+            if pEmpty and pEmpty > 0 then
+                emptyCooldownSec = math.floor(pEmpty)
+            end
+        end
+        if maxEmptyCooldownSec == nil then
+            local pMaxEmpty = tonumber(r.getModuleParam("regular_events", "maxEmptyCooldownSec", nil))
+            if pMaxEmpty and pMaxEmpty > 0 then
+                maxEmptyCooldownSec = math.floor(pMaxEmpty)
+            end
+        end
+        if maxClaims == nil then
+            local pClaims = tonumber(r.getModuleParam("regular_events", "maxClaimsPerVisit", nil))
+            if pClaims and pClaims > 0 then
+                maxClaims = math.floor(pClaims)
+            end
+        end
+        if maxTabs == nil then
+            local pTabs = tonumber(r.getModuleParam("regular_events", "maxTabSwitches", nil))
+            if pTabs and pTabs > 0 then
+                maxTabs = math.floor(pTabs)
+            end
+        end
+    end
+
+    cooldownSec = math.max(1800, (cooldownSec and cooldownSec > 0) and math.floor(cooldownSec) or 1800)
+    emptyCooldownSec = math.max(3600, (emptyCooldownSec and emptyCooldownSec > 0) and math.floor(emptyCooldownSec) or 3600)
+    maxEmptyCooldownSec = math.max(emptyCooldownSec, (maxEmptyCooldownSec and maxEmptyCooldownSec > 0) and math.floor(maxEmptyCooldownSec) or 7200)
+    maxClaims = (maxClaims and maxClaims > 0) and math.floor(maxClaims) or 12
+    maxTabs = (maxTabs and maxTabs > 0) and math.floor(maxTabs) or 4
+    return enabled, cooldownSec, emptyCooldownSec, maxEmptyCooldownSec, maxClaims, maxTabs
+end
+
 -- Micro-Flow 5b: Regular Events Hub (`常规活动`) — strictly FREE green `领取` milestone claims ONLY!
--- Scans active tab, switches across visible inactive red-dot tabs, swipes tab strip once, never taps paid/前往 CTAs.
+-- Wave 56.77 (ISS-bac21c24 / hsqsl#87): Wired to `rt.shouldRun("regular_events")` / `rt.getModuleParam` /
+-- `rt.markModuleCondition("regular_events", ...)`, enforcing 30m (1800s) check cooldown & >= 1h (3600s) persisted
+-- empty / paid-tab backoff across slices. Strictly ZERO cash / diamond spending!
 function M.registerEventsFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "daily_events"
@@ -776,8 +922,6 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
     local onClaimed = opts.onClaimed
-    local maxEventClaims = tonumber(opts.maxEventClaims) or 12
-    local maxTabSwitches = tonumber(opts.maxTabSwitches) or 4
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -789,6 +933,8 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
+        lastStatus = nil,
+        lastDetail = nil,
         claim = {
             claimed = 0,
             chestClaims = 0,
@@ -804,6 +950,8 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
+        st.lastStatus = nil
+        st.lastDetail = nil
         st.claim.claimed = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
@@ -812,13 +960,45 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.claim.startedAt = nil
     end
 
-    local function finishFlow(r, reason)
+    local function markRegularEventsCond(r, outcome, cdSec)
+        if type(r.markModuleCondition) == "function" then
+            r.markModuleCondition("regular_events", outcome, { cooldownSec = cdSec })
+        elseif type(cdSec) == "number" and cdSec > 0 then
+            nav.persistSet(r, "cond_cd:regular_events", os.time() + math.floor(cdSec))
+        end
+    end
+
+    local function finishFlow(r, reason, finishOpts)
+        finishOpts = finishOpts or {}
+        local gated = finishOpts.skipEmptyBackoff == true
         local claimedCount = (st.claim and st.claim.claimed) or 0
-        local finalReason = reason or "events_complete"
-        if claimedCount == 0 and type(onEmptyVisit) == "function" then
-            onEmptyVisit(r, finalReason)
-        elseif claimedCount > 0 and type(onClaimed) == "function" then
-            onClaimed(r, claimedCount)
+        local lastStatus = st.lastStatus
+        local finalReason = (lastStatus == "paid_hazard_skipped" and "paid_tab_policy_denied")
+            or reason
+            or "events_complete"
+        local _, checkCd, emptyCd = M.readRegularEventsPolicy(r, opts)
+        if not gated then
+            if claimedCount == 0 then
+                local baseEmpty = math.max(3600, emptyCd)
+                local escalatedSec = nil
+                if type(onEmptyVisit) == "function" then
+                    escalatedSec = select(1, onEmptyVisit(r, finalReason, baseEmpty))
+                end
+                local finalCd = math.max(3600, baseEmpty, tonumber(escalatedSec) or 0)
+                markRegularEventsCond(r, "empty_backoff", finalCd)
+                local targetUntil = os.time() + finalCd
+                local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+                if targetUntil > prevUntil then
+                    nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+                end
+            else
+                local doneCd = math.max(1800, checkCd)
+                markRegularEventsCond(r, "completed", doneCd)
+                nav.persistDelete(r, "event_hub_paid_or_empty_until_ts")
+                if type(onClaimed) == "function" then
+                    onClaimed(r, claimedCount, doneCd)
+                end
+            end
         end
         resetFlow()
         tracker.resetStreak()
@@ -836,6 +1016,35 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             return sClaim
         end
 
+        if nav.isInCity(r, anchors) then
+            local okRun, skipReason = true, nil
+            if type(r.shouldRun) == "function" then
+                okRun, skipReason = r.shouldRun("regular_events", {
+                    anyAnchors = { "signal_hud_events_regular_red", "signal_hud_events_regular_red_16x9" },
+                })
+            else
+                local polEnabled = select(1, M.readRegularEventsPolicy(r, opts))
+                if not polEnabled then
+                    okRun, skipReason = false, "disabled_by_policy"
+                elseif not select(1, sharedEventClaim.hasEventHudEntry(r, anchors)) then
+                    okRun, skipReason = false, "anchor_condition_unmet"
+                end
+            end
+            if not okRun then
+                return finishFlow(r, "events_gated_" .. tostring(skipReason or "skipped"), { skipEmptyBackoff = true })
+            end
+            local paidEmptyUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts"))
+            if type(paidEmptyUntil) == "number" and os.time() < paidEmptyUntil then
+                r.trace("module_condition_skipped", {
+                    module = "regular_events",
+                    reason = "event_hub_backoff_active",
+                    remainingSec = math.max(1, math.floor(paidEmptyUntil - os.time())),
+                    gated = true,
+                })
+                return finishFlow(r, "events_gated_backoff_active", { skipEmptyBackoff = true })
+            end
+        end
+
         local hasEntry, entryAnchor = sharedEventClaim.hasEventHudEntry(r, anchors)
         if hasEntry and entryAnchor
             and r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 750 }) then
@@ -849,7 +1058,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.enterMisses = st.enterMisses + 1
         if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
             recordSkip(r, summary, "events", "no_red_dot_or_absent")
-            return finishFlow(r, "events_skipped")
+            return finishFlow(r, "events_skipped", { skipEmptyBackoff = true })
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
@@ -858,15 +1067,17 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
 
         if st.enterMisses >= 4 then
             recordSkip(r, summary, "events", "entry_timeout")
-            return finishFlow(r, "events_skipped")
+            return finishFlow(r, "events_skipped", { skipEmptyBackoff = true })
         end
     end)
 
     rt.state(sClaim, function(r)
         if sharedEventClaim.isEventHubScreen(r, anchors)
+            or select(1, sharedEventClaim.isPaidPassHazardPresent(r, anchors))
             or (anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
             or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true })) then
             st.waitTicks = 0
+            local _, _, emptyCd, _, maxEventClaims, maxTabSwitches = M.readRegularEventsPolicy(r, opts)
             local status, detail = sharedEventClaim.stepClaim(r, anchors, st.claim, {
                 tracker = tracker,
                 summary = summary,
@@ -875,6 +1086,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
                 maxClaims = maxEventClaims,
                 maxTabSwitches = maxTabSwitches,
                 maxDurationSec = tonumber(opts.maxDurationSec) or 45,
+                emptyBackoffSec = emptyCd,
                 labelPrefix = "daily_events",
             })
 
@@ -892,12 +1104,18 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             end
 
             -- `dry_commit` | `paid_hazard_skipped` | `event_claim_done` | `event_claim_empty`
-            r.trace("daily_events_done", {
+            st.lastStatus = status
+            st.lastDetail = detail
+            local donePayload = {
                 claimed = st.claim.claimed,
                 tabSwitches = st.claim.tabSwitches,
                 status = status,
                 detail = detail,
-            })
+            }
+            if status == "paid_hazard_skipped" and st.claim.claimed == 0 then
+                donePayload.reason = "paid_tab_policy_denied"
+            end
+            r.trace("daily_events_done", donePayload)
             nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_events_done" })
             st.exitTicks = 0
             return sExit

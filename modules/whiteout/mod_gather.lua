@@ -176,9 +176,12 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local st = {
         enterTicks = 0,
         worldNoBtnTicks = 0,
+        worldBtnMissTicks = 0,
+        worldSettleTicks = 0,
         worldSwitches = 0,
         worldTapWaitTicks = 0,
         magnifierFallbackTapped = false,
+        searchReopenTries = 0,
         swipedTabs = false,
         swipeTries = 0,
         tabOccludedTicks = 0,
@@ -214,10 +217,13 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.levelSimDelta = 0
         st.searched = false
         st.searchTicks = 0
+        st.searchReopenTries = 0
         st.gatherTapped = false
         st.actTicks = 0
         st.enterTicks = 0
         st.worldNoBtnTicks = 0
+        st.worldBtnMissTicks = 0
+        st.worldSettleTicks = 0
         st.worldTapWaitTicks = 0
         st.magnifierFallbackTapped = false
     end
@@ -235,6 +241,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         tracker.wildernessModalJustClosed = false
     end
 
+    local function isPersistedMarchQueueFull(r)
+        local qUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
+        if type(qUntil) == "number" and os.time() < qUntil then
+            return true, math.max(1, math.floor(qUntil - os.time()))
+        end
+        return false, 0
+    end
+
     local function finishFlow(r, reason)
         local isWildernessLocked = reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
@@ -243,7 +257,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             or st.exitReason
             or reason
             or "complete"
-        local isLegitBusy = isWildernessLocked or finalReason == "queue_full" or finalReason == "queue_busy"
+        local isLegitBusy = isWildernessLocked
+            or finalReason == "queue_full"
+            or finalReason == "queue_busy"
+            or finalReason == "world_switch_busy"
         local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
         r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
         if wasEmpty and type(onEmptyVisit) == "function" then
@@ -258,8 +275,28 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     rt.state(sEnter, function(r)
         if sharedMarch.isWildernessLocked(r, anchors, tracker) then
             tracker.inWildernessEntry = false
+            st.exitReason = "wilderness_locked"
             if nav.isInCity(r, anchors) then
                 return finishFlow(r, "wilderness_locked")
+            end
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Wave 56.77 (Ops Wave 42 / mumu2 114507): Classify pre-dispatch march-queue lock cleanly as `queue_full` (`busy_lock`)!
+        local qFullPersisted = isPersistedMarchQueueFull(r)
+        if qFullPersisted or sharedMarch.isMarchQueueFull(r, anchors, tracker) then
+            tracker.inWildernessEntry = false
+            st.exitReason = "queue_full"
+            local fullSec = readGatherCooldownSec(r, opts)
+            if not qFullPersisted then
+                nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+                if type(onQueueFull) == "function" then
+                    onQueueFull(r, fullSec, "queue_full")
+                end
+            end
+            if nav.isInCity(r, anchors) then
+                return finishFlow(r, "queue_full")
             end
             st.exitTicks = 0
             return sExit
@@ -289,13 +326,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sSearch
         end
 
-        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day" }) do
+        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
             if anchors[magAnchor]
                 and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
                 tracker.inWildernessEntry = false
                 tracker.lastWorldSwitchTs = nil
                 st.enterTicks = 0
                 st.searchTicks = 0
+                st.worldSettleTicks = 0
                 r.trace("world_gather_open_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
                 return sSearch
             end
@@ -314,11 +352,21 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 tracker.lastWorldSwitchTs = os.time()
                 st.worldSwitches = st.worldSwitches + 1
                 st.worldTapWaitTicks = 0
+                st.worldBtnMissTicks = 0
                 st.enterTicks = 0
                 r.trace("world_gather_switch_world", { attempt = st.worldSwitches })
                 return
             end
+            -- Wave 56.77 (mumu2 114507_b83e): Absorb up to 2 transient 720p blizzard/animation misses on `hud_world_btn`
+            -- before exiting; if `hud_world_btn` remains unavailable on City HUD, classify cleanly as `busy_lock`!
+            if st.worldSwitches < 3 and st.worldBtnMissTicks < 2 then
+                st.worldBtnMissTicks = st.worldBtnMissTicks + 1
+                r.heartbeat("world_gather_world_btn_retry")
+                r.sleep(450)
+                return
+            end
             tracker.inWildernessEntry = false
+            st.exitReason = (st.worldSwitches == 0) and "wilderness_locked" or "world_switch_busy"
             st.exitTicks = 0
             return sExit
         end
@@ -327,6 +375,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if sharedMarch.isOnWorldMap(r, anchors) then
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
+            -- Wave 56.77 (mumu2 005318_72ad): Absorb 1 settle tick after `hud_city_btn` first appears so slow 720p
+            -- World Map HUD finishes animating in the left-edge `🔍` magnifier before firing coordinate fallback!
+            if st.worldSettleTicks < 1 then
+                st.worldSettleTicks = st.worldSettleTicks + 1
+                r.heartbeat("world_gather_world_settle")
+                r.sleep(600)
+                return
+            end
             if not st.magnifierFallbackTapped then
                 st.magnifierFallbackTapped = true
                 st.searchTicks = 0
@@ -505,6 +561,35 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         st.searchTicks = st.searchTicks + 1
+        -- Wave 56.77 (mumu2 005318_72ad): If `loop_gather_search` is still sitting on bare World Map (`hud_city_btn`)
+        -- after 2 ticks because the first magnifier tap was dropped during World Map transition, retry opening search ONCE!
+        if sharedMarch.isMarchQueueFull(r, anchors, tracker) then
+            local fullSec = readGatherCooldownSec(r, opts)
+            nav.persistSet(r, "march_queue_full_until_ts", os.time() + fullSec)
+            st.exitReason = "queue_full"
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "queue_full")
+            end
+            r.trace("world_gather_queue_full_dismissed", { dispatched = st.dispatchedInVisit, cooldownSec = fullSec, source = "search_wait" })
+            st.exitTicks = 0
+            return sExit
+        end
+        if st.searchTicks == 2 and st.searchReopenTries < 1 and sharedMarch.isOnWorldMap(r, anchors) then
+            st.searchReopenTries = st.searchReopenTries + 1
+            st.searchTicks = 0
+            for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+                if anchors[magAnchor]
+                    and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
+                    r.resetStagnation()
+                    r.trace("world_gather_reopen_search", { marchIndex = st.dispatchedInVisit + 1, anchor = magAnchor })
+                    return
+                end
+            end
+            r.tap(90, 2390, { attach = "bottom_left", label = "world_search_magnifier_retry", afterMs = delay + 750 })
+            r.resetStagnation()
+            r.trace("world_gather_reopen_search", { marchIndex = st.dispatchedInVisit + 1, anchor = "magnifier_bottom_left_retry" })
+            return
+        end
         if st.searchTicks >= 6 then
             st.exitTicks = 0
             return sExit

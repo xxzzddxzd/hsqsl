@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-07T09:53:15.409Z",
-  "updatedBy": "operator-advisor-ui",
-  "reason": "运营采纳 AI 巡检调优建议：学院发展科技页签出现 3 次空扫，建议将研究巡检冷却调至 5 分钟",
+  "updatedAt": "2026-12-08T01:16:15.628Z",
+  "updatedBy": "gmide-script-engineer",
+  "reason": "Ops Wave 42 (ISS-bac21c24 / hsqsl#87): Raise regular_events check cooldown from 180s to 1800s (30m) and enforce >=3600s persisted empty/paid-tab backoff via rt.shouldRun/rt.getModuleParam while preserving all 11 existing operator overrides verbatim.",
   "changeHistory": [
     {
       "timestamp": "2026-12-07T06:31:31.876Z",
@@ -102,6 +102,24 @@
           "researchBranch": "growth"
         }
       }
+    },
+    {
+      "timestamp": "2026-12-08T01:16:15.628Z",
+      "updatedBy": "gmide-script-engineer",
+      "reason": "Ops Wave 42 (ISS-bac21c24 / hsqsl#87): Raise regular_events check cooldown from 180s to 1800s (30m) and enforce >=3600s persisted empty/paid-tab backoff via rt.shouldRun/rt.getModuleParam while preserving all 11 existing operator overrides verbatim.",
+      "action": "update",
+      "moduleKey": "regular_events",
+      "policyHash": "592b96b46b647b2c",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 180,
+        "params": {}
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 1800,
+        "params": {}
+      }
     }
   ],
   "modules": {
@@ -179,6 +197,11 @@
     },
     "academy_research": {
       "cooldownSec": 300
+    },
+    "regular_events": {
+      "enabled": true,
+      "cooldownSec": 1800,
+      "customConditionNoteZh": "仅当主城常规活动红点激活且超过 30 分钟检查冷却（1800s）时才进入扫描免费可领与发光里程碑宝箱；进入确认无免费可领或仅剩付费/耗钻活动页签时至少持久化 3600s（1h→1.5h→2h）退避冷却并同步联动排行活动冷却，严禁点击任何现金或钻石付费按钮。"
     }
   }
 }

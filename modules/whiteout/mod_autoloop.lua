@@ -315,7 +315,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "guide" or soloMod == "guide_progression" or soloMod == "mod_guide" then
         return modGuide.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -500,13 +500,13 @@ function M.register(rt, tracker, anchors, opts)
         alliance = 180,
         hero = 180,
         hero_recruit = 180,
-        events = 300,
+        events = 1800,
         intel = 1500,
         gather = 180,
         explore = 900,
         arena = 3600,
     }
-    -- Wave 56.74 + Wave 56.75 (Ops Wave 40): Dynamically resolve `enabled`, `cooldownSec`, and persisted
+    -- Wave 56.74 + Wave 56.75 + Wave 56.77 (Ops Wave 40/42): Dynamically resolve `enabled`, `cooldownSec`, and persisted
     -- `cond_cd:<polKey>` gates from `_G.GM_MODULE_POLICY` via `rt.getModulePolicy(...)` / `rt.persist`,
     -- with clean fallbacks to `PERSIST_TTL_SEC` when absent.
     local POLICY_MODULE_KEY_MAP = {
@@ -518,6 +518,9 @@ function M.register(rt, tracker, anchors, opts)
         alliance = "alliance_pipeline",
         chief_orders = "chief_orders",
         guide = "guide_progression",
+        events = "regular_events",
+        missions = "daily_missions",
+        research = "academy_research",
     }
     local function isPolicyModuleEnabled(r, key)
         local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -554,6 +557,16 @@ function M.register(rt, tracker, anchors, opts)
         local polKey = POLICY_MODULE_KEY_MAP[key] or key
         nav.persistDelete(r or rt, "cond_cd:" .. tostring(polKey or ""))
     end
+    local function isEventHubBackoffLocked(r)
+        local untilTs = tonumber(nav.persistGet(r or rt, "event_hub_paid_or_empty_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true, math.max(1, math.floor(untilTs - os.time()))
+            end
+            nav.persistDelete(r or rt, "event_hub_paid_or_empty_until_ts")
+        end
+        return false, 0
+    end
     -- Wave 56.57 (ISS-d8736dfa / gmEngine 1.4.0 Clean-VM Readiness):
     -- Flat-key disk-backed `rt.persist` caches (`al_cd_<k>`, `al_eu_<k>`, `al_es_<k>`) — ZERO `_G.*` cross-slice globals!
     local persistedCooldowns = {}
@@ -561,7 +574,7 @@ function M.register(rt, tracker, anchors, opts)
     local emptyStreak = {}
     local EMPTY_BACKOFF_SCHEDULE = {
         intel = { 1500, 2700, 3600 },
-        events = { 2700, 3600, 5400 },
+        events = { 3600, 5400, 7200 },
         guide = { 300, 900, 1800 },
         research = { 600, 1200, 1800 },
         hospital = { 600, 1200, 1800 },
@@ -574,7 +587,7 @@ function M.register(rt, tracker, anchors, opts)
         hero = { 300, 600, 1200 },
         chief_orders = { 3600, 7200, 14400 },
         bag = { 300, 600, 1200 },
-        missions = { 300, 600, 1200 },
+        missions = { 1800, 3600, 7200 },
         explore = { 300, 600, 1200 },
     }
     local function setPersistedCooldown(key, ts)
@@ -1042,13 +1055,30 @@ function M.register(rt, tracker, anchors, opts)
 
     local sEventsEnter = modDaily.registerEventsFlow(rt, tracker, anchors, {
         prefix = "loop_events",
-        onEmptyVisit = function(r, reason)
-            local sec, streak = markEmptyBackoff("events", 1350, 2700)
-            r.trace("events_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        onEmptyVisit = function(r, reason, minEmptySec)
+            local baseEmpty = math.max(3600, tonumber(minEmptySec) or 3600)
+            local sched = { baseEmpty, math.max(5400, math.floor(baseEmpty * 1.5)), math.max(7200, baseEmpty * 2) }
+            local sec, streak = markEmptyBackoff("events", math.max(1800, math.floor(baseEmpty / 2)), baseEmpty, sched)
+            -- Wave 56.77 (ISS-bac21c24 / hsqsl#87): Couple `ranked_events` so it NEVER re-enters the exact same
+            -- paid-only/empty Regular Events Hub 5 minutes after `regular_events` backed off!
+            local targetUntil = os.time() + sec
+            markCooldown("ranked_events", math.max(1800, math.floor(sec / 2)), sec)
+            if targetUntil > (tonumber(emptyUntilTs["ranked_events"]) or 0) then
+                setEmptyUntil("ranked_events", targetUntil)
+            end
+            r.trace("events_empty_visit_backoff", {
+                reason = reason or "empty",
+                cooldownSec = sec,
+                streak = streak,
+                coupledRankedEvents = true,
+            })
+            return sec, streak
         end,
-        onClaimed = function(r, claimedCount)
+        onClaimed = function(r, claimedCount, checkCdSec)
+            local cdSec = math.max(1800, tonumber(checkCdSec) or resolvePolicyCooldownSec(r, "events", 1800))
             clearEmptyLock("events", true)
-            r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0 })
+            markCooldown("events", math.max(900, math.floor(cdSec / 2)), cdSec)
+            r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0, cooldownSec = cdSec })
         end,
         nextState = hubState,
         summary = summary,
@@ -1107,8 +1137,9 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_missions",
         maxMissionClaims = tonumber(opts.maxMissionClaims) or 10,
         onEmptyVisit = function(r, reason)
-            local sec, streak = markEmptyBackoff("missions", 150, 300)
+            local sec, streak = markEmptyBackoff("missions", 900, 1800)
             r.trace("missions_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+            return sec, streak
         end,
         nextState = hubState,
         summary = summary,
@@ -1159,6 +1190,13 @@ function M.register(rt, tracker, anchors, opts)
         onDone = function(r, reason)
             markCooldown("ranked_events", 1200, 10800)
             setEmptyUntil("ranked_events", os.time() + 10800)
+            if reason == "paid_tab_policy_denied" or reason == "hazard_blocked" then
+                local evUntil = os.time() + 3600
+                markCooldown("events", 1800, 3600)
+                if evUntil > (tonumber(emptyUntilTs["events"]) or 0) then
+                    setEmptyUntil("events", evUntil)
+                end
+            end
             r.trace("ranked_events_cooldown_set", { reason = reason, cooldownSec = 10800 })
         end,
         nextState = hubState,
@@ -1504,14 +1542,12 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
-            -- Wave 56.76 (Ops Wave 41): If a city upgrade started, clear survivors no-vacancy lock & per-tab research
-            -- prereq locks so newly upgraded workplaces / Academy tiers are checked immediately on next cycle!
+            -- Wave 56.76 + Wave 56.77 (Ops Wave 41/42): Starting a city upgrade opens new survivor slots immediately
+            -- (clear `survivors` no-vacancy lock), while Builder 1 just became BUSY — NEVER wipe per-tab research
+            -- prereq locks until Builder 1 actually finishes and becomes idle (`mod_research.lua` `st.builder1Idle`)!
             if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
                 tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
                 clearEmptyLock("survivors", true)
-                for ti = 1, 3 do
-                    nav.persistDelete(r, "research_tab_locked_until_v1_" .. tostring(ti))
-                end
             end
             -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
             if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
@@ -1613,8 +1649,12 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "missions_modal_handoff" then
-                clearCooldown("missions")
-                r.trace("guide_missions_modal_handoff", {})
+                if not isEmptyLocked("missions") and not isPolicyCooldownActive(r, "missions") then
+                    clearCooldown("missions")
+                end
+                r.trace("guide_missions_modal_handoff", {
+                    emptyLocked = isEmptyLocked("missions") or isPolicyCooldownActive(r, "missions"),
+                })
                 return
             end
             if reason == "research_screen_handoff" then
@@ -1827,12 +1867,12 @@ function M.register(rt, tracker, anchors, opts)
                 clearPolicyCooldown(r, "guide")
             end
         end
+        -- Wave 56.77 (Ops Wave 42 / mumu1 research:tab1): Starting a city building upgrade puts Builder 1 into BUSY
+        -- state (it has NOT finished raising Academy level yet); leave `research_prereq_locked_until_ts_v2` intact
+        -- until `mod_research.lua` detects `st.builder1Idle` or `summary.researchStarted` increments!
         local curCityUpgrades = summary.cityUpgradesStarted or 0
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
             tracker._prevCityUpgradesStarted = curCityUpgrades
-            clearEmptyLock("research", true)
-            tracker.researchPrereqLocked = false
-            nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
         end
         local curResearchYield = summary.researchStarted or 0
         if curResearchYield > (tracker._prevResearchYield or 0) then
@@ -1871,6 +1911,7 @@ function M.register(rt, tracker, anchors, opts)
         if curMissionsYield > (tracker._prevMissionsYield or 0) then
             tracker._prevMissionsYield = curMissionsYield
             clearEmptyLock("missions", true)
+            clearPolicyCooldown(r, "missions")
         end
         local curExploreYield = (summary.exploreBattlesWon or 0) + (summary.exploreChestClaimed and 1 or 0)
         if curExploreYield > (tracker._prevExploreYield or 0) then
@@ -2342,8 +2383,10 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
         end
 
-        if onRegularEventsQuick and allowDaily and isReady("events") then
-            return dispatchTo(r, "events_resume", sEventsEnter, "events", 120)
+        if onRegularEventsQuick and allowDaily and isPolicyModuleEnabled(r, "events")
+            and isReady("events") and not isEventHubBackoffLocked(r) then
+            local evCd = math.max(1800, resolvePolicyCooldownSec(r, "events", 1800))
+            return dispatchTo(r, "events_resume", sEventsEnter, "events", math.max(900, math.floor(evCd / 2)), evCd)
         end
 
         if checkCitySubscreen and allowDaily and isReady("harvest_feast")
@@ -2401,7 +2444,8 @@ function M.register(rt, tracker, anchors, opts)
         -- monochrome blue buttons/cards on other modals can never hijack `missions_resume`.
         local hasWildernessModal = checkCitySubscreen and anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
-        if checkCitySubscreen and not hasWildernessModal and allowDaily and isReady("missions")
+        if checkCitySubscreen and not hasWildernessModal and allowDaily
+            and isPolicyModuleEnabled(r, "missions") and isReady("missions")
             and anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }) then
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
@@ -2633,7 +2677,7 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 1b: Keep Academy Tech Research & Barracks Troop Training 100% busy (Quick-Queue gated; 0 cost on Day-0!)
-        if allowResearch and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
+        if allowResearch and isPolicyModuleEnabled(r, "research") and isReady("research") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "research", sResearchEnter, "research", 60)
         end
 
@@ -2675,7 +2719,7 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
-        if allowDaily and isReady("missions")
+        if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
             and ((anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
             tracker.speedupsExhausted = false
@@ -2755,9 +2799,12 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot (cross-res 20:9 + 16:9/720p!)
-        if allowDaily and isReady("events")
+        -- Wave 56.77 (ISS-bac21c24 / hsqsl#87): Enforce `regular_events` >= 1800s (30m) check CD + >= 3600s empty/paid backoff!
+        if allowDaily and isPolicyModuleEnabled(r, "events") and isReady("events")
+            and not isEventHubBackoffLocked(r)
             and select(1, sharedEventClaim.hasEventHudEntry(r, anchors)) then
-            return dispatchTo(r, "events", sEventsEnter, "events", 120)
+            local evCd = math.max(1800, resolvePolicyCooldownSec(r, "events", 1800))
+            return dispatchTo(r, "events", sEventsEnter, "events", math.max(900, math.floor(evCd / 2)), evCd)
         end
 
         if allowBag and allowDaily and isReady("bag")
@@ -2816,8 +2863,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "hero_equip", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
-        -- Wave 56.53 (N_ranked_events / ISS-4baea864): Low-overhead periodic Ranked Events / Milestones check (>= 3h cooldown!).
-        if allowRankedEvents and isReady("ranked_events") and nav.hasQuickQueueTab(r, anchors) then
+        -- Wave 56.53 + Wave 56.77 (N_ranked_events / ISS-bac21c24): Low-overhead periodic Ranked Events / Milestones
+        -- check (>= 3h cooldown); NEVER re-enter shared Regular Events Hub while `regular_events` is on empty/paid backoff!
+        if allowRankedEvents and isPolicyModuleEnabled(r, "events") and isReady("ranked_events")
+            and not isEmptyLocked("events") and not isPolicyCooldownActive(r, "events")
+            and not isEventHubBackoffLocked(r)
+            and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
         end
 
@@ -2916,9 +2967,9 @@ function M.register(rt, tracker, anchors, opts)
                 or not allowGuide or exploreDefeatLocked
             consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
-            consider("research", allowResearch, hasQQ)
+            consider("research", allowResearch and isPolicyModuleEnabled(r, "research"), hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops"), hasQQ)
-            consider("missions", allowDaily,
+            consider("missions", allowDaily and isPolicyModuleEnabled(r, "missions"),
                 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                     or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
             consider("survivors", allowSurvivors,
@@ -2934,7 +2985,7 @@ function M.register(rt, tracker, anchors, opts)
             consider("checkin", allowDaily,
                 (anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
                     or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
-            consider("events", allowDaily,
+            consider("events", allowDaily and isPolicyModuleEnabled(r, "events") and not isEventHubBackoffLocked(r),
                 select(1, sharedEventClaim.hasEventHudEntry(r, anchors)))
             consider("bag", allowBag and allowDaily,
                 anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }))

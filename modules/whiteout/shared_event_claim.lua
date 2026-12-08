@@ -37,6 +37,8 @@ local DEFAULT_PAID_HAZARD_ANCHORS = {
     "modal_milestone_pack_close_x",
     "btn_diamond_instant_yellow",
     "btn_instant_finish_diamond_bottom",
+    "btn_buy_use_yellow",
+    "hazard_turntable_paid_spin_yellow",
     "modal_hire_builder_queue",
 }
 
@@ -176,7 +178,17 @@ function M.stepClaim(r, anchors, state, opts)
     -- 0. Hard P0 Paid-Pass / Cash / Diamond Shield
     local hazardHit, hazardName = M.isPaidPassHazardPresent(r, anchors, opts)
     if hazardHit then
-        r.trace("event_claim_paid_hazard_skipped", { hazard = hazardName, claimed = state.claimed })
+        local backoffSec = math.max(3600, tonumber(opts.emptyBackoffSec) or 3600)
+        local targetUntil = os.time() + backoffSec
+        local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+        if targetUntil > prevUntil then
+            nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
+        end
+        r.trace("event_claim_paid_hazard_skipped", {
+            hazard = hazardName,
+            claimed = state.claimed,
+            backoffSec = backoffSec,
+        })
         return "paid_hazard_skipped", hazardName
     end
 
@@ -358,6 +370,12 @@ function M.stepClaim(r, anchors, state, opts)
 
     if type(r.persistSet) == "function" then
         r.persistSet("event_claim_last_empty_ts", os.time())
+    end
+    local emptyBackoffSec = math.max(3600, tonumber(opts.emptyBackoffSec) or 3600)
+    local targetUntil = os.time() + emptyBackoffSec
+    local prevUntil = tonumber(nav.persistGet(r, "event_hub_paid_or_empty_until_ts")) or 0
+    if targetUntil > prevUntil then
+        nav.persistSet(r, "event_hub_paid_or_empty_until_ts", targetUntil)
     end
     return "event_claim_empty", "no_free_claims"
 end
