@@ -212,12 +212,13 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
     return sEnter
 end
 
--- Micro-Flow 2: 7-Day Check-in free reward
+-- Micro-Flow 2: 7-Day Check-in free reward (zero diamond / cash spend)
 function M.registerCheckinFlow(rt, tracker, anchors, opts)
     opts = opts or {}
     local prefix = opts.prefix or "daily_checkin"
     local nextState = opts.nextState
     local summary = opts.summary
+    local onEmptyVisit = opts.onEmptyVisit
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -227,6 +228,7 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
+        sawLoginGifts = false,
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -235,12 +237,26 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
+        st.sawLoginGifts = false
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
     end
 
     local function finishFlow(r, reason)
+        local claimed = st.claimTapped and 1 or 0
+        local finalReason = st.claimTapped and "claimed"
+            or (st.sawLoginGifts and "already_claimed_or_paid_only")
+            or reason
+            or "checkin_complete"
+        r.trace("daily_checkin_done", {
+            claimed = claimed,
+            sawLoginGifts = st.sawLoginGifts,
+            reason = finalReason,
+        })
+        if not st.claimTapped and type(onEmptyVisit) == "function" then
+            onEmptyVisit(r, finalReason)
+        end
         resetFlow()
         tracker.resetStreak()
         if nextState then
@@ -250,9 +266,13 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
+        local onLoginGifts = anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true })
+        if onLoginGifts then
+            st.sawLoginGifts = true
+        end
         if r.exists("checkin_7day_banner", { quiet = true })
             or r.exists("btn_7day_claim_green", { quiet = true })
-            or (anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true })) then
+            or onLoginGifts then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -283,8 +303,11 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
 
     rt.state(sClaim, function(r)
         if anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }) then
+            st.sawLoginGifts = true
             if not st.claimTapped
-                and ((anchors.btn_login_gift_free_glow
+                and ((anchors.btn_login_gift_free_glow_16x9
+                        and r.tapAnchor("btn_login_gift_free_glow_16x9", { quiet = true, afterMs = delay + 750 }))
+                    or (anchors.btn_login_gift_free_glow
                         and r.tapAnchor("btn_login_gift_free_glow", { quiet = true, afterMs = delay + 750 }))
                     or (anchors.btn_login_gift_day1_free
                         and r.tapAnchor("btn_login_gift_day1_free", { quiet = true, afterMs = delay + 750 }))) then

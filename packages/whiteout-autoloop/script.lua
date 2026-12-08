@@ -3070,6 +3070,18 @@ similarity = 88,
 tapOffset = { 696, -448 },
 attach = "center",
 },
+modal_promo_mibao_3pick1_close_x = {
+mainColor = "0xF8DBB1",
+offsets = "33|19|0x473338,-20|43|0xFBE7C3,7|31|0xFBE7C3,26|-6|0xFBE6C4,33|43|0xFBE6C4,-20|-6|0xFBE6C4,-7|19|0xFBE6C3",
+region = { 1260, 480, 1420, 650 },
+similarity = 90,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { 5, 15 },
+capture = { 1440, 3200 },
+attach = "center",
+},
 modal_blizzard_close_x = {
 mainColor = "0x88BCF2",
 offsets = "53|-58|0x525D9A,-27|-58|0xEEF2F6,40|-47|0x6C8FC7,-27|23|0x74A4D8,53|34|0x535D9A,13|-24|0xBAE0F6,-27|-24|0x537CB6",
@@ -4526,6 +4538,18 @@ similarity = 88,
 tapOffset = { -165, -437 },
 attach = "top_left",
 },
+btn_login_gift_free_glow_16x9 = {
+mainColor = "0xFEEC92",
+offsets = "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648",
+region = { 160, 1140, 420, 2480 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, -81 },
+capture = { 1440, 2560 },
+attach = "top_left",
+},
 btn_login_gift_free_glow = {
 mainColor = "0xFFD867",
 offsets = "68|18|0x445373,-68|-4|0x9B6F94,34|-4|0xFFFFE6,-34|-7|0xFFFC97,68|0|0x8C6253",
@@ -5533,15 +5557,16 @@ tapOffset = { -26, -10 },
 attach = "center",
 },
 btn_building_radial_train = {
-mainColor = "0x5F8FD9",
-offsets = "53|50|0xE7FDFF,-53|-25|0x5E5559,-40|75|0x547CB9,40|-25|0x81B1FA,-13|75|0xB7D4E4",
-region = { 885, 1965, 1040, 2075 },
-similarity = 92,
-minScore = 0.96,
+mainColor = "0x608FD7",
+offsets = "24|-67|0xE7FDFF,-35|-11|0x4774B3,59|22|0x608FD9,47|-22|0x5B89D0,-35|-67|0xE6FCFE,-23|11|0x608FD8,59|-56|0x608FD8",
+region = { 905, 1600, 1160, 1835 },
+similarity = 90,
+minScore = 0.95,
 fallback = false,
 strictRegion = true,
-tapOffset = { 0, 20 },
-attach = "right",
+tapOffset = { 12, -20 },
+capture = { 1440, 2560 },
+attach = "center",
 },
 btn_modal_upgrade_blue = {
 mainColor = "0x4FA5FC",
@@ -5640,11 +5665,15 @@ tapOffset = { 0, 0 },
 attach = "center",
 },
 btn_speedup_oneclick_blue = {
-mainColor = "0x4EA5FC",
-offsets = "49|59|0x0F131B,-196|89|0x4FA5FC,-98|30|0xEAEAEA,196|-30|0x4FA5FC,0|44|0x2F6399",
-region = { 421, 2076, 1019, 2289 },
-similarity = 88,
-tapOffset = { 0, 30 },
+mainColor = "0x4FA5FC",
+offsets = "-277|-26|0x0E3983,277|-132|0xDAE6F7,208|26|0x0573E8,-139|-105|0x4FA5FC,-139|53|0xC0CCDD,139|-105|0x4FA5FC,0|-105|0x4EA6FD,69|-53|0x4EA8FD",
+region = { 310, 2030, 1130, 2365 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, -39 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 btn_speedup_use_blue = {
@@ -6615,7 +6644,7 @@ attach = "top_right",
 intel_pin_completed_check = {
 mainColor = "0x44C129",
 offsets = "27|-17|0xFBFEFB,18|-4|0x52BD3A,-4|0|0x35941F,9|0|0x49BD2F,27|17|0xEDE9E0,-4|-4|0x41B527",
-region = { 80, 350, 1360, 2320 },
+region = { 80, 350, 1360, 2160 },
 similarity = 88,
 minScore = 0.95,
 fallback = false,
@@ -6626,17 +6655,22 @@ attach = "center",
 intel_pin_green_tent = {
 mainColor = "0x26610A",
 offsets = "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
-region = { 80, 580, 1360, 2750 },
+region = { 80, 580, 1360, 2520 },
 similarity = 85,
 tapOffset = { 18, -8 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 intel_pin_grey_swords = {
-mainColor = "0x505356",
-offsets = "-28|-39|0xFFFFFF,19|-23|0x999A9B,-37|8|0x7D7F81,-19|-15|0xB9BABB,-9|-15|0xDCDCDD",
-region = { 80, 580, 1360, 2750 },
-similarity = 88,
-tapOffset = { 0, -1 },
+mainColor = "0xFFFFFF",
+offsets = "-28|28|0x505356,-28|-28|0xFFFFFF,28|-21|0x4F5356,28|14|0x4F5357,0|28|0x505356,-28|0|0xFFFFFF,-7|-21|0xFFFFFF",
+region = { 80, 580, 1360, 2520 },
+similarity = 95,
+minScore = 0.98,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, 0 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 btn_intel_goto_view_blue = {
@@ -6706,47 +6740,55 @@ attach = "center",
 intel_pin_green_skull = {
 mainColor = "0x27610A",
 offsets = "-38|-16|0xEEF2F6,10|24|0x809C79,29|-16|0xBCC9C1,19|16|0x578046,-10|24|0x447131",
-region = { 80, 580, 1360, 2750 },
+region = { 80, 580, 1360, 2520 },
 similarity = 86,
 tapOffset = { 0, -3 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 intel_pin_grey_skull = {
 mainColor = "0xEEF3F6",
 offsets = "36|-32|0x4F5255,9|32|0x9CA1A3,0|-32|0xC3C7CA,-37|16|0x818588,-19|32|0x6D7275",
-region = { 80, 580, 1360, 2750 },
+region = { 80, 580, 1360, 2520 },
 similarity = 88,
 tapOffset = { -1, 6 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 intel_pin_grey_tent = {
 mainColor = "0xFFFFFF",
 offsets = "-37|-28|0x505357,-37|21|0xA0A1A3,18|28|0xD3D3D4,9|-28|0x7E7F81,36|0|0xB6B6B7",
-region = { 80, 580, 1360, 2750 },
-similarity = 88,
+region = { 80, 580, 1360, 2520 },
+similarity = 96,
+minScore = 0.98,
+fallback = false,
+strictRegion = true,
 tapOffset = { -1, 10 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 intel_pin_green_swords = {
 mainColor = "0x26610A",
 offsets = "-36|57|0xFDFDFD,-9|29|0xA0B19C,36|57|0x5F7D58,9|19|0xCFD7CD,-18|47|0x42702F",
-region = { 80, 580, 1360, 2750 },
+region = { 80, 580, 1360, 2520 },
 similarity = 86,
 tapOffset = { 0, 36 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 intel_pin_blue_skull = {
 mainColor = "0x47A0FF",
 offsets = "75|-75|0x154192,9|-66|0xEDF3F7,56|-19|0x5571A9,47|-56|0xA2B1CD,28|-9|0x7886AF",
-region = { 80, 580, 1360, 2750 },
+region = { 80, 580, 1360, 2520 },
 similarity = 86,
 tapOffset = { 37, -35 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 intel_pin_gold_skull = {
 mainColor = "0xFF7F13",
 offsets = "-49|-69|0xFFFFFF,38|-92|0xFFBC28,-62|0|0xFFB02D,38|-46|0xFF981F,-12|-92|0xFFD33B,-49|-34|0xFF8C18",
-region = { 100, 350, 1340, 2320 },
+region = { 100, 350, 1340, 2160 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -6755,10 +6797,34 @@ tapOffset = { -12, -46 },
 capture = { 1440, 2560 },
 attach = "center",
 },
+intel_pin_gold_tent = {
+mainColor = "0xFEB753",
+offsets = "-48|-24|0x86500E,-18|-24|0xFFFFFF,-30|7|0xA2662C,-6|13|0xF9BB63,-48|7|0xFBB655,-18|13|0xFFFFB9",
+region = { 40, 175, 680, 1080 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -24, -10 },
+capture = { 720, 1280 },
+attach = "center",
+},
+intel_pin_blue_tent = {
+mainColor = "0x47A1FF",
+offsets = "38|-36|0x154192,19|-18|0xFFFFFF,38|0|0x47A0FF,0|-36|0x154192,19|0|0x174292,0|-22|0x154192,10|-5|0x154192,28|-5|0x154192",
+region = { 40, 175, 680, 1080 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 19, -21 },
+capture = { 720, 1280 },
+attach = "center",
+},
 intel_pin_purple_skull = {
 mainColor = "0x9B63CB",
 offsets = "78|-78|0x3F0151,56|-22|0xEDF2F5,0|-78|0x9B63CB,89|11|0x9D68CD,45|11|0x450A57,22|-45|0x3F0151",
-region = { 100, 350, 1340, 2320 },
+region = { 100, 350, 1340, 2160 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -6770,7 +6836,7 @@ attach = "center",
 intel_pin_blue_swords = {
 mainColor = "0x469FFF",
 offsets = "-89|67|0x154192,-11|67|0xFFFFFF,-89|0|0x469FFF,-44|11|0x154192,-44|89|0x194494,-78|89|0x49A0FE",
-region = { 100, 350, 1340, 2320 },
+region = { 100, 350, 1340, 2160 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -6782,7 +6848,7 @@ attach = "center",
 intel_pin_blue_skull_16x9 = {
 mainColor = "0x469FFF",
 offsets = "-89|-67|0x154192,-33|-67|0xEDF2F5,-78|11|0x49A1FE,0|-78|0x469FFF,-33|11|0x1B4695,-44|-33|0x154192",
-region = { 100, 350, 1340, 2320 },
+region = { 100, 350, 1340, 2160 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -6794,7 +6860,7 @@ attach = "center",
 intel_pin_green_skull_16x9 = {
 mainColor = "0x78C74D",
 offsets = "-78|-56|0xEDF2F5,-11|-67|0x26610A,-67|11|0x417F24,-44|-33|0x26610A,-89|-22|0x26610A,-89|11|0x7BC753",
-region = { 100, 350, 1340, 2320 },
+region = { 100, 350, 1340, 2160 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -8487,6 +8553,14 @@ resetDialogue = true,
 }) then
 return true
 end
+if opts.anchors and opts.anchors.modal_promo_mibao_3pick1_close_x
+and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_mibao_3pick1_close_x", {
+reason = "dismiss_promo_mibao_3pick1_modal",
+afterMs = delay + 900,
+resetDialogue = true,
+}) then
+return true
+end
 if opts.anchors and opts.anchors.modal_blizzard_close_x
 and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_blizzard_close_x", {
 reason = "dismiss_blizzard_modal",
@@ -8844,7 +8918,28 @@ return true, "daily_tab_relative"
 end
 end
 end
-r.tap(157, 910, { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs })
+if anchors and anchors.quick_queue_tab_daily_red then
+local dx, dy, dm = r.find("quick_queue_tab_daily_red", { quiet = true })
+if dx then
+local sx, sy = r.getScale()
+if dm and dm.scaleX and dm.scaleY then
+sx, sy = dm.scaleX, dm.scaleY
+end
+r.tap(math.floor(dx - 710 * sx + 0.5), math.floor(dy + 25 * sy + 0.5), {
+raw = true,
+label = "quick_queue_tab_city_from_daily_red",
+afterMs = afterMs,
+})
+r.resetStagnation()
+return true, "daily_red_relative"
+end
+end
+local isTall = M.isTall20x9Screen()
+local tapOpts = { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs }
+if not isTall then
+tapOpts.capture = { 1440, 2560 }
+end
+r.tap(157, isTall and 910 or 520, tapOpts)
 r.resetStagnation()
 return true, "fixed_left_fallback"
 end
@@ -8883,6 +8978,10 @@ end
 local open = M.isQuickQueueCityTabActive(r, anchors)
 or M.isQuickQueueDailyTabActive(r, anchors)
 or cachedAnchorExists(r, anchors, "quick_queue_tab_city_inactive")
+or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_red")
+or cachedAnchorExists(r, anchors, "quick_queue_arena_go_red")
+or cachedAnchorExists(r, anchors, "btn_qq_daily_todo_claim_green")
+or cachedAnchorExists(r, anchors, "quick_queue_daily_row_go_red")
 or cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
 or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
 or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
@@ -8899,6 +8998,7 @@ local QQ_CLOSE_RELATIVE_SPECS = {
 { key = "quick_queue_tab_daily_active", dx = 265, dy = 574 },
 { key = "quick_queue_tab_daily_active_16x9", dx = 273, dy = 576 },
 { key = "quick_queue_tab_city_inactive", dx = 796, dy = 604 },
+{ key = "quick_queue_tab_daily_red", dx = 65, dy = 608 },
 }
 local function resolveQuickQueueHandlePoint(r, anchors)
 if anchors then
@@ -9709,6 +9809,13 @@ end
 if anchors and anchors.modal_promo_harvest_blessing_x
 and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_harvest_blessing_x", {
 reason = "close_promo_harvest_blessing_modal",
+afterMs = delay + 900,
+}) then
+return true
+end
+if anchors and anchors.modal_promo_mibao_3pick1_close_x
+and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_mibao_3pick1_close_x", {
+reason = "dismiss_promo_mibao_3pick1_modal",
 afterMs = delay + 900,
 }) then
 return true
@@ -12256,7 +12363,7 @@ r.tap(slot.x, slot.y, { attach = "center", label = slot.label, afterMs = delay +
 return
 end
 if st.skillSlotTaps < 1 and anchors.btn_hero_skill_upgrade_blue
-and r.tapAnchor("btn_hero_skill_upgrade_blue", { quiet = true, afterMs = delay + 420 }) then
+and r.tapAnchor("btn_hero_skill_upgrade_blue", { quiet = true, afterMs = 0 }) then
 r.resetStagnation()
 st.skillSlotTaps = st.skillSlotTaps + 1
 st.heroSkillUps = st.heroSkillUps + 1
@@ -12266,6 +12373,7 @@ if summary then
 summary.heroSkillUps = (summary.heroSkillUps or 0) + 1
 end
 r.trace("hero_skill_up", { slot = st.skillSlotIdx, heroTaps = st.heroSkillUps, total = st.totalSkillUps })
+r.sleep(delay + 420)
 return
 end
 st.skillSlotIdx = st.skillSlotIdx + 1
@@ -12650,8 +12758,10 @@ local nav = require("whiteout.common_nav")
 local M = {}
 local PIN_DISPATCH_ORDER = {
 "intel_pin_gold_skull",
+"intel_pin_gold_tent",
 "intel_pin_purple_skull",
 "intel_pin_blue_swords",
+"intel_pin_blue_tent",
 "intel_pin_green_tent",
 "intel_pin_grey_tent",
 "intel_pin_blue_skull",
@@ -12733,6 +12843,9 @@ worldExitTries = 0,
 headerFallbackStep = 0,
 allPinsCleared = false,
 featureAbsent = false,
+lastDispatchRound = -99,
+lastDispatchType = nil,
+noCardBounces = 0,
 }
 local function resetFlow()
 st.enterTicks = 0
@@ -12766,6 +12879,9 @@ st.worldExitTries = 0
 st.headerFallbackStep = 0
 st.allPinsCleared = false
 st.featureAbsent = false
+st.lastDispatchRound = -99
+st.lastDispatchType = nil
+st.noCardBounces = 0
 tracker.inWildernessEntry = false
 tracker.wildernessModalJustClosed = false
 end
@@ -12785,6 +12901,7 @@ or st.exitReason == "wilderness_locked"
 or tracker.wildernessLocked == true
 or (type(wLockUntil) == "number" and os.time() < wLockUntil)
 local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
+or (st.staminaLow and "stamina_low")
 or st.exitReason
 or (st.claimed == 0 and st.dispatched == 0 and st.allPinsCleared
 and (reason == nil or reason == "intel_complete") and "intel_all_claimed")
@@ -12851,6 +12968,85 @@ local k = keys[i]
 if anchors[k] and r.exists(k, { quiet = true }) then
 return true
 end
+end
+return false
+end
+local function getCurrentRound(r)
+return (r and tonumber(r._round)) or (tracker and tracker.totalRounds) or 0
+end
+local function rollbackUnconfirmedDispatch(r)
+local curRound = getCurrentRound(r)
+if st.lastDispatchType == nil or (curRound - (st.lastDispatchRound or -99)) > 2 then
+return false
+end
+if st.dispatched > 0 then
+st.dispatched = st.dispatched - 1
+end
+if st.tasksDone > 0 then
+st.tasksDone = st.tasksDone - 1
+end
+if summary then
+if (summary.intelDispatched or 0) > 0 then
+summary.intelDispatched = summary.intelDispatched - 1
+end
+if st.lastDispatchType == "march" and (summary.worldMarchesSent or 0) > 0 then
+summary.worldMarchesSent = summary.worldMarchesSent - 1
+end
+end
+st.lastDispatchRound = -99
+st.lastDispatchType = nil
+return true
+end
+local function handleStaminaOrQueueFullModal(r)
+local queueFullModalVisible = anchors.modal_march_queue_full_header
+and r.exists("modal_march_queue_full_header", { quiet = true })
+if tracker.marchQueueFull or (queueFullModalVisible and not st.marchQueueFull) then
+if queueFullModalVisible then
+nav.tryBackOrClose(r, tracker, { anchors = anchors })
+end
+tracker.marchQueueFull = false
+local rolledBack = rollbackUnconfirmedDispatch(r)
+local fullSec = readMarchQueueFullCooldownSec(r, opts)
+local targetUntil = os.time() + fullSec
+local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+if targetUntil > prevUntil then
+nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+end
+st.marchQueueFull = true
+st.exitReason = "march_queue_full"
+st.queueFullCooldownSec = fullSec
+if type(onQueueFull) == "function" then
+onQueueFull(r, fullSec, "march_queue_full")
+end
+r.trace("intel_march_queue_full_exit", {
+cooldownSec = fullSec,
+rolledBack = rolledBack,
+})
+return true
+end
+local staminaModalVisible = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+or (not nav.isOnCityOrWorldHud(r, anchors)
+and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
+if staminaModalVisible and not st.staminaLow then
+local rolledBack = rollbackUnconfirmedDispatch(r)
+st.staminaLow = true
+st.exitReason = "stamina_low"
+local staminaRegenSec = 1800
+nav.persistSet(r, "intel_stamina_low_until_ts", os.time() + staminaRegenSec)
+nav.persistSet(r, "intel_cleared_until_ts", os.time() + staminaRegenSec)
+nav.tryBackOrClose(r, tracker, { anchors = anchors })
+r.trace("intel_stamina_guard_abort", {
+staminaRegenSec = staminaRegenSec,
+rolledBack = rolledBack,
+})
+r.trace("intel_stamina_tasks_cleared", {
+reason = "stamina_depleted",
+claimed = st.claimed,
+dispatched = st.dispatched,
+clearedTtlSec = staminaRegenSec,
+rolledBack = rolledBack,
+})
+return true
 end
 return false
 end
@@ -12958,6 +13154,10 @@ r.sleep(450)
 end
 end)
 rt.state(sMap, function(r)
+if handleStaminaOrQueueFullModal(r) then
+st.exitTicks = 0
+return sExit
+end
 if st.staminaLow or st.marchQueueFull or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
 st.exitTicks = 0
 return sExit
@@ -13049,7 +13249,7 @@ end
 st.mapMissTicks = st.mapMissTicks + 1
 if st.mapMissTicks >= 2 then
 st.allPinsCleared = true
-local clearedTtl = (st.claimed == 0 and st.dispatched == 0) and 3600 or 1500
+local clearedTtl = (st.claimed == 0 and st.dispatched == 0) and 7200 or 1500
 nav.persistSet(r, "intel_cleared_until_ts", os.time() + clearedTtl)
 r.trace("intel_stamina_tasks_cleared", {
 reason = "all_pins_cleared",
@@ -13058,7 +13258,7 @@ dispatched = st.dispatched,
 clearedTtlSec = clearedTtl,
 })
 if st.claimed == 0 and st.dispatched == 0 then
-local emptyUntil = os.time() + 1800
+local emptyUntil = os.time() + 7200
 tracker.intelEmptyUntilTs = emptyUntil
 nav.persistSet(r, "intel_empty_until_ts", emptyUntil)
 end
@@ -13123,44 +13323,7 @@ end
 r.sleep(450)
 end)
 rt.state(sAct, function(r)
-local queueFullModalVisible = anchors.modal_march_queue_full_header
-and r.exists("modal_march_queue_full_header", { quiet = true })
-if tracker.marchQueueFull or queueFullModalVisible then
-if queueFullModalVisible then
-nav.tryBackOrClose(r, tracker, { anchors = anchors })
-end
-tracker.marchQueueFull = false
-local fullSec = readMarchQueueFullCooldownSec(r, opts)
-local targetUntil = os.time() + fullSec
-local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
-if targetUntil > prevUntil then
-nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
-end
-st.marchQueueFull = true
-st.exitReason = "march_queue_full"
-st.queueFullCooldownSec = fullSec
-if type(onQueueFull) == "function" then
-onQueueFull(r, fullSec, "march_queue_full")
-end
-r.trace("intel_march_queue_full_exit", { cooldownSec = fullSec })
-st.exitTicks = 0
-return sExit
-end
-if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-or (not nav.isOnCityOrWorldHud(r, anchors)
-and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
-st.staminaLow = true
-local staminaRegenSec = 1800
-nav.persistSet(r, "intel_stamina_low_until_ts", os.time() + staminaRegenSec)
-nav.persistSet(r, "intel_cleared_until_ts", os.time() + staminaRegenSec)
-nav.tryBackOrClose(r, tracker, { anchors = anchors })
-r.trace("intel_stamina_guard_abort", { staminaRegenSec = staminaRegenSec })
-r.trace("intel_stamina_tasks_cleared", {
-reason = "stamina_depleted",
-claimed = st.claimed,
-dispatched = st.dispatched,
-clearedTtlSec = staminaRegenSec,
-})
+if handleStaminaOrQueueFullModal(r) then
 st.exitTicks = 0
 return sExit
 end
@@ -13221,6 +13384,8 @@ st.lastPinY = -1
 tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
 st.dispatched = st.dispatched + 1
 st.tasksDone = st.tasksDone + 1
+st.lastDispatchRound = getCurrentRound(r)
+st.lastDispatchType = "rescue"
 if summary then
 summary.intelDispatched = (summary.intelDispatched or 0) + 1
 end
@@ -13278,6 +13443,8 @@ st.postGotoViewWaitTicks = 0
 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
 st.dispatched = st.dispatched + 1
 st.tasksDone = st.tasksDone + 1
+st.lastDispatchRound = getCurrentRound(r)
+st.lastDispatchType = "march"
 if summary then
 summary.intelDispatched = (summary.intelDispatched or 0) + 1
 summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
@@ -13348,10 +13515,22 @@ return
 end
 st.pinOpenSettleTicks = 0
 st.fromTutorialHand = false
-if st.actTicks >= 1 and st.lastPinX > 0 then
+if st.lastPinX > 0 then
 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+st.noCardBounces = (st.noCardBounces or 0) + 1
+r.trace("intel_pin_skipped_no_card", {
+x = st.lastPinX,
+y = st.lastPinY,
+skipCount = #st.skipCoords,
+bounces = st.noCardBounces,
+})
 st.lastPinX = -1
 st.lastPinY = -1
+if st.noCardBounces >= 3 then
+st.exitReason = st.exitReason or "intel_no_card_bounce_cap"
+st.exitTicks = 0
+return sExit
+end
 end
 return sMap
 end
@@ -13407,6 +13586,10 @@ end)
 rt.state(sExit, function(r)
 if nav.isInCity(r, anchors) then
 return finishFlow(r, st.exitReason or "intel_complete")
+end
+if handleStaminaOrQueueFullModal(r) then
+st.exitTicks = 0
+return
 end
 if nav.isIntelScreen(r, anchors) then
 if st.tutorialHandUnblocks < 4
@@ -16661,6 +16844,7 @@ opts = opts or {}
 local prefix = opts.prefix or "daily_checkin"
 local nextState = opts.nextState
 local summary = opts.summary
+local onEmptyVisit = opts.onEmptyVisit
 local delay = tracker.actionDelayMs
 local sEnter = prefix .. "_enter"
 local sClaim = prefix .. "_claim"
@@ -16668,6 +16852,7 @@ local sExit = prefix .. "_exit"
 local st = {
 enterMisses = 0,
 claimTapped = false,
+sawLoginGifts = false,
 waitTicks = 0,
 exitTicks = 0,
 exitLoops = 0,
@@ -16675,11 +16860,25 @@ exitLoops = 0,
 local function resetFlow()
 st.enterMisses = 0
 st.claimTapped = false
+st.sawLoginGifts = false
 st.waitTicks = 0
 st.exitTicks = 0
 st.exitLoops = 0
 end
 local function finishFlow(r, reason)
+local claimed = st.claimTapped and 1 or 0
+local finalReason = st.claimTapped and "claimed"
+or (st.sawLoginGifts and "already_claimed_or_paid_only")
+or reason
+or "checkin_complete"
+r.trace("daily_checkin_done", {
+claimed = claimed,
+sawLoginGifts = st.sawLoginGifts,
+reason = finalReason,
+})
+if not st.claimTapped and type(onEmptyVisit) == "function" then
+onEmptyVisit(r, finalReason)
+end
 resetFlow()
 tracker.resetStreak()
 if nextState then
@@ -16688,9 +16887,13 @@ end
 r.succeed(reason or "checkin_complete")
 end
 rt.state(sEnter, function(r)
+local onLoginGifts = anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true })
+if onLoginGifts then
+st.sawLoginGifts = true
+end
 if r.exists("checkin_7day_banner", { quiet = true })
 or r.exists("btn_7day_claim_green", { quiet = true })
-or (anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true })) then
+or onLoginGifts then
 st.enterMisses = 0
 st.waitTicks = 0
 return sClaim
@@ -16716,8 +16919,11 @@ end
 end)
 rt.state(sClaim, function(r)
 if anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }) then
+st.sawLoginGifts = true
 if not st.claimTapped
-and ((anchors.btn_login_gift_free_glow
+and ((anchors.btn_login_gift_free_glow_16x9
+and r.tapAnchor("btn_login_gift_free_glow_16x9", { quiet = true, afterMs = delay + 750 }))
+or (anchors.btn_login_gift_free_glow
 and r.tapAnchor("btn_login_gift_free_glow", { quiet = true, afterMs = delay + 750 }))
 or (anchors.btn_login_gift_day1_free
 and r.tapAnchor("btn_login_gift_day1_free", { quiet = true, afterMs = delay + 750 }))) then
@@ -25116,6 +25322,9 @@ getMoreBatchUses = 0,
 speedupsUsed = 0,
 noEligible = false,
 prereqLockedBuilderBusy = false,
+edgeFallbackTapped = false,
+triedFrostCitySwitch = false,
+frostCitySwitchSettle = 0,
 tabStats = newTabStats(),
 }
 local function resetLocal()
@@ -25152,6 +25361,9 @@ st.getMoreBatchUses = 0
 st.speedupsUsed = 0
 st.noEligible = false
 st.prereqLockedBuilderBusy = false
+st.edgeFallbackTapped = false
+st.triedFrostCitySwitch = false
+st.frostCitySwitchSettle = 0
 st.tabStats = newTabStats()
 end
 local TAB_PREREQ_LOCK_TTL_SEC = 1800
@@ -25582,6 +25794,12 @@ nav.closeQuickQueue(r, anchors, delay + 300)
 return finish(r, "busy")
 end
 if nav.isInCity(r, anchors) then
+if (st.frostCitySwitchSettle or 0) > 0 then
+st.frostCitySwitchSettle = st.frostCitySwitchSettle - 1
+r.heartbeat("research_qq_frost_city_settle")
+r.sleep(450)
+return
+end
 st.phase = st.phase + 1
 if st.phase <= 3 and nav.hasQuickQueueTab(r, anchors) and nav.openQuickQueue(r, anchors, delay + 600) then
 r.trace("research_open_quick_queue", { attempt = st.phase })
@@ -25592,8 +25810,18 @@ nav.tapQuickQueueEdgeFallback(r, delay + 650, {
 attempt = (st.phase == 3) and 1 or 2,
 label = "research_open_quick_queue_edge",
 })
+st.edgeFallbackTapped = true
 r.resetStagnation()
 r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
+return
+end
+if st.edgeFallbackTapped and st.phase >= 4 and not st.triedFrostCitySwitch
+and not nav.hasQuickQueueTab(r, anchors) then
+st.triedFrostCitySwitch = true
+st.frostCitySwitchSettle = 1
+local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 550)
+r.resetStagnation()
+r.trace("research_qq_frost_city_switch", { phase = st.phase, via = via })
 return
 end
 if st.phase >= 6 then
@@ -36346,7 +36574,7 @@ end
 if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
 return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -36997,11 +37225,20 @@ nav.persistDelete(rt, "intel_stamina_low_until_ts")
 end
 return false
 end
+local function isIntelEmptyLocked()
+local untilTs = tonumber(nav.persistGet(rt, "intel_empty_until_ts"))
+if type(untilTs) == "number" then
+if os.time() < untilTs then return true end
+nav.persistDelete(rt, "intel_empty_until_ts")
+tracker.intelEmptyUntilTs = nil
+end
+return false
+end
 local function isIntelClearedForGather()
 if not allowIntel or not isPolicyModuleEnabled(rt, "intel") then
 return true
 end
-if isEmptyLocked("intel") or isIntelStaminaLow() then
+if isEmptyLocked("intel") or isIntelEmptyLocked() or isIntelStaminaLow() then
 return true
 end
 local clearedUntil = tonumber(nav.persistGet(rt, "intel_cleared_until_ts"))
@@ -37033,6 +37270,7 @@ end
 local function canWakeIntelForGatherDeferral(r)
 return allowIntel and isPolicyModuleEnabled(r, "intel")
 and not isEmptyLocked("intel")
+and not isIntelEmptyLocked()
 and not isPolicyCooldownActive(r, "intel")
 and not isIntelStaminaLow()
 end
@@ -37143,8 +37381,10 @@ markCooldown(key, rounds, sec)
 local nextEmptyTs = os.time() + sec
 setEmptyUntil(key, nextEmptyTs)
 if key == "intel" then
-nav.persistSet(rt, "intel_empty_until_ts", nextEmptyTs)
-tracker.intelEmptyUntilTs = nextEmptyTs
+local prevPersist = tonumber(nav.persistGet(rt, "intel_empty_until_ts")) or 0
+local targetPersist = math.max(prevPersist, nextEmptyTs)
+nav.persistSet(rt, "intel_empty_until_ts", targetPersist)
+tracker.intelEmptyUntilTs = targetPersist
 end
 return sec, streak
 end
@@ -37168,6 +37408,10 @@ summary = summary,
 })
 local sCheckinEnter = modDaily.registerCheckinFlow(rt, tracker, anchors, {
 prefix = "loop_checkin",
+onEmptyVisit = function(r, reason)
+local sec, streak = markEmptyBackoff("checkin", 1800, 3600, { 1800, 3600, 7200 })
+r.trace("checkin_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+end,
 nextState = hubState,
 summary = summary,
 })
@@ -37237,6 +37481,18 @@ prefix = "loop_intel",
 maxTasks = tonumber(opts.maxIntelTasks) or 6,
 onEmptyVisit = function(r, reason)
 local sec, streak = markEmptyBackoff("intel", 750, 1500)
+if reason == "intel_all_claimed" then
+local minAllClaimedUntil = os.time() + 7200
+if minAllClaimedUntil > (tonumber(emptyUntilTs["intel"]) or 0) then
+setEmptyUntil("intel", minAllClaimedUntil)
+end
+local curPersist = tonumber(nav.persistGet(r, "intel_empty_until_ts")) or 0
+if minAllClaimedUntil > curPersist then
+nav.persistSet(r, "intel_empty_until_ts", minAllClaimedUntil)
+tracker.intelEmptyUntilTs = minAllClaimedUntil
+end
+sec = math.max(sec, 7200)
+end
 r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
 local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
 if type(handoffTs) == "number" and (os.time() - handoffTs) <= 90 then
@@ -37275,7 +37531,9 @@ claimed = meta.claimed or 0,
 dispatched = meta.dispatched or 0,
 })
 elseif meta.allPinsCleared or meta.staminaLow or meta.featureAbsent then
-local ttl = meta.featureAbsent and 3600 or (meta.staminaLow and 1800 or 1500)
+local isVerifiedEmpty = meta.allPinsCleared and (meta.claimed or 0) == 0 and (meta.dispatched or 0) == 0
+local ttl = meta.featureAbsent and 3600
+or (meta.staminaLow and 1800 or (isVerifiedEmpty and 7200 or 1500))
 local curCleared = tonumber(nav.persistGet(r, "intel_cleared_until_ts")) or 0
 if (os.time() + ttl) > curCleared then
 nav.persistSet(r, "intel_cleared_until_ts", os.time() + ttl)
@@ -37731,13 +37989,16 @@ end
 end
 if allowIntel and isPolicyModuleEnabled(r, "intel")
 and not isWildernessLocked() and not isMarchQueueFullLocked()
-and not isEmptyLocked("intel") and not isIntelStaminaLow()
+and not isIntelStaminaLow()
 and anchors.quick_queue_daily_intel_icon then
 local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
 if ix and math.abs(iy - gy) <= rowTol then
 local c = qqDaily.claims
 resetQqDaily()
 nav.persistDelete(r, "intel_cleared_until_ts")
+nav.persistDelete(r, "intel_empty_until_ts")
+tracker.intelEmptyUntilTs = nil
+clearEmptyLock("intel", true)
 clearCooldown("intel")
 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
 nav.closeQuickQueue(r, anchors, delay + 350)

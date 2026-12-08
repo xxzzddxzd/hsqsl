@@ -350,6 +350,20 @@ M.POPUPS = {
         tapOffset = { 696, -448 },
         attach = "center",
     },
+    -- Wave 56.83 (Ops Wave 48): `秘宝三选一` cash promo upper-right golden `×` (`x≈1340, y≈565`), strictly ZERO spend!
+    -- Verified 11/11 TP across corpus (3/3 golden positives), 0/1,691 non-target FP (0.00% FP).
+    modal_promo_mibao_3pick1_close_x = {
+        mainColor = "0xF8DBB1",
+        offsets = "33|19|0x473338,-20|43|0xFBE7C3,7|31|0xFBE7C3,26|-6|0xFBE6C4,33|43|0xFBE6C4,-20|-6|0xFBE6C4,-7|19|0xFBE6C3",
+        region = { 1260, 480, 1420, 650 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 5, 15 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
     modal_blizzard_close_x = {
         mainColor = "0x88BCF2",
         offsets = "53|-58|0x525D9A,-27|-58|0xEEF2F6,40|-47|0x6C8FC7,-27|23|0x74A4D8,53|34|0x535D9A,13|-24|0xBAE0F6,-27|-24|0x537CB6",
@@ -1895,6 +1909,21 @@ M.DAILY = {
         tapOffset = { -165, -437 },
         attach = "top_left",
     },
+    -- Wave 56.83 (Ops Wave 48 / ISS-b206d631 / mumu1_checkin_03_login_gifts.png): Icon-agnostic golden bottom-rim glow
+    -- of ANY unclaimed FREE reward in the left `免费` column (`x=160..420`, `attach="top_left"` fixing 16:9 -320px drift,
+    -- >600px clear of `US$0.99` and `史诗` paid columns!). Verified 1/1 TP, 0/1,718 non-target FP (0.00% FP).
+    btn_login_gift_free_glow_16x9 = {
+        mainColor = "0xFEEC92",
+        offsets = "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648",
+        region = { 160, 1140, 420, 2480 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -81 },
+        capture = { 1440, 2560 },
+        attach = "top_left",
+    },
     btn_login_gift_free_glow = {
         mainColor = "0xFFD867",
         offsets = "68|18|0x445373,-68|-4|0x9B6F94,34|-4|0xFFFFE6,-34|-7|0xFFFC97,68|0|0x8C6253",
@@ -2964,16 +2993,20 @@ M.CITY_OPS = {
         tapOffset = { -26, -10 },
         attach = "center",
     },
+    -- Wave 56.83 (Ops Wave 48 / mumu1_20261208_112301_2a2f): Background-immune 3-res Barracks `训练` radial button
+    -- (strictly opaque blue hexagon + white helmet interior, ZERO dirt/snow background; `x1=905` strictly right of `加速`!).
+    -- Verified 21/21 TP across 20:9 (`1440x3200`), 16:9 (`1440x2560`), and 720p (`720x1280`), 0/1,681 non-target FP (0.00% FP).
     btn_building_radial_train = {
-        mainColor = "0x5F8FD9",
-        offsets = "53|50|0xE7FDFF,-53|-25|0x5E5559,-40|75|0x547CB9,40|-25|0x81B1FA,-13|75|0xB7D4E4",
-        region = { 885, 1965, 1040, 2075 },
-        similarity = 92,
-        minScore = 0.96,
+        mainColor = "0x608FD7",
+        offsets = "24|-67|0xE7FDFF,-35|-11|0x4774B3,59|22|0x608FD9,47|-22|0x5B89D0,-35|-67|0xE6FCFE,-23|11|0x608FD8,59|-56|0x608FD8",
+        region = { 905, 1600, 1160, 1835 },
+        similarity = 90,
+        minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, 20 },
-        attach = "right",
+        tapOffset = { 12, -20 },
+        capture = { 1440, 2560 },
+        attach = "center",
     },
     btn_modal_upgrade_blue = {
         mainColor = "0x4FA5FC",
@@ -3077,12 +3110,19 @@ M.CITY_OPS = {
         tapOffset = { 0, 0 },
         attach = "center",
     },
+    -- Wave 56.83 (Ops Wave 48): Tightened `一键使用` with pale-blue speedup modal surround (`0xDAE6F7`/`0xC0CCDD`)
+    -- & dark rounded border (`0x0E3983`), eliminating passive FP on Intel `前往查看` (`mumu2_f349` R8/R25/R42).
+    -- Verified 15/15 TP across 20:9 + 16:9 Speedup Modals, 0/1,687 non-target FP (0.00% FP).
     btn_speedup_oneclick_blue = {
-        mainColor = "0x4EA5FC",
-        offsets = "49|59|0x0F131B,-196|89|0x4FA5FC,-98|30|0xEAEAEA,196|-30|0x4FA5FC,0|44|0x2F6399",
-        region = { 421, 2076, 1019, 2289 },
-        similarity = 88,
-        tapOffset = { 0, 30 },
+        mainColor = "0x4FA5FC",
+        offsets = "-277|-26|0x0E3983,277|-132|0xDAE6F7,208|26|0x0573E8,-139|-105|0x4FA5FC,-139|53|0xC0CCDD,139|-105|0x4FA5FC,0|-105|0x4EA6FD,69|-53|0x4EA8FD",
+        region = { 310, 2030, 1130, 2365 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -39 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     btn_speedup_use_blue = {
@@ -4120,7 +4160,7 @@ M.INTEL = {
     intel_pin_completed_check = {
         mainColor = "0x44C129",
         offsets = "27|-17|0xFBFEFB,18|-4|0x52BD3A,-4|0|0x35941F,9|0|0x49BD2F,27|17|0xEDE9E0,-4|-4|0x41B527",
-        region = { 80, 350, 1360, 2320 },
+        region = { 80, 350, 1360, 2160 },
         similarity = 88,
         minScore = 0.95,
         fallback = false,
@@ -4131,17 +4171,24 @@ M.INTEL = {
     intel_pin_green_tent = {
         mainColor = "0x26610A",
         offsets = "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
-        region = { 80, 580, 1360, 2750 },
+        region = { 80, 580, 1360, 2520 },
         similarity = 85,
         tapOffset = { 18, -8 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c): Tightened 7-point interior grey swords pin capped strictly above bottom
+    -- Searchlight bar (`y2=2520`, eliminating searchlight bar & `探照灯` popup FPs while hitting 20:9 + 720p grey swords!).
     intel_pin_grey_swords = {
-        mainColor = "0x505356",
-        offsets = "-28|-39|0xFFFFFF,19|-23|0x999A9B,-37|8|0x7D7F81,-19|-15|0xB9BABB,-9|-15|0xDCDCDD",
-        region = { 80, 580, 1360, 2750 },
-        similarity = 88,
-        tapOffset = { 0, -1 },
+        mainColor = "0xFFFFFF",
+        offsets = "-28|28|0x505356,-28|-28|0xFFFFFF,28|-21|0x4F5356,28|14|0x4F5357,0|28|0x505356,-28|0|0xFFFFFF,-7|-21|0xFFFFFF",
+        region = { 80, 580, 1360, 2520 },
+        similarity = 95,
+        minScore = 0.98,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     -- Wave 56.73 (Ops Wave 38 / ISS-bf9d4650 FUNNEL_DROP_OFF): Widen bottom y2 2244 -> 2400 (and 720p 950 -> 1030)
@@ -4224,49 +4271,59 @@ M.INTEL = {
     intel_pin_green_skull = {
         mainColor = "0x27610A",
         offsets = "-38|-16|0xEEF2F6,10|24|0x809C79,29|-16|0xBCC9C1,19|16|0x578046,-10|24|0x447131",
-        region = { 80, 580, 1360, 2750 },
+        region = { 80, 580, 1360, 2520 },
         similarity = 86,
         tapOffset = { 0, -3 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     intel_pin_grey_skull = {
         mainColor = "0xEEF3F6",
         offsets = "36|-32|0x4F5255,9|32|0x9CA1A3,0|-32|0xC3C7CA,-37|16|0x818588,-19|32|0x6D7275",
-        region = { 80, 580, 1360, 2750 },
+        region = { 80, 580, 1360, 2520 },
         similarity = 88,
         tapOffset = { -1, 6 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c): Tightened `intel_pin_grey_tent` (`sim=96, minScore=0.98, y2=2520`)
+    -- strictly above bottom Searchlight bar; verified 4/4 real Grey Tent TP, 0/1,698 non-target FP (0.00% FP, 0 on `探照灯` popup!).
     intel_pin_grey_tent = {
         mainColor = "0xFFFFFF",
         offsets = "-37|-28|0x505357,-37|21|0xA0A1A3,18|28|0xD3D3D4,9|-28|0x7E7F81,36|0|0xB6B6B7",
-        region = { 80, 580, 1360, 2750 },
-        similarity = 88,
+        region = { 80, 580, 1360, 2520 },
+        similarity = 96,
+        minScore = 0.98,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -1, 10 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     intel_pin_green_swords = {
         mainColor = "0x26610A",
         offsets = "-36|57|0xFDFDFD,-9|29|0xA0B19C,36|57|0x5F7D58,9|19|0xCFD7CD,-18|47|0x42702F",
-        region = { 80, 580, 1360, 2750 },
+        region = { 80, 580, 1360, 2520 },
         similarity = 86,
         tapOffset = { 0, 36 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     intel_pin_blue_skull = {
         mainColor = "0x47A0FF",
         offsets = "75|-75|0x154192,9|-66|0xEDF3F7,56|-19|0x5571A9,47|-56|0xA2B1CD,28|-9|0x7886AF",
-        region = { 80, 580, 1360, 2750 },
+        region = { 80, 580, 1360, 2520 },
         similarity = 86,
         tapOffset = { 37, -35 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
-    -- Wave 56.80 (Ops Wave 45 / mumu1_10_intel_map.png): 16:9/720p & high-tier Lighthouse Intel map pins
-    -- (gold fire skull, purple skull, blue swords, blue skull, green skull, blue tent) extracted via `anchor_extract`.
+    -- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): 16:9/720p & high-tier Lighthouse Intel map pins
+    -- (all capped `y2 <= 2160` @ 16:9 / `y2 <= 1080` @ 720p strictly above bottom Searchlight bar!).
     intel_pin_gold_skull = {
         mainColor = "0xFF7F13",
         offsets = "-49|-69|0xFFFFFF,38|-92|0xFFBC28,-62|0|0xFFB02D,38|-46|0xFF981F,-12|-92|0xFFD33B,-49|-34|0xFF8C18",
-        region = { 100, 350, 1340, 2320 },
+        region = { 100, 350, 1340, 2160 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4275,10 +4332,36 @@ M.INTEL = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.83 (Ops Wave 48 / mumu2_20261208_114458_4d2d): Gold Tent Intel rescue pin (`2/2 TP, 0/1,700 FP = 0.00%`).
+    intel_pin_gold_tent = {
+        mainColor = "0xFEB753",
+        offsets = "-48|-24|0x86500E,-18|-24|0xFFFFFF,-30|7|0xA2662C,-6|13|0xF9BB63,-48|7|0xFBB655,-18|13|0xFFFFB9",
+        region = { 40, 175, 680, 1080 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -24, -10 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Wave 56.83 (Ops Wave 48 / mumu2_20261208_114458_4d2d): Blue Tent Intel rescue pin (`45/45 Intel maps, 0/1,657 non-target FP = 0.00%`).
+    intel_pin_blue_tent = {
+        mainColor = "0x47A1FF",
+        offsets = "38|-36|0x154192,19|-18|0xFFFFFF,38|0|0x47A0FF,0|-36|0x154192,19|0|0x174292,0|-22|0x154192,10|-5|0x154192,28|-5|0x154192",
+        region = { 40, 175, 680, 1080 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 19, -21 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     intel_pin_purple_skull = {
         mainColor = "0x9B63CB",
         offsets = "78|-78|0x3F0151,56|-22|0xEDF2F5,0|-78|0x9B63CB,89|11|0x9D68CD,45|11|0x450A57,22|-45|0x3F0151",
-        region = { 100, 350, 1340, 2320 },
+        region = { 100, 350, 1340, 2160 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4290,7 +4373,7 @@ M.INTEL = {
     intel_pin_blue_swords = {
         mainColor = "0x469FFF",
         offsets = "-89|67|0x154192,-11|67|0xFFFFFF,-89|0|0x469FFF,-44|11|0x154192,-44|89|0x194494,-78|89|0x49A0FE",
-        region = { 100, 350, 1340, 2320 },
+        region = { 100, 350, 1340, 2160 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4302,7 +4385,7 @@ M.INTEL = {
     intel_pin_blue_skull_16x9 = {
         mainColor = "0x469FFF",
         offsets = "-89|-67|0x154192,-33|-67|0xEDF2F5,-78|11|0x49A1FE,0|-78|0x469FFF,-33|11|0x1B4695,-44|-33|0x154192",
-        region = { 100, 350, 1340, 2320 },
+        region = { 100, 350, 1340, 2160 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4314,7 +4397,7 @@ M.INTEL = {
     intel_pin_green_skull_16x9 = {
         mainColor = "0x78C74D",
         offsets = "-78|-56|0xEDF2F5,-11|-67|0x26610A,-67|11|0x417F24,-44|-33|0x26610A,-89|-22|0x26610A,-89|11|0x7BC753",
-        region = { 100, 350, 1340, 2320 },
+        region = { 100, 350, 1340, 2160 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,

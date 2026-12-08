@@ -326,7 +326,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
         return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -1022,11 +1022,21 @@ function M.register(rt, tracker, anchors, opts)
         return false
     end
 
+    local function isIntelEmptyLocked()
+        local untilTs = tonumber(nav.persistGet(rt, "intel_empty_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then return true end
+            nav.persistDelete(rt, "intel_empty_until_ts")
+            tracker.intelEmptyUntilTs = nil
+        end
+        return false
+    end
+
     local function isIntelClearedForGather()
         if not allowIntel or not isPolicyModuleEnabled(rt, "intel") then
             return true
         end
-        if isEmptyLocked("intel") or isIntelStaminaLow() then
+        if isEmptyLocked("intel") or isIntelEmptyLocked() or isIntelStaminaLow() then
             return true
         end
         local clearedUntil = tonumber(nav.persistGet(rt, "intel_cleared_until_ts"))
@@ -1058,12 +1068,14 @@ function M.register(rt, tracker, anchors, opts)
         return not isIntelClearedForGather()
     end
 
-    -- Wave 56.80 (Ops Wave 45 / ISS-6e563a29): When `world_gather` is ready & deferred because `intel_cleared_until_ts`
-    -- is unset, NEVER let a stale generic `al_cd_intel` (e.g. 1500s leftover after `march_queue_full` or mid-slice cut)
-    -- deadlock BOTH `intel` and `world_gather`! Wake `intel` immediately so stamina tasks finish and unlock `gather`.
+    -- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): When `world_gather` is ready & deferred because `intel_cleared_until_ts`
+    -- is unset, NEVER let a stale generic `al_cd_intel` deadlock BOTH `intel` and `world_gather` — while strictly honoring
+    -- `intel_empty_until_ts` (7200s verified-empty Intel cadence) and `intel_stamina_low_until_ts` so gather deferral never
+    -- wakes a confirmed-empty or stamina-depleted Intel map prematurely!
     local function canWakeIntelForGatherDeferral(r)
         return allowIntel and isPolicyModuleEnabled(r, "intel")
             and not isEmptyLocked("intel")
+            and not isIntelEmptyLocked()
             and not isPolicyCooldownActive(r, "intel")
             and not isIntelStaminaLow()
     end
@@ -1181,8 +1193,10 @@ function M.register(rt, tracker, anchors, opts)
         local nextEmptyTs = os.time() + sec
         setEmptyUntil(key, nextEmptyTs)
         if key == "intel" then
-            nav.persistSet(rt, "intel_empty_until_ts", nextEmptyTs)
-            tracker.intelEmptyUntilTs = nextEmptyTs
+            local prevPersist = tonumber(nav.persistGet(rt, "intel_empty_until_ts")) or 0
+            local targetPersist = math.max(prevPersist, nextEmptyTs)
+            nav.persistSet(rt, "intel_empty_until_ts", targetPersist)
+            tracker.intelEmptyUntilTs = targetPersist
         end
         return sec, streak
     end
@@ -1210,6 +1224,10 @@ function M.register(rt, tracker, anchors, opts)
 
     local sCheckinEnter = modDaily.registerCheckinFlow(rt, tracker, anchors, {
         prefix = "loop_checkin",
+        onEmptyVisit = function(r, reason)
+            local sec, streak = markEmptyBackoff("checkin", 1800, 3600, { 1800, 3600, 7200 })
+            r.trace("checkin_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -1286,6 +1304,18 @@ function M.register(rt, tracker, anchors, opts)
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("intel", 750, 1500)
+            if reason == "intel_all_claimed" then
+                local minAllClaimedUntil = os.time() + 7200
+                if minAllClaimedUntil > (tonumber(emptyUntilTs["intel"]) or 0) then
+                    setEmptyUntil("intel", minAllClaimedUntil)
+                end
+                local curPersist = tonumber(nav.persistGet(r, "intel_empty_until_ts")) or 0
+                if minAllClaimedUntil > curPersist then
+                    nav.persistSet(r, "intel_empty_until_ts", minAllClaimedUntil)
+                    tracker.intelEmptyUntilTs = minAllClaimedUntil
+                end
+                sec = math.max(sec, 7200)
+            end
             r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
             -- Wave 56.7/56.9 (ISS-19123920 / ISS-33938588): Escalating cross-slice coupled backoff (300s -> 900s -> 1800s)
             -- when Intel exits empty right after `follow_guide` handed off a Lighthouse quest (`完成3项情报 (2/3)`).
@@ -1333,7 +1363,9 @@ function M.register(rt, tracker, anchors, opts)
                 })
             elseif meta.allPinsCleared or meta.staminaLow or meta.featureAbsent then
                 -- Stamina tasks are now genuinely cleared/depleted/absent -> unlock `world_gather` immediately!
-                local ttl = meta.featureAbsent and 3600 or (meta.staminaLow and 1800 or 1500)
+                local isVerifiedEmpty = meta.allPinsCleared and (meta.claimed or 0) == 0 and (meta.dispatched or 0) == 0
+                local ttl = meta.featureAbsent and 3600
+                    or (meta.staminaLow and 1800 or (isVerifiedEmpty and 7200 or 1500))
                 local curCleared = tonumber(nav.persistGet(r, "intel_cleared_until_ts")) or 0
                 if (os.time() + ttl) > curCleared then
                     nav.persistSet(r, "intel_cleared_until_ts", os.time() + ttl)
@@ -1843,16 +1875,19 @@ function M.register(rt, tracker, anchors, opts)
                         return sHeroEnter
                     end
                 end
-                -- 3b. Lighthouse Intel (`灯塔情报 情报数量N`)
+                -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — live red dot proves fresh pins exist, immediately clears 2h empty lock!)
                 if allowIntel and isPolicyModuleEnabled(r, "intel")
                     and not isWildernessLocked() and not isMarchQueueFullLocked()
-                    and not isEmptyLocked("intel") and not isIntelStaminaLow()
+                    and not isIntelStaminaLow()
                     and anchors.quick_queue_daily_intel_icon then
                     local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
                     if ix and math.abs(iy - gy) <= rowTol then
                         local c = qqDaily.claims
                         resetQqDaily()
                         nav.persistDelete(r, "intel_cleared_until_ts")
+                        nav.persistDelete(r, "intel_empty_until_ts")
+                        tracker.intelEmptyUntilTs = nil
+                        clearEmptyLock("intel", true)
                         clearCooldown("intel")
                         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                         nav.closeQuickQueue(r, anchors, delay + 350)

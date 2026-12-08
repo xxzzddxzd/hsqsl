@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.82（Wave 56.82 Ops Wave 47：根除 ISS-9c1243ea / ISS-eb0f7db6 快捷队列展开态同轮 124–141 次自旋循环与主城 QQ 硬禁 key:back 退出弹窗 + 跨三端 6 锚点相对 closeQuickQueue 四级升级关闭 + 避开 Android 边缘手势的 tapQuickQueueEdgeFallback 与 furnace_climb phase-2 优化 + 720p/16:9 regular_events 标签栏横滑 y=141/282 修正；465 锚点、34/34 套件 186/186 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.82",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.83（Wave 56.83 Ops Wave 48：根治 ISS-2831f785 2体力情报死循环饿死采集、ISS-f25af54c GH #110 搜索灯栏图钉误触及 sAct 死钉黑名单与 ISS-b206d631 GH #111 16:9 登录好礼左列免费金光漏检与纯付费空访退避并解堵 ISS-2f8db2ae + 2h 已验空情报节奏 + 重采三端背景免疫 btn_building_radial_train 与 btn_speedup_oneclick_blue + 暴风雪日常页签 QQ 识别与 research 切页恢复 + P0 秘宝三选一 1 轮右上金叉零消费退窗 + ISS-c2cef60b 英雄技能落指即报遥测；469 锚点、35/35 套件 195/195 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.83",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.82（Wave 56.82 Ops Wave 47 candidate：465 锚点，34/34 套件 186/186 双全绿，0 消费）",
-    "successCondition": "Resolves ISS-9c1243ea (phone GH #107) & ISS-eb0f7db6 (mumu2 GH #108) INTRA_ROUND_SPIN_LOOP in autoloop_hub via per-round r._navRoundCache memoization + quickQueueOpen short-circuit (<=4 find_hits/round, down from 124-141), cross-res anchor-relative 4-stage closeQuickQueue with hard key:back prohibition on City HUD QQ, Android left-edge-safe tapQuickQueueEdgeFallback for furnace_climb/quick_troops/research, and 720p/16:9 regular_events tab-bar swipe Y=141/282 fix; 465 anchors, 34/34 suites 186/186 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.83（Wave 56.83 Ops Wave 48 candidate：469 锚点，35/35 套件 195/195 双全绿，0 消费）",
+    "successCondition": "Resolves ISS-2831f785 (mumu2 2-stamina Intel modal_get_more_header loop starving gather via shared handleStaminaOrQueueFullModal across sMap/sAct/sExit with dispatch rollback, 1800s stamina_low lock, and 7200s verified-empty Intel cadence), ISS-f25af54c (GH #110 Intel Searchlight bar/popup pin FP & sAct dead-pin skipCoords bug + new 0%-FP gold/blue tent pins, unblocking ISS-2f8db2ae), ISS-b206d631 (GH #111 mumu1 16:9 登录好礼 left-column free-glow btn_login_gift_free_glow_16x9 + daily_checkin_done + 1800->3600->7200s empty backoff blocking standby wake), ISS-c2cef60b (immediate hero_skill_up trace before post-tap sleep), 3-res background-immune btn_building_radial_train & btn_speedup_oneclick_blue, -50C blizzard Daily-tab Quick-Queue detection & research city-tab recovery, and P0 zero-spend 1-round 秘宝三选一 promo dismiss (modal_promo_mibao_3pick1_close_x); 469 anchors, 35/35 suites 195/195 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -134,6 +134,9 @@
       "bundled": true
     },
     "modal_promo_icefire_close_x": {
+      "bundled": true
+    },
+    "modal_promo_mibao_3pick1_close_x": {
       "bundled": true
     },
     "modal_blizzard_close_x": {
@@ -560,6 +563,9 @@
       "bundled": true
     },
     "login_gifts_free_header": {
+      "bundled": true
+    },
+    "btn_login_gift_free_glow_16x9": {
       "bundled": true
     },
     "btn_login_gift_free_glow": {
@@ -1243,6 +1249,12 @@
     "intel_pin_gold_skull": {
       "bundled": true
     },
+    "intel_pin_gold_tent": {
+      "bundled": true
+    },
+    "intel_pin_blue_tent": {
+      "bundled": true
+    },
     "intel_pin_purple_skull": {
       "bundled": true
     },
@@ -1433,7 +1445,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796727915121,
+    "verifiedAt": 1796734778412,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1442,15 +1454,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1338667,
-      "uncompactedBytes": 2064638,
-      "savedBytes": 725971,
-      "savedPct": 35.16,
-      "jsonPayloadBytes": 1405514,
+      "rawBytes": 1346807,
+      "uncompactedBytes": 2079513,
+      "savedBytes": 732706,
+      "savedPct": 35.23,
+      "jsonPayloadBytes": 1414025,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 67.02,
+      "utilizationPct": 67.43,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1482,9 +1494,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261208_111056_b8a1",
-    "promotedAt": "2026-12-08T11:22:49.131Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "3-device independent L2 QA PASS on v1.50.82 candidate: phone (phone_20261208_111056_b8a1, ISS-9c1243ea resolved), mumu1 (mumu1_20261208_111731_f590), mumu2 (mumu2_20261208_111035_aebe, ISS-eb0f7db6 resolved). 0 spend, speedupsUsed=0 across all 3 devices."
+    "verifiedRunId": "phone_20261208_130720_dfb5",
+    "promotedAt": "2026-12-08T13:14:35.592Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA)."
   }
 }

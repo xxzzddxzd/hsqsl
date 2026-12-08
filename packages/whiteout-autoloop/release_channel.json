@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.82",
-  "previousVersion": "1.50.81",
-  "verifiedRunId": "phone_20261208_111056_b8a1",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "3-device independent L2 QA PASS on v1.50.82 candidate: phone (phone_20261208_111056_b8a1, ISS-9c1243ea resolved), mumu1 (mumu1_20261208_111731_f590), mumu2 (mumu2_20261208_111035_aebe, ISS-eb0f7db6 resolved). 0 spend, speedupsUsed=0 across all 3 devices.",
-  "promotedAt": "2026-12-08T11:22:49.131Z",
+  "promotedVersion": "1.50.83",
+  "previousVersion": "1.50.82",
+  "verifiedRunId": "phone_20261208_130720_dfb5",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA).",
+  "promotedAt": "2026-12-08T13:14:35.592Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.63",
-      "previousVersion": "1.50.62",
-      "verifiedRunId": "phone_20261204_061922_a275",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 28 v1.50.63 (34/39 = 87.2%, 127 runtime edges, 407 lossless anchors, 81 golden corpus PNGs, Wave 43 compacted 992KB / 49.6% engine budget, Clean-VM 0 globals) N_trials (mod_trials.lua) + ISS-154f6143 (无尽试炼 first-time tutorial hand) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + crossSliceGlobalCount=0; L3+L4 independent QA PASS across phone (ac5e DRY_COMMIT_PASS 109px + 699c live PASS 113px + a275 0 issues, 2,072,145 Power Research Lv.11), mumu1 16:9 (32c0 DRY_COMMIT_PASS 43px + 7afc live PASS 41px + 1626 0 issues, ISS-154f6143 resolved, 1,148,740 Power), mumu2 720p (c233 live tutorial escape + 3b03 DRY_COMMIT_PASS 375px + 8f24 0 issues, 736,089 Power). ZERO ECONNRESET across all runs; exact 0 diamonds spent across all 3 devices. Resolves ISS-34fee430 (hsqsl#24) & ISS-154f6143 (hsqsl#25).",
-      "promotedAt": "2026-12-04T06:22:59.177Z"
-    },
     {
       "action": "promote",
       "version": "1.50.64",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "3-device independent L2 QA PASS on v1.50.82 candidate: phone (phone_20261208_111056_b8a1, ISS-9c1243ea resolved), mumu1 (mumu1_20261208_111731_f590), mumu2 (mumu2_20261208_111035_aebe, ISS-eb0f7db6 resolved). 0 spend, speedupsUsed=0 across all 3 devices.",
       "promotedAt": "2026-12-08T11:22:49.131Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.83",
+      "previousVersion": "1.50.82",
+      "verifiedRunId": "phone_20261208_130720_dfb5",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA).",
+      "promotedAt": "2026-12-08T13:14:35.592Z"
     }
   ]
 }

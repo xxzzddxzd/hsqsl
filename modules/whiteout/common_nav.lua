@@ -1075,6 +1075,16 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             }) then
             return true
         end
+        -- Wave 56.83 (Ops Wave 48): Strictly zero-spend 1-round dismiss for `秘宝三选一` cash promo overlay
+        -- via upper-right golden `×` (`x≈1340, y≈565`), NEVER touching bottom `US$4.99`/`9.99`/`19.99` tiles!
+        if opts.anchors and opts.anchors.modal_promo_mibao_3pick1_close_x
+            and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_promo_mibao_3pick1_close_x", {
+                reason = "dismiss_promo_mibao_3pick1_modal",
+                afterMs = delay + 900,
+                resetDialogue = true,
+            }) then
+            return true
+        end
         if opts.anchors and opts.anchors.modal_blizzard_close_x
             and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_blizzard_close_x", {
                 reason = "dismiss_blizzard_modal",
@@ -1488,7 +1498,28 @@ function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
             end
         end
     end
-    r.tap(157, 910, { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs })
+    if anchors and anchors.quick_queue_tab_daily_red then
+        local dx, dy, dm = r.find("quick_queue_tab_daily_red", { quiet = true })
+        if dx then
+            local sx, sy = r.getScale()
+            if dm and dm.scaleX and dm.scaleY then
+                sx, sy = dm.scaleX, dm.scaleY
+            end
+            r.tap(math.floor(dx - 710 * sx + 0.5), math.floor(dy + 25 * sy + 0.5), {
+                raw = true,
+                label = "quick_queue_tab_city_from_daily_red",
+                afterMs = afterMs,
+            })
+            r.resetStagnation()
+            return true, "daily_red_relative"
+        end
+    end
+    local isTall = M.isTall20x9Screen()
+    local tapOpts = { attach = "left", label = "quick_queue_tab_city", afterMs = afterMs }
+    if not isTall then
+        tapOpts.capture = { 1440, 2560 }
+    end
+    r.tap(157, isTall and 910 or 520, tapOpts)
     r.resetStagnation()
     return true, "fixed_left_fallback"
 end
@@ -1538,6 +1569,10 @@ function M.isQuickQueueOpen(r, anchors)
     local open = M.isQuickQueueCityTabActive(r, anchors)
         or M.isQuickQueueDailyTabActive(r, anchors)
         or cachedAnchorExists(r, anchors, "quick_queue_tab_city_inactive")
+        or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_red")
+        or cachedAnchorExists(r, anchors, "quick_queue_arena_go_red")
+        or cachedAnchorExists(r, anchors, "btn_qq_daily_todo_claim_green")
+        or cachedAnchorExists(r, anchors, "quick_queue_daily_row_go_red")
         or cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
@@ -1559,6 +1594,7 @@ local QQ_CLOSE_RELATIVE_SPECS = {
     { key = "quick_queue_tab_daily_active", dx = 265, dy = 574 },
     { key = "quick_queue_tab_daily_active_16x9", dx = 273, dy = 576 },
     { key = "quick_queue_tab_city_inactive", dx = 796, dy = 604 },
+    { key = "quick_queue_tab_daily_red", dx = 65, dy = 608 },
 }
 
 local function resolveQuickQueueHandlePoint(r, anchors)
@@ -2483,6 +2519,13 @@ function M.tryBackOrClose(r, tracker, opts)
     if anchors and anchors.modal_promo_harvest_blessing_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_harvest_blessing_x", {
             reason = "close_promo_harvest_blessing_modal",
+            afterMs = delay + 900,
+        }) then
+        return true
+    end
+    if anchors and anchors.modal_promo_mibao_3pick1_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "modal_promo_mibao_3pick1_close_x", {
+            reason = "dismiss_promo_mibao_3pick1_modal",
             afterMs = delay + 900,
         }) then
         return true

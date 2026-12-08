@@ -214,10 +214,10 @@
               "y": 1972
             },
             {
-              "mainColor": "0x4EA5FC",
-              "offsets": "49|59|0x0F131B,-196|89|0x4FA5FC,-98|30|0xEAEAEA,196|-30|0x4FA5FC,0|44|0x2F6399",
-              "x": 720,
-              "y": 2152
+              "mainColor": "0x4FA5FC",
+              "offsets": "-277|-26|0x0E3983,277|-132|0xDAE6F7,208|26|0x0573E8,-139|-105|0x4FA5FC,-139|53|0xC0CCDD,139|-105|0x4FA5FC,0|-105|0x4EA6FD,69|-53|0x4EA8FD",
+              "x": 719,
+              "y": 2222
             },
             {
               "mainColor": "0x6892CE",

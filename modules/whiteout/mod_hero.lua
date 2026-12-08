@@ -937,7 +937,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     return
                 end
                 if st.skillSlotTaps < 1 and anchors.btn_hero_skill_upgrade_blue
-                    and r.tapAnchor("btn_hero_skill_upgrade_blue", { quiet = true, afterMs = delay + 420 }) then
+                    and r.tapAnchor("btn_hero_skill_upgrade_blue", { quiet = true, afterMs = 0 }) then
                     r.resetStagnation()
                     st.skillSlotTaps = st.skillSlotTaps + 1
                     st.heroSkillUps = st.heroSkillUps + 1
@@ -947,6 +947,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         summary.heroSkillUps = (summary.heroSkillUps or 0) + 1
                     end
                     r.trace("hero_skill_up", { slot = st.skillSlotIdx, heroTaps = st.heroSkillUps, total = st.totalSkillUps })
+                    r.sleep(delay + 420)
                     return
                 end
                 st.skillSlotIdx = st.skillSlotIdx + 1

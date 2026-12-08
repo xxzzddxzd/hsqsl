@@ -8,12 +8,14 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
--- Wave 56.80 (Ops Wave 45 / mumu1_10_intel_map.png): Prioritize high-tier Gold Fire Skull, Purple Skull,
--- Blue Swords, and 16:9/720p Blue/Green Skulls alongside baseline 20:9 pins!
+-- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): Prioritize high-tier Gold Fire Skull, Gold Tent, Purple Skull,
+-- Blue Swords, Blue Tent, and 16:9/720p Blue/Green Skulls alongside baseline 20:9 pins!
 local PIN_DISPATCH_ORDER = {
     "intel_pin_gold_skull",
+    "intel_pin_gold_tent",
     "intel_pin_purple_skull",
     "intel_pin_blue_swords",
+    "intel_pin_blue_tent",
     "intel_pin_green_tent",
     "intel_pin_grey_tent",
     "intel_pin_blue_skull",
@@ -100,6 +102,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         headerFallbackStep = 0,
         allPinsCleared = false,
         featureAbsent = false,
+        lastDispatchRound = -99,
+        lastDispatchType = nil,
+        noCardBounces = 0,
     }
 
     local function resetFlow()
@@ -134,6 +139,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.headerFallbackStep = 0
         st.allPinsCleared = false
         st.featureAbsent = false
+        st.lastDispatchRound = -99
+        st.lastDispatchType = nil
+        st.noCardBounces = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -155,6 +163,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or tracker.wildernessLocked == true
             or (type(wLockUntil) == "number" and os.time() < wLockUntil)
         local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
+            or (st.staminaLow and "stamina_low")
             or st.exitReason
             or (st.claimed == 0 and st.dispatched == 0 and st.allPinsCleared
                 and (reason == nil or reason == "intel_complete") and "intel_all_claimed")
@@ -222,6 +231,94 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if anchors[k] and r.exists(k, { quiet = true }) then
                 return true
             end
+        end
+        return false
+    end
+
+    local function getCurrentRound(r)
+        return (r and tonumber(r._round)) or (tracker and tracker.totalRounds) or 0
+    end
+
+    local function rollbackUnconfirmedDispatch(r)
+        local curRound = getCurrentRound(r)
+        if st.lastDispatchType == nil or (curRound - (st.lastDispatchRound or -99)) > 2 then
+            return false
+        end
+        if st.dispatched > 0 then
+            st.dispatched = st.dispatched - 1
+        end
+        if st.tasksDone > 0 then
+            st.tasksDone = st.tasksDone - 1
+        end
+        if summary then
+            if (summary.intelDispatched or 0) > 0 then
+                summary.intelDispatched = summary.intelDispatched - 1
+            end
+            if st.lastDispatchType == "march" and (summary.worldMarchesSent or 0) > 0 then
+                summary.worldMarchesSent = summary.worldMarchesSent - 1
+            end
+        end
+        st.lastDispatchRound = -99
+        st.lastDispatchType = nil
+        return true
+    end
+
+    -- Wave 56.83 (Ops Wave 48 / ISS-2831f785): Shared zero-diamond stamina & march-queue-full modal guard
+    -- called at the TOP of `sMap`, `sAct`, AND `sExit` (before `nav.tryBackOrClose` in `sExit`) so a
+    -- `modal_get_more_header` ("获取更多体力", e.g. 2 stamina < 12) or `modal_march_queue_full_header`
+    -- triggered immediately after tapping `btn_intel_rescue_green`/`btn_world_march_deploy_blue` rolls back
+    -- the unconfirmed dispatch, persists `intel_stamina_low_until_ts` + `intel_cleared_until_ts` (1800s),
+    -- safely closes the modal (0 spend!), and exits in 1 shot!
+    local function handleStaminaOrQueueFullModal(r)
+        local queueFullModalVisible = anchors.modal_march_queue_full_header
+            and r.exists("modal_march_queue_full_header", { quiet = true })
+        if tracker.marchQueueFull or (queueFullModalVisible and not st.marchQueueFull) then
+            if queueFullModalVisible then
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            end
+            tracker.marchQueueFull = false
+            local rolledBack = rollbackUnconfirmedDispatch(r)
+            local fullSec = readMarchQueueFullCooldownSec(r, opts)
+            local targetUntil = os.time() + fullSec
+            local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+            if targetUntil > prevUntil then
+                nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+            end
+            st.marchQueueFull = true
+            st.exitReason = "march_queue_full"
+            st.queueFullCooldownSec = fullSec
+            if type(onQueueFull) == "function" then
+                onQueueFull(r, fullSec, "march_queue_full")
+            end
+            r.trace("intel_march_queue_full_exit", {
+                cooldownSec = fullSec,
+                rolledBack = rolledBack,
+            })
+            return true
+        end
+        local staminaModalVisible = (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            or (not nav.isOnCityOrWorldHud(r, anchors)
+                and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }))
+        if staminaModalVisible and not st.staminaLow then
+            local rolledBack = rollbackUnconfirmedDispatch(r)
+            st.staminaLow = true
+            st.exitReason = "stamina_low"
+            local staminaRegenSec = 1800
+            nav.persistSet(r, "intel_stamina_low_until_ts", os.time() + staminaRegenSec)
+            nav.persistSet(r, "intel_cleared_until_ts", os.time() + staminaRegenSec)
+            nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            r.trace("intel_stamina_guard_abort", {
+                staminaRegenSec = staminaRegenSec,
+                rolledBack = rolledBack,
+            })
+            r.trace("intel_stamina_tasks_cleared", {
+                reason = "stamina_depleted",
+                claimed = st.claimed,
+                dispatched = st.dispatched,
+                clearedTtlSec = staminaRegenSec,
+                rolledBack = rolledBack,
+            })
+            return true
         end
         return false
     end
@@ -347,6 +444,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sMap, function(r)
+        if handleStaminaOrQueueFullModal(r) then
+            st.exitTicks = 0
+            return sExit
+        end
         if st.staminaLow or st.marchQueueFull or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
             st.exitTicks = 0
             return sExit
@@ -455,10 +556,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
                 st.allPinsCleared = true
-                -- Wave 56.80 (Ops Wave 45): When 0 pins exist on a verified Intel map (`claimed==0 and dispatched==0`),
-                -- persist 3600s cleared TTL (while Tab 3 `日常` red dot still clears `intel_cleared_until_ts` immediately);
+                -- Wave 56.83 (Ops Wave 48): Verified 0-pin empty Intel map follows an 8h refresh cadence
+                -- (while Quick-Queue Tab 3 `日常` red dot still clears `intel_cleared_until_ts` & `intel_empty_until_ts`
+                -- immediately!). Persist BOTH `intel_cleared_until_ts` & `intel_empty_until_ts` for 7200s (2h);
                 -- keep 1500s when marches were just dispatched so completed checkmarks are harvested promptly!
-                local clearedTtl = (st.claimed == 0 and st.dispatched == 0) and 3600 or 1500
+                local clearedTtl = (st.claimed == 0 and st.dispatched == 0) and 7200 or 1500
                 nav.persistSet(r, "intel_cleared_until_ts", os.time() + clearedTtl)
                 r.trace("intel_stamina_tasks_cleared", {
                     reason = "all_pins_cleared",
@@ -467,7 +569,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     clearedTtlSec = clearedTtl,
                 })
                 if st.claimed == 0 and st.dispatched == 0 then
-                    local emptyUntil = os.time() + 1800
+                    local emptyUntil = os.time() + 7200
                     tracker.intelEmptyUntilTs = emptyUntil
                     nav.persistSet(r, "intel_empty_until_ts", emptyUntil)
                 end
@@ -538,49 +640,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sAct, function(r)
-        -- Wave 56.76 (ISS-a9331f6c / hsqsl#83): Policy-aware >=480s march_queue_full backoff (NEVER hardcoded 120s
-        -- which is shorter than ~140s watcher slices and previously overwrote world_gather's 480s lock!).
-        local queueFullModalVisible = anchors.modal_march_queue_full_header
-            and r.exists("modal_march_queue_full_header", { quiet = true })
-        if tracker.marchQueueFull or queueFullModalVisible then
-            if queueFullModalVisible then
-                nav.tryBackOrClose(r, tracker, { anchors = anchors })
-            end
-            tracker.marchQueueFull = false
-            local fullSec = readMarchQueueFullCooldownSec(r, opts)
-            local targetUntil = os.time() + fullSec
-            local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
-            if targetUntil > prevUntil then
-                nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
-            end
-            st.marchQueueFull = true
-            st.exitReason = "march_queue_full"
-            st.queueFullCooldownSec = fullSec
-            if type(onQueueFull) == "function" then
-                onQueueFull(r, fullSec, "march_queue_full")
-            end
-            r.trace("intel_march_queue_full_exit", { cooldownSec = fullSec })
-            st.exitTicks = 0
-            return sExit
-        end
-        -- 0. STRICT ZERO-DIAMOND STAMINA GUARD: if shortage / get-more / diamond modal pops up, abort cleanly!
-        --    Wave 56.79 (ISS-0f8fdb46): Stamina is depleted -> persist `intel_stamina_low_until_ts` & `intel_cleared_until_ts`
-        --    (1800s regen window) so long-duration `world_gather` immediately unlocks without starving marches!
-        if (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            or (not nav.isOnCityOrWorldHud(r, anchors)
-                and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true })) then
-            st.staminaLow = true
-            local staminaRegenSec = 1800
-            nav.persistSet(r, "intel_stamina_low_until_ts", os.time() + staminaRegenSec)
-            nav.persistSet(r, "intel_cleared_until_ts", os.time() + staminaRegenSec)
-            nav.tryBackOrClose(r, tracker, { anchors = anchors })
-            r.trace("intel_stamina_guard_abort", { staminaRegenSec = staminaRegenSec })
-            r.trace("intel_stamina_tasks_cleared", {
-                reason = "stamina_depleted",
-                claimed = st.claimed,
-                dispatched = st.dispatched,
-                clearedTtlSec = staminaRegenSec,
-            })
+        if handleStaminaOrQueueFullModal(r) then
             st.exitTicks = 0
             return sExit
         end
@@ -649,6 +709,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
                     st.dispatched = st.dispatched + 1
                     st.tasksDone = st.tasksDone + 1
+                    st.lastDispatchRound = getCurrentRound(r)
+                    st.lastDispatchType = "rescue"
                     if summary then
                         summary.intelDispatched = (summary.intelDispatched or 0) + 1
                     end
@@ -713,6 +775,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1
+                st.lastDispatchRound = getCurrentRound(r)
+                st.lastDispatchType = "march"
                 if summary then
                     summary.intelDispatched = (summary.intelDispatched or 0) + 1
                     summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
@@ -794,10 +858,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             st.pinOpenSettleTicks = 0
             st.fromTutorialHand = false
-            if st.actTicks >= 1 and st.lastPinX > 0 then
+            -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c): ALWAYS blacklist any tapped pin coordinate that remained on
+            -- `isIntelScreen` across the full settle window (previously gated on `st.actTicks >= 1` which stayed 0!),
+            -- and bound total no-card bounces (`<= 3`) so an inert overlay can never cause a cross-slice macro loop!
+            if st.lastPinX > 0 then
                 st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                st.noCardBounces = (st.noCardBounces or 0) + 1
+                r.trace("intel_pin_skipped_no_card", {
+                    x = st.lastPinX,
+                    y = st.lastPinY,
+                    skipCount = #st.skipCoords,
+                    bounces = st.noCardBounces,
+                })
                 st.lastPinX = -1
                 st.lastPinY = -1
+                if st.noCardBounces >= 3 then
+                    st.exitReason = st.exitReason or "intel_no_card_bounce_cap"
+                    st.exitTicks = 0
+                    return sExit
+                end
             end
             return sMap
         end
@@ -861,6 +940,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
             return finishFlow(r, st.exitReason or "intel_complete")
+        end
+        if handleStaminaOrQueueFullModal(r) then
+            st.exitTicks = 0
+            return
         end
 
         if nav.isIntelScreen(r, anchors) then

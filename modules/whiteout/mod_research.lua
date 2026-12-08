@@ -95,6 +95,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         speedupsUsed = 0,
         noEligible = false,
         prereqLockedBuilderBusy = false,
+        edgeFallbackTapped = false,
+        triedFrostCitySwitch = false,
+        frostCitySwitchSettle = 0,
         tabStats = newTabStats(),
     }
 
@@ -132,6 +135,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.speedupsUsed = 0
         st.noEligible = false
         st.prereqLockedBuilderBusy = false
+        st.edgeFallbackTapped = false
+        st.triedFrostCitySwitch = false
+        st.frostCitySwitchSettle = 0
         st.tabStats = newTabStats()
     end
 
@@ -613,6 +619,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Clean City HUD: open Left Quick-Queue Drawer (Wave 56.66: resilient to 1-frame Quick-Queue flicker on 720p!)
         if nav.isInCity(r, anchors) then
+            if (st.frostCitySwitchSettle or 0) > 0 then
+                st.frostCitySwitchSettle = st.frostCitySwitchSettle - 1
+                r.heartbeat("research_qq_frost_city_settle")
+                r.sleep(450)
+                return
+            end
             st.phase = st.phase + 1
             if st.phase <= 3 and nav.hasQuickQueueTab(r, anchors) and nav.openQuickQueue(r, anchors, delay + 600) then
                 r.trace("research_open_quick_queue", { attempt = st.phase })
@@ -623,8 +635,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     attempt = (st.phase == 3) and 1 or 2,
                     label = "research_open_quick_queue_edge",
                 })
+                st.edgeFallbackTapped = true
                 r.resetStagnation()
                 r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
+                return
+            end
+            -- Wave 56.83 (Ops Wave 48 / phone_adbd): If `left_edge_fallback` was tapped and the left tab
+            -- disappeared (`not nav.hasQuickQueueTab`) because the drawer slid open on frosted Tab 3 (`日常`),
+            -- try `nav.trySwitchQuickQueueToCityTab` once (with 1 settle beat) before bailing!
+            if st.edgeFallbackTapped and st.phase >= 4 and not st.triedFrostCitySwitch
+                and not nav.hasQuickQueueTab(r, anchors) then
+                st.triedFrostCitySwitch = true
+                st.frostCitySwitchSettle = 1
+                local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 550)
+                r.resetStagnation()
+                r.trace("research_qq_frost_city_switch", { phase = st.phase, via = via })
                 return
             end
             if st.phase >= 6 then
