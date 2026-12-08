@@ -28,6 +28,8 @@ local modAccelOps = require("whiteout.mod_accel_ops")
 local modFavorites = require("whiteout.mod_favorites")
 local modMacroPlan = require("whiteout.mod_macro_plan")
 local modTrials = require("whiteout.mod_trials")
+local modRank = require("whiteout.mod_rank")
+local modTruck = require("whiteout.mod_truck")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -315,6 +317,14 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "guide" or soloMod == "guide_progression" or soloMod == "mod_guide" then
         return modGuide.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
+    -- Wave 56.78 (Ops Wave 43 / N_rank + N_truck): Activate PR #48 3-Phase Homing Solo Drivers ONLY for soloModule == "rank" / "truck"
+    -- (ZERO effect on normal 24/7 autoloop when soloModule == nil!).
+    if soloMod == "rank" or soloMod == "rank_like" or soloMod == "leaderboard" or soloMod == "mod_rank" then
+        return modRank.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
+        return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
     local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
@@ -347,6 +357,8 @@ function M.register(rt, tracker, anchors, opts)
     local allowFavorites = allowModule("favorites", opts.allowFavorites)
     local allowMacroPlan = allowModule("macro_plan", opts.allowMacroPlan)
     local allowTrials = allowModule("trials", opts.allowTrials)
+    local allowRank = allowModule("rank", isAutoloopWave40Solo and (opts.allowRank == true) or opts.allowRank)
+    local allowTruck = allowModule("truck", isAutoloopWave40Solo and (opts.allowTruck == true) or opts.allowTruck)
     local allowDaily = allowModule("daily", opts.allowDaily)
     -- Wave 56.33 (ISS-9cd3ebf2): Product policy disables proactive Bag opening / resource-crate consumption by default;
     -- rely on the game's on-demand `获取更多` (`modal_get_more`) refill & World Map gathering instead!
@@ -406,6 +418,9 @@ function M.register(rt, tracker, anchors, opts)
         favoritesJumps = 0,
         macroPlanDispatches = 0,
         trialRunsCompleted = 0,
+        rankLikes = 0,
+        trucksDispatched = 0,
+        truckRewardsClaimed = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -427,6 +442,8 @@ function M.register(rt, tracker, anchors, opts)
             favorites = 0,
             macro_plan = 0,
             trials = 0,
+            rank = 0,
+            truck = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -1304,6 +1321,32 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("trials", 1800, 14400)
             setEmptyUntil("trials", os.time() + 14400)
             r.trace("trials_cooldown_set", { reason = reason, actions = actions or 0, cooldownSec = 14400 })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sRankEnter = modRank.registerRankFlow(rt, tracker, anchors, {
+        prefix = "loop_rank",
+        onDone = function(r, reason, likes, cdSec)
+            local ttl = tonumber(cdSec) or 43200
+            local cdRounds = math.max(1800, math.floor(ttl / 2))
+            markCooldown("rank", cdRounds, ttl)
+            setEmptyUntil("rank", os.time() + ttl)
+            r.trace("rank_cooldown_set", { reason = reason, likes = likes or 0, cooldownSec = ttl })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sTruckEnter = modTruck.registerTruckFlow(rt, tracker, anchors, {
+        prefix = "loop_truck",
+        onDone = function(r, reason, dispatched, cdSec)
+            local ttl = tonumber(cdSec) or 3600
+            local cdRounds = math.max(900, math.floor(ttl / 2))
+            markCooldown("truck", cdRounds, ttl)
+            setEmptyUntil("truck", os.time() + ttl)
+            r.trace("truck_cooldown_set", { reason = reason, dispatched = dispatched or 0, cooldownSec = ttl })
         end,
         nextState = hubState,
         summary = summary,
@@ -2325,6 +2368,19 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "favorites_resume", sFavoritesEnter, "favorites", 1800, 14400)
         end
 
+        -- Wave 56.78 (Ops Wave 43 / N_rank + N_truck): Resume Leaderboard (`rankpanel`/`ranklstpanel`/`playerotherpanel`) or Truck Escort if already open!
+        if checkCitySubscreen and allowRank and isReady("rank")
+            and (modRank.isRankMainScreen(r, anchors)
+                or modRank.isRankSublistScreen(r, anchors)
+                or modRank.isOtherPlayerProfileScreen(r, anchors)) then
+            r.resetStagnation()
+            return dispatchTo(r, "rank_resume", sRankEnter, "rank", 3600, 43200)
+        end
+        if checkCitySubscreen and allowTruck and isReady("truck") and modTruck.isAnyTruckScreen(r, anchors) then
+            r.resetStagnation()
+            return dispatchTo(r, "truck_resume", sTruckEnter, "truck", 1800, 14400)
+        end
+
         -- Wave 48.2/48.3 + Wave 50 + Wave 56.13 + Wave 56.20 (ISS-6eada81a) guard: never let `btn_build_bottom_v2` /
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `construction_busy_until_ts` lock into `guide_resume`,
@@ -2917,6 +2973,16 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.63 (N_trials / ISS-34fee430): Low-overhead 4h Endless Trial (`无尽试炼`) free rewards & trial check!
         if allowTrials and isReady("trials") and nav.hasQuickQueueTab(r, anchors) then
             return dispatchTo(r, "trials", sTrialsEnter, "trials", 1800, 14400)
+        end
+
+        -- Wave 56.78 (Ops Wave 43 / N_rank): Low-overhead 12h daily Leaderboard Free Like (`排行榜每日免费点赞`, 0 paid controls)!
+        if allowRank and isReady("rank") and not modRank.isOnDailyCooldown(r) and nav.hasQuickQueueTab(r, anchors) then
+            return dispatchTo(r, "rank", sRankEnter, "rank", 3600, 43200)
+        end
+
+        -- Wave 56.78 (Ops Wave 43 / N_truck): HUD self-gated Truck Escort (`商队护送 / 雪原商路`, 0 taps on lower-Lv accounts without Truck icon)!
+        if allowTruck and isReady("truck") and not modTruck.isOnCooldown(r) and modTruck.hasHudTruckEntry(r, anchors) then
+            return dispatchTo(r, "truck", sTruckEnter, "truck", 1800, 14400)
         end
 
         -- 3. Idle / Cycle Watch

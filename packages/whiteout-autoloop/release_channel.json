@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.77",
-  "previousVersion": "1.50.76",
-  "verifiedRunId": "mumu2_20261208_021409_2083",
+  "promotedVersion": "1.50.78",
+  "previousVersion": "1.50.77",
+  "verifiedRunId": "mumu2_20261208_041510_0d7a",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1).",
-  "promotedAt": "2026-12-08T02:25:48.477Z",
+  "qaNotes": "Ops Wave 43 v1.50.78 independent 3-device L2 QA PASS (Phase 2 34/39->36/39: N_rank mod_rank.lua + N_truck mod_truck.lua, 445 lossless anchors, 32/32 solo suites 160/160 PASS, Clean-VM 0 globals, 0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_034949_5ecc + solo N_rank/N_truck L3+L4 (35659->35659 d0, 0 issues, 6 frames archived to Golden Corpus); mumu1 1440x2560 mumu1_20261208_040245_f0e9 + solo N_truck 0-tap self-gate & N_rank 16:9 fail-closed (8938->8938 d0, 0 issues); mumu2 720x1280 mumu2_20261208_041510_0d7a + solo N_truck 0-tap self-gate & N_rank 720p fail-closed (13374->13374 d0, 0 issues).",
+  "promotedAt": "2026-12-08T04:20:48.690Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.58",
-      "previousVersion": "1.50.57",
-      "verifiedRunId": "phone_20261204_003823_24f5",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 23 (Phase 2 Business Module #9 N_trap_joy standalone mod_trap_joy.lua + 720p Homing Hardening ISS-233d8285 & ISS-3dba9b43) PASSED full 4-layer PR #48 QA across all 3 devices (v1.50.58, GM_ASSET_ZERO_SPEND_GATE=strict 0 violations/warnings, gmEngine140Readiness.ready=true crossSliceGlobalCount=0): L1 60/60 PASS across all 15 solo suites; L3 dryCommit+captureOnStep DRY_COMMIT_PASS on phone (Bear Trap trap_special_building_icon->trap_not_open+joy_not_open), mumu1, & mumu2 (live repro escaping Intel Preview modal + Intel Map with 0 FP loops!); L4 default autoloop 0 issues & exact 0 diamond spend across all 3 devices (phone 27323 1,932,355 Power, mumu1 7413 1,080,181 Power, mumu2 6987 696,952 Power). Resolves ISS-40ad78c1, ISS-233d8285, ISS-3dba9b43.",
-      "promotedAt": "2026-12-04T01:11:59.849Z"
-    },
     {
       "action": "promote",
       "version": "1.50.59",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1).",
       "promotedAt": "2026-12-08T02:25:48.477Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.78",
+      "previousVersion": "1.50.77",
+      "verifiedRunId": "mumu2_20261208_041510_0d7a",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 43 v1.50.78 independent 3-device L2 QA PASS (Phase 2 34/39->36/39: N_rank mod_rank.lua + N_truck mod_truck.lua, 445 lossless anchors, 32/32 solo suites 160/160 PASS, Clean-VM 0 globals, 0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_034949_5ecc + solo N_rank/N_truck L3+L4 (35659->35659 d0, 0 issues, 6 frames archived to Golden Corpus); mumu1 1440x2560 mumu1_20261208_040245_f0e9 + solo N_truck 0-tap self-gate & N_rank 16:9 fail-closed (8938->8938 d0, 0 issues); mumu2 720x1280 mumu2_20261208_041510_0d7a + solo N_truck 0-tap self-gate & N_rank 720p fail-closed (13374->13374 d0, 0 issues).",
+      "promotedAt": "2026-12-08T04:20:48.690Z"
     }
   ]
 }

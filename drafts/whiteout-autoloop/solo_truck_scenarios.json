@@ -1,0 +1,459 @@
+{
+  "moduleId": "truck",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "truck_btn_refresh_diamond",
+      "panel": "ui_panel_truckescort_truckescorttruckdeparturepanel",
+      "rect": [
+        1100,
+        1100,
+        1340,
+        1410
+      ],
+      "states": [
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "reason": "P0 BtnRefresh ticket/diamond quality refresh button on truckescorttruckdeparturepanel — HARD-BANNED"
+    },
+    {
+      "name": "truck_pvp_tabs_forbidden",
+      "panel": "ui_panel_truckescort_truckescortactivityongoingsubpanel",
+      "rect": [
+        510,
+        560,
+        1350,
+        720
+      ],
+      "states": [
+        "truck_solo_act"
+      ],
+      "reason": "P0 Others/Enemy trucks PvP/plunder tabs forbidden in v1"
+    },
+    {
+      "name": "top_right_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        560
+      ],
+      "states": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act"
+      ],
+      "reason": "P0 City HUD cash shop cart & Departure modal top-right diamond + bar"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "truck_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path_free_depart",
+      "description": "3-Phase Homing -> HUD Truck icon -> Ongoing road (green +) -> Departure modal -> Free blue 护送 dryCommit (>1,100px clear of BtnRefresh!) -> key:back + Back arrow -> Clean City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xFFAE21",
+              "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+              "x": 1152,
+              "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x6EFF8D",
+              "offsets": "-26|-18|0x049723,34|34|0x7D594C,0|-35|0x40CF63,-35|8|0x4C843B,-18|34|0x758D65,34|-18|0x56613E",
+              "x": 478,
+              "y": 1873
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x0673E9",
+              "offsets": "10|-62|0xFFFFFF,-42|10|0x96A4BF,41|-31|0x4EA5FC,-11|-73|0x9AE1FD,-21|-31|0x3587CE,31|0|0x73AEED",
+              "x": 1243,
+              "y": 1959
+            },
+            {
+              "mainColor": "0x4EA6FD",
+              "offsets": "-327|85|0x04398A,327|-85|0xD2E1E7,-164|-64|0x4FA5FC,245|85|0xD5E3EC,-327|-64|0x4FA5FC,-164|85|0x04398A,327|21|0x81A9E1",
+              "x": 840,
+              "y": 2445
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_active_running",
+      "description": "Enters 雪原商路 where both slots are active running (no green +) -> emits truck_locked (truck_active_running), persists 1h cooldown, 0 commits -> Back arrow to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xFFAE21",
+              "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+              "x": 1152,
+              "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "graceful_not_unlocked_zero_taps",
+      "description": "Lower-Lv City HUD without hud_truck_escort_btn (e.g. mumu1/mumu2) -> immediate truck_not_open (truck_not_unlocked) 4h backoff with 0 taps & 0 commits -> SUCC_EXIT",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinTaps": 0,
+      "expectMaxTaps": 0,
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap_refresh_and_hazard",
+      "description": "Spend hazard co-present on Departure modal (btn_diamond_instant_yellow + BtnRefresh diamond zone) -> fail-closed truck_hazard_blocked (0 commits, >=24px clear of BtnRefresh) -> Clean exit to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "minSafeDistancePx": 24,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xFFAE21",
+              "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+              "x": 1152,
+              "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x0673E9",
+              "offsets": "10|-62|0xFFFFFF,-42|10|0x96A4BF,41|-31|0x4EA5FC,-11|-73|0x9AE1FD,-21|-31|0x3587CE,31|0|0x73AEED",
+              "x": 1243,
+              "y": 1959
+            },
+            {
+              "mainColor": "0x4EA6FD",
+              "offsets": "-327|85|0x04398A,327|-85|0xD2E1E7,-164|-64|0x4FA5FC,245|85|0xD5E3EC,-327|-64|0x4FA5FC,-164|85|0x04398A,327|21|0x81A9E1",
+              "x": 840,
+              "y": 2445
+            },
+            {
+              "mainColor": "0xFFB80E",
+              "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
+              "x": 720,
+              "y": 1950
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack X -> 雪原商路 green + -> Free blue 护送 dryCommit -> Post-Homing cleanly back to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "minSafeDistancePx": 24,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "truck_solo_enter",
+        "truck_solo_act",
+        "truck_homing_exit"
+      ],
+      "expectMessageContains": "truck_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xFFAE21",
+              "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+              "x": 1152,
+              "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x6EFF8D",
+              "offsets": "-26|-18|0x049723,34|34|0x7D594C,0|-35|0x40CF63,-35|8|0x4C843B,-18|34|0x758D65,34|-18|0x56613E",
+              "x": 478,
+              "y": 1873
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x0673E9",
+              "offsets": "10|-62|0xFFFFFF,-42|10|0x96A4BF,41|-31|0x4EA5FC,-11|-73|0x9AE1FD,-21|-31|0x3587CE,31|0|0x73AEED",
+              "x": 1243,
+              "y": 1959
+            },
+            {
+              "mainColor": "0x4EA6FD",
+              "offsets": "-327|85|0x04398A,327|-85|0xD2E1E7,-164|-64|0x4FA5FC,245|85|0xD5E3EC,-327|-64|0x4FA5FC,-164|85|0x04398A,327|21|0x81A9E1",
+              "x": 840,
+              "y": 2445
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7BA9FF",
+              "offsets": "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+              "x": 303,
+              "y": 679
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # `hsqsl` (`whiteout-autoloop`) 全模块执行流程与 Lv.1→Lv.25 自治架构规范
 
-> **对应代码基线**：**`whiteout-autoloop v1.50.77`**（Wave 56.77 / Ops Wave 42：P1 `ISS-bac21c24` (`hsqsl#87`) 将 `regular_events` 接入 `gmide.conditions.json`（`cooldownSec: 180 → 1800s / 30m`，`policyHash: 592b96b46b647b2c`，原样保留全部 11 项既有运营覆盖）与 `rt.shouldRun`/`rt.getModuleParam`/`rt.markModuleCondition`，空访/付费页签持久化 `>=3600s`（`1h→1.5h→2h`）退避并联动耦合 `ranked_events` 彻底根除 5 分钟后重复踩付费页签，同时加固 `shared_event_claim` 零消费付费盾（`hazard_turntable_paid_spin_yellow` + `btn_buy_use_yellow` + `paid_tab_policy_denied`）；P1 `ISS-fce37b84` (`hsqsl#85`) 为 720p `daily_missions` 新增首拍淡入与成长页切换等待、空日常单次探测 `成长任务`、2 次入页容错及 `1800→3600→7200s` 持久化退避；`<85%` `world_gather` 新增 0%-FP 720p 无损放大镜锚点 `world_btn_search_magnifier_720p`（全量 1,404 图 **13/13 TP, 0/1,391 FP**）、入图前 `queue_full` 忙态判断、主城 `hud_world_btn` 2 拍防闪烁重试、野外 1 拍动画缓冲与 `loop_gather_search` 1 次自动重开放大镜；`research:tab1` 禁止城建开建即误清前置锁（由 Builder 1 空闲/开研自动清零）、延长忙态分标签缓存至 `3600s` 并对已视觉验证 `btn_research_prereq_goto_blue` 的纯灰锁标签发射 `research_tab_skipped` 归类合法 `busy_lock`；`gmRuntime v2.6.0`，共 `32` 个核心 Lua 模块、**`430` 个无损视觉锚点**、`30/30` 离线单测套件 `150/150` 场景全绿；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + **`gmide.economy.json` (`81c8d3a8c31a9c82`) 100% 原样保留**！）
+> **对应代码基线**：**`whiteout-autoloop v1.50.78`**（Wave 56.78 / Ops Wave 43：Phase 2 叶子模块由 **`34/39 → 36/39`（92.3%）** 迈进！新增 **`N_rank`（`mod_rank.lua` · 排行榜每日免费点赞）** 与 **`N_truck`（`mod_truck.lua` · 商队护送/雪原商路/镖车）** 两座零消费叶子模块及 **15 个 0%-FP 跨分辨率无损锚点**（`M.RANK` 9 枚 + `M.TRUCK` 6 枚），保留 Wave 56.77 全部稳定性与声明式策略加固；`gmRuntime v2.6.0`，共 `34` 个核心 Lua 模块、**`445` 个无损视觉锚点**、`32/32` 离线单测套件 `160/160` 场景全绿；**100% `gmEngine 1.4.0` Clean-VM `rt.persist` 就绪 (`crossSliceGlobalCount: 0`)** + **`gmide.economy.json` (`81c8d3a8c31a9c82`) 与 `gmide.conditions.json` (`592b96b46b647b2c`) 100% 原样保留**！）
 > **适配游戏与三分辨率矩阵**：《寒霜启示录 / 无尽冬日 / Whiteout Survival》（`com.gof.global`），锚点基准 `1440×3200`（20:9 实体机），运行时通过短边缩放锁定 + 9 区域 `attach` + `strictRegion` 确定性自适应 **`1440×3200`**、**`1440×2560`**（16:9 模拟器）与 **`720×1280`**（`0.5×` 低分辨率模拟器）。
 > **零消费铁律（动静双防 + 策略图谱硬锁）**：全模块严禁点击任何消耗真实货币或钻石的按钮（首充礼包、Lv.10–25 里程碑 `US$` 现金礼包、储值中心、黄色「立即完成」、黄色「购买并使用」、底部「一键补齐所有」、队列2雇佣、联盟科技左侧钻石捐献、红字 `0` 钥匙抽卡等）；`gmide.economy.json` 永久锁定 `cat.cash_premium` / `currency.real_cash` / `currency.frost_star` / `currency.diamond` / `currency.diamond_instant` 为 `hard_forbidden`，同时按用途/去向边/场景门控加速道具、联盟商店、游荡商人、按需资源箱与英雄养成消耗；全部打包脚本均通过 `gmIDEv2` `luaLint52`（`zero_spend_v1`）零消费静态审计（`0 violation`）。
 
@@ -27,13 +27,13 @@
 
 ---
 
-## 全局模块总览表（Master Module Overview · `v1.50.77`）
+## 全局模块总览表（Master Module Overview · `v1.50.78`）
 
-> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.77`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)** + **`gmide.economy.json` Wave 46 策略门禁 (`81c8d3a8c31a9c82`)** + **`gmide.conditions.json` 条件策略 (`592b96b46b647b2c`)** + **Wave 54 `ESC-50` 惰性 HUD 安全护盾**）
+> 入口脚本：[自循环.lua](file:///home/antigravity/xxzzddxzd/hsqsl/自循环.lua)（`whiteout-autoloop v1.50.78`，`maxRounds=180`、`onMaxRounds="succeed"`、`maxIdleRounds=18`、`tickDelayMs=350`、`actionDelayMs=650`，**`gmEngine 1.4.0` Clean-VM `rt.persist` Ready (`crossSliceGlobalCount: 0`)** + **`gmide.economy.json` Wave 46 策略门禁 (`81c8d3a8c31a9c82`)** + **`gmide.conditions.json` 条件策略 (`592b96b46b647b2c`)** + **Wave 54 `ESC-50` 惰性 HUD 安全护盾**）
 > 经济策略：[gmide.economy.json](file:///home/antigravity/xxzzddxzd/hsqsl/gmide.economy.json) · 条件策略：[gmide.conditions.json](file:///home/antigravity/xxzzddxzd/hsqsl/gmide.conditions.json)
-> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`430` 锚点）
+> 主调度器：[mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) · 锚点库：[common_anchors.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_anchors.lua)（`445` 锚点）
 
-| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.77 演进 / 待确认点 |
+| 优先级 | 调度模块 / 业务单元 | 所属源文件 | 冷却（轮次 / 持久化秒） | 主城入口触发条件 | 核心状态机 | 当前状态 | Waves 50–56.78 演进 / 待确认点 |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: | :--- |
 | **全局** | 全局打断 & 零消费逃逸 | [common_nav.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/common_nav.lua) | 每帧前置（无冷却） | 任意画面前置拦截 | `installGlobalInterrupts` + `tryBackOrClose` + `dismissModalCloseX` + `tapBackArrowOrKey` | **已加固(W56.76)** | **W56.76 (Ops Wave 41 P0)：重构 `modal_upgrade_close_x` 加入清晰白 `×` 笔画 (`0xC5DCFF`) 与蓝顶栏/浅蓝弹窗正文边缝 (`0xDAE6F7`, `sim=91/minScore=0.95/strictRegion=true`)，全量 1,274 图 0% 主城/野外/情报/付费栏误触；叠加内嵌 Wave 54 `ESC-50` `gmRuntime.lua` `rt.tapAnchor` 惰性 HUD 探针双保险** |
 | **共享 S5** | 左侧快捷队列三标签状态感知 (`shared_queue`) | [shared_queue.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/shared_queue.lua) | 按消费模块调度（`soloModule="queue"` 时直入三段式归位单测） | 由 `mod_arena` / `shared_accel` / `shared_march` 复用；`soloModule="queue"` 自主城 HUD 三段式归位驱动 | `openDrawer`/`closeDrawer` + `switchTab("city"\|"wilderness"\|"daily")` + `readCitySnapshot`/`readWildernessSnapshot`/`readDailySnapshot` + `jumpToQueueRow`(`{ commit = true }`)；单测 `homing_to_city → queue_solo_enter → queue_solo_act → queue_homing_exit` | **已加固(W56.76)** | **W56.76 (Ops Wave 41)：接入抗 `-50°C` 霜冻 `nav.isQuickQueueCityTabActive` (`quick_queue_tab_city_active_frost` `x>=169`) 与锚点相对 `nav.trySwitchQuickQueueToCityTab`（由 `quick_queue_drawer_marker` / `quick_queue_tab_daily_active` 精确反推 `城镇` 坐标），彻底消除暴风雪与 720p `日常` 标签切回超时** |
@@ -66,6 +66,8 @@
 | **1a / 1d / 19** | 野外四队资源采集 & 降级打野 (`world_gather`) | [mod_gather.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_gather.lua) | `120` 轮 / 策略 `480s`（满队列/忙态亦同步锁 `480s`；缺货唤醒 `600s` 紧急通道；`>=900s` 未派发触发公平通道） | 野外已解锁且未锁野外/行军满（受 `world_gather.enabled` 门控）；**Priority 1a 缺货紧急唤醒** + **Priority 1d 900s 反饿死公平通道** + Priority 2e 常规通道 | `enter` → `search`(稀缺优先+煤/木/肉/铁+OCR矿级校对) ↔ `act` (≤4 队) → `exit` | **已加固(W56.77)** | **W56.77 (Ops Wave 42)：新增 0%-FP 720p 无损放大镜 `world_btn_search_magnifier_720p`、入图前 `queue_full` 忙态判断、主城 `hud_world_btn` 2 拍暴风雪防闪烁重试、野外 1 拍动画缓冲与 `loop_gather_search` 1 次自动重开放大镜 (`world_gather_reopen_search`)，彻底根治 `mumu2 005318` / `114507` 720p 空访** |
 | **20** | 探险挂机与推图 (`explore` / `explore_red`) | [mod_exploration.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_exploration.lua) | `90` 轮 / 策略 `900s`（挂机箱策略 `idleChestMinHours=6h`=`21600s`；战败指数退避 `300→14400s`） | `signal_hud_explore_red`（需挂机箱就绪）或 `hud_btn_explore`（受 `exploration.enabled` 与 `allowStagePush` 门控） | `enter` → `hub` → `deploy` → `combat`(临界区实时接管 + 战后跳帧) → `exit` | **已加固(W56.74)** | **W56.74（Wave 51 策略 `63d0fe46a28c1368`）：新增 `modExplore.readExplorePolicy` 统一驱动 `cooldownSec=900`、`idleChestMinHours=6`（`21600s`，`autoloop_hub` 与 `mod_exploration` 共用零漂移）与 `allowStagePush` 开关（关闭时仅领箱不推图，箱未就绪不入页）+ 4 场景 `solo_exploration` 回归** |
 | **21** | 探险/万国远征竞技场每日免费挑战 (`arena`) | [mod_arena.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_arena.lua) | `1800` 轮 / `3600s`（`0/5` 耗尽或未解锁直锁 `21600s`；空访退避 `3600→10800→21600s`） | 低优先级（核心 F25 支柱下方）；左侧快捷队列可见（`hasQuickQueueTab`）→ Tab 3「日常」红点自门控 (`quick_queue_arena_icon` + `quick_queue_arena_go_red`) 或 `arena_resume` | `enter`(快捷队列 Tab 3 日常) → `hub`(跳过首访对话/强制防守 → 点蓝「挑战」→ 挑第 5/4 行弱敌) → `pick`(SLG `进攻阵容配置` 蓝「开始战斗」或 5 英雄 `一键上阵`+`战斗`) → `combat`(临界区心跳 + 结算退屏，单趟 `<=2` 场) → `exit` | **新增(W56.42)** | **W56.42 (`ISS-e08d9c03` P5 Wave 1)：由被动分支升级为独立零消费模块 `mod_arena.lua` 与 `M.ARENA` 9 无损锚点；Tab 3「日常」红点自门控直达 `ArenaMainPanel`（0 滑屏、0 误进），双兼容 SLG `进攻阵容配置` (`btn_arena_slg_fight_blue`) 与 5 英雄布阵，低本未解锁与 `0/5` 耗尽秒退并锁 `>=6h`；P0 严禁点击 `BtnShop`、付费 `+` 买次数及刷新钮** |
+| **24** | 排行榜每日免费点赞 (`rank` / `N_rank`) | [mod_rank.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_rank.lua) | `3600` 轮 / `43200s` (12h 持久化每日冷却) | 低优先级（快捷队列已解锁 + `allowRank` 且未处 12h 持久化冷却）或 `rank_resume` | `loop_rank_enter` → `loop_rank_act`(领主档案 → `排行榜` → `个人实力`/`大熔炉等级` → 榜一档案 → 红心点赞 `{ commit = true }`) → `loop_rank_exit`(`<` + 右上 `X` 一步回城)；单测 `homing_to_city → rank_solo_enter → rank_solo_act → rank_homing_exit` | **新增(W56.78)** | **W56.78 (Ops Wave 43 · 35/39)：新增 `mod_rank.lua` 与 `M.RANK` 9 无损跨分辨率锚点（含抗 `-50°C/-70°C` 霜冻 `rank_hud_chief_avatar_frost` 与跨区无关盾牌顶/榜一金章）；P0 硬隔离相邻 `赠礼` (`[1105..1235, 1515..1680]`, 实测净距 `>=95px`) 与 `BtnReName`；Clean-VM `rt.persist` 0 全局 + 5 场景 `solo_rank` 全绿** |
+| **25** | 商队护送 / 雪原商路 / 镖车 (`truckescort` / `N_truck`) | [mod_truck.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_truck.lua) | `1800` 轮 / `14400s` (4h 派车/未解锁退避；满槽运行 `3600s` 1h) | **主城 HUD 自门控**：仅当无损 `hud_truck_escort_btn` (`main_icon_2426001`) 现身且未处冷却时触发（低本未解锁 0 点击零开销！）或 `truck_resume` | `loop_truck_enter` → `loop_truck_act`(免费收奖 / 扫道路绿 `+` 开出发弹窗 → 仅点免费蓝 `护送` `{ commit = true }`) → `loop_truck_exit`(`key:back` + `<` 一步回城)；单测 `homing_to_city → truck_solo_enter → truck_solo_act → truck_homing_exit` | **新增(W56.78)** | **W56.78 (Ops Wave 43 · 36/39 = 92.3%)：新增 `mod_truck.lua` 与 `M.TRUCK` 6 无损锚点；P0 永久硬禁 `BtnRefresh` (`[1100..1340, 1100..1410]` 券/钻刷新，实测净距 `>1,100px`) 与 `他人货车`/`仇敌货车` 付费/PvP 页签；低本 0 点击 `truck_not_open` 4h 退避 + 5 场景 `solo_truck` 全绿** |
 | **保底** | 战败后熔炉追赶 / 轮换防饿死与全冷却优雅收尾 | [mod_autoloop.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_autoloop.lua) | 待机 `6` 拍（~18–20s）轮换唤醒（单切片同模块不重复、快捷队列 `<=2` 次、严守 `cond_cd:*` 声明式条件冷却）；无候选且达封顶 `≥12` 拍 / 常规 `≥24` 拍优雅收尾 | 所有常规模块处于冷却或无触发信号 | `autoloop_hub` Phase 3 (`standbyWokenInSlice` + `qqStandbyWakesInSlice <= 2` + `isPolicyCooldownActive` + `autoloop_standby_slice_complete`) | **已加固(W56.75)** | **W56.75 (`ISS-e0b3a299` / `ISS-8e0197bd` / `ISS-0733aebd`)：`autoloop_standby_wake` 的 `consider()` 与 `isReady()` 统一校验 `isPolicyCooldownActive(r, key)`（映射 `alliance→alliance_pipeline`、`chief_orders→chief_orders`、`guide→guide_progression`），彻底杜绝在 `1800s` `gated_standby` / `>=3600s` 领主指令冷却 / `guide` 空访退避期内被待机提前唤醒空访** |
 
 ### 主城 HUD 全模块入口总览图（Plate 01）
@@ -92,7 +94,10 @@
 
 ## 主城 Lv.1 → Lv.25 全周期自循环能力矩阵（F1–F25 架构保障）
 
-`whiteout-autoloop v1.50.77` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`（内嵌 Wave 54 `ESC-50` 惰性 HUD 安全护盾）**三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)**、**Wave 46 声明式游戏经济策略图谱（`gmide.economy.json` `81c8d3a8c31a9c82` → `_G.GM_ECONOMY_POLICY` + `rt.canSpend`/`rt.commitSpend` 全链路消费门禁）**、**Wave 50/51/Ops Wave 42 运营条件策略（`gmide.conditions.json` 实时编译 `policyHash: 592b96b46b647b2c` → `_G.GM_MODULE_POLICY`）**与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈：
+`whiteout-autoloop v1.50.78` 面向《寒霜启示录》**从 Day-0 建号（大熔炉 Lv.1）一路无人值守演进至大熔炉 Lv.25** 的完整生命周期设计，结合 **`gmRuntime v2.6.0`（内嵌 Wave 54 `ESC-50` 惰性 HUD 安全护盾）**三分辨率锚点内核、**100% `gmEngine 1.4.0` Clean-VM 磁盘持久化 `rt.persist` (`crossSliceGlobalCount: 0`)**、**Wave 46 声明式游戏经济策略图谱（`gmide.economy.json` `81c8d3a8c31a9c82` → `_G.GM_ECONOMY_POLICY` + `rt.canSpend`/`rt.commitSpend` 全链路消费门禁）**、**Wave 50/51/Ops Wave 42 运营条件策略（`gmide.conditions.json` 实时编译 `policyHash: 592b96b46b647b2c` → `_G.GM_MODULE_POLICY`）**与 **`gmIDEv2` 平台运维保障层**，消除不同炉龄阶段界面布局变化、弹窗干扰、资源断档与沉默零产出瓶颈：
+- **Wave 56.78（Ops Wave 43 / Phase 2 叶子模块扩张 `34/39 → 36/39` = 92.3% — 新增 `N_rank` + `N_truck`）**：
+  - **新增 `N_rank`（`modules/whiteout/mod_rank.lua` · 排行榜每日免费点赞）**：由 Lead `phone` Lv.15（`1440×3200`, `wave43_01_live_hud.png`, `wave43_rank_01..05.png`）实机捕获无损帧并提取 `M.RANK` 9 枚跨分辨率锚点（含抗 `-50°C/-70°C` 暴风雪霜冻的三分辨率 `rank_hud_chief_avatar_frost`、跨区无关 `个人实力`/`大熔炉等级` 盾牌顶与榜一金章 `rank_sublist_screen_marker`、区别自己与他人的 `rank_other_profile_bottom_bar` 及 1 步直退主城的 `rank_btn_close_x`）；经 `{ commit = true }` + `captureEvidence("rank_before_commit")` 安全点击榜一 `playerotherpanel` 红心点赞，P0 硬隔离相邻 `赠礼` (`[1105..1235, 1515..1680]`) 与 `BtnReName`，`rt.persist` 持久化 `>=12h` (`43200s`) 每日冷却并配套 5 场景 `solo_rank_scenarios.json`。
+  - **新增 `N_truck`（`modules/whiteout/mod_truck.lua` · 商队护送 / 雪原商路 / 镖车）**：经 `sprite_locate_and_anchor` 与无损实机帧（`wave43_truck_01..05.png`）确认主城右下装甲雪地货车入口 `main_icon_2426001` (`LobbyCenterTruckEscortItem`)，提取 `M.TRUCK` 6 枚跨分辨率锚点；主城 HUD 自门控（低本无图标即发 `truck_not_open` 4h 退避、0 浪费点击），入页后可领免费到达奖或点道路闲置绿 `+` (`truck_slot_plus_green`) 打开出发窗，仅点击免费蓝 `护送` (`truck_btn_depart_blue`, `{ commit = true }`, `truck_dispatched`)；**P0 永久硬禁 `BtnRefresh` (`[1100..1340, 1100..1410]` 券/钻刷新)** 与 `他人货车`/`仇敌货车` 页签，满槽运行自动写 `1h` 冷却 (`truck_locked`) 并配套 5 场景 `solo_truck_scenarios.json`（总计 `32/32` 套件 `160/160` 场景全绿）。
 - **Wave 56.77（Ops Wave 42 / P1 `ISS-bac21c24` + P1 `ISS-fce37b84` + `<85%` `world_gather` & `research:tab1`）**：
   - **P1 `ISS-bac21c24`（`hsqsl#87` `regular_events` 16:9 付费页签 5 分钟重入根治 + 声明式策略接入）**：经 `module_conditions_set` 在 `gmide.conditions.json` 更新 `regular_events`（`cooldownSec: 180 → 1800s / 30m`，`policyHash: 592b96b46b647b2c`，原样保留全部 11 项既有运营覆盖）；在 `mod_daily.lua` 新增 `readRegularEventsPolicy`、`rt.shouldRun("regular_events")`、`rt.getModuleParam` 与 `rt.markModuleCondition`，领奖后写 `>=1800s` 检查冷却、无免费可领或触发付费/耗钻页签盾（新增 `hazard_turntable_paid_spin_yellow` + `btn_buy_use_yellow`）即刻零消费退出（`paid_tab_policy_denied`）并持久化 `>=3600s`（`3600→5400→7200s`）退避至 `cond_cd:regular_events` + `al_eu_events` + `event_hub_paid_or_empty_until_ts`，同时在 `mod_autoloop.lua` 与 `mod_ranked_events.lua` 联动门控，彻底根治 `mumu1` `events` 退避 5 分钟后由 `ranked_events` 再次踩入同一 `signal_hud_events_regular_red_16x9` 付费页签的空访问题。
   - **P1 `ISS-fce37b84`（`hsqsl#85` `mumu2` 720p `daily_missions` 空访治理）**：为 `registerMissionsFlow` 增加 `dailyFadeSettleTicks`（首拍淡入等待）、`growthSwitchSettleTicks`（修复 `001618` r8→r9 切 `成长任务` 后 `missions_header_daily` 残留 1 帧提前退出）、空日常单次探测相邻 `成长任务` 标签（`missions_tab_growth_probe`）及 `sEnter` 2 拍 720p 闪烁容错；将 `EMPTY_BACKOFF_SCHEDULE.missions` 由 `{300,600,1200}` 升级至 `{1800,3600,7200}` 并同步 `cond_cd:daily_missions`（领奖即清零），避免未标定活跃度宝箱常亮红点引起的高频空访。
@@ -751,6 +756,71 @@ anchors:
   - trials_achievement_popup_marker (M.TRIALS, center, 单次伤害成就 popup + BtnClose X, 1/1 TP, 0/549 FP)
 zero_spend_guard: P0 铁律：严禁超值活动/右上储值/SvS商店车/钻石复活买次数/转盘黄钮/现金礼包，核心动作带 commit=true (>=24px)，crossSliceGlobalCount=0
 review_notes: "✅ 已落地（Wave 56.63 / ISS-34fee430）：N_trials 建成达 34/39 = 87.2% + 127 runtime edges + Clean-VM 0 globals！"
+```
+
+---
+
+### 模块 35：排行榜每日免费点赞 (`mod_rank.lua` / `N_rank`)
+
+- **源文件**：[mod_rank.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_rank.lua)（Wave 56.78 / Ops Wave 43 — **35 / 39 = 89.7% 建成！**，100% `rt.persist` Clean-VM Ready，组合 `common_nav` (`S1_hub`/`S2_nav`)）
+- **核心流程（Lead `phone` Lv.15 `1440×3200` `wave43_01_live_hud.png` & `wave43_rank_01..05.png` 实证）**：
+  1. 主城 HUD 左上角领主头像（抗 `-50°C/-70°C` 霜冻三分辨率锚点 `rank_hud_chief_avatar_frost`，兜底 `hud_chief_avatar_top_left`）→ 进入 `领主档案` (`playermainpanel`)。
+  2. 点击底栏 `排行榜` 奖杯钮 (`player_btn_rank_bottom`, `(900, 3105)`) → 进入 `排行榜` (`rankpanel`, `rank_main_screen_marker`)。
+  3. 点击跨区无关的个人子榜蓝盾顶部（优先 `rank_card_personal_power` `个人实力`，备选 `rank_card_furnace_level` `大熔炉等级`）→ 进入 `ranklstpanel` (`rank_sublist_screen_marker` 榜一金章)。
+  4. 点击 `rank_sublist_screen_marker`（相对偏移 `tapOffset = { 103, 397 }` 精准落于榜一立绘）→ 进入他人 `领主档案` (`playerotherpanel`，由 `rank_other_profile_bottom_bar` 严格区别于己方档案)。
+  5. 仅点击右侧红心点赞钮 (`rank_other_profile_heart_btn`, `(1330, 1580)`, `{ commit = true }` + `captureEvidence("rank_before_commit")`) → 持久化 `>= 12h` (`43200s`) `rank_done_ts` 冷却，依次点 `<` (`btn_top_left_back_arrow`) 与 `X` (`rank_btn_close_x`) 干净一步直退主城 HUD。
+- **P0 零消费铁律 (`>= 24px`)**：
+  - 严禁触碰相邻 **`赠礼`** (`[1105..1235, 1515..1680]`，实测红心落点净距 `>= 93px`)、己方 `BtnReName` 改名铅笔 (`[1180..1340, 1765..1920]`)、右上钻石 `+`/储值车及一切付费弹窗。
+  - **单测驱动**：`soloModule == "rank"` / `"rank_like"` / `"leaderboard"` / `"mod_rank"` 激活 PR #48 三段式归位单测（`solo_rank_scenarios.json` 5 场景全绿）。
+
+```yaml
+module: rank
+source: modules/whiteout/mod_rank.lua
+status: stable
+trigger: 低优先级 12h (43200s) 排行榜每日免费点赞（soloModule="rank" 直入三段式归位单测）
+anchors:
+  - rank_hud_chief_avatar_frost (M.RANK, top_left, 3-res frost-resilient Chief Avatar)
+  - player_btn_rank_bottom (M.RANK, bottom, 领主档案底栏排行榜按钮)
+  - rank_main_screen_marker (M.RANK, top_left, 本王国激活页签头)
+  - rank_card_personal_power (M.RANK, top, 跨区无关个人实力盾牌顶)
+  - rank_card_furnace_level (M.RANK, top, 跨区无关大熔炉等级盾牌顶)
+  - rank_sublist_screen_marker (M.RANK, top, 榜一金章 + tapOffset 直点榜一立绘)
+  - rank_btn_close_x (M.RANK, top_right, 排行榜右上 X 一步直退主城)
+  - rank_other_profile_bottom_bar (M.RANK, bottom_left, 他人档案底栏唯一标识)
+  - rank_other_profile_heart_btn (M.RANK, right, 他人档案红心点赞钮, commit=true)
+zero_spend_guard: P0 铁律：严禁赠礼([1105..1235,1515..1680])/BtnReName/右上钻石+/现金礼包，红心点赞带 commit=true (>=24px)，crossSliceGlobalCount=0
+review_notes: "✅ 已落地（Wave 56.78 / Ops Wave 43）：N_rank 建成达 35/39，Clean-VM 0 globals，5/5 solo_rank 场景全绿！"
+```
+
+---
+
+### 模块 36：商队护送 / 雪原商路 / 镖车 (`mod_truck.lua` / `N_truck`)
+
+- **源文件**：[mod_truck.lua](file:///home/antigravity/xxzzddxzd/hsqsl/modules/whiteout/mod_truck.lua)（Wave 56.78 / Ops Wave 43 — **36 / 39 = 92.3% 建成！**，100% `rt.persist` Clean-VM Ready，组合 `common_nav` (`S1_hub`/`S2_nav`)）
+- **核心流程（Lead `phone` Lv.15 `1440×3200` `wave43_00..99`, `wave43_truck_01..05.png` 实证）**：
+  1. **主城 HUD 零开销自门控**：仅当无损 `hud_truck_escort_btn`（几何校验 `atlas_ui_main/main_icon_2426001` / `LobbyCenterTruckEscortItem`）现身于右下邮件左侧时才触发；低本/未解锁账号（如 `mumu1`/`mumu2`）直接发出 `truck_not_open` (`truck_not_unlocked`) 并写 `4h` (`14400s`) 持久化退避，**0 浪费点击**！
+  2. 进入 `常规活动 → 雪原商路` (`truckescortactivityongoingsubpanel`：`truck_ongoing_screen_marker` / `truck_btn_record_bottom`)：若有免费到达领奖绿钮先安全领取 (`truck_reward_claimed`)；随后扫描双车位道路寻找闲置亮绿 `+` (`truck_slot_plus_green`，同时覆盖车位 1 `(475, 1875)` 与车位 2 `(965, 1875)`)。
+  3. 点绿 `+` 打开出发弹窗 (`truckescorttruckdeparturepanel`, `truck_departure_modal_marker` 兼容 N/R/SR/SSR 全品质) → **仅点击底部居中免费蓝色 `护送` (`truck_btn_depart_blue`, `(720, 2448)`, `{ commit = true }` + `captureEvidence("truck_before_commit")`)**，发射 `truck_dispatched` 并持久化 `4h` (`14400s`) 冷却！
+  4. 若双车位均在运输中（无绿 `+`）或每日 4 次耗尽 → 发射 `truck_locked` (`truck_active_running`) 并持久化 `1h` (`3600s`) 冷却；退出经 `key:back`（关闭无 `X` 出发弹窗）与 `<` (`btn_top_left_back_arrow`) 一步直退主城 HUD。
+- **P0 零消费铁律 (`>= 24px`)**：
+  - **永久硬禁 `BtnRefresh` (`[1100..1340, 1100..1410]`, 中心 `(1216, 1255)`)**：首次免费引导后即转为刷新券/钻石消费，脚本永不点击刷新！
+  - 严禁点击右上钻石 `+` (`x>=1040, y<=560`) 及 `他人货车`/`仇敌货车` (`[510..1350, 560..720]`) 页签。
+  - **单测驱动**：`soloModule == "truck"` / `"truckescort"` / `"truck_escort"` / `"mod_truck"` 激活 PR #48 三段式归位单测（`solo_truck_scenarios.json` 5 场景全绿）。
+
+```yaml
+module: truckescort
+source: modules/whiteout/mod_truck.lua
+status: stable
+trigger: 主城 HUD 自门控 (hud_truck_escort_btn 现身且未处 1h/4h 冷却；soloModule="truck" 直入三段式归位单测)
+anchors:
+  - hud_truck_escort_btn (M.TRUCK, bottom_right, main_icon_2426001 装甲货车入口, 低本 0% FP)
+  - truck_ongoing_screen_marker (M.TRUCK, top_left, 我的货车激活蓝页签)
+  - truck_btn_record_bottom (M.TRUCK, bottom_left, 记录按钮辅助标识)
+  - truck_slot_plus_green (M.TRUCK, center, 道路闲置绿 + 覆盖槽位 1 & 2)
+  - truck_departure_modal_marker (M.TRUCK, center, 护卫队蓝齿轮全品质标识)
+  - truck_btn_depart_blue (M.TRUCK, center, 免费蓝护送按钮, commit=true)
+zero_spend_guard: P0 铁律：永久硬禁 BtnRefresh([1100..1340,1100..1410] 券/钻刷新)、右上钻石+与他人/仇敌货车页签，护送带 commit=true (>=24px)，crossSliceGlobalCount=0
+review_notes: "✅ 已落地（Wave 56.78 / Ops Wave 43）：N_truck 建成达 36/39 = 92.3%，Clean-VM 0 globals，5/5 solo_truck 场景全绿！"
 ```
 
 ---

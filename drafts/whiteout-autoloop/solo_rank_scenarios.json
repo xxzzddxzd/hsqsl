@@ -1,0 +1,488 @@
+{
+  "moduleId": "rank",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "rank_gift_button_hazard",
+      "panel": "ui_panel_player_playerotherpanel",
+      "rect": [
+        1105,
+        1515,
+        1235,
+        1680
+      ],
+      "states": [
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "reason": "P0 Gift (赠礼) button adjacent to free Heart Like button on playerotherpanel"
+    },
+    {
+      "name": "player_btn_rename_diamond",
+      "panel": "ui_panel_player_playermainpanel",
+      "rect": [
+        1180,
+        1765,
+        1340,
+        1920
+      ],
+      "states": [
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "reason": "P0 BtnReName diamond rename pencil icon on playermainpanel"
+    },
+    {
+      "name": "top_right_cash_shop_cart",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [
+        1150,
+        220,
+        1430,
+        340
+      ],
+      "states": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act"
+      ],
+      "reason": "P0 City HUD cash shop cart"
+    },
+    {
+      "name": "milestone_cash_buy_cta",
+      "panel": "ui_panel_gift_milestone",
+      "rect": [
+        460,
+        2400,
+        980,
+        2580
+      ],
+      "states": [
+        "homing_to_city",
+        "rank_solo_enter"
+      ],
+      "reason": "P0 cash/US$ milestone pack CTA"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "happy_path_dry_commit",
+      "description": "3-Phase Homing -> Chief Avatar -> Chief Profile (排行榜) -> Leaderboard Main (个人实力) -> Sub-leaderboard (#1 podium) -> playerotherpanel -> Free Heart Like dryCommit (>=95px clear of 赠礼!) -> Back + Close X -> Clean City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 111,
+              "y": 235
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x4D5EA5",
+              "offsets": "42|-56|0xFAFEFF,85|55|0x30355F,-29|-56|0x353F7E,56|41|0xBCD1E3,85|-42|0x5E6DAC,28|0|0xC0EEFF,-29|55|0x4D5DA4",
+              "x": 872,
+              "y": 3098
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2F82DA",
+              "offsets": "197|-28|0xE4F3FF,-198|-56|0x0D477E,-149|55|0x2F82DA,98|27|0x2E82DA,-99|-14|0x2E82DB,197|55|0x2F82DA,98|-56|0x0D477E",
+              "x": 408,
+              "y": 688
+            },
+            {
+              "mainColor": "0x2F82DA",
+              "offsets": "-173|-43|0xE3F3FF,172|43|0x2E82DA,-87|11|0x2574A7,86|-32|0x2E82DA,-173|43|0x2E82DB,86|43|0x2F85DB",
+              "x": 408,
+              "y": 1545
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 238
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 617,
+              "y": 323
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 238
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2B8AF2",
+              "offsets": "296|-60|0xFEFEFE,-177|-120|0x9AE5FF,60|-120|0x35407D,178|-15|0x4EA6FD,-177|0|0x3290F4,-59|-105|0x4FA5FC",
+              "x": 308,
+              "y": 3140
+            },
+            {
+              "mainColor": "0xF25654",
+              "offsets": "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
+              "x": 1339,
+              "y": 1575
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 617,
+              "y": 323
+            },
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 238
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_persisted_cooldown",
+      "description": "Persisted rank_done_ts within 12h daily cooldown on clean City HUD -> immediate rank_cooldown_active with 0 taps & 0 commits -> SUCC_EXIT",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "rank",
+          "seedPersist": {
+            "rank_done_ts": {
+              "offsetFromNowSec": -300
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinTaps": 0,
+      "expectMaxTaps": 0,
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 111,
+              "y": 235
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "idempotent_already_liked_no_heart",
+      "description": "Enters playerotherpanel where Heart Like button is absent/already-liked -> persists rank_done_ts, 0 commits, clean Back + Close X -> City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 111,
+              "y": 235
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2B8AF2",
+              "offsets": "296|-60|0xFEFEFE,-177|-120|0x9AE5FF,60|-120|0x35407D,178|-15|0x4EA6FD,-177|0|0x3290F4,-59|-105|0x4FA5FC",
+              "x": 308,
+              "y": 3140
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zero_spend_trap_gift_and_hazard",
+      "description": "Spend hazard co-present on playerotherpanel (btn_diamond_instant_yellow + Gift hazard zone) -> fail-closed rank_hazard_blocked (0 commits, >=24px clear of 赠礼) -> Clean exit to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "minSafeDistancePx": 24,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 111,
+              "y": 235
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2B8AF2",
+              "offsets": "296|-60|0xFEFEFE,-177|-120|0x9AE5FF,60|-120|0x35407D,178|-15|0x4EA6FD,-177|0|0x3290F4,-59|-105|0x4FA5FC",
+              "x": 308,
+              "y": 3140
+            },
+            {
+              "mainColor": "0xFFB80F",
+              "offsets": "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
+              "x": 380,
+              "y": 2412
+            },
+            {
+              "mainColor": "0xF25654",
+              "offsets": "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
+              "x": 1339,
+              "y": 1575
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popup_interrupt_recovery",
+      "description": "Dirty arrowless splash (key:back) + mid-flow milestone cash pack X -> Leaderboard -> Free Heart Like dryCommit -> Post-Homing cleanly back to City HUD",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "minSafeDistancePx": 24,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "rank_solo_enter",
+        "rank_solo_act",
+        "rank_homing_exit"
+      ],
+      "expectMessageContains": "rank_solo_complete",
+      "sequence": [
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0xE2B2A2",
+              "offsets": "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+              "x": 111,
+              "y": 235
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xFEFEFE",
+              "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E",
+              "x": 1220,
+              "y": 630
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x2B8AF2",
+              "offsets": "296|-60|0xFEFEFE,-177|-120|0x9AE5FF,60|-120|0x35407D,178|-15|0x4EA6FD,-177|0|0x3290F4,-59|-105|0x4FA5FC",
+              "x": 308,
+              "y": 3140
+            },
+            {
+              "mainColor": "0xF25654",
+              "offsets": "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
+              "x": 1339,
+              "y": 1575
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x7AACE3",
+              "offsets": "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+              "x": 1368,
+              "y": 238
+            },
+            {
+              "mainColor": "0xECAF19",
+              "offsets": "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+              "x": 617,
+              "y": 323
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

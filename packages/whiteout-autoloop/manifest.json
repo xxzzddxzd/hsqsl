@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.77（Wave 56.77 Ops Wave 42 — P1 ISS-bac21c24/hsqsl#87 regular_events 30m(1800s) 检查冷却 + >=1h(3600s) 持久化空访/付费页签退避与 ranked_events 联动耦合 + rt.shouldRun/rt.getModuleParam 接入 + P1 ISS-fce37b84/hsqsl#85 daily_missions 720p 淡入/切页等待、空日常探测成长页与 >=30m 退避 + world_gather 720p 无损放大镜锚点(13/13 TP, 0/1,391 FP)/入图缓冲/搜矿重试/闪帧恢复 + research:tab1 灰锁确认 research_tab_skipped 归类 busy_lock 与建楼开建保锁；430 锚点、30/30 套件 150/150 场景全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.77",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.78（Wave 56.78 Ops Wave 43 — Phase 2 叶子模块 34/39 -> 36/39 (92.3%)：新增零消费 N_rank (mod_rank.lua 排行榜每日免费点赞, 9 无损跨分辨率锚点, P0 硬隔离赠礼>=93px + 12h rt.persist 冷却) 与 N_truck (mod_truck.lua 商队护送/雪原商路, 6 无损锚点, 主城 HUD 自门控低本 0 点击 + P0 永久硬禁 BtnRefresh 券/钻刷新 + 1h/4h 冷却)，完整保留 Wave 56.77 全部稳定性与运营策略；445 锚点、32/32 套件 160/160 场景全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.78",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.77（Wave 56.77 Ops Wave 42 candidate：ISS-bac21c24 regular_events 30m 冷却+>=1h退避与 ranked_events 联动 + ISS-fce37b84 daily_missions 720p 稳定化 + world_gather 720p 检索与忙态修复 + research:tab1 灰锁 busy_lock 归类，30/30 套件 150/150 全绿）",
-    "successCondition": "Resolves P1 ISS-bac21c24 / hsqsl#87 (gmide.conditions.json regular_events cooldownSec=1800 policyHash=592b96b46b647b2c preserving all 11 prior overrides verbatim, rt.shouldRun/rt.getModuleParam/rt.markModuleCondition wiring, >=3600s empty/paid-tab backoff + ranked_events coupling + paid_tab_policy_denied), P1 ISS-fce37b84 / hsqsl#85 (daily_missions 720p fade/growth-switch settle, empty-daily Growth tab probe, 2-miss enter tolerance, >=1800s cond_cd:daily_missions backoff), world_gather 720p empties (lossless world_btn_search_magnifier_720p 13/13 TP 0/1,391 FP across 1,404 PNGs + pre-dispatch queue_full + 2-tick hud_world_btn retry + 1-tick World Map settle + sSearch reopen retry), and research:tab1 mumu1 empties (non-premature prereq lock preservation on cityUpgradesStarted, 3600s busy per-tab TTL, research_tab_skipped busy_lock on verified grey-locked tabs); verbatim gmide.economy.json policyHash 81c8d3a8c31a9c82, 30/30 suites (150/150 scenarios) PASS, crossSliceGlobalCount=0, strictly zero diamond/cash spend (SUCC_EXIT).",
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.78（Wave 56.78 Ops Wave 43 candidate：Phase 2 34/39 -> 36/39 新增 N_rank + N_truck，445 锚点，32/32 套件 160/160 全绿，0 消费）",
+    "successCondition": "Ships N_rank (mod_rank.lua, 9 M.RANK lossless anchors, >=93px clear of Gift hazard, 12h rt.persist cooldown) and N_truck (mod_truck.lua, 6 M.TRUCK lossless anchors, HUD self-gating 0-tap on lower-Lv accounts, P0 hard-ban on BtnRefresh ticket/diamond refresh, 1h/4h rt.persist cooldown) advancing Phase 2 leaf completion 34/39 -> 36/39 (92.3%); preserves all Wave 56.77 fixes, gmide.economy.json (81c8d3a8c31a9c82) & gmide.conditions.json (592b96b46b647b2c) verbatim, 32/32 solo suites (160/160 scenarios) PASS, crossSliceGlobalCount=0, strictly zero diamond/cash spend (SUCC_EXIT).",
     "failurePolicy": "Abort with FAILED_EXIT + screenshot on unrecoverable app launch failure, maxIdleRounds (default 18), K=8 ring-buffer oscillation, or visual stagnation watchdog."
   },
   "runtimeContract": {
@@ -929,6 +929,9 @@
     "world_btn_search_magnifier_day": {
       "bundled": true
     },
+    "world_btn_search_magnifier_720p": {
+      "bundled": true
+    },
     "world_search_tab_wood": {
       "bundled": true
     },
@@ -1319,7 +1322,49 @@
     "trials_achievement_popup_marker": {
       "bundled": true
     },
-    "world_btn_search_magnifier_720p": {
+    "rank_hud_chief_avatar_frost": {
+      "bundled": true
+    },
+    "player_btn_rank_bottom": {
+      "bundled": true
+    },
+    "rank_main_screen_marker": {
+      "bundled": true
+    },
+    "rank_card_personal_power": {
+      "bundled": true
+    },
+    "rank_card_furnace_level": {
+      "bundled": true
+    },
+    "rank_sublist_screen_marker": {
+      "bundled": true
+    },
+    "rank_btn_close_x": {
+      "bundled": true
+    },
+    "rank_other_profile_heart_btn": {
+      "bundled": true
+    },
+    "rank_other_profile_bottom_bar": {
+      "bundled": true
+    },
+    "hud_truck_escort_btn": {
+      "bundled": true
+    },
+    "truck_ongoing_screen_marker": {
+      "bundled": true
+    },
+    "truck_btn_record_bottom": {
+      "bundled": true
+    },
+    "truck_slot_plus_green": {
+      "bundled": true
+    },
+    "truck_departure_modal_marker": {
+      "bundled": true
+    },
+    "truck_btn_depart_blue": {
       "bundled": true
     }
   },
@@ -1329,7 +1374,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796693993542,
+    "verifiedAt": 1796700574486,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1338,15 +1383,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1230115,
-      "uncompactedBytes": 1884892,
-      "savedBytes": 654777,
-      "savedPct": 34.74,
-      "jsonPayloadBytes": 1291428,
+      "rawBytes": 1277401,
+      "uncompactedBytes": 1959415,
+      "savedBytes": 682014,
+      "savedPct": 34.81,
+      "jsonPayloadBytes": 1341172,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 61.58,
+      "utilizationPct": 63.95,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1378,9 +1423,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu2_20261208_021409_2083",
-    "promotedAt": "2026-12-08T02:25:48.477Z",
+    "verifiedRunId": "mumu2_20261208_041510_0d7a",
+    "promotedAt": "2026-12-08T04:20:48.690Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1)."
+    "qaNotes": "Ops Wave 43 v1.50.78 independent 3-device L2 QA PASS (Phase 2 34/39->36/39: N_rank mod_rank.lua + N_truck mod_truck.lua, 445 lossless anchors, 32/32 solo suites 160/160 PASS, Clean-VM 0 globals, 0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_034949_5ecc + solo N_rank/N_truck L3+L4 (35659->35659 d0, 0 issues, 6 frames archived to Golden Corpus); mumu1 1440x2560 mumu1_20261208_040245_f0e9 + solo N_truck 0-tap self-gate & N_rank 16:9 fail-closed (8938->8938 d0, 0 issues); mumu2 720x1280 mumu2_20261208_041510_0d7a + solo N_truck 0-tap self-gate & N_rank 720p fail-closed (13374->13374 d0, 0 issues)."
   }
 }

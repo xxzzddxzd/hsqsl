@@ -4648,6 +4648,213 @@ M.TRIALS = {
     },
 }
 
+-- Wave 56.78 (Ops Wave 43 / N_rank): Daily Leaderboard Free Like (`排行榜每日免费点赞` — `playermainpanel` -> `rankpanel` -> `ranklstpanel` -> `playerotherpanel`).
+-- All 9 anchors extracted strictly via `anchor_extract` from lossless 1440x3200 projection PNGs (`wave43_01_live_hud.png`, `wave43_rank_01..04b.png`),
+-- with explicit `capture`, 9-zone `attach`, and `strictRegion = true` for 1440x3200 / 1440x2560 / 720x1280 safety; P0 hard-guarded away from `赠礼` (`[1115..1225, 1525..1665]`).
+M.RANK = {
+    -- Frost-resilient top-left Chief Avatar portrait (`1440x3200` -50°C/-70°C frost + `1440x2560` + `720x1280` 6/6 TP).
+    rank_hud_chief_avatar_frost = {
+        mainColor = "0xE2B2A2",
+        offsets = "33|-11|0x60535E,-55|21|0xF6FFFF,22|43|0x6994BD,11|21|0xA08789,-33|43|0xF3D8CA,11|-43|0xC79C8E",
+        region = { 14, 15, 195, 330 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -15, -3 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    -- Chief Profile (`领主档案` / `playermainpanel`) bottom bar `排行榜` trophy button (`tapOffset = { 28, 7 }` -> `(900, 3105)`).
+    player_btn_rank_bottom = {
+        mainColor = "0x4D5EA5",
+        offsets = "42|-56|0xFAFEFF,85|55|0x30355F,-29|-56|0x353F7E,56|41|0xBCD1E3,85|-42|0x5E6DAC,28|0|0xC0EEFF,-29|55|0x4D5DA4",
+        region = { 790, 2995, 1010, 3200 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 28, 7 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    -- Leaderboard main (`排行榜` / `rankpanel`) 3-band dark-navy + snow-cap + shield-blue `联盟实力` top (`attach = "top"`, 0% overlap with Research tabs).
+    rank_main_screen_marker = {
+        mainColor = "0x2F82DA",
+        offsets = "197|-28|0xE4F3FF,-198|-56|0x0D477E,-149|55|0x2F82DA,98|27|0x2E82DA,-99|-14|0x2E82DB,197|55|0x2F82DA,98|-56|0x0D477E",
+        region = { 100, 440, 715, 810 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 17 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Kingdom-independent `个人实力` snow-capped blue shield header (`tapOffset = { 0, 250 }` -> card center `(408, 1795)`).
+    rank_card_personal_power = {
+        mainColor = "0x2F82DA",
+        offsets = "-173|-43|0xE3F3FF,172|43|0x2E82DA,-87|11|0x2574A7,86|-32|0x2E82DA,-173|43|0x2E82DB,86|43|0x2F85DB",
+        region = { 130, 1320, 680, 1660 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 250 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Kingdom-independent `大熔炉等级` snow-capped blue shield header (`tapOffset = { -1, 250 }` -> card center `(1032, 1795)`).
+    rank_card_furnace_level = {
+        mainColor = "0x2F82DA",
+        offsets = "-173|-43|0xE4F3FF,172|43|0x2F82DA,-87|43|0x2574AA,86|-32|0x2F82DA,-173|43|0x2E82DA,-87|-32|0x2E82DA",
+        region = { 760, 1320, 1310, 1660 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, 250 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Kingdom-independent sub-leaderboard (`ranklstpanel`) Rank #1 gold hex medal (`tapOffset = { 103, 397 }` -> Rank #1 podium `(720, 720)`).
+    rank_sublist_screen_marker = {
+        mainColor = "0xECAF19",
+        offsets = "-89|-26|0x15395F,-67|67|0xB41717,-44|-13|0xFFF6D1,-11|67|0xF55555,-33|40|0xFEE74D,-67|0|0xC56D1D",
+        region = { 470, 140, 670, 460 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 103, 397 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Leaderboard (`rankpanel` & `ranklstpanel`) top-right Close `X` (`attach = "top_right"`, 1-tap clean exit straight to City HUD).
+    rank_btn_close_x = {
+        mainColor = "0x7AACE3",
+        offsets = "-42|-62|0x003562,20|-41|0xD0F4F5,31|0|0x3E669C,-42|0|0x254F86,-21|-20|0x608BBF,10|-20|0x95BFEF,-42|-41|0x0F3D6E",
+        region = { 1285, 30, 1439, 300 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, -18 },
+        capture = { 1440, 3200 },
+        attach = "top_right",
+    },
+    -- Other-player profile (`playerotherpanel`) red Heart Like button (strictly inside heart, above dynamic count; gated by `rank_other_profile_bottom_bar`, >=105px clear of `赠礼`).
+    rank_other_profile_heart_btn = {
+        mainColor = "0xF25654",
+        offsets = "-45|-32|0x485294,-45|32|0x252B50,0|32|0xC43746,-36|-8|0xF8908D,9|-16|0xF27071,-27|16|0xEE4D4E",
+        region = { 1240, 1340, 1420, 1740 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -9, 5 },
+        capture = { 1440, 3200 },
+        attach = "right",
+    },
+    -- Other-player profile (`playerotherpanel`) bottom bar (`拜访海岛` / `查看联盟`, 0% overlap with own `playermainpanel`).
+    rank_other_profile_bottom_bar = {
+        mainColor = "0x2B8AF2",
+        offsets = "296|-60|0xFEFEFE,-177|-120|0x9AE5FF,60|-120|0x35407D,178|-15|0x4EA6FD,-177|0|0x3290F4,-59|-105|0x4FA5FC",
+        region = { 10, 2960, 730, 3200 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 42, -60 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+}
+
+-- Wave 56.78 (Ops Wave 43 / N_truck): Truck Escort (`商队护送 / 雪原商路 / 镖车` — `LobbyCenterTruckEscortItem` -> `truckescortactivityongoingsubpanel` -> `truckescorttruckdeparturepanel`).
+-- All 6 anchors extracted strictly via `anchor_extract` from lossless 1440x3200 projection PNGs (`wave43_00..99`, `wave43_truck_01..05.png`);
+-- P0 ZERO-SPEND: HARD-BANNED from ever tapping `BtnRefresh` (`[1125..1305, 1145..1365]`, ticket/diamond refresh!); ONLY taps free green `+` & free blue `护送` (`BtnDepart`).
+M.TRUCK = {
+    -- City HUD bottom-right armored snow-truck entry (`main_icon_2426001` / `LobbyCenterTruckEscortItem`, 0% FP on lower-Lv accounts without Truck Escort).
+    hud_truck_escort_btn = {
+        mainColor = "0xFFAE21",
+        offsets = "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
+        region = { 1010, 2610, 1220, 2835 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -35, -39 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- `雪原商路` (`truckescortactivityongoingsubpanel`) active `我的货车` blue tab header (`attach = "top_left"`).
+    truck_ongoing_screen_marker = {
+        mainColor = "0x7BA9FF",
+        offsets = "74|-49|0x1A2333,-74|-61|0xFEFEFE,-148|12|0x7BA9FF,148|12|0x7BA8FF,0|-85|0x78A4F9,-148|-85|0x7AA8FE",
+        region = { 60, 420, 540, 750 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, -39 },
+        capture = { 1440, 3200 },
+        attach = "top_left",
+    },
+    -- `雪原商路` bottom-left `记录` button (secondary unique marker for `truckescortactivityongoingsubpanel`, `attach = "bottom_left"`).
+    truck_btn_record_bottom = {
+        mainColor = "0x475066",
+        offsets = "39|-92|0xFDFDFE,0|-37|0x9C9FA7,-52|55|0x626C7F,-52|-92|0x3D4A67,52|55|0x616B7F,0|-18|0xD3D4D7,-52|18|0x7E899E",
+        region = { 85, 2870, 290, 3165 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, -21 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
+    -- Idle road truck slot bright green `+` (`attach = "center"`, spans both Slot 1 `(475, 1875)` and Slot 2 `(965, 1875)`).
+    truck_slot_plus_green = {
+        mainColor = "0x6EFF8D",
+        offsets = "-26|-18|0x049723,34|34|0x7D594C,0|-35|0x40CF63,-35|8|0x4C843B,-18|34|0x758D65,34|-18|0x56613E",
+        region = { 300, 1520, 1140, 2220 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, 2 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Truck Departure modal (`truckescorttruckdeparturepanel`) `护卫队` blue gear marker (grade-invariant across N/R/SR/SSR).
+    truck_departure_modal_marker = {
+        mainColor = "0x0673E9",
+        offsets = "10|-62|0xFFFFFF,-42|10|0x96A4BF,41|-31|0x4EA5FC,-11|-73|0x9AE1FD,-21|-31|0x3587CE,31|0|0x73AEED",
+        region = { 1145, 1810, 1340, 2040 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, -31 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Free blue `护送` (`BtnDepart`) + adjacent `协助部队` badge context on `truckescorttruckdeparturepanel` (`commit = true`, >1,100px clear of paid `BtnRefresh`).
+    truck_btn_depart_blue = {
+        mainColor = "0x4EA6FD",
+        offsets = "-327|85|0x04398A,327|-85|0xD2E1E7,-164|-64|0x4FA5FC,245|85|0xD5E3EC,-327|-64|0x4FA5FC,-164|85|0x04398A,327|21|0x81A9E1",
+        region = { 350, 2295, 1330, 2600 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -120, 3 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -4662,6 +4869,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS, M.RANK, M.TRUCK)
 
 return M
