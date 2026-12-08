@@ -4755,6 +4755,18 @@ tapOffset = { 30, 25 },
 capture = { 1440, 3200 },
 attach = "bottom_right",
 },
+explore_idle_chest_full = {
+mainColor = "0xB5F953",
+offsets = "-75|-109|0x552C13,-75|54|0x25B756,-75|-27|0x87C2F6,75|27|0xFEFEFE,-56|-136|0xBB7338,-37|-82|0x8F5127",
+region = { 1089, 1459, 1331, 1796 },
+similarity = 89,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 20, 43 },
+capture = { 1440, 2560 },
+attach = "bottom_right",
+},
 btn_explore_claim_chest = {
 mainColor = "0x26B857",
 offsets = "44|-47|0xFEFEFE,-178|-81|0x25B756,178|11|0x26B857,-44|-70|0x7F8781,0|-70|0x10401D",
@@ -7654,6 +7666,188 @@ capture = { 1440, 3200 },
 attach = "center",
 },
 }
+M.MOBILIZATION = {
+mobilization_tab_inactive = {
+mainColor = "0x957FFD",
+offsets = "32|-26|0x336499,6|-21|0xFBF9FF,-13|-10|0x795DB1,25|6|0x2E5B8D,0|-21|0xD0B3FD,-20|11|0x336399",
+region = { 30, 88, 690, 255 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 6, 3 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_screen_marker = {
+mainColor = "0xDC67E4",
+offsets = "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1",
+region = { 470, 495, 640, 650 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -162, 9 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_milestone_btn_red = {
+mainColor = "0xFF1E1F",
+offsets = "-39|36|0xF2F3F3,-5|42|0x34100A,-5|0|0xFF1E1F,0|48|0x571706,-39|0|0x39130B,0|24|0x37120B",
+region = { 610, 400, 710, 565 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -25, 26 },
+capture = { 720, 1280 },
+attach = "top_right",
+},
+mobilization_milestone_modal_marker = {
+mainColor = "0x6288C2",
+offsets = "-32|103|0x9DCDF9,-32|-15|0x4D6C9B,20|59|0xB6D7F7,-32|29|0xDAE6F6,13|103|0x9ECDF8,-12|73|0xAED3F8",
+region = { 22, 118, 126, 314 },
+similarity = 92,
+minScore = 0.96,
+fallback = false,
+strictRegion = true,
+tapOffset = { -10, 38 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_milestone_claim_all_green = {
+mainColor = "0x25B756",
+offsets = "-114|69|0xDAE6F6,114|58|0x05831D,-85|-12|0x25B756,85|-12|0x25B756,-57|46|0x25B756,57|46|0x25B756",
+region = { 184, 1006, 536, 1168 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, 22 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_milestone_modal_close_x = {
+mainColor = "0x6892CD",
+offsets = "-25|30|0xDAE6F6,25|-31|0x618BCB,-25|-31|0x6892CD,6|-23|0xC5DCFF,-25|0|0x648ECC,25|7|0x6590CC",
+region = { 614, 114, 714, 231 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 3, -18 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_task_wolf_exclusive = {
+mainColor = "0xFAB437",
+offsets = "-31|16|0x26201F,-46|64|0x7F7174,-15|16|0xFFFAF3,-46|48|0xBDB4BA,8|64|0xFAB73A,-23|48|0x4E453A",
+region = { 40, 585, 680, 1255 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -28, 67 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_task_wolf_public = {
+mainColor = "0xB39CDE",
+offsets = "-14|-56|0x2D2823,-28|-21|0x827267,7|-42|0xFDF6F0,0|-28|0xDDCDBF,21|-14|0x594F45,-28|0|0x9C9195",
+region = { 40, 585, 680, 1255 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -14, 5 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_task_gather_meat_safe = {
+mainColor = "0x56FF49",
+offsets = "-81|-19|0xB39CDE,-47|31|0x0F293C,-35|-19|0xA66F72,-47|0|0xF3EAE4,-12|12|0x8F5D3D,11|12|0x56FF49",
+region = { 40, 585, 680, 1265 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -30, -13 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_hazard_gem_card = {
+mainColor = "0x1A8EE6",
+offsets = "-17|-32|0xFFFFFF,-17|0|0x72DBFB,17|0|0x0E51A5,-5|10|0xB39CDE,-11|-16|0x3ECBF6,-28|10|0x0A6BD8",
+region = { 40, 480, 680, 1255 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -6, -22 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_hazard_gift_card = {
+mainColor = "0x329EE5",
+offsets = "31|-59|0xF7AB4F,-23|-51|0x723643,8|-9|0xC9F1FF,31|0|0x0B4DA2,8|-42|0xFF83C7,-16|-9|0xBC8120",
+region = { 40, 480, 680, 1255 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, -34 },
+capture = { 720, 1280 },
+attach = "top",
+},
+mobilization_buy_confirm_guard = {
+mainColor = "0x6590CC",
+offsets = "27|33|0x171319,-36|33|0xDAE6F6,27|-16|0x343030,-36|0|0x628CCB,-18|-8|0xC5DCFF,9|-33|0x618BCB",
+region = { 579, 402, 711, 526 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -12, -14 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_quest_modal_marker = {
+mainColor = "0xE7B1FF",
+offsets = "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6",
+region = { 288, 708, 384, 788 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 13, -9 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_quest_accept_blue = {
+mainColor = "0x0573E8",
+offsets = "-29|-46|0xFEFEFE,112|-74|0x6CB3FC,-113|-9|0x4FA5FC,84|0|0x0573E8,-57|0|0x0573E8,28|-65|0x4FA5FC",
+region = { 196, 756, 696, 892 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -1, -39 },
+capture = { 720, 1280 },
+attach = "center",
+},
+mobilization_quest_modal_close_x = {
+mainColor = "0x648ECC",
+offsets = "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC",
+region = { 600, 382, 710, 480 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 1, 14 },
+capture = { 720, 1280 },
+attach = "center",
+},
+}
 function M.merge(...)
 local out = {}
 local n = select("#", ...)
@@ -7667,7 +7861,7 @@ end
 end
 return out
 end
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS, M.RANK, M.TRUCK)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS, M.RANK, M.TRUCK, M.MOBILIZATION)
 return M
 end
 package.loaded["whiteout.common_nav"] = nil
@@ -10983,6 +11177,8 @@ cityReentryTries = 0,
 wrongSubscreenExits = 0,
 chestOpenTries = 0,
 chestSettleTicks = 0,
+chestMissTicks = 0,
+chestClaimedThisFlow = false,
 chestDone = false,
 quickDeployed = false,
 deployWait = 0,
@@ -10993,6 +11189,7 @@ sawLiveCombat = false,
 postCombatNoUiTicks = 0,
 inCombatCritical = false,
 battlesWon = 0,
+exitReason = nil,
 exitTicks = 0,
 exitLoops = 0,
 }
@@ -11022,10 +11219,19 @@ end
 if anchors and anchors.explore_idle_chest_720p and r.exists("explore_idle_chest_720p", { quiet = true }) then
 return "explore_idle_chest_720p"
 end
+if anchors and anchors.explore_idle_chest_full and r.exists("explore_idle_chest_full", { quiet = true }) then
+return "explore_idle_chest_full"
+end
 return nil
 end
 local function isExploreChestReady(r)
 local _, _, chestCdSec = M.readExplorePolicy(r, opts)
+local emptyUntil = tonumber(nav.persistGet(r, "explore_chest_empty_until_ts")) or 0
+if emptyUntil > os.time() then
+return false, math.max(1, math.floor(emptyUntil - os.time()))
+elseif emptyUntil > 0 then
+nav.persistDelete(r, "explore_chest_empty_until_ts")
+end
 local lastTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
 if lastTs <= 0 then return true, chestCdSec end
 return (os.time() - lastTs) >= chestCdSec, chestCdSec
@@ -11036,6 +11242,8 @@ local nowTs = os.time()
 local prevTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
 local elapsedSec = (prevTs > 0) and math.max(0, nowTs - prevTs) or 0
 nav.persistSet(r, "explore_last_chest_ts", nowTs)
+nav.persistDelete(r, "explore_chest_empty_until_ts")
+st.chestClaimedThisFlow = true
 if summary then
 summary.exploreChestClaimed = true
 end
@@ -11054,6 +11262,8 @@ st.cityReentryTries = 0
 st.wrongSubscreenExits = 0
 st.chestOpenTries = 0
 st.chestSettleTicks = 0
+st.chestMissTicks = 0
+st.chestClaimedThisFlow = false
 st.chestDone = false
 st.quickDeployed = false
 st.deployWait = 0
@@ -11064,6 +11274,7 @@ st.sawLiveCombat = false
 st.postCombatNoUiTicks = 0
 st.inCombatCritical = false
 st.battlesWon = 0
+st.exitReason = nil
 st.exitTicks = 0
 st.exitLoops = 0
 tracker.inExploreCombat = false
@@ -11268,8 +11479,15 @@ st.chestDone = true
 end
 elseif not st.chestDone and (hasExploreHubHeader(r)
 or r.exists("btn_explore_battle", { quiet = true })) then
+if st.chestMissTicks < 1 then
+st.chestMissTicks = st.chestMissTicks + 1
+r.heartbeat("explore_chest_retry")
+r.sleep(450)
+return
+end
 st.chestDone = true
-r.trace("explore_chest_empty", {})
+nav.persistSet(r, "explore_chest_empty_until_ts", os.time() + 1800)
+r.trace("explore_chest_empty", { backoffSec = 1800 })
 end
 if st.chestDone then
 local _, _, _, allowStagePush, minHours = M.readExplorePolicy(r, opts)
@@ -11286,6 +11504,9 @@ elapsedSec = sliceElapsed,
 limitSec = maxSliceExploreStageSec,
 chestDone = st.chestDone == true,
 })
+if st.battlesWon == 0 and not st.chestClaimedThisFlow then
+st.exitReason = "late_slice_standby"
+end
 st.exitTicks = 0
 return sExit
 end
@@ -11296,8 +11517,14 @@ reason = "defeat_cooldown_active",
 remainingSec = math.max(1, math.floor(defeatUntil - os.time())),
 chestDone = st.chestDone == true,
 })
+if st.battlesWon == 0 and not st.chestClaimedThisFlow then
+st.exitReason = "defeat_cooldown_standby"
+end
 elseif not chestOnly and not allowStagePush then
 r.trace("explore_stage_push_disabled", { idleChestMinHours = minHours })
+if st.battlesWon == 0 and not st.chestClaimedThisFlow then
+st.exitReason = "stage_push_disabled_standby"
+end
 end
 st.exitTicks = 0
 return sExit
@@ -11595,7 +11822,7 @@ leaveCombatCritical(r)
 st.sawLiveCombat = false
 st.postCombatNoUiTicks = 0
 if nav.isInCity(r, anchors) then
-return finishFlow(r, "exploration_complete")
+return finishFlow(r, st.exitReason or "exploration_complete")
 end
 st.exitLoops = st.exitLoops + 1
 if st.exitLoops >= 10 then
@@ -37058,6 +37285,1090 @@ return sHoming
 end
 return M
 end
+package.loaded["whiteout.mod_mobilization"] = nil
+package.preload["whiteout.mod_mobilization"] = function(...)
+local nav = require("whiteout.common_nav")
+local sharedEventClaim = require("whiteout.shared_event_claim")
+local M = {}
+local MOBILIZATION_COOLDOWN_SEC = 10800
+local MOBILIZATION_NOT_OPEN_COOLDOWN_SEC = 14400
+local MOBILIZATION_HAZARD_ANCHORS = {
+"mobilization_buy_confirm_guard",
+"modal_cash_shop_header",
+"modal_first_topup_banner",
+"modal_first_topup_close_x",
+"modal_milestone_pack_close_x",
+"btn_diamond_instant_yellow",
+"btn_instant_finish_diamond_bottom",
+"btn_buy_use_yellow",
+"modal_get_more_header",
+"modal_hire_builder_queue",
+"lucky_wheel_paid_spin_guard",
+}
+local MOBILIZATION_SAFE_TASK_ANCHORS = {
+"mobilization_task_wolf_exclusive",
+"mobilization_task_wolf_public",
+"mobilization_task_gather_meat_safe",
+}
+local MOBILIZATION_BOARD_CLAIM_ANCHORS = {
+"btn_event_claim_green_16x9",
+"btn_event_claim_green",
+"btn_claim_green",
+}
+local function pointToRectDist(px, py, rect)
+local x1, y1, x2, y2 = rect[1], rect[2], rect[3], rect[4]
+local dx = 0
+if px < x1 then dx = x1 - px elseif px > x2 then dx = px - x2 end
+local dy = 0
+if py < y1 then dy = y1 - py elseif py > y2 then dy = py - y2 end
+return math.sqrt(dx * dx + dy * dy)
+end
+local function getDeviceDims(r)
+local sx, sy = r.getScale()
+sx = sx or 1.0
+sy = sy or 1.0
+local devW = math.floor(1440 * sx + 0.5)
+local devH = math.floor(3200 * sy + 0.5)
+if type(r.getScreenSize) == "function" then
+local sw, sh = r.getScreenSize()
+if tonumber(sw) and tonumber(sw) > 0 and tonumber(sh) and tonumber(sh) > 0 then
+devW, devH = tonumber(sw), tonumber(sh)
+end
+elseif type(getScreenSize) == "function" then
+local ok, sw, sh = pcall(getScreenSize)
+if ok and tonumber(sw) and tonumber(sw) > 0 and tonumber(sh) and tonumber(sh) > 0 then
+devW, devH = tonumber(sw), tonumber(sh)
+end
+end
+return devW, devH, sx, sy
+end
+local function computeAnchorTapXY(r, anchors, name, px, py, m)
+local spec = anchors and anchors[name]
+local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+local ox = (spec and spec.tapOffset and spec.tapOffset[1]) or 0
+local oy = (spec and spec.tapOffset and spec.tapOffset[2]) or 0
+return px + ox * sx, py + oy * sy
+end
+function M.persistCooldown(r, cooldownSec)
+local cd = tonumber(cooldownSec) or MOBILIZATION_COOLDOWN_SEC
+nav.persistSet(r, "mobilization_done_ts", os.time())
+nav.persistSet(r, "mobilization_cooldown_sec", cd)
+return cd
+end
+function M.isOnCooldown(r, defaultSec)
+local lastTs = tonumber(nav.persistGet(r, "mobilization_done_ts")) or 0
+if lastTs <= 0 then
+return false, 0
+end
+local cd = tonumber(nav.persistGet(r, "mobilization_cooldown_sec")) or tonumber(defaultSec) or MOBILIZATION_COOLDOWN_SEC
+local rem = (lastTs + cd) - os.time()
+if rem > 0 then
+return true, math.floor(rem)
+end
+return false, 0
+end
+function M.findEventsHubEntry(r, anchors)
+if not anchors then return false, nil end
+if anchors.hud_btn_events_regular and r.exists("hud_btn_events_regular", { quiet = true }) then
+return true, "hud_btn_events_regular"
+end
+return sharedEventClaim.hasEventHudEntry(r, anchors)
+end
+function M.isSpendHazardPresent(r, anchors, opts)
+opts = opts or {}
+if not anchors then return false, nil end
+local list = opts.hazardAnchors or MOBILIZATION_HAZARD_ANCHORS
+for i = 1, #list do
+local name = list[i]
+if anchors[name] and r.exists(name, { quiet = true }) then
+return true, name
+end
+end
+return sharedEventClaim.isPaidPassHazardPresent(r, anchors, { paidHazardAnchors = list })
+end
+function M.isQuestDetailHazardPresent(r, anchors)
+if not anchors then return false, nil end
+if anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+return true, "mobilization_buy_confirm_guard"
+end
+if anchors.mobilization_hazard_gem_card and r.exists("mobilization_hazard_gem_card", { quiet = true }) then
+return true, "mobilization_hazard_gem_card"
+end
+if anchors.mobilization_hazard_gift_card and r.exists("mobilization_hazard_gift_card", { quiet = true }) then
+return true, "mobilization_hazard_gift_card"
+end
+return M.isSpendHazardPresent(r, anchors)
+end
+function M.isMilestoneModalOpen(r, anchors)
+if not anchors then return false end
+if nav.isOnCityOrWorldHud(r, anchors) then return false end
+return (anchors.mobilization_milestone_modal_marker and r.exists("mobilization_milestone_modal_marker", { quiet = true }))
+or false
+end
+function M.isQuestDetailModalOpen(r, anchors)
+if not anchors then return false end
+if nav.isOnCityOrWorldHud(r, anchors) then return false end
+if anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+return false
+end
+return (anchors.mobilization_quest_modal_marker and r.exists("mobilization_quest_modal_marker", { quiet = true }))
+or false
+end
+function M.isMobilizationScreen(r, anchors)
+if not anchors then return false end
+if nav.isOnCityOrWorldHud(r, anchors) then return false end
+return (anchors.mobilization_screen_marker and r.exists("mobilization_screen_marker", { quiet = true }))
+or M.isMilestoneModalOpen(r, anchors)
+or M.isQuestDetailModalOpen(r, anchors)
+or false
+end
+local function isUnalliedScreen(r, anchors)
+if not anchors then return false end
+return (anchors.alliance_join_screen_marker and r.exists("alliance_join_screen_marker", { quiet = true }))
+or (anchors.modal_alliance_welcome_banner and r.exists("modal_alliance_welcome_banner", { quiet = true }))
+or false
+end
+local function isSafeMobilizationTap(r, anchors, tx, ty, opts)
+opts = opts or {}
+local devW, devH, sx, sy = getDeviceDims(r)
+local minScale = math.min(sx, sy)
+local safeMargin = (tonumber(opts.minSafeMarginPx) or 24) * minScale
+local notchY = ((devH / math.max(1, devW)) > 1.95) and (130 * sx) or 0
+if tx >= (1040 * sx) and ty <= (240 * sx + notchY) then
+return false, "top_right_diamond_zone"
+end
+local btnAddRect = { 464 * sx, 1010 * sx + notchY, 610 * sx, 1156 * sx + notchY }
+if opts.allowBoardTap ~= false and pointToRectDist(tx, ty, btnAddRect) < safeMargin then
+return false, "mobilization_btn_add_guard"
+end
+local ticketBuyRect = { 980 * sx, 1010 * sx + notchY, 1380 * sx, 1156 * sx + notchY }
+if opts.allowBoardTap ~= false and pointToRectDist(tx, ty, ticketBuyRect) < safeMargin then
+return false, "mobilization_ticket_buy_guard"
+end
+if opts.checkBoardCardHazards and anchors then
+local cardHalfW = 92 * sx
+local cardHalfH = 110 * sx
+local cardHazards = { "mobilization_hazard_gem_card", "mobilization_hazard_gift_card" }
+for i = 1, #cardHazards do
+local hName = cardHazards[i]
+if anchors[hName] then
+local hx, hy = r.find(hName, { quiet = true })
+if hx and hy then
+local hRect = { hx - cardHalfW, hy - cardHalfH, hx + cardHalfW, hy + cardHalfH }
+if pointToRectDist(tx, ty, hRect) < safeMargin then
+return false, hName .. "_proximity"
+end
+end
+end
+end
+end
+if type(opts.paidHazardRects) == "table" then
+for i = 1, #opts.paidHazardRects do
+local hr = opts.paidHazardRects[i]
+if type(hr) == "table" and #hr >= 4 then
+local scaled = { hr[1] * sx, hr[2] * sy, hr[3] * sx, hr[4] * sy }
+if pointToRectDist(tx, ty, scaled) < safeMargin then
+return false, "paid_hazard_proximity"
+end
+end
+end
+end
+return true, nil
+end
+local function dismissMobilizationModal(r, anchors, tracker, delayMs)
+if anchors.mobilization_buy_confirm_guard
+and r.tapAnchor("mobilization_buy_confirm_guard", { quiet = true, afterMs = delayMs + 450 }) then
+r.resetStagnation()
+return true, "buy_confirm_close_x"
+end
+if anchors.mobilization_milestone_modal_close_x
+and r.tapAnchor("mobilization_milestone_modal_close_x", { quiet = true, afterMs = delayMs + 450 }) then
+r.resetStagnation()
+return true, "milestone_close_x"
+end
+if anchors.mobilization_quest_modal_close_x
+and r.tapAnchor("mobilization_quest_modal_close_x", { quiet = true, afterMs = delayMs + 450 }) then
+r.resetStagnation()
+return true, "quest_close_x"
+end
+if anchors.modal_get_more_close_x
+and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delayMs + 450 }) then
+r.resetStagnation()
+return true, "milestone_close_x_fallback"
+end
+if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+return true, "nav_close"
+end
+return false, nil
+end
+local function swipeEventTabStrip(r, direction, delayMs)
+local devW, devH, sx = getDeviceDims(r)
+local notchY = ((devH / math.max(1, devW)) > 1.95) and (130 * sx) or 0
+local y = math.floor(285 * sx + notchY + 0.5)
+local xLeft = math.floor(220 * sx + 0.5)
+local xRight = math.floor(1180 * sx + 0.5)
+if direction == "left_to_right" then
+r.swipe(xLeft, y, xRight, y, 380, { raw = true, afterMs = delayMs + 550 })
+else
+r.swipe(xRight, y, xLeft, y, 380, { raw = true, afterMs = delayMs + 550 })
+end
+r.resetStagnation()
+end
+local function scrollTaskBoardDown(r, delayMs)
+local devW, devH, sx = getDeviceDims(r)
+local x = math.floor(devW * 0.78 + 0.5)
+local y1 = math.floor(devH * 0.88 + 0.5)
+local y2 = math.floor(devH * 0.52 + 0.5)
+if y1 <= y2 + math.floor(160 * sx) then
+y1 = math.floor(devH * 0.90 + 0.5)
+y2 = math.floor(devH * 0.50 + 0.5)
+end
+r.swipe(x, y1, x, y2, 420, { raw = true, afterMs = delayMs + 550 })
+r.resetStagnation()
+end
+function M.stepMobilization(r, anchors, tracker, state, opts)
+state = state or {}
+opts = opts or {}
+local summary = opts.summary
+local commitFlag = opts.commit ~= false
+local delayMs = tonumber(opts.delayMs) or (tracker and tracker.actionDelayMs) or 650
+local labelPrefix = tostring(opts.labelPrefix or "mobilization")
+local maxBoardScrolls = tonumber(opts.maxBoardScrolls) or 1
+local maxSafeCardTries = tonumber(opts.maxSafeCardTries) or 2
+state.actions = state.actions or 0
+state.rewardsClaimed = state.rewardsClaimed or 0
+state.tasksAccepted = state.tasksAccepted or 0
+state.dryCommits = state.dryCommits or 0
+state.milestoneChecked = state.milestoneChecked == true
+state.milestoneModalExpected = state.milestoneModalExpected == true
+state.openedSafeCard = state.openedSafeCard == true
+state.taskAcceptedOrBusy = state.taskAcceptedOrBusy == true
+state.safeCardTries = state.safeCardTries or 0
+state.boardScrolls = state.boardScrolls or 0
+if anchors and anchors.mobilization_buy_confirm_guard
+and r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+r.trace("mobilization_hazard_blocked", { hazard = "mobilization_buy_confirm_guard", phase = "step" })
+dismissMobilizationModal(r, anchors, tracker, delayMs)
+return "hazard_blocked", "mobilization_buy_confirm_guard"
+end
+local hazardHit, hazardName = M.isSpendHazardPresent(r, anchors, opts)
+if hazardHit then
+r.trace("mobilization_hazard_blocked", { hazard = hazardName, phase = "step" })
+return "hazard_blocked", hazardName
+end
+if isUnalliedScreen(r, anchors) then
+M.persistCooldown(r, MOBILIZATION_COOLDOWN_SEC)
+r.trace("mobilization_locked", { reason = "unallied", cooldownSec = MOBILIZATION_COOLDOWN_SEC })
+return "locked", "unallied"
+end
+if anchors and anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }) then
+r.tap(720, 3050, { attach = "bottom", label = labelPrefix .. "_dismiss_reward", afterMs = delayMs + 350 })
+r.resetStagnation()
+r.trace("mobilization_dismiss_reward_banner", { anchor = "prompt_tap_to_exit" })
+return "dismissed_banner", "prompt_tap_to_exit"
+end
+if anchors and anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true }) then
+r.tap(720, 3050, { attach = "bottom", label = labelPrefix .. "_dismiss_banner", afterMs = delayMs + 350 })
+r.resetStagnation()
+r.trace("mobilization_dismiss_reward_banner", { anchor = "banner_chapter_reward" })
+return "dismissed_banner", "banner_chapter_reward"
+end
+if M.isMilestoneModalOpen(r, anchors) then
+if state.rewardsClaimed < 1 and anchors.mobilization_milestone_claim_all_green then
+local px, py, m = r.find("mobilization_milestone_claim_all_green", { quiet = true })
+if px then
+local tx, ty = computeAnchorTapXY(r, anchors, "mobilization_milestone_claim_all_green", px, py, m)
+local safeOk, unsafeReason = isSafeMobilizationTap(r, anchors, tx, ty, {
+allowBoardTap = false,
+paidHazardRects = opts.paidHazardRects,
+minSafeMarginPx = opts.minSafeMarginPx,
+})
+if not safeOk then
+r.trace("mobilization_hazard_blocked", { reason = unsafeReason, anchor = "mobilization_milestone_claim_all_green" })
+return "hazard_blocked", unsafeReason
+end
+if type(r.captureEvidence) == "function"
+and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+r.captureEvidence("mobilization_before_milestone_claim", {
+anchor = "mobilization_milestone_claim_all_green",
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+})
+end
+local ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = commitFlag,
+anchor = "mobilization_milestone_claim_all_green",
+label = labelPrefix .. "_milestone_claim_all",
+afterMs = delayMs + 750,
+})
+if ok then
+r.resetStagnation()
+state.milestoneChecked = true
+if tag == "dry_commit" then
+state.rewardsClaimed = state.rewardsClaimed + 1
+state.dryCommits = state.dryCommits + 1
+r.trace("mobilization_dry_commit", {
+kind = "milestone_claim_all",
+anchor = "mobilization_milestone_claim_all_green",
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+})
+return "milestone_dry_commit", "mobilization_milestone_claim_all_green"
+end
+state.rewardsClaimed = state.rewardsClaimed + 1
+state.actions = state.actions + 1
+if summary then
+summary.mobilizationRewards = (summary.mobilizationRewards or 0) + 1
+end
+r.trace("mobilization_reward_claimed", {
+source = "milestone_claim_all",
+anchor = "mobilization_milestone_claim_all_green",
+count = state.rewardsClaimed,
+})
+return "reward_claimed", "milestone_claim_all"
+end
+end
+end
+state.milestoneChecked = true
+dismissMobilizationModal(r, anchors, tracker, delayMs)
+return "modal_closed", "milestone_modal"
+end
+local onMainBoardNow = anchors and anchors.mobilization_screen_marker
+and r.exists("mobilization_screen_marker", { quiet = true }) or false
+if onMainBoardNow then
+state.milestoneModalExpected = false
+elseif state.milestoneModalExpected and state.milestoneChecked then
+if (anchors.mobilization_milestone_modal_close_x
+and r.exists("mobilization_milestone_modal_close_x", { quiet = true }))
+or (anchors.modal_get_more_close_x
+and r.exists("modal_get_more_close_x", { quiet = true })) then
+local closedOk, closeTag = dismissMobilizationModal(r, anchors, tracker, delayMs)
+if closedOk then
+r.trace("mobilization_milestone_post_claim_close", { via = closeTag })
+return "modal_closed", "milestone_modal_post_claim"
+end
+end
+end
+if M.isQuestDetailModalOpen(r, anchors) then
+local detailHaz, detailHazName = M.isQuestDetailHazardPresent(r, anchors)
+if detailHaz then
+r.trace("mobilization_hazard_blocked", { hazard = detailHazName, phase = "quest_detail_popup" })
+state.openedSafeCard = false
+dismissMobilizationModal(r, anchors, tracker, delayMs)
+return "hazard_blocked", detailHazName
+end
+local px, py, m = nil, nil, nil
+if anchors.mobilization_quest_accept_blue then
+px, py, m = r.find("mobilization_quest_accept_blue", { quiet = true })
+end
+if not px then
+state.openedSafeCard = false
+state.taskAcceptedOrBusy = true
+dismissMobilizationModal(r, anchors, tracker, delayMs)
+r.trace("mobilization_task_already_active", { anchor = state.openedSafeAnchor or "unknown" })
+return "task_already_active", "no_accept_btn"
+end
+if (state.openedSafeCard or opts.allowDirectDetailAccept == true)
+and state.tasksAccepted < 1 and not state.taskAcceptedOrBusy then
+local tx, ty = computeAnchorTapXY(r, anchors, "mobilization_quest_accept_blue", px, py, m)
+local safeOk, unsafeReason = isSafeMobilizationTap(r, anchors, tx, ty, {
+allowBoardTap = false,
+paidHazardRects = opts.paidHazardRects,
+minSafeMarginPx = opts.minSafeMarginPx,
+})
+if not safeOk then
+r.trace("mobilization_hazard_blocked", { reason = unsafeReason, anchor = "mobilization_quest_accept_blue" })
+state.openedSafeCard = false
+dismissMobilizationModal(r, anchors, tracker, delayMs)
+return "hazard_blocked", unsafeReason
+end
+if type(r.captureEvidence) == "function"
+and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+r.captureEvidence("mobilization_before_task_accept", {
+anchor = state.openedSafeAnchor or "mobilization_quest_accept_blue",
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+})
+end
+local ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = commitFlag,
+anchor = "mobilization_quest_accept_blue",
+label = labelPrefix .. "_quest_accept",
+afterMs = delayMs + 750,
+})
+if ok then
+r.resetStagnation()
+state.openedSafeCard = false
+if tag == "dry_commit" then
+state.tasksAccepted = state.tasksAccepted + 1
+state.dryCommits = state.dryCommits + 1
+r.trace("mobilization_dry_commit", {
+kind = "task_accept",
+taskAnchor = state.openedSafeAnchor or "safe_task",
+anchor = "mobilization_quest_accept_blue",
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+})
+return "task_dry_commit", state.openedSafeAnchor or "safe_task"
+end
+state.tasksAccepted = state.tasksAccepted + 1
+state.actions = state.actions + 1
+if summary then
+summary.mobilizationTasks = (summary.mobilizationTasks or 0) + 1
+end
+r.trace("mobilization_task_accepted", {
+taskAnchor = state.openedSafeAnchor or "safe_task",
+anchor = "mobilization_quest_accept_blue",
+count = state.tasksAccepted,
+})
+return "task_accepted", state.openedSafeAnchor or "safe_task"
+end
+end
+state.openedSafeCard = false
+dismissMobilizationModal(r, anchors, tracker, delayMs)
+return "modal_closed", "quest_detail_modal"
+end
+if not M.isMobilizationScreen(r, anchors) then
+return "waiting", "not_on_mobilization_screen"
+end
+if not state.milestoneChecked and anchors.mobilization_milestone_btn_red then
+local px, py, m = r.find("mobilization_milestone_btn_red", { quiet = true })
+if px then
+local tx, ty = computeAnchorTapXY(r, anchors, "mobilization_milestone_btn_red", px, py, m)
+local safeOk, unsafeReason = isSafeMobilizationTap(r, anchors, tx, ty, {
+allowBoardTap = true,
+paidHazardRects = opts.paidHazardRects,
+minSafeMarginPx = opts.minSafeMarginPx,
+})
+if safeOk and r.tap(tx, ty, {
+raw = true,
+commit = false,
+anchor = "mobilization_milestone_btn_red",
+label = labelPrefix .. "_open_milestone",
+afterMs = delayMs + 700,
+}) then
+state.milestoneChecked = true
+state.milestoneModalExpected = true
+r.resetStagnation()
+r.trace("mobilization_open_milestone", {})
+return "milestone_opened", "mobilization_milestone_btn_red"
+elseif not safeOk then
+r.trace("mobilization_hazard_blocked", { reason = unsafeReason, anchor = "mobilization_milestone_btn_red" })
+return "hazard_blocked", unsafeReason
+end
+end
+end
+local devW, devH, sx = getDeviceDims(r)
+local notchY = ((devH / math.max(1, devW)) > 1.95) and (130 * sx) or 0
+local boardTopY = 1170 * sx + notchY
+for i = 1, #MOBILIZATION_BOARD_CLAIM_ANCHORS do
+local cName = MOBILIZATION_BOARD_CLAIM_ANCHORS[i]
+if anchors[cName] then
+local cx, cy, cm = r.find(cName, { quiet = true })
+if cx and cy and cy >= boardTopY then
+local tx, ty = computeAnchorTapXY(r, anchors, cName, cx, cy, cm)
+local safeOk = isSafeMobilizationTap(r, anchors, tx, ty, {
+allowBoardTap = true,
+checkBoardCardHazards = true,
+paidHazardRects = opts.paidHazardRects,
+minSafeMarginPx = opts.minSafeMarginPx,
+})
+if safeOk then
+if type(r.captureEvidence) == "function"
+and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+r.captureEvidence("mobilization_before_board_claim", {
+anchor = cName,
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+})
+end
+local ok, tag = r.tap(tx, ty, {
+raw = true,
+commit = commitFlag,
+anchor = cName,
+label = labelPrefix .. "_board_claim",
+afterMs = delayMs + 700,
+})
+if ok then
+r.resetStagnation()
+if tag == "dry_commit" then
+state.rewardsClaimed = state.rewardsClaimed + 1
+state.dryCommits = state.dryCommits + 1
+r.trace("mobilization_dry_commit", { kind = "board_claim", anchor = cName })
+return "milestone_dry_commit", cName
+end
+state.rewardsClaimed = state.rewardsClaimed + 1
+state.actions = state.actions + 1
+if summary then
+summary.mobilizationRewards = (summary.mobilizationRewards or 0) + 1
+end
+r.trace("mobilization_reward_claimed", { source = "board_task_complete", anchor = cName })
+return "reward_claimed", cName
+end
+end
+end
+end
+end
+if state.tasksAccepted < 1 and not state.taskAcceptedOrBusy and state.safeCardTries < maxSafeCardTries then
+local safeCards = opts.safeTaskAnchors or MOBILIZATION_SAFE_TASK_ANCHORS
+for i = 1, #safeCards do
+local tName = safeCards[i]
+if anchors[tName] then
+local px, py, m = r.find(tName, { quiet = true })
+if px then
+local tx, ty = computeAnchorTapXY(r, anchors, tName, px, py, m)
+local safeOk, unsafeReason = isSafeMobilizationTap(r, anchors, tx, ty, {
+allowBoardTap = true,
+checkBoardCardHazards = true,
+paidHazardRects = opts.paidHazardRects,
+minSafeMarginPx = opts.minSafeMarginPx,
+})
+if safeOk then
+if r.tap(tx, ty, {
+raw = true,
+commit = false,
+anchor = tName,
+label = labelPrefix .. "_open_safe_" .. tName,
+afterMs = delayMs + 700,
+}) then
+state.openedSafeCard = true
+state.openedSafeAnchor = tName
+state.safeCardTries = state.safeCardTries + 1
+r.resetStagnation()
+r.trace("mobilization_open_safe_card", { anchor = tName, attempt = state.safeCardTries })
+return "opened_safe_card", tName
+end
+else
+r.trace("mobilization_hazard_blocked", { reason = unsafeReason, anchor = tName, phase = "board_scan" })
+end
+end
+end
+end
+if state.boardScrolls < maxBoardScrolls then
+state.boardScrolls = state.boardScrolls + 1
+scrollTaskBoardDown(r, delayMs)
+r.trace("mobilization_board_scrolled", { scroll = state.boardScrolls })
+return "board_scrolled", "scroll_" .. tostring(state.boardScrolls)
+end
+end
+M.persistCooldown(r, MOBILIZATION_COOLDOWN_SEC)
+if state.actions > 0 or state.dryCommits > 0 then
+return "completed", (state.dryCommits > 0 and "dry_commit_complete" or "actions_done")
+end
+r.trace("mobilization_no_tasks", {
+cooldownSec = MOBILIZATION_COOLDOWN_SEC,
+scrolls = state.boardScrolls,
+alreadyActive = state.taskAcceptedOrBusy == true,
+})
+return "no_tasks", (state.taskAcceptedOrBusy and "task_already_active" or "no_whitelisted_safe_tasks")
+end
+function M.registerMobilizationFlow(rt, tracker, anchors, opts)
+opts = opts or {}
+local prefix = opts.prefix or "loop_mobilization"
+local nextState = opts.nextState
+local summary = opts.summary
+local onDone = opts.onDone
+local delay = (tracker and tracker.actionDelayMs) or 650
+local maxTabSwipes = tonumber(opts.maxTabSwipes) or 3
+local maxActTicks = tonumber(opts.maxActTicks) or 14
+local sEnter = prefix .. "_enter"
+local sAct = prefix .. "_act"
+local sExit = prefix .. "_exit"
+local st = {
+enterTries = 0,
+entryMissTicks = 0,
+tabTapped = false,
+tabSwipes = 0,
+tabConfirmedAbsent = false,
+waitTicks = 0,
+actTicks = 0,
+exitTicks = 0,
+outcome = "mobilization_not_open",
+cooldownSec = MOBILIZATION_COOLDOWN_SEC,
+work = {},
+}
+local function resetFlow()
+st.enterTries = 0
+st.entryMissTicks = 0
+st.tabTapped = false
+st.tabSwipes = 0
+st.tabConfirmedAbsent = false
+st.waitTicks = 0
+st.actTicks = 0
+st.exitTicks = 0
+st.outcome = "mobilization_not_open"
+st.cooldownSec = MOBILIZATION_COOLDOWN_SEC
+st.work = {}
+end
+local function finish(r, reason)
+local finalReason = reason or st.outcome or "mobilization_no_tasks"
+local rewards = st.work.rewardsClaimed or 0
+local tasks = st.work.tasksAccepted or 0
+local actions = st.work.actions or 0
+local cdSec = st.cooldownSec or MOBILIZATION_COOLDOWN_SEC
+if finalReason == "mobilization_not_open" then
+if st.tabConfirmedAbsent then
+cdSec = MOBILIZATION_NOT_OPEN_COOLDOWN_SEC
+M.persistCooldown(r, cdSec)
+else
+cdSec = 180
+end
+else
+M.persistCooldown(r, cdSec)
+end
+r.trace("mobilization_done", {
+reason = finalReason,
+rewards = rewards,
+tasks = tasks,
+actions = actions,
+cooldownSec = cdSec,
+tabConfirmedAbsent = st.tabConfirmedAbsent == true,
+})
+if type(onDone) == "function" then
+onDone(r, finalReason, actions, cdSec)
+end
+resetFlow()
+tracker.resetStreak()
+if nextState then return nextState end
+r.succeed("mobilization_complete")
+end
+rt.state(sEnter, function(r)
+if M.isMobilizationScreen(r, anchors) or isUnalliedScreen(r, anchors) then
+st.waitTicks = 0
+st.actTicks = 0
+return sAct
+end
+if anchors.mobilization_tab_inactive and r.exists("mobilization_tab_inactive", { quiet = true }) then
+if not st.tabTapped and r.tapAnchor("mobilization_tab_inactive", { quiet = true, afterMs = delay + 750 }) then
+st.tabTapped = true
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("mobilization_open_tab", { swipes = st.tabSwipes })
+return
+end
+st.waitTicks = st.waitTicks + 1
+if st.waitTicks >= 2 then
+st.outcome = "mobilization_not_open"
+st.tabConfirmedAbsent = false
+r.trace("mobilization_not_open", { reason = "tab_open_timeout", swipes = st.tabSwipes })
+st.exitTicks = 0
+return sExit
+end
+r.sleep(350)
+return
+end
+if sharedEventClaim.isEventHubScreen(r, anchors) then
+if st.tabSwipes < maxTabSwipes then
+st.tabSwipes = st.tabSwipes + 1
+swipeEventTabStrip(r, "right_to_left", delay)
+st.waitTicks = 0
+r.trace("mobilization_tab_sweep", { swipe = st.tabSwipes })
+return
+end
+st.outcome = "mobilization_not_open"
+st.tabConfirmedAbsent = true
+st.cooldownSec = MOBILIZATION_NOT_OPEN_COOLDOWN_SEC
+r.trace("mobilization_not_open", { reason = "tab_not_found", swipes = st.tabSwipes })
+st.exitTicks = 0
+return sExit
+end
+if nav.isInCity(r, anchors) then
+local hasEntry, entryAnchor = M.findEventsHubEntry(r, anchors)
+if hasEntry and entryAnchor and st.enterTries < 2 then
+st.enterTries = st.enterTries + 1
+st.entryMissTicks = 0
+if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 800 }) then
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("mobilization_open_events", { attempt = st.enterTries, anchor = entryAnchor })
+return
+end
+elseif st.enterTries == 0 and st.entryMissTicks < 1 then
+st.entryMissTicks = st.entryMissTicks + 1
+r.heartbeat("mobilization_hud_entry_retry")
+r.sleep(400)
+return
+else
+st.tabConfirmedAbsent = false
+r.trace("mobilization_not_open", { reason = "no_events_hud_entry", persistCooldown = false })
+return finish(r, "mobilization_not_open")
+end
+end
+st.waitTicks = st.waitTicks + 1
+if st.waitTicks >= 4 then
+st.outcome = "mobilization_not_open"
+st.tabConfirmedAbsent = false
+r.trace("mobilization_not_open", { reason = "enter_timeout", persistCooldown = false })
+st.exitTicks = 0
+return sExit
+end
+r.sleep(350)
+end)
+rt.state(sAct, function(r)
+st.actTicks = st.actTicks + 1
+if st.actTicks > maxActTicks then
+st.outcome = ((st.work.actions or 0) > 0) and "completed" or "mobilization_no_tasks"
+st.exitTicks = 0
+return sExit
+end
+local status, detail = M.stepMobilization(r, anchors, tracker, st.work, {
+summary = summary,
+commit = true,
+delayMs = delay,
+labelPrefix = "mobilization",
+})
+if status == "completed" or status == "task_accepted" or status == "task_dry_commit" then
+st.outcome = "completed"
+st.cooldownSec = MOBILIZATION_COOLDOWN_SEC
+r.trace("mobilization_act_finish", { outcome = status, detail = detail })
+st.exitTicks = 0
+return sExit
+elseif status == "no_tasks" then
+st.outcome = "mobilization_no_tasks"
+st.cooldownSec = MOBILIZATION_COOLDOWN_SEC
+r.trace("mobilization_act_finish", { outcome = status, detail = detail })
+st.exitTicks = 0
+return sExit
+elseif status == "locked" then
+st.outcome = "mobilization_locked"
+st.cooldownSec = MOBILIZATION_COOLDOWN_SEC
+r.trace("mobilization_act_finish", { outcome = status, detail = detail })
+st.exitTicks = 0
+return sExit
+elseif status == "hazard_blocked" then
+st.outcome = "mobilization_hazard_blocked"
+st.cooldownSec = MOBILIZATION_COOLDOWN_SEC
+r.trace("mobilization_act_finish", { outcome = status, detail = detail })
+st.exitTicks = 0
+return sExit
+elseif status == "waiting" then
+st.waitTicks = st.waitTicks + 1
+if st.waitTicks >= 3 then
+local hadProgress = ((st.work.actions or 0) > 0
+or (st.work.rewardsClaimed or 0) > 0
+or (st.work.tasksAccepted or 0) > 0
+or (st.work.dryCommits or 0) > 0)
+if hadProgress then
+st.outcome = "completed"
+st.cooldownSec = MOBILIZATION_COOLDOWN_SEC
+r.trace("mobilization_act_finish", { outcome = "completed", detail = "board_wait_timeout_after_progress" })
+else
+st.outcome = "mobilization_not_open"
+st.tabConfirmedAbsent = false
+r.trace("mobilization_not_open", { reason = "board_wait_timeout", persistCooldown = false })
+end
+st.exitTicks = 0
+return sExit
+end
+r.sleep(350)
+return
+end
+st.waitTicks = 0
+end)
+rt.state(sExit, function(r)
+if nav.isInCity(r, anchors) then
+return finish(r, st.outcome)
+end
+st.exitTicks = st.exitTicks + 1
+if st.exitTicks > 10 then
+return finish(r, st.outcome or "exit_timeout")
+end
+if M.isMilestoneModalOpen(r, anchors)
+or M.isQuestDetailModalOpen(r, anchors)
+or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true })) then
+if dismissMobilizationModal(r, anchors, tracker, delay) then
+return
+end
+end
+if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "mobilization_exit" }) then
+if not nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+r.key("back", { afterMs = delay + 450 })
+end
+end
+end)
+return sEnter
+end
+function M.registerSoloTestFlow(rt, tracker, anchors, opts)
+opts = opts or {}
+local delay = (tracker and tracker.actionDelayMs) or 650
+local maxPreHomingSteps = tonumber(opts.maxPreHomingSteps) or 8
+local maxPostHomingSteps = tonumber(opts.maxPostHomingSteps) or 10
+local maxTabSwipes = tonumber(opts.maxTabSwipes) or 2
+local maxActTicks = tonumber(opts.maxActTicks) or 14
+local sHoming = "homing_to_city"
+local sEnter = "mobilization_solo_enter"
+local sAct = "mobilization_solo_act"
+local sExit = "mobilization_homing_exit"
+local st = {
+homingSteps = 0,
+homingIdleSteps = 0,
+enterTries = 0,
+entryMissTicks = 0,
+tabTapped = false,
+tabSwipes = 0,
+waitTicks = 0,
+actTicks = 0,
+exitSteps = 0,
+exitIdleSteps = 0,
+outcome = "unknown",
+work = {},
+}
+local function resetSoloState()
+st.homingSteps = 0
+st.homingIdleSteps = 0
+st.enterTries = 0
+st.entryMissTicks = 0
+st.tabTapped = false
+st.tabSwipes = 0
+st.waitTicks = 0
+st.actTicks = 0
+st.exitSteps = 0
+st.exitIdleSteps = 0
+st.outcome = "unknown"
+st.work = {}
+end
+local function exitOneStep(r)
+if anchors and anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }) then
+r.tap(720, 3050, { attach = "bottom", label = "mobilization_solo_exit_dismiss_reward", afterMs = delay + 350 })
+r.resetStagnation()
+return true, "dismiss_reward_banner"
+end
+if M.isMilestoneModalOpen(r, anchors)
+or M.isQuestDetailModalOpen(r, anchors)
+or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true })) then
+local ok, tag = dismissMobilizationModal(r, anchors, tracker, delay)
+if ok then
+return true, tag
+end
+end
+if anchors.modal_upgrade_close_x and (tracker._closeXStreak or 0) < 2
+and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
+tracker._closeXStreak = (tracker._closeXStreak or 0) + 1
+return true, "close_x"
+end
+if anchors.btn_top_left_back_arrow and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 550 }) then
+tracker._closeXStreak = 0
+return true, "back_arrow"
+end
+if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+return true, "nav_back"
+end
+return false, "waiting"
+end
+rt.state(sHoming, function(r)
+if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+st.homingSteps = 0
+st.homingIdleSteps = 0
+st.enterTries = 0
+st.entryMissTicks = 0
+st.tabTapped = false
+st.tabSwipes = 0
+st.waitTicks = 0
+st.actTicks = 0
+st.work = {}
+tracker._closeXStreak = 0
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("mobilization_pre_homing_city", { phase = "phase0" })
+end
+r.trace("mobilization_homing_ready", {})
+return sEnter
+end
+st.homingSteps = st.homingSteps + 1
+if st.homingSteps > maxPreHomingSteps then
+r.trace("mobilization_homing_failed", { steps = st.homingSteps })
+r.fail("HOMING_FAILED")
+return
+end
+local _, exitTag = exitOneStep(r)
+if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+st.homingIdleSteps = st.homingIdleSteps + 1
+if st.homingIdleSteps >= 1 then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+r.trace("homing_key_back_fallback", { steps = st.homingSteps, phase = "pre_homing" })
+end
+else
+st.homingIdleSteps = 0
+end
+end)
+rt.state(sEnter, function(r)
+if M.isMobilizationScreen(r, anchors)
+or isUnalliedScreen(r, anchors)
+or select(1, M.isSpendHazardPresent(r, anchors, opts)) then
+st.waitTicks = 0
+st.actTicks = 0
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("mobilization_entered", {})
+end
+return sAct
+end
+if anchors.mobilization_tab_inactive and r.exists("mobilization_tab_inactive", { quiet = true }) then
+if not st.tabTapped and r.tapAnchor("mobilization_tab_inactive", { quiet = true, afterMs = delay + 750 }) then
+st.tabTapped = true
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("mobilization_solo_open_tab", { swipes = st.tabSwipes })
+return
+end
+st.outcome = "mobilization_not_open"
+r.trace("mobilization_not_open", { reason = "tab_open_timeout" })
+st.exitSteps = 0
+return sExit
+end
+if sharedEventClaim.isEventHubScreen(r, anchors) then
+if st.tabSwipes < maxTabSwipes then
+st.tabSwipes = st.tabSwipes + 1
+swipeEventTabStrip(r, "right_to_left", delay)
+st.waitTicks = 0
+r.trace("mobilization_tab_sweep", { swipe = st.tabSwipes })
+return
+end
+st.outcome = "mobilization_not_open"
+M.persistCooldown(r, MOBILIZATION_NOT_OPEN_COOLDOWN_SEC)
+r.trace("mobilization_not_open", { reason = "tab_not_found", swipes = st.tabSwipes })
+st.exitSteps = 0
+return sExit
+end
+if nav.isInCity(r, anchors) then
+local hasEntry, entryAnchor = M.findEventsHubEntry(r, anchors)
+if hasEntry and entryAnchor and st.enterTries < 2 then
+st.enterTries = st.enterTries + 1
+st.entryMissTicks = 0
+if r.tapAnchor(entryAnchor, { quiet = true, afterMs = delay + 800 }) then
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("mobilization_solo_open_events", { attempt = st.enterTries, anchor = entryAnchor })
+return
+end
+elseif st.enterTries == 0 and st.entryMissTicks < 1 then
+st.entryMissTicks = st.entryMissTicks + 1
+r.heartbeat("mobilization_solo_hud_entry_retry")
+r.sleep(400)
+return
+end
+st.outcome = "mobilization_not_open"
+r.trace("mobilization_not_open", { reason = "no_events_hud_entry", persistCooldown = false })
+st.exitSteps = 0
+return sExit
+end
+st.waitTicks = st.waitTicks + 1
+if st.waitTicks >= 4 then
+st.outcome = "mobilization_not_open"
+r.trace("mobilization_not_open", { reason = "enter_timeout", persistCooldown = false })
+st.exitSteps = 0
+return sExit
+end
+r.sleep(350)
+end)
+rt.state(sAct, function(r)
+st.actTicks = st.actTicks + 1
+if st.actTicks > maxActTicks then
+st.outcome = ((st.work.actions or 0) > 0 or (st.work.dryCommits or 0) > 0) and "completed" or "mobilization_no_tasks"
+st.exitSteps = 0
+return sExit
+end
+local status, detail = M.stepMobilization(r, anchors, tracker, st.work, {
+commit = true,
+delayMs = delay,
+paidHazardRects = opts.paidHazardRects,
+labelPrefix = "mobilization_solo",
+allowDirectDetailAccept = opts.allowDirectDetailAccept,
+})
+if status == "completed" or status == "task_accepted" or status == "task_dry_commit" then
+st.outcome = "completed"
+r.trace("mobilization_solo_act_finish", { outcome = status, detail = detail })
+st.exitSteps = 0
+return sExit
+elseif status == "no_tasks" then
+st.outcome = "mobilization_no_tasks"
+r.trace("mobilization_solo_act_finish", { outcome = status, detail = detail })
+st.exitSteps = 0
+return sExit
+elseif status == "locked" then
+st.outcome = "mobilization_locked"
+r.trace("mobilization_solo_act_finish", { outcome = status, detail = detail })
+st.exitSteps = 0
+return sExit
+elseif status == "hazard_blocked" then
+st.outcome = "mobilization_hazard_blocked"
+r.trace("mobilization_solo_act_finish", { outcome = status, detail = detail })
+st.exitSteps = 0
+return sExit
+elseif status == "waiting" then
+st.waitTicks = st.waitTicks + 1
+if st.waitTicks >= 3 then
+local hadProgress = ((st.work.actions or 0) > 0
+or (st.work.rewardsClaimed or 0) > 0
+or (st.work.tasksAccepted or 0) > 0
+or (st.work.dryCommits or 0) > 0)
+if hadProgress then
+st.outcome = "completed"
+r.trace("mobilization_solo_act_finish", { outcome = "completed", detail = "board_wait_timeout_after_progress" })
+else
+st.outcome = "mobilization_not_open"
+r.trace("mobilization_not_open", { reason = "board_wait_timeout", persistCooldown = false })
+end
+st.exitSteps = 0
+return sExit
+end
+r.sleep(350)
+return
+end
+st.waitTicks = 0
+end)
+rt.state(sExit, function(r)
+if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+local finalOutcome = st.outcome
+local rewards = st.work.rewardsClaimed or 0
+local tasks = st.work.tasksAccepted or 0
+local actions = st.work.actions or 0
+if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
+r.captureEvidence("mobilization_post_homing_city", { outcome = finalOutcome })
+end
+r.trace("mobilization_done", {
+reason = finalOutcome,
+rewards = rewards,
+tasks = tasks,
+actions = actions,
+})
+r.trace("mobilization_solo_done", {
+outcome = finalOutcome,
+rewards = rewards,
+tasks = tasks,
+})
+resetSoloState()
+r.succeed("mobilization_solo_complete:" .. tostring(finalOutcome))
+return
+end
+st.exitSteps = st.exitSteps + 1
+if st.exitSteps > maxPostHomingSteps then
+r.trace("mobilization_post_homing_failed", { steps = st.exitSteps, outcome = st.outcome })
+resetSoloState()
+r.fail("POST_HOMING_FAILED")
+return
+end
+local _, exitTag = exitOneStep(r)
+if exitTag == "waiting" and not nav.isOnCityOrWorldHud(r, anchors) then
+st.exitIdleSteps = st.exitIdleSteps + 1
+if st.exitIdleSteps >= 1 then
+r.key("back", { afterMs = delay + 550 })
+r.resetStagnation()
+r.trace("homing_key_back_fallback", { steps = st.exitSteps, phase = "post_homing" })
+end
+else
+st.exitIdleSteps = 0
+end
+end)
+return sHoming
+end
+return M
+end
 package.loaded["whiteout.mod_autoloop"] = nil
 package.preload["whiteout.mod_autoloop"] = function(...)
 local nav = require("whiteout.common_nav")
@@ -37086,6 +38397,7 @@ local modMacroPlan = require("whiteout.mod_macro_plan")
 local modTrials = require("whiteout.mod_trials")
 local modRank = require("whiteout.mod_rank")
 local modTruck = require("whiteout.mod_truck")
+local modMobilization = require("whiteout.mod_mobilization")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -37318,7 +38630,10 @@ end
 if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
 return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51")
+if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
+return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
+end
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -37352,6 +38667,11 @@ local allowMacroPlan = allowModule("macro_plan", opts.allowMacroPlan)
 local allowTrials = allowModule("trials", opts.allowTrials)
 local allowRank = allowModule("rank", isAutoloopWave40Solo and (opts.allowRank == true) or opts.allowRank)
 local allowTruck = allowModule("truck", isAutoloopWave40Solo and (opts.allowTruck == true) or opts.allowTruck)
+local mobOpt = opts.allowMobilization
+if isAutoloopWave40Solo then
+mobOpt = (opts.allowMobilization == true)
+end
+local allowMobilization = allowModule("mobilization", mobOpt)
 local allowDaily = allowModule("daily", opts.allowDaily)
 local isLegacyWaveSolo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
 local qqDailyOpt = (opts.allowQqDaily ~= false) and (allowDaily or allowArena or allowBankEmbassy)
@@ -37417,6 +38737,8 @@ trialRunsCompleted = 0,
 rankLikes = 0,
 trucksDispatched = 0,
 truckRewardsClaimed = 0,
+mobilizationRewards = 0,
+mobilizationTasks = 0,
 bagItemsUsed = 0,
 skippedFeatures = {},
 dispatched = {
@@ -37440,6 +38762,7 @@ macro_plan = 0,
 trials = 0,
 rank = 0,
 truck = 0,
+mobilization = 0,
 guide = 0,
 barracks = 0,
 bag = 0,
@@ -37532,6 +38855,7 @@ explore = 900,
 arena = 3600,
 rank = 43200,
 truck = 3600,
+mobilization = 10800,
 }
 local POLICY_MODULE_KEY_MAP = {
 gather = "world_gather",
@@ -37545,6 +38869,7 @@ guide = "guide_progression",
 events = "regular_events",
 missions = "daily_missions",
 research = "academy_research",
+mobilization = "mobilization",
 }
 local function isPolicyModuleEnabled(r, key)
 local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -38102,6 +39427,12 @@ end
 return false
 end
 local function isExploreChestReady()
+local emptyUntil = tonumber(nav.persistGet(rt, "explore_chest_empty_until_ts")) or 0
+if emptyUntil > os.time() then
+return false
+elseif emptyUntil > 0 then
+nav.persistDelete(rt, "explore_chest_empty_until_ts")
+end
 local _, _, chestCdSec = modExplore.readExplorePolicy(rt)
 local lastTs = tonumber(nav.persistGet(rt, "explore_last_chest_ts")) or 0
 if lastTs <= 0 then return true end
@@ -38535,6 +39866,20 @@ local cdRounds = math.max(900, math.floor(ttl / 2))
 markCooldown("truck", cdRounds, ttl)
 setEmptyUntil("truck", os.time() + ttl)
 r.trace("truck_cooldown_set", { reason = reason, dispatched = dispatched or 0, cooldownSec = ttl })
+end,
+nextState = hubState,
+summary = summary,
+})
+local sMobilizationEnter = modMobilization.registerMobilizationFlow(rt, tracker, anchors, {
+prefix = "loop_mobilization",
+onDone = function(r, reason, actions, cdSec)
+local ttl = tonumber(cdSec) or 10800
+local cdRounds = math.max(90, math.floor(ttl / 2))
+markCooldown("mobilization", cdRounds, ttl)
+if ttl >= 1800 then
+setEmptyUntil("mobilization", os.time() + ttl)
+end
+r.trace("mobilization_cooldown_set", { reason = reason, actions = actions or 0, cooldownSec = ttl })
 end,
 nextState = hubState,
 summary = summary,
@@ -39882,6 +41227,11 @@ or nav.isAllianceTechScreen(r, anchors)
 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
 return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
 end
+if checkCitySubscreen and allowMobilization and isPolicyModuleEnabled(r, "mobilization")
+and isReady("mobilization") and not modMobilization.isOnCooldown(r)
+and modMobilization.isMobilizationScreen(r, anchors) then
+return dispatchTo(r, "mobilization_resume", sMobilizationEnter, "mobilization", 1800, 10800)
+end
 if onRegularEventsQuick and allowDaily and isPolicyModuleEnabled(r, "events")
 and isReady("events") and not isEventHubBackoffLocked(r) then
 local evCd = math.max(1800, resolvePolicyCooldownSec(r, "events", 1800))
@@ -40377,6 +41727,14 @@ end
 if allowTruck and isReady("truck") and not modTruck.isOnCooldown(r) and modTruck.hasHudTruckEntry(r, anchors) then
 return dispatchTo(r, "truck", sTruckEnter, "truck", 1800, 14400)
 end
+if allowMobilization and isPolicyModuleEnabled(r, "mobilization")
+and isReady("mobilization") and not modMobilization.isOnCooldown(r)
+and (type(r.shouldRun) ~= "function" or select(1, r.shouldRun("mobilization", { quiet = true })))
+and select(1, modMobilization.findEventsHubEntry(r, anchors))
+and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)
+or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))) then
+return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
+end
 cycleCount = cycleCount + 1
 summary.cycles = cycleCount
 if stopWhenIdle or (maxCycles > 0 and cycleCount >= maxCycles) then
@@ -40448,7 +41806,8 @@ and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
 consider("hero", allowHero and isPolicyModuleEnabled(r, "hero"),
 anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
 local exploreStandbyEligible = anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) or false
-if exploreStandbyEligible and exploreLateSlice and not exploreChestReady then
+local hasExploreRedDot = anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) or false
+if exploreStandbyEligible and exploreLateSlice and not (exploreChestReady and hasExploreRedDot) then
 exploreStandbyEligible = false
 if not exploreLateDeferredTraced then
 exploreLateDeferredTraced = true
@@ -40610,6 +41969,7 @@ allowMacroPlan = PARAMS.allowMacroPlan,
 allowTrials = PARAMS.allowTrials,
 allowRank = PARAMS.allowRank,
 allowTruck = PARAMS.allowTruck,
+allowMobilization = PARAMS.allowMobilization,
 allowDaily = PARAMS.allowDaily,
 allowQqDaily = PARAMS.allowQqDaily,
 allowBag = PARAMS.allowBag == true,

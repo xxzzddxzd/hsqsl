@@ -387,6 +387,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         wrongSubscreenExits = 0,
         chestOpenTries = 0,
         chestSettleTicks = 0,
+        chestMissTicks = 0,
+        chestClaimedThisFlow = false,
         chestDone = false,
         quickDeployed = false,
         deployWait = 0,
@@ -397,6 +399,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         postCombatNoUiTicks = 0,
         inCombatCritical = false,
         battlesWon = 0,
+        exitReason = nil,
         exitTicks = 0,
         exitLoops = 0,
     }
@@ -430,13 +433,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if anchors and anchors.explore_idle_chest_720p and r.exists("explore_idle_chest_720p", { quiet = true }) then
             return "explore_idle_chest_720p"
         end
+        -- Wave 56.87 (Ops Wave 52 / mumu1 1440x2560 full-chest fix): At 100% full (8h+), the dark slate circular
+        -- backing disappears and is replaced by a bright radiant ice-blue snowflake halo -> match `explore_idle_chest_full`!
+        if anchors and anchors.explore_idle_chest_full and r.exists("explore_idle_chest_full", { quiet = true }) then
+            return "explore_idle_chest_full"
+        end
         return nil
     end
 
-    -- Wave 56.67 + Wave 56.74 (Wave 51 Operator Policy 63d0fe46a28c1368): Persist `explore_last_chest_ts` in `rt.persist`
-    -- and dynamically enforce `exploration.params.idleChestMinHours` (`6h = 21600s` under Wave 51 policy; `2.5h = 9000s` fallback).
+    -- Wave 56.67 + Wave 56.74 + Wave 56.87: Persist `explore_last_chest_ts` & short `explore_chest_empty_until_ts` (1800s)
+    -- in `rt.persist` and dynamically enforce `exploration.params.idleChestMinHours`.
     local function isExploreChestReady(r)
         local _, _, chestCdSec = M.readExplorePolicy(r, opts)
+        local emptyUntil = tonumber(nav.persistGet(r, "explore_chest_empty_until_ts")) or 0
+        if emptyUntil > os.time() then
+            return false, math.max(1, math.floor(emptyUntil - os.time()))
+        elseif emptyUntil > 0 then
+            nav.persistDelete(r, "explore_chest_empty_until_ts")
+        end
         local lastTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
         if lastTs <= 0 then return true, chestCdSec end
         return (os.time() - lastTs) >= chestCdSec, chestCdSec
@@ -447,6 +461,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local prevTs = tonumber(nav.persistGet(r, "explore_last_chest_ts")) or 0
         local elapsedSec = (prevTs > 0) and math.max(0, nowTs - prevTs) or 0
         nav.persistSet(r, "explore_last_chest_ts", nowTs)
+        nav.persistDelete(r, "explore_chest_empty_until_ts")
+        st.chestClaimedThisFlow = true
         if summary then
             summary.exploreChestClaimed = true
         end
@@ -466,6 +482,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.wrongSubscreenExits = 0
         st.chestOpenTries = 0
         st.chestSettleTicks = 0
+        st.chestMissTicks = 0
+        st.chestClaimedThisFlow = false
         st.chestDone = false
         st.quickDeployed = false
         st.deployWait = 0
@@ -476,6 +494,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.postCombatNoUiTicks = 0
         st.inCombatCritical = false
         st.battlesWon = 0
+        st.exitReason = nil
         st.exitTicks = 0
         st.exitLoops = 0
         tracker.inExploreCombat = false
@@ -710,8 +729,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         elseif not st.chestDone and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
+            -- Wave 56.87 (Ops Wave 52): Wait 1 settle tick (~450ms) before concluding `explore_chest_empty` so a
+            -- momentary chest bounce/sparkle sweep frame never drops a ready idle chest!
+            if st.chestMissTicks < 1 then
+                st.chestMissTicks = st.chestMissTicks + 1
+                r.heartbeat("explore_chest_retry")
+                r.sleep(450)
+                return
+            end
             st.chestDone = true
-            r.trace("explore_chest_empty", {})
+            nav.persistSet(r, "explore_chest_empty_until_ts", os.time() + 1800)
+            r.trace("explore_chest_empty", { backoffSec = 1800 })
         end
 
         -- 4. After idle chest phase: exit cleanly on tick 1 if chestOnly, allowStagePush == false, defeat cooldown active,
@@ -731,6 +759,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     limitSec = maxSliceExploreStageSec,
                     chestDone = st.chestDone == true,
                 })
+                if st.battlesWon == 0 and not st.chestClaimedThisFlow then
+                    st.exitReason = "late_slice_standby"
+                end
                 st.exitTicks = 0
                 return sExit
             end
@@ -741,8 +772,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         remainingSec = math.max(1, math.floor(defeatUntil - os.time())),
                         chestDone = st.chestDone == true,
                     })
+                    if st.battlesWon == 0 and not st.chestClaimedThisFlow then
+                        st.exitReason = "defeat_cooldown_standby"
+                    end
                 elseif not chestOnly and not allowStagePush then
                     r.trace("explore_stage_push_disabled", { idleChestMinHours = minHours })
+                    if st.battlesWon == 0 and not st.chestClaimedThisFlow then
+                        st.exitReason = "stage_push_disabled_standby"
+                    end
                 end
                 st.exitTicks = 0
                 return sExit
@@ -1088,7 +1125,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.postCombatNoUiTicks = 0
 
         if nav.isInCity(r, anchors) then
-            return finishFlow(r, "exploration_complete")
+            return finishFlow(r, st.exitReason or "exploration_complete")
         end
 
         st.exitLoops = st.exitLoops + 1

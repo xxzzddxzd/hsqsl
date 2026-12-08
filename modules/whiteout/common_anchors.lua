@@ -2136,6 +2136,22 @@ M.EXPLORATION = {
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
+    -- Wave 56.87 (Ops Wave 52 / mumu1 1440x2560 `mumu1_02b_explore_hub.png` + `mumu1_02c_explore_hub.png`):
+    -- 100%-full (8h+) Explore Idle Chest replaces its dark slate circular backing with a radiant ice-blue snowflake
+    -- halo (`0x87C2F6`) + lime pill edge (`0xB5F953`), causing legacy `explore_idle_chest*` to miss (`score=0`).
+    -- Verified 2/2 TP on full+sparkle frames and 0/1,811 FP (0.00%) across full 3-res corpus & grey empty chest `20fb`!
+    explore_idle_chest_full = {
+        mainColor = "0xB5F953",
+        offsets = "-75|-109|0x552C13,-75|54|0x25B756,-75|-27|0x87C2F6,75|27|0xFEFEFE,-56|-136|0xBB7338,-37|-82|0x8F5127",
+        region = { 1089, 1459, 1331, 1796 },
+        similarity = 89,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 20, 43 },
+        capture = { 1440, 2560 },
+        attach = "bottom_right",
+    },
     btn_explore_claim_chest = {
         mainColor = "0x26B857",
         offsets = "44|-47|0xFEFEFE,-178|-81|0x25B756,178|11|0x26B857,-44|-70|0x7F8781,0|-70|0x10401D",
@@ -5324,6 +5340,209 @@ M.TRUCK = {
     },
 }
 
+-- Wave 56.87 (Ops Wave 52 / N_mobilization — 37/39 = 94.9% leaf milestone): Alliance Mobilization (`联盟总动员`) lossless
+-- `720x1280` projection anchors (`w52_mobilization/mumu2_01..10b.png`, `16,804->16,804` diamonds delta=0),
+-- two-tier verified across 1,811 3-res lossless PNGs (strictly 0% FP on all screen markers & safe task whitelists).
+M.MOBILIZATION = {
+    -- Inactive purple ornate trophy cup tab inside `常规活动` top strip (red-dot-independent; 5/5 TP, 0/1,811 FP).
+    mobilization_tab_inactive = {
+        mainColor = "0x957FFD",
+        offsets = "32|-26|0x336499,6|-21|0xFBF9FF,-13|-10|0x795DB1,25|6|0x2E5B8D,0|-21|0xD0B3FD,-20|11|0x336399",
+        region = { 30, 88, 690, 255 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 6, 3 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    -- Marquee-free purple refresh-ticket counter bar on `联盟总动员` main board (`11/11 TP`, `0/1,811 FP`).
+    mobilization_screen_marker = {
+        mainColor = "0xDC67E4",
+        offsets = "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1",
+        region = { 470, 495, 640, 650 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -162, 9 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    -- Banner bottom-right gift-box `BtnMilestone` with red dot (`11/11 TP`, `0/1,811 FP`, `effectiveZeroSpendRisk=false`).
+    mobilization_milestone_btn_red = {
+        mainColor = "0xFF1E1F",
+        offsets = "-39|36|0xF2F3F3,-5|42|0x34100A,-5|0|0xFF1E1F,0|48|0x571706,-39|0|0x39130B,0|24|0x37120B",
+        region = { 610, 400, 710, 565 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -25, 26 },
+        capture = { 720, 1280 },
+        attach = "top_right",
+    },
+    -- `联盟里程碑` unified 2-column popup marker (claim-state-invariant & score-digit-invariant top-left `!` +
+    -- sky-blue summary header pill `[x=48..100, y=157..275]`, strictly above Row 1 `y>=312` and left of score digits `x>=140`;
+    -- 1/1 TP score=1.0, 0/8 hard-negative modal FP, verified across 1,853-image Tier 2 corpus).
+    mobilization_milestone_modal_marker = {
+        mainColor = "0x6288C2",
+        offsets = "-32|103|0x9DCDF9,-32|-15|0x4D6C9B,20|59|0xB6D7F7,-32|29|0xDAE6F6,13|103|0x9ECDF8,-12|73|0xAED3F8",
+        region = { 22, 118, 126, 314 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -10, 38 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- `联盟里程碑` bottom green `一键领取` CTA (`commit = true`, strictly gated by `mobilization_milestone_modal_marker`).
+    mobilization_milestone_claim_all_green = {
+        mainColor = "0x25B756",
+        offsets = "-114|69|0xDAE6F6,114|58|0x05831D,-85|-12|0x25B756,85|-12|0x25B756,-57|46|0x25B756,57|46|0x25B756",
+        region = { 184, 1006, 536, 1168 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 22 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- `联盟里程碑` top-right `X` (`BtnClose`, strictly gated inside `M.isMilestoneModalOpen`).
+    mobilization_milestone_modal_close_x = {
+        mainColor = "0x6892CD",
+        offsets = "-25|30|0xDAE6F6,25|-31|0x618BCB,-25|-31|0x6892CD,6|-23|0xC5DCFF,-25|0|0x648ECC,25|7|0x6590CC",
+        region = { 614, 114, 714, 231 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 3, -18 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Whitelisted zero-spend safe task card #1: Gold `专属` Wolf/Beast (`击杀20只野兽`, `8/8 TP`, `0/1,811 FP`).
+    mobilization_task_wolf_exclusive = {
+        mainColor = "0xFAB437",
+        offsets = "-31|16|0x26201F,-46|64|0x7F7174,-15|16|0xFFFAF3,-46|48|0xBDB4BA,8|64|0xFAB73A,-23|48|0x4E453A",
+        region = { 40, 585, 680, 1255 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -28, 67 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    -- Whitelisted zero-spend safe task card #2: Purple `公共` Wolf/Beast (`击杀野兽`, `8/8 TP`, `0/1,811 FP`).
+    mobilization_task_wolf_public = {
+        mainColor = "0xB39CDE",
+        offsets = "-14|-56|0x2D2823,-28|-21|0x827267,7|-42|0xFDF6F0,0|-28|0xDDCDBF,21|-14|0x594F45,-28|0|0x9C9195",
+        region = { 40, 585, 680, 1255 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -14, 5 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    -- Whitelisted zero-spend safe task card #3: Unclaimed Meat Gather (`采集生肉` + avatar-free lower-left; `1/1 TP`, `0/1,811 FP`).
+    mobilization_task_gather_meat_safe = {
+        mainColor = "0x56FF49",
+        offsets = "-81|-19|0xB39CDE,-47|31|0x0F293C,-35|-19|0xA66F72,-47|0|0xF3EAE4,-12|12|0x8F5D3D,11|12|0x56FF49",
+        region = { 40, 585, 680, 1265 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -30, -13 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    -- P0 Spend Hazard #1: Blue Diamond Pile (`消耗10,000个钻石`) on BOTH board & Task Detail popup (`9/9 TP`, `0/1,811 FP`).
+    mobilization_hazard_gem_card = {
+        mainColor = "0x1A8EE6",
+        offsets = "-17|-32|0xFFFFFF,-17|0|0x72DBFB,17|0|0x0E51A5,-5|10|0xB39CDE,-11|-16|0x3ECBF6,-28|10|0x0A6BD8",
+        region = { 40, 480, 680, 1255 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -6, -22 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- P0 Spend Hazard #2: Yellow/Pink Gift Box + Blue Diamonds (`购买礼包`) card (`1/1 TP`, `0/1,811 FP`).
+    mobilization_hazard_gift_card = {
+        mainColor = "0x329EE5",
+        offsets = "31|-59|0xF7AB4F,-23|-51|0x723643,8|-9|0xC9F1FF,31|0|0x0B4DA2,8|-42|0xFF83C7,-16|-9|0xBC8120",
+        region = { 40, 480, 680, 1255 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -34 },
+        capture = { 720, 1280 },
+        attach = "top",
+    },
+    -- P0 Spend Hazard #3: `购买确认` count-buy confirmation popup (scoped inside `mod_mobilization`, `tapOffset` hits `X`).
+    mobilization_buy_confirm_guard = {
+        mainColor = "0x6590CC",
+        offsets = "27|33|0x171319,-36|33|0xDAE6F6,27|-16|0x343030,-36|0|0x628CCB,-18|-8|0xC5DCFF,9|-33|0x618BCB",
+        region = { 579, 402, 711, 526 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -12, -14 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Task Detail popup (`专属任务` & `公共任务`) unique purple mobilization coin + light-blue body marker (`3/3 TP`, `0% FP`).
+    mobilization_quest_modal_marker = {
+        mainColor = "0xE7B1FF",
+        offsets = "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6",
+        region = { 288, 708, 384, 788 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 13, -9 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Task Detail popup blue `接受` CTA (`commit = true`, strictly gated by `mobilization_quest_modal_marker` + double-barrier hazard check!).
+    mobilization_quest_accept_blue = {
+        mainColor = "0x0573E8",
+        offsets = "-29|-46|0xFEFEFE,112|-74|0x6CB3FC,-113|-9|0x4FA5FC,84|0|0x0573E8,-57|0|0x0573E8,28|-65|0x4FA5FC",
+        region = { 196, 756, 696, 892 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -1, -39 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Task Detail popup top-right `X` (`BtnClose`, strictly gated inside `M.isQuestDetailModalOpen`).
+    mobilization_quest_modal_close_x = {
+        mainColor = "0x648ECC",
+        offsets = "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC",
+        region = { 600, 382, 710, 480 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 1, 14 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+}
+
 function M.merge(...)
     local out = {}
     local n = select("#", ...)
@@ -5338,6 +5557,6 @@ function M.merge(...)
     return out
 end
 
-M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS, M.RANK, M.TRUCK)
+M.ALL = M.merge(M.POPUPS, M.NAV, M.DAILY, M.GUIDE, M.EXPLORATION, M.HERO, M.AUTOLOOP, M.CITY_OPS, M.RESEARCH, M.INTEL, M.HOSPITAL, M.ARENA, M.STORE, M.FAVORITES, M.MACRO_PLAN, M.TRIALS, M.RANK, M.TRUCK, M.MOBILIZATION)
 
 return M

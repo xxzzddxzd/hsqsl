@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.86（Wave 56.86 Ops Wave 51：全节点 100% 闭环 events/ranked_events（isEventHubScreen 接入三端 events_regular_title_3res 排 Arena + 全扫 0 免费规范上报 reason=no_claimable + 2h 退避 + mod_ranked_events 返回码对齐）；mumu2 explore 切片时长预算消除 truncatedTail（>42s 延后推图 / 胜后 >40s 主动回城 + 1200ms 战时轮询）；mumu1 建造队列1三端进度条锚点 quick_queue_builder1_progress_green/track 统一 classifyBuilder1State（27/27 TP, 0/6 空闲 FP, 0/1,743 非QQ FP）、升级开工策略禁加速静默快退 upgrade_started_speedup_denied 保住 S 评级及全 rt.persist 连续忙锁阶梯退避 360/540/720s 与 300/480/600s；476锚点、38/38套件 225/225场景四组合全绿、Clean-VM 0 globals、0 消费）。",
-  "version": "1.50.86",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.87（Wave 56.87 Ops Wave 52：新增 N_mobilization 联盟总动员零消费领奖与白名单安全接单闭环达成 37/39=94.9% 里程碑，抗暴风雪无红点 hud_btn_events_regular 优先入页 + 1 拍重检 + 未入页绝不误写 4h 锁，领后自动消奖励弹窗 + 领态不变里程碑闭窗与产出结果防覆盖，双屏障 P0 硬禁耗钻/礼包卡/购买确认/买券绿+/橙钮刷新；根治 mumu1 explore_red 8h+ 满箱冰蓝光环漏检，新增 explore_idle_chest_full 2/2 TP 0/1,811 FP + 1 拍闪光重试 + 1800s 空箱退避 + standby_wake 晚切片双门控 + 规范 *_standby 收口；492 锚点、39/39 套件 236/236 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.87",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.86（Wave 56.86 Ops Wave 51 candidate：476 锚点，38/38 套件 225/225 场景四组合全绿，0 消费）",
-    "successCondition": "Closes the sole <100% node (events/ranked_events) via 3-res tab-invariant events_regular_title_3res in shared_event_claim.isEventHubScreen (excluding Arena/non-event screens) + canonical reason=no_claimable on genuine no_free_claims full hub scans with >=2h backoff (leaving duration_cap & wait timeouts unmasked) + full stepClaim return-code alignment in mod_ranked_events; eliminates mumu2 explore truncatedTail via 42s late-slice stage-push deferral, 40s post-victory return-city yield, and 1200ms (cap 65) live combat polling; resolves mumu1 Builder-1 busy/idle overlap via 3-res progress-bar anchors quick_queue_builder1_progress_green (27/27 TP, 0/6 idle FP, 0/1743 non-QQ FP) & quick_queue_builder1_progress_track (24/24 TP, 0/6 idle FP) in centralized sharedQueue.classifyBuilder1State, immediate post-upgrade speedup-denied fast exit (upgrade_started_speedup_denied + silent furnace_post_upgrade_busy_lock preserving S verdict), and rt.persist consecutive busy-lock escalation (construction 360->540->720s, research/troops 300->480->600s) with 3-queue cross-sync; 476 anchors, 38/38 suites 225/225 scenarios 100% PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.87（Wave 56.87 Ops Wave 52 candidate：N_mobilization 37/39 = 94.9% + explore_red 满箱与晚切片收口，492 锚点，39/39 套件 236/236 场景四组合全绿，0 消费）",
+    "successCondition": "Adds N_mobilization (mod_mobilization.lua, 37/39 = 94.9% leaf milestone) empirically Mode B calibrated across all 3 fleet devices (phone 15-tab + mumu1 9-tab negative evidence; mumu2 720p full live board/milestone/quest/count-popup capture, 16,804->16,804 diamonds delta=0) with blizzard-proof red-dot-free hud_btn_events_regular entry (M.findEventsHubEntry + 1-tick settle retry, never persists 4h cooldown on transient no_events_hud_entry), marquee-free mobilization_screen_marker, inactive tab sweep mobilization_tab_inactive, zero-spend 联盟里程碑 一键领取 (commit=true, mobilization_reward_claimed) + post-claim prompt_tap_to_exit/banner_chapter_reward dismissal + claim-state-invariant mobilization_milestone_modal_marker & milestoneModalExpected belt-and-suspenders close-X + completed-progress preservation, double-barrier whitelisted safe task acceptance (Wolf/Beast + unclaimed Meat Gather, commit=true, mobilization_task_accepted), P0 hard exclusion of diamond-pile/gift-pack cards, 购买确认 BtnAdd, ticket green +, orange 刷新任务, and policy-denied speedup cards (>=24px), plus independent 3h/4h rt.persist cooldown; fixes mumu1 explore_red 16:9 8h+ full-chest ice-blue halo miss via explore_idle_chest_full (2/2 TP, 0/1,811 FP), 1-tick 450ms settle retry, 1800s explore_chest_empty_until_ts backoff, standby_wake late-slice red-dot+ready gate, and semantic explore_done standby exit reasons; 492 anchors, 39/39 suites 236/236 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -635,6 +635,9 @@
       "bundled": true
     },
     "explore_idle_chest_720p": {
+      "bundled": true
+    },
+    "explore_idle_chest_full": {
       "bundled": true
     },
     "btn_explore_claim_chest": {
@@ -1458,6 +1461,51 @@
     },
     "truck_slot_reward_chest": {
       "bundled": true
+    },
+    "mobilization_tab_inactive": {
+      "bundled": true
+    },
+    "mobilization_screen_marker": {
+      "bundled": true
+    },
+    "mobilization_milestone_btn_red": {
+      "bundled": true
+    },
+    "mobilization_milestone_modal_marker": {
+      "bundled": true
+    },
+    "mobilization_milestone_claim_all_green": {
+      "bundled": true
+    },
+    "mobilization_milestone_modal_close_x": {
+      "bundled": true
+    },
+    "mobilization_task_wolf_exclusive": {
+      "bundled": true
+    },
+    "mobilization_task_wolf_public": {
+      "bundled": true
+    },
+    "mobilization_task_gather_meat_safe": {
+      "bundled": true
+    },
+    "mobilization_hazard_gem_card": {
+      "bundled": true
+    },
+    "mobilization_hazard_gift_card": {
+      "bundled": true
+    },
+    "mobilization_buy_confirm_guard": {
+      "bundled": true
+    },
+    "mobilization_quest_modal_marker": {
+      "bundled": true
+    },
+    "mobilization_quest_accept_blue": {
+      "bundled": true
+    },
+    "mobilization_quest_modal_close_x": {
+      "bundled": true
     }
   },
   "modulePolicyHash": "592b96b46b647b2c",
@@ -1466,7 +1514,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796751150719,
+    "verifiedAt": 1796760665503,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1475,15 +1523,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1380879,
-      "uncompactedBytes": 2136926,
-      "savedBytes": 756047,
-      "savedPct": 35.38,
-      "jsonPayloadBytes": 1449575,
+      "rawBytes": 1427414,
+      "uncompactedBytes": 2207617,
+      "savedBytes": 780203,
+      "savedPct": 35.34,
+      "jsonPayloadBytes": 1498304,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 69.12,
+      "utilizationPct": 71.44,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1515,9 +1563,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu1_20261208_174924_cbac",
-    "promotedAt": "2026-12-08T17:55:19.449Z",
-    "promotedBy": "gmide-qa-watcher (mumu1+mumu2 Full Track)",
-    "qaNotes": "Ops Wave 51 v1.50.86 dual-resolution independent Full Track QA PASS: mumu1 (1440x2560, mumu1_20261208_174924_cbac, 2/2 cycles, 0 issues, 0 spend, 12138 diamonds) & mumu2 (720x1280, mumu2_20261208_174409_7505, 2/2 cycles, 0 issues, 0 spend, 16754 diamonds, effRate=0.667, truncatedTail=0)."
+    "verifiedRunId": "mumu2_20261208_203406_8da4",
+    "promotedAt": "2026-12-08T20:39:27.068Z",
+    "promotedBy": "l2-qa-watcher-a+b",
+    "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups."
   }
 }

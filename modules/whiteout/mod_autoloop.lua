@@ -30,6 +30,7 @@ local modMacroPlan = require("whiteout.mod_macro_plan")
 local modTrials = require("whiteout.mod_trials")
 local modRank = require("whiteout.mod_rank")
 local modTruck = require("whiteout.mod_truck")
+local modMobilization = require("whiteout.mod_mobilization")
 local sharedFormation = require("whiteout.shared_formation")
 local sharedEventClaim = require("whiteout.shared_event_claim")
 local sharedShop = require("whiteout.shared_shop")
@@ -326,7 +327,11 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
         return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51")
+    -- Wave 56.87 (Ops Wave 52 / N_mobilization): Activate PR #48 3-Phase Homing Solo Driver ONLY for soloModule == "mobilization"
+    if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
+        return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
+    end
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -360,6 +365,11 @@ function M.register(rt, tracker, anchors, opts)
     local allowTrials = allowModule("trials", opts.allowTrials)
     local allowRank = allowModule("rank", isAutoloopWave40Solo and (opts.allowRank == true) or opts.allowRank)
     local allowTruck = allowModule("truck", isAutoloopWave40Solo and (opts.allowTruck == true) or opts.allowTruck)
+    local mobOpt = opts.allowMobilization
+    if isAutoloopWave40Solo then
+        mobOpt = (opts.allowMobilization == true)
+    end
+    local allowMobilization = allowModule("mobilization", mobOpt)
     local allowDaily = allowModule("daily", opts.allowDaily)
     local isLegacyWaveSolo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42")
     local qqDailyOpt = (opts.allowQqDaily ~= false) and (allowDaily or allowArena or allowBankEmbassy)
@@ -428,6 +438,8 @@ function M.register(rt, tracker, anchors, opts)
         rankLikes = 0,
         trucksDispatched = 0,
         truckRewardsClaimed = 0,
+        mobilizationRewards = 0,
+        mobilizationTasks = 0,
         bagItemsUsed = 0,
         skippedFeatures = {},
         dispatched = {
@@ -451,6 +463,7 @@ function M.register(rt, tracker, anchors, opts)
             trials = 0,
             rank = 0,
             truck = 0,
+            mobilization = 0,
             guide = 0,
             barracks = 0,
             bag = 0,
@@ -547,6 +560,7 @@ function M.register(rt, tracker, anchors, opts)
         arena = 3600,
         rank = 43200,
         truck = 3600,
+        mobilization = 10800,
     }
     -- Wave 56.74 + Wave 56.75 + Wave 56.77 (Ops Wave 40/42): Dynamically resolve `enabled`, `cooldownSec`, and persisted
     -- `cond_cd:<polKey>` gates from `_G.GM_MODULE_POLICY` via `rt.getModulePolicy(...)` / `rt.persist`,
@@ -563,6 +577,7 @@ function M.register(rt, tracker, anchors, opts)
         events = "regular_events",
         missions = "daily_missions",
         research = "academy_research",
+        mobilization = "mobilization",
     }
     local function isPolicyModuleEnabled(r, key)
         local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -1173,6 +1188,12 @@ function M.register(rt, tracker, anchors, opts)
         return false
     end
     local function isExploreChestReady()
+        local emptyUntil = tonumber(nav.persistGet(rt, "explore_chest_empty_until_ts")) or 0
+        if emptyUntil > os.time() then
+            return false
+        elseif emptyUntil > 0 then
+            nav.persistDelete(rt, "explore_chest_empty_until_ts")
+        end
         local _, _, chestCdSec = modExplore.readExplorePolicy(rt)
         local lastTs = tonumber(nav.persistGet(rt, "explore_last_chest_ts")) or 0
         if lastTs <= 0 then return true end
@@ -1646,6 +1667,21 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("truck", cdRounds, ttl)
             setEmptyUntil("truck", os.time() + ttl)
             r.trace("truck_cooldown_set", { reason = reason, dispatched = dispatched or 0, cooldownSec = ttl })
+        end,
+        nextState = hubState,
+        summary = summary,
+    })
+
+    local sMobilizationEnter = modMobilization.registerMobilizationFlow(rt, tracker, anchors, {
+        prefix = "loop_mobilization",
+        onDone = function(r, reason, actions, cdSec)
+            local ttl = tonumber(cdSec) or 10800
+            local cdRounds = math.max(90, math.floor(ttl / 2))
+            markCooldown("mobilization", cdRounds, ttl)
+            if ttl >= 1800 then
+                setEmptyUntil("mobilization", os.time() + ttl)
+            end
+            r.trace("mobilization_cooldown_set", { reason = reason, actions = actions or 0, cooldownSec = ttl })
         end,
         nextState = hubState,
         summary = summary,
@@ -3201,6 +3237,12 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
         end
 
+        if checkCitySubscreen and allowMobilization and isPolicyModuleEnabled(r, "mobilization")
+            and isReady("mobilization") and not modMobilization.isOnCooldown(r)
+            and modMobilization.isMobilizationScreen(r, anchors) then
+            return dispatchTo(r, "mobilization_resume", sMobilizationEnter, "mobilization", 1800, 10800)
+        end
+
         if onRegularEventsQuick and allowDaily and isPolicyModuleEnabled(r, "events")
             and isReady("events") and not isEventHubBackoffLocked(r) then
             local evCd = math.max(1800, resolvePolicyCooldownSec(r, "events", 1800))
@@ -3839,6 +3881,18 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "truck", sTruckEnter, "truck", 1800, 14400)
         end
 
+        -- Wave 56.87 (Ops Wave 52 / N_mobilization): Independent 3h/4h Alliance Mobilization milestone claim & whitelisted
+        -- safe task acceptance (NEVER gated by `regular_events` `isEventHubBackoffLocked`; uses red-dot-free `hud_btn_events_regular`
+        -- first so blizzard 720p HUDs and task-only visits enter reliably!).
+        if allowMobilization and isPolicyModuleEnabled(r, "mobilization")
+            and isReady("mobilization") and not modMobilization.isOnCooldown(r)
+            and (type(r.shouldRun) ~= "function" or select(1, r.shouldRun("mobilization", { quiet = true })))
+            and select(1, modMobilization.findEventsHubEntry(r, anchors))
+            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)
+                or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))) then
+            return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
+        end
+
         -- 3. Idle / Cycle Watch
         cycleCount = cycleCount + 1
         summary.cycles = cycleCount
@@ -3918,7 +3972,8 @@ function M.register(rt, tracker, anchors, opts)
             consider("hero", allowHero and isPolicyModuleEnabled(r, "hero"),
                 anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
             local exploreStandbyEligible = anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) or false
-            if exploreStandbyEligible and exploreLateSlice and not exploreChestReady then
+            local hasExploreRedDot = anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) or false
+            if exploreStandbyEligible and exploreLateSlice and not (exploreChestReady and hasExploreRedDot) then
                 exploreStandbyEligible = false
                 if not exploreLateDeferredTraced then
                     exploreLateDeferredTraced = true

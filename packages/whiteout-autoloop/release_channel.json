@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.86",
-  "previousVersion": "1.50.85",
-  "verifiedRunId": "mumu1_20261208_174924_cbac",
-  "verifiedBy": "gmide-qa-watcher (mumu1+mumu2 Full Track)",
-  "qaNotes": "Ops Wave 51 v1.50.86 dual-resolution independent Full Track QA PASS: mumu1 (1440x2560, mumu1_20261208_174924_cbac, 2/2 cycles, 0 issues, 0 spend, 12138 diamonds) & mumu2 (720x1280, mumu2_20261208_174409_7505, 2/2 cycles, 0 issues, 0 spend, 16754 diamonds, effRate=0.667, truncatedTail=0).",
-  "promotedAt": "2026-12-08T17:55:19.449Z",
+  "promotedVersion": "1.50.87",
+  "previousVersion": "1.50.86",
+  "verifiedRunId": "mumu2_20261208_203406_8da4",
+  "verifiedBy": "l2-qa-watcher-a+b",
+  "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups.",
+  "promotedAt": "2026-12-08T20:39:27.068Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.67",
-      "previousVersion": "1.50.66",
-      "verifiedRunId": "mumu2_20261204_091226_2962",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 32 v1.50.67 (3 Wave 45 macro bottlenecks EXPLORE_DEFEAT_CHURN/IDLE_REWARD_OVERCLAIM/RESEARCH_TAB_STARVATION + Section 3.6 telemetry probes + widened Row-2 btn_get_more_batch_green_large, 416 anchors, 1,019KB compacted / 51.0% budget, Clean-VM 0 globals) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 81/81 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP (research_node_locked_grey 21/21 TP, btn_get_more_batch_green_large 2/2 TP 0/548 FP) + crossSliceGlobalCount=0; L4 independent 3-device 2-cycle QA PASS (6/6 cycles 0 issues & ZERO ECONNRESET): mumu1 (0eb9: ineff 0.0, MAX_SCROLLS=4 + research_node_locked_grey x3 + research_tab_scan_summary Tab 1&2, 1,166,905 Power), phone (b679: deepEmpty 0, explore_defeat_cooldown probe + persisted restore, Embassy Lv.14->15 upgrading!, 2,146,686 Power +24.9K, 27,613 diamonds +90), mumu2 (2962: LIVE 720p researchStarts=1 via btn_research_start_blue_720p + research_tab_scan_summary started + LIVE 720p btn_get_more_batch_green_large, 774,720 Power +25.3K Research Lv.7, 7,157 diamonds +20). Exact 0 diamonds spent across all 3 devices. Resolves ISS-7e6af9af (hsqsl#33).",
-      "promotedAt": "2026-12-04T09:17:07.182Z"
-    },
     {
       "action": "promote",
       "version": "1.50.68",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher (mumu1+mumu2 Full Track)",
       "qaNotes": "Ops Wave 51 v1.50.86 dual-resolution independent Full Track QA PASS: mumu1 (1440x2560, mumu1_20261208_174924_cbac, 2/2 cycles, 0 issues, 0 spend, 12138 diamonds) & mumu2 (720x1280, mumu2_20261208_174409_7505, 2/2 cycles, 0 issues, 0 spend, 16754 diamonds, effRate=0.667, truncatedTail=0).",
       "promotedAt": "2026-12-08T17:55:19.449Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.87",
+      "previousVersion": "1.50.86",
+      "verifiedRunId": "mumu2_20261208_203406_8da4",
+      "verifiedBy": "l2-qa-watcher-a+b",
+      "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups.",
+      "promotedAt": "2026-12-08T20:39:27.068Z"
     }
   ]
 }
