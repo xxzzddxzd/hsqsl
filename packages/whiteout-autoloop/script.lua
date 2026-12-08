@@ -5976,7 +5976,7 @@ similarity = 90,
 minScore = 0.96,
 fallback = false,
 strictRegion = true,
-tapOffset = { -15, -5 },
+tapOffset = { -5, -10 },
 attach = "left",
 },
 hud_quick_queue_tab_dark = {
@@ -7559,6 +7559,53 @@ out[k] = v
 end
 return out
 end
+local function getRoundProbeCache(r)
+if type(r) ~= "table" then return nil end
+local round = tonumber(r._round)
+if not round or round <= 0 then return nil end
+local hits = tonumber(_G.GM_HIT_COUNT) or 0
+local c = r._navRoundCache
+if type(c) ~= "table" or c.round ~= round or c.hits ~= hits then
+c = { round = round, hits = hits, exists = {} }
+r._navRoundCache = c
+end
+return c
+end
+function M.invalidateRoundCache(r)
+if type(r) == "table" then
+r._navRoundCache = nil
+end
+end
+local function cachedAnchorExists(r, anchors, name)
+if not name then return false end
+if anchors and not anchors[name] then
+return false
+end
+local c = getRoundProbeCache(r)
+if c then
+local v = c.exists[name]
+if v ~= nil then
+return v
+end
+local res = r.exists(name, { quiet = true }) == true
+c.exists[name] = res
+return res
+end
+return r.exists(name, { quiet = true }) == true
+end
+M.cachedAnchorExists = cachedAnchorExists
+function M.isTall20x9Screen()
+local devW, devH = 0, 0
+if type(getScreenSize) == "function" then
+devW, devH = getScreenSize()
+end
+local shortSide = math.min(tonumber(devW) or 0, tonumber(devH) or 0)
+local longSide = math.max(tonumber(devW) or 0, tonumber(devH) or 0)
+if shortSide > 0 then
+return (longSide / shortSide) >= 1.9
+end
+return true
+end
 function M.createTracker(opts)
 opts = opts or {}
 local tracker = {
@@ -7865,8 +7912,7 @@ return true
 else
 tracker.webviewBackCount = 0
 end
-local hasTopBackArrow = opts.anchors and opts.anchors.btn_top_left_back_arrow
-and r.exists("btn_top_left_back_arrow", { quiet = true })
+local hasTopBackArrow = cachedAnchorExists(r, opts.anchors, "btn_top_left_back_arrow")
 if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
 and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
 tracker.lastNetworkReconnectTs = os.time()
@@ -8004,16 +8050,13 @@ or (opts.anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true 
 or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
 or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
 )
-local hasWorldBtn = opts.anchors and opts.anchors.hud_world_btn
-and r.exists("hud_world_btn", { quiet = true }) or false
-local hasCityBtn = (not hasWorldBtn) and opts.anchors and opts.anchors.hud_city_btn
-and r.exists("hud_city_btn", { quiet = true }) or false
+local hasWorldBtn = cachedAnchorExists(r, opts.anchors, "hud_world_btn")
+local hasCityBtn = (not hasWorldBtn) and cachedAnchorExists(r, opts.anchors, "hud_city_btn")
 local hasBottomNavHud = hasWorldBtn or hasCityBtn
-or (opts.anchors and opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-or (opts.anchors and opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-or false
+or cachedAnchorExists(r, opts.anchors, "hud_btn_explore")
+or cachedAnchorExists(r, opts.anchors, "hud_btn_hero")
 local inCityNow = hasBottomNavHud and (not hasCityBtn) and M.isInCity(r, opts.anchors) or false
-local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow or ((not hasCityBtn) and M.isQuickQueueOpen(r, opts.anchors))
 if inCityNow then
 clearDismissGuards(tracker)
 end
@@ -8136,7 +8179,7 @@ local curStateName = type(r.getState) == "function" and tostring(r.getState() or
 local inProfileOrRankState = string.find(curStateName, "player", 1, true) ~= nil
 or string.find(curStateName, "rank", 1, true) ~= nil
 local onProfileOrBackArrowSubscreen = opts.anchors and (
-(opts.anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+cachedAnchorExists(r, opts.anchors, "btn_top_left_back_arrow")
 or (opts.anchors.player_btn_rank_bottom and r.exists("player_btn_rank_bottom", { quiet = true }))
 or (opts.anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }))
 or (opts.anchors.rank_other_profile_bottom_bar_720p and r.exists("rank_other_profile_bottom_bar_720p", { quiet = true }))
@@ -8670,17 +8713,46 @@ end
 end
 return false
 end
+function M.tapQuickQueueEdgeFallback(r, delay, opts)
+opts = opts or {}
+local attempt = tonumber(opts.attempt) or 1
+local afterMs = delay or 650
+local label = opts.label or "qq_edge_fallback_tap"
+local tx = 38
+local dy = 0
+local dur = 50
+if attempt == 2 then
+tx = 46
+dur = 90
+elseif attempt >= 3 then
+tx = 42
+dy = -40
+dur = 100
+end
+local isTall = M.isTall20x9Screen()
+local baseY = isTall and (1490 + dy) or (1100 + dy)
+local tapOpts = {
+attach = "left",
+jitter = 2,
+durationMs = dur,
+label = label,
+afterMs = afterMs,
+}
+if not isTall then
+tapOpts.capture = { 1440, 2560 }
+end
+r.tap(tx, baseY, tapOpts)
+return true
+end
 function M.isQuickQueueCityTabActive(r, anchors)
 if not anchors then return false end
-return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
-or (anchors.quick_queue_tab_city_active_frost and r.exists("quick_queue_tab_city_active_frost", { quiet = true }))
-or false
+return cachedAnchorExists(r, anchors, "quick_queue_tab_city_active")
+or cachedAnchorExists(r, anchors, "quick_queue_tab_city_active_frost")
 end
 function M.isQuickQueueDailyTabActive(r, anchors)
 if not anchors then return false end
-return (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
-or (anchors.quick_queue_tab_daily_active_16x9 and r.exists("quick_queue_tab_daily_active_16x9", { quiet = true }))
-or false
+return cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active")
+or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active_16x9")
 end
 function M.trySwitchQuickQueueToDailyTab(r, anchors, delay)
 local afterMs = delay or 500
@@ -8778,87 +8850,182 @@ return true, "fixed_left_fallback"
 end
 function M.isQuickQueueOpen(r, anchors)
 if not anchors then return false end
-if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
-return false
+local cache = getRoundProbeCache(r)
+if cache and cache.isQuickQueueOpen ~= nil then
+return cache.isQuickQueueOpen
 end
-if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
-return false
+local function finishQq(val)
+if cache then cache.isQuickQueueOpen = val end
+return val
 end
-if (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
-or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
-or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
-or (anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true })) then
-return false
+if cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
+return finishQq(false)
 end
-local hasDrawerOrCityCue = (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
-or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
-or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
-or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+if cachedAnchorExists(r, anchors, "vip_screen_header") then
+return finishQq(false)
+end
+if cachedAnchorExists(r, anchors, "hud_city_btn")
+or cachedAnchorExists(r, anchors, "btn_world_search_blue")
+or cachedAnchorExists(r, anchors, "world_search_drawer_search")
+or cachedAnchorExists(r, anchors, "btn_world_gather_blue")
+or cachedAnchorExists(r, anchors, "btn_intel_goto_view_blue") then
+return finishQq(false)
+end
+local hasDrawerOrCityCue = cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
+or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
+or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
+or cachedAnchorExists(r, anchors, "hud_world_btn")
+or cachedAnchorExists(r, anchors, "hud_btn_explore")
+or cachedAnchorExists(r, anchors, "hud_temp_badge")
 if not hasDrawerOrCityCue then
-return false
+return finishQq(false)
 end
 local open = M.isQuickQueueCityTabActive(r, anchors)
 or M.isQuickQueueDailyTabActive(r, anchors)
-or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
-or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
-or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
-or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
+or cachedAnchorExists(r, anchors, "quick_queue_tab_city_inactive")
+or cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
+or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
+or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
 if open then
 M.markQuickQueueUnlocked(r)
-return true
+return finishQq(true)
 end
-return false
+return finishQq(false)
 end
-function M.closeQuickQueue(r, anchors, delay)
+local QQ_CLOSE_RELATIVE_SPECS = {
+{ key = "quick_queue_drawer_marker", dx = 479, dy = 536 },
+{ key = "quick_queue_tab_city_active_frost", dx = 660, dy = 573 },
+{ key = "quick_queue_tab_city_active", dx = 772, dy = 608 },
+{ key = "quick_queue_tab_daily_active", dx = 265, dy = 574 },
+{ key = "quick_queue_tab_daily_active_16x9", dx = 273, dy = 576 },
+{ key = "quick_queue_tab_city_inactive", dx = 796, dy = 604 },
+}
+local function resolveQuickQueueHandlePoint(r, anchors)
+if anchors then
+for i = 1, #QQ_CLOSE_RELATIVE_SPECS do
+local sp = QQ_CLOSE_RELATIVE_SPECS[i]
+if anchors[sp.key] then
+local ax, ay, am = r.find(sp.key, { quiet = true })
+if ax then
+local sx, sy = r.getScale()
+if am and am.scaleX and am.scaleY then
+sx, sy = am.scaleX, am.scaleY
+end
+sx = (sx and sx > 0) and sx or 1.0
+sy = (sy and sy > 0) and sy or 1.0
+return math.floor(ax + sp.dx * sx + 0.5), math.floor(ay + sp.dy * sy + 0.5), sx, sy, sp.key
+end
+end
+end
+end
+local sx, sy = r.getScale()
+sx = (sx and sx > 0) and sx or 1.0
+sy = (sy and sy > 0) and sy or 1.0
+local isTall = M.isTall20x9Screen()
+local fx, fy
+if isTall then
+fx, fy = r.mapPoint(926, 1489, "left")
+else
+fx, fy = r.mapPoint(926, 1100, "left", { 1440, 2560 })
+end
+return fx, fy, sx, sy, "fixed"
+end
+function M.closeQuickQueue(r, anchors, delay, opts)
+opts = opts or {}
+local attempt = tonumber(opts.attempt) or 1
 local afterMs = delay or 450
+if attempt <= 1 then
 if anchors and anchors.quick_queue_close_arrow
 and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
-return true
+return true, "quick_queue_close_arrow"
 end
 if anchors and anchors.quick_queue_close_arrow_16x9
 and r.tapAnchor("quick_queue_close_arrow_16x9", { quiet = true, afterMs = afterMs }) then
-return true
+return true, "quick_queue_close_arrow_16x9"
 end
 if anchors and anchors.quick_queue_drawer_marker
 and r.tapAnchor("quick_queue_drawer_marker", { quiet = true, afterMs = afterMs }) then
-return true
+return true, "quick_queue_drawer_marker"
 end
-r.tap(930, 1490, { attach = "left", label = "quick_queue_close_fixed", afterMs = afterMs })
-return true
+end
+local hx, hy, sx, sy, via = resolveQuickQueueHandlePoint(r, anchors)
+if attempt >= 4 then
+local targetX = math.max(math.floor(120 * sx + 0.5), math.floor(hx - 760 * sx + 0.5))
+r.swipe(hx, hy, targetX, hy, 300, { raw = true, afterMs = afterMs + 350 })
+return true, "quick_queue_close_swipe"
+end
+local tx = hx
+local ty = hy
+local dur = 50
+local label = (via == "fixed") and "quick_queue_close_fixed" or "quick_queue_close_from_tab"
+local waitMs = afterMs
+if attempt == 2 then
+tx = math.floor(hx - 12 * sx + 0.5)
+ty = math.floor(hy - 36 * sy + 0.5)
+dur = 90
+label = "quick_queue_close_retry_upper"
+waitMs = afterMs + 250
+elseif attempt == 3 then
+tx = math.floor(hx - 10 * sx + 0.5)
+ty = math.floor(hy + 42 * sy + 0.5)
+dur = 100
+label = "quick_queue_close_retry_lower"
+waitMs = afterMs + 300
+end
+r.tap(tx, ty, {
+raw = true,
+jitter = 2,
+durationMs = dur,
+label = label,
+afterMs = waitMs,
+})
+return true, label
 end
 function M.isInCity(r, anchors)
-if anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
-return false
+local cache = getRoundProbeCache(r)
+if cache and cache.isInCity ~= nil then
+return cache.isInCity
 end
-local hasWorldBtn = r.exists("hud_world_btn", { quiet = true })
+local function finishCity(val)
+if cache then cache.isInCity = val end
+return val
+end
+if cachedAnchorExists(r, anchors, "hud_city_btn") then
+return finishCity(false)
+end
+local hasWorldBtn = cachedAnchorExists(r, anchors, "hud_world_btn")
 local bottomHud = hasWorldBtn
-or (anchors and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-or (anchors and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+or cachedAnchorExists(r, anchors, "hud_btn_explore")
+or cachedAnchorExists(r, anchors, "hud_btn_hero")
 if not bottomHud then
-return false
+return finishCity(false)
 end
-local hasFurnDrawerTab = r.exists("building_tab_furniture_inactive", { quiet = true })
-or r.exists("building_tab_furniture_active", { quiet = true })
+local hasFurnDrawerTab = cachedAnchorExists(r, anchors, "building_tab_furniture_inactive")
+or cachedAnchorExists(r, anchors, "building_tab_furniture_active")
 if (not hasWorldBtn and hasFurnDrawerTab)
-or r.exists("btn_panel_back", { quiet = true })
-or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
+or cachedAnchorExists(r, anchors, "btn_panel_back")
+or cachedAnchorExists(r, anchors, "btn_panel_back_short")
 or M.isQuickQueueOpen(r, anchors)
-or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
-or (not hasFurnDrawerTab and anchors and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true })) then
-return false
+or cachedAnchorExists(r, anchors, "btn_furnace_sheet_back")
+or (not hasFurnDrawerTab and cachedAnchorExists(r, anchors, "btn_furnace_sheet_back_720p")) then
+return finishCity(false)
 end
-return true
+return finishCity(true)
 end
 function M.isOnCityOrWorldHud(r, anchors)
 if not anchors then return false end
-if (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-or (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })) then
-return true
+local cache = getRoundProbeCache(r)
+if cache and cache.isOnCityOrWorldHud ~= nil then
+return cache.isOnCityOrWorldHud
 end
-return M.isInCity(r, anchors)
+local res = cachedAnchorExists(r, anchors, "hud_world_btn")
+or cachedAnchorExists(r, anchors, "hud_city_btn")
+or M.isQuickQueueOpen(r, anchors)
+or M.isInCity(r, anchors)
+if cache then
+cache.isOnCityOrWorldHud = res
+end
+return res
 end
 function M.isBagScreen(r, anchors)
 if not anchors then return false end
@@ -8879,7 +9046,7 @@ end
 if anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }) then
 return false
 end
-if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+if not cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
 return false
 end
 return (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
@@ -8890,7 +9057,7 @@ end
 function M.isIntelScreen(r, anchors)
 if not anchors or not anchors.intel_screen_marker then return false end
 if M.isOnCityOrWorldHud(r, anchors) then return false end
-if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+if not cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
 return false
 end
 if (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true }))
@@ -9173,19 +9340,77 @@ local delay = tracker.actionDelayMs
 local anchors = opts.anchors
 tracker.lastBackOrCloseReason = nil
 tracker.lastBackOrCloseOutcome = nil
-local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) or false
-local hasCityBtn = (not hasWorldBtn) and anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
-local inCityNow = (not hasCityBtn) and M.isInCity(r, anchors) or false
-local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+local hasWorldBtn = cachedAnchorExists(r, anchors, "hud_world_btn")
+local hasCityBtn = (not hasWorldBtn) and cachedAnchorExists(r, anchors, "hud_city_btn")
+local qqOpenNow = (not hasCityBtn) and M.isQuickQueueOpen(r, anchors) or false
+local inCityNow = (not hasCityBtn) and (not qqOpenNow) and M.isInCity(r, anchors) or false
+local onCityOrWorldHud = hasWorldBtn or hasCityBtn or qqOpenNow or inCityNow
+local hasCityBottomHud = hasWorldBtn
+or cachedAnchorExists(r, anchors, "hud_btn_explore")
+or cachedAnchorExists(r, anchors, "hud_btn_hero")
 if inCityNow then
 clearDismissGuards(tracker)
 end
-if not hasCityBtn and M.isQuickQueueOpen(r, anchors) then
+if qqOpenNow then
 tracker._qqCloseTries = (tracker._qqCloseTries or 0) + 1
-if tracker._qqCloseTries <= 2 then
-M.closeQuickQueue(r, anchors, delay)
+if hasCityBottomHud then
+if tracker._qqCloseTries <= 4 then
+local _, closeVia = M.closeQuickQueue(r, anchors, delay, { attempt = tracker._qqCloseTries })
 tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
-r.trace("recovery", { reason = "close_quick_queue_drawer", tries = tracker._qqCloseTries, streak = tracker.streak, noAction = tracker.noActionRounds })
+r.trace("recovery", {
+reason = "close_quick_queue_drawer",
+via = closeVia,
+tries = tracker._qqCloseTries,
+streak = tracker.streak,
+noAction = tracker.noActionRounds,
+})
+tracker.resetStreak()
+tracker.noActionRounds = 0
+return true
+elseif tracker._qqCloseTries == 5 then
+tracker.lastBackOrCloseReason = "close_quick_queue_settle"
+r.trace("recovery", {
+reason = "close_quick_queue_settle",
+tries = tracker._qqCloseTries,
+streak = tracker.streak,
+noAction = tracker.noActionRounds,
+})
+r.heartbeat("close_quick_queue_settle")
+r.sleep(1500)
+return true
+elseif tracker._qqCloseTries == 6 then
+local _, closeVia = M.closeQuickQueue(r, anchors, delay + 350, { attempt = 1 })
+tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
+r.trace("recovery", {
+reason = "close_quick_queue_drawer",
+via = closeVia,
+tries = tracker._qqCloseTries,
+streak = tracker.streak,
+noAction = tracker.noActionRounds,
+})
+tracker.resetStreak()
+tracker.noActionRounds = 0
+return true
+else
+tracker.lastBackOrCloseReason = "close_quick_queue_exhausted"
+r.trace("recovery", {
+reason = "close_quick_queue_exhausted",
+tries = tracker._qqCloseTries,
+streak = tracker.streak,
+noAction = tracker.noActionRounds,
+})
+return false
+end
+elseif tracker._qqCloseTries <= 2 then
+local _, closeVia = M.closeQuickQueue(r, anchors, delay, { attempt = tracker._qqCloseTries })
+tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
+r.trace("recovery", {
+reason = "close_quick_queue_drawer",
+via = closeVia,
+tries = tracker._qqCloseTries,
+streak = tracker.streak,
+noAction = tracker.noActionRounds,
+})
 tracker.resetStreak()
 tracker.noActionRounds = 0
 return true
@@ -9236,8 +9461,7 @@ verified = true,
 return true
 end
 end
-local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
-and r.exists("btn_top_left_back_arrow", { quiet = true })
+local hasTopBackArrow = cachedAnchorExists(r, anchors, "btn_top_left_back_arrow")
 local onIntelMap = (not onCityOrWorldHud) and hasTopBackArrow and M.isIntelScreen(r, anchors)
 if onIntelMap then
 if ((tracker.subscreenHandUnblockTries or 0) < 2)
@@ -13641,22 +13865,24 @@ end
 end
 end
 if state.tabSwitches < maxTabSwitches then
+local gsx = select(1, r.getScale()) or 1.0
 for i = 1, #tabAnchors do
 local tabName = tabAnchors[i]
 local spec = anchors[tabName]
 if spec then
 local px, py, m = r.find(tabName, { quiet = true })
 if px then
-local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
-if not hasVisitedTab(state.visitedTabXs, px, sx) then
+local sx = (m and m.scaleX) or gsx
+local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+state.lastTabBarY = math.floor(py + oy * sy + 0.5)
+if not hasVisitedTab(state.visitedTabXs, px, gsx) then
 state.visitedTabXs[#state.visitedTabXs + 1] = px
 state.tabSwitches = state.tabSwitches + 1
 if tracker then
 tracker.tapMatch(r, anchors, tabName, px, py, m, delayMs + 700)
 else
-local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
 local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
-local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
 r.tap(px + ox * sx, py + oy * sy, { raw = true, anchor = tabName, label = tabName, afterMs = delayMs + 700 })
 end
 r.resetStagnation()
@@ -13670,9 +13896,21 @@ end
 if opts.allowTabSwipe ~= false and not state.swipedTabs and state.tabSwitches < maxTabSwitches then
 state.swipedTabs = true
 state.visitedTabXs = {}
-r.swipe(1200, 420, 300, 420, 350, { attach = "top" })
+local swipeY = nil
+if type(state.lastTabBarY) == "number" and state.lastTabBarY > 0 then
+local sx1 = select(1, r.mapPoint(1200, 410, "top"))
+local sx2 = select(1, r.mapPoint(300, 410, "top"))
+swipeY = state.lastTabBarY
+r.swipe(sx1, swipeY, sx2, swipeY, 350, { raw = true })
+elseif nav.isTall20x9Screen() then
+swipeY = select(2, r.mapPoint(1200, 410, "top"))
+r.swipe(1200, 410, 300, 410, 350, { attach = "top" })
+else
+swipeY = select(2, r.mapPoint(1200, 282, "top", { 1440, 2560 }))
+r.swipe(1200, 282, 300, 282, 350, { attach = "top", capture = { 1440, 2560 } })
+end
 r.sleep(650)
-r.trace("event_claim_swipe_tabs", {})
+r.trace("event_claim_swipe_tabs", { y = swipeY })
 return "tab_swiped", "tab_bar"
 end
 if state.claimed > 0 then
@@ -21529,7 +21767,10 @@ end
 st.ticks = st.ticks + 1
 if (st.ticks == 2 or (st.ticks == 3 and nav.isQuickQueueKnownUnlocked(r))) and st.openTries < 2 then
 st.openTries = st.openTries + 1
-r.tap(24, 1495, { attach = "left", label = "quick_troops_open_qq_edge", afterMs = delay + 600 })
+nav.tapQuickQueueEdgeFallback(r, delay + 650, {
+attempt = st.openTries,
+label = "quick_troops_open_qq_edge",
+})
 r.resetStagnation()
 r.trace("quick_troops_open_qq_edge", { attempt = st.openTries })
 return
@@ -22321,15 +22562,19 @@ return
 end
 local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r)
 if qqKnownUnlocked then
-if st.openPhase == 1 or st.openPhase == 3 then
+if st.openPhase == 1 or st.openPhase == 2 or st.openPhase == 3 then
+if st.openPhase == 2 and hasAnyBuildUi(r) then
+r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
+return
+end
 r.trace("furnace_climb_qq_direct_fallback_tap", {
 phase = st.openPhase,
 persistedUnlock = not st.triedFurnaceFirst,
 })
-r.tap(24, 1495, { attach = "left", label = "qq_edge_fallback_tap", afterMs = delay + 650 })
-return
-elseif st.openPhase == 2 then
-r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
+nav.tapQuickQueueEdgeFallback(r, delay + 750, {
+attempt = st.openPhase,
+label = "qq_edge_fallback_tap",
+})
 return
 else
 if type(onBusy) == "function" then
@@ -25343,7 +25588,10 @@ r.trace("research_open_quick_queue", { attempt = st.phase })
 return
 end
 if st.phase == 3 or st.phase == 5 then
-r.tap(24, 1495, { attach = "left", label = "research_open_quick_queue_edge", afterMs = delay + 600 })
+nav.tapQuickQueueEdgeFallback(r, delay + 650, {
+attempt = (st.phase == 3) and 1 or 2,
+label = "research_open_quick_queue_edge",
+})
 r.resetStagnation()
 r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
 return
@@ -36098,7 +36346,7 @@ end
 if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
 return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -38087,12 +38335,12 @@ r.succeed("autoloop_cycle_complete")
 end
 local exploreDefeatLocked = isExploreDefeatLocked()
 local marchQueueFullLocked = isMarchQueueFullLocked()
-local inCity = nav.isInCity(r, anchors)
+local onWorldMapHud = nav.cachedAnchorExists(r, anchors, "hud_city_btn")
+local quickQueueOpen = (not onWorldMapHud) and nav.isQuickQueueOpen(r, anchors) or false
+local inCity = (not onWorldMapHud) and (not quickQueueOpen) and nav.isInCity(r, anchors) or false
 local cityHudVisible = inCity
-or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-or false
-local onWorldMapHud = (not cityHudVisible)
-and (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false)
+or quickQueueOpen
+or ((not onWorldMapHud) and nav.cachedAnchorExists(r, anchors, "hud_world_btn"))
 local checkCitySubscreen = (not cityHudVisible) and (not onWorldMapHud)
 local onGetMoreModal = checkCitySubscreen
 and (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) or false)
@@ -38162,6 +38410,20 @@ tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
 tracker.subscreenBackArrowTries = 0
 return
 end
+end
+end
+if quickQueueOpen then
+standbyTicks = 0
+if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+subscreenMisses = 0
+subscreenEscapeCycles = 0
+unknownScreenSettleTicks = 0
+unknownFinalBackSent = false
+return
+end
+if tracker.lastBackOrCloseReason == "close_quick_queue_exhausted" then
+r.fail("autoloop_quick_queue_close_stuck (never sending key:back on City HUD)", { screenshot = true })
+return
 end
 end
 local inLiveExploreCombat = checkCitySubscreen and not onGetMoreModal and not tracker.inArenaFlow

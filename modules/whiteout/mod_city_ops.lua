@@ -1283,7 +1283,10 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             st.ticks = st.ticks + 1
             if (st.ticks == 2 or (st.ticks == 3 and nav.isQuickQueueKnownUnlocked(r))) and st.openTries < 2 then
                 st.openTries = st.openTries + 1
-                r.tap(24, 1495, { attach = "left", label = "quick_troops_open_qq_edge", afterMs = delay + 600 })
+                nav.tapQuickQueueEdgeFallback(r, delay + 650, {
+                    attempt = st.openTries,
+                    label = "quick_troops_open_qq_edge",
+                })
                 r.resetStagnation()
                 r.trace("quick_troops_open_qq_edge", { attempt = st.openTries })
                 return
@@ -2157,21 +2160,26 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             r.trace("furnace_climb_open_quick_queue", { phase = st.openPhase })
             return
         end
-        -- Wave 56.76 (Ops Wave 41 / phone 7974/5161/2b66): On accounts where Quick-Queue is ALREADY unlocked
-        -- (`st.triedFurnaceFirst` OR persisted `qq_unlocked=1`), NEVER fall into Pre-QQ (<Lv.7) blind center taps
-        -- when `-50°C` blizzard frost or a lingering radial hides the left-edge tab! Tap left edge `(24, 1495)` directly
-        -- (clearing open snow once between attempts if needed) so Lv.7+ accounts stay 100% Quick-Queue deterministic!
+        -- Wave 56.76 (Ops Wave 41) + Wave 56.82 (Ops Wave 47 / phone_face): On accounts where Quick-Queue is ALREADY
+        -- unlocked (`st.triedFurnaceFirst` OR persisted `qq_unlocked=1`), NEVER fall into Pre-QQ (<Lv.7) blind center
+        -- taps when `-50°C/-70°C` blizzard frost hides the left-edge tab! Use cross-resolution `nav.tapQuickQueueEdgeFallback`
+        -- (`x=38..46` clear of Android's `0..24px` left-edge back gesture; `y=1490` on 20:9 vs `1100` on 16:9 / `550` on 720p)
+        -- and only clear a lingering radial on phase 2 when `hasAnyBuildUi(r)` is actually visible!
         local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r)
         if qqKnownUnlocked then
-            if st.openPhase == 1 or st.openPhase == 3 then
+            if st.openPhase == 1 or st.openPhase == 2 or st.openPhase == 3 then
+                if st.openPhase == 2 and hasAnyBuildUi(r) then
+                    r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
+                    return
+                end
                 r.trace("furnace_climb_qq_direct_fallback_tap", {
                     phase = st.openPhase,
                     persistedUnlock = not st.triedFurnaceFirst,
                 })
-                r.tap(24, 1495, { attach = "left", label = "qq_edge_fallback_tap", afterMs = delay + 650 })
-                return
-            elseif st.openPhase == 2 then
-                r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
+                nav.tapQuickQueueEdgeFallback(r, delay + 750, {
+                    attempt = st.openPhase,
+                    label = "qq_edge_fallback_tap",
+                })
                 return
             else
                 if type(onBusy) == "function" then

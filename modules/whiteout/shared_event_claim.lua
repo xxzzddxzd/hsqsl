@@ -322,23 +322,28 @@ function M.stepClaim(r, anchors, state, opts)
     end
 
     -- 4. Switch to next unvisited inactive red-dot subtab (cross-res 20:9 + 16:9/720p)
+    -- Wave 56.82 (Ops Wave 47 / mumu2_2005): Use global 1440-base scale `r.getScale()` for `hasVisitedTab`
+    -- tolerance (avoiding 2x inflation on `capture={720,1280}` anchors) and record exact device `lastTabBarY`
+    -- so step 5 swipes the actual top tab strip on 16:9 (`y~282`) & 720p (`y~141`) instead of `y=210` banner!
     if state.tabSwitches < maxTabSwitches then
+        local gsx = select(1, r.getScale()) or 1.0
         for i = 1, #tabAnchors do
             local tabName = tabAnchors[i]
             local spec = anchors[tabName]
             if spec then
                 local px, py, m = r.find(tabName, { quiet = true })
                 if px then
-                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
-                    if not hasVisitedTab(state.visitedTabXs, px, sx) then
+                    local sx = (m and m.scaleX) or gsx
+                    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    state.lastTabBarY = math.floor(py + oy * sy + 0.5)
+                    if not hasVisitedTab(state.visitedTabXs, px, gsx) then
                         state.visitedTabXs[#state.visitedTabXs + 1] = px
                         state.tabSwitches = state.tabSwitches + 1
                         if tracker then
                             tracker.tapMatch(r, anchors, tabName, px, py, m, delayMs + 700)
                         else
-                            local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
                             local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
-                            local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
                             r.tap(px + ox * sx, py + oy * sy, { raw = true, anchor = tabName, label = tabName, afterMs = delayMs + 700 })
                         end
                         r.resetStagnation()
@@ -351,12 +356,27 @@ function M.stepClaim(r, anchors, state, opts)
     end
 
     -- 5. Bounded single left-swipe of the top event tab bar to inspect hidden right-side tabs
+    -- Wave 56.82 (Ops Wave 47 / mumu2_2005): Swipe at exact observed `state.lastTabBarY` (raw device px),
+    -- else aspect-aware top tab strip (`y=410` on 20:9 vs `y=282` on 16:9 / `y=141` on 720p) — NEVER `y=420`
+    -- on 16:9/720p which missed the tab bar by 70px/140px and caused empty ping-pong tab re-visits!
     if opts.allowTabSwipe ~= false and not state.swipedTabs and state.tabSwitches < maxTabSwitches then
         state.swipedTabs = true
         state.visitedTabXs = {}
-        r.swipe(1200, 420, 300, 420, 350, { attach = "top" })
+        local swipeY = nil
+        if type(state.lastTabBarY) == "number" and state.lastTabBarY > 0 then
+            local sx1 = select(1, r.mapPoint(1200, 410, "top"))
+            local sx2 = select(1, r.mapPoint(300, 410, "top"))
+            swipeY = state.lastTabBarY
+            r.swipe(sx1, swipeY, sx2, swipeY, 350, { raw = true })
+        elseif nav.isTall20x9Screen() then
+            swipeY = select(2, r.mapPoint(1200, 410, "top"))
+            r.swipe(1200, 410, 300, 410, 350, { attach = "top" })
+        else
+            swipeY = select(2, r.mapPoint(1200, 282, "top", { 1440, 2560 }))
+            r.swipe(1200, 282, 300, 282, 350, { attach = "top", capture = { 1440, 2560 } })
+        end
         r.sleep(650)
-        r.trace("event_claim_swipe_tabs", {})
+        r.trace("event_claim_swipe_tabs", { y = swipeY })
         return "tab_swiped", "tab_bar"
     end
 

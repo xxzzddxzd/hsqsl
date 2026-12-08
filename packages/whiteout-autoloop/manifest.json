@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.81（Wave 56.81 Ops Wave 46：N_store 神秘商店→游荡商人切页与煤炭安全兑换 + daily_missions 成长任务解遮蔽与三端绿底一键领取 + hero 右侧 KM 遮挡左侧 prev 箭头单向回退与 3 标签装备红点识别 + arena_resume>explore_resume 防御性消歧与 explore_hub 双冷却首拍快退 + quick_troops 收兵→缓冲→点选节拍 + mod_research ISS-cb5fe970 缓存忙态封顶 <=600s；465 锚点、33/33 套件 180/180 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.81",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.82（Wave 56.82 Ops Wave 47：根除 ISS-9c1243ea / ISS-eb0f7db6 快捷队列展开态同轮 124–141 次自旋循环与主城 QQ 硬禁 key:back 退出弹窗 + 跨三端 6 锚点相对 closeQuickQueue 四级升级关闭 + 避开 Android 边缘手势的 tapQuickQueueEdgeFallback 与 furnace_climb phase-2 优化 + 720p/16:9 regular_events 标签栏横滑 y=141/282 修正；465 锚点、34/34 套件 186/186 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.82",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.81（Wave 56.81 Ops Wave 46 candidate：465 锚点，33/33 套件 180/180 双全绿，0 消费）",
-    "successCondition": "Resolves N_store Mystery->Nomadic Merchant tab switch (store_tab_vendor_inactive) & affordable Coal trade (store_vendor_price_coal_safe, resource.coal), daily_missions Growth-tab missions_header_daily shadowing fix & cross-res 一键领取 (btn_missions_claim_all_green + widened missions_tab_daily_active), hero KM-occluded right-arrow fallback to 3-res hero_detail_prev_arrow with consistent st.browseDir & 3-tab Gear red-dot recognition, arena_resume > explore_resume defensive disambiguation & explore_hub dual-cooldown tick-1 fast-exit, quick_troops done_check collect-settle-select cadence, and mod_research ISS-cb5fe970 quick_queue_cached <=600s busy cap; 465 anchors, 33/33 suites 180/180 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.82（Wave 56.82 Ops Wave 47 candidate：465 锚点，34/34 套件 186/186 双全绿，0 消费）",
+    "successCondition": "Resolves ISS-9c1243ea (phone GH #107) & ISS-eb0f7db6 (mumu2 GH #108) INTRA_ROUND_SPIN_LOOP in autoloop_hub via per-round r._navRoundCache memoization + quickQueueOpen short-circuit (<=4 find_hits/round, down from 124-141), cross-res anchor-relative 4-stage closeQuickQueue with hard key:back prohibition on City HUD QQ, Android left-edge-safe tapQuickQueueEdgeFallback for furnace_climb/quick_troops/research, and 720p/16:9 regular_events tab-bar swipe Y=141/282 fix; 465 anchors, 34/34 suites 186/186 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1433,7 +1433,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796721530059,
+    "verifiedAt": 1796727915121,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1442,15 +1442,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1332366,
-      "uncompactedBytes": 2053173,
-      "savedBytes": 720807,
-      "savedPct": 35.11,
-      "jsonPayloadBytes": 1398865,
+      "rawBytes": 1338667,
+      "uncompactedBytes": 2064638,
+      "savedBytes": 725971,
+      "savedPct": 35.16,
+      "jsonPayloadBytes": 1405514,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 66.7,
+      "utilizationPct": 67.02,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1482,9 +1482,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "mumu1_20261208_095835_a985",
-    "promotedAt": "2026-12-08T10:04:30.601Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 46 v1.50.81 3/3 independent L2 QA PASS: phone 20:9 (phone_20261208_094224_d3b7 + 093051_d4ff, 36819 diamonds d0), mumu2 720p (mumu2_20261208_095324_c0d3 + 094806_7eab, 13957 diamonds d0), mumu1 16:9 (mumu1_20261208_095835_a985, 9758 diamonds d0, troopsTrained=3). 0 ineffective empties across 8 live cycles, 0 spend violations, speedupsUsed=0 across all 3 devices."
+    "verifiedRunId": "phone_20261208_111056_b8a1",
+    "promotedAt": "2026-12-08T11:22:49.131Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "3-device independent L2 QA PASS on v1.50.82 candidate: phone (phone_20261208_111056_b8a1, ISS-9c1243ea resolved), mumu1 (mumu1_20261208_111731_f590), mumu2 (mumu2_20261208_111035_aebe, ISS-eb0f7db6 resolved). 0 spend, speedupsUsed=0 across all 3 devices."
   }
 }

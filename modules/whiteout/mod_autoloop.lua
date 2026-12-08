@@ -326,7 +326,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
         return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44")
+    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47")
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -2487,15 +2487,16 @@ function M.register(rt, tracker, anchors, opts)
 
         local exploreDefeatLocked = isExploreDefeatLocked()
         local marchQueueFullLocked = isMarchQueueFullLocked()
-        local inCity = nav.isInCity(r, anchors)
+        -- Wave 56.69 (ISS-2dcc1bab) + Wave 56.82 (ISS-9c1243ea / ISS-eb0f7db6): Compute World Map, Quick-Queue,
+        -- and City HUD flags ONCE via per-round probe cache so open Quick-Queue drawer NEVER leaves
+        -- `checkCitySubscreen = true` (which previously ran 41-47x `isOnCityOrWorldHud -> isInCity -> isQuickQueueOpen`
+        -- per round when `hud_world_btn` flickered off while `hud_btn_explore` + Quick-Queue stayed visible!).
+        local onWorldMapHud = nav.cachedAnchorExists(r, anchors, "hud_city_btn")
+        local quickQueueOpen = (not onWorldMapHud) and nav.isQuickQueueOpen(r, anchors) or false
+        local inCity = (not onWorldMapHud) and (not quickQueueOpen) and nav.isInCity(r, anchors) or false
         local cityHudVisible = inCity
-            or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-            or false
-        -- Wave 56.69 (Ops Wave 34 / ISS-2dcc1bab / hsqsl#42): Compute `onWorldMapHud` ONCE so World Map ticks
-        -- short-circuit all 30+ city-only subscreen predicates (each of which called `nav.isOnCityOrWorldHud` ->
-        -- `r.exists("hud_city_btn")`, causing `hud_city_btn` x62 INTRA_ROUND_SPIN_LOOP!).
-        local onWorldMapHud = (not cityHudVisible)
-            and (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false)
+            or quickQueueOpen
+            or ((not onWorldMapHud) and nav.cachedAnchorExists(r, anchors, "hud_world_btn"))
         local checkCitySubscreen = (not cityHudVisible) and (not onWorldMapHud)
         -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Detect `获取更多` (`modal_get_more_header`) ONCE near the top of
         -- `autoloop_hub`. If `furnace_resume` does not legitimately claim it (e.g., `furnace` on cooldown or Hero EXP
@@ -2583,6 +2584,25 @@ function M.register(rt, tracker, anchors, opts)
                     tracker.subscreenBackArrowTries = 0
                     return
                 end
+            end
+        end
+
+        -- Wave 56.82 (Ops Wave 47 / ISS-9c1243ea + ISS-eb0f7db6): When Quick-Queue drawer is open on City HUD
+        -- (and no tutorial hand claimed it), bypass all full-screen city subscreen predicates and close it
+        -- directly via `nav.tryBackOrClose` — NEVER falling through to `(640,520)` or `key: back` (which triggers
+        -- the `"确认退出游戏吗？"` exit confirmation modal on City HUD!).
+        if quickQueueOpen then
+            standbyTicks = 0
+            if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                subscreenMisses = 0
+                subscreenEscapeCycles = 0
+                unknownScreenSettleTicks = 0
+                unknownFinalBackSent = false
+                return
+            end
+            if tracker.lastBackOrCloseReason == "close_quick_queue_exhausted" then
+                r.fail("autoloop_quick_queue_close_stuck (never sending key:back on City HUD)", { screenshot = true })
+                return
             end
         end
 

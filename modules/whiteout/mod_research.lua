@@ -619,7 +619,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             if st.phase == 3 or st.phase == 5 then
-                r.tap(24, 1495, { attach = "left", label = "research_open_quick_queue_edge", afterMs = delay + 600 })
+                nav.tapQuickQueueEdgeFallback(r, delay + 650, {
+                    attempt = (st.phase == 3) and 1 or 2,
+                    label = "research_open_quick_queue_edge",
+                })
                 r.resetStagnation()
                 r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
                 return

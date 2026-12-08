@@ -3425,7 +3425,7 @@ M.CITY_OPS = {
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -15, -5 },
+        tapOffset = { -5, -10 },
         attach = "left",
     },
     hud_quick_queue_tab_dark = {

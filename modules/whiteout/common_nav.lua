@@ -48,6 +48,62 @@ function M.persistAll(r)
     return out
 end
 
+-- Wave 56.82 (Ops Wave 47 / ISS-9c1243ea + ISS-eb0f7db6): Per-round HUD/QQ anchor probe memoization
+-- stored directly on the `rt` instance (`r._navRoundCache`, ZERO `_G` writes, ZERO module-level state!).
+-- Automatically invalidates on round advance (`r._round`) OR any action (`_G.GM_HIT_COUNT` increment),
+-- eliminating 41-47x/round `hud_btn_explore` + Quick-Queue predicate cascades and 7-10x/round `hud_world_btn` re-scans.
+local function getRoundProbeCache(r)
+    if type(r) ~= "table" then return nil end
+    local round = tonumber(r._round)
+    if not round or round <= 0 then return nil end
+    local hits = tonumber(_G.GM_HIT_COUNT) or 0
+    local c = r._navRoundCache
+    if type(c) ~= "table" or c.round ~= round or c.hits ~= hits then
+        c = { round = round, hits = hits, exists = {} }
+        r._navRoundCache = c
+    end
+    return c
+end
+
+function M.invalidateRoundCache(r)
+    if type(r) == "table" then
+        r._navRoundCache = nil
+    end
+end
+
+local function cachedAnchorExists(r, anchors, name)
+    if not name then return false end
+    if anchors and not anchors[name] then
+        return false
+    end
+    local c = getRoundProbeCache(r)
+    if c then
+        local v = c.exists[name]
+        if v ~= nil then
+            return v
+        end
+        local res = r.exists(name, { quiet = true }) == true
+        c.exists[name] = res
+        return res
+    end
+    return r.exists(name, { quiet = true }) == true
+end
+
+M.cachedAnchorExists = cachedAnchorExists
+
+function M.isTall20x9Screen()
+    local devW, devH = 0, 0
+    if type(getScreenSize) == "function" then
+        devW, devH = getScreenSize()
+    end
+    local shortSide = math.min(tonumber(devW) or 0, tonumber(devH) or 0)
+    local longSide = math.max(tonumber(devW) or 0, tonumber(devH) or 0)
+    if shortSide > 0 then
+        return (longSide / shortSide) >= 1.9
+    end
+    return true
+end
+
 function M.createTracker(opts)
     opts = opts or {}
     local tracker = {
@@ -396,8 +452,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         end
         -- ISS-38a0d3b8 + Wave 38 VIP FP fix: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
         -- Real disconnect modal dims the whole screen and NEVER shows a bright `btn_top_left_back_arrow` (VIP/sub-screens do!).
-        local hasTopBackArrow = opts.anchors and opts.anchors.btn_top_left_back_arrow
-            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local hasTopBackArrow = cachedAnchorExists(r, opts.anchors, "btn_top_left_back_arrow")
         if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
             and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
             tracker.lastNetworkReconnectTs = os.time()
@@ -549,18 +604,15 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))
             or (opts.anchors.btn_goto_blue and r.exists("btn_goto_blue", { quiet = true }))
         )
-        -- ISS-MUMU2-01 + Wave 56.11 + Wave 56.69 (ISS-2dcc1bab) guard: compute City/World HUD flags ONCE per interrupt tick
-        -- so World Map & City HUD frames NEVER repeat `hud_city_btn` / `hud_world_btn` finds across every screen predicate!
-        local hasWorldBtn = opts.anchors and opts.anchors.hud_world_btn
-            and r.exists("hud_world_btn", { quiet = true }) or false
-        local hasCityBtn = (not hasWorldBtn) and opts.anchors and opts.anchors.hud_city_btn
-            and r.exists("hud_city_btn", { quiet = true }) or false
+        -- ISS-MUMU2-01 + Wave 56.11 + Wave 56.69 (ISS-2dcc1bab) + Wave 56.82 guard: compute City/World HUD flags ONCE
+        -- via per-round probe cache so World Map & City HUD ticks NEVER repeat `hud_city_btn`/`hud_world_btn`/`hud_btn_explore`!
+        local hasWorldBtn = cachedAnchorExists(r, opts.anchors, "hud_world_btn")
+        local hasCityBtn = (not hasWorldBtn) and cachedAnchorExists(r, opts.anchors, "hud_city_btn")
         local hasBottomNavHud = hasWorldBtn or hasCityBtn
-            or (opts.anchors and opts.anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-            or (opts.anchors and opts.anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
-            or false
+            or cachedAnchorExists(r, opts.anchors, "hud_btn_explore")
+            or cachedAnchorExists(r, opts.anchors, "hud_btn_hero")
         local inCityNow = hasBottomNavHud and (not hasCityBtn) and M.isInCity(r, opts.anchors) or false
-        local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+        local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow or ((not hasCityBtn) and M.isQuickQueueOpen(r, opts.anchors))
         -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`inCityNow`), NEVER on World Map
         -- (`hud_city_btn`), so `dismissModalCloseX` settle/retry counters are never wiped to 0 every round on World Map!
         if inCityNow then
@@ -701,7 +753,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         local inProfileOrRankState = string.find(curStateName, "player", 1, true) ~= nil
             or string.find(curStateName, "rank", 1, true) ~= nil
         local onProfileOrBackArrowSubscreen = opts.anchors and (
-            (opts.anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            cachedAnchorExists(r, opts.anchors, "btn_top_left_back_arrow")
             or (opts.anchors.player_btn_rank_bottom and r.exists("player_btn_rank_bottom", { quiet = true }))
             or (opts.anchors.rank_other_profile_bottom_bar and r.exists("rank_other_profile_bottom_bar", { quiet = true }))
             or (opts.anchors.rank_other_profile_bottom_bar_720p and r.exists("rank_other_profile_bottom_bar_720p", { quiet = true }))
@@ -1287,22 +1339,56 @@ function M.openQuickQueue(r, anchors, delay)
     return false
 end
 
+-- Wave 56.82 (Ops Wave 47 / phone_face + ISS-9c1243ea): Cross-resolution left-edge Quick-Queue open fallback.
+-- Places taps strictly inside the `[0..65]` `BtnArrow` interior (`x=38..46` @ 1440w, `x=19..23` @ 720w) clear of
+-- Android/MIUI's `0..24px` left-edge back-gesture exclusion zone, and uses aspect-aware Y (`1490` on 20:9 vs `1100`
+-- on 16:9 / `550` on 720p — fixing the 70px/35px downward drift of legacy `r.tap(24, 1495, { attach = "left" })`!).
+function M.tapQuickQueueEdgeFallback(r, delay, opts)
+    opts = opts or {}
+    local attempt = tonumber(opts.attempt) or 1
+    local afterMs = delay or 650
+    local label = opts.label or "qq_edge_fallback_tap"
+    local tx = 38
+    local dy = 0
+    local dur = 50
+    if attempt == 2 then
+        tx = 46
+        dur = 90
+    elseif attempt >= 3 then
+        tx = 42
+        dy = -40
+        dur = 100
+    end
+    local isTall = M.isTall20x9Screen()
+    local baseY = isTall and (1490 + dy) or (1100 + dy)
+    local tapOpts = {
+        attach = "left",
+        jitter = 2,
+        durationMs = dur,
+        label = label,
+        afterMs = afterMs,
+    }
+    if not isTall then
+        tapOpts.capture = { 1440, 2560 }
+    end
+    r.tap(tx, baseY, tapOpts)
+    return true
+end
+
 -- Wave 56.76 (Ops Wave 41): Frost-immune `城镇` active tab detector (accepts both legacy `quick_queue_tab_city_active`
 -- AND right-half frost-immune `quick_queue_tab_city_active_frost` at `x >= 169` outside `-50°C` blizzard ice vignette!).
 function M.isQuickQueueCityTabActive(r, anchors)
     if not anchors then return false end
-    return (anchors.quick_queue_tab_city_active and r.exists("quick_queue_tab_city_active", { quiet = true }))
-        or (anchors.quick_queue_tab_city_active_frost and r.exists("quick_queue_tab_city_active_frost", { quiet = true }))
-        or false
+    return cachedAnchorExists(r, anchors, "quick_queue_tab_city_active")
+        or cachedAnchorExists(r, anchors, "quick_queue_tab_city_active_frost")
 end
 
 -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Cross-res `日常` (Tab 3) active detector (covers 20:9 `1440x3200` AND
 -- 16:9 `1440x2560` / 0.5x `720x1280` where `quick_queue_tab_daily_active_16x9` catches the 16:9 translucent shift!).
 function M.isQuickQueueDailyTabActive(r, anchors)
     if not anchors then return false end
-    return (anchors.quick_queue_tab_daily_active and r.exists("quick_queue_tab_daily_active", { quiet = true }))
-        or (anchors.quick_queue_tab_daily_active_16x9 and r.exists("quick_queue_tab_daily_active_16x9", { quiet = true }))
-        or false
+    return cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active")
+        or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active_16x9")
 end
 
 -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Deterministically switch an open Quick-Queue drawer to Tab 3 (`日常`),
@@ -1407,107 +1493,209 @@ function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
     return true, "fixed_left_fallback"
 end
 
--- 100% background-immune Left Quick-Queue Drawer detection (checks opaque tab headers + arrow).
+-- 100% background-immune Left Quick-Queue Drawer detection (checks opaque tab headers + arrow),
+-- memoized per (round, hits) so sibling subscreen predicates NEVER repeat 41-47x/round find_hits!
 function M.isQuickQueueOpen(r, anchors)
     if not anchors then return false end
+    local cache = getRoundProbeCache(r)
+    if cache and cache.isQuickQueueOpen ~= nil then
+        return cache.isQuickQueueOpen
+    end
+    local function finishQq(val)
+        if cache then cache.isQuickQueueOpen = val end
+        return val
+    end
     -- ISS-3071348f guard: City Quick-Queue Drawer NEVER coexists with a full-screen subscreen `<` back arrow (Bag/Mail/Hero/VIP/etc.)!
-    if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
-        return false
+    if cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
+        return finishQq(false)
     end
     -- Wave 39 guard (ISS-d7824a3c) + Wave 49.1 P0 fix: check `vip_screen_header` directly (leaf predicate)
     -- instead of calling M.isVipScreen -> M.isOnCityOrWorldHud -> M.isInCity -> M.isQuickQueueOpen,
     -- which caused an infinite tail-call spin when Blizzard frost occluded `hud_world_btn` while `hud_btn_explore` stayed visible!
-    if anchors.vip_screen_header and r.exists("vip_screen_header", { quiet = true }) then
-        return false
+    if cachedAnchorExists(r, anchors, "vip_screen_header") then
+        return finishQq(false)
     end
     -- Wave 56.37 (ISS-cae72b3d) + Wave 56.58 (mumu2 ISS-233d8285): City Quick-Queue Drawer NEVER coexists with
     -- World Map HUD, World Search/Gather drawers, or Intel Mission Preview modal (`btn_intel_goto_view_blue`).
-    if (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
-        or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-        or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
-        or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
-        or (anchors.btn_intel_goto_view_blue and r.exists("btn_intel_goto_view_blue", { quiet = true })) then
-        return false
+    if cachedAnchorExists(r, anchors, "hud_city_btn")
+        or cachedAnchorExists(r, anchors, "btn_world_search_blue")
+        or cachedAnchorExists(r, anchors, "world_search_drawer_search")
+        or cachedAnchorExists(r, anchors, "btn_world_gather_blue")
+        or cachedAnchorExists(r, anchors, "btn_intel_goto_view_blue") then
+        return finishQq(false)
     end
     -- Wave 56.58 (mumu2 ISS-233d8285): Real Left Quick-Queue Drawer leaves bottom City HUD visible (or shows drawer marker/close arrow);
     -- never let a tab-header color hit over a dimmed modal (without City HUD or drawer chrome) spoof Quick-Queue!
-    local hasDrawerOrCityCue = (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
-        or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
-        or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
-        or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-        or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-        or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+    local hasDrawerOrCityCue = cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
+        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
+        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
+        or cachedAnchorExists(r, anchors, "hud_world_btn")
+        or cachedAnchorExists(r, anchors, "hud_btn_explore")
+        or cachedAnchorExists(r, anchors, "hud_temp_badge")
     if not hasDrawerOrCityCue then
-        return false
+        return finishQq(false)
     end
     local open = M.isQuickQueueCityTabActive(r, anchors)
         or M.isQuickQueueDailyTabActive(r, anchors)
-        or (anchors.quick_queue_tab_city_inactive and r.exists("quick_queue_tab_city_inactive", { quiet = true }))
-        or (anchors.quick_queue_drawer_marker and r.exists("quick_queue_drawer_marker", { quiet = true }))
-        or (anchors.quick_queue_close_arrow and r.exists("quick_queue_close_arrow", { quiet = true }))
-        or (anchors.quick_queue_close_arrow_16x9 and r.exists("quick_queue_close_arrow_16x9", { quiet = true }))
+        or cachedAnchorExists(r, anchors, "quick_queue_tab_city_inactive")
+        or cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
+        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
+        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
     if open then
         M.markQuickQueueUnlocked(r)
-        return true
+        return finishQq(true)
     end
-    return false
+    return finishQq(false)
 end
 
--- 100% background-immune Left Quick-Queue Drawer close helper.
-function M.closeQuickQueue(r, anchors, delay)
+-- Wave 56.82 (Ops Wave 47 / ISS-9c1243ea + ISS-eb0f7db6): Cross-resolution Left Quick-Queue Drawer close helper
+-- with empirically verified anchor-relative `<` handle derivation off ALL opaque QQ tab headers across 20:9 (`1440x3200`),
+-- 16:9 (`1440x2560`) & 0.5x (`720x1280`), plus escalating retry strategies (`attempt=1` center -> `2` inner-upper 90ms ->
+-- `3` inner-lower 100ms -> `4+` left-swipe across handle/drawer). Eliminates 16:9/720p 70px Y drift and single-point dead taps!
+local QQ_CLOSE_RELATIVE_SPECS = {
+    { key = "quick_queue_drawer_marker", dx = 479, dy = 536 },
+    { key = "quick_queue_tab_city_active_frost", dx = 660, dy = 573 },
+    { key = "quick_queue_tab_city_active", dx = 772, dy = 608 },
+    { key = "quick_queue_tab_daily_active", dx = 265, dy = 574 },
+    { key = "quick_queue_tab_daily_active_16x9", dx = 273, dy = 576 },
+    { key = "quick_queue_tab_city_inactive", dx = 796, dy = 604 },
+}
+
+local function resolveQuickQueueHandlePoint(r, anchors)
+    if anchors then
+        for i = 1, #QQ_CLOSE_RELATIVE_SPECS do
+            local sp = QQ_CLOSE_RELATIVE_SPECS[i]
+            if anchors[sp.key] then
+                local ax, ay, am = r.find(sp.key, { quiet = true })
+                if ax then
+                    local sx, sy = r.getScale()
+                    if am and am.scaleX and am.scaleY then
+                        sx, sy = am.scaleX, am.scaleY
+                    end
+                    sx = (sx and sx > 0) and sx or 1.0
+                    sy = (sy and sy > 0) and sy or 1.0
+                    return math.floor(ax + sp.dx * sx + 0.5), math.floor(ay + sp.dy * sy + 0.5), sx, sy, sp.key
+                end
+            end
+        end
+    end
+    local sx, sy = r.getScale()
+    sx = (sx and sx > 0) and sx or 1.0
+    sy = (sy and sy > 0) and sy or 1.0
+    local isTall = M.isTall20x9Screen()
+    local fx, fy
+    if isTall then
+        fx, fy = r.mapPoint(926, 1489, "left")
+    else
+        fx, fy = r.mapPoint(926, 1100, "left", { 1440, 2560 })
+    end
+    return fx, fy, sx, sy, "fixed"
+end
+
+function M.closeQuickQueue(r, anchors, delay, opts)
+    opts = opts or {}
+    local attempt = tonumber(opts.attempt) or 1
     local afterMs = delay or 450
-    if anchors and anchors.quick_queue_close_arrow
-        and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
-        return true
+    if attempt <= 1 then
+        if anchors and anchors.quick_queue_close_arrow
+            and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
+            return true, "quick_queue_close_arrow"
+        end
+        if anchors and anchors.quick_queue_close_arrow_16x9
+            and r.tapAnchor("quick_queue_close_arrow_16x9", { quiet = true, afterMs = afterMs }) then
+            return true, "quick_queue_close_arrow_16x9"
+        end
+        if anchors and anchors.quick_queue_drawer_marker
+            and r.tapAnchor("quick_queue_drawer_marker", { quiet = true, afterMs = afterMs }) then
+            return true, "quick_queue_drawer_marker"
+        end
     end
-    if anchors and anchors.quick_queue_close_arrow_16x9
-        and r.tapAnchor("quick_queue_close_arrow_16x9", { quiet = true, afterMs = afterMs }) then
-        return true
+    local hx, hy, sx, sy, via = resolveQuickQueueHandlePoint(r, anchors)
+    if attempt >= 4 then
+        local targetX = math.max(math.floor(120 * sx + 0.5), math.floor(hx - 760 * sx + 0.5))
+        r.swipe(hx, hy, targetX, hy, 300, { raw = true, afterMs = afterMs + 350 })
+        return true, "quick_queue_close_swipe"
     end
-    if anchors and anchors.quick_queue_drawer_marker
-        and r.tapAnchor("quick_queue_drawer_marker", { quiet = true, afterMs = afterMs }) then
-        return true
+    local tx = hx
+    local ty = hy
+    local dur = 50
+    local label = (via == "fixed") and "quick_queue_close_fixed" or "quick_queue_close_from_tab"
+    local waitMs = afterMs
+    if attempt == 2 then
+        tx = math.floor(hx - 12 * sx + 0.5)
+        ty = math.floor(hy - 36 * sy + 0.5)
+        dur = 90
+        label = "quick_queue_close_retry_upper"
+        waitMs = afterMs + 250
+    elseif attempt == 3 then
+        tx = math.floor(hx - 10 * sx + 0.5)
+        ty = math.floor(hy + 42 * sy + 0.5)
+        dur = 100
+        label = "quick_queue_close_retry_lower"
+        waitMs = afterMs + 300
     end
-    r.tap(930, 1490, { attach = "left", label = "quick_queue_close_fixed", afterMs = afterMs })
-    return true
+    r.tap(tx, ty, {
+        raw = true,
+        jitter = 2,
+        durationMs = dur,
+        label = label,
+        afterMs = waitMs,
+    })
+    return true, label
 end
 
 -- Returns true when the clean City HUD is visible (not covered by World Map, a building drawer, or modal).
 function M.isInCity(r, anchors)
-    -- On World Map (Lv.5+), Exploration/Hero bottom buttons remain visible while bottom-right shows `城镇` (hud_city_btn).
-    if anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
-        return false
+    local cache = getRoundProbeCache(r)
+    if cache and cache.isInCity ~= nil then
+        return cache.isInCity
     end
-    local hasWorldBtn = r.exists("hud_world_btn", { quiet = true })
+    local function finishCity(val)
+        if cache then cache.isInCity = val end
+        return val
+    end
+    -- On World Map (Lv.5+), Exploration/Hero bottom buttons remain visible while bottom-right shows `城镇` (hud_city_btn).
+    if cachedAnchorExists(r, anchors, "hud_city_btn") then
+        return finishCity(false)
+    end
+    local hasWorldBtn = cachedAnchorExists(r, anchors, "hud_world_btn")
     local bottomHud = hasWorldBtn
-        or (anchors and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
-        or (anchors and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+        or cachedAnchorExists(r, anchors, "hud_btn_explore")
+        or cachedAnchorExists(r, anchors, "hud_btn_hero")
     if not bottomHud then
-        return false
+        return finishCity(false)
     end
     -- ISS-MUMU2-05 guard: a real building drawer (`家具`/`幸存者` bottom bar) ALWAYS occludes `hud_world_btn`;
     -- never let a 0.5x false positive on `building_tab_furniture_*` override clean City HUD!
-    local hasFurnDrawerTab = r.exists("building_tab_furniture_inactive", { quiet = true })
-        or r.exists("building_tab_furniture_active", { quiet = true })
+    local hasFurnDrawerTab = cachedAnchorExists(r, anchors, "building_tab_furniture_inactive")
+        or cachedAnchorExists(r, anchors, "building_tab_furniture_active")
     if (not hasWorldBtn and hasFurnDrawerTab)
-        or r.exists("btn_panel_back", { quiet = true })
-        or (anchors and anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
+        or cachedAnchorExists(r, anchors, "btn_panel_back")
+        or cachedAnchorExists(r, anchors, "btn_panel_back_short")
         or M.isQuickQueueOpen(r, anchors)
-        or (anchors and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
-        or (not hasFurnDrawerTab and anchors and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true })) then
-        return false
+        or cachedAnchorExists(r, anchors, "btn_furnace_sheet_back")
+        or (not hasFurnDrawerTab and cachedAnchorExists(r, anchors, "btn_furnace_sheet_back_720p")) then
+        return finishCity(false)
     end
-    return true
+    return finishCity(true)
 end
 
--- Wave 48 guard helper: returns true when clean City HUD or World Map HUD is visible (`hud_world_btn` / `hud_city_btn` / `isInCity`).
+-- Wave 48 + Wave 56.82 guard helper: returns true when clean City HUD, open Quick-Queue drawer on City HUD,
+-- or World Map HUD is visible (`hud_world_btn` / `hud_city_btn` / `isInCity` / `isQuickQueueOpen`).
 function M.isOnCityOrWorldHud(r, anchors)
     if not anchors then return false end
-    if (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
-        or (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })) then
-        return true
+    local cache = getRoundProbeCache(r)
+    if cache and cache.isOnCityOrWorldHud ~= nil then
+        return cache.isOnCityOrWorldHud
     end
-    return M.isInCity(r, anchors)
+    local res = cachedAnchorExists(r, anchors, "hud_world_btn")
+        or cachedAnchorExists(r, anchors, "hud_city_btn")
+        or M.isQuickQueueOpen(r, anchors)
+        or M.isInCity(r, anchors)
+    if cache then
+        cache.isOnCityOrWorldHud = res
+    end
+    return res
 end
 
 -- Wave 48.1 / 56.33 (ISS-3071348f / ISS-1a88b346): Cross-resolution (20:9 + 16:9 + 720p) Bag screen detection.
@@ -1535,7 +1723,7 @@ function M.isMailScreen(r, anchors)
     if anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }) then
         return false
     end
-    if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+    if not cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
         return false
     end
     return (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
@@ -1549,7 +1737,7 @@ end
 function M.isIntelScreen(r, anchors)
     if not anchors or not anchors.intel_screen_marker then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
-    if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+    if not cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
         return false
     end
     if (anchors.btn_world_march_deploy_blue and r.exists("btn_world_march_deploy_blue", { quiet = true }))
@@ -1876,26 +2064,87 @@ function M.tryBackOrClose(r, tracker, opts)
     local anchors = opts.anchors
     tracker.lastBackOrCloseReason = nil
     tracker.lastBackOrCloseOutcome = nil
-    -- Wave 56.69 (ISS-2dcc1bab): Compute City/World HUD flags ONCE per `tryBackOrClose` call so World Map &
-    -- City HUD ticks NEVER repeat `hud_city_btn` / `hud_world_btn` across every subscreen predicate!
-    local hasWorldBtn = anchors and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) or false
-    local hasCityBtn = (not hasWorldBtn) and anchors and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
-    local inCityNow = (not hasCityBtn) and M.isInCity(r, anchors) or false
-    local onCityOrWorldHud = hasWorldBtn or hasCityBtn or inCityNow
+    -- Wave 56.69 (ISS-2dcc1bab) + Wave 56.82: Compute City/World HUD flags ONCE via per-round probe cache!
+    local hasWorldBtn = cachedAnchorExists(r, anchors, "hud_world_btn")
+    local hasCityBtn = (not hasWorldBtn) and cachedAnchorExists(r, anchors, "hud_city_btn")
+    local qqOpenNow = (not hasCityBtn) and M.isQuickQueueOpen(r, anchors) or false
+    local inCityNow = (not hasCityBtn) and (not qqOpenNow) and M.isInCity(r, anchors) or false
+    local onCityOrWorldHud = hasWorldBtn or hasCityBtn or qqOpenNow or inCityNow
+    local hasCityBottomHud = hasWorldBtn
+        or cachedAnchorExists(r, anchors, "hud_btn_explore")
+        or cachedAnchorExists(r, anchors, "hud_btn_hero")
     -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`inCityNow`), NEVER on World Map
     -- (`hud_city_btn`), so any World Map dismiss retries stay bounded instead of looping at tries=1 forever!
     if inCityNow then
         clearDismissGuards(tracker)
     end
 
-    if not hasCityBtn and M.isQuickQueueOpen(r, anchors) then
-        -- Wave 56.58 (mumu2 ISS-233d8285): Cap consecutive Quick-Queue close taps at <= 2 before falling
-        -- through to `key: back` so no modal FP can ever spin `quick_queue_close_fixed` 8x to `HOMING_FAILED`!
+    if qqOpenNow then
+        -- Wave 56.58 (mumu2 ISS-233d8285) + Wave 56.82 (phone ISS-9c1243ea / mumu2 ISS-eb0f7db6):
+        -- When Quick-Queue drawer is confirmed open on City HUD (`hasCityBottomHud`), NEVER fall through
+        -- to `key: back` (which opens `"确认退出游戏吗？"` exit modal on City HUD!). Escalate across 4
+        -- distinct close strategies (center -> inner-upper 90ms -> inner-lower 100ms -> left-swipe),
+        -- settle once, retry once, then return `false` with `close_quick_queue_exhausted`.
+        -- Only when bottom City HUD is absent (weak modal FP guard) cap at <= 2 before modal fallback.
         tracker._qqCloseTries = (tracker._qqCloseTries or 0) + 1
-        if tracker._qqCloseTries <= 2 then
-            M.closeQuickQueue(r, anchors, delay)
+        if hasCityBottomHud then
+            if tracker._qqCloseTries <= 4 then
+                local _, closeVia = M.closeQuickQueue(r, anchors, delay, { attempt = tracker._qqCloseTries })
+                tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
+                r.trace("recovery", {
+                    reason = "close_quick_queue_drawer",
+                    via = closeVia,
+                    tries = tracker._qqCloseTries,
+                    streak = tracker.streak,
+                    noAction = tracker.noActionRounds,
+                })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                return true
+            elseif tracker._qqCloseTries == 5 then
+                tracker.lastBackOrCloseReason = "close_quick_queue_settle"
+                r.trace("recovery", {
+                    reason = "close_quick_queue_settle",
+                    tries = tracker._qqCloseTries,
+                    streak = tracker.streak,
+                    noAction = tracker.noActionRounds,
+                })
+                r.heartbeat("close_quick_queue_settle")
+                r.sleep(1500)
+                return true
+            elseif tracker._qqCloseTries == 6 then
+                local _, closeVia = M.closeQuickQueue(r, anchors, delay + 350, { attempt = 1 })
+                tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
+                r.trace("recovery", {
+                    reason = "close_quick_queue_drawer",
+                    via = closeVia,
+                    tries = tracker._qqCloseTries,
+                    streak = tracker.streak,
+                    noAction = tracker.noActionRounds,
+                })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                return true
+            else
+                tracker.lastBackOrCloseReason = "close_quick_queue_exhausted"
+                r.trace("recovery", {
+                    reason = "close_quick_queue_exhausted",
+                    tries = tracker._qqCloseTries,
+                    streak = tracker.streak,
+                    noAction = tracker.noActionRounds,
+                })
+                return false
+            end
+        elseif tracker._qqCloseTries <= 2 then
+            local _, closeVia = M.closeQuickQueue(r, anchors, delay, { attempt = tracker._qqCloseTries })
             tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
-            r.trace("recovery", { reason = "close_quick_queue_drawer", tries = tracker._qqCloseTries, streak = tracker.streak, noAction = tracker.noActionRounds })
+            r.trace("recovery", {
+                reason = "close_quick_queue_drawer",
+                via = closeVia,
+                tries = tracker._qqCloseTries,
+                streak = tracker.streak,
+                noAction = tracker.noActionRounds,
+            })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return true
@@ -1953,8 +2202,7 @@ function M.tryBackOrClose(r, tracker, opts)
             return true
         end
     end
-    local hasTopBackArrow = anchors and anchors.btn_top_left_back_arrow
-        and r.exists("btn_top_left_back_arrow", { quiet = true })
+    local hasTopBackArrow = cachedAnchorExists(r, anchors, "btn_top_left_back_arrow")
     -- Wave 34 / Wave 56.5 / Wave 56.71 (ISS-fa713592) guard: on Lighthouse Intel map (`isIntelScreen`), unblock any
     -- mandatory tutorial hand (e.g. Lv.6 upward-pointing hand on Hero Portrait pin where `<` & `key:back` are inert!)
     -- first (bounded < 2), then prefer `btn_top_left_back_arrow` BEFORE modal close-X fallbacks!
