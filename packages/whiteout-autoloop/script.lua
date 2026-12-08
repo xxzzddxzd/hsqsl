@@ -6957,6 +6957,18 @@ tapOffset = { 75, 2 },
 capture = { 1440, 2560 },
 attach = "left",
 },
+quick_queue_tab_daily_active_opaque = {
+mainColor = "0x4897D6",
+offsets = "115|91|0x343D5B,-29|52|0xFFFFFF,-115|78|0x7AB5E6,115|0|0x4796D5,57|39|0x60A6DE,-115|0|0x4796D5,-57|0|0x4796D5",
+region = { 568, 452, 922, 628 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -5, 39 },
+capture = { 1440, 2560 },
+attach = "left",
+},
 quick_queue_tab_daily_red = {
 mainColor = "0xFF1E1F",
 offsets = "-110|47|0x9FD1F4,-47|58|0x1F5288,-79|-23|0x333C5B,0|58|0x1D5791,-47|12|0x1F5288,15|-11|0xFF1E1F,0|-11|0xFF1E1F",
@@ -7130,7 +7142,7 @@ attach = "top_left",
 btn_store_vendor_free_refresh = {
 mainColor = "0x29B756",
 offsets = "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
-region = { 989, 589, 1391, 751 },
+region = { 989, 420, 1391, 751 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -7142,7 +7154,7 @@ attach = "top_right",
 store_vendor_price_meat_safe = {
 mainColor = "0xD35D48",
 offsets = "121|-34|0xE6FCFF,61|17|0x475177,-20|26|0xD9AB82,-40|-8|0xC54F3D,0|17|0xEDD0AB,-40|26|0x896F73,121|26|0x475177",
-region = { 80, 1280, 1360, 2240 },
+region = { 80, 1180, 1360, 2240 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
@@ -7154,7 +7166,7 @@ attach = "top",
 store_tab_vendor_inactive = {
 mainColor = "0x31659E",
 offsets = "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
-region = { 464, 3076, 741, 3178 },
+region = { 20, 3076, 760, 3178 },
 similarity = 91,
 minScore = 0.95,
 fallback = false,
@@ -7166,13 +7178,49 @@ attach = "bottom",
 store_vendor_price_coal_safe = {
 mainColor = "0xA29079",
 offsets = "75|-35|0xE6FDFF,-45|7|0x191D28,60|14|0x475177,-30|-28|0x464042,0|-14|0x8F7D67,-15|21|0x2D2623,-30|0|0x2C354A",
-region = { 80, 1280, 1360, 2240 },
+region = { 80, 1180, 1360, 2240 },
 similarity = 90,
 minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { 55, -7 },
 capture = { 1440, 3200 },
+attach = "top",
+},
+store_vendor_price_wood_safe = {
+mainColor = "0xCA7840",
+offsets = "-45|48|0xE6FCFF,-9|32|0xEBD27A,-36|16|0x6E3518,27|8|0x88665C,18|0|0xB1632E,-18|16|0xE6CA6F,0|16|0xB6673A",
+region = { 80, 1180, 1360, 2240 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 69, 21 },
+capture = { 1440, 2560 },
+attach = "top",
+},
+store_vendor_price_iron_safe = {
+mainColor = "0x04BBE9",
+offsets = "-45|91|0xE6FCFF,27|52|0x47505D,9|104|0x7DCFEE,-45|0|0x05B2E4,-18|52|0xCCCEC8,9|26|0x828C88,27|0|0x04BEEA",
+region = { 80, 1180, 1360, 2240 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 61, 53 },
+capture = { 1440, 2560 },
+attach = "top",
+},
+store_vendor_price_unaffordable_red = {
+mainColor = "0xF43B3B",
+offsets = "6|29|0xE6FCFF,6|-22|0xF43B3B,0|15|0xF43B3B,0|-15|0xF43B3B,3|-7|0xF43B3B",
+region = { 80, 1180, 1360, 2240 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, 0 },
+capture = { 1440, 2560 },
 attach = "top",
 },
 }
@@ -8825,8 +8873,48 @@ or cachedAnchorExists(r, anchors, "quick_queue_tab_city_active_frost")
 end
 function M.isQuickQueueDailyTabActive(r, anchors)
 if not anchors then return false end
-return cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active")
+return cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active_opaque")
+or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active")
 or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active_16x9")
+end
+function M.scrollQuickQueueDailyDown(r, anchors, delay)
+local afterMs = delay or 550
+local headerSpecs = {
+{ key = "quick_queue_tab_daily_active_opaque", y1Off = 1040, y2Off = 240 },
+{ key = "quick_queue_tab_daily_active", y1Off = 1000, y2Off = 200 },
+{ key = "quick_queue_tab_daily_active_16x9", y1Off = 1005, y2Off = 205 },
+{ key = "quick_queue_tab_city_inactive", y1Off = 1040, y2Off = 240 },
+}
+if anchors then
+for i = 1, #headerSpecs do
+local sp = headerSpecs[i]
+if anchors[sp.key] then
+local ax, ay, am = r.find(sp.key, { quiet = true })
+if ax then
+local sx, sy = r.getScale()
+if am and am.scaleX and am.scaleY then
+sx, sy = am.scaleX, am.scaleY
+end
+sx = (sx and sx > 0) and sx or 1.0
+sy = (sy and sy > 0) and sy or 1.0
+local swipeX = math.floor(450 * sx + 0.5)
+local y1 = math.floor(ay + sp.y1Off * sy + 0.5)
+local y2 = math.floor(ay + sp.y2Off * sy + 0.5)
+r.swipe(swipeX, y1, swipeX, y2, 380, { raw = true, afterMs = afterMs })
+r.resetStagnation()
+return true, sp.key
+end
+end
+end
+end
+local isTall = M.isTall20x9Screen()
+local swipeOpts = { attach = "left", afterMs = afterMs }
+if not isTall then
+swipeOpts.capture = { 1440, 2560 }
+end
+r.swipe(450, isTall and 1920 or 1535, 450, isTall and 1120 or 735, 380, swipeOpts)
+r.resetStagnation()
+return true, "fixed_left_fallback"
 end
 function M.trySwitchQuickQueueToDailyTab(r, anchors, delay)
 local afterMs = delay or 500
@@ -8900,7 +8988,12 @@ r.resetStagnation()
 return true, "drawer_marker_relative"
 end
 end
-for _, dailyKey in ipairs({ "quick_queue_tab_daily_active", "quick_queue_tab_daily_active_16x9" }) do
+for _, dailySpec in ipairs({
+{ key = "quick_queue_tab_daily_active_opaque", dx = -603, dy = 45 },
+{ key = "quick_queue_tab_daily_active", dx = -505, dy = 0 },
+{ key = "quick_queue_tab_daily_active_16x9", dx = -505, dy = 0 },
+}) do
+local dailyKey = dailySpec.key
 if anchors and anchors[dailyKey] then
 local dx, dy, dm = r.find(dailyKey, { quiet = true })
 if dx then
@@ -8908,7 +9001,7 @@ local sx, sy = r.getScale()
 if dm and dm.scaleX and dm.scaleY then
 sx, sy = dm.scaleX, dm.scaleY
 end
-r.tap(math.floor(dx - 505 * sx + 0.5), math.floor(dy + 0.5), {
+r.tap(math.floor(dx + dailySpec.dx * sx + 0.5), math.floor(dy + dailySpec.dy * sy + 0.5), {
 raw = true,
 label = "quick_queue_tab_city_from_daily",
 afterMs = afterMs,
@@ -8995,6 +9088,7 @@ local QQ_CLOSE_RELATIVE_SPECS = {
 { key = "quick_queue_drawer_marker", dx = 479, dy = 536 },
 { key = "quick_queue_tab_city_active_frost", dx = 660, dy = 573 },
 { key = "quick_queue_tab_city_active", dx = 772, dy = 608 },
+{ key = "quick_queue_tab_daily_active_opaque", dx = 166, dy = 606 },
 { key = "quick_queue_tab_daily_active", dx = 265, dy = 574 },
 { key = "quick_queue_tab_daily_active_16x9", dx = 273, dy = 576 },
 { key = "quick_queue_tab_city_inactive", dx = 796, dy = 604 },
@@ -18368,6 +18462,11 @@ function M.hasDailyTabRedDot(r, anchors)
 if not anchors then return false end
 return (anchors.quick_queue_tab_daily_red and r.exists("quick_queue_tab_daily_red", { quiet = true })) == true
 end
+function M.scrollDailyTabDown(r, anchors, opts)
+opts = opts or {}
+local delayMs = tonumber(opts.delayMs) or 550
+return nav.scrollQuickQueueDailyDown(r, anchors, delayMs)
+end
 function M.readCitySnapshot(r, anchors)
 local snap = {
 tabActive = false,
@@ -27351,11 +27450,15 @@ local sharedShop = require("whiteout.shared_shop")
 local M = {}
 local SAFE_RESOURCE_SLOT_ANCHORS = {
 { anchor = "store_vendor_price_meat_safe", nodeId = "resource.meat" },
+{ anchor = "store_vendor_price_wood_safe", nodeId = "resource.wood" },
 { anchor = "store_vendor_price_coal_safe", nodeId = "resource.coal" },
+{ anchor = "store_vendor_price_iron_safe", nodeId = "resource.iron" },
 }
 local SLOT_POLICY_NODES = {
 store_vendor_price_meat_safe = "resource.meat",
+store_vendor_price_wood_safe = "resource.wood",
 store_vendor_price_coal_safe = "resource.coal",
+store_vendor_price_iron_safe = "resource.iron",
 }
 local FREE_REFRESH_ANCHORS = {
 "btn_store_vendor_free_refresh",
@@ -27412,6 +27515,104 @@ afterMs = delayMs + 900,
 })
 return true
 end
+local STORE_SLOT_BANDS = {
+{ 80, 1180, 505, 1630 },
+{ 505, 1180, 935, 1630 },
+{ 935, 1180, 1360, 1630 },
+{ 80, 1630, 505, 2240 },
+{ 505, 1630, 935, 2240 },
+{ 935, 1630, 1360, 2240 },
+}
+local function makeSlotPosKey(slotAnchor, px, py)
+return tostring(slotAnchor) .. ":" .. tostring(math.floor(px / 40)) .. ":" .. tostring(math.floor(py / 40))
+end
+local function isSlotPriceUnaffordableRed(r, anchors, tx, ty, sx, sy)
+if not (anchors and anchors.store_vendor_price_unaffordable_red) then
+return false
+end
+local safeSx = (sx and sx > 0) and sx or 1.0
+local safeSy = (sy and sy > 0) and sy or 1.0
+local cx1 = math.max(0, math.floor((tx / safeSx) - 35))
+local cy1 = math.max(0, math.floor((ty / safeSy) - 44))
+local cx2 = math.min(1440, math.floor((tx / safeSx) + 175))
+local cy2 = math.min(2560, math.floor((ty / safeSy) + 44))
+if cx2 <= cx1 or cy2 <= cy1 then
+return false
+end
+local rx = r.find("store_vendor_price_unaffordable_red", {
+quiet = true,
+region = { cx1, cy1, cx2, cy2 },
+strictRegion = true,
+})
+return rx ~= nil
+end
+local function findEligibleSlotForAnchor(r, anchors, state, slotAnchor, spendNode, spec)
+local function evaluateMatch(px, py, m, matchedRegion)
+if not px then
+return nil
+end
+local slotPosKey = makeSlotPosKey(slotAnchor, px, py)
+if state.blockedSlotKeys and state.blockedSlotKeys[slotPosKey] then
+return nil, true, slotPosKey
+end
+local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+local tx, ty = px + ox * sx, py + oy * sy
+if isSlotPriceUnaffordableRed(r, anchors, tx, ty, sx, sy) then
+state.blockedSlotKeys = state.blockedSlotKeys or {}
+state.blockedSlotKeys[slotPosKey] = true
+r.trace("store_slot_unaffordable_skipped", {
+anchor = slotAnchor,
+item = spendNode,
+x = math.floor(tx + 0.5),
+y = math.floor(ty + 0.5),
+})
+return nil, true, slotPosKey
+end
+return {
+px = px,
+py = py,
+m = m,
+sx = sx,
+sy = sy,
+tx = tx,
+ty = ty,
+slotPosKey = slotPosKey,
+region = matchedRegion,
+}, false, slotPosKey
+end
+local px, py, m = r.find(slotAnchor, { quiet = true })
+if not px then
+return nil
+end
+local chosen, skippedFirst, firstKey = evaluateMatch(px, py, m, nil)
+if chosen then
+return chosen
+end
+if not skippedFirst then
+return nil
+end
+for b = 1, #STORE_SLOT_BANDS do
+local band = STORE_SLOT_BANDS[b]
+local bpx, bpy, bm = r.find(slotAnchor, {
+quiet = true,
+region = band,
+strictRegion = true,
+})
+if bpx then
+local bKey = makeSlotPosKey(slotAnchor, bpx, bpy)
+if bKey ~= firstKey then
+local bandChosen = evaluateMatch(bpx, bpy, bm, band)
+if bandChosen then
+return bandChosen
+end
+end
+end
+end
+return nil
+end
 function M.stepVendorStore(r, anchors, tracker, state, opts)
 state = state or {}
 opts = opts or {}
@@ -27443,8 +27644,9 @@ local defaultNode = type(entry) == "table" and entry.nodeId or SLOT_POLICY_NODES
 local spendNode = tostring(opts.currencyNodeId or defaultNode)
 local spec = slotAnchor and anchors and anchors[slotAnchor] or nil
 if spec then
-local px, py, m = r.find(slotAnchor, { quiet = true })
-if px then
+local chosen = findEligibleSlotForAnchor(r, anchors, state, slotAnchor, spendNode, spec)
+if chosen then
+local px, py, tx, ty = chosen.px, chosen.py, chosen.tx, chosen.ty
 local canTrade, denyReason, denyMeta = r.canSpend(spendNode, {
 edgeId = spendEdge,
 context = spendCtx,
@@ -27466,11 +27668,6 @@ anchor = slotAnchor,
 reason = denyReason or "policy_denied",
 })
 else
-local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
-local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
-local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
-local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
-local tx, ty = px + ox * sx, py + oy * sy
 local safeOk, unsafeReason = isSafeStoreTap(r, tx, ty, opts)
 if not safeOk then
 r.trace("shop_hazard_blocked", {
@@ -27491,14 +27688,19 @@ y = math.floor(ty + 0.5),
 end
 local ok, tag
 if commitFlag then
-ok, tag = r.commitSpend(spendNode, slotAnchor, {
+local commitOpts = {
 edgeId = spendEdge,
 context = spendCtx,
 quiet = true,
 anchor = slotAnchor,
 label = labelPrefix .. "_" .. slotAnchor,
 afterMs = delayMs + 950,
-})
+}
+if chosen.region then
+commitOpts.region = chosen.region
+commitOpts.strictRegion = true
+end
+ok, tag = r.commitSpend(spendNode, slotAnchor, commitOpts)
 else
 ok, tag = r.tap(tx, ty, {
 raw = true,
@@ -27523,6 +27725,17 @@ y = math.floor(ty + 0.5),
 return "dry_commit", slotAnchor
 end
 state.trades = state.trades + 1
+local slotPosKey = chosen.slotPosKey
+if state.lastSlotPosKey == slotPosKey then
+state.sameSlotStreak = (state.sameSlotStreak or 1) + 1
+if state.sameSlotStreak >= 2 then
+state.blockedSlotKeys = state.blockedSlotKeys or {}
+state.blockedSlotKeys[slotPosKey] = true
+end
+else
+state.lastSlotPosKey = slotPosKey
+state.sameSlotStreak = 1
+end
 if summary then
 summary.storeTrades = (summary.storeTrades or 0) + 1
 end
@@ -27565,6 +27778,9 @@ labelPrefix = labelPrefix,
 if refStatus == "dry_commit" then
 return "dry_commit", refDetail
 elseif refStatus == "refreshed" then
+state.blockedSlotKeys = nil
+state.lastSlotPosKey = nil
+state.sameSlotStreak = 0
 if summary then
 summary.storeFreeRefreshes = (summary.storeFreeRefreshes or 0) + 1
 end
@@ -27610,6 +27826,9 @@ st.exitTicks = 0
 st.outcome = "unknown"
 st.vendor.trades = 0
 st.vendor.freeRefreshes = 0
+st.vendor.lastSlotPosKey = nil
+st.vendor.sameSlotStreak = 0
+st.vendor.blockedSlotKeys = nil
 end
 local function finish(r, reason)
 local finalReason = reason or st.outcome or "store_done"
@@ -27746,6 +27965,9 @@ st.exitIdleSteps = 0
 st.outcome = "unknown"
 st.vendor.trades = 0
 st.vendor.freeRefreshes = 0
+st.vendor.lastSlotPosKey = nil
+st.vendor.sameSlotStreak = 0
+st.vendor.blockedSlotKeys = nil
 end
 rt.state(sHoming, function(r)
 if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
@@ -36574,7 +36796,7 @@ end
 if soloMod == "truck" or soloMod == "truckescort" or soloMod == "truck_escort" or soloMod == "mod_truck" then
 return modTruck.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48")
+local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49")
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -36976,6 +37198,15 @@ setEmptyUntil("intel", nil)
 setEmptyStreak("intel", 0)
 tracker.intelEmptyUntilTs = nil
 nav.persistSet(rt, "wave5680_rank_qq_intel_migrated", "1")
+end
+if (not isAutoloopWave40Solo) and (not soloMod)
+and nav.persistGet(rt, "wave5684_qq_daily_store_migrated") ~= "1" then
+nav.persistDelete(rt, "qq_daily_checked_until_ts")
+nav.persistDelete(rt, "store_last_done_ts")
+setPersistedCooldown("store", nil)
+setEmptyUntil("store", nil)
+setEmptyStreak("store", 0)
+nav.persistSet(rt, "wave5684_qq_daily_store_migrated", "1")
 end
 end
 local function currentRound()
@@ -37815,18 +38046,40 @@ return nil
 end
 tracker._qqHandoffVisited = tracker._qqHandoffVisited or {}
 tracker._qqHandoffVisited[caller] = true
+local b1BusyNow = anchors.quick_queue_builder1_busy_go
+and r.exists("quick_queue_builder1_busy_go", { quiet = true }) or false
+local b1IdleNow = (not b1BusyNow) and (((anchors.quick_queue_builder1_idle_go
+and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
+or (anchors.quick_queue_builder1_idle_go_16x9
+and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))) or false)
+if caller ~= "furnace" and b1BusyNow and not isConstructionBusyLocked() then
+local buildSpAllowed = type(r.canSpend) == "function"
+and select(1, r.canSpend("speedup.build", {
+edgeId = "edge:speedup.build->building_upgrade",
+context = "furnace_climb",
+})) or false
+if (not buildSpAllowed) or tracker.speedupsExhausted then
+markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), 480)
+end
+end
+if caller ~= "research" and isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked())
+and not isResearchBusyLocked() then
+markResearchBusy(r, "qq_sync_prereq_builder_busy_" .. tostring(caller), 600)
+end
+local troopsActionableNow = ((anchors.quick_queue_troop_done_check and r.exists("quick_queue_troop_done_check", { quiet = true }))
+or (anchors.quick_queue_troop_idle_go and r.exists("quick_queue_troop_idle_go", { quiet = true }))
+or (anchors.quick_queue_marksman_idle_go and r.exists("quick_queue_marksman_idle_go", { quiet = true }))) or false
 if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
 and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops")
-and ((anchors.quick_queue_troop_done_check and r.exists("quick_queue_troop_done_check", { quiet = true }))
-or (anchors.quick_queue_troop_idle_go and r.exists("quick_queue_troop_idle_go", { quiet = true }))
-or (anchors.quick_queue_marksman_idle_go and r.exists("quick_queue_marksman_idle_go", { quiet = true }))) then
+and troopsActionableNow then
 nav.persistDelete(r, "troops_busy_until_ts")
 clearCooldown("troops")
 r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
 return sQuickTroopsEnter
+elseif caller ~= "troops" and allowTroops and (not troopsActionableNow) and not isTroopsBusyLocked()
+and anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }) then
+markTroopsBusy(r, "qq_sync_barracks_busy_" .. tostring(caller), 300)
 end
-local b1BusyNow = anchors.quick_queue_builder1_busy_go
-and r.exists("quick_queue_builder1_busy_go", { quiet = true }) or false
 if caller ~= "research" and not tracker._qqHandoffVisited["research"]
 and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
 and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked()))
@@ -37838,8 +38091,7 @@ return sResearchEnter
 end
 if caller ~= "furnace" and not tracker._qqHandoffVisited["furnace"]
 and allowFurnaceClimb and not isEmptyLocked("furnace")
-and ((anchors.quick_queue_builder1_idle_go and r.exists("quick_queue_builder1_idle_go", { quiet = true }))
-or (anchors.quick_queue_builder1_idle_go_16x9 and r.exists("quick_queue_builder1_idle_go_16x9", { quiet = true }))) then
+and b1IdleNow then
 nav.persistDelete(r, "construction_busy_until_ts")
 clearCooldown("furnace")
 r.trace("qq_open_handoff", { from = caller, to = "furnace", busyReason = busyReason or "" })
@@ -37858,7 +38110,9 @@ openTries = 0,
 enterWaitTicks = 0,
 openSettleTicks = 0,
 switchTries = 0,
+scrollDownTries = 0,
 claims = 0,
+sawUnhandledRowRed = false,
 waitTicks = 0,
 }
 local function resetQqDaily()
@@ -37866,8 +38120,39 @@ qqDaily.openTries = 0
 qqDaily.enterWaitTicks = 0
 qqDaily.openSettleTicks = 0
 qqDaily.switchTries = 0
+qqDaily.scrollDownTries = 0
 qqDaily.claims = 0
+qqDaily.sawUnhandledRowRed = false
 qqDaily.waitTicks = 0
+end
+local function hasDailyRowGoRedNearY(r, targetY, rowTol, sy, firstGy)
+if firstGy and math.abs(targetY - firstGy) <= rowTol then
+return true
+end
+if not (firstGy and targetY > (firstGy + rowTol)) then
+return false
+end
+local safeSy = (sy and sy > 0) and sy or 1.0
+local devH = 3200
+if type(getScreenSize) == "function" then
+local _, gh = getScreenSize()
+if tonumber(gh) and tonumber(gh) > 0 then
+devH = tonumber(gh)
+end
+end
+local offsetY = (devH - 3200 * safeSy) * 0.5
+local capY = (targetY - offsetY) / safeSy
+local bandY1 = math.max(1220, math.floor(capY - 105))
+local bandY2 = math.min(2160, math.floor(capY + 105))
+if bandY2 <= bandY1 then
+return false
+end
+local bx, by = r.find("quick_queue_daily_row_go_red", {
+quiet = true,
+region = { 740, bandY1, 888, bandY2 },
+strictRegion = true,
+})
+return bx ~= nil and by ~= nil and math.abs(by - targetY) <= rowTol
 end
 rt.state(sQqDailyEnter, function(r)
 if nav.isQuickQueueOpen(r, anchors) then
@@ -37875,7 +38160,9 @@ qqDaily.openTries = 0
 qqDaily.enterWaitTicks = 0
 qqDaily.openSettleTicks = 0
 qqDaily.switchTries = 0
+qqDaily.scrollDownTries = 0
 qqDaily.claims = 0
+qqDaily.sawUnhandledRowRed = false
 qqDaily.waitTicks = 0
 return sQqDailyAct
 end
@@ -37953,7 +38240,7 @@ qqDaily.claims = qqDaily.claims + 1
 qqDaily.waitTicks = 0
 r.resetStagnation()
 summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
-r.trace("qq_daily_todo_claimed", { count = qqDaily.claims })
+r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, scroll = qqDaily.scrollDownTries })
 return
 end
 local arenaHandoffUntil = tonumber(nav.persistGet(r, "arena_qq_handoff_until_ts")) or 0
@@ -37971,12 +38258,13 @@ end
 if anchors.quick_queue_daily_row_go_red then
 local gx, gy, gm = r.find("quick_queue_daily_row_go_red", { quiet = true })
 if gx and gy then
+qqDaily.sawUnhandledRowRed = true
 local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
 local rowTol = 90 * sy
 if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero")
 and anchors.quick_queue_daily_recruit_icon then
 local ix, iy = r.find("quick_queue_daily_recruit_icon", { quiet = true })
-if ix and math.abs(iy - gy) <= rowTol then
+if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
 local c = qqDaily.claims
 resetQqDaily()
 clearCooldown("hero")
@@ -37992,7 +38280,7 @@ and not isWildernessLocked() and not isMarchQueueFullLocked()
 and not isIntelStaminaLow()
 and anchors.quick_queue_daily_intel_icon then
 local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
-if ix and math.abs(iy - gy) <= rowTol then
+if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
 local c = qqDaily.claims
 resetQqDaily()
 nav.persistDelete(r, "intel_cleared_until_ts")
@@ -38012,7 +38300,7 @@ and not isPolicyCooldownActive(r, "alliance.tech_donate")
 and not isEmptyLocked("alliance")
 and anchors.quick_queue_daily_alliance_icon then
 local ix, iy = r.find("quick_queue_daily_alliance_icon", { quiet = true })
-if ix and math.abs(iy - gy) <= rowTol then
+if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
 local c = qqDaily.claims
 resetQqDaily()
 clearCooldown("alliance")
@@ -38024,13 +38312,29 @@ end
 end
 end
 end
+if qqDaily.scrollDownTries < 2 and qqDaily.claims < 6 then
+qqDaily.scrollDownTries = qqDaily.scrollDownTries + 1
+local _, via = sharedQueue.scrollDailyTabDown(r, anchors, { delayMs = delay + 250 })
+r.trace("qq_daily_scroll_down", {
+attempt = qqDaily.scrollDownTries,
+via = via or "",
+claims = qqDaily.claims,
+})
+return
+end
 local finalClaimed = qqDaily.claims
+local finalScrolls = qqDaily.scrollDownTries
+local unhandledRed = qqDaily.sawUnhandledRowRed == true
 local cdSec = finalClaimed > 0 and 900 or 1800
+local doneReason = finalClaimed > 0 and "claimed"
+or (unhandledRed and "daily_standby_unactionable_red" or "daily_standby")
 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
 r.trace("qq_daily_sweep_done", {
 claimed = finalClaimed,
+scrolls = finalScrolls,
+unhandledRowRed = unhandledRed,
 cooldownSec = cdSec,
-reason = finalClaimed > 0 and "claimed" or "daily_standby",
+reason = doneReason,
 })
 resetQqDaily()
 nav.closeQuickQueue(r, anchors, delay + 350)
@@ -39228,6 +39532,9 @@ if allowHospital and isReady("hospital")
 and anchors.signal_city_hospital_wounded_bubble
 and r.exists("signal_city_hospital_wounded_bubble", { quiet = true }) then
 return dispatchTo(r, "hospital_heal", sHospitalEnter, "hospital", 60, 300)
+end
+if allowQqDaily and not isQqDailyCooling() and nav.hasQuickQueueRedDot(r, anchors) then
+return dispatchTo(r, "qq_daily_sweep", sQqDailyEnter, nil, false)
 end
 local lastGatherDispatchTs = tonumber(nav.persistGet(r, "last_gather_dispatch_ts"))
 local gatherFairnessDue = (lastGatherDispatchTs == nil)

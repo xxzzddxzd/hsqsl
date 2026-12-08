@@ -711,6 +711,470 @@
           ]
         }
       ]
+    },
+    {
+      "name": "mumu1_16x9_vip_shop_switches_tab1_vendor_and_buys_wood_safe",
+      "description": "Wave 49 exact mumu1 16:9 (1440x2560) repro: Store opens on VIP商店 -> widened store_tab_vendor_inactive matches Tab 1 游荡商人 at (194,2475) -> switches to 游荡商人 -> dryCommits affordable Wood slot (store_vendor_price_wood_safe -> resource.wood, >=500px clear of Row-1 diamond slots) -> Post-Homing to City HUD",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "spendHazards": [
+        {
+          "name": "store_top_right_diamond_plus_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [1040, 10, 1440, 220],
+          "states": ["store_solo_act", "store_homing_exit"],
+          "reason": "P0 top-right diamond + top-up zone (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot1_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [80, 1200, 480, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 1 (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot2_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [520, 1200, 920, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 2 (16:9)"
+        }
+      ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "resource.wood": { "d": "allow" }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 644,
+              "y": 2411
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1082,
+              "y": 2443
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x31659E",
+              "offsets": "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
+              "x": 194,
+              "y": 2475
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 372,
+              "y": 335
+            },
+            {
+              "mainColor": "0xCA7840",
+              "offsets": "-45|48|0xE6FCFF,-9|32|0xEBD27A,-36|16|0x6E3518,27|8|0x88665C,18|0|0xB1632E,-18|16|0xE6CA6F,0|16|0xB6673A",
+              "x": 189,
+              "y": 1867
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mumu1_16x9_buys_iron_safe_slot",
+      "description": "Wave 49 exact mumu1 16:9 (1440x2560) Iron safe slot repro: Nomadic Merchant with affordable Iron slot at (1108,1914) -> dryCommits store_vendor_price_iron_safe (resource.iron) -> Post-Homing to City HUD",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "spendHazards": [
+        {
+          "name": "store_top_right_diamond_plus_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [1040, 10, 1440, 220],
+          "states": ["store_solo_act", "store_homing_exit"],
+          "reason": "P0 top-right diamond + top-up zone (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot1_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [80, 1200, 480, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 1 (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot2_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [520, 1200, 920, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 2 (16:9)"
+        }
+      ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "resource.iron": { "d": "allow" }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 644,
+              "y": 2411
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1082,
+              "y": 2443
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 372,
+              "y": 335
+            },
+            {
+              "mainColor": "0x04BBE9",
+              "offsets": "-45|91|0xE6FCFF,27|52|0x47505D,9|104|0x7DCFEE,-45|0|0x05B2E4,-18|52|0xCCCEC8,9|26|0x828C88,27|0|0x04BEEA",
+              "x": 1101,
+              "y": 1835
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unaffordable_red_wood_col1_skipped_buys_affordable_wood_col2",
+      "description": "Wave 49 pre-tap unaffordable red guard + per-band fallback (1440x2560): Col 1 Wood slot (189,1867) has unaffordable red price text (store_vendor_price_unaffordable_red at 280,1888) -> rejected BEFORE tapping (0 taps, 0 fake trades!) -> band fallback discovers affordable Col 2 Wood slot (635,1868) and dryCommits Col 2 Wood cleanly!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "spendHazards": [
+        {
+          "name": "store_top_right_diamond_plus_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [1040, 10, 1440, 220],
+          "states": ["store_solo_act", "store_homing_exit"],
+          "reason": "P0 top-right diamond + top-up zone (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot1_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [80, 1200, 480, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 1 (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot2_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [520, 1200, 920, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 2 (16:9)"
+        }
+      ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "resource.wood": { "d": "allow" }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 644,
+              "y": 2411
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1082,
+              "y": 2443
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 372,
+              "y": 335
+            },
+            {
+              "mainColor": "0xCA7840",
+              "offsets": "-45|48|0xE6FCFF,-9|32|0xEBD27A,-36|16|0x6E3518,27|8|0x88665C,18|0|0xB1632E,-18|16|0xE6CA6F,0|16|0xB6673A",
+              "x": 189,
+              "y": 1867
+            },
+            {
+              "mainColor": "0xF43B3B",
+              "offsets": "6|29|0xE6FCFF,6|-22|0xF43B3B,0|15|0xF43B3B,0|-15|0xF43B3B,3|-7|0xF43B3B",
+              "x": 280,
+              "y": 1888
+            },
+            {
+              "mainColor": "0xCA7840",
+              "offsets": "-45|48|0xE6FCFF,-9|32|0xEBD27A,-36|16|0x6E3518,27|8|0x88665C,18|0|0xB1632E,-18|16|0xE6CA6F,0|16|0xB6673A",
+              "x": 635,
+              "y": 1868
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mumu1_16x9_free_refresh_at_y530_dry_commit",
+      "description": "Wave 49 16:9 (1440x2560) widened btn_store_vendor_free_refresh (y1: 589->420): only unaffordable red Wood slot + green 免费刷新 at (1189,530) -> red Wood slot skipped with 0 taps -> dryCommits btn_store_vendor_free_refresh -> Post-Homing to City HUD",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "spendHazards": [
+        {
+          "name": "store_top_right_diamond_plus_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [1040, 10, 1440, 220],
+          "states": ["store_solo_act", "store_homing_exit"],
+          "reason": "P0 top-right diamond + top-up zone (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot1_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [80, 1200, 480, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 1 (16:9)"
+        },
+        {
+          "name": "store_row1_diamond_slot2_16x9",
+          "panel": "ui_panel_store_storevendorpanel",
+          "rect": [520, 1200, 920, 1380],
+          "states": ["store_solo_act"],
+          "reason": "P0 diamond-priced slot 2 (16:9)"
+        }
+      ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "resource.wood": { "d": "allow" }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 644,
+              "y": 2411
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1082,
+              "y": 2443
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 372,
+              "y": 335
+            },
+            {
+              "mainColor": "0xCA7840",
+              "offsets": "-45|48|0xE6FCFF,-9|32|0xEBD27A,-36|16|0x6E3518,27|8|0x88665C,18|0|0xB1632E,-18|16|0xE6CA6F,0|16|0xB6673A",
+              "x": 189,
+              "y": 1867
+            },
+            {
+              "mainColor": "0xF43B3B",
+              "offsets": "6|29|0xE6FCFF,6|-22|0xF43B3B,0|15|0xF43B3B,0|-15|0xF43B3B,3|-7|0xF43B3B",
+              "x": 280,
+              "y": 1888
+            },
+            {
+              "mainColor": "0x29B756",
+              "offsets": "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+              "x": 1189,
+              "y": 530
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 113,
+              "y": 95
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 2385
+            }
+          ]
+        }
+      ]
     }
   ]
 }

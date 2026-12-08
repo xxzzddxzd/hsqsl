@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.83（Wave 56.83 Ops Wave 48：根治 ISS-2831f785 2体力情报死循环饿死采集、ISS-f25af54c GH #110 搜索灯栏图钉误触及 sAct 死钉黑名单与 ISS-b206d631 GH #111 16:9 登录好礼左列免费金光漏检与纯付费空访退避并解堵 ISS-2f8db2ae + 2h 已验空情报节奏 + 重采三端背景免疫 btn_building_radial_train 与 btn_speedup_oneclick_blue + 暴风雪日常页签 QQ 识别与 research 切页恢复 + P0 秘宝三选一 1 轮右上金叉零消费退窗 + ISS-c2cef60b 英雄技能落指即报遥测；469 锚点、35/35 套件 195/195 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.83",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.84（Wave 56.84 Ops Wave 49：根治 ISS-17f135a6 快捷队列日常红点背景偏移漏检/未滚折下方及 Tab-1 忙态未跨模块同步引发的冗余开关侧栏，新增 100% 不透明背景免疫 quick_queue_tab_daily_active_opaque、Tab 3 折下方 2 次滚动清扫、多行红点 Y 带消歧与 Tab-1 忙态跨模块同步；同步扩容 mod_store 游荡商人木/铁安全槽、落指前红字不可负担拦截 store_vendor_price_unaffordable_red + 6 槽分格兜底、16:9 免费刷新 y1=420 与 Tab-1/Tab-2 游荡商人自动切页；473 锚点、36/36 套件 203/203 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.84",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.83（Wave 56.83 Ops Wave 48 candidate：469 锚点，35/35 套件 195/195 双全绿，0 消费）",
-    "successCondition": "Resolves ISS-2831f785 (mumu2 2-stamina Intel modal_get_more_header loop starving gather via shared handleStaminaOrQueueFullModal across sMap/sAct/sExit with dispatch rollback, 1800s stamina_low lock, and 7200s verified-empty Intel cadence), ISS-f25af54c (GH #110 Intel Searchlight bar/popup pin FP & sAct dead-pin skipCoords bug + new 0%-FP gold/blue tent pins, unblocking ISS-2f8db2ae), ISS-b206d631 (GH #111 mumu1 16:9 登录好礼 left-column free-glow btn_login_gift_free_glow_16x9 + daily_checkin_done + 1800->3600->7200s empty backoff blocking standby wake), ISS-c2cef60b (immediate hero_skill_up trace before post-tap sleep), 3-res background-immune btn_building_radial_train & btn_speedup_oneclick_blue, -50C blizzard Daily-tab Quick-Queue detection & research city-tab recovery, and P0 zero-spend 1-round 秘宝三选一 promo dismiss (modal_promo_mibao_3pick1_close_x); 469 anchors, 35/35 suites 195/195 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.84（Wave 56.84 Ops Wave 49 candidate：473 锚点，36/36 套件 203/203 双全绿，0 消费）",
+    "successCondition": "Resolves ISS-17f135a6 (QUICK_QUEUE_RED_DOT_CHURN on mumu1 via 100% opaque quick_queue_tab_daily_active_opaque across all 3 resolutions incl. -50C blizzard, bounded 2x downward Tab 3 Daily scroll reaching below-the-fold 每日活跃激励 可领取 & 灯塔情报 red dots, multi-row Y-band red-dot disambiguation hasDailyRowGoRedNearY, unactionable-red 1800s backoff, cross-module Tab 1 busy sync inside inspectOpenQuickQueueHandoff preventing redundant furnace/research/troops QQ bounces, and Priority 1b2 Tab-1-busy qq_daily_sweep) + expands mod_store Nomadic Merchant to all 4 basic resources (Meat/Wood/Coal/Iron) with pre-tap unaffordable red-price rejection (store_vendor_price_unaffordable_red), 6-band shelf fallback, 16:9 free refresh y1=420, Tab 1 + Tab 2 store_tab_vendor_inactive switching, and free-refresh blockedSlotKeys reset; 473 anchors, 36/36 suites 203/203 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1288,6 +1288,9 @@
     "quick_queue_tab_daily_active_16x9": {
       "bundled": true
     },
+    "quick_queue_tab_daily_active_opaque": {
+      "bundled": true
+    },
     "quick_queue_tab_daily_red": {
       "bundled": true
     },
@@ -1340,6 +1343,15 @@
       "bundled": true
     },
     "store_vendor_price_coal_safe": {
+      "bundled": true
+    },
+    "store_vendor_price_wood_safe": {
+      "bundled": true
+    },
+    "store_vendor_price_iron_safe": {
+      "bundled": true
+    },
+    "store_vendor_price_unaffordable_red": {
       "bundled": true
     },
     "world_btn_favorites_star": {
@@ -1445,7 +1457,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796734778412,
+    "verifiedAt": 1796740028555,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1454,15 +1466,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1346807,
-      "uncompactedBytes": 2079513,
-      "savedBytes": 732706,
-      "savedPct": 35.23,
-      "jsonPayloadBytes": 1414025,
+      "rawBytes": 1356759,
+      "uncompactedBytes": 2097124,
+      "savedBytes": 740365,
+      "savedPct": 35.3,
+      "jsonPayloadBytes": 1424400,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 67.43,
+      "utilizationPct": 67.92,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1494,9 +1506,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261208_130720_dfb5",
-    "promotedAt": "2026-12-08T13:14:35.592Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA)."
+    "verifiedRunId": "mumu1_20261208_143318_9835",
+    "promotedAt": "2026-12-08T14:50:57.519Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 49 v1.50.84 verified across 3 live cycles on mumu1 (1440x2560, mumu1_20261208_143318_9835 + mumu1_20261208_143815_4daf): 0 issues, 0 spend, diamonds 12138->12138 (OCR 0.9104), speedupsUsed=0, power +3546, ISS-17f135a6 resolved with 0 Quick-Queue churn bounces, 36/36 suites 203/203 scenarios 4-combo parity PASS."
   }
 }

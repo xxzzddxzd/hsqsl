@@ -181,6 +181,14 @@ function M.hasDailyTabRedDot(r, anchors)
     return (anchors.quick_queue_tab_daily_red and r.exists("quick_queue_tab_daily_red", { quiet = true })) == true
 end
 
+-- Wave 56.84 (Ops Wave 49 / ISS-17f135a6): Scrolls Tab 3 (`日常`) viewport downward to reveal below-the-fold rows
+-- (`联盟激励 / 每日活跃激励 可领取`, `灯塔情报`, `仓库补给`, `丰盛的招待`) across 20:9, 16:9, and 720p.
+function M.scrollDailyTabDown(r, anchors, opts)
+    opts = opts or {}
+    local delayMs = tonumber(opts.delayMs) or 550
+    return nav.scrollQuickQueueDailyDown(r, anchors, delayMs)
+end
+
 -- Reads Tab 1 (`城镇`) structured queue snapshot: Construction, Research, Barracks/Troops, Hospital, Hire-Queue Hazard.
 function M.readCitySnapshot(r, anchors)
     local snap = {

@@ -4511,6 +4511,22 @@ M.ARENA = {
         capture = { 1440, 2560 },
         attach = "left",
     },
+    -- Wave 56.84 (Ops Wave 49 / ISS-17f135a6): 100% opaque, background-immune Left Quick-Queue Tab 3 (`日常`) active header.
+    -- Samples strictly inside the opaque sky-blue `日常` tab (`x=630..860`) + crisp white `日` stroke + opaque dark-navy drawer
+    -- seam directly below (`115|91|0x343D5B`), with ZERO pixels in the translucent `野外` tab whose RGB shifts with snow/buildings!
+    -- Verified 7/7 TP (`score=1.00`) across all 3 resolutions (`1440x3200`, `1440x2560`, `720x1280`) and 0.00% FP across full corpus.
+    quick_queue_tab_daily_active_opaque = {
+        mainColor = "0x4897D6",
+        offsets = "115|91|0x343D5B,-29|52|0xFFFFFF,-115|78|0x7AB5E6,115|0|0x4796D5,57|39|0x60A6DE,-115|0|0x4796D5,-57|0|0x4796D5",
+        region = { 568, 452, 922, 628 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, 39 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
     -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue Tab 3 (`日常`) inactive tab WITH bright red dot
     -- while Tab 1 (`城镇`) or Tab 2 (`野外`) is open (verified 5/5 TP across 20:9 + 16:9 incl. `-50°C` blizzard, 0% FP!).
     quick_queue_tab_daily_red = {
@@ -4705,11 +4721,12 @@ M.STORE = {
         capture = { 1440, 3200 },
         attach = "top_left",
     },
-    -- Bright green `免费刷新` button (`BtnFree`, strictly green; NEVER matches yellow diamond paid refresh; 2/2 TP, 0/498 FP).
+    -- Bright green `免费刷新` button (`BtnFree`, strictly green; NEVER matches yellow diamond paid refresh).
+    -- Wave 56.84 (Ops Wave 49): Widened `y1` 589 -> 420 to cover 16:9/720p (`y=530` on `1440x2560` vs `y=668` on `1440x3200`).
     btn_store_vendor_free_refresh = {
         mainColor = "0x29B756",
         offsets = "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
-        region = { 989, 589, 1391, 751 },
+        region = { 989, 420, 1391, 751 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4719,11 +4736,11 @@ M.STORE = {
         attach = "top_right",
     },
     -- Strictly positive-whitelisted AFFORDABLE Meat (`🥩`) price pill (`0xD35D48` meat + `0xE6FCFF` pill + `0x475177` dark-navy price;
-    -- NEVER matches blue diamond `💎` slots or red unaffordable `30M` text; covers all 6 shelf positions; 2/2 TP, 0/498 FP!).
+    -- NEVER matches blue diamond `💎` slots or red unaffordable `30M` text; covers all 6 shelf positions across 20:9/16:9/720p).
     store_vendor_price_meat_safe = {
         mainColor = "0xD35D48",
         offsets = "121|-34|0xE6FCFF,61|17|0x475177,-20|26|0xD9AB82,-40|-8|0xC54F3D,0|17|0xEDD0AB,-40|26|0x896F73,121|26|0x475177",
-        region = { 80, 1280, 1360, 2240 },
+        region = { 80, 1180, 1360, 2240 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4732,13 +4749,13 @@ M.STORE = {
         capture = { 1440, 3200 },
         attach = "top",
     },
-    -- Wave 56.81 (Ops Wave 46 / phone d197 / w46_phone_store.png): Inactive blue Tab 2 `游荡商人` on bottom shop strip
-    -- when Lv.15+ HUD `商店` opens on Tab 1 `神秘商店`. Text-locked to `游荡商人` strokes; 1/1 TP, 0/1,590 (0.00% FP)
-    -- across full 3-res corpus (0 FP on active `游荡商人`, `竞技商店`, `VIP商店`, and 720p City HUD!).
+    -- Wave 56.81 + Wave 56.84 (Ops Wave 46/49 / w46_phone_store.png + wave49_mumu1_store.png): Inactive blue `游荡商人` tab
+    -- on bottom shop strip (covers BOTH Tab 1 pre-神秘商店 e.g. `VIP商店->游荡商人` on mumu1/mumu2 AND Tab 2 Lv.15+
+    -- `神秘商店->游荡商人` on phone; text-locked to `游荡商人` strokes, 0% FP on active `游荡商人`/`竞技商店`/`VIP商店`/City HUD!).
     store_tab_vendor_inactive = {
         mainColor = "0x31659E",
         offsets = "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
-        region = { 464, 3076, 741, 3178 },
+        region = { 20, 3076, 760, 3178 },
         similarity = 91,
         minScore = 0.95,
         fallback = false,
@@ -4749,17 +4766,62 @@ M.STORE = {
     },
     -- Wave 56.81 (Ops Wave 46 / w46_phone_store_vendor.png): Strictly positive-whitelisted AFFORDABLE Coal (`resource.coal`)
     -- price pill (`0xA29079` coal rock + `0xE6FDFF` white pill + `0x475177` dark-navy affordable digit; covers all 6 shelf slots,
-    -- verified matching ALL 3 Coal slots `134K`/`40,000`/`100K` with 0/1,590 (0.00% FP) across full corpus and 0 hits on `💎`!).
+    -- verified matching ALL 3 Coal slots `134K`/`40,000`/`100K` with 0.00% FP across full corpus and 0 hits on `💎`!).
     store_vendor_price_coal_safe = {
         mainColor = "0xA29079",
         offsets = "75|-35|0xE6FDFF,-45|7|0x191D28,60|14|0x475177,-30|-28|0x464042,0|-14|0x8F7D67,-15|21|0x2D2623,-30|0|0x2C354A",
-        region = { 80, 1280, 1360, 2240 },
+        region = { 80, 1180, 1360, 2240 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { 55, -7 },
         capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Wave 56.84 (Ops Wave 49 / wave49_mumu1_store_vendor.png): Strictly positive-whitelisted Wood (`resource.wood`) price pill
+    -- (digit-independent Wood log bark/cut-face + `0xE6FCFF` white price pill; matches BOTH `3,000` & `400K` slots,
+    -- paired with `store_vendor_price_unaffordable_red` pre-tap affordability check; 0 hits on `💎` diamond slots, 0.00% FP!).
+    store_vendor_price_wood_safe = {
+        mainColor = "0xCA7840",
+        offsets = "-45|48|0xE6FCFF,-9|32|0xEBD27A,-36|16|0x6E3518,27|8|0x88665C,18|0|0xB1632E,-18|16|0xE6CA6F,0|16|0xB6673A",
+        region = { 80, 1180, 1360, 2240 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 69, 21 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.84 (Ops Wave 49 / wave49_mumu1_store_vendor.png): Strictly positive-whitelisted Iron (`resource.iron`) price pill
+    -- (cyan card body `0x04BBE9`/`0x05B2E4`/`0x04BEEA` + Iron ore facets `0x47505D`/`0xCCCEC8`/`0x828C88` + `0xE6FCFF` pill
+    -- + `0x7DCFEE` pill bottom edge; 1/1 TP, 0/1,738 non-shop FP across 3-res corpus, 0 diamond/Meat/Wood/Coal hits!).
+    store_vendor_price_iron_safe = {
+        mainColor = "0x04BBE9",
+        offsets = "-45|91|0xE6FCFF,27|52|0x47505D,9|104|0x7DCFEE,-45|0|0x05B2E4,-18|52|0xCCCEC8,9|26|0x828C88,27|0|0x04BEEA",
+        region = { 80, 1180, 1360, 2240 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 61, 53 },
+        capture = { 1440, 2560 },
+        attach = "top",
+    },
+    -- Wave 56.84 (Ops Wave 49 / wave49_mumu1_store_vendor.png): Lossless unaffordable RED price text (`0xF43B3B` stroke
+    -- on `0xE6FCFF` white price pill; matches `30M`/`2,500`/`800`/`250`/`1,200`/`720`/`400`, 0 hits on dark-navy affordable
+    -- prices & 💎 diamond slots, 0.00% FP across 3-res corpus!). Scoped per-slot in `mod_store.lua` BEFORE any tap/commit.
+    store_vendor_price_unaffordable_red = {
+        mainColor = "0xF43B3B",
+        offsets = "6|29|0xE6FCFF,6|-22|0xF43B3B,0|15|0xF43B3B,0|-15|0xF43B3B,3|-7|0xF43B3B",
+        region = { 80, 1180, 1360, 2240 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 1440, 2560 },
         attach = "top",
     },
 }

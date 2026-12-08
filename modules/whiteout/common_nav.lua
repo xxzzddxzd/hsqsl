@@ -1393,12 +1393,57 @@ function M.isQuickQueueCityTabActive(r, anchors)
         or cachedAnchorExists(r, anchors, "quick_queue_tab_city_active_frost")
 end
 
--- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Cross-res `日常` (Tab 3) active detector (covers 20:9 `1440x3200` AND
--- 16:9 `1440x2560` / 0.5x `720x1280` where `quick_queue_tab_daily_active_16x9` catches the 16:9 translucent shift!).
+-- Wave 56.79 + Wave 56.84 (Ops Wave 44/49 / ISS-ca2c20a3 + ISS-17f135a6): Cross-res `日常` (Tab 3) active detector.
+-- Includes 100% opaque `quick_queue_tab_daily_active_opaque` (zero translucent `野外` pixels; immune to snow/building shift
+-- across 20:9 `1440x3200`, 16:9 `1440x2560` & 0.5x `720x1280`!) alongside legacy anchors.
 function M.isQuickQueueDailyTabActive(r, anchors)
     if not anchors then return false end
-    return cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active")
+    return cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active_opaque")
+        or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active")
         or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_active_16x9")
+end
+
+-- Wave 56.84 (Ops Wave 49 / ISS-17f135a6): Cross-res vertical scroll inside an open Quick-Queue Tab 3 (`日常`) drawer
+-- to reveal below-the-fold rows (`联盟激励 / 每日活跃激励 可领取`, `灯塔情报`, `仓库补给`, `丰盛的招待`) on 16:9/720p & 20:9!
+-- Swipe stays strictly inside the drawer center (`x ~ 450 @ 1440w`, >450px clear of `<` handle & right-side HUD!).
+function M.scrollQuickQueueDailyDown(r, anchors, delay)
+    local afterMs = delay or 550
+    local headerSpecs = {
+        { key = "quick_queue_tab_daily_active_opaque", y1Off = 1040, y2Off = 240 },
+        { key = "quick_queue_tab_daily_active", y1Off = 1000, y2Off = 200 },
+        { key = "quick_queue_tab_daily_active_16x9", y1Off = 1005, y2Off = 205 },
+        { key = "quick_queue_tab_city_inactive", y1Off = 1040, y2Off = 240 },
+    }
+    if anchors then
+        for i = 1, #headerSpecs do
+            local sp = headerSpecs[i]
+            if anchors[sp.key] then
+                local ax, ay, am = r.find(sp.key, { quiet = true })
+                if ax then
+                    local sx, sy = r.getScale()
+                    if am and am.scaleX and am.scaleY then
+                        sx, sy = am.scaleX, am.scaleY
+                    end
+                    sx = (sx and sx > 0) and sx or 1.0
+                    sy = (sy and sy > 0) and sy or 1.0
+                    local swipeX = math.floor(450 * sx + 0.5)
+                    local y1 = math.floor(ay + sp.y1Off * sy + 0.5)
+                    local y2 = math.floor(ay + sp.y2Off * sy + 0.5)
+                    r.swipe(swipeX, y1, swipeX, y2, 380, { raw = true, afterMs = afterMs })
+                    r.resetStagnation()
+                    return true, sp.key
+                end
+            end
+        end
+    end
+    local isTall = M.isTall20x9Screen()
+    local swipeOpts = { attach = "left", afterMs = afterMs }
+    if not isTall then
+        swipeOpts.capture = { 1440, 2560 }
+    end
+    r.swipe(450, isTall and 1920 or 1535, 450, isTall and 1120 or 735, 380, swipeOpts)
+    r.resetStagnation()
+    return true, "fixed_left_fallback"
 end
 
 -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Deterministically switch an open Quick-Queue drawer to Tab 3 (`日常`),
@@ -1480,7 +1525,12 @@ function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
             return true, "drawer_marker_relative"
         end
     end
-    for _, dailyKey in ipairs({ "quick_queue_tab_daily_active", "quick_queue_tab_daily_active_16x9" }) do
+    for _, dailySpec in ipairs({
+        { key = "quick_queue_tab_daily_active_opaque", dx = -603, dy = 45 },
+        { key = "quick_queue_tab_daily_active", dx = -505, dy = 0 },
+        { key = "quick_queue_tab_daily_active_16x9", dx = -505, dy = 0 },
+    }) do
+        local dailyKey = dailySpec.key
         if anchors and anchors[dailyKey] then
             local dx, dy, dm = r.find(dailyKey, { quiet = true })
             if dx then
@@ -1488,7 +1538,7 @@ function M.trySwitchQuickQueueToCityTab(r, anchors, delay)
                 if dm and dm.scaleX and dm.scaleY then
                     sx, sy = dm.scaleX, dm.scaleY
                 end
-                r.tap(math.floor(dx - 505 * sx + 0.5), math.floor(dy + 0.5), {
+                r.tap(math.floor(dx + dailySpec.dx * sx + 0.5), math.floor(dy + dailySpec.dy * sy + 0.5), {
                     raw = true,
                     label = "quick_queue_tab_city_from_daily",
                     afterMs = afterMs,
@@ -1591,6 +1641,7 @@ local QQ_CLOSE_RELATIVE_SPECS = {
     { key = "quick_queue_drawer_marker", dx = 479, dy = 536 },
     { key = "quick_queue_tab_city_active_frost", dx = 660, dy = 573 },
     { key = "quick_queue_tab_city_active", dx = 772, dy = 608 },
+    { key = "quick_queue_tab_daily_active_opaque", dx = 166, dy = 606 },
     { key = "quick_queue_tab_daily_active", dx = 265, dy = 574 },
     { key = "quick_queue_tab_daily_active_16x9", dx = 273, dy = 576 },
     { key = "quick_queue_tab_city_inactive", dx = 796, dy = 604 },

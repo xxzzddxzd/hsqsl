@@ -20,12 +20,16 @@ local M = {}
 
 local SAFE_RESOURCE_SLOT_ANCHORS = {
     { anchor = "store_vendor_price_meat_safe", nodeId = "resource.meat" },
+    { anchor = "store_vendor_price_wood_safe", nodeId = "resource.wood" },
     { anchor = "store_vendor_price_coal_safe", nodeId = "resource.coal" },
+    { anchor = "store_vendor_price_iron_safe", nodeId = "resource.iron" },
 }
 
 local SLOT_POLICY_NODES = {
     store_vendor_price_meat_safe = "resource.meat",
+    store_vendor_price_wood_safe = "resource.wood",
     store_vendor_price_coal_safe = "resource.coal",
+    store_vendor_price_iron_safe = "resource.iron",
 }
 
 local FREE_REFRESH_ANCHORS = {
@@ -93,6 +97,113 @@ local function tapCityHudStoreEntry(r, anchors, delayMs)
     return true
 end
 
+local STORE_SLOT_BANDS = {
+    { 80, 1180, 505, 1630 },
+    { 505, 1180, 935, 1630 },
+    { 935, 1180, 1360, 1630 },
+    { 80, 1630, 505, 2240 },
+    { 505, 1630, 935, 2240 },
+    { 935, 1630, 1360, 2240 },
+}
+
+local function makeSlotPosKey(slotAnchor, px, py)
+    return tostring(slotAnchor) .. ":" .. tostring(math.floor(px / 40)) .. ":" .. tostring(math.floor(py / 40))
+end
+
+local function isSlotPriceUnaffordableRed(r, anchors, tx, ty, sx, sy)
+    if not (anchors and anchors.store_vendor_price_unaffordable_red) then
+        return false
+    end
+    local safeSx = (sx and sx > 0) and sx or 1.0
+    local safeSy = (sy and sy > 0) and sy or 1.0
+    local cx1 = math.max(0, math.floor((tx / safeSx) - 35))
+    local cy1 = math.max(0, math.floor((ty / safeSy) - 44))
+    local cx2 = math.min(1440, math.floor((tx / safeSx) + 175))
+    local cy2 = math.min(2560, math.floor((ty / safeSy) + 44))
+    if cx2 <= cx1 or cy2 <= cy1 then
+        return false
+    end
+    local rx = r.find("store_vendor_price_unaffordable_red", {
+        quiet = true,
+        region = { cx1, cy1, cx2, cy2 },
+        strictRegion = true,
+    })
+    return rx ~= nil
+end
+
+local function findEligibleSlotForAnchor(r, anchors, state, slotAnchor, spendNode, spec)
+    local function evaluateMatch(px, py, m, matchedRegion)
+        if not px then
+            return nil
+        end
+        local slotPosKey = makeSlotPosKey(slotAnchor, px, py)
+        if state.blockedSlotKeys and state.blockedSlotKeys[slotPosKey] then
+            return nil, true, slotPosKey
+        end
+        local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+        local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+        local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+        local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+        local tx, ty = px + ox * sx, py + oy * sy
+        if isSlotPriceUnaffordableRed(r, anchors, tx, ty, sx, sy) then
+            state.blockedSlotKeys = state.blockedSlotKeys or {}
+            state.blockedSlotKeys[slotPosKey] = true
+            r.trace("store_slot_unaffordable_skipped", {
+                anchor = slotAnchor,
+                item = spendNode,
+                x = math.floor(tx + 0.5),
+                y = math.floor(ty + 0.5),
+            })
+            return nil, true, slotPosKey
+        end
+        return {
+            px = px,
+            py = py,
+            m = m,
+            sx = sx,
+            sy = sy,
+            tx = tx,
+            ty = ty,
+            slotPosKey = slotPosKey,
+            region = matchedRegion,
+        }, false, slotPosKey
+    end
+
+    -- Fast path: single full-shelf scan (100% compatible with existing solo tests and minimal find calls!).
+    local px, py, m = r.find(slotAnchor, { quiet = true })
+    if not px then
+        return nil
+    end
+    local chosen, skippedFirst, firstKey = evaluateMatch(px, py, m, nil)
+    if chosen then
+        return chosen
+    end
+    if not skippedFirst then
+        return nil
+    end
+
+    -- Fallback: matched slot was unaffordable red or previously blocked -> scan remaining shelf bands
+    -- so an unaffordable Col 1 slot NEVER hides an affordable Col 2/3 slot of the same resource!
+    for b = 1, #STORE_SLOT_BANDS do
+        local band = STORE_SLOT_BANDS[b]
+        local bpx, bpy, bm = r.find(slotAnchor, {
+            quiet = true,
+            region = band,
+            strictRegion = true,
+        })
+        if bpx then
+            local bKey = makeSlotPosKey(slotAnchor, bpx, bpy)
+            if bKey ~= firstKey then
+                local bandChosen = evaluateMatch(bpx, bpy, bm, band)
+                if bandChosen then
+                    return bandChosen
+                end
+            end
+        end
+    end
+    return nil
+end
+
 -- Executes ONE bounded, fail-closed Nomadic Merchant action step (composing `shared_shop`!).
 -- Returns: status ("dry_commit" | "bought_resource_slot" | "free_refreshed" | "store_done" | "store_empty" | "hazard_blocked" | "waiting"), detail.
 function M.stepVendorStore(r, anchors, tracker, state, opts)
@@ -120,9 +231,11 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
         return "waiting", "vendor_screen_not_visible"
     end
 
-    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe` -> `resource.meat`,
-    --    `store_vendor_price_coal_safe` -> `resource.coal`, Wave 46 `rt.commitSpend`!)
+    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`resource.meat`, `resource.wood`, `resource.coal`, `resource.iron`,
+    --    Wave 46 `rt.commitSpend` + Wave 56.84 Wood/Iron expansion + `store_vendor_price_unaffordable_red` pre-tap rejection!).
     --    Re-scans fresh every single tick because buying immediately replaces the slot with a random new item!
+    --    Pre-tap red-text guard rejects unaffordable slots with 0 taps & 0 fake trade counts; unchanged-slot guard
+    --    (`sameSlotStreak >= 2`) prevents any non-red stubborn slot from looping and resets cleanly on free refresh.
     if state.trades < maxTrades then
         local spendEdge = opts.edgeId
         local spendCtx = tostring(opts.context or "nomadic_merchant")
@@ -135,8 +248,9 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
             local spendNode = tostring(opts.currencyNodeId or defaultNode)
             local spec = slotAnchor and anchors and anchors[slotAnchor] or nil
             if spec then
-                local px, py, m = r.find(slotAnchor, { quiet = true })
-                if px then
+                local chosen = findEligibleSlotForAnchor(r, anchors, state, slotAnchor, spendNode, spec)
+                if chosen then
+                    local px, py, tx, ty = chosen.px, chosen.py, chosen.tx, chosen.ty
                     local canTrade, denyReason, denyMeta = r.canSpend(spendNode, {
                         edgeId = spendEdge,
                         context = spendCtx,
@@ -158,11 +272,6 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                             reason = denyReason or "policy_denied",
                         })
                     else
-                        local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
-                        local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
-                        local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
-                        local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
-                        local tx, ty = px + ox * sx, py + oy * sy
                         local safeOk, unsafeReason = isSafeStoreTap(r, tx, ty, opts)
                         if not safeOk then
                             r.trace("shop_hazard_blocked", {
@@ -183,14 +292,19 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                         end
                         local ok, tag
                         if commitFlag then
-                            ok, tag = r.commitSpend(spendNode, slotAnchor, {
+                            local commitOpts = {
                                 edgeId = spendEdge,
                                 context = spendCtx,
                                 quiet = true,
                                 anchor = slotAnchor,
                                 label = labelPrefix .. "_" .. slotAnchor,
                                 afterMs = delayMs + 950,
-                            })
+                            }
+                            if chosen.region then
+                                commitOpts.region = chosen.region
+                                commitOpts.strictRegion = true
+                            end
+                            ok, tag = r.commitSpend(spendNode, slotAnchor, commitOpts)
                         else
                             ok, tag = r.tap(tx, ty, {
                                 raw = true,
@@ -215,6 +329,17 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                                 return "dry_commit", slotAnchor
                             end
                             state.trades = state.trades + 1
+                            local slotPosKey = chosen.slotPosKey
+                            if state.lastSlotPosKey == slotPosKey then
+                                state.sameSlotStreak = (state.sameSlotStreak or 1) + 1
+                                if state.sameSlotStreak >= 2 then
+                                    state.blockedSlotKeys = state.blockedSlotKeys or {}
+                                    state.blockedSlotKeys[slotPosKey] = true
+                                end
+                            else
+                                state.lastSlotPosKey = slotPosKey
+                                state.sameSlotStreak = 1
+                            end
                             if summary then
                                 summary.storeTrades = (summary.storeTrades or 0) + 1
                             end
@@ -259,6 +384,10 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
         if refStatus == "dry_commit" then
             return "dry_commit", refDetail
         elseif refStatus == "refreshed" then
+            -- Free Refresh replaces all 6 shelf slots -> clear per-slot unaffordable/blocked memory immediately!
+            state.blockedSlotKeys = nil
+            state.lastSlotPosKey = nil
+            state.sameSlotStreak = 0
             if summary then
                 summary.storeFreeRefreshes = (summary.storeFreeRefreshes or 0) + 1
             end
@@ -311,6 +440,9 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
         st.outcome = "unknown"
         st.vendor.trades = 0
         st.vendor.freeRefreshes = 0
+        st.vendor.lastSlotPosKey = nil
+        st.vendor.sameSlotStreak = 0
+        st.vendor.blockedSlotKeys = nil
     end
 
     local function finish(r, reason)
@@ -463,6 +595,9 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.outcome = "unknown"
         st.vendor.trades = 0
         st.vendor.freeRefreshes = 0
+        st.vendor.lastSlotPosKey = nil
+        st.vendor.sameSlotStreak = 0
+        st.vendor.blockedSlotKeys = nil
     end
 
     -- Phase 0: Pre-Homing -> strongly confirm clean City HUD (max 8 steps, arrowless splash key:back fallback!).

@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.83",
-  "previousVersion": "1.50.82",
-  "verifiedRunId": "phone_20261208_130720_dfb5",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA).",
-  "promotedAt": "2026-12-08T13:14:35.592Z",
+  "promotedVersion": "1.50.84",
+  "previousVersion": "1.50.83",
+  "verifiedRunId": "mumu1_20261208_143318_9835",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 49 v1.50.84 verified across 3 live cycles on mumu1 (1440x2560, mumu1_20261208_143318_9835 + mumu1_20261208_143815_4daf): 0 issues, 0 spend, diamonds 12138->12138 (OCR 0.9104), speedupsUsed=0, power +3546, ISS-17f135a6 resolved with 0 Quick-Queue churn bounces, 36/36 suites 203/203 scenarios 4-combo parity PASS.",
+  "promotedAt": "2026-12-08T14:50:57.519Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.64",
-      "previousVersion": "1.50.63",
-      "verifiedRunId": "mumu1_20261204_070101_321b",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 29 v1.50.64 (F15->F19 Patrol Efficiency & 3-Anchor Hygiene + ISS-ab975f71 matched close-X fix, 995KB compacted / 49.8% engine budget, Clean-VM 0 globals, 82 golden corpus PNGs) 3-device L1-L4 verified: L1 --solo-dry-test-all 20/20 suites = 80/80 PASS (0 violations); L2 lua_lint_52 0/0/0 + GM_ASSET_ZERO_SPEND_GATE=strict 0/0 + Tier-2 550-PNG lock 0.00% FP across all 3 hardened anchors + crossSliceGlobalCount=0; L4 2-cycle independent QA PASS across phone (2645: events 45m/intel 60m/chief_orders/store backoffs, 0 World Map FPs, 2,082,465 Power Embassy Lv.14 Research Lv.12), mumu2 (fd83: live Round-1 ISS-ab975f71 escape & resolved, chief_orders 2h, 0 常规活动 FPs, ineff 0.222, 737,433 Power), mumu1 (321b: events 45m, real dismiss_march_queue_full_modal via modal_upgrade_close_x, survivors/alliance_chest TP-only 0 FP, ineff 0.286, 1,150,696 Power). 6/6 cycles ZERO ECONNRESET & EXACT 0 diamonds spent across all 3 devices. Resolves ISS-fc7e3f2e (hsqsl#26) & ISS-ab975f71 (hsqsl#27).",
-      "promotedAt": "2026-12-04T07:05:18.624Z"
-    },
     {
       "action": "promote",
       "version": "1.50.65",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA).",
       "promotedAt": "2026-12-08T13:14:35.592Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.84",
+      "previousVersion": "1.50.83",
+      "verifiedRunId": "mumu1_20261208_143318_9835",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 49 v1.50.84 verified across 3 live cycles on mumu1 (1440x2560, mumu1_20261208_143318_9835 + mumu1_20261208_143815_4daf): 0 issues, 0 spend, diamonds 12138->12138 (OCR 0.9104), speedupsUsed=0, power +3546, ISS-17f135a6 resolved with 0 Quick-Queue churn bounces, 36/36 suites 203/203 scenarios 4-combo parity PASS.",
+      "promotedAt": "2026-12-08T14:50:57.519Z"
     }
   ]
 }
