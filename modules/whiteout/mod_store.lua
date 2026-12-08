@@ -19,7 +19,13 @@ local sharedShop = require("whiteout.shared_shop")
 local M = {}
 
 local SAFE_RESOURCE_SLOT_ANCHORS = {
-    "store_vendor_price_meat_safe",
+    { anchor = "store_vendor_price_meat_safe", nodeId = "resource.meat" },
+    { anchor = "store_vendor_price_coal_safe", nodeId = "resource.coal" },
+}
+
+local SLOT_POLICY_NODES = {
+    store_vendor_price_meat_safe = "resource.meat",
+    store_vendor_price_coal_safe = "resource.coal",
 }
 
 local FREE_REFRESH_ANCHORS = {
@@ -114,16 +120,20 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
         return "waiting", "vendor_screen_not_visible"
     end
 
-    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe`, Wave 46 `rt.commitSpend`!)
+    -- 2. Scan strictly whitelisted AFFORDABLE basic-resource slots (`store_vendor_price_meat_safe` -> `resource.meat`,
+    --    `store_vendor_price_coal_safe` -> `resource.coal`, Wave 46 `rt.commitSpend`!)
     --    Re-scans fresh every single tick because buying immediately replaces the slot with a random new item!
     if state.trades < maxTrades then
-        local spendNode = tostring(opts.currencyNodeId or "resource.meat")
         local spendEdge = opts.edgeId
         local spendCtx = tostring(opts.context or "nomadic_merchant")
         local slotAnchors = opts.safeResourceSlotAnchors or SAFE_RESOURCE_SLOT_ANCHORS
+        local policyDeniedAny = false
         for i = 1, #slotAnchors do
-            local slotAnchor = slotAnchors[i]
-            local spec = anchors and anchors[slotAnchor]
+            local entry = slotAnchors[i]
+            local slotAnchor = type(entry) == "table" and entry.anchor or entry
+            local defaultNode = type(entry) == "table" and entry.nodeId or SLOT_POLICY_NODES[slotAnchor] or "resource.meat"
+            local spendNode = tostring(opts.currencyNodeId or defaultNode)
+            local spec = slotAnchor and anchors and anchors[slotAnchor] or nil
             if spec then
                 local px, py, m = r.find(slotAnchor, { quiet = true })
                 if px then
@@ -132,6 +142,7 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                         context = spendCtx,
                     })
                     if not canTrade then
+                        policyDeniedAny = true
                         r.trace("economy_spend_blocked", {
                             item = spendNode,
                             edge = spendEdge or "",
@@ -146,92 +157,92 @@ function M.stepVendorStore(r, anchors, tracker, state, opts)
                             anchor = slotAnchor,
                             reason = denyReason or "policy_denied",
                         })
-                        if type(r.persistSet) == "function" then
-                            r.persistSet("store_last_done_ts", os.time())
-                        end
-                        return "store_empty", "policy_denied"
-                    end
-                    local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
-                    local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
-                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
-                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
-                    local tx, ty = px + ox * sx, py + oy * sy
-                    local safeOk, unsafeReason = isSafeStoreTap(r, tx, ty, opts)
-                    if not safeOk then
-                        r.trace("shop_hazard_blocked", {
-                            module = "store",
-                            reason = unsafeReason,
-                            anchor = slotAnchor,
-                        })
-                        return "hazard_blocked", unsafeReason
-                    end
-                    if type(r.captureEvidence) == "function"
-                        and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
-                            or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
-                        r.captureEvidence("store_before_commit", {
-                            anchor = slotAnchor,
-                            x = math.floor(tx + 0.5),
-                            y = math.floor(ty + 0.5),
-                        })
-                    end
-                    local ok, tag
-                    if commitFlag then
-                        ok, tag = r.commitSpend(spendNode, slotAnchor, {
-                            edgeId = spendEdge,
-                            context = spendCtx,
-                            quiet = true,
-                            anchor = slotAnchor,
-                            label = labelPrefix .. "_" .. slotAnchor,
-                            afterMs = delayMs + 950,
-                        })
                     else
-                        ok, tag = r.tap(tx, ty, {
-                            raw = true,
-                            commit = false,
-                            anchor = slotAnchor,
-                            label = labelPrefix .. "_" .. slotAnchor,
-                            afterMs = delayMs + 950,
-                        })
-                    end
-                    if ok then
-                        if tracker and type(tracker.recordTap) == "function" then
-                            tracker.recordTap(slotAnchor, px, py)
-                        end
-                        r.resetStagnation()
-                        if tag == "dry_commit" then
-                            r.trace("store_trade_dry_commit", {
+                        local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                        local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                        local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                        local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                        local tx, ty = px + ox * sx, py + oy * sy
+                        local safeOk, unsafeReason = isSafeStoreTap(r, tx, ty, opts)
+                        if not safeOk then
+                            r.trace("shop_hazard_blocked", {
+                                module = "store",
+                                reason = unsafeReason,
                                 anchor = slotAnchor,
-                                item = spendNode,
+                            })
+                            return "hazard_blocked", unsafeReason
+                        end
+                        if type(r.captureEvidence) == "function"
+                            and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
+                                or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
+                            r.captureEvidence("store_before_commit", {
+                                anchor = slotAnchor,
                                 x = math.floor(tx + 0.5),
                                 y = math.floor(ty + 0.5),
                             })
-                            return "dry_commit", slotAnchor
                         end
-                        state.trades = state.trades + 1
-                        if summary then
-                            summary.storeTrades = (summary.storeTrades or 0) + 1
+                        local ok, tag
+                        if commitFlag then
+                            ok, tag = r.commitSpend(spendNode, slotAnchor, {
+                                edgeId = spendEdge,
+                                context = spendCtx,
+                                quiet = true,
+                                anchor = slotAnchor,
+                                label = labelPrefix .. "_" .. slotAnchor,
+                                afterMs = delayMs + 950,
+                            })
+                        else
+                            ok, tag = r.tap(tx, ty, {
+                                raw = true,
+                                commit = false,
+                                anchor = slotAnchor,
+                                label = labelPrefix .. "_" .. slotAnchor,
+                                afterMs = delayMs + 950,
+                            })
                         end
-                        r.trace("store_trade_resource_ok", {
-                            anchor = slotAnchor,
-                            item = spendNode,
-                            trades = state.trades,
-                            total = summary and summary.storeTrades or state.trades,
-                        })
-                        return "bought_resource_slot", slotAnchor
-                    elseif commitFlag and tag and tag ~= "anchor_not_found" then
-                        r.trace("store_policy_denied", {
-                            item = spendNode,
-                            edge = spendEdge or "",
-                            anchor = slotAnchor,
-                            reason = tag,
-                        })
-                        if type(r.persistSet) == "function" then
-                            r.persistSet("store_last_done_ts", os.time())
+                        if ok then
+                            if tracker and type(tracker.recordTap) == "function" then
+                                tracker.recordTap(slotAnchor, px, py)
+                            end
+                            r.resetStagnation()
+                            if tag == "dry_commit" then
+                                r.trace("store_trade_dry_commit", {
+                                    anchor = slotAnchor,
+                                    item = spendNode,
+                                    x = math.floor(tx + 0.5),
+                                    y = math.floor(ty + 0.5),
+                                })
+                                return "dry_commit", slotAnchor
+                            end
+                            state.trades = state.trades + 1
+                            if summary then
+                                summary.storeTrades = (summary.storeTrades or 0) + 1
+                            end
+                            r.trace("store_trade_resource_ok", {
+                                anchor = slotAnchor,
+                                item = spendNode,
+                                trades = state.trades,
+                                total = summary and summary.storeTrades or state.trades,
+                            })
+                            return "bought_resource_slot", slotAnchor
+                        elseif commitFlag and tag and tag ~= "anchor_not_found" then
+                            policyDeniedAny = true
+                            r.trace("store_policy_denied", {
+                                item = spendNode,
+                                edge = spendEdge or "",
+                                anchor = slotAnchor,
+                                reason = tag,
+                            })
                         end
-                        return "store_empty", "policy_denied"
                     end
                 end
             end
+        end
+        if policyDeniedAny then
+            if type(r.persistSet) == "function" then
+                r.persistSet("store_last_done_ts", os.time())
+            end
+            return "store_empty", "policy_denied"
         end
     end
 
@@ -285,6 +296,7 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterTries = 0,
+        tabSwitchTries = 0,
         waitTicks = 0,
         exitTicks = 0,
         outcome = "unknown",
@@ -293,6 +305,7 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
 
     local function resetFlow()
         st.enterTries = 0
+        st.tabSwitchTries = 0
         st.waitTicks = 0
         st.exitTicks = 0
         st.outcome = "unknown"
@@ -325,6 +338,17 @@ function M.registerStoreFlow(rt, tracker, anchors, opts)
             nav.persistSet(r, "store_last_done_ts", os.time())
             st.exitTicks = 0
             return sExit
+        end
+        -- Wave 56.81 (Ops Wave 46 / phone d197): Lv.15+ HUD `商店` defaults to Tab 1 `神秘商店`;
+        -- switch cleanly to Tab 2 `游荡商人` (`store_tab_vendor_inactive`, bounded <= 2 tries) instead of aborting!
+        if not nav.isInCity(r, anchors) and st.tabSwitchTries < 2
+            and anchors.store_tab_vendor_inactive
+            and r.tapAnchor("store_tab_vendor_inactive", { quiet = true, afterMs = delay + 750 }) then
+            st.tabSwitchTries = st.tabSwitchTries + 1
+            st.waitTicks = 0
+            r.resetStagnation()
+            r.trace("store_switch_vendor_tab", { attempt = st.tabSwitchTries })
+            return
         end
         if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
             local lastStoreTs = tonumber(nav.persistGet(r, "store_last_done_ts")) or 0
@@ -420,6 +444,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         homingSteps = 0,
         homingIdleSteps = 0,
         enterTries = 0,
+        tabSwitchTries = 0,
         waitTicks = 0,
         exitSteps = 0,
         exitIdleSteps = 0,
@@ -431,6 +456,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.homingSteps = 0
         st.homingIdleSteps = 0
         st.enterTries = 0
+        st.tabSwitchTries = 0
         st.waitTicks = 0
         st.exitSteps = 0
         st.exitIdleSteps = 0
@@ -445,6 +471,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             st.homingSteps = 0
             st.homingIdleSteps = 0
             st.enterTries = 0
+            st.tabSwitchTries = 0
             st.waitTicks = 0
             if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
                 r.captureEvidence("store_pre_homing_city", { phase = "phase0" })
@@ -473,7 +500,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         end
     end)
 
-    -- Phase 1: Entry Driver -> City HUD -> Nomadic Merchant (`store_vendor_screen_marker`).
+    -- Phase 1: Entry Driver -> City HUD -> (Mystery Shop ->) Nomadic Merchant (`store_vendor_screen_marker`).
     rt.state(sEnter, function(r)
         if nav.isStoreScreen(r, anchors)
             or select(1, sharedShop.isCurrencyHazardPresent(r, anchors, opts)) then
@@ -482,6 +509,16 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 r.captureEvidence("store_vendor_entered", {})
             end
             return sAct
+        end
+
+        if not nav.isInCity(r, anchors) and st.tabSwitchTries < 2
+            and anchors.store_tab_vendor_inactive
+            and r.tapAnchor("store_tab_vendor_inactive", { quiet = true, afterMs = delay + 750 }) then
+            st.tabSwitchTries = st.tabSwitchTries + 1
+            st.waitTicks = 0
+            r.resetStagnation()
+            r.trace("store_switch_vendor_tab", { attempt = st.tabSwitchTries, solo = true })
+            return
         end
 
         if nav.isInCity(r, anchors) then

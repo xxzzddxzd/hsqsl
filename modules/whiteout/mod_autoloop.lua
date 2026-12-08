@@ -2770,7 +2770,21 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.81 (Ops Wave 46): Evaluate `onArenaSubscreen` (`arena_resume`) BEFORE `onTeamSetup` (`explore_resume`),
+        -- and guard `explore_resume` with `and not onArenaScreenQuick and not onArenaSubscreen` so `探险竞技场` can NEVER
+        -- be hijacked into `explore_resume`!
+        local onArenaSubscreen = checkCitySubscreen and (
+            onArenaScreenQuick
+            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
+        )
+        if onArenaSubscreen and allowArena and isReady("arena") then
+            r.resetStagnation()
+            return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
+        end
+
         if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
+            and not onArenaScreenQuick and not onArenaSubscreen
             and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
@@ -2787,18 +2801,11 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
         end
-        local onArenaSubscreen = checkCitySubscreen and (
-            onArenaScreenQuick
-            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
-            or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
-        )
-        if onArenaSubscreen and allowArena and isReady("arena") then
-            r.resetStagnation()
-            return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
-        end
 
-        -- Wave 56.49 (N_store / ISS-6ab1341b): Resume Nomadic Merchant (`游荡商人`) if already open!
-        if checkCitySubscreen and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
+        -- Wave 56.49 (N_store / ISS-6ab1341b) + Wave 56.81: Resume Nomadic Merchant (`游荡商人`) OR Mystery Shop (`神秘商店` -> switch tab) if already open!
+        if checkCitySubscreen and allowStore and isReady("store")
+            and (nav.isStoreScreen(r, anchors)
+                or (anchors.store_tab_vendor_inactive and r.exists("store_tab_vendor_inactive", { quiet = true }))) then
             r.resetStagnation()
             return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
         end
@@ -2955,11 +2962,13 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
+            and not onArenaScreenQuick and not onArenaSubscreen
             and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked and isReady("explore")
             and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
             r.resetStagnation()
             return dispatchTo(r, "explore_resume", sExpEnter, "explore")
         elseif checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
+            and not onArenaScreenQuick and not onArenaSubscreen
             and allowGuide and not exploreDefeatLocked and isReady("guide")
             and modExplore.isActive(r, anchors, tracker) then
             return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)

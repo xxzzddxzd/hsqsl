@@ -4422,12 +4422,13 @@ attach = "center",
 missions_tab_daily_active = {
 mainColor = "0x5F84BC",
 offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
-region = { 1009, 2560, 1346, 2740 },
+region = { 760, 2560, 1346, 2740 },
 similarity = 92,
 minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { 30, -24 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 missions_tab_daily_inactive = {
@@ -4439,6 +4440,18 @@ minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { 2, 24 },
+attach = "center",
+},
+btn_missions_claim_all_green = {
+mainColor = "0x26B857",
+offsets = "213|32|0xBDD2EE,-213|-96|0x86F84E,-160|16|0x04851C,107|-96|0x25B756,-53|-96|0x25B756,213|-96|0x27B857,107|16|0x05851C",
+region = { 404, 2359, 1036, 2571 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 0, -47 },
+capture = { 1440, 3200 },
 attach = "center",
 },
 btn_mission_claim_green = {
@@ -5024,6 +5037,18 @@ tapOffset = { -6, -7 },
 capture = { 720, 1280 },
 attach = "bottom_right",
 },
+hero_detail_prev_arrow = {
+mainColor = "0x59B0F2",
+offsets = "-45|-67|0x3D6A90,18|-89|0xBBEEF2,-45|-11|0x5481AC,0|-56|0x6CBAF2,-45|-44|0x4F9ED7,27|-33|0x4C79A2,-27|-33|0x99D5F2",
+region = { 39, 1979, 171, 2136 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -9, -47 },
+capture = { 1440, 3200 },
+attach = "bottom_left",
+},
 btn_hero_story_icon = {
 mainColor = "0x345C7F",
 offsets = "-26|-50|0xE1F7FF,-26|0|0x8DA4B7,-9|0|0xBAD0DC,26|-50|0xE1F7FF,-35|-13|0x4E6E8B,26|0|0x829AAE,-18|-13|0xCCE2EC",
@@ -5253,6 +5278,18 @@ minScore = 0.96,
 fallback = false,
 strictRegion = true,
 tapOffset = { 23, 3 },
+capture = { 1440, 3200 },
+attach = "bottom_right",
+},
+hero_detail_tab_equip_red_3tab = {
+mainColor = "0xFF1E1F",
+offsets = "-36|-19|0x7AB1EF,27|28|0x224267,-36|37|0x6B9FD9,18|0|0xFE1E1F,9|9|0xFF1E1F,9|-10|0xFF1E1F,0|-10|0xF41A18",
+region = { 1304, 2989, 1436, 3126 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -180, 57 },
 capture = { 1440, 3200 },
 attach = "bottom_right",
 },
@@ -7045,6 +7082,30 @@ minScore = 0.95,
 fallback = false,
 strictRegion = true,
 tapOffset = { 58, -11 },
+capture = { 1440, 3200 },
+attach = "top",
+},
+store_tab_vendor_inactive = {
+mainColor = "0x31659E",
+offsets = "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
+region = { 464, 3076, 741, 3178 },
+similarity = 91,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { -3, 10 },
+capture = { 1440, 3200 },
+attach = "bottom",
+},
+store_vendor_price_coal_safe = {
+mainColor = "0xA29079",
+offsets = "75|-35|0xE6FDFF,-45|7|0x191D28,60|14|0x475177,-30|-28|0x464042,0|-14|0x8F7D67,-15|21|0x2D2623,-30|0|0x2C354A",
+region = { 80, 1280, 1360, 2240 },
+similarity = 90,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 55, -7 },
 capture = { 1440, 3200 },
 attach = "top",
 },
@@ -10536,6 +10597,11 @@ reason = reason or "exploration_complete",
 battlesWon = st.battlesWon,
 chestDone = st.chestDone == true,
 }
+r.trace("explore_done", {
+reason = stats.reason,
+battlesWon = stats.battlesWon,
+chestDone = stats.chestDone,
+})
 if type(opts.onFinish) == "function" then
 opts.onFinish(r, stats)
 end
@@ -10730,8 +10796,16 @@ r.trace("explore_chest_empty", {})
 end
 if st.chestDone then
 local _, _, _, allowStagePush, minHours = M.readExplorePolicy(r, opts)
-if chestOnly or not allowStagePush or st.battlesWon >= maxBattles then
-if not chestOnly and not allowStagePush then
+local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+local defeatCooling = defeatUntil > os.time()
+if chestOnly or not allowStagePush or defeatCooling or st.battlesWon >= maxBattles then
+if defeatCooling then
+r.trace("explore_cooldown_skip", {
+reason = "defeat_cooldown_active",
+remainingSec = math.max(1, math.floor(defeatUntil - os.time())),
+chestDone = st.chestDone == true,
+})
+elseif not chestOnly and not allowStagePush then
 r.trace("explore_stage_push_disabled", { idleChestMinHours = minHours })
 end
 st.exitTicks = 0
@@ -11340,6 +11414,9 @@ recruitAnimTicks = 0,
 levelUpDone = false,
 topHeroInspected = false,
 heroBrowseCount = 0,
+browseDir = nil,
+equipRedChecked = false,
+equipRedSeen = false,
 heroLevelTaps = 0,
 heroLevelShortage = false,
 totalLevelUps = 0,
@@ -11435,6 +11512,7 @@ end
 end
 end
 local function resetHeroDetailState()
+st.equipRedChecked = false
 st.heroLevelTaps = 0
 st.heroLevelShortage = false
 st.starUpChecked = false
@@ -11472,6 +11550,8 @@ st.recruitAnimTicks = 0
 st.levelUpDone = false
 st.topHeroInspected = false
 st.heroBrowseCount = 0
+st.browseDir = nil
+st.equipRedSeen = false
 st.totalLevelUps = 0
 st.totalStarUps = 0
 st.totalSkillUps = 0
@@ -11509,6 +11589,9 @@ keyRecruits = st.keyRecruits,
 totalLevelUps = st.totalLevelUps,
 totalStarUps = st.totalStarUps,
 totalSkillUps = st.totalSkillUps,
+browsed = st.heroBrowseCount,
+browseDir = st.browseDir or "none",
+equipRedSeen = st.equipRedSeen == true,
 }
 if wasEmpty then
 r.trace("hero_all_capped_or_empty", { reason = reason or "hero_complete", topHeroInspected = st.topHeroInspected == true })
@@ -12115,15 +12198,44 @@ r.resetStagnation()
 r.trace("hero_open_story", { checks = st.storyChecks, browse = st.heroBrowseCount, source = "btn_hero_story_red" })
 return
 end
-if st.heroBrowseCount < maxHeroBrowse
-and (r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 })
-or (anchors.hero_detail_next_arrow_720p
-and r.tapAnchor("hero_detail_next_arrow_720p", { quiet = true, afterMs = delay + 450 }))) then
+if not st.equipRedChecked and anchors.hero_detail_tab_equip_red_3tab
+and r.exists("hero_detail_tab_equip_red_3tab", { quiet = true })
+and (not anchors.hero_detail_tab_equip_unlocked
+or r.exists("hero_detail_tab_equip_unlocked", { quiet = true })) then
+st.equipRedChecked = true
+st.equipRedSeen = true
+r.trace("hero_detail_equip_red_seen", { browse = st.heroBrowseCount })
+end
+if st.heroBrowseCount < maxHeroBrowse then
+local browsedAnchor = nil
+local dir = st.browseDir
+if dir ~= "prev" then
+if r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 }) then
+browsedAnchor = "hero_detail_next_arrow"
+st.browseDir = "next"
+elseif anchors.hero_detail_next_arrow_720p
+and r.tapAnchor("hero_detail_next_arrow_720p", { quiet = true, afterMs = delay + 450 }) then
+browsedAnchor = "hero_detail_next_arrow_720p"
+st.browseDir = "next"
+end
+end
+if not browsedAnchor and dir ~= "next"
+and anchors.hero_detail_prev_arrow
+and r.tapAnchor("hero_detail_prev_arrow", { quiet = true, afterMs = delay + 450 }) then
+browsedAnchor = "hero_detail_prev_arrow"
+st.browseDir = "prev"
+end
+if browsedAnchor then
 r.resetStagnation()
 st.heroBrowseCount = st.heroBrowseCount + 1
 resetHeroDetailState()
-r.trace("hero_browse_next", { index = st.heroBrowseCount })
+r.trace("hero_browse_next", {
+index = st.heroBrowseCount,
+dir = st.browseDir,
+anchor = browsedAnchor,
+})
 return
+end
 end
 st.levelUpDone = true
 r.trace("hero_detail_done", {
@@ -12133,6 +12245,8 @@ totalSkillUps = st.totalSkillUps,
 storyChecks = st.storyChecks,
 storyClaimed = st.storyClaimed,
 browsed = st.heroBrowseCount,
+browseDir = st.browseDir or "none",
+equipRedSeen = st.equipRedSeen == true,
 })
 st.exitTicks = 0
 return sExit
@@ -12267,7 +12381,11 @@ balanced = balanced,
 end
 r.trace("hero_solo_done", {
 skillUps = stats.totalSkillUps or 0,
+levelUps = stats.totalLevelUps or 0,
 keyRecruits = stats.keyRecruits or 0,
+browsed = stats.browsed or 0,
+browseDir = stats.browseDir or "none",
+equipRedSeen = stats.equipRedSeen == true,
 subflowEnters = solo.subflowEnters,
 subflowExits = solo.subflowExits,
 subflowBalanced = balanced,
@@ -12283,7 +12401,9 @@ r.succeed("hero_solo_complete:skillUps=" .. tostring(stats.totalSkillUps or 0)
 .. ":backoff=" .. tostring(skillBackoffArmed)
 .. ":cd=" .. tostring(policyCdSec)
 .. ":minKeys=" .. tostring(minKeys)
-.. ":keyRecruits=" .. tostring(stats.keyRecruits or 0))
+.. ":keyRecruits=" .. tostring(stats.keyRecruits or 0)
+.. ":browsed=" .. tostring(stats.browsed or 0)
+.. ":dir=" .. tostring(stats.browseDir or "none"))
 return
 end
 solo.exitSteps = solo.exitSteps + 1
@@ -16698,13 +16818,30 @@ return
 end
 local hasWildernessModal = anchors.modal_wilderness_explore_close_x
 and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+local hasDailyTabActive = anchors.missions_tab_daily_active
+and r.exists("missions_tab_daily_active", { quiet = true }) or false
+local hasDailyTabInactive = anchors.missions_tab_daily_inactive
+and r.exists("missions_tab_daily_inactive", { quiet = true }) or false
+local hasMissionsHeader = anchors.missions_header_daily
+and r.exists("missions_header_daily", { quiet = true }) or false
 local onDailyTab = not hasWildernessModal
-and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
-or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
+and not hasDailyTabInactive
+and (hasDailyTabActive
+or (hasMissionsHeader and not st.checkedGrowth))
 if onDailyTab then
-if st.claimed < maxMissionClaims
-and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))
-or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
+if st.claimed < maxMissionClaims then
+local claimAnchor = nil
+if anchors.btn_missions_claim_all_green
+and r.tapAnchor("btn_missions_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
+claimAnchor = "btn_missions_claim_all_green"
+elseif anchors.btn_mission_claim_green
+and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }) then
+claimAnchor = "btn_mission_claim_green"
+elseif anchors.btn_claim_green
+and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }) then
+claimAnchor = "btn_claim_green"
+end
+if claimAnchor then
 r.resetStagnation()
 st.claimed = st.claimed + 1
 st.dailyFadeSettleTicks = 0
@@ -16714,8 +16851,9 @@ if summary then
 summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
 end
 st.waitTicks = 0
-r.trace("daily_mission_claimed", { count = st.claimed })
+r.trace("daily_mission_claimed", { count = st.claimed, anchor = claimAnchor })
 return
+end
 end
 if st.claimed == 0 and not st.checkedGrowth and st.dailyFadeSettleTicks < 1 then
 st.dailyFadeSettleTicks = st.dailyFadeSettleTicks + 1
@@ -16750,7 +16888,7 @@ afterMs = delay + 600,
 })
 r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_relative" })
 else
-r.tap(720, 2575, {
+r.tap(590, 2635, {
 attach = "center",
 label = "missions_tab_growth_probe",
 afterMs = delay + 600,
@@ -16769,27 +16907,45 @@ r.trace("daily_missions_done", { claimed = st.claimed, checkedGrowth = st.checke
 st.exitTicks = 0
 return sExit
 end
-if not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive then
-if st.claimed < maxMissionClaims
-and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }))
-or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }))) then
+if not nav.isInCity(r, anchors) and (hasDailyTabInactive or st.checkedGrowth or anchors.missions_tab_daily_inactive) then
+if st.claimed < maxMissionClaims then
+local gClaimAnchor = nil
+if anchors.btn_missions_claim_all_green
+and r.tapAnchor("btn_missions_claim_all_green", { quiet = true, afterMs = delay + 600 }) then
+gClaimAnchor = "btn_missions_claim_all_green"
+elseif anchors.btn_mission_claim_green
+and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }) then
+gClaimAnchor = "btn_mission_claim_green"
+elseif anchors.btn_claim_green
+and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
+gClaimAnchor = "btn_claim_green"
+end
+if gClaimAnchor then
 r.resetStagnation()
 st.claimed = st.claimed + 1
+st.growthSwitchSettleTicks = 0
 tracker.speedupsExhausted = false
 tracker.newSpeedupsHarvested = true
 if summary then
 summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
 end
 st.waitTicks = 0
-r.trace("growth_mission_claimed", { count = st.claimed })
+r.trace("growth_mission_claimed", { count = st.claimed, anchor = gClaimAnchor })
 return
 end
+end
 if st.checkedGrowth then
+if st.claimed == 0 and st.growthSwitchSettleTicks < 1 then
+st.growthSwitchSettleTicks = st.growthSwitchSettleTicks + 1
+r.heartbeat("daily_missions_growth_settle")
+r.sleep(450)
+return
+end
 r.trace("growth_missions_done", { claimed = st.claimed })
 st.exitTicks = 0
 return sExit
 end
-if st.tabSwitchTries < 2
+if st.tabSwitchTries < 2 and anchors.missions_tab_daily_inactive
 and r.tapAnchor("missions_tab_daily_inactive", { quiet = true, afterMs = delay + 550 }) then
 st.tabSwitchTries = st.tabSwitchTries + 1
 st.waitTicks = 0
@@ -21192,6 +21348,7 @@ trainTapped = false,
 trainVerifyTicks = 0,
 tierSelected = false,
 tierStripSwiped = false,
+fromDoneCheck = false,
 sawBusy = false,
 shortageHit = false,
 exitReason = nil,
@@ -21214,6 +21371,7 @@ st.trainTapped = false
 st.trainVerifyTicks = 0
 st.tierSelected = false
 st.tierStripSwiped = false
+st.fromDoneCheck = false
 st.sawBusy = false
 st.shortageHit = false
 st.exitReason = nil
@@ -21277,6 +21435,7 @@ if anchors.quick_queue_troop_done_check
 and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
 st.ticks = 0
 st.openTries = 0
+st.fromDoneCheck = true
 st.trainTapped = false
 st.trainVerifyTicks = 0
 st.tierSelected = false
@@ -21291,6 +21450,7 @@ if anchors.quick_queue_marksman_idle_go
 and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
 st.ticks = 0
 st.openTries = 0
+st.fromDoneCheck = false
 st.trainTapped = false
 st.trainVerifyTicks = 0
 st.tierSelected = false
@@ -21310,6 +21470,7 @@ local trained = st.trainedThisVisit
 st.trainedThisVisit = 0
 st.ticks = 0
 st.openTries = 0
+st.fromDoneCheck = false
 st.tabSwitchTries = 0
 st.skipTopUnbuilt = false
 st.triedMarksmanFallback = false
@@ -21325,6 +21486,7 @@ if anchors.quick_queue_troop_idle_go
 and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
 st.ticks = 0
 st.openTries = 0
+st.fromDoneCheck = false
 st.trainTapped = false
 st.trainVerifyTicks = 0
 st.tierSelected = false
@@ -21536,11 +21698,30 @@ st.exitTicks = 0
 return sExit
 end
 st.ticks = st.ticks + 1
-if (st.ticks == 1 or st.ticks == 2) and nav.isInCity(r, anchors) then
-r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 600 })
+if st.fromDoneCheck and nav.isInCity(r, anchors) then
+if st.ticks == 1 then
+r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 900 })
+return
+elseif st.ticks == 2 then
+r.heartbeat("barracks_collect_settle")
+r.sleep(650)
+return
+elseif st.ticks >= 3 and st.ticks <= 5 then
+r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 750 })
+return
+elseif st.ticks == 6 then
+r.sleep(450)
 return
 end
-if st.ticks >= 4 then
+elseif (st.ticks >= 1 and st.ticks <= 3) and nav.isInCity(r, anchors) then
+r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 700 })
+return
+elseif st.ticks == 4 and nav.isInCity(r, anchors) then
+r.sleep(450)
+return
+end
+local maxEnterTicks = st.fromDoneCheck and 7 or 5
+if st.ticks >= maxEnterTicks then
 st.exitReason = st.exitReason or "barracks_enter_timeout"
 st.exitTicks = 0
 return sExit
@@ -21551,6 +21732,7 @@ if nav.isInCity(r, anchors) then
 if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
 st.ticks = 0
 st.openTries = 0
+st.fromDoneCheck = false
 st.tabSwitchTries = 0
 st.exitReason = nil
 return sQueue
@@ -21558,6 +21740,7 @@ end
 if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill and not st.shortageHit then
 st.ticks = 0
 st.openTries = 0
+st.fromDoneCheck = false
 st.tabSwitchTries = 0
 st.exitReason = nil
 return sQueue
@@ -24818,8 +25001,8 @@ local builder1Idle = st.builder1Idle
 local builder1Busy = st.builder1Busy
 local finalReason = jumpedAcademy and "academy_prereq_jump"
 or (started and "started")
-or (busy and "busy")
 or (prereqLockedBusy and "prereq_locked_builder_busy")
+or (busy and "busy")
 or (triggeredCooldown and "no_eligible_tech")
 or reason
 resetLocal()
@@ -25100,15 +25283,18 @@ and os.time() < prereqUntil
 if anchors.quick_queue_research_idle_go
 and r.exists("quick_queue_research_idle_go", { quiet = true }) then
 if prereqCacheActive and st.builder1Busy then
-st.noEligible = true
+local remSec = math.max(0, prereqUntil - os.time())
+local busyWaitSec = math.min(600, math.max(300, remSec))
+st.wasBusy = true
 st.prereqLockedBuilderBusy = true
 r.trace("research_prereq_locked_builder_busy", {
 source = "quick_queue_cached",
-remainingSec = math.max(0, prereqUntil - os.time()),
+remainingSec = remSec,
+busyWaitSec = busyWaitSec,
 builder1Busy = true,
 })
 if type(onBusy) == "function" then
-onBusy(r, "prereq_locked_builder_busy", math.max(600, prereqUntil - os.time()))
+onBusy(r, "prereq_locked_builder_busy", busyWaitSec)
 end
 local handoff = type(onQuickQueueBusyHandoff) == "function"
 and onQuickQueueBusyHandoff(r, "research", "prereq_locked_builder_busy") or nil
@@ -26688,7 +26874,12 @@ local nav = require("whiteout.common_nav")
 local sharedShop = require("whiteout.shared_shop")
 local M = {}
 local SAFE_RESOURCE_SLOT_ANCHORS = {
-"store_vendor_price_meat_safe",
+{ anchor = "store_vendor_price_meat_safe", nodeId = "resource.meat" },
+{ anchor = "store_vendor_price_coal_safe", nodeId = "resource.coal" },
+}
+local SLOT_POLICY_NODES = {
+store_vendor_price_meat_safe = "resource.meat",
+store_vendor_price_coal_safe = "resource.coal",
 }
 local FREE_REFRESH_ANCHORS = {
 "btn_store_vendor_free_refresh",
@@ -26765,13 +26956,16 @@ if not nav.isStoreScreen(r, anchors) then
 return "waiting", "vendor_screen_not_visible"
 end
 if state.trades < maxTrades then
-local spendNode = tostring(opts.currencyNodeId or "resource.meat")
 local spendEdge = opts.edgeId
 local spendCtx = tostring(opts.context or "nomadic_merchant")
 local slotAnchors = opts.safeResourceSlotAnchors or SAFE_RESOURCE_SLOT_ANCHORS
+local policyDeniedAny = false
 for i = 1, #slotAnchors do
-local slotAnchor = slotAnchors[i]
-local spec = anchors and anchors[slotAnchor]
+local entry = slotAnchors[i]
+local slotAnchor = type(entry) == "table" and entry.anchor or entry
+local defaultNode = type(entry) == "table" and entry.nodeId or SLOT_POLICY_NODES[slotAnchor] or "resource.meat"
+local spendNode = tostring(opts.currencyNodeId or defaultNode)
+local spec = slotAnchor and anchors and anchors[slotAnchor] or nil
 if spec then
 local px, py, m = r.find(slotAnchor, { quiet = true })
 if px then
@@ -26780,6 +26974,7 @@ edgeId = spendEdge,
 context = spendCtx,
 })
 if not canTrade then
+policyDeniedAny = true
 r.trace("economy_spend_blocked", {
 item = spendNode,
 edge = spendEdge or "",
@@ -26794,11 +26989,7 @@ edge = spendEdge or "",
 anchor = slotAnchor,
 reason = denyReason or "policy_denied",
 })
-if type(r.persistSet) == "function" then
-r.persistSet("store_last_done_ts", os.time())
-end
-return "store_empty", "policy_denied"
-end
+else
 local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
 local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
 local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
@@ -26867,19 +27058,23 @@ total = summary and summary.storeTrades or state.trades,
 })
 return "bought_resource_slot", slotAnchor
 elseif commitFlag and tag and tag ~= "anchor_not_found" then
+policyDeniedAny = true
 r.trace("store_policy_denied", {
 item = spendNode,
 edge = spendEdge or "",
 anchor = slotAnchor,
 reason = tag,
 })
+end
+end
+end
+end
+end
+if policyDeniedAny then
 if type(r.persistSet) == "function" then
 r.persistSet("store_last_done_ts", os.time())
 end
 return "store_empty", "policy_denied"
-end
-end
-end
 end
 end
 if state.trades < maxTrades and state.freeRefreshes < maxFreeRefreshes then
@@ -26925,6 +27120,7 @@ local sAct = prefix .. "_act"
 local sExit = prefix .. "_exit"
 local st = {
 enterTries = 0,
+tabSwitchTries = 0,
 waitTicks = 0,
 exitTicks = 0,
 outcome = "unknown",
@@ -26932,6 +27128,7 @@ vendor = { trades = 0, freeRefreshes = 0 },
 }
 local function resetFlow()
 st.enterTries = 0
+st.tabSwitchTries = 0
 st.waitTicks = 0
 st.exitTicks = 0
 st.outcome = "unknown"
@@ -26962,6 +27159,15 @@ st.outcome = "hazard_blocked"
 nav.persistSet(r, "store_last_done_ts", os.time())
 st.exitTicks = 0
 return sExit
+end
+if not nav.isInCity(r, anchors) and st.tabSwitchTries < 2
+and anchors.store_tab_vendor_inactive
+and r.tapAnchor("store_tab_vendor_inactive", { quiet = true, afterMs = delay + 750 }) then
+st.tabSwitchTries = st.tabSwitchTries + 1
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("store_switch_vendor_tab", { attempt = st.tabSwitchTries })
+return
 end
 if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
 local lastStoreTs = tonumber(nav.persistGet(r, "store_last_done_ts")) or 0
@@ -27046,6 +27252,7 @@ local st = {
 homingSteps = 0,
 homingIdleSteps = 0,
 enterTries = 0,
+tabSwitchTries = 0,
 waitTicks = 0,
 exitSteps = 0,
 exitIdleSteps = 0,
@@ -27056,6 +27263,7 @@ local function resetSoloState()
 st.homingSteps = 0
 st.homingIdleSteps = 0
 st.enterTries = 0
+st.tabSwitchTries = 0
 st.waitTicks = 0
 st.exitSteps = 0
 st.exitIdleSteps = 0
@@ -27068,6 +27276,7 @@ if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
 st.homingSteps = 0
 st.homingIdleSteps = 0
 st.enterTries = 0
+st.tabSwitchTries = 0
 st.waitTicks = 0
 if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
 r.captureEvidence("store_pre_homing_city", { phase = "phase0" })
@@ -27101,6 +27310,15 @@ if type(r.captureEvidence) == "function" and r.isCaptureOnStep() then
 r.captureEvidence("store_vendor_entered", {})
 end
 return sAct
+end
+if not nav.isInCity(r, anchors) and st.tabSwitchTries < 2
+and anchors.store_tab_vendor_inactive
+and r.tapAnchor("store_tab_vendor_inactive", { quiet = true, afterMs = delay + 750 }) then
+st.tabSwitchTries = st.tabSwitchTries + 1
+st.waitTicks = 0
+r.resetStagnation()
+r.trace("store_switch_vendor_tab", { attempt = st.tabSwitchTries, solo = true })
+return
 end
 if nav.isInCity(r, anchors) then
 if st.enterTries >= 1 then
@@ -38089,7 +38307,17 @@ r.tap(1055, 3037, { attach = "bottom_right", label = "arena_defense_save_confirm
 return
 end
 end
+local onArenaSubscreen = checkCitySubscreen and (
+onArenaScreenQuick
+or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
+)
+if onArenaSubscreen and allowArena and isReady("arena") then
+r.resetStagnation()
+return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
+end
 if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
+and not onArenaScreenQuick and not onArenaSubscreen
 and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked then
 r.resetStagnation()
 return dispatchTo(r, "explore_resume", sExpEnter, "explore")
@@ -38103,16 +38331,9 @@ if onDailyMissionsModal and allowDaily and isReady("missions") then
 r.resetStagnation()
 return dispatchTo(r, "missions_resume", sMissionsEnter, "missions")
 end
-local onArenaSubscreen = checkCitySubscreen and (
-onArenaScreenQuick
-or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
-or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
-)
-if onArenaSubscreen and allowArena and isReady("arena") then
-r.resetStagnation()
-return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
-end
-if checkCitySubscreen and allowStore and isReady("store") and nav.isStoreScreen(r, anchors) then
+if checkCitySubscreen and allowStore and isReady("store")
+and (nav.isStoreScreen(r, anchors)
+or (anchors.store_tab_vendor_inactive and r.exists("store_tab_vendor_inactive", { quiet = true }))) then
 r.resetStagnation()
 return dispatchTo(r, "store_resume", sStoreEnter, "store", 1800, 14400)
 end
@@ -38229,11 +38450,13 @@ or (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = tr
 return dispatchTo(r, "intel_resume", sIntelEnter, "intel", 150)
 end
 if checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
+and not onArenaScreenQuick and not onArenaSubscreen
 and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked and isReady("explore")
 and anyExists(r, anchors, EXPLORE_SUBSCREEN_ANCHORS, false, false, suppressSkillTip) then
 r.resetStagnation()
 return dispatchTo(r, "explore_resume", sExpEnter, "explore")
 elseif checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
+and not onArenaScreenQuick and not onArenaSubscreen
 and allowGuide and not exploreDefeatLocked and isReady("guide")
 and modExplore.isActive(r, anchors, tracker) then
 return dispatchTo(r, "guide_explore_resume", "follow_guide", "guide", false)

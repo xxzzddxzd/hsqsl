@@ -520,6 +520,197 @@
           ]
         }
       ]
+    },
+    {
+      "name": "mystery_shop_switches_to_vendor_and_buys_coal_safe",
+      "description": "Wave 46 phone d197 repro (1440x3200): City HUD Store lands on Tab 1 神秘商店 (store_tab_vendor_inactive) -> switches to Tab 2 游荡商人 -> dryCommits affordable Coal slot (store_vendor_price_coal_safe, resource.coal, >=500px clear of Row-1 diamond slots) -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "economyPolicy": {
+            "nodes": {
+              "resource.coal": { "d": "allow" }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 607,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x31659E",
+              "offsets": "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
+              "x": 603,
+              "y": 3115
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 395,
+              "y": 490
+            },
+            {
+              "mainColor": "0xA29079",
+              "offsets": "75|-35|0xE6FDFF,-45|7|0x191D28,60|14|0x475177,-30|-28|0x464042,0|-14|0x8F7D67,-15|21|0x2D2623,-30|0|0x2C354A",
+              "x": 622,
+              "y": 2025
+            },
+            {
+              "mainColor": "0x29B756",
+              "offsets": "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+              "x": 1190,
+              "y": 670
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mystery_shop_switches_to_vendor_and_free_refreshes",
+      "description": "Wave 46 Mystery Shop -> Nomadic Merchant with only free green refresh available (0 safe resource slots) -> switches tab via store_tab_vendor_inactive -> dryCommits btn_store_vendor_free_refresh -> Post-Homing to City HUD",
+      "advanceOnTap": true,
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMinDryCommits": 1,
+      "expectContainsState": [
+        "homing_to_city",
+        "store_solo_enter",
+        "store_solo_act",
+        "store_homing_exit"
+      ],
+      "expectMessageContains": "store_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            },
+            {
+              "mainColor": "0x4D70A6",
+              "offsets": "-37|40|0xFFFFFF,-25|-27|0xA9B5CB,36|66|0x5276AF,36|-40|0x5276AF,0|53|0xE7E9EE",
+              "x": 607,
+              "y": 3075
+            },
+            {
+              "mainColor": "0x4D70A7",
+              "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF",
+              "x": 1065,
+              "y": 3070
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x31659E",
+              "offsets": "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
+              "x": 603,
+              "y": 3115
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xD27C4B",
+              "offsets": "-103|-114|0x4D1A00,103|114|0xA34F1F,-52|-57|0x66B7A1,103|-114|0xAF731A,-103|114|0xA25539,52|-57|0xEED95A,26|114|0x7F3A11",
+              "x": 395,
+              "y": 490
+            },
+            {
+              "mainColor": "0x29B756",
+              "offsets": "99|-12|0xFEFEFE,-66|-12|0x103019,132|46|0x05831D,-132|46|0x26B757,-132|-46|0x26B756,66|46|0x25B756,-66|46|0x25B756",
+              "x": 1190,
+              "y": 670
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 103,
+              "y": 142
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1312,
+              "y": 3057
+            }
+          ]
+        }
+      ]
     }
   ]
 }

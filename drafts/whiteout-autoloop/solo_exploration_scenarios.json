@@ -455,6 +455,95 @@
           ]
         }
       ]
+    },
+    {
+      "name": "hub_both_chest_and_defeat_cooldown_fast_exits_tick1",
+      "description": "Wave 46 explore_hub fast-exit: when BOTH idle chest cooldown (<6h) AND defeat cooldown (explore_defeat_until_ts > now) are active in explore_solo_hub, exits immediately on tick 1 via explore_cooldown_skip -> explore_solo_exit -> explore_done without stalling in explore_hub_wait!",
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "exploration",
+          "seedPersist": {
+            "explore_last_chest_ts": {
+              "offsetFromNowSec": -10800
+            },
+            "explore_defeat_until_ts": {
+              "offsetFromNowSec": 1800
+            }
+          }
+        },
+        "GM_MODULE_POLICY": {
+          "schemaVersion": "1.0",
+          "modules": {
+            "exploration": {
+              "enabled": true,
+              "cooldownSec": 900,
+              "params": {
+                "idleChestMinHours": 6,
+                "allowStagePush": true
+              }
+            }
+          }
+        }
+      },
+      "expectExitStatus": [
+        "SUCC_EXIT"
+      ],
+      "expectMaxDryCommits": 0,
+      "expectMaxTaps": 2,
+      "expectContainsState": [
+        "homing_to_city",
+        "explore_solo_enter",
+        "explore_solo_hub",
+        "explore_solo_exit",
+        "explore_solo_done"
+      ],
+      "expectMessageContains": "explore_solo_complete:cd=900:chestCd=21600:push=true:claimed=false",
+      "sequence": [
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            },
+            {
+              "mainColor": "0x4E6FA7",
+              "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
+              "x": 125,
+              "y": 3073
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x164672",
+              "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF",
+              "x": 260,
+              "y": 150
+            },
+            {
+              "mainColor": "0x9BD3FF",
+              "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
+              "x": 115,
+              "y": 231
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0xF7A01C",
+              "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717",
+              "x": 1281,
+              "y": 3025
+            }
+          ]
+        }
+      ]
     }
   ]
 }

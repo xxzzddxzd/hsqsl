@@ -244,6 +244,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         levelUpDone = false,
         topHeroInspected = false,
         heroBrowseCount = 0,
+        browseDir = nil,
+        equipRedChecked = false,
+        equipRedSeen = false,
         heroLevelTaps = 0,
         heroLevelShortage = false,
         totalLevelUps = 0,
@@ -347,6 +350,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function resetHeroDetailState()
+        st.equipRedChecked = false
         st.heroLevelTaps = 0
         st.heroLevelShortage = false
         st.starUpChecked = false
@@ -385,6 +389,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.levelUpDone = false
         st.topHeroInspected = false
         st.heroBrowseCount = 0
+        st.browseDir = nil
+        st.equipRedSeen = false
         st.totalLevelUps = 0
         st.totalStarUps = 0
         st.totalSkillUps = 0
@@ -425,6 +431,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             totalLevelUps = st.totalLevelUps,
             totalStarUps = st.totalStarUps,
             totalSkillUps = st.totalSkillUps,
+            browsed = st.heroBrowseCount,
+            browseDir = st.browseDir or "none",
+            equipRedSeen = st.equipRedSeen == true,
         }
         if wasEmpty then
             r.trace("hero_all_capped_or_empty", { reason = reason or "hero_complete", topHeroInspected = st.topHeroInspected == true })
@@ -1116,15 +1125,49 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            if st.heroBrowseCount < maxHeroBrowse
-                and (r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 })
-                    or (anchors.hero_detail_next_arrow_720p
-                        and r.tapAnchor("hero_detail_next_arrow_720p", { quiet = true, afterMs = delay + 450 }))) then
-                r.resetStagnation()
-                st.heroBrowseCount = st.heroBrowseCount + 1
-                resetHeroDetailState()
-                r.trace("hero_browse_next", { index = st.heroBrowseCount })
-                return
+            -- Wave 56.81 (Ops Wave 46 / phone 4547): Recognize 3-tab `装备` red dot cleanly (handled by `mod_hero_equip`,
+            -- NOT `技能`) so telemetry records why `hero_list_red_dot` was lit while browsing to upgradeable heroes!
+            if not st.equipRedChecked and anchors.hero_detail_tab_equip_red_3tab
+                and r.exists("hero_detail_tab_equip_red_3tab", { quiet = true })
+                and (not anchors.hero_detail_tab_equip_unlocked
+                    or r.exists("hero_detail_tab_equip_unlocked", { quiet = true })) then
+                st.equipRedChecked = true
+                st.equipRedSeen = true
+                r.trace("hero_detail_equip_red_seen", { browse = st.heroBrowseCount })
+            end
+
+            -- Wave 56.81 (Ops Wave 46 / phone 4547): KM-occluded right-arrow (`>`) fallback to unoccluded left arrow
+            -- (`hero_detail_prev_arrow`, `<`), locking consistent `st.browseDir` per visit so we never ping-pong `>`/`<`!
+            if st.heroBrowseCount < maxHeroBrowse then
+                local browsedAnchor = nil
+                local dir = st.browseDir
+                if dir ~= "prev" then
+                    if r.tapAnchor("hero_detail_next_arrow", { quiet = true, afterMs = delay + 450 }) then
+                        browsedAnchor = "hero_detail_next_arrow"
+                        st.browseDir = "next"
+                    elseif anchors.hero_detail_next_arrow_720p
+                        and r.tapAnchor("hero_detail_next_arrow_720p", { quiet = true, afterMs = delay + 450 }) then
+                        browsedAnchor = "hero_detail_next_arrow_720p"
+                        st.browseDir = "next"
+                    end
+                end
+                if not browsedAnchor and dir ~= "next"
+                    and anchors.hero_detail_prev_arrow
+                    and r.tapAnchor("hero_detail_prev_arrow", { quiet = true, afterMs = delay + 450 }) then
+                    browsedAnchor = "hero_detail_prev_arrow"
+                    st.browseDir = "prev"
+                end
+                if browsedAnchor then
+                    r.resetStagnation()
+                    st.heroBrowseCount = st.heroBrowseCount + 1
+                    resetHeroDetailState()
+                    r.trace("hero_browse_next", {
+                        index = st.heroBrowseCount,
+                        dir = st.browseDir,
+                        anchor = browsedAnchor,
+                    })
+                    return
+                end
             end
 
             st.levelUpDone = true
@@ -1135,6 +1178,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 storyChecks = st.storyChecks,
                 storyClaimed = st.storyClaimed,
                 browsed = st.heroBrowseCount,
+                browseDir = st.browseDir or "none",
+                equipRedSeen = st.equipRedSeen == true,
             })
             st.exitTicks = 0
             return sExit
@@ -1290,7 +1335,11 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             end
             r.trace("hero_solo_done", {
                 skillUps = stats.totalSkillUps or 0,
+                levelUps = stats.totalLevelUps or 0,
                 keyRecruits = stats.keyRecruits or 0,
+                browsed = stats.browsed or 0,
+                browseDir = stats.browseDir or "none",
+                equipRedSeen = stats.equipRedSeen == true,
                 subflowEnters = solo.subflowEnters,
                 subflowExits = solo.subflowExits,
                 subflowBalanced = balanced,
@@ -1306,7 +1355,9 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
                 .. ":backoff=" .. tostring(skillBackoffArmed)
                 .. ":cd=" .. tostring(policyCdSec)
                 .. ":minKeys=" .. tostring(minKeys)
-                .. ":keyRecruits=" .. tostring(stats.keyRecruits or 0))
+                .. ":keyRecruits=" .. tostring(stats.keyRecruits or 0)
+                .. ":browsed=" .. tostring(stats.browsed or 0)
+                .. ":dir=" .. tostring(stats.browseDir or "none"))
             return
         end
         solo.exitSteps = solo.exitSteps + 1

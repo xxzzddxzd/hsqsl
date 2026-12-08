@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.80（Wave 56.80 Ops Wave 45：16:9/高阶灯塔情报 5 枚 0%-FP 新图钉 + ISS-6e563a29 防死锁 + ISS-a876392d/ISS-2605e41d 快捷队列日常防竞态与竞技场 5/5/探险箱直通 + 16:9 竞技场选敌防误关与原生 720p arena_screen_header_720p/rank_other_profile_bottom_bar_720p + 三分辨率无背景排行榜红心/Lv.7-14 领主档案/战败弹窗防误判 + N_truck 非 SSR 确认弹窗与宝箱收奖 + ISS-ef6f80b0/ISS-2a6c1aa0 联盟红包聊天缓冲与空访退避 + ESC-68 双全绿；460 锚点、33/33 套件 172/172 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
-  "version": "1.50.80",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.81（Wave 56.81 Ops Wave 46：N_store 神秘商店→游荡商人切页与煤炭安全兑换 + daily_missions 成长任务解遮蔽与三端绿底一键领取 + hero 右侧 KM 遮挡左侧 prev 箭头单向回退与 3 标签装备红点识别 + arena_resume>explore_resume 防御性消歧与 explore_hub 双冷却首拍快退 + quick_troops 收兵→缓冲→点选节拍 + mod_research ISS-cb5fe970 缓存忙态封顶 <=600s；465 锚点、33/33 套件 180/180 场景双全绿、Clean-VM 0 globals、GM_ASSET_ZERO_SPEND_GATE=strict 0 违规）。",
+  "version": "1.50.81",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.80（Wave 56.80 Ops Wave 45 candidate：460 锚点，33/33 套件 172/172 双全绿，0 消费）",
-    "successCondition": "Resolves lighthouse_intel 16:9/high-tier pins, ISS-6e563a29 intel/gather anti-deadlock, ISS-a876392d & ISS-2605e41d QQ Daily settle/Arena 5-of-5/Explore handoff, 16:9 Arena picker modal_alliance_switch_close_x guard, 720p arena_screen_header_720p & isArenaScreen explore_hub_header prefix fix, 720p rank_other_profile_bottom_bar_720p + 3-res rank_other_profile_heart_btn, Chief Profile explore_battle_defeat_return_city guard & Lv.7-14 player_btn_rank_bottom, N_truck non-SSR confirm & completed reward chest, ISS-ef6f80b0/ISS-2a6c1aa0 red_packet Chat settle/exit/backoff, chief_orders standby & alliance slow-load settle, and ESC-68 100% compiled+draft solo parity (33/33 suites, 172/172 scenarios); preserves gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.81（Wave 56.81 Ops Wave 46 candidate：465 锚点，33/33 套件 180/180 双全绿，0 消费）",
+    "successCondition": "Resolves N_store Mystery->Nomadic Merchant tab switch (store_tab_vendor_inactive) & affordable Coal trade (store_vendor_price_coal_safe, resource.coal), daily_missions Growth-tab missions_header_daily shadowing fix & cross-res 一键领取 (btn_missions_claim_all_green + widened missions_tab_daily_active), hero KM-occluded right-arrow fallback to 3-res hero_detail_prev_arrow with consistent st.browseDir & 3-tab Gear red-dot recognition, arena_resume > explore_resume defensive disambiguation & explore_hub dual-cooldown tick-1 fast-exit, quick_troops done_check collect-settle-select cadence, and mod_research ISS-cb5fe970 quick_queue_cached <=600s busy cap; 465 anchors, 33/33 suites 180/180 scenarios 100% PASS on both entry.lua and candidate/script.lua, gmide.economy.json & gmide.conditions.json preserved verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -535,6 +535,9 @@
     "missions_tab_daily_inactive": {
       "bundled": true
     },
+    "btn_missions_claim_all_green": {
+      "bundled": true
+    },
     "btn_mission_claim_green": {
       "bundled": true
     },
@@ -715,6 +718,9 @@
     "hero_detail_next_arrow_720p": {
       "bundled": true
     },
+    "hero_detail_prev_arrow": {
+      "bundled": true
+    },
     "btn_hero_story_icon": {
       "bundled": true
     },
@@ -776,6 +782,9 @@
       "bundled": true
     },
     "hero_detail_tab_equip_unlocked": {
+      "bundled": true
+    },
+    "hero_detail_tab_equip_red_3tab": {
       "bundled": true
     },
     "hero_equip_subpanel_marker": {
@@ -1315,6 +1324,12 @@
     "store_vendor_price_meat_safe": {
       "bundled": true
     },
+    "store_tab_vendor_inactive": {
+      "bundled": true
+    },
+    "store_vendor_price_coal_safe": {
+      "bundled": true
+    },
     "world_btn_favorites_star": {
       "bundled": true
     },
@@ -1418,7 +1433,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796715569505,
+    "verifiedAt": 1796721530059,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1427,15 +1442,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1324983,
-      "uncompactedBytes": 2038367,
-      "savedBytes": 713384,
-      "savedPct": 35,
-      "jsonPayloadBytes": 1391139,
+      "rawBytes": 1332366,
+      "uncompactedBytes": 2053173,
+      "savedBytes": 720807,
+      "savedPct": 35.11,
+      "jsonPayloadBytes": 1398865,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 66.33,
+      "utilizationPct": 66.7,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1467,9 +1482,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261208_075647_d197",
-    "promotedAt": "2026-12-08T08:02:37.205Z",
+    "verifiedRunId": "mumu1_20261208_095835_a985",
+    "promotedAt": "2026-12-08T10:04:30.601Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "3/3 independent L2 QA PASS on v1.50.80 candidate: phone_20261208_075647_d197 (1440x3200, 36809->36809 delta 0), mumu1_20261208_074322_d91a (1440x2560, 8938->9758 delta +820, ISS-ef6f80b0/#105 & ISS-2a6c1aa0/#106 resolved), mumu2_20261208_074958_bfe8 (720x1280, 13568->13568 delta 0). 0 cash/diamond spend, speedupsUsed: 0 across all 3 devices."
+    "qaNotes": "Ops Wave 46 v1.50.81 3/3 independent L2 QA PASS: phone 20:9 (phone_20261208_094224_d3b7 + 093051_d4ff, 36819 diamonds d0), mumu2 720p (mumu2_20261208_095324_c0d3 + 094806_7eab, 13957 diamonds d0), mumu1 16:9 (mumu1_20261208_095835_a985, 9758 diamonds d0, troopsTrained=3). 0 ineffective empties across 8 live cycles, 0 spend violations, speedupsUsed=0 across all 3 devices."
   }
 }

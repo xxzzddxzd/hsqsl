@@ -239,8 +239,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local builder1Busy = st.builder1Busy
         local finalReason = jumpedAcademy and "academy_prereq_jump"
             or (started and "started")
-            or (busy and "busy")
             or (prereqLockedBusy and "prereq_locked_builder_busy")
+            or (busy and "busy")
             or (triggeredCooldown and "no_eligible_tech")
             or reason
         resetLocal()
@@ -551,18 +551,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and os.time() < prereqUntil
             if anchors.quick_queue_research_idle_go
                 and r.exists("quick_queue_research_idle_go", { quiet = true }) then
-                -- Wave 56.22 + Wave 56.73 + Wave 56.79: When Academy is prereq-locked while Builder 1 is busy,
-                -- hand off cleanly to another live Quick-Queue red dot (`troops` / `daily`) BEFORE closing drawer!
+                -- Wave 56.22 + Wave 56.73 + Wave 56.79 + Wave 56.81 (ISS-cb5fe970): When Academy is prereq-locked while
+                -- Builder 1 is busy, hand off cleanly to another live Quick-Queue red dot (`troops` / `daily`) BEFORE closing!
+                -- Cap `onBusy` to <= 600s (instead of passing up to 3600s `prereqUntil - os.time()`!) and mark `st.wasBusy = true`
+                -- so we preserve the real 3600s prereq cache without starving `research` for 45m after Builder 1 finishes!
                 if prereqCacheActive and st.builder1Busy then
-                    st.noEligible = true
+                    local remSec = math.max(0, prereqUntil - os.time())
+                    local busyWaitSec = math.min(600, math.max(300, remSec))
+                    st.wasBusy = true
                     st.prereqLockedBuilderBusy = true
                     r.trace("research_prereq_locked_builder_busy", {
                         source = "quick_queue_cached",
-                        remainingSec = math.max(0, prereqUntil - os.time()),
+                        remainingSec = remSec,
+                        busyWaitSec = busyWaitSec,
                         builder1Busy = true,
                     })
                     if type(onBusy) == "function" then
-                        onBusy(r, "prereq_locked_builder_busy", math.max(600, prereqUntil - os.time()))
+                        onBusy(r, "prereq_locked_builder_busy", busyWaitSec)
                     end
                     local handoff = type(onQuickQueueBusyHandoff) == "function"
                         and onQuickQueueBusyHandoff(r, "research", "prereq_locked_builder_busy") or nil

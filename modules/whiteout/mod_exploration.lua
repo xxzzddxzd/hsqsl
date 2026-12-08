@@ -471,6 +471,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             battlesWon = st.battlesWon,
             chestDone = st.chestDone == true,
         }
+        r.trace("explore_done", {
+            reason = stats.reason,
+            battlesWon = stats.battlesWon,
+            chestDone = stats.chestDone,
+        })
         if type(opts.onFinish) == "function" then
             opts.onFinish(r, stats)
         end
@@ -693,11 +698,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
             r.trace("explore_chest_empty", {})
         end
 
-        -- 4. After idle chest phase: exit if chestOnly, allowStagePush == false, or battle quota met
+        -- 4. After idle chest phase: exit cleanly on tick 1 if chestOnly, allowStagePush == false, defeat cooldown active,
+        --    or battle quota met — NEVER stall 8 rounds in `explore_hub_wait` when both chest & battle cooldowns block action!
         if st.chestDone then
             local _, _, _, allowStagePush, minHours = M.readExplorePolicy(r, opts)
-            if chestOnly or not allowStagePush or st.battlesWon >= maxBattles then
-                if not chestOnly and not allowStagePush then
+            local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or 0
+            local defeatCooling = defeatUntil > os.time()
+            if chestOnly or not allowStagePush or defeatCooling or st.battlesWon >= maxBattles then
+                if defeatCooling then
+                    r.trace("explore_cooldown_skip", {
+                        reason = "defeat_cooldown_active",
+                        remainingSec = math.max(1, math.floor(defeatUntil - os.time())),
+                        chestDone = st.chestDone == true,
+                    })
+                elseif not chestOnly and not allowStagePush then
                     r.trace("explore_stage_push_disabled", { idleChestMinHours = minHours })
                 end
                 st.exitTicks = 0

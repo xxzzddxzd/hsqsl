@@ -1094,6 +1094,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         trainVerifyTicks = 0,
         tierSelected = false,
         tierStripSwiped = false,
+        fromDoneCheck = false,
         sawBusy = false,
         shortageHit = false,
         exitReason = nil,
@@ -1117,6 +1118,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         st.trainVerifyTicks = 0
         st.tierSelected = false
         st.tierStripSwiped = false
+        st.fromDoneCheck = false
         st.sawBusy = false
         st.shortageHit = false
         st.exitReason = nil
@@ -1183,6 +1185,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 and r.tapAnchor("quick_queue_troop_done_check", { quiet = true, afterMs = delay + 800 }) then
                 st.ticks = 0
                 st.openTries = 0
+                st.fromDoneCheck = true
                 st.trainTapped = false
                 st.trainVerifyTicks = 0
                 st.tierSelected = false
@@ -1197,6 +1200,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     and r.tapAnchor("quick_queue_marksman_idle_go", { quiet = true, afterMs = delay + 750 }) then
                     st.ticks = 0
                     st.openTries = 0
+                    st.fromDoneCheck = false
                     st.trainTapped = false
                     st.trainVerifyTicks = 0
                     st.tierSelected = false
@@ -1216,6 +1220,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.trainedThisVisit = 0
                     st.ticks = 0
                     st.openTries = 0
+                    st.fromDoneCheck = false
                     st.tabSwitchTries = 0
                     st.skipTopUnbuilt = false
                     st.triedMarksmanFallback = false
@@ -1231,6 +1236,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 and r.tapAnchor("quick_queue_troop_idle_go", { quiet = true, afterMs = delay + 750 }) then
                 st.ticks = 0
                 st.openTries = 0
+                st.fromDoneCheck = false
                 st.trainTapped = false
                 st.trainVerifyTicks = 0
                 st.tierSelected = false
@@ -1464,12 +1470,33 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         end
 
         st.ticks = st.ticks + 1
-        -- After jumping to a Barracks with finished troops bubble, tap #1 collects troops & tap #2 opens radial!
-        if (st.ticks == 1 or st.ticks == 2) and nav.isInCity(r, anchors) then
-            r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 600 })
+        -- Wave 56.81 (Ops Wave 46 / phone d197 C2 R35-R42): After jumping to a Barracks with finished troops
+        -- (`fromDoneCheck`), tap #1 collects finished troops, tick #2 absorbs 1 settle beat for the collect burst
+        -- animation, and ticks #3..5 send up to 3 select taps so Barracks radial (`btn_building_radial_train`) opens!
+        if st.fromDoneCheck and nav.isInCity(r, anchors) then
+            if st.ticks == 1 then
+                r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 900 })
+                return
+            elseif st.ticks == 2 then
+                r.heartbeat("barracks_collect_settle")
+                r.sleep(650)
+                return
+            elseif st.ticks >= 3 and st.ticks <= 5 then
+                r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 750 })
+                return
+            elseif st.ticks == 6 then
+                r.sleep(450)
+                return
+            end
+        elseif (st.ticks >= 1 and st.ticks <= 3) and nav.isInCity(r, anchors) then
+            r.tap(720, 1540, { attach = "center", label = "barracks_collect_or_select", afterMs = delay + 700 })
+            return
+        elseif st.ticks == 4 and nav.isInCity(r, anchors) then
+            r.sleep(450)
             return
         end
-        if st.ticks >= 4 then
+        local maxEnterTicks = st.fromDoneCheck and 7 or 5
+        if st.ticks >= maxEnterTicks then
             st.exitReason = st.exitReason or "barracks_enter_timeout"
             st.exitTicks = 0
             return sExit
@@ -1481,6 +1508,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             if st.skipTopUnbuilt and not st.triedMarksmanFallback and not tracker.needResourceRefill then
                 st.ticks = 0
                 st.openTries = 0
+                st.fromDoneCheck = false
                 st.tabSwitchTries = 0
                 st.exitReason = nil
                 return sQueue
@@ -1488,6 +1516,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             if st.trainedThisVisit > 0 and st.trainedThisVisit < maxBarracks and not tracker.needResourceRefill and not st.shortageHit then
                 st.ticks = 0
                 st.openTries = 0
+                st.fromDoneCheck = false
                 st.tabSwitchTries = 0
                 st.exitReason = nil
                 return sQueue

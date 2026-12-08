@@ -1783,15 +1783,18 @@ M.DAILY = {
         tapOffset = { 0, -1 },
         attach = "center",
     },
+    -- Wave 56.81 (Ops Wave 46): Widen x1 1009->760 so BOTH 2-tab Lv.15+ (`w46_phone_missions.png`, x=913)
+    -- and 3-tab Lv.<15 (`mumu2`/`phone`, x=1122/572@0.5x) `每日任务` tabs match cleanly (14/14 TP, 0/1,577 = 0.00% FP!).
     missions_tab_daily_active = {
         mainColor = "0x5F84BC",
         offsets = "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC",
-        region = { 1009, 2560, 1346, 2740 },
+        region = { 760, 2560, 1346, 2740 },
         similarity = 92,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
         tapOffset = { 30, -24 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     missions_tab_daily_inactive = {
@@ -1803,6 +1806,21 @@ M.DAILY = {
         fallback = false,
         strictRegion = true,
         tapOffset = { 2, 24 },
+        attach = "center",
+    },
+    -- Wave 56.81 (Ops Wave 46 / w46_phone_missions.png): Daily Missions bottom-center green `一键领取` button.
+    -- Locks onto pale ice-blue dialog footer (`0xBDD2EE`) + exact green button bevel; verified 2/2 TP (1440x3200 +
+    -- 720x1280) and 0/1,578 (0.00% FP) across full corpus (0 FP on Arena `免费刷新` & `雇佣队列 / 试用15分钟`!).
+    btn_missions_claim_all_green = {
+        mainColor = "0x26B857",
+        offsets = "213|32|0xBDD2EE,-213|-96|0x86F84E,-160|16|0x04851C,107|-96|0x25B756,-53|-96|0x25B756,213|-96|0x27B857,107|16|0x05851C",
+        region = { 404, 2359, 1036, 2571 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -47 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     btn_mission_claim_green = {
@@ -2408,6 +2426,21 @@ M.HERO = {
         capture = { 720, 1280 },
         attach = "bottom_right",
     },
+    -- Wave 56.81 (Ops Wave 46 / phone 4547 / w46_phone_hero_detail.png): 100%-unoccluded left `<` hero browse arrow
+    -- (`BtnLeft`, `bottom_left` mirror of `BtnRight`; fallback when right-edge `KM` widget occludes `>`).
+    -- Cross-frame filtered & verified 23/23 TP across 1440x3200 + 1440x2560 + 720x1280, 0/1,568 (0.00% FP)!
+    hero_detail_prev_arrow = {
+        mainColor = "0x59B0F2",
+        offsets = "-45|-67|0x3D6A90,18|-89|0xBBEEF2,-45|-11|0x5481AC,0|-56|0x6CBAF2,-45|-44|0x4F9ED7,27|-33|0x4C79A2,-27|-33|0x99D5F2",
+        region = { 39, 1979, 171, 2136 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -9, -47 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
     -- Wave 56.39 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` icon (sampled strictly on
     -- white book pages clear of top-right red dot; y=25..295 covers both notched 20:9 Phone and no-notch 16:9 MuMu/720p).
     btn_hero_story_icon = {
@@ -2657,6 +2690,20 @@ M.HERO = {
         fallback = false,
         strictRegion = true,
         tapOffset = { 23, 3 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Wave 56.81 (Ops Wave 46 / w46_phone_hero_detail.png): 3-tab Hero Detail 3rd tab (`装备`) red dot.
+    -- Verified 1/1 TP, 0/1,590 (0.00% FP) across full 3-res corpus (always double-gated with `hero_detail_tab_equip_unlocked`).
+    hero_detail_tab_equip_red_3tab = {
+        mainColor = "0xFF1E1F",
+        offsets = "-36|-19|0x7AB1EF,27|28|0x224267,-36|37|0x6B9FD9,18|0|0xFE1E1F,9|9|0xFF1E1F,9|-10|0xFF1E1F,0|-10|0xF41A18",
+        region = { 1304, 2989, 1436, 3126 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -180, 57 },
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
@@ -4599,6 +4646,36 @@ M.STORE = {
         fallback = false,
         strictRegion = true,
         tapOffset = { 58, -11 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Wave 56.81 (Ops Wave 46 / phone d197 / w46_phone_store.png): Inactive blue Tab 2 `游荡商人` on bottom shop strip
+    -- when Lv.15+ HUD `商店` opens on Tab 1 `神秘商店`. Text-locked to `游荡商人` strokes; 1/1 TP, 0/1,590 (0.00% FP)
+    -- across full 3-res corpus (0 FP on active `游荡商人`, `竞技商店`, `VIP商店`, and 720p City HUD!).
+    store_tab_vendor_inactive = {
+        mainColor = "0x31659E",
+        offsets = "87|12|0xFBFCFD,-44|-13|0x6B9FD8,65|31|0x5383BD,-66|37|0xFBFCFD,65|6|0x6B9FD8,87|31|0x5A8DC4,-66|-13|0x3C6EA7",
+        region = { 464, 3076, 741, 3178 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, 10 },
+        capture = { 1440, 3200 },
+        attach = "bottom",
+    },
+    -- Wave 56.81 (Ops Wave 46 / w46_phone_store_vendor.png): Strictly positive-whitelisted AFFORDABLE Coal (`resource.coal`)
+    -- price pill (`0xA29079` coal rock + `0xE6FDFF` white pill + `0x475177` dark-navy affordable digit; covers all 6 shelf slots,
+    -- verified matching ALL 3 Coal slots `134K`/`40,000`/`100K` with 0/1,590 (0.00% FP) across full corpus and 0 hits on `💎`!).
+    store_vendor_price_coal_safe = {
+        mainColor = "0xA29079",
+        offsets = "75|-35|0xE6FDFF,-45|7|0x191D28,60|14|0x475177,-30|-28|0x464042,0|-14|0x8F7D67,-15|21|0x2D2623,-30|0|0x2C354A",
+        region = { 80, 1280, 1360, 2240 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 55, -7 },
         capture = { 1440, 3200 },
         attach = "top",
     },

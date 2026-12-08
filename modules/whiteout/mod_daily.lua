@@ -680,25 +680,46 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
 
         local hasWildernessModal = anchors.modal_wilderness_explore_close_x
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
+        local hasDailyTabActive = anchors.missions_tab_daily_active
+            and r.exists("missions_tab_daily_active", { quiet = true }) or false
+        local hasDailyTabInactive = anchors.missions_tab_daily_inactive
+            and r.exists("missions_tab_daily_inactive", { quiet = true }) or false
+        local hasMissionsHeader = anchors.missions_header_daily
+            and r.exists("missions_header_daily", { quiet = true }) or false
+        -- Wave 56.81 (Ops Wave 46 / mumu2 653c): Once `st.checkedGrowth` switched tabs and `missions_tab_daily_active`
+        -- disappears (or `missions_tab_daily_inactive` appears), NEVER let shared blue header `missions_header_daily`
+        -- shadow the Growth-tab handler below!
         local onDailyTab = not hasWildernessModal
-            and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
-                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true })))
+            and not hasDailyTabInactive
+            and (hasDailyTabActive
+                or (hasMissionsHeader and not st.checkedGrowth))
 
         if onDailyTab then
-            if st.claimed < maxMissionClaims
-                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))
-                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))) then
-                r.resetStagnation()
-                st.claimed = st.claimed + 1
-                st.dailyFadeSettleTicks = 0
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
+            if st.claimed < maxMissionClaims then
+                local claimAnchor = nil
+                if anchors.btn_missions_claim_all_green
+                    and r.tapAnchor("btn_missions_claim_all_green", { quiet = true, afterMs = delay + 650 }) then
+                    claimAnchor = "btn_missions_claim_all_green"
+                elseif anchors.btn_mission_claim_green
+                    and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }) then
+                    claimAnchor = "btn_mission_claim_green"
+                elseif anchors.btn_claim_green
+                    and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }) then
+                    claimAnchor = "btn_claim_green"
                 end
-                st.waitTicks = 0
-                r.trace("daily_mission_claimed", { count = st.claimed })
-                return
+                if claimAnchor then
+                    r.resetStagnation()
+                    st.claimed = st.claimed + 1
+                    st.dailyFadeSettleTicks = 0
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    if summary then
+                        summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
+                    end
+                    st.waitTicks = 0
+                    r.trace("daily_mission_claimed", { count = st.claimed, anchor = claimAnchor })
+                    return
+                end
             end
 
             -- Wave 56.77 (ISS-fce37b84 / mumu2 720p): Absorb 1 fade-in settle tick on Daily tab before exiting
@@ -741,7 +762,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                     })
                     r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_relative" })
                 else
-                    r.tap(720, 2575, {
+                    -- (590, 2635) lands cleanly inside `成长任务` across BOTH 2-tab (260..710) and 3-tab (495..945) layouts!
+                    r.tap(590, 2635, {
                         attach = "center",
                         label = "missions_tab_growth_probe",
                         afterMs = delay + 600,
@@ -751,7 +773,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Wave 56.77 (mumu2 001618 r8->r9): Absorb 1 settle tick if `missions_header_daily` lingers for 1 frame
+            -- Wave 56.77 (mumu2 001618 r8->r9): Absorb 1 settle tick if `missions_tab_daily_active` lingers for 1 frame
             -- right after tapping Growth tab so Growth missions are never aborted before rendering!
             if st.checkedGrowth and st.growthSwitchSettleTicks < 1 then
                 st.growthSwitchSettleTicks = st.growthSwitchSettleTicks + 1
@@ -765,27 +787,45 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive then
-            if st.claimed < maxMissionClaims
-                and ((anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }))
-                    or (anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }))) then
-                r.resetStagnation()
-                st.claimed = st.claimed + 1
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
+        if not nav.isInCity(r, anchors) and (hasDailyTabInactive or st.checkedGrowth or anchors.missions_tab_daily_inactive) then
+            if st.claimed < maxMissionClaims then
+                local gClaimAnchor = nil
+                if anchors.btn_missions_claim_all_green
+                    and r.tapAnchor("btn_missions_claim_all_green", { quiet = true, afterMs = delay + 600 }) then
+                    gClaimAnchor = "btn_missions_claim_all_green"
+                elseif anchors.btn_mission_claim_green
+                    and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                    gClaimAnchor = "btn_mission_claim_green"
+                elseif anchors.btn_claim_green
+                    and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                    gClaimAnchor = "btn_claim_green"
                 end
-                st.waitTicks = 0
-                r.trace("growth_mission_claimed", { count = st.claimed })
-                return
+                if gClaimAnchor then
+                    r.resetStagnation()
+                    st.claimed = st.claimed + 1
+                    st.growthSwitchSettleTicks = 0
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    if summary then
+                        summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
+                    end
+                    st.waitTicks = 0
+                    r.trace("growth_mission_claimed", { count = st.claimed, anchor = gClaimAnchor })
+                    return
+                end
             end
             if st.checkedGrowth then
+                if st.claimed == 0 and st.growthSwitchSettleTicks < 1 then
+                    st.growthSwitchSettleTicks = st.growthSwitchSettleTicks + 1
+                    r.heartbeat("daily_missions_growth_settle")
+                    r.sleep(450)
+                    return
+                end
                 r.trace("growth_missions_done", { claimed = st.claimed })
                 st.exitTicks = 0
                 return sExit
             end
-            if st.tabSwitchTries < 2
+            if st.tabSwitchTries < 2 and anchors.missions_tab_daily_inactive
                 and r.tapAnchor("missions_tab_daily_inactive", { quiet = true, afterMs = delay + 550 }) then
                 st.tabSwitchTries = st.tabSwitchTries + 1
                 st.waitTicks = 0
