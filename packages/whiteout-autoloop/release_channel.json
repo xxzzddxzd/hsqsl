@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.100",
-  "previousVersion": "1.50.99",
-  "verifiedRunId": "mumu1_20261209_185559_8de3",
+  "promotedVersion": "1.50.101",
+  "previousVersion": "1.50.100",
+  "verifiedRunId": "mumu2_20261209_200351_7347",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 65 v1.50.100 dual-res independent QA PASS: mumu2 720p (mumu2_20261209_181828_0592: 100% eff 4/4 S, P0 radial fix verified on p0_hazard_fp_1f16a02090.png, 0 spend 19,155) + mumu1 16:9 (mumu1_20261209_185559_8de3: 2x live busy-radial instant_lightning detection + safe dismiss, intel streak=1 600s, 31r clean standby, 0 FPs, 0 spend 15,402) + phone 20:9 reconnect verified (physical Wi-Fi outage isolated).",
-  "promotedAt": "2026-12-09T19:01:47.824Z",
+  "qaNotes": "Ops Wave 66 v1.50.101 independently verified across 7 live candidate cycles on mumu1 1440x2560 (mumu1_20261209_194856_2c30 + ff93, 15402->15402d) & mumu2 720x1280 (mumu2_20261209_195850_8118 + 200351_7347 + 200657_76cd, 19175->19245d, ISS-f480eae4 resolved, intelBeforeGather=true gatherBeforeIntel=false); 0 issues, 0 spend",
+  "promotedAt": "2026-12-09T20:13:06.816Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.81",
-      "previousVersion": "1.50.80",
-      "verifiedRunId": "mumu1_20261208_095835_a985",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 46 v1.50.81 3/3 independent L2 QA PASS: phone 20:9 (phone_20261208_094224_d3b7 + 093051_d4ff, 36819 diamonds d0), mumu2 720p (mumu2_20261208_095324_c0d3 + 094806_7eab, 13957 diamonds d0), mumu1 16:9 (mumu1_20261208_095835_a985, 9758 diamonds d0, troopsTrained=3). 0 ineffective empties across 8 live cycles, 0 spend violations, speedupsUsed=0 across all 3 devices.",
-      "promotedAt": "2026-12-08T10:04:30.601Z"
-    },
     {
       "action": "promote",
       "version": "1.50.82",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 65 v1.50.100 dual-res independent QA PASS: mumu2 720p (mumu2_20261209_181828_0592: 100% eff 4/4 S, P0 radial fix verified on p0_hazard_fp_1f16a02090.png, 0 spend 19,155) + mumu1 16:9 (mumu1_20261209_185559_8de3: 2x live busy-radial instant_lightning detection + safe dismiss, intel streak=1 600s, 31r clean standby, 0 FPs, 0 spend 15,402) + phone 20:9 reconnect verified (physical Wi-Fi outage isolated).",
       "promotedAt": "2026-12-09T19:01:47.824Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.101",
+      "previousVersion": "1.50.100",
+      "verifiedRunId": "mumu2_20261209_200351_7347",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 66 v1.50.101 independently verified across 7 live candidate cycles on mumu1 1440x2560 (mumu1_20261209_194856_2c30 + ff93, 15402->15402d) & mumu2 720x1280 (mumu2_20261209_195850_8118 + 200351_7347 + 200657_76cd, 19175->19245d, ISS-f480eae4 resolved, intelBeforeGather=true gatherBeforeIntel=false); 0 issues, 0 spend",
+      "promotedAt": "2026-12-09T20:13:06.816Z"
     }
   ]
 }

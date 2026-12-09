@@ -564,6 +564,8 @@ function M.register(rt, tracker, anchors, opts)
     local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
     tracker.sliceStartHits = sliceStartHits
     tracker.reconnectTapsInSlice = 0
+    tracker.intelRanThisSlice = false
+    tracker.lastIntelConfirmBlockedSec = 0
     tracker.onSliceYield = function(r)
         summary.cycles = cycleCount
         r.trace("autoloop_summary", summary)
@@ -1069,6 +1071,7 @@ function M.register(rt, tracker, anchors, opts)
                         "intel_cleared_until_ts",
                         "intel_stamina_low_until_ts",
                         "intel_march_confirm_blocked_until_ts",
+                        "intel_march_confirm_blocked_streak",
                         "intel_march_queue_full_streak",
                     },
                     research = {
@@ -1250,10 +1253,26 @@ function M.register(rt, tracker, anchors, opts)
         RESEARCH_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
         TROOPS_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1500, 1800 },
         FURNACE_PREREQ_TRAINING_BUSY_SCHEDULE_DENIED = { 300, 600, 900, 1200 },
-        INTEL_MARCH_QUEUE_FULL_SCHEDULE = { 600, 900, 1200, 1500 },
+        INTEL_MARCH_QUEUE_FULL_SCHEDULE = { 600, 900, 1200, 1500, 1800 },
+        INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 },
         QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
     }
+    w62.emitGatherUnlockedAfterConfirm = function(r, lane)
+        local streak = tonumber(nav.persistGet(r or rt, "intel_march_confirm_blocked_streak")) or 1
+        local sched = w62.INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE
+        local cdSec = (tonumber(tracker.lastIntelConfirmBlockedSec) and tonumber(tracker.lastIntelConfirmBlockedSec) > 0)
+            and math.floor(tonumber(tracker.lastIntelConfirmBlockedSec))
+            or (sched[math.min(math.max(1, streak), #sched)] or 240)
+        local blockedUntil = tonumber(nav.persistGet(r or rt, "intel_march_confirm_blocked_until_ts")) or 0
+        local remSec = math.max(0, blockedUntil - os.time())
+        r.trace("gather_unlocked_after_intel_confirm_blocked", {
+            lane = lane or "unknown",
+            streak = streak,
+            cooldownSec = cdSec,
+            remainingSec = remSec,
+        })
+    end
     w62.isFurnacePrereqTrainingBusyLocked = function(r)
         local untilTs = tonumber(nav.persistGet(r or rt, "furnace_prereq_training_busy_until_ts"))
         if type(untilTs) == "number" then
@@ -1571,15 +1590,26 @@ function M.register(rt, tracker, anchors, opts)
 
     local function shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)
         if not isGatherStaminaFirstEnabled(r) then
-            return false
+            return false, false
         end
         if not allowIntel or not isPolicyModuleEnabled(r, "intel") then
-            return false
+            return false, false
         end
         if not worldUnlocked or wildernessLocked or marchQueueFullLocked then
-            return false
+            return false, false
         end
-        return not isIntelClearedForGather()
+        if isIntelClearedForGather() then
+            return false, false
+        end
+        -- Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4): Zero-Inversion Same-Slice Gather Unblock!
+        -- When `intel` ALREADY ran first in THIS slice (`tracker.intelRanThisSlice == true`) and exited via
+        -- `march_deploy_confirm_blocked` (troop-deficit confirm modal on combat intel), unlock `world_gather`
+        -- right after `intel` in this SAME slice (`firstIntelIndex < firstGatherDispatchIndex` -> `intelBeforeGather=true`,
+        -- `gatherBeforeIntel=false`), while keeping `world_gather` safely deferred on subsequent slices!
+        if tracker.intelRanThisSlice == true and isIntelMarchConfirmBlocked() then
+            return false, true
+        end
+        return true, false
     end
 
     -- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): When `world_gather` is ready & deferred because `intel_cleared_until_ts`
@@ -1848,6 +1878,7 @@ function M.register(rt, tracker, anchors, opts)
     local sIntelEnter = modIntel.registerFlow(rt, tracker, anchors, {
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
+        marchConfirmBlockedSchedule = w62.INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE,
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("intel", 750, 1500)
             if reason == "intel_all_claimed" then
@@ -1873,9 +1904,10 @@ function M.register(rt, tracker, anchors, opts)
             end
         end,
         onQueueFull = function(r, sec, reason)
-            -- Wave 56.76 + Wave 56.80 + Wave 56.100 (Ops Wave 65): Persist escalating `intel_march_queue_full_streak`
-            -- (`600->900->1200->1500s`) across BOTH `intel` and `gather`, aligned to `lockUntil` (not stale 1500s
-            -- from `dispatchTo`), resetting immediately on any productive Intel claim/dispatch!
+            -- Wave 56.76 + Wave 56.80 + Wave 56.100 + Wave 56.101 (Ops Wave 65/66): Persist escalating
+            -- `intel_march_queue_full_streak` (`600->900->1200->1500->1800s`) across BOTH `intel` and `gather`,
+            -- aligned to `lockUntil` (not stale 1500s from `dispatchTo`), returning `(cdSec, streak)` so
+            -- `mod_intel` syncs `intel_march_queue_full_exit` + `st.queueFullCooldownSec` cleanly!
             local schedSec, streak = advanceBusyStreak(
                 r,
                 "intel_march_queue_full_streak",
@@ -1904,18 +1936,25 @@ function M.register(rt, tracker, anchors, opts)
                 cooldownSec = cdSec,
                 streak = streak,
             })
+            return cdSec, streak
         end,
         onFinish = function(r, reason, meta)
             if type(meta) ~= "table" then return end
             if (meta.dispatched or 0) > 0 or (meta.claimed or 0) > 0 then
                 nav.persistDelete(r, "intel_march_queue_full_streak")
             end
-            -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): Bounded 4-min cooldown when `出征` pops a 2-button
+            -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4):
+            -- Sync escalating confirm-block backoff (`240->480->720->900s`) when `出征` pops a 2-button
             -- confirmation modal (`modal_exit_game_cancel_orange`, e.g. low troop power while March #1 is out)
             -- without faking `staminaLow` or `allPinsCleared`; also briefly cool `guide` after handoff.
             if reason == "march_deploy_confirm_blocked" or meta.marchDeployBlocked then
-                local cdSec = tonumber(meta.marchDeployBlockedCooldownSec) or 240
+                local streak = tonumber(meta.marchDeployBlockedStreak)
+                    or tonumber(nav.persistGet(r, "intel_march_confirm_blocked_streak")) or 1
+                local sched = w62.INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE
+                local cdSec = tonumber(meta.marchDeployBlockedCooldownSec)
+                    or (sched[math.min(math.max(1, streak), #sched)] or 240)
                 local blockedUntil = os.time() + cdSec
+                tracker.lastIntelConfirmBlockedSec = cdSec
                 nav.persistSet(r, "intel_march_confirm_blocked_until_ts", blockedUntil)
                 markCooldown("intel", math.max(120, math.floor(cdSec / 2)), cdSec)
                 if persistCooldowns then
@@ -1928,6 +1967,7 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 r.trace("intel_march_deploy_confirm_cooldown", {
                     cooldownSec = cdSec,
+                    streak = streak,
                     dispatched = meta.dispatched or 0,
                     claimed = meta.claimed or 0,
                 })
@@ -1945,6 +1985,13 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             nav.persistDelete(r, "intel_march_confirm_blocked_until_ts")
+            tracker.lastIntelConfirmBlockedSec = 0
+            if meta.allPinsCleared or meta.staminaLow or meta.hasMorePotential
+                or (not meta.marchQueueFull and reason ~= "wilderness_locked"
+                    and reason ~= "intel_exit_blocked" and reason ~= "intel_exit_timeout"
+                    and ((meta.claimed or 0) > 0 or (meta.dispatched or 0) > 0)) then
+                nav.persistDelete(r, "intel_march_confirm_blocked_streak")
+            end
             -- Wave 56.79 (ISS-0f8fdb46 / hsqsl#99): If Intel hit `maxTasks` with MORE stamina tasks potentially
             -- remaining (NOT all pins cleared, NOT stamina low, NOT march queue full), keep `world_gather` deferred
             -- and shorten `intel`'s cooldown so it drains ALL remaining stamina tasks BEFORE long gather dispatches!
@@ -3092,6 +3139,7 @@ function M.register(rt, tracker, anchors, opts)
                             clearCooldown("intel")
                             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                             nav.closeQuickQueue(r, anchors, delay + 350)
+                            tracker.intelRanThisSlice = true
                             r.trace("qq_daily_handoff", { target = "intel", claimed = c, icon = intelIconName })
                             return sIntelEnter
                         else
@@ -3793,6 +3841,9 @@ function M.register(rt, tracker, anchors, opts)
         end
         if countKey and summary.dispatched[countKey] ~= nil then
             summary.dispatched[countKey] = summary.dispatched[countKey] + 1
+        end
+        if dispatchGroup == "intel" then
+            tracker.intelRanThisSlice = true
         end
         if dispatchGroup == "gather" then
             nav.persistSet(r, "last_gather_dispatch_ts", os.time())
@@ -4852,7 +4903,7 @@ function M.register(rt, tracker, anchors, opts)
             or false
         local gatherBaseReady = allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather") and worldUnlocked
             and not wildernessLocked and not marchQueueFullLocked
-        local deferGatherForStamina = shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)
+        local deferGatherForStamina, gatherUnlockedAfterConfirm = shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)
 
         -- Priority 1: Direct Great Furnace / Building progression via Left Quick-Queue Drawer (or centered camera)
         if allowFurnaceClimb and isReady("furnace") and not isConstructionBusyLocked()
@@ -4888,6 +4939,9 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
+                if gatherUnlockedAfterConfirm then
+                    w62.emitGatherUnlockedAfterConfirm(r, "shortage_wake")
+                end
                 r.trace("gather_priority_dispatch", {
                     lane = "shortage_wake",
                     resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
@@ -4995,6 +5049,9 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
+                if gatherUnlockedAfterConfirm then
+                    w62.emitGatherUnlockedAfterConfirm(r, "fairness")
+                end
                 r.trace("gather_priority_dispatch", {
                     lane = "fairness",
                     elapsedSec = lastGatherDispatchTs and math.max(0, os.time() - lastGatherDispatchTs) or -1,
@@ -5148,6 +5205,9 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
+                if gatherUnlockedAfterConfirm then
+                    w62.emitGatherUnlockedAfterConfirm(r, "priority_2e")
+                end
                 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
             end
         end

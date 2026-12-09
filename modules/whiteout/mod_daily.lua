@@ -45,6 +45,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         tabSwitches = 0,
         visitedTabXs = {},
         reopenTries = 0,
+        detailBackTries = 0,
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -57,6 +58,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         st.tabSwitches = 0
         st.visitedTabXs = {}
         st.reopenTries = 0
+        st.detailBackTries = 0
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
@@ -138,6 +140,13 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
                 or r.exists("mail_empty_text", { quiet = true })
                 or hasInactiveMailTabRed))
         if onMail then
+            if st.detailBackTries > 0 then
+                tracker.subscreenBackArrowTries = 0
+                if tracker._dismissSettleAnchor == "btn_top_left_back_arrow" then
+                    tracker._dismissSettleAnchor = nil
+                    tracker._dismissSettleRound = -1
+                end
+            end
             if not st.claimTapped and r.tapAnchor("btn_mail_claim_all", { quiet = true, afterMs = delay + 750 }) then
                 st.claimTapped = true
                 st.anyClaimed = true
@@ -186,6 +195,26 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         end
 
         st.waitTicks = st.waitTicks + 1
+        -- Wave 56.101 (Ops Wave 66 / mumu1_20261209_183906_b431): If `daily_mail_reopen_retry` (or a laggy tap)
+        -- landed inside a single Mail detail subscreen (`btn_top_left_back_arrow` visible off City/World/Bag/VIP,
+        -- `not onMail`), back out once via `nav.tapBackArrowOrKey` (bounded `< 2`) to return to Mail inbox and claim!
+        if inMailSubscreen and st.detailBackTries < 2 and st.waitTicks >= 2 then
+            if nav.tapBackArrowOrKey(r, tracker, anchors, {
+                reason = "daily_mail_detail_back",
+                verifiedBackArrow = true,
+            }) then
+                if tracker.lastBackOrCloseOutcome ~= "settle" then
+                    st.detailBackTries = st.detailBackTries + 1
+                    r.trace("daily_mail_detail_back", {
+                        attempt = st.detailBackTries,
+                        outcome = tracker.lastBackOrCloseOutcome or "tap",
+                    })
+                end
+                st.waitTicks = 0
+                r.resetStagnation()
+                return
+            end
+        end
         -- Wave 56.92 (Ops Wave 57 / phone_20261209_024910_eff8): If the initial `hud_btn_mail` tap was dropped on City
         -- HUD, retry tapping `hud_btn_mail` ONCE after 2 wait ticks instead of burning 6 idle ticks into 2400s backoff!
         if not st.anyClaimed and st.tabSwitches == 0 and st.reopenTries < 1 and st.waitTicks == 2

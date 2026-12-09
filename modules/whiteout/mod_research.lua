@@ -101,6 +101,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         edgeFallbackTapped = false,
         openTapped = false,
         openSettleTicks = 0,
+        enterModalDismisses = 0,
         triedFrostCitySwitch = false,
         frostCitySwitchTries = 0,
         frostCitySwitchSettle = 0,
@@ -145,6 +146,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.edgeFallbackTapped = false
         st.openTapped = false
         st.openSettleTicks = 0
+        st.enterModalDismisses = 0
         st.triedFrostCitySwitch = false
         st.frostCitySwitchTries = 0
         st.frostCitySwitchSettle = 0
@@ -529,21 +531,75 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- Already jumped to Research Center radial menu -> tap right-side `研究` radial icon (975, 2085)
+        -- Wave 56.101 (Ops Wave 66 / mumu1_20261209_190431_2f7c): Handle mid-transition Research node detail
+        -- modals (`sTree` handoff), generic modal close-X overlays over `research_screen_marker` (`tryBackOrClose`
+        -- without advancing `st.phase`), and non-City transition settle (`research_open_settle`) so
+        -- `research_claim_bubble`/`research_radial_retry` NEVER misfire onto an opening Research Tree!
         if st.jumpedToBuilding then
+            local inCityNow = nav.isInCity(r, anchors)
+            local hasResearchNodeModal = (not inCityNow) and (
+                (anchors.btn_research_start_blue and r.exists("btn_research_start_blue", { quiet = true }))
+                or (anchors.btn_research_start_blue_720p and r.exists("btn_research_start_blue_720p", { quiet = true }))
+                or (anchors.btn_research_prereq_goto_blue and r.exists("btn_research_prereq_goto_blue", { quiet = true }))
+                or (anchors.research_modal_maxed_badge and r.exists("research_modal_maxed_badge", { quiet = true }))
+            )
+            if hasResearchNodeModal then
+                st.phase = 0
+                st.modalTicks = 0
+                st.openSettleTicks = 0
+                r.trace("research_enter_node_modal_handoff", {})
+                return sTree
+            end
+
+            local hasEnterModalX = (not inCityNow) and (
+                (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
+                or (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
+            )
+            if hasEnterModalX and (st.enterModalDismisses or 0) < 2 then
+                if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+                    if tracker.lastBackOrCloseOutcome ~= "settle" then
+                        st.enterModalDismisses = (st.enterModalDismisses or 0) + 1
+                        r.trace("research_enter_dismiss_modal", {
+                            dismisses = st.enterModalDismisses,
+                            phase = st.phase,
+                            reason = tracker.lastBackOrCloseReason or "modal_close",
+                        })
+                    end
+                    return
+                end
+            end
+
+            if st.phase == 1 and not inCityNow and (st.openSettleTicks or 0) < 2 then
+                st.openSettleTicks = (st.openSettleTicks or 0) + 1
+                r.heartbeat("research_open_settle")
+                r.sleep(450)
+                return
+            end
+
             st.phase = st.phase + 1
             if st.phase == 1 then
+                st.openSettleTicks = 0
                 r.trace("research_tap_radial_open", {})
                 r.tap(975, 2085, { attach = "center", label = "research_radial_btn", afterMs = delay + 750 })
                 return
             end
-            -- Sometimes jumping while a completed tech bubble floats finishes on 1st tap; tap once more or exit
+            -- Sometimes jumping while a completed tech bubble floats finishes on 1st tap; ONLY tap `research_claim_bubble`
+            -- while still on City HUD (NEVER mid-transition onto an opening Research Tree!)
             if st.phase == 2 then
-                r.tap(720, 1450, { attach = "center", label = "research_claim_bubble", afterMs = delay + 600 })
-                return
+                if inCityNow then
+                    r.tap(720, 1450, { attach = "center", label = "research_claim_bubble", afterMs = delay + 600 })
+                    return
+                end
+                st.exitTicks = 0
+                return sExit
             end
             if st.phase == 3 then
-                r.tap(975, 2085, { attach = "center", label = "research_radial_retry", afterMs = delay + 750 })
-                return
+                if inCityNow then
+                    r.tap(975, 2085, { attach = "center", label = "research_radial_retry", afterMs = delay + 750 })
+                    return
+                end
+                st.exitTicks = 0
+                return sExit
             end
             st.exitTicks = 0
             return sExit
@@ -639,6 +695,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     nav.persistDelete(r, "research_busy_streak")
                     st.jumpedToBuilding = true
                     st.phase = 0
+                    st.openSettleTicks = 0
+                    st.enterModalDismisses = 0
                     tracker.cameraCenteredOnFurnace = false
                     r.trace("research_qq_jump_idle", {
                         builder1Idle = st.builder1Idle,

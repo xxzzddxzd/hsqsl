@@ -27,6 +27,8 @@ local PIN_DISPATCH_ORDER = {
     "intel_pin_grey_swords",
 }
 
+local DEFAULT_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 }
+
 local function readMarchQueueFullCooldownSec(r, opts)
     opts = opts or {}
     local minFullSec = 480
@@ -62,6 +64,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local onEmptyVisit = opts.onEmptyVisit
     local onQueueFull = opts.onQueueFull
     local onFinish = opts.onFinish
+    local marchConfirmSchedule = (type(opts.marchConfirmBlockedSchedule) == "table" and #opts.marchConfirmBlockedSchedule > 0)
+        and opts.marchConfirmBlockedSchedule
+        or DEFAULT_MARCH_CONFIRM_BLOCKED_SCHEDULE
     local maxTasks = tonumber(opts.maxTasks) or 6
     local delay = tracker.actionDelayMs
 
@@ -85,6 +90,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         marchQueueFull = false,
         marchDeployBlocked = false,
         marchDeployBlockedCooldownSec = 0,
+        marchDeployBlockedStreak = 0,
         queueFullCooldownSec = 0,
         skipCoords = {},
         lastPinX = -1,
@@ -102,6 +108,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         fromTutorialHand = false,
         intelReopenTries = 0,
         worldExitTries = 0,
+        awaitingCityReturn = false,
+        cityReturnSettleTicks = 0,
         headerFallbackStep = 0,
         allPinsCleared = false,
         featureAbsent = false,
@@ -129,6 +137,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.marchQueueFull = false
         st.marchDeployBlocked = false
         st.marchDeployBlockedCooldownSec = 0
+        st.marchDeployBlockedStreak = 0
         st.queueFullCooldownSec = 0
         st.skipCoords = {}
         st.lastPinX = -1
@@ -146,6 +155,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.fromTutorialHand = false
         st.intelReopenTries = 0
         st.worldExitTries = 0
+        st.awaitingCityReturn = false
+        st.cityReturnSettleTicks = 0
         st.headerFallbackStep = 0
         st.allPinsCleared = false
         st.featureAbsent = false
@@ -205,6 +216,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             and not st.marchDeployBlocked
             and not isWildernessLocked
             and not isWorldSwitchBusy)
+        local cleanWithoutConfirmBlock = (not st.marchDeployBlocked)
+            and (st.allPinsCleared or st.staminaLow or hasMorePotential
+                or (not st.marchQueueFull and not isWildernessLocked and not isWorldSwitchBusy
+                    and (st.claimed > 0 or st.dispatched > 0)))
+        if cleanWithoutConfirmBlock then
+            nav.persistDelete(r, "intel_march_confirm_blocked_streak")
+        end
         local finishMeta = {
             claimed = st.claimed,
             dispatched = st.dispatched,
@@ -212,6 +230,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             marchQueueFull = st.marchQueueFull,
             marchDeployBlocked = st.marchDeployBlocked,
             marchDeployBlockedCooldownSec = st.marchDeployBlockedCooldownSec,
+            marchDeployBlockedStreak = st.marchDeployBlockedStreak,
             allPinsCleared = st.allPinsCleared,
             featureAbsent = st.featureAbsent,
             hasMorePotential = hasMorePotential,
@@ -251,6 +270,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     marchQueueFull = st.marchQueueFull,
                     marchDeployBlocked = st.marchDeployBlocked,
                     marchDeployBlockedCooldownSec = st.marchDeployBlockedCooldownSec,
+                    marchDeployBlockedStreak = st.marchDeployBlockedStreak,
                     allPinsCleared = st.allPinsCleared,
                     featureAbsent = st.featureAbsent,
                     hasMorePotential = false,
@@ -326,25 +346,30 @@ function M.registerFlow(rt, tracker, anchors, opts)
     -- the unconfirmed dispatch, persists `intel_stamina_low_until_ts` + `intel_cleared_until_ts` (1800s),
     -- safely closes the modal (0 spend!), and exits in 1 shot!
     local function handleStaminaOrQueueFullModal(r)
-        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): If `btn_world_march_deploy_blue` popped a 2-button confirmation
-        -- dialog (`modal_exit_game_cancel_orange`, e.g. low troop power / insufficient troops while March #1 is out)
-        -- and global interrupt safely dismissed it via LEFT orange `取消`, roll back the phantom dispatch and exit
-        -- cleanly with a bounded 4-min cooldown instead of re-tapping `出征` in a period-2 `REPEATING_ACTION_LOOP`!
+        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4):
+        -- If `btn_world_march_deploy_blue` popped a 2-button confirmation dialog (`modal_exit_game_cancel_orange`,
+        -- e.g. low troop power while March #1 is out) and global interrupt safely dismissed it via LEFT orange `取消`,
+        -- roll back the phantom dispatch and exit cleanly with escalating `rt.persist` backoff (`240->480->720->900s`)!
         if (tracker.marchDeployConfirmDismisses or 0) >= 1 and not st.marchDeployBlocked then
             local triggerAnchor = tracker.lastMarchConfirmAnchor or "btn_world_march_deploy_blue"
             tracker.marchDeployConfirmDismisses = 0
             tracker.lastMarchConfirmAnchor = nil
             local rolledBack = rollbackUnconfirmedDispatch(r, 4)
-            local cdSec = 240
+            local prevStreak = tonumber(nav.persistGet(r, "intel_march_confirm_blocked_streak")) or 0
+            local nextStreak = prevStreak + 1
+            nav.persistSet(r, "intel_march_confirm_blocked_streak", nextStreak)
+            local cdSec = marchConfirmSchedule[math.min(nextStreak, #marchConfirmSchedule)] or 240
             st.marchDeployBlocked = true
             st.exitReason = "march_deploy_confirm_blocked"
             st.marchDeployBlockedCooldownSec = cdSec
+            st.marchDeployBlockedStreak = nextStreak
             nav.persistSet(r, "intel_march_confirm_blocked_until_ts", os.time() + cdSec)
             r.trace("intel_march_deploy_confirm_blocked", {
                 rolledBack = rolledBack,
                 dispatched = st.dispatched,
                 claimed = st.claimed,
                 cooldownSec = cdSec,
+                streak = nextStreak,
                 triggerAnchor = triggerAnchor,
             })
             return true
@@ -358,6 +383,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             tracker.marchQueueFull = false
             local rolledBack = rollbackUnconfirmedDispatch(r)
             local fullSec = readMarchQueueFullCooldownSec(r, opts)
+            local queueFullStreak = nil
+            if type(onQueueFull) == "function" then
+                local escalatedSec, escalatedStreak = onQueueFull(r, fullSec, "march_queue_full")
+                if tonumber(escalatedSec) and tonumber(escalatedSec) > 0 then
+                    fullSec = math.max(fullSec, math.floor(tonumber(escalatedSec)))
+                end
+                if tonumber(escalatedStreak) and tonumber(escalatedStreak) > 0 then
+                    queueFullStreak = math.floor(tonumber(escalatedStreak))
+                end
+            end
             local targetUntil = os.time() + fullSec
             local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
             if targetUntil > prevUntil then
@@ -366,11 +401,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.marchQueueFull = true
             st.exitReason = "march_queue_full"
             st.queueFullCooldownSec = fullSec
-            if type(onQueueFull) == "function" then
-                onQueueFull(r, fullSec, "march_queue_full")
-            end
             r.trace("intel_march_queue_full_exit", {
                 cooldownSec = fullSec,
+                streak = queueFullStreak,
                 rolledBack = rolledBack,
             })
             return true
@@ -1051,6 +1084,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sExit, function(r)
         if nav.isInCity(r, anchors) then
+            st.awaitingCityReturn = false
+            st.cityReturnSettleTicks = 0
             return finishFlow(r, st.exitReason or "intel_complete")
         end
         if handleStaminaOrQueueFullModal(r) then
@@ -1059,6 +1094,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isIntelScreen(r, anchors) then
+            st.awaitingCityReturn = false
+            st.cityReturnSettleTicks = 0
             -- Wave 56.71 (ISS-fa713592): Unblock any mandatory tutorial hand on Intel BEFORE attempting `<`/`key:back`!
             if st.tutorialHandUnblocks < 4
                 and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { afterMs = delay + 900 }) then
@@ -1093,6 +1130,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            st.awaitingCityReturn = false
+            st.cityReturnSettleTicks = 0
             -- Wave 56.71 Round 2 (ISS-60c8c1e2): Unblock any mandatory World Map tutorial hand (e.g. Watchtower
             -- `tutorial_hand_ur`) BEFORE tapping `hud_city_btn`, and bound `hud_city_btn` retries at <= 3!
             if st.tutorialHandUnblocks < 4
@@ -1120,9 +1159,26 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
                 -- Wave 56.7: World->City preserves prior City camera pan (e.g. Lighthouse); do NOT falsely assert Furnace centered!
+                -- Wave 56.101 (Ops Wave 66 / mumu1 e256 & d1cc): Arm bounded 3-tick World->City cloud-wipe settle guard
+                -- BEFORE `dismiss_intel_modal_backdrop` / hardware `key("back")` so `key("back")` never pops Exit Game!
+                st.awaitingCityReturn = true
+                st.cityReturnSettleTicks = 0
                 st.exitTicks = 0
                 return
             end
+        end
+
+        -- Wave 56.101 (Ops Wave 66 / mumu1 e256 & d1cc): Absorb up to 3 cloud-wipe transition settle ticks right after
+        -- tapping `hud_city_btn` while neither City HUD, Intel screen, nor World Map `hud_city_btn` is visible!
+        if st.awaitingCityReturn then
+            if (st.cityReturnSettleTicks or 0) < 3 then
+                st.cityReturnSettleTicks = (st.cityReturnSettleTicks or 0) + 1
+                r.heartbeat("intel_city_return_settle")
+                r.sleep(500)
+                return
+            end
+            st.awaitingCityReturn = false
+            st.cityReturnSettleTicks = 0
         end
 
         if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
