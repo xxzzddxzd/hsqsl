@@ -397,6 +397,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         chestMissTicks = 0,
         chestClaimedThisFlow = false,
         chestDone = false,
+        qqCappedOverrideEmitted = false,
         quickDeployed = false,
         deployWait = 0,
         battleEntryTries = 0,
@@ -469,6 +470,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local elapsedSec = (prevTs > 0) and math.max(0, nowTs - prevTs) or 0
         nav.persistSet(r, "explore_last_chest_ts", nowTs)
         nav.persistDelete(r, "explore_chest_empty_until_ts")
+        if tracker then
+            tracker.qqExploreChestCapped = nil
+        end
         st.chestClaimedThisFlow = true
         if summary then
             summary.exploreChestClaimed = true
@@ -492,6 +496,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.chestMissTicks = 0
         st.chestClaimedThisFlow = false
         st.chestDone = false
+        st.qqCappedOverrideEmitted = false
         st.quickDeployed = false
         st.deployWait = 0
         st.battleEntryTries = 0
@@ -505,6 +510,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.exitLoops = 0
         tracker.inExploreCombat = false
+        tracker.qqExploreChestCapped = nil
     end
 
     local function finishFlow(r, reason)
@@ -700,6 +706,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", { reason = "close_upper_modal", afterMs = delay + 900 }) then
             st.chestDone = true
             st.hubWait = 0
+            if tracker then
+                tracker.qqExploreChestCapped = nil
+            end
             return
         end
 
@@ -707,14 +716,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), wait 1 settle tick after tapping `explore_idle_chest*`
         -- before marking `chestDone = true` and tapping `btn_explore_battle`, so the idle chest popup never arrives
         -- late over `sDeploy`!
+        -- Wave 56.102 (Ops Wave 67 / mumu2 193755_2821): When handed off directly from Quick-Queue `探险挂机收益 已达上限`
+        -- (`tracker.qqExploreChestCapped == true`), bypass `isExploreChestReady(r)` once so VIP1 7h-capped chests are
+        -- not skipped by the default `idleChestMinHours = 8h` cooldown!
         if not st.chestDone then
             local chestReady, chestCdSec = isExploreChestReady(r)
             if not chestReady then
-                st.chestDone = true
-                r.trace("explore_chest_cooldown_skip", {
-                    cooldownSec = chestCdSec,
-                    idleChestMinHours = chestCdSec / 3600,
-                })
+                if tracker and tracker.qqExploreChestCapped then
+                    if not st.qqCappedOverrideEmitted then
+                        st.qqCappedOverrideEmitted = true
+                        r.trace("explore_chest_qq_capped_override", {
+                            cooldownSec = chestCdSec,
+                            idleChestMinHours = chestCdSec / 3600,
+                        })
+                    end
+                else
+                    st.chestDone = true
+                    r.trace("explore_chest_cooldown_skip", {
+                        cooldownSec = chestCdSec,
+                        idleChestMinHours = chestCdSec / 3600,
+                    })
+                end
             end
         end
         local chestAnchor = (not st.chestDone) and findExploreIdleChest(r) or nil
@@ -745,6 +767,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             st.chestDone = true
+            if tracker then
+                tracker.qqExploreChestCapped = nil
+            end
             nav.persistSet(r, "explore_chest_empty_until_ts", os.time() + 1800)
             r.trace("explore_chest_empty", { backoffSec = 1800 })
         end

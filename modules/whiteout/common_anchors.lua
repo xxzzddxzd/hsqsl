@@ -5080,9 +5080,11 @@ M.ARENA = {
         capture = { 1440, 3200 },
         attach = "center",
     },
-    -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 `phone` `每日活跃激励`): Free claimable golden `个人活跃激励宝箱` card
-    -- locked strictly onto STATIC dark-blue top border (`0x14497F`) + golden card fill (`0xFCB34F`/`0xFDBC55`) + static
-    -- `宝箱` text (`0x643B1E`) — ZERO wobbling chest pixels, ZERO pulsing white sparkle pixels, ZERO ticking digits!
+    -- Wave 56.92 + Wave 56.102 (Ops Wave 57/67 / mumu1:ISS-fc52ca88 + mumu2_201310_28dc `每日活跃激励`): Free claimable
+    -- golden `个人活跃激励宝箱` card locked strictly onto STATIC dark-blue top border (`0x14497F`) + golden card fill
+    -- (`0xFCB34F`/`0xFDBC55`) + static `宝箱` text (`0x643B1E`) — ZERO wobbling chest / sparkle / digit pixels.
+    -- Unity anchors this card to the bottom above the two `积分获取途径` rows (`attach = "bottom"`, 3/3 TP score=1.0
+    -- across 1440x3200, 1440x2560 & 720x1280, 0% FP across full corpus).
     btn_alliance_activity_personal_chest_gold = {
         mainColor = "0xFCB34F",
         offsets = "213|-77|0x14497F,-213|76|0xFDBC55,160|76|0xFDB04E,-160|-58|0xFCB953,213|19|0x643B1E,107|-39|0xFCB14E",
@@ -5093,7 +5095,7 @@ M.ARENA = {
         strictRegion = true,
         tapOffset = { -60, 92 },
         capture = { 1440, 3200 },
-        attach = "center",
+        attach = "bottom",
     },
     -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` Alliance Tech Donate (`联盟捐献`) handshake icon (0% FP).
     quick_queue_daily_alliance_icon = {

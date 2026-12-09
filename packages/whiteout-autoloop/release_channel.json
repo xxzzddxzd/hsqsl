@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.101",
-  "previousVersion": "1.50.100",
-  "verifiedRunId": "mumu2_20261209_200351_7347",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 66 v1.50.101 independently verified across 7 live candidate cycles on mumu1 1440x2560 (mumu1_20261209_194856_2c30 + ff93, 15402->15402d) & mumu2 720x1280 (mumu2_20261209_195850_8118 + 200351_7347 + 200657_76cd, 19175->19245d, ISS-f480eae4 resolved, intelBeforeGather=true gatherBeforeIntel=false); 0 issues, 0 spend",
-  "promotedAt": "2026-12-09T20:13:06.816Z",
+  "promotedVersion": "1.50.102",
+  "previousVersion": "1.50.101",
+  "verifiedRunId": "mumu1_20261209_210012_53fb",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues.",
+  "promotedAt": "2026-12-09T21:13:27.587Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.82",
-      "previousVersion": "1.50.81",
-      "verifiedRunId": "phone_20261208_111056_b8a1",
-      "verifiedBy": "l2-qa",
-      "qaNotes": "3-device independent L2 QA PASS on v1.50.82 candidate: phone (phone_20261208_111056_b8a1, ISS-9c1243ea resolved), mumu1 (mumu1_20261208_111731_f590), mumu2 (mumu2_20261208_111035_aebe, ISS-eb0f7db6 resolved). 0 spend, speedupsUsed=0 across all 3 devices.",
-      "promotedAt": "2026-12-08T11:22:49.131Z"
-    },
     {
       "action": "promote",
       "version": "1.50.83",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 66 v1.50.101 independently verified across 7 live candidate cycles on mumu1 1440x2560 (mumu1_20261209_194856_2c30 + ff93, 15402->15402d) & mumu2 720x1280 (mumu2_20261209_195850_8118 + 200351_7347 + 200657_76cd, 19175->19245d, ISS-f480eae4 resolved, intelBeforeGather=true gatherBeforeIntel=false); 0 issues, 0 spend",
       "promotedAt": "2026-12-09T20:13:06.816Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.102",
+      "previousVersion": "1.50.101",
+      "verifiedRunId": "mumu1_20261209_210012_53fb",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues.",
+      "promotedAt": "2026-12-09T21:13:27.587Z"
     }
   ]
 }

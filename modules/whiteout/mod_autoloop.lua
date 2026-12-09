@@ -2556,6 +2556,7 @@ function M.register(rt, tracker, anchors, opts)
         warehouseHandTapped = false,
         activityClaimed = false,
         activitySettleTicks = 0,
+        activityDismissTicks = 0,
         reopenAfterTodo = 0,
         sawUnhandledRowRed = false,
         sawGatedKnownRowRed = false,
@@ -2573,6 +2574,7 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.warehouseHandTapped = false
         qqDaily.activityClaimed = false
         qqDaily.activitySettleTicks = 0
+        qqDaily.activityDismissTicks = 0
         qqDaily.reopenAfterTodo = 0
         qqDaily.sawUnhandledRowRed = false
         qqDaily.sawGatedKnownRowRed = false
@@ -2629,6 +2631,7 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.warehouseHandTapped = false
             qqDaily.activityClaimed = false
             qqDaily.activitySettleTicks = 0
+            qqDaily.activityDismissTicks = 0
             qqDaily.sawUnhandledRowRed = false
             qqDaily.waitTicks = 0
             return sQqDailyAct
@@ -2656,14 +2659,18 @@ function M.register(rt, tracker, anchors, opts)
         end
         local prevClaims = qqDaily.claims
         resetQqDaily()
+        local emptyStreak = 0
         if prevClaims > 0 then
             w62.resetQqDailyEmptyStreak(r)
+        else
+            emptyStreak = tonumber(nav.persistGet(r, "qq_daily_empty_streak")) or 0
         end
         local cdSec = prevClaims > 0 and 900 or 300
         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
         r.trace("qq_daily_sweep_done", {
             claimed = prevClaims,
             cooldownSec = cdSec,
+            emptyStreak = emptyStreak,
             reason = prevClaims > 0 and "claimed" or "qq_tab_standby",
         })
         return hubState
@@ -2682,18 +2689,19 @@ function M.register(rt, tracker, anchors, opts)
         local delay = tracker.actionDelayMs
         if not nav.isQuickQueueOpen(r, anchors) then
             -- Absorb drawer slide-in animation latency (up to 4 settle ticks ~1.6s) after `qq_daily_open_drawer`
-            -- instead of prematurely bouncing to `autoloop_hub` while leaving the drawer open!
-            if qqDaily.openTries > 0 and qqDaily.todoTaps == 0 and qqDaily.claims == 0 and qqDaily.openSettleTicks < 4 then
+            -- (both initial open AND multi-row reopens) instead of prematurely bouncing to `autoloop_hub`!
+            if qqDaily.openTries > 0 and qqDaily.openSettleTicks < 4 then
                 qqDaily.openSettleTicks = qqDaily.openSettleTicks + 1
                 r.heartbeat("qq_daily_open_settle")
                 r.sleep(400)
                 return
             end
             local taps = qqDaily.todoTaps
-            -- Wave 56.92 (Ops Wave 57 / ISS-06162e19): Tapping `btn_qq_daily_todo_claim_green` on `仓库补给` pans to
-            -- Warehouse with `tutorial_hand_dl` -> opens free chest celebration (`warehouse_supply_reward_girl`).
-            -- Complete the chest tap + overlay dismissal inline and re-open Quick-Queue ONCE (`reopenAfterTodo < 1`)
-            -- if `hud_quick_queue_tab_red` stays lit so `仓库补给` NEVER starves `竞技场 挑战次数` for 15 minutes!
+            -- Wave 56.92 + Wave 56.102 (Ops Wave 57/67 / ISS-06162e19 + ISS-fc52ca88): Tapping
+            -- `btn_qq_daily_todo_claim_green` on `仓库补给` pans to Warehouse with `tutorial_hand_dl` -> opens free
+            -- chest celebration (`warehouse_supply_reward_girl`). Complete the chest tap + overlay dismissal inline and
+            -- re-open Quick-Queue up to 3 times (`reopenAfterTodo < 3`) while `hud_quick_queue_tab_red` stays lit so
+            -- concurrent free daily rows (`每日活跃激励` + `仓库补给` + `丰盛的招待` + `灯塔情报`) all sweep cleanly!
             if taps > 0 and anchors.warehouse_supply_reward_girl
                 and r.exists("warehouse_supply_reward_girl", { quiet = true }) then
                 r.tap(720, 450, {
@@ -2717,7 +2725,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if taps > 0 and nav.isInCity(r, anchors) and qqDaily.warehouseHandTapped
-                and qqDaily.reopenAfterTodo < 1 and nav.hasQuickQueueRedDot(r, anchors) then
+                and qqDaily.reopenAfterTodo < 3 and nav.hasQuickQueueRedDot(r, anchors) then
                 qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
                 qqDaily.openTries = 0
                 qqDaily.enterWaitTicks = 0
@@ -2725,22 +2733,26 @@ function M.register(rt, tracker, anchors, opts)
                 qqDaily.switchTries = 0
                 qqDaily.scrollDownTries = 0
                 qqDaily.warehouseHandTapped = false
+                qqDaily.activityDismissTicks = 0
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_warehouse", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                 return sQqDailyEnter
             end
-            -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 `phone` `每日活跃激励`): Tapping `btn_qq_daily_todo_claim_green`
-            -- on `每日活跃激励 可领取` opens the `活跃激励` subscreen (`alliance_activity_screen_marker`) with a 100%
-            -- FREE golden `个人活跃激励宝箱` card (`btn_alliance_activity_personal_chest_gold`, 0 paid buttons on screen!).
+            -- Wave 56.92 + Wave 56.102 (Ops Wave 57/67 / ISS-06162e19 + mumu1:ISS-fc52ca88 `每日活跃激励`): Tapping
+            -- `btn_qq_daily_todo_claim_green` on `每日活跃激励 可领取` opens the `活跃激励` subscreen
+            -- (`alliance_activity_screen_marker`) with a 100% FREE golden `个人活跃激励宝箱` card
+            -- (`btn_alliance_activity_personal_chest_gold`, `attach="bottom"`, 0 paid buttons on screen!).
             -- Allow 1 bounded settle tick before exiting `activity_no_claimable`, claim inline (emitting
-            -- `qq_daily_todo_claimed` + incrementing `bankEmbassyActions` ONLY on confirmed tap!), exit cleanly via
-            -- `<` / `key:back`, and re-open Quick-Queue ONCE (`reopenAfterTodo < 1`) so remaining rows are not starved!
+            -- `qq_daily_todo_claimed` + incrementing `bankEmbassyActions` ONLY on confirmed tap!), dismiss any
+            -- post-claim celebration overlay inline (`activityDismissTicks < 2`), exit cleanly via `<` / `key:back`,
+            -- and re-open Quick-Queue up to 3 times (`reopenAfterTodo < 3`) so sibling free rows are never starved!
             if taps > 0 and anchors.alliance_activity_screen_marker
                 and r.exists("alliance_activity_screen_marker", { quiet = true }) then
                 if not qqDaily.activityClaimed and anchors.btn_alliance_activity_personal_chest_gold
                     and r.tapAnchor("btn_alliance_activity_personal_chest_gold", { quiet = true, afterMs = delay + 750 }) then
                     qqDaily.activityClaimed = true
                     qqDaily.activitySettleTicks = 0
+                    qqDaily.activityDismissTicks = 0
                     qqDaily.claims = qqDaily.claims + 1
                     summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
                     r.resetStagnation()
@@ -2758,7 +2770,7 @@ function M.register(rt, tracker, anchors, opts)
                 if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_exit_alliance_activity" }) then
                     r.key("back", { afterMs = delay + 650 })
                 end
-                if qqDaily.activityClaimed and qqDaily.reopenAfterTodo < 1 then
+                if qqDaily.activityClaimed and qqDaily.reopenAfterTodo < 3 then
                     qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
                     qqDaily.openTries = 0
                     qqDaily.enterWaitTicks = 0
@@ -2767,6 +2779,7 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.scrollDownTries = 0
                     qqDaily.activityClaimed = false
                     qqDaily.activitySettleTicks = 0
+                    qqDaily.activityDismissTicks = 0
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_activity", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                     return sQqDailyEnter
@@ -2788,8 +2801,30 @@ function M.register(rt, tracker, anchors, opts)
                 })
                 return hubState
             end
-            -- Wave 56.80: Tapping `btn_qq_daily_todo_claim_green` on `探险挂机收益 已达上限` jumps straight to Explore Hub;
-            -- hand off directly into `sExploreEnter` to harvest the capped idle chest cleanly instead of bouncing back!
+            -- Wave 56.102 (Ops Wave 67): Bounded inline reward-celebration overlay dismissal after claiming
+            -- `btn_alliance_activity_personal_chest_gold`, so a post-claim celebration popup never dumps `活跃激励`
+            -- onto `autoloop_hub` or skips `qq_daily_reopen_after_activity`!
+            if qqDaily.activityClaimed
+                and not nav.isInCity(r, anchors)
+                and not (anchors.alliance_activity_screen_marker and r.exists("alliance_activity_screen_marker", { quiet = true }))
+                and (qqDaily.activityDismissTicks or 0) < 2 then
+                qqDaily.activityDismissTicks = (qqDaily.activityDismissTicks or 0) + 1
+                r.tap(720, 450, {
+                    attach = "top",
+                    label = "qq_daily_activity_reward_dismiss",
+                    afterMs = delay + 550,
+                })
+                r.resetStagnation()
+                r.trace("qq_daily_activity_reward_dismissed", {
+                    claims = qqDaily.claims,
+                    ticks = qqDaily.activityDismissTicks,
+                })
+                return
+            end
+            -- Wave 56.80 + Wave 56.102 (Ops Wave 67 / mumu2 193755_2821): Tapping `btn_qq_daily_todo_claim_green`
+            -- on `探险挂机收益 已达上限` jumps straight to Explore Hub; hand off directly into `sExpEnter` (fixing
+            -- undeclared global typo `sExploreEnter`!) and arm ephemeral `tracker.qqExploreChestCapped = true` + clear
+            -- stale `explore_chest_empty_until_ts` so VIP1 7h-capped chests harvest cleanly instead of skipping on 8h!
             if taps > 0 and allowExplore and isPolicyModuleEnabled(r, "explore")
                 and not nav.isArenaScreen(r, anchors)
                 and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
@@ -2798,9 +2833,11 @@ function M.register(rt, tracker, anchors, opts)
                 w62.resetQqDailyEmptyStreak(r)
                 resetQqDaily()
                 clearCooldown("explore")
+                nav.persistDelete(r, "explore_chest_empty_until_ts")
+                tracker.qqExploreChestCapped = true
                 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                 r.trace("qq_daily_handoff", { target = "explore", claimed = confirmed })
-                return sExploreEnter
+                return sExpEnter
             end
             -- Wave 56.88 (Ops Wave 53 / mumu2_205439): Tapping `btn_qq_daily_todo_claim_green` on `每日活跃激励` jumps
             -- straight onto `missions_header_daily` even when all mission rows are already claimed! Hand off ONLY if a
@@ -2929,6 +2966,7 @@ function M.register(rt, tracker, anchors, opts)
             })
             return hubState
         end
+        qqDaily.openTries = 0
         qqDaily.openSettleTicks = 0
         -- If a previous `btn_qq_daily_todo_claim_green` tap completed instantly WITHOUT closing the Quick-Queue
         -- drawer, confirm that claim now!
@@ -3240,8 +3278,11 @@ function M.register(rt, tracker, anchors, opts)
         local unhandledRed = qqDaily.sawUnhandledRowRed == true
         local gatedKnownRowRed = qqDaily.sawGatedKnownRowRed == true
         local gatedReason = qqDaily.gatedReason
+        local emptyStreak = 0
         if finalClaimed > 0 then
             w62.resetQqDailyEmptyStreak(r)
+        else
+            emptyStreak = tonumber(nav.persistGet(r, "qq_daily_empty_streak")) or 0
         end
         local cdSec = finalClaimed > 0 and 900 or 1800
         -- Wave 56.94 (Ops Wave 59 / mumu1 afaa): Emit canonical `daily_standby` when only known gated rows
@@ -3257,6 +3298,7 @@ function M.register(rt, tracker, anchors, opts)
             gatedKnownRowRed = gatedKnownRowRed,
             gatedReason = gatedReason,
             cooldownSec = cdSec,
+            emptyStreak = emptyStreak,
             reason = doneReason,
         })
         resetQqDaily()

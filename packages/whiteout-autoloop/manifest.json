@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.101（Wave 56.101 Ops Wave 66：mumu1 2f7c 学院进树节点直交/关窗/离城稳帧 + b431 邮件详情子屏回退领取 + mumu2:ISS-f480eae4 情报确认阻塞阶梯退避 240→900s 与同切片零倒置采集解锁 + mumu1 e256/d1cc 情报满队列 5 阶 1800s 冷却同步与回城 3 拍云雾稳帧；524 锚点、53/53 套件 373/373 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.101",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.102（Wave 56.102 Ops Wave 67：mumu1:ISS-fc52ca88 + mumu2_201310_28dc 活跃激励金箱 attach=bottom 三端修复 3/3 TP 0/2,132 FP + qq_daily_sweep 多行重开 <3 与领奖庆祝弹窗内联关闭 + mumu2 193755_2821 sExploreEnter->sExpEnter 拼写根治与 VIP1 7h 满箱绕过 8h 冷却；524 锚点、54/54 套件 379/379 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.102",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.101（Wave 56.101 Ops Wave 66 candidate：524 锚点，53/53 套件 373/373 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 66 (v1.50.101): (1) mod_research loop_research_enter node-modal direct handoff, non-City modal dismiss without phase advance (research_enter_dismiss_modal), & 2-tick non-City open settle (research_open_settle) + mod_daily loop_mail_claim Mail detail subscreen back-out (daily_mail_detail_back); (2) mumu2:ISS-f480eae4 escalating intel_march_confirm_blocked_streak ({240,480,720,900}, clean-completion & QA reset) + zero-inversion same-slice gather unblock (tracker.intelRanThisSlice + gather_unlocked_after_intel_confirm_blocked, firstIntelIndex < firstGatherDispatchIndex, gatherBeforeIntel=0); (3) mumu1 intel_march_queue_full 5th-tier 1800s + onQueueFull cooldownSec sync on intel_march_queue_full_exit + 3-tick World->City cloud-wipe settle (intel_city_return_settle). 524 anchors, 53/53 suites 373/373 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.102（Wave 56.102 Ops Wave 67 candidate：524 锚点，54/54 套件 379/379 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 67 (v1.50.102): (1) mumu1:ISS-fc52ca88 & mumu2_201310_28dc btn_alliance_activity_personal_chest_gold attach=center->bottom (3/3 TP score=1.0 across 1440x3200/1440x2560/720x1280, 0/2,012 + 0/120 golden_corpus = 0.00% FP), qqDaily.reopenAfterTodo cap <1-><3 (both warehouse & activity + openTries reset on drawer open), bounded inline activity reward celebration dismissal (activityDismissTicks<2, safe top-center (720,450), qq_daily_activity_reward_dismissed), uniform emptyStreak telemetry; (2) mumu2 193755_2821 sExploreEnter->sExpEnter typo fix + explore_chest_empty_until_ts delete + ephemeral tracker.qqExploreChestCapped one-shot bypass in mod_exploration sHub (explore_chest_qq_capped_override, cleared on claim/empty/close/resetFlow). 524 anchors, 54/54 suites 379/379 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1610,7 +1610,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796845363228,
+    "verifiedAt": 1796849799621,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1619,15 +1619,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1430876,
-      "uncompactedBytes": 2441971,
-      "savedBytes": 1011095,
-      "savedPct": 41.4,
-      "jsonPayloadBytes": 1431890,
+      "rawBytes": 1432339,
+      "uncompactedBytes": 2444715,
+      "savedBytes": 1012376,
+      "savedPct": 41.41,
+      "jsonPayloadBytes": 1433353,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 68.28,
+      "utilizationPct": 68.35,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1659,9 +1659,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261209_200351_7347",
-    "promotedAt": "2026-12-09T20:13:06.816Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 66 v1.50.101 independently verified across 7 live candidate cycles on mumu1 1440x2560 (mumu1_20261209_194856_2c30 + ff93, 15402->15402d) & mumu2 720x1280 (mumu2_20261209_195850_8118 + 200351_7347 + 200657_76cd, 19175->19245d, ISS-f480eae4 resolved, intelBeforeGather=true gatherBeforeIntel=false); 0 issues, 0 spend"
+    "verifiedRunId": "mumu1_20261209_210012_53fb",
+    "promotedAt": "2026-12-09T21:13:27.587Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues."
   }
 }
