@@ -524,6 +524,43 @@ function M.register(rt, tracker, anchors, opts)
     local slicePeriodicBudgetEnabled = (opts.disableSlicePeriodicBudget ~= true)
         and (not soloMod or isAutoloopWave40Solo)
         and (maxSlicePeriodicSec > 0)
+    -- Wave 56.96 (Ops Wave 61): Compact Wave 61 slice-budget & currency-skip state (single table local for Lua 5.2 200-local hygiene).
+    local w61 = {
+        maxSliceIntelSec = tonumber(opts.maxSliceIntelSec) or 60,
+        minSliceIntelRemainRounds = tonumber(opts.minSliceIntelRemainRounds) or 15,
+        sliceMaxRounds = tonumber(opts.maxRounds) or 0,
+        intelLateDeferredTraced = false,
+        accelOpsCurrencySkippedTraced = false,
+        sliceIntelBudgetEnabled = (opts.disableSliceIntelBudget ~= true)
+            and (not soloMod or isAutoloopWave40Solo)
+            and ((tonumber(opts.maxSliceIntelSec) or 60) > 0),
+    }
+    local function checkIntelLateSlice(r, lane)
+        if not w61.sliceIntelBudgetEnabled then
+            return false
+        end
+        local curRd = tracker.totalRounds or 0
+        local elapsed = getSliceElapsedSec()
+        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
+        local isLate = (elapsed >= w61.maxSliceIntelSec)
+            or (w61.sliceMaxRounds >= 35 and remRounds < w61.minSliceIntelRemainRounds)
+        if isLate and lane and not w61.intelLateDeferredTraced then
+            w61.intelLateDeferredTraced = true
+            r.trace("intel_late_slice_deferred", {
+                source = lane,
+                elapsedSec = elapsed,
+                limitSec = w61.maxSliceIntelSec,
+                round = curRd,
+                remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    local function hasVisibleClaimableQuestReward(r)
+        return (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
+            or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true }))
+            or false
+    end
     local sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0
     tracker.sliceStartHits = sliceStartHits
     tracker.reconnectTapsInSlice = 0
@@ -587,6 +624,7 @@ function M.register(rt, tracker, anchors, opts)
         missions = "daily_missions",
         research = "academy_research",
         mobilization = "mobilization",
+        accel_ops = "accel_ops",
     }
     local function isPolicyModuleEnabled(r, key)
         local polKey = POLICY_MODULE_KEY_MAP[key] or key
@@ -960,6 +998,64 @@ function M.register(rt, tracker, anchors, opts)
         end
     end
 
+    -- Wave 56.96 (Ops Wave 61 QA Tooling Alignment / ESC-132): Honor candidate-only `SKILL_PARAMS.qaClearCooldownModules`
+    -- via `rt.shouldClearQaCooldown` on persisted `autoloop_cooldowns` & module-specific lock keys so live QA runs can
+    -- re-test targeted modules cleanly. Strictly no-op when `qaClearCooldownModules` is unset / on `stable`.
+    if type(rt.shouldClearQaCooldown) == "function"
+        and type(_G.SKILL_PARAMS) == "table"
+        and type(_G.SKILL_PARAMS.qaClearCooldownModules) == "table" then
+        local qaAliases = {
+            accel_ops = { "accel_ops" },
+            research = { "research", "academy_research" },
+            intel = { "intel", "lighthouse_intel" },
+            gather = { "gather", "world_gather" },
+            guide = { "guide", "guide_progression" },
+            furnace = { "furnace", "furnace_climb" },
+            troops = { "troops", "quick_troops_and_barracks" },
+            alliance = { "alliance", "alliance_pipeline" },
+            explore = { "explore", "exploration" },
+            hero = { "hero", "hero_hall_and_recruit" },
+            events = { "events", "regular_events" },
+            missions = { "missions", "daily_missions" },
+            chief_orders = { "chief_orders" },
+            arena = { "arena", "arena_daily_free" },
+            truck = { "truck", "truck_escort" },
+            mobilization = { "mobilization" },
+        }
+        local qaExtraLocks = {
+            intel = { "intel_empty_until_ts", "intel_cleared_until_ts", "intel_stamina_low_until_ts" },
+            research = { "research_busy_until_ts", "research_prereq_locked_until_ts_v2", "research_academy_jump_cooldown_ts" },
+            guide = { "guide_construction_busy_until_ts", "guide_explore_blocked_until_ts", "guide_world_quest_needs_march_until_ts" },
+            furnace = { "construction_busy_until_ts", "furnace_prereq_troops_hold_until_ts" },
+            troops = { "troops_busy_until_ts", "furnace_prereq_troops_hold_until_ts" },
+            gather = { "march_queue_full_until_ts" },
+            explore = { "explore_defeat_until_ts", "explore_chest_empty_until_ts" },
+            arena = { "arena_daily_done_until_ts" },
+            truck = { "truck_cooldown_until_ts", "truck_done_ts" },
+        }
+        for shortKey, aliases in pairs(qaAliases) do
+            local cleared = false
+            for i = 1, #aliases do
+                if rt.shouldClearQaCooldown(aliases[i]) then
+                    cleared = true
+                end
+            end
+            if cleared then
+                setPersistedCooldown(shortKey, nil)
+                clearEmptyLock(shortKey, true)
+                for i = 1, #aliases do
+                    nav.persistDelete(rt, "cond_cd:" .. aliases[i])
+                end
+                local extras = qaExtraLocks[shortKey]
+                if type(extras) == "table" then
+                    for j = 1, #extras do
+                        nav.persistDelete(rt, extras[j])
+                    end
+                end
+            end
+        end
+    end
+
     local restoredPersistedSummary = nil
     if persistCooldowns then
         local nowTs = os.time()
@@ -1092,7 +1188,7 @@ function M.register(rt, tracker, anchors, opts)
                 nav.persistSet(rt, "guide_construction_busy_until_ts", curUntil)
             end
             nav.persistDelete(rt, "guide_world_quest_needs_march_until_ts")
-            markCooldown("guide", 75, math.min(remSec, 240))
+            markCooldown("guide", math.max(75, math.floor(remSec / 2)), remSec)
         end
         markCooldown("furnace", (tracker.speedupsExhausted or not buildSpAllowed) and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
         standbyWokenInSlice["furnace"] = true
@@ -3794,7 +3890,10 @@ function M.register(rt, tracker, anchors, opts)
             r.resetStagnation()
             return dispatchTo(r, "rank_resume", sRankEnter, "rank", 3600, 43200)
         end
-        if checkCitySubscreen and allowTruck and isReady("truck") and modTruck.isAnyTruckScreen(r, anchors) then
+        if checkCitySubscreen and allowTruck and isReady("truck")
+            and not (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+            and not select(1, modTruck.isSpendHazardPresent(r, anchors))
+            and modTruck.isAnyTruckScreen(r, anchors) then
             r.resetStagnation()
             return dispatchTo(r, "truck_resume", sTruckEnter, "truck", 1800, 14400)
         end
@@ -4203,11 +4302,15 @@ function M.register(rt, tracker, anchors, opts)
                     round = currentRound(),
                 })
                 if intelReadyNow then
-                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    if not checkIntelLateSlice(r, "shortage_wake") then
+                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    end
                 elseif canWakeIntelForGatherDeferral(r) then
-                    clearCooldown("intel")
-                    r.trace("intel_deadlock_wake_for_gather", { lane = "shortage_wake", reason = "stale_intel_cd_without_cleared_marker" })
-                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    if not checkIntelLateSlice(r, "shortage_wake") then
+                        clearCooldown("intel")
+                        r.trace("intel_deadlock_wake_for_gather", { lane = "shortage_wake", reason = "stale_intel_cd_without_cleared_marker" })
+                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    end
                 end
             else
                 r.trace("gather_priority_dispatch", {
@@ -4281,6 +4384,7 @@ function M.register(rt, tracker, anchors, opts)
         -- is active, defer cleanly without wasting an empty World visit until a march slot frees up.
         local guideBlockedOnMarchFull = isGuideWorldQuestNeedsMarch() and marchQueueFullLocked
         if allowGuide and isReady("guide") and not guideBlockedOnMarchFull
+            and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r))
             and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
                     and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
@@ -4303,11 +4407,15 @@ function M.register(rt, tracker, anchors, opts)
                     round = currentRound(),
                 })
                 if intelReadyNow then
-                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    if not checkIntelLateSlice(r, "fairness") then
+                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    end
                 elseif canWakeIntelForGatherDeferral(r) then
-                    clearCooldown("intel")
-                    r.trace("intel_deadlock_wake_for_gather", { lane = "fairness", reason = "stale_intel_cd_without_cleared_marker" })
-                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    if not checkIntelLateSlice(r, "fairness") then
+                        clearCooldown("intel")
+                        r.trace("intel_deadlock_wake_for_gather", { lane = "fairness", reason = "stale_intel_cd_without_cleared_marker" })
+                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    end
                 end
             else
                 r.trace("gather_priority_dispatch", {
@@ -4413,9 +4521,11 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) FIRST, then World Map Resource Gathering (`野外采集`) ONLY after
-        -- stamina tasks are cleared/depleted (Wave 56.79 / ISS-0f8fdb46)!
+        -- stamina tasks are cleared/depleted (Wave 56.79 / ISS-0f8fdb46); Wave 56.96 adds late-slice guard (`intel_late_slice_deferred`)!
         if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
-            return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+            if not checkIntelLateSlice(r, "priority_2e") then
+                return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+            end
         end
 
         if gatherBaseReady then
@@ -4428,11 +4538,15 @@ function M.register(rt, tracker, anchors, opts)
                     round = currentRound(),
                 })
                 if intelReadyNow then
-                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    if not checkIntelLateSlice(r, "priority_2e") then
+                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    end
                 elseif canWakeIntelForGatherDeferral(r) then
-                    clearCooldown("intel")
-                    r.trace("intel_deadlock_wake_for_gather", { lane = "priority_2e", reason = "stale_intel_cd_without_cleared_marker" })
-                    return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    if not checkIntelLateSlice(r, "priority_2e") then
+                        clearCooldown("intel")
+                        r.trace("intel_deadlock_wake_for_gather", { lane = "priority_2e", reason = "stale_intel_cd_without_cleared_marker" })
+                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                    end
                 end
             else
                 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
@@ -4440,7 +4554,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Main / Chapter / Building Quest progression (teleports directly to Embassy/Furnace/prereq buildings!)
-        if allowGuide and not exploreDefeatLocked and isReady("guide") then
+        if allowGuide and not exploreDefeatLocked and isReady("guide")
+            and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r)) then
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
@@ -4560,10 +4675,27 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.60 (N_accel_ops / ISS-ae4942b2): Low-overhead 30m–60m periodic 4-Line Free Speedup Orchestrator
-        -- (Hospital -> Build -> Research -> Troops; Quick-Queue gated with `rt.persist` cooldown so core F25 loops stay healthy!).
-        if allowAccelOps and isReady("accel_ops") and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "accel_ops", sAccelOpsEnter, "accel_ops", 900, 1800)
+        -- Wave 56.60 (N_accel_ops / ISS-ae4942b2) + Wave 56.96 (Ops Wave 61 / ESC-143):
+        -- Hub pre-dispatch gate honoring `accel_ops` `params.skipWhenCurrencyDenied` paired with
+        -- `modAccelOps.isAnySpeedupLineAllowed`: skips silently at hub (zero empty dispatch, zero persisted cooldown)
+        -- while all speedup lines are denied in `gmide.economy.json`, auto-resuming immediately if any speedup is re-enabled!
+        if allowAccelOps and isPolicyModuleEnabled(r, "accel_ops") and isReady("accel_ops")
+            and nav.hasQuickQueueTab(r, anchors) then
+            if modAccelOps.shouldSkipForDeniedCurrency(r, "accel_ops") then
+                cooldowns["accel_ops"] = currentRound() + 60
+                if not w61.accelOpsCurrencySkippedTraced then
+                    w61.accelOpsCurrencySkippedTraced = true
+                    r.trace("module_condition_skipped", {
+                        module = "accel_ops",
+                        reason = "economy_policy_denied",
+                        currency = "speedup.*",
+                        skipWhenCurrencyDenied = true,
+                        gated = true,
+                    })
+                end
+            else
+                return dispatchTo(r, "accel_ops", sAccelOpsEnter, "accel_ops", 900, 1800)
+            end
         end
 
         -- Wave 56.61 (N_favorites / ISS-d710ef55): Low-overhead 4h periodic Wilderness Bookmarks (`收藏夹`) check!
@@ -4662,8 +4794,10 @@ function M.register(rt, tracker, anchors, opts)
             local guideDefeatAllowed = hasQuestScroll and (not isGuideExploreBlocked()) or (not exploreDefeatLocked)
             local guideConstructionBlocked = isGuideConstructionBusyLocked()
             local guideMarchBlocked = isGuideWorldQuestNeedsMarch() and marchQueueFullLocked
+            local claimableQuestReward = hasVisibleClaimableQuestReward(r)
             consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed
-                and not guideConstructionBlocked and not guideMarchBlocked, guideEligible)
+                and (not guideConstructionBlocked or claimableQuestReward)
+                and not guideMarchBlocked, guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
@@ -4709,14 +4843,16 @@ function M.register(rt, tracker, anchors, opts)
                 and (exploreAllowStagePush or exploreChestReady),
                 exploreStandbyEligible)
             if not wildernessLocked and worldUnlocked then
-                consider("intel", allowIntel and not marchQueueFullLocked, true)
+                consider("intel", allowIntel and not marchQueueFullLocked and not checkIntelLateSlice(r, "standby_wake"), true)
                 consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked
                     and not deferGatherForStamina, true)
             end
 
             -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist
-            -- Wave 56.79 (ISS-a715c8c2): NEVER wake `furnace` during `constructionBusyLocked` when `speedup.build` is
-            -- policy-denied (which previously forced a useless 2-click Quick-Queue open->close on every slice!).
+            -- Wave 56.79 (ISS-a715c8c2) + Wave 56.96 (Ops Wave 61 / phone_effb & ISS-4e0e273d):
+            --   - NEVER wake `furnace` during `constructionBusyLocked` when `speedup.build` is policy-denied.
+            --   - NEVER wake `guide` during `constructionBusyLocked` UNLESS a claimable quest reward banner is visibly
+            --     detected on the quest scroll (eliminates 24/24 repeated `modal_hire_builder_queue` busy-lock churn!).
             local buildSpeedupAllowedNow = type(r.canSpend) == "function"
                 and select(1, r.canSpend("speedup.build", {
                     edgeId = "edge:speedup.build->building_upgrade",
@@ -4726,7 +4862,9 @@ function M.register(rt, tracker, anchors, opts)
                 if buildSpeedupAllowedNow then
                     consider("furnace", allowFurnaceClimb, furnaceEligible)
                 end
-                consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed and not guideMarchBlocked, guideEligible)
+                if claimableQuestReward then
+                    consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed and not guideMarchBlocked, guideEligible)
+                end
             end
 
             if #candidates > 0 then

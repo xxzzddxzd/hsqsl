@@ -267,6 +267,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
             tracker._dismissSettleRound = -1
             tracker.lastBackOrCloseReason = "dismiss_modal_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
+            tracker.lastInterruptActionRound = curRound
         end
         r.key("back", { afterMs = opts.keyAfterMs or (delay + 900) })
         local fields = {
@@ -345,6 +346,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         tracker._dismissSettleRound = curRound
         tracker.lastBackOrCloseReason = reason
         tracker.lastBackOrCloseOutcome = "tap"
+        tracker.lastInterruptActionRound = curRound
     end
     local fields = {
         reason = reason,
@@ -1423,14 +1425,16 @@ function M.tapQuickQueueEdgeFallback(r, delay, opts)
     local label = opts.label or "qq_edge_fallback_tap"
     local tx = 38
     local dy = 0
-    local dur = 50
+    local dur = 60
     if attempt == 2 then
-        tx = 46
+        -- Wave 56.96 (Ops Wave 61 / phone_20261209_121729_60d7): Keep retry strictly inside [34..42] interior
+        -- instead of drifting out to x=46..48 outer bevel (where phone missed 3/4 times!).
+        tx = 36
         dur = 90
     elseif attempt >= 3 then
-        tx = 42
-        dy = -40
-        dur = 100
+        tx = 40
+        dy = -25
+        dur = 110
     end
     local isTall = M.isTall20x9Screen()
     local baseY = isTall and (1490 + dy) or (1100 + dy)

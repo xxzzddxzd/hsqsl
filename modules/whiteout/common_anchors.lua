@@ -3737,12 +3737,14 @@ M.CITY_OPS = {
     },
     -- Wave 56.35 (ISS-52bb0822 / 1e62): Widen upper Y 1380 -> 1260 so 16:9 Quick-Queue red dot at y=1008 matches!
     -- Verified 21/21 mumu1 1440x2560 City HUD frames at (56, 1008), score=1.00, 0/229 FPs across 250 PNGs!
+    -- Wave 56.96 (Ops Wave 61 / phone_20261209_121729_60d7): Shift tapOffset X -28 -> -17 so 1440w taps land at
+    -- x≈38..40 (720w x≈20), strictly clear of Android/MIUI's 0..30px left-edge back-gesture exclusion zone!
     hud_quick_queue_tab_red = {
         mainColor = "0xFF1E1F",
         offsets = "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF",
         region = { 0, 1260, 90, 1545 },
         similarity = 88,
-        tapOffset = { -28, 93 },
+        tapOffset = { -17, 93 },
         attach = "left",
     },
     -- Wave 56.76 (Ops Wave 41): Left-edge Quick-Queue tab with red dot under `-50°C` blizzard ice-frost vignette
@@ -3770,7 +3772,7 @@ M.CITY_OPS = {
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -28, 70 },
+        tapOffset = { -19, 70 },
         capture = { 1440, 3200 },
         attach = "left",
     },

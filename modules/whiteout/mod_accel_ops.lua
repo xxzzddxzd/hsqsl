@@ -246,6 +246,28 @@ function M.isAnySpeedupLineAllowed(r, context)
     return false, nil, lastReason, lastMeta, lastNode, lastEdge
 end
 
+-- Wave 56.96 (Ops Wave 61 / ESC-143): Declarative hub pre-dispatch helper honoring `accel_ops`
+-- `params.skipWhenCurrencyDenied` (default true) paired with `M.isAnySpeedupLineAllowed`:
+-- skips silently at `autoloop_hub` while all 5 speedup categories are denied in `gmide.economy.json`
+-- (eliminating empty `accel_ops` dispatches) and auto-resumes immediately once any speedup line is re-enabled!
+function M.shouldSkipForDeniedCurrency(r, context)
+    local skipParam = true
+    if r and type(r.getModuleParam) == "function" then
+        local v = r.getModuleParam("accel_ops", "skipWhenCurrencyDenied", true)
+        if v == false then
+            skipParam = false
+        end
+    end
+    if not skipParam then
+        return false, nil
+    end
+    local anyAllowed, _, denyReason, _, denyNode, denyEdge = M.isAnySpeedupLineAllowed(r, context or "accel_ops")
+    if anyAllowed then
+        return false, nil
+    end
+    return true, denyReason or "policy_denied", denyNode, denyEdge
+end
+
 -- Selects highest-priority active queue from Tab 1 (`城镇`) Quick-Queue snapshot:
 --   Priority 1: Hospital (handled directly via Hospital active check / City HUD bubble)
 --   Priority 2: Construction / Furnace (`builder1 == "busy"`)

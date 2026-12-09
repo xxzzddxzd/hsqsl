@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-09T07:58:27.668Z",
+  "updatedAt": "2026-12-09T12:37:46.613Z",
   "updatedBy": "gmide-script-engineer",
-  "reason": "Ops Wave 59 (v1.50.94): Gate alliance.shop pre-entry and Hub tile tap dynamically on r.canSpend(currency.alliance_coin) so denied alliance_coin never triggers empty Alliance Hub/Shop visits without a HUD red dot, preserving all 11 other operator overrides verbatim.",
+  "reason": "Ops Wave 61 (v1.50.96 / ESC-143): Set params.skipWhenCurrencyDenied=true on accel_ops (preserving enabled=true, cooldownSec=600, minQueueRemainingMin=5 and all other operator overrides verbatim) for silent hub pre-dispatch gating while all speedups are denied, auto-resuming immediately when any speedup is re-enabled.",
   "changeHistory": [
     {
       "timestamp": "2026-12-07T06:31:31.876Z",
@@ -142,6 +142,52 @@
           "maxShopBuys": 6
         }
       }
+    },
+    {
+      "timestamp": "2026-12-09T12:37:46.286Z",
+      "updatedBy": "gmide-script-engineer",
+      "reason": "Ops Wave 61 (v1.50.96 / ESC-143): Set params.skipWhenCurrencyDenied=true on alliance.shop (preserving enabled=true, cooldownSec=43200, maxShopBuys=6 and all other operator overrides verbatim) for non-disabling economy-policy gating with automatic resume when currency.alliance_coin is re-enabled.",
+      "action": "update",
+      "moduleKey": "alliance.shop",
+      "policyHash": "806e911f651d3923",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 43200,
+        "params": {
+          "maxShopBuys": 6
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 43200,
+        "params": {
+          "maxShopBuys": 6,
+          "skipWhenCurrencyDenied": true
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-09T12:37:46.613Z",
+      "updatedBy": "gmide-script-engineer",
+      "reason": "Ops Wave 61 (v1.50.96 / ESC-143): Set params.skipWhenCurrencyDenied=true on accel_ops (preserving enabled=true, cooldownSec=600, minQueueRemainingMin=5 and all other operator overrides verbatim) for silent hub pre-dispatch gating while all speedups are denied, auto-resuming immediately when any speedup is re-enabled.",
+      "action": "update",
+      "moduleKey": "accel_ops",
+      "policyHash": "57350fcb888b7c7f",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 600,
+        "params": {
+          "minQueueRemainingMin": 5
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 600,
+        "params": {
+          "minQueueRemainingMin": 5,
+          "skipWhenCurrencyDenied": true
+        }
+      }
     }
   ],
   "modules": {
@@ -176,9 +222,10 @@
       "enabled": true,
       "cooldownSec": 43200,
       "params": {
-        "maxShopBuys": 6
+        "maxShopBuys": 6,
+        "skipWhenCurrencyDenied": true
       },
-      "customConditionNoteZh": "动态联检经济策略 r.canSpend(currency.alliance_coin)：当联盟币被 gmide.economy.json 禁止消费时，主城无联盟红点严禁因商店窗口进入联盟中心，且联盟中心内直接跳过商店入口零点击；仅当允许联盟币消费且满足 12h 周期冷却时方兑换白名单加速。"
+      "customConditionNoteZh": "动态联检经济策略 r.canSpend(currency.alliance_coin) 与 skipWhenCurrencyDenied=true：当联盟币被 gmide.economy.json 禁止消费时，主城无联盟红点严禁因商店窗口进入联盟中心，且联盟中心内直接跳过商店入口零点击；恢复允许消费且满足 12h 周期冷却时自动恢复兑换白名单加速。"
     },
     "world_gather": {
       "enabled": true,
@@ -225,6 +272,15 @@
       "enabled": true,
       "cooldownSec": 1800,
       "customConditionNoteZh": "仅当主城常规活动红点激活且超过 30 分钟检查冷却（1800s）时才进入扫描免费可领与发光里程碑宝箱；进入确认无免费可领或仅剩付费/耗钻活动页签时至少持久化 3600s（1h→1.5h→2h）退避冷却并同步联动排行活动冷却，严禁点击任何现金或钻石付费按钮。"
+    },
+    "accel_ops": {
+      "enabled": true,
+      "cooldownSec": 600,
+      "customConditionNoteZh": "动态联检经济策略 r.canSpend(speedup.*) 与 skipWhenCurrencyDenied=true：当 gmide.economy.json 禁用全部 5 类免费加速道具（建造/研究/训练/治疗/通用）时在主城调度入口静默跳过不触发空访；任意加速线路重新放开允许后自动恢复运行。",
+      "params": {
+        "minQueueRemainingMin": 5,
+        "skipWhenCurrencyDenied": true
+      }
     }
   }
 }

@@ -457,7 +457,7 @@
     },
     {
       "name": "non_ssr_confirm_depart_modal",
-      "description": "Wave 56.80 (Ops Wave 45 / phone_05_after_depart_tap.png): Non-SSR low-quality departure warning modal (当前货车品质并非最高，请确认是否护送?) -> dryCommit taps ONLY right blue 确定 (1020,1969, clear of BtnRefresh & 取消!) -> key:back + Back arrow -> Clean City HUD",
+      "description": "Wave 56.80 + Wave 56.96 P0 (phone_05_after_depart_tap.png): Genuine 2-step departure flow — verified Truck Departure modal (truck_departure_modal_marker + truck_btn_depart_blue sets departTapped=true / dry_commit) -> non-SSR low-quality departure warning modal (当前货车品质并非最高，请确认是否护送?) taps ONLY right blue 确定 (1020,1969, clear of BtnRefresh & 取消!) -> Back arrow -> Clean City HUD",
       "advanceOnTap": true,
       "resetPersist": true,
       "expectExitStatus": [
@@ -485,6 +485,22 @@
               "offsets": "-12|-78|0x1E5C86,-87|-39|0xC4D4E3,-37|-52|0x944818,-62|0|0x0C0909,-25|-91|0x5B9FD1,-37|-13|0xD38A58",
               "x": 1152,
               "y": 2767
+            }
+          ]
+        },
+        {
+          "matches": [
+            {
+              "mainColor": "0x0673E9",
+              "offsets": "10|-62|0xFFFFFF,-42|10|0x96A4BF,41|-31|0x4EA5FC,-11|-73|0x9AE1FD,-21|-31|0x3587CE,31|0|0x73AEED",
+              "x": 1243,
+              "y": 1959
+            },
+            {
+              "mainColor": "0x4EA6FD",
+              "offsets": "-327|85|0x04398A,327|-85|0xD2E1E7,-164|-64|0x4FA5FC,245|85|0xD5E3EC,-327|-64|0x4FA5FC,-164|85|0x04398A,327|21|0x81A9E1",
+              "x": 840,
+              "y": 2445
             }
           ]
         },

@@ -218,7 +218,14 @@ local function computeTechModalRatioOcrSpec(r, px, py, m)
     }
 end
 
+local function shouldSkipAllianceShopWhenCurrencyDenied(r)
+    return readStaticParam(r, "alliance.shop", "skipWhenCurrencyDenied", true) ~= false
+end
+
 local function isAllianceShopEconomyAllowed(r)
+    if not shouldSkipAllianceShopWhenCurrencyDenied(r) then
+        return true
+    end
     if not r or type(r.canSpend) ~= "function" then
         return true
     end
@@ -1299,6 +1306,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                         module = "alliance.shop",
                         reason = "economy_policy_denied",
                         currency = "currency.alliance_coin",
+                        skipWhenCurrencyDenied = shouldSkipAllianceShopWhenCurrencyDenied(r),
                         gated = true,
                     })
                     st.skippedAnyByCondition = true

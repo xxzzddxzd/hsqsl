@@ -869,6 +869,24 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._guideWorldMarchSent = true
                 tracker.worldMarchDispatched = false
             end
+            if tracker.lastCityOpsAction == "radial_speedup_busy" then
+                -- Wave 56.96 (Ops Wave 61 / ISS-5a85aa0f mumu1_20261209_124730_bab1): Centered building radial showed
+                -- `加速` (`btn_building_radial_speedup`) while `speedup.build` is policy-denied/exhausted -> building
+                -- is already actively upgrading! Record construction busy cooldown and immediately yield cleanly!
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.resetStagnation()
+                if returnState then
+                    if type(onYield) ~= "function" and type(onConstructionBusy) == "function" then
+                        onConstructionBusy(r)
+                    end
+                    return maybeYield(r, "construction_background_yield")
+                end
+                if type(onConstructionBusy) == "function" then
+                    onConstructionBusy(r)
+                end
+                return "wait_construction"
+            end
             if tracker.lastCityOpsAction == "get_more_close_empty" then
                 r.resetStagnation()
                 r.trace("guide_resource_shortage", { source = "get_more_close_empty" })

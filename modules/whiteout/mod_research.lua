@@ -99,7 +99,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         noEligible = false,
         prereqLockedBuilderBusy = false,
         edgeFallbackTapped = false,
+        openTapped = false,
+        openSettleTicks = 0,
         triedFrostCitySwitch = false,
+        frostCitySwitchTries = 0,
         frostCitySwitchSettle = 0,
         tabStats = newTabStats(),
     }
@@ -140,7 +143,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.noEligible = false
         st.prereqLockedBuilderBusy = false
         st.edgeFallbackTapped = false
+        st.openTapped = false
+        st.openSettleTicks = 0
         st.triedFrostCitySwitch = false
+        st.frostCitySwitchTries = 0
         st.frostCitySwitchSettle = 0
         st.tabStats = newTabStats()
     end
@@ -660,7 +666,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return finish(r, "busy")
         end
 
-        -- Clean City HUD: open Left Quick-Queue Drawer (Wave 56.66: resilient to 1-frame Quick-Queue flicker on 720p!)
+        -- Clean City HUD: open Left Quick-Queue Drawer
+        -- Wave 56.96 (Ops Wave 61 / phone_20261209_121729_60d7): Check `nav.hasQuickQueueTab` EVERY tick!
+        --   (a) If the left tab ALREADY vanished after a previous open tap (`st.openTapped and not tabVisible`),
+        --       the drawer has slid/is sliding open even though `isQuickQueueOpen` hasn't matched yet -> NEVER fire
+        --       `left_edge_fallback` (which risked toggling or missing an open drawer); settle 1 tick then switch
+        --       onto Tab 1 (`城镇`) via `nav.trySwitchQuickQueueToCityTab`!
+        --   (b) While the left tab is STILL visible, try `nav.openQuickQueue` once (`x≈38`), then escalate
+        --       immediately to `tapQuickQueueEdgeFallback` (attempts 1..3 inside proven `[34..42]` interior with
+        --       firmer press) + 1 settle beat before reporting `quick_queue_unavailable`!
         if nav.isInCity(r, anchors) then
             if (st.frostCitySwitchSettle or 0) > 0 then
                 st.frostCitySwitchSettle = st.frostCitySwitchSettle - 1
@@ -668,31 +682,67 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.sleep(450)
                 return
             end
-            st.phase = st.phase + 1
-            if st.phase <= 3 and nav.hasQuickQueueTab(r, anchors) and nav.openQuickQueue(r, anchors, delay + 600) then
-                r.trace("research_open_quick_queue", { attempt = st.phase })
+            local tabVisible = nav.hasQuickQueueTab(r, anchors)
+            if st.openTapped and not tabVisible then
+                if (st.openSettleTicks or 0) < 1 then
+                    st.openSettleTicks = (st.openSettleTicks or 0) + 1
+                    r.heartbeat("research_qq_open_settle")
+                    r.sleep(500)
+                    return
+                end
+                if (st.frostCitySwitchTries or 0) < 2 then
+                    st.frostCitySwitchTries = (st.frostCitySwitchTries or 0) + 1
+                    st.triedFrostCitySwitch = true
+                    st.frostCitySwitchSettle = 1
+                    local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 550)
+                    r.resetStagnation()
+                    r.trace("research_qq_frost_city_switch", {
+                        phase = st.phase,
+                        attempt = st.frostCitySwitchTries,
+                        via = via,
+                    })
+                    return
+                end
+                st.phase = st.phase + 1
+                if st.phase >= 6 then
+                    return finish(r, "quick_queue_unavailable")
+                end
+                r.sleep(400)
                 return
             end
-            if st.phase == 3 or st.phase == 5 then
+            st.openSettleTicks = 0
+            st.phase = st.phase + 1
+            if tabVisible then
+                if st.phase == 1 and nav.openQuickQueue(r, anchors, delay + 650) then
+                    st.openTapped = true
+                    r.trace("research_open_quick_queue", { attempt = st.phase })
+                    return
+                end
+                if st.phase >= 2 and st.phase <= 4 then
+                    nav.tapQuickQueueEdgeFallback(r, delay + 700, {
+                        attempt = st.phase - 1,
+                        label = "research_open_quick_queue_edge",
+                    })
+                    st.openTapped = true
+                    st.edgeFallbackTapped = true
+                    r.resetStagnation()
+                    r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
+                    return
+                end
+                if st.phase == 5 then
+                    r.heartbeat("research_qq_open_settle")
+                    r.sleep(500)
+                    return
+                end
+            elseif st.phase == 2 or st.phase == 4 then
                 nav.tapQuickQueueEdgeFallback(r, delay + 650, {
-                    attempt = (st.phase == 3) and 1 or 2,
+                    attempt = (st.phase == 2) and 1 or 2,
                     label = "research_open_quick_queue_edge",
                 })
+                st.openTapped = true
                 st.edgeFallbackTapped = true
                 r.resetStagnation()
                 r.trace("research_open_quick_queue", { attempt = st.phase, via = "left_edge_fallback" })
-                return
-            end
-            -- Wave 56.83 (Ops Wave 48 / phone_adbd): If `left_edge_fallback` was tapped and the left tab
-            -- disappeared (`not nav.hasQuickQueueTab`) because the drawer slid open on frosted Tab 3 (`日常`),
-            -- try `nav.trySwitchQuickQueueToCityTab` once (with 1 settle beat) before bailing!
-            if st.edgeFallbackTapped and st.phase >= 4 and not st.triedFrostCitySwitch
-                and not nav.hasQuickQueueTab(r, anchors) then
-                st.triedFrostCitySwitch = true
-                st.frostCitySwitchSettle = 1
-                local _, via = nav.trySwitchQuickQueueToCityTab(r, anchors, delay + 550)
-                r.resetStagnation()
-                r.trace("research_qq_frost_city_switch", { phase = st.phase, via = via })
                 return
             end
             if st.phase >= 6 then

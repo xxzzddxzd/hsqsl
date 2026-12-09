@@ -105,6 +105,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         lastDispatchRound = -99,
         lastDispatchType = nil,
         noCardBounces = 0,
+        doneCommitted = false,
+        committedReason = nil,
+        lastWorldSwitchInterruptRound = 0,
+        interruptRetries = 0,
     }
 
     local function resetFlow()
@@ -142,6 +146,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.lastDispatchRound = -99
         st.lastDispatchType = nil
         st.noCardBounces = 0
+        st.doneCommitted = false
+        st.committedReason = nil
+        st.lastWorldSwitchInterruptRound = 0
+        st.interruptRetries = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -156,7 +164,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return false
     end
 
-    local function finishFlow(r, reason)
+    -- Wave 56.96 (Ops Wave 61 / mumu1_20261209_120105_f935): Wave 53 pre-exit commit helper so a verified
+    -- 0-pin cleared Intel map commits cooldowns & canonical `intel_done` (`reason="intel_all_claimed"`, NEVER faking
+    -- `staminaLow`) BEFORE entering `loop_intel_exit`, while deduping cleanly so `finishFlow` never double-emits!
+    local function commitIntelDoneOnce(r, reason)
+        if st.doneCommitted then
+            return st.committedReason or reason or "intel_complete"
+        end
         local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
         local isWildernessLocked = reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
@@ -188,6 +202,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             hasMorePotential = hasMorePotential,
             cooldownSec = st.queueFullCooldownSec,
         }
+        st.doneCommitted = true
+        st.committedReason = finalReason
         r.trace("intel_done", {
             reason = finalReason,
             claimed = st.claimed,
@@ -202,6 +218,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
         if type(onFinish) == "function" then
             onFinish(r, finalReason, finishMeta)
+        end
+        return finalReason
+    end
+
+    local function finishFlow(r, reason)
+        local alreadyCommitted = st.doneCommitted == true
+        local finalReason = commitIntelDoneOnce(r, reason)
+        if alreadyCommitted and reason == "intel_exit_blocked" then
+            finalReason = reason
+            if type(onFinish) == "function" then
+                onFinish(r, finalReason, {
+                    claimed = st.claimed,
+                    dispatched = st.dispatched,
+                    staminaLow = st.staminaLow,
+                    marchQueueFull = st.marchQueueFull,
+                    allPinsCleared = st.allPinsCleared,
+                    featureAbsent = st.featureAbsent,
+                    hasMorePotential = false,
+                    cooldownSec = st.queueFullCooldownSec,
+                })
+            end
         end
         resetFlow()
         tracker.resetStreak()
@@ -373,8 +410,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sMap
         end
 
-        -- On City HUD -> switch to World Map first (at most 2 attempts per visit; aborts on 1st locked modal!)
+        -- On City HUD -> switch to World Map first (Wave 56.96 / mumu2_20261209_122833_2843: raise base cap to 3 AND
+        -- refund a swallowed attempt whenever a global modal interrupt like `dismiss_milestone_cash_pack` fired between ticks!)
         if nav.isInCity(r, anchors) and anchors.hud_world_btn then
+            local curInterruptRound = tonumber(tracker.lastInterruptActionRound) or 0
+            if st.worldSwitches >= 1 and curInterruptRound > (st.lastWorldSwitchInterruptRound or 0)
+                and (st.interruptRetries or 0) < 2 then
+                st.interruptRetries = (st.interruptRetries or 0) + 1
+                st.worldSwitches = math.max(0, st.worldSwitches - 1)
+                st.lastWorldSwitchInterruptRound = curInterruptRound
+                st.worldTapWaitTicks = 2
+                r.trace("intel_world_switch_interrupt_retry", {
+                    interruptRound = curInterruptRound,
+                    retries = st.interruptRetries,
+                    worldSwitches = st.worldSwitches,
+                })
+            end
             -- Wave 56.22 (ISS-3baadf30): Wait up to 2 settle ticks on slow 720p emulators after tapping `hud_world_btn`
             -- so late-rendering Wilderness Explore locked modals are caught inside `sEnter` with `inWildernessEntry=true`.
             if st.worldSwitches >= 1 and st.worldTapWaitTicks < 2 then
@@ -383,10 +434,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.sleep(650)
                 return
             end
-            if st.worldSwitches < 2
+            if st.worldSwitches < 3
                 and r.tapAnchor("hud_world_btn", { quiet = true, afterMs = delay + 1450 }) then
                 tracker.inWildernessEntry = true
                 tracker.lastWorldSwitchTs = os.time()
+                st.lastWorldSwitchInterruptRound = tonumber(tracker.lastInterruptActionRound) or 0
                 st.worldSwitches = st.worldSwitches + 1
                 st.worldTapWaitTicks = 0
                 st.enterTicks = 0
@@ -572,6 +624,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     local emptyUntil = os.time() + 7200
                     tracker.intelEmptyUntilTs = emptyUntil
                     nav.persistSet(r, "intel_empty_until_ts", emptyUntil)
+                    -- Wave 56.96 (Ops Wave 61 / mumu1_20261209_120105_f935): Commit cooldowns & canonical pre-exit
+                    -- `intel_done` (`reason="intel_all_claimed"`, NEVER faking `staminaLow`) BEFORE entering `sExit`
+                    -- so slice cutoff mid-exit can never drop `intel_done` or degrade to `empty_exit`!
+                    commitIntelDoneOnce(r, "intel_all_claimed")
                 end
                 st.exitTicks = 0
                 return sExit

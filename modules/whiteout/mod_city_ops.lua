@@ -833,11 +833,24 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        local isBarracksTrainingRadial = skipTrain and not inCityHud and anchors.btn_building_radial_train
+        local hasRadialTrain = anchors.btn_building_radial_train
             and r.exists("btn_building_radial_train", { quiet = true })
-        if not isBarracksTrainingRadial and not tracker.speedupsExhausted and anchors.btn_building_radial_speedup then
+        local isBarracksTrainingRadial = skipTrain and not inCityHud and hasRadialTrain
+        -- Wave 56.96 (Ops Wave 61 / ISS-5a85aa0f mumu1_20261209_124730_bab1): When `btn_building_radial_speedup` is
+        -- visible (and not a Barracks training radial needing `训练`), NEVER fall through silently when `speedup.build`
+        -- is policy-denied or exhausted! Return `true` with `lastCityOpsAction="radial_speedup_busy"` so `follow_guide`
+        -- & `furnace_climb` immediately record construction busy cooldown and yield cleanly (0 `quest_scroll_icon` stagnation!).
+        if not isBarracksTrainingRadial and (skipTrain or not hasRadialTrain) and anchors.btn_building_radial_speedup then
             local px, py, m = r.find("btn_building_radial_speedup", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_speedup", px, py) and tracker.streak >= 2) then
+                if tracker.speedupsExhausted then
+                    r.trace("city_ops_radial_speedup_busy", {
+                        anchor = "btn_building_radial_speedup",
+                        reason = "speedups_exhausted",
+                    })
+                    tracker.lastCityOpsAction = "radial_speedup_busy"
+                    return true
+                end
                 local buildSpOk, buildSpReason = isBuildSpeedupAllowed(r, "city_ops", true, "btn_building_radial_speedup")
                 if not buildSpOk then
                     tracker.speedupsExhausted = true
@@ -845,6 +858,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                         anchor = "btn_building_radial_speedup",
                         reason = buildSpReason or "policy_denied",
                     })
+                    tracker.lastCityOpsAction = "radial_speedup_busy"
+                    return true
                 else
                     tracker.inSpeedupModal = true
                     tracker.radialSpeedupJustTapped = true
@@ -3007,7 +3022,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
         if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
             st.missTicks = 0
-            if tracker.lastCityOpsAction == "progress" then
+            if tracker.lastCityOpsAction == "radial_speedup_busy" then
+                r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "radial_speedup_policy_skipped" })
+                tracker.furnaceBusyWaitingSpeedup = true
+                if type(onBusy) == "function" then
+                    onBusy()
+                end
+                st.exitTicks = 0
+                return sExit
+            elseif tracker.lastCityOpsAction == "progress" then
                 st.consecutiveModalNoAction = 0
                 st.furnaceUpgradeOpenCount = 0
                 st.onFurnaceUpgradeSheet = false

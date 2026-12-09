@@ -37,6 +37,11 @@ local TRUCK_HAZARD_ANCHORS = {
     "btn_buy_use_yellow",
     "modal_get_more_header",
     "modal_hire_builder_queue",
+    "modal_hire_builder_trial_guard",
+    "mobilization_buy_confirm_guard",
+    "modal_speedup_header",
+    "btn_speedup_use_blue",
+    "btn_speedup_oneclick_blue",
     "hazard_turntable_paid_spin_yellow",
 }
 
@@ -148,6 +153,7 @@ end
 function M.isTruckConfirmModal(r, anchors)
     if not anchors then return false end
     if nav.isOnCityOrWorldHud(r, anchors) then return false end
+    if M.isSpendHazardPresent(r, anchors) then return false end
     return (anchors.truck_btn_confirm_depart_blue and r.exists("truck_btn_confirm_depart_blue", { quiet = true }))
         or false
 end
@@ -167,9 +173,10 @@ function M.isTruckOngoingScreen(r, anchors)
         or false
 end
 
+-- Wave 56.96 P0 CRITICAL (mumu1_20261209_130558_bf1e): Strictly exclude generic orange/blue `isTruckConfirmModal`
+-- from `isAnyTruckScreen` so `autoloop_hub` (`truck_resume`) NEVER cold-resumes a non-Truck confirmation dialog!
 function M.isAnyTruckScreen(r, anchors)
-    return M.isTruckConfirmModal(r, anchors)
-        or M.isTruckDepartureModal(r, anchors)
+    return M.isTruckDepartureModal(r, anchors)
         or M.isTruckOngoingScreen(r, anchors)
 end
 
@@ -234,10 +241,21 @@ function M.stepTruckEscort(r, anchors, tracker, state, opts)
         return "hazard_blocked", hazardName
     end
 
-    -- 0b. Wave 56.80 (Ops Wave 45 / phone_05_after_depart_tap.png): Non-SSR low-quality departure confirmation modal
-    -- (`提示: 当前货车品质并非最高，请确认是否护送?`) — tap ONLY free right blue `确定` (`truck_btn_confirm_depart_blue`)!
-    if M.isTruckConfirmModal(r, anchors) and state.confirmTaps < 2 then
-        local tx, ty = computeAnchorTapPoint(r, anchors, "truck_btn_confirm_depart_blue")
+    -- 0b. Wave 56.80 + Wave 56.96 P0 CRITICAL (mumu1_20261209_130558_bf1e): Non-SSR low-quality departure
+    -- confirmation modal (`提示: 当前货车品质并非最高，请确认是否护送?`) — ONLY tap right blue `确定`
+    -- (`truck_btn_confirm_depart_blue`) when `state.departTapped == true` within THIS active `loop_truck_act`
+    -- session right after tapping `truck_btn_depart_blue` on a verified Truck Departure modal, AND zero
+    -- speedup/spend/shop/diamond/hire hazard anchors co-exist!
+    if M.isTruckConfirmModal(r, anchors) then
+        if state.departTapped ~= true then
+            r.trace("truck_hazard_blocked", {
+                reason = "unsolicited_confirm_modal",
+                anchor = "truck_btn_confirm_depart_blue",
+            })
+            return "hazard_blocked", "unsolicited_confirm_modal"
+        end
+        if state.confirmTaps < 2 then
+            local tx, ty = computeAnchorTapPoint(r, anchors, "truck_btn_confirm_depart_blue")
         if tx then
             local safeOk, unsafeReason = isSafeTruckTap(r, tx, ty, opts)
             if not safeOk then
@@ -284,6 +302,7 @@ function M.stepTruckEscort(r, anchors, tracker, state, opts)
                     cooldownSec = TRUCK_DISPATCH_COOLDOWN_SEC,
                 })
                 return "dispatched", "truck_btn_confirm_depart_blue"
+            end
             end
         end
     end
