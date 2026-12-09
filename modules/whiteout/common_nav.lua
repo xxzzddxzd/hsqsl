@@ -104,9 +104,20 @@ function M.isTall20x9Screen()
     return true
 end
 
+function M.confirmWildernessUnlocked(r, tracker)
+    if tracker then
+        tracker.wildernessUnlockedConfirmed = true
+        tracker.wildernessLocked = false
+    end
+    if r and tonumber(M.persistGet(r, "wilderness_locked_until_ts")) ~= nil then
+        M.persistDelete(r, "wilderness_locked_until_ts")
+    end
+end
+
 function M.createTracker(opts)
     opts = opts or {}
     local tracker = {
+        wildernessUnlockedConfirmed = false,
         lastName = "",
         lastX = -1,
         lastY = -1,
@@ -2572,24 +2583,30 @@ function M.tryBackOrClose(r, tracker, opts)
         if wildOutcome then
             if wildOutcome ~= "settle" then
                 tracker.wildernessModalCount = (tracker.wildernessModalCount or 0) + 1
-                tracker.wildernessModalJustClosed = true
-                -- Wave 56.1 (ISS-5467389f) + Wave 56.22 (ISS-3baadf30): Set `wilderness_locked_cooldown` ONLY when
-                -- entering World Map (`inWorldEntry` / `inWildernessEntry`) OR within 15s of tapping `hud_world_btn`
-                -- (`tracker.lastWorldSwitchTs`, catching slow 720p `mumu2` modal animations that appear after leaving
-                -- `loop_gather_enter`), NEVER when closing an unrelated modal over City/Barracks!
-                local recentWorldSwitch = type(tracker.lastWorldSwitchTs) == "number"
-                    and (os.time() - tracker.lastWorldSwitchTs) <= 15
-                if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
-                    local lockSec = tonumber(opts.wildernessLockSec) or 600
-                    M.persistSet(r, "wilderness_locked_until_ts", os.time() + lockSec)
-                    tracker.wildernessLocked = true
-                    tracker.lastWorldSwitchTs = nil
-                    r.trace("wilderness_locked_cooldown", {
-                        cooldownSec = lockSec,
-                        count = tracker.wildernessModalCount,
-                        inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
-                        recentWorldSwitch = recentWorldSwitch == true,
-                    })
+                -- Wave 56.103 (Ops Wave 68 / mumu1_20261209_210901_b5fd): Once World Map / Intel / World Search
+                -- has been confirmed unlocked in this slice (`tracker.wildernessUnlockedConfirmed == true`),
+                -- still dismiss modals matching `modal_wilderness_explore_close_x` (e.g. Furnace Temperature modal)
+                -- cleanly, NEVER misclassifying them as pre-Lv.6 `wilderness_locked_cooldown` (600s)!
+                if not tracker.wildernessUnlockedConfirmed then
+                    tracker.wildernessModalJustClosed = true
+                    -- Wave 56.1 (ISS-5467389f) + Wave 56.22 (ISS-3baadf30): Set `wilderness_locked_cooldown` ONLY when
+                    -- entering World Map (`inWorldEntry` / `inWildernessEntry`) OR within 15s of tapping `hud_world_btn`
+                    -- (`tracker.lastWorldSwitchTs`, catching slow 720p `mumu2` modal animations that appear after leaving
+                    -- `loop_gather_enter`), NEVER when closing an unrelated modal over City/Barracks!
+                    local recentWorldSwitch = type(tracker.lastWorldSwitchTs) == "number"
+                        and (os.time() - tracker.lastWorldSwitchTs) <= 15
+                    if opts.inWorldEntry or tracker.inWildernessEntry or recentWorldSwitch then
+                        local lockSec = tonumber(opts.wildernessLockSec) or 600
+                        M.persistSet(r, "wilderness_locked_until_ts", os.time() + lockSec)
+                        tracker.wildernessLocked = true
+                        tracker.lastWorldSwitchTs = nil
+                        r.trace("wilderness_locked_cooldown", {
+                            cooldownSec = lockSec,
+                            count = tracker.wildernessModalCount,
+                            inWorldEntry = (opts.inWorldEntry or tracker.inWildernessEntry) == true,
+                            recentWorldSwitch = recentWorldSwitch == true,
+                        })
+                    end
                 end
             end
             return true

@@ -120,6 +120,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         committedReason = nil,
         lastWorldSwitchInterruptRound = 0,
         interruptRetries = 0,
+        reachedWorld = false,
     }
 
     local function resetFlow()
@@ -167,6 +168,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.committedReason = nil
         st.lastWorldSwitchInterruptRound = 0
         st.interruptRetries = 0
+        st.reachedWorld = false
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
         tracker.marchDeployConfirmDismisses = 0
@@ -190,17 +192,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if st.doneCommitted then
             return st.committedReason or reason or "intel_complete"
         end
-        local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
-        local isWildernessLocked = reason == "wilderness_locked"
+        local unlockedProof = st.reachedWorld == true
+            or tracker.wildernessUnlockedConfirmed == true
+            or (st.claimed or 0) > 0
+            or (st.dispatched or 0) > 0
+        local wLockUntil = (not unlockedProof) and tonumber(nav.persistGet(r, "wilderness_locked_until_ts")) or nil
+        local isWildernessLocked = (not unlockedProof) and (
+            reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
             or tracker.wildernessLocked == true
             or (type(wLockUntil) == "number" and os.time() < wLockUntil)
+        )
+        local effectiveExitReason = (st.exitReason == "wilderness_locked" and unlockedProof) and nil or st.exitReason
+        local effectiveReason = (reason == "wilderness_locked" and unlockedProof) and nil or reason
         local finalReason = (st.claimed == 0 and st.dispatched == 0 and isWildernessLocked and "wilderness_locked")
             or (st.staminaLow and "stamina_low")
-            or st.exitReason
+            or effectiveExitReason
             or (st.claimed == 0 and st.dispatched == 0 and st.allPinsCleared
-                and (reason == nil or reason == "intel_complete") and "intel_all_claimed")
-            or reason
+                and (effectiveReason == nil or effectiveReason == "intel_complete") and "intel_all_claimed")
+            or effectiveReason
             or "intel_complete"
         local isWorldSwitchBusy = (finalReason == "world_switch_busy")
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
@@ -436,9 +446,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        local wLockUntil = tonumber(nav.persistGet(r, "wilderness_locked_until_ts"))
-        local wildernessLocked = tracker.wildernessLocked
+        local wLockUntil = (not tracker.wildernessUnlockedConfirmed)
+            and tonumber(nav.persistGet(r, "wilderness_locked_until_ts")) or nil
+        local wildernessLocked = (not tracker.wildernessUnlockedConfirmed) and (
+            tracker.wildernessLocked == true
             or (type(wLockUntil) == "number" and os.time() < wLockUntil)
+        )
         if wildernessLocked then
             tracker.inWildernessEntry = false
             if nav.isInCity(r, anchors) then
@@ -454,6 +467,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Already on Intel map
         if nav.isIntelScreen(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
@@ -463,6 +478,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Already inside an Intel detail modal / rescue card / battle / march deploy
         if hasActiveTaskUi(r) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.enterTicks = 0
@@ -474,15 +491,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Wave 56.34 (ISS-d960dcbe / 9904 r05): Strictly require World Map (`hud_city_btn` visible and NOT on City HUD)
         -- so `hud_world_btn_intel` can never false-hit right-edge City HUD icons (`(691, 984)`)!
         if not nav.isInCity(r, anchors)
-            and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
-            and anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
-            tracker.inWildernessEntry = false
-            tracker.lastWorldSwitchTs = nil
-            st.enterTicks = 0
-            st.mapMissTicks = 0
-            st.intelOpenSettleTicks = 0
-            r.trace("intel_open_from_world", {})
-            return sMap
+            and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
+            if anchors.hud_world_btn_intel and r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 }) then
+                tracker.inWildernessEntry = false
+                tracker.lastWorldSwitchTs = nil
+                st.enterTicks = 0
+                st.mapMissTicks = 0
+                st.intelOpenSettleTicks = 0
+                r.trace("intel_open_from_world", {})
+                return sMap
+            end
         end
 
         -- On City HUD -> switch to World Map first (Wave 56.96 / mumu2_20261209_122833_2843: raise base cap to 3 AND
@@ -542,6 +562,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.enterTicks = st.enterTicks + 1
         -- On World Map but Lighthouse Intel icon absent -> wait 2 World Map ticks (separate from cloud-wipe enterTicks!)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.worldNoBtnTicks = st.worldNoBtnTicks + 1
@@ -559,13 +581,17 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+        local inWorldEntryNow = (st.worldSwitches >= 1) and (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = inWorldEntryNow }) then
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
-                st.exitReason = "wilderness_locked"
-                st.exitTicks = 0
-                return sExit
+                if (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+                    and (st.claimed or 0) == 0 and (st.dispatched or 0) == 0 then
+                    st.exitReason = "wilderness_locked"
+                    st.exitTicks = 0
+                    return sExit
+                end
             end
             return
         end
@@ -596,6 +622,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Transitioned to Intel modal / Rescue card / March / Battle
         if hasActiveTaskUi(r) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             st.actTicks = 0
             st.mapMissTicks = 0
             st.pinOpenSettleTicks = 0
@@ -603,6 +631,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isIntelScreen(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             st.intelReopenTries = 0
             -- Priority 0 (Wave 56.71 / ISS-fa713592): Unblock mandatory Intel tutorial hand (e.g. Lv.6 upward-pointing
             -- hand on golden Hero Portrait pin) BEFORE tapping regular pins, because the spotlight overlay intercepts
@@ -731,6 +761,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local onWorldMap = (anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }))
             or (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
         if onWorldMap then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             if st.tutorialHandUnblocks < 4
                 and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowWorldMap = true, afterMs = delay + 900 }) then
                 st.tutorialHandUnblocks = st.tutorialHandUnblocks + 1
@@ -1094,6 +1126,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isIntelScreen(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             st.awaitingCityReturn = false
             st.cityReturnSettleTicks = 0
             -- Wave 56.71 (ISS-fa713592): Unblock any mandatory tutorial hand on Intel BEFORE attempting `<`/`key:back`!
@@ -1130,6 +1164,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             st.awaitingCityReturn = false
             st.cityReturnSettleTicks = 0
             -- Wave 56.71 Round 2 (ISS-60c8c1e2): Unblock any mandatory World Map tutorial hand (e.g. Watchtower
@@ -1159,8 +1195,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
                 -- Wave 56.7: World->City preserves prior City camera pan (e.g. Lighthouse); do NOT falsely assert Furnace centered!
-                -- Wave 56.101 (Ops Wave 66 / mumu1 e256 & d1cc): Arm bounded 3-tick World->City cloud-wipe settle guard
-                -- BEFORE `dismiss_intel_modal_backdrop` / hardware `key("back")` so `key("back")` never pops Exit Game!
+                -- Wave 56.101 + Wave 56.103 (Ops Wave 66/68 / mumu1 b5fd): Arm bounded 5-tick (5x450ms) World->City
+                -- cloud-wipe settle guard BEFORE `dismiss_intel_modal_backdrop` / hardware `key("back")` so 4-tick
+                -- cloud wipes finish cleanly before any backdrop tap or `key("back")`!
                 st.awaitingCityReturn = true
                 st.cityReturnSettleTicks = 0
                 st.exitTicks = 0
@@ -1168,34 +1205,40 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.101 (Ops Wave 66 / mumu1 e256 & d1cc): Absorb up to 3 cloud-wipe transition settle ticks right after
-        -- tapping `hud_city_btn` while neither City HUD, Intel screen, nor World Map `hud_city_btn` is visible!
+        -- Wave 56.101 + Wave 56.103 (Ops Wave 66/68 / mumu1 b5fd): Absorb up to 5 cloud-wipe transition settle ticks
+        -- (5x450ms) right after tapping `hud_city_btn` while neither City HUD, Intel screen, nor World Map `hud_city_btn` is visible!
         if st.awaitingCityReturn then
-            if (st.cityReturnSettleTicks or 0) < 3 then
+            if (st.cityReturnSettleTicks or 0) < 5 then
                 st.cityReturnSettleTicks = (st.cityReturnSettleTicks or 0) + 1
                 r.heartbeat("intel_city_return_settle")
-                r.sleep(500)
+                r.sleep(450)
                 return
             end
             st.awaitingCityReturn = false
             st.cityReturnSettleTicks = 0
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+        local inWorldEntryExit = (st.worldSwitches >= 1) and (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = inWorldEntryExit }) then
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
-                st.exitReason = "wilderness_locked"
+                if (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+                    and (st.claimed or 0) == 0 and (st.dispatched or 0) == 0 then
+                    st.exitReason = "wilderness_locked"
+                end
             end
             st.exitTicks = 0
             return
         end
 
-        -- Wave 56.31 (ISS-6c3ab7e0): Intel Mission Cards have NO `X` close button and blur `<`! Never idle 8 ticks
-        -- to `intel_exit_timeout` — tap safe top backdrop on tick 2 and escalate to hardware `key("back")` on ticks 4 & 6!
+        -- Wave 56.31 (ISS-6c3ab7e0) + Wave 56.103 (Ops Wave 68 / mumu1 b5fd): Intel Mission Cards have NO `X` close
+        -- button and blur `<`! Tap safe non-HUD top-left snow margin `(200, 360, attach="top")` on tick 2 (clear of
+        -- chief avatar, `hud_temp_badge` at `(722, 210)`, VIP, right event rail, and Quick-Queue tab) and escalate to
+        -- hardware `key("back")` on ticks 4 & 6!
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks == 2 then
             r.trace("recovery", { reason = "dismiss_intel_modal_backdrop", exitTicks = st.exitTicks })
-            r.tap(720, 200, { attach = "top", label = "dismiss_intel_modal_backdrop", afterMs = delay + 450 })
+            r.tap(200, 360, { attach = "top", label = "dismiss_intel_modal_backdrop", afterMs = delay + 450 })
             return
         end
         if st.exitTicks == 4 or st.exitTicks == 6 then

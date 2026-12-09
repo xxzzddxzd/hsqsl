@@ -48,6 +48,9 @@ end
 
 -- Checks if Wilderness / World Map is locked on an early-game Furnace account.
 function M.isWildernessLocked(r, anchors, tracker)
+    if tracker and tracker.wildernessUnlockedConfirmed == true then
+        return false
+    end
     if tracker and tracker.wildernessLocked == true then
         return true
     end
@@ -361,12 +364,14 @@ function M.stepRallyJoinOrSearch(r, anchors, navMod, tracker, state, opts)
     end
 
     if M.isMarchDeployScreen(r, anchors) then
+        (navMod or nav).confirmWildernessUnlocked(r, tracker)
         return "on_deploy", "march_deploy"
     end
 
     -- Optional explicit Rally-Join anchor hook (caller-supplied lossless anchor)
     if opts.rallyJoinAnchor and anchors[opts.rallyJoinAnchor]
         and r.tapAnchor(opts.rallyJoinAnchor, { quiet = true, afterMs = delayMs + 850 }) then
+        (navMod or nav).confirmWildernessUnlocked(r, tracker)
         r.resetStagnation()
         r.trace("march_rally_join_tap", { anchor = opts.rallyJoinAnchor })
         return "rally_tapped", opts.rallyJoinAnchor
@@ -375,6 +380,7 @@ function M.stepRallyJoinOrSearch(r, anchors, navMod, tracker, state, opts)
     -- Node action CTA (`采集` resource node OR `攻击` beast card) -> opens March Deploy screen!
     for _, nodeAnchor in ipairs({ "btn_world_gather_blue", "btn_world_beast_attack_orange", "world_beast_card_cta" }) do
         if anchors[nodeAnchor] and r.tapAnchor(nodeAnchor, { quiet = true, afterMs = delayMs + 850 }) then
+            (navMod or nav).confirmWildernessUnlocked(r, tracker)
             r.resetStagnation()
             r.trace("march_node_cta_tap", { anchor = nodeAnchor })
             return "node_tapped", nodeAnchor
@@ -384,6 +390,7 @@ function M.stepRallyJoinOrSearch(r, anchors, navMod, tracker, state, opts)
     -- World Search drawer open -> submit search (`搜索`)!
     for _, searchBtn in ipairs({ "world_search_drawer_search", "btn_world_search_blue" }) do
         if anchors[searchBtn] and r.tapAnchor(searchBtn, { quiet = true, afterMs = delayMs + 1150 }) then
+            (navMod or nav).confirmWildernessUnlocked(r, tracker)
             state.searched = true
             r.resetStagnation()
             r.trace("march_search_submit", { anchor = searchBtn })
@@ -392,12 +399,15 @@ function M.stepRallyJoinOrSearch(r, anchors, navMod, tracker, state, opts)
     end
 
     -- On World Map -> tap bottom-left Search Magnifier!
-    if M.isOnWorldMap(r, anchors) and not state.searched then
-        for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
-            if anchors[magAnchor] and r.tapAnchor(magAnchor, { quiet = true, afterMs = delayMs + 750 }) then
-                r.resetStagnation()
-                r.trace("march_open_search_magnifier", { anchor = magAnchor })
-                return "search_opened", magAnchor
+    if M.isOnWorldMap(r, anchors) then
+        (navMod or nav).confirmWildernessUnlocked(r, tracker)
+        if not state.searched then
+            for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
+                if anchors[magAnchor] and r.tapAnchor(magAnchor, { quiet = true, afterMs = delayMs + 750 }) then
+                    r.resetStagnation()
+                    r.trace("march_open_search_magnifier", { anchor = magAnchor })
+                    return "search_opened", magAnchor
+                end
             end
         end
     end
@@ -422,6 +432,7 @@ function M.exitToCity(r, anchors, navMod, tracker, opts)
     end
 
     if M.isMarchDeployScreen(r, anchors) then
+        navLib.confirmWildernessUnlocked(r, tracker)
         if navLib.tapBackArrowOrKey(r, tracker, anchors, {
             reason = "exit_march_deploy_back_arrow",
             verifiedBackArrow = true,
@@ -431,6 +442,7 @@ function M.exitToCity(r, anchors, navMod, tracker, opts)
     end
 
     if M.isOnWorldMap(r, anchors) then
+        navLib.confirmWildernessUnlocked(r, tracker)
         -- Close World Search drawer first if open before returning to City!
         if (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true })) then

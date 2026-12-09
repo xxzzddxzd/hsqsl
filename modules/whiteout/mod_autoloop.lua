@@ -1088,6 +1088,7 @@ function M.register(rt, tracker, anchors, opts)
                         "guide_construction_busy_until_ts",
                         "guide_quest_needs_builder_until_ts",
                         "guide_explore_blocked_until_ts",
+                        "guide_quest_needs_explore_until_ts",
                         "guide_world_quest_needs_march_until_ts",
                         "guide_last_empty_reason",
                     },
@@ -1112,12 +1113,16 @@ function M.register(rt, tracker, anchors, opts)
                     alliance = {
                         "alliance_warehouse_ts",
                         "alliance_apply_ts",
+                        "alliance_gated_standby_streak",
+                        "alliance_chest_empty_streak",
                         "shop_last_done_ts",
                         "shop_last_empty_ts",
                     },
                     explore = {
                         "explore_defeat_until_ts",
                         "explore_defeat_streak",
+                        "guide_explore_blocked_until_ts",
+                        "guide_quest_needs_explore_until_ts",
                         "explore_chest_empty_until_ts",
                         "explore_last_chest_ts",
                         "post_defeat_hero_checked_ts",
@@ -1257,6 +1262,8 @@ function M.register(rt, tracker, anchors, opts)
         INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 },
         QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
+        GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC = 14400,
+        ALLIANCE_GATED_STANDBY_SCHEDULE = { 1800, 3600, 5400 },
     }
     w62.emitGatherUnlockedAfterConfirm = function(r, lane)
         local streak = tonumber(nav.persistGet(r or rt, "intel_march_confirm_blocked_streak")) or 1
@@ -1304,6 +1311,30 @@ function M.register(rt, tracker, anchors, opts)
     end
     w62.clearGuideQuestNeedsBuilder = function(r)
         nav.persistDelete(r or rt, "guide_quest_needs_builder_until_ts")
+    end
+    w62.isGuideQuestNeedsExplore = function()
+        local untilTs = tonumber(nav.persistGet(rt, "guide_quest_needs_explore_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(rt, "guide_quest_needs_explore_until_ts")
+        end
+        return false
+    end
+    w62.clearGuideQuestNeedsExplore = function(r)
+        nav.persistDelete(r or rt, "guide_quest_needs_explore_until_ts")
+    end
+    w62.advanceAllianceGatedStandbyCooldown = function(r, baseSec)
+        local streak = (tonumber(nav.persistGet(r or rt, "alliance_gated_standby_streak")) or 0) + 1
+        nav.persistSet(r or rt, "alliance_gated_standby_streak", streak)
+        local sched = w62.ALLIANCE_GATED_STANDBY_SCHEDULE
+        local schedSec = sched[math.min(streak, #sched)] or 1800
+        return math.max(tonumber(baseSec) or 1800, schedSec), streak
+    end
+    w62.resetAllianceGatedStandbyStreak = function(r)
+        nav.persistDelete(r or rt, "alliance_gated_standby_streak")
+        nav.persistDelete(r or rt, "alliance_chest_empty_streak")
     end
     local function advanceBusyStreak(r, streakKey, schedule, resetFirst)
         local prev = resetFirst and 0 or (tonumber(nav.persistGet(r or rt, streakKey)) or 0)
@@ -1403,6 +1434,7 @@ function M.register(rt, tracker, anchors, opts)
             or baseSec
         local isFromGuide = (busyOpts.fromGuide == true) or (source == "guide_construction_busy")
         if isFromGuide then
+            w62.clearGuideQuestNeedsExplore(r)
             local prevNeedUntil = tonumber(nav.persistGet(rt, "guide_quest_needs_builder_until_ts")) or 0
             local targetNeedUntil = os.time() + w62.GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC
             if targetNeedUntil > prevNeedUntil then
@@ -1690,15 +1722,28 @@ function M.register(rt, tracker, anchors, opts)
     end
     local function isGuideExploreBlocked()
         local untilTs = tonumber(nav.persistGet(rt, "guide_explore_blocked_until_ts"))
-        return type(untilTs) == "number" and os.time() < untilTs
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(rt, "guide_explore_blocked_until_ts")
+        end
+        if isExploreDefeatLocked() and w62.isGuideQuestNeedsExplore() then
+            return true
+        end
+        return false
     end
     local restoredDefeatCooldown = false
     if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
         local defeatUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or os.time()
         local remSec = math.max(1, defeatUntil - os.time())
         markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
-        if isGuideExploreBlocked() then
-            markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
+        if isGuideExploreBlocked() or w62.isGuideQuestNeedsExplore() then
+            local prevGuideUntil = tonumber(nav.persistGet(rt, "guide_explore_blocked_until_ts")) or 0
+            if defeatUntil > prevGuideUntil then
+                nav.persistSet(rt, "guide_explore_blocked_until_ts", defeatUntil)
+            end
+            markCooldown("guide", math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
         end
         armPostDefeatHeroCheck()
         restoredDefeatCooldown = true
@@ -1710,6 +1755,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker.postDefeatHeroCheck = false
         if reason == "victory" or reason == nil then
             nav.persistDelete(rt, "explore_defeat_streak")
+            w62.clearGuideQuestNeedsExplore(rt)
         else
             local curStreak = tonumber(nav.persistGet(rt, "explore_defeat_streak")) or 0
             if curStreak > 1 then
@@ -1734,8 +1780,15 @@ function M.register(rt, tracker, anchors, opts)
             and math.max(1, curUntil - os.time())
             or cdSec
         markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
-        if isGuideExploreBlocked() then
-            markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
+        local guideSynced = false
+        if (isGuideExploreBlocked() or w62.isGuideQuestNeedsExplore())
+            and not (r and hasVisibleClaimableQuestReward(r)) then
+            local prevGuideUntil = tonumber(nav.persistGet(r, "guide_explore_blocked_until_ts")) or 0
+            if curUntil > prevGuideUntil then
+                nav.persistSet(r, "guide_explore_blocked_until_ts", curUntil)
+            end
+            markCooldown("guide", math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+            guideSynced = true
         end
         armPostDefeatHeroCheck(r)
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
@@ -1744,7 +1797,9 @@ function M.register(rt, tracker, anchors, opts)
         r.trace("explore_defeat_cooldown", {
             source = source or "unknown",
             cooldownRounds = math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)),
-            guideCooldownRounds = guideDefeatCooldownRounds,
+            guideCooldownRounds = guideSynced and math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)) or guideDefeatCooldownRounds,
+            guideSynced = guideSynced,
+            guideCooldownSec = guideSynced and remSec or 0,
             cooldownSec = remSec,
             defeatStreak = defeatStreak,
             defeats = summary.exploreDefeats,
@@ -1816,9 +1871,14 @@ function M.register(rt, tracker, anchors, opts)
             r.trace("alliance_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
         onGatedStandby = function(r, cdSec, reason)
-            local sec = math.max(1800, tonumber(cdSec) or 1800)
+            local sec, streak = w62.advanceAllianceGatedStandbyCooldown(r, cdSec)
             markCooldown("alliance", math.max(900, math.floor(sec / 2)), sec)
-            r.trace("alliance_gated_standby_cooldown", { reason = reason or "gated_standby", cooldownSec = sec })
+            r.trace("alliance_gated_standby_cooldown", {
+                reason = reason or "gated_standby",
+                cooldownSec = sec,
+                streak = streak,
+            })
+            return sec, streak
         end,
         nextState = hubState,
         summary = summary,
@@ -2554,6 +2614,9 @@ function M.register(rt, tracker, anchors, opts)
         todoTaps = 0,
         claims = 0,
         warehouseHandTapped = false,
+        warehouseDismissTicks = 0,
+        cityTodoSettleTicks = 0,
+        instantReopenDone = false,
         activityClaimed = false,
         activitySettleTicks = 0,
         activityDismissTicks = 0,
@@ -2572,6 +2635,9 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.todoTaps = 0
         qqDaily.claims = 0
         qqDaily.warehouseHandTapped = false
+        qqDaily.warehouseDismissTicks = 0
+        qqDaily.cityTodoSettleTicks = 0
+        qqDaily.instantReopenDone = false
         qqDaily.activityClaimed = false
         qqDaily.activitySettleTicks = 0
         qqDaily.activityDismissTicks = 0
@@ -2627,8 +2693,11 @@ function M.register(rt, tracker, anchors, opts)
             if qqDaily.reopenAfterTodo == 0 then
                 qqDaily.todoTaps = 0
                 qqDaily.claims = 0
+                qqDaily.instantReopenDone = false
             end
             qqDaily.warehouseHandTapped = false
+            qqDaily.warehouseDismissTicks = 0
+            qqDaily.cityTodoSettleTicks = 0
             qqDaily.activityClaimed = false
             qqDaily.activitySettleTicks = 0
             qqDaily.activityDismissTicks = 0
@@ -2697,32 +2766,83 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             local taps = qqDaily.todoTaps
-            -- Wave 56.92 + Wave 56.102 (Ops Wave 57/67 / ISS-06162e19 + ISS-fc52ca88): Tapping
-            -- `btn_qq_daily_todo_claim_green` on `仓库补给` pans to Warehouse with `tutorial_hand_dl` -> opens free
-            -- chest celebration (`warehouse_supply_reward_girl`). Complete the chest tap + overlay dismissal inline and
-            -- re-open Quick-Queue up to 3 times (`reopenAfterTodo < 3`) while `hud_quick_queue_tab_red` stays lit so
-            -- concurrent free daily rows (`每日活跃激励` + `仓库补给` + `丰盛的招待` + `灯塔情报`) all sweep cleanly!
+            -- Wave 56.92 + Wave 56.102 + Wave 56.103 (Ops Wave 57/67/68 / mumu1 53fb/ff27/e15e + mumu2 bed6):
+            -- Tapping `btn_qq_daily_todo_claim_green` on `仓库补给` pans to Warehouse with `tutorial_hand_dl` or floating
+            -- `warehouse_supply_chest_bubble` -> pops free chest celebration (`warehouse_supply_reward_girl` or 720p
+            -- unrecognized reward overlay). Complete 1-tick pan settle, chest tap, and bounded inline overlay dismissal
+            -- (`warehouseDismissTicks < 2`), then re-open Quick-Queue (`reopenAfterTodo < 3`) while red dot stays lit!
             if taps > 0 and anchors.warehouse_supply_reward_girl
                 and r.exists("warehouse_supply_reward_girl", { quiet = true }) then
+                qqDaily.warehouseDismissTicks = (qqDaily.warehouseDismissTicks or 0) + 1
                 r.tap(720, 450, {
                     attach = "top",
                     label = "qq_daily_warehouse_reward_dismiss",
                     afterMs = delay + 650,
                 })
                 r.resetStagnation()
-                r.trace("qq_daily_warehouse_reward_dismissed", { claims = qqDaily.claims })
+                r.trace("qq_daily_warehouse_reward_dismissed", {
+                    claims = qqDaily.claims,
+                    ticks = qqDaily.warehouseDismissTicks,
+                    source = "reward_girl",
+                })
                 return
             end
-            if taps > 0 and nav.isInCity(r, anchors) and not qqDaily.warehouseHandTapped
-                and anchors.tutorial_hand_dl
-                and r.tapAnchor("tutorial_hand_dl", { quiet = true, afterMs = delay + 900 }) then
-                qqDaily.warehouseHandTapped = true
-                qqDaily.claims = qqDaily.claims + 1
-                summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+            if taps > 0 and qqDaily.warehouseHandTapped
+                and not nav.isInCity(r, anchors)
+                and not (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+                and not (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                and not (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
+                and not (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                and not (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                and not (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
+                and (qqDaily.warehouseDismissTicks or 0) < 2 then
+                qqDaily.warehouseDismissTicks = (qqDaily.warehouseDismissTicks or 0) + 1
+                r.tap(720, 450, {
+                    attach = "top",
+                    label = "qq_daily_warehouse_reward_dismiss",
+                    afterMs = delay + 650,
+                })
                 r.resetStagnation()
-                r.trace("qq_daily_warehouse_chest_tap", { claims = qqDaily.claims })
-                r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, source = "warehouse_supply" })
+                r.trace("qq_daily_warehouse_reward_dismissed", {
+                    claims = qqDaily.claims,
+                    ticks = qqDaily.warehouseDismissTicks,
+                    source = "unrecognized_overlay",
+                })
                 return
+            end
+            if taps > qqDaily.claims and nav.isInCity(r, anchors)
+                and not qqDaily.warehouseHandTapped and not qqDaily.activityClaimed then
+                local tappedWarehouseSource = nil
+                if anchors.tutorial_hand_dl
+                    and r.tapAnchor("tutorial_hand_dl", { quiet = true, afterMs = delay + 900 }) then
+                    tappedWarehouseSource = "tutorial_hand"
+                elseif anchors.warehouse_supply_chest_bubble
+                    and r.tapAnchor("warehouse_supply_chest_bubble", { quiet = true, afterMs = delay + 900 }) then
+                    tappedWarehouseSource = "chest_bubble"
+                end
+                if tappedWarehouseSource then
+                    qqDaily.warehouseHandTapped = true
+                    qqDaily.warehouseDismissTicks = 0
+                    qqDaily.cityTodoSettleTicks = 0
+                    qqDaily.claims = qqDaily.claims + 1
+                    summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+                    r.resetStagnation()
+                    r.trace("qq_daily_warehouse_chest_tap", {
+                        claims = qqDaily.claims,
+                        source = tappedWarehouseSource,
+                    })
+                    r.trace("qq_daily_todo_claimed", {
+                        count = qqDaily.claims,
+                        source = (tappedWarehouseSource == "chest_bubble") and "chest_bubble" or "warehouse_supply",
+                    })
+                    return
+                end
+                if (qqDaily.cityTodoSettleTicks or 0) < 1 then
+                    qqDaily.cityTodoSettleTicks = (qqDaily.cityTodoSettleTicks or 0) + 1
+                    r.heartbeat("qq_daily_city_todo_settle")
+                    r.sleep(550)
+                    return
+                end
             end
             if taps > 0 and nav.isInCity(r, anchors) and qqDaily.warehouseHandTapped
                 and qqDaily.reopenAfterTodo < 3 and nav.hasQuickQueueRedDot(r, anchors) then
@@ -2733,6 +2853,8 @@ function M.register(rt, tracker, anchors, opts)
                 qqDaily.switchTries = 0
                 qqDaily.scrollDownTries = 0
                 qqDaily.warehouseHandTapped = false
+                qqDaily.warehouseDismissTicks = 0
+                qqDaily.cityTodoSettleTicks = 0
                 qqDaily.activityDismissTicks = 0
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_warehouse", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
@@ -2777,6 +2899,9 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.openSettleTicks = 0
                     qqDaily.switchTries = 0
                     qqDaily.scrollDownTries = 0
+                    qqDaily.warehouseHandTapped = false
+                    qqDaily.warehouseDismissTicks = 0
+                    qqDaily.cityTodoSettleTicks = 0
                     qqDaily.activityClaimed = false
                     qqDaily.activitySettleTicks = 0
                     qqDaily.activityDismissTicks = 0
@@ -2948,7 +3073,30 @@ function M.register(rt, tracker, anchors, opts)
             local confirmed = (taps > 0 and nav.isInCity(r, anchors)) and math.max(qqDaily.claims, taps) or qqDaily.claims
             if confirmed > qqDaily.claims then
                 summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + (confirmed - qqDaily.claims)
+                qqDaily.claims = confirmed
                 r.trace("qq_daily_todo_claimed", { count = confirmed, source = "instant_city_claim" })
+                if qqDaily.reopenAfterTodo < 3 and not qqDaily.instantReopenDone
+                    and nav.hasQuickQueueRedDot(r, anchors) then
+                    qqDaily.instantReopenDone = true
+                    qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
+                    qqDaily.openTries = 0
+                    qqDaily.enterWaitTicks = 0
+                    qqDaily.openSettleTicks = 0
+                    qqDaily.switchTries = 0
+                    qqDaily.scrollDownTries = 0
+                    qqDaily.warehouseHandTapped = false
+                    qqDaily.warehouseDismissTicks = 0
+                    qqDaily.cityTodoSettleTicks = 0
+                    qqDaily.activityClaimed = false
+                    qqDaily.activitySettleTicks = 0
+                    qqDaily.activityDismissTicks = 0
+                    r.resetStagnation()
+                    r.trace("qq_daily_reopen_after_instant", {
+                        claims = qqDaily.claims,
+                        reopen = qqDaily.reopenAfterTodo,
+                    })
+                    return sQqDailyEnter
+                end
             end
             local cdSec, emptyStreak = 900, 0
             if confirmed > 0 then
@@ -2996,6 +3144,8 @@ function M.register(rt, tracker, anchors, opts)
         if qqDaily.todoTaps < 6 and anchors.btn_qq_daily_todo_claim_green
             and r.tapAnchor("btn_qq_daily_todo_claim_green", { quiet = true, afterMs = delay + 700 }) then
             qqDaily.todoTaps = qqDaily.todoTaps + 1
+            qqDaily.cityTodoSettleTicks = 0
+            qqDaily.warehouseDismissTicks = 0
             qqDaily.activitySettleTicks = 0
             qqDaily.waitTicks = 0
             r.resetStagnation()
@@ -3653,16 +3803,22 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or (os.time() + exploreDefeatCooldownSec)
                 nav.persistSet(r, "guide_explore_blocked_until_ts", defeatUntil)
+                local prevNeedExploreUntil = tonumber(nav.persistGet(r, "guide_quest_needs_explore_until_ts")) or 0
+                local targetNeedExploreUntil = math.max(defeatUntil, os.time() + w62.GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC)
+                if targetNeedExploreUntil > prevNeedExploreUntil then
+                    nav.persistSet(r, "guide_quest_needs_explore_until_ts", targetNeedExploreUntil)
+                end
                 local remSec = isExploreDefeatLocked()
                     and math.max(180, defeatUntil - os.time())
                     or exploreDefeatCooldownSec
-                markCooldown("explore", exploreDefeatCooldownRounds, remSec)
-                markCooldown("guide", guideDefeatCooldownRounds, remSec)
+                markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+                markCooldown("guide", math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
                 armPostDefeatHeroCheck(r)
                 return
             end
             if reason == "troop_training_busy" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 markCooldown("troops", 45, 180)
                 markCooldown("guide", 15, 60)
                 r.trace("guide_troop_training_busy_cooldown", {})
@@ -3682,6 +3838,7 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 nav.persistDelete(r, "guide_construction_busy_until_ts")
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 markCooldown("guide", math.max(120, math.floor(gatherCd / 2)), gatherCd)
                 markCooldown("gather", math.max(240, math.floor(gatherCd / 2)), gatherCd)
                 markCooldown("intel", math.max(240, math.floor(gatherCd / 2)), gatherCd)
@@ -3690,12 +3847,14 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "march_deploy_confirm_blocked" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 markCooldown("guide", 90, 240)
                 r.trace("guide_march_deploy_confirm_cooldown", { cooldownSec = 240 })
                 return
             end
             if reason == "intel_handoff" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 local intelEmptySaved = tonumber(nav.persistGet(r, "intel_empty_until_ts"))
                 local intelEmptyLocked = isEmptyLocked("intel")
                     or (type(intelEmptySaved) == "number" and os.time() < intelEmptySaved)
@@ -3729,12 +3888,14 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "intel_waiting_refresh" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
                 r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "missions_modal_handoff" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 if not isEmptyLocked("missions") and not isPolicyCooldownActive(r, "missions") then
                     clearCooldown("missions")
                 end
@@ -3745,6 +3906,7 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "research_screen_handoff" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
                 local prereqLocked = type(prereqUntil) == "number"
                     and os.time() < prereqUntil
@@ -3777,6 +3939,7 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "alliance_tech_cooldown_yield" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 local gSec, gStreak = markEmptyBackoff("guide", 300, 600, { 600, 1200, 1800 })
                 if type(r.markModuleCondition) == "function" then
                     r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
@@ -3788,6 +3951,7 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "alliance_tech_handoff" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 if type(r.markModuleCondition) == "function" then
                     r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
@@ -3813,6 +3977,7 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full"
                 or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
+                w62.clearGuideQuestNeedsExplore(r)
                 markConstructionBusy(r, reason, nil, { fromGuide = true })
                 return
             end
@@ -3820,10 +3985,12 @@ function M.register(rt, tracker, anchors, opts)
                 clearEmptyLock("guide", true)
                 nav.persistDelete(r, "guide_construction_busy_until_ts")
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 markCooldown("guide", math.max(guideCooldownRounds, 55), 180)
                 return
             end
             if reason == "resource_shortage_refill" then
+                w62.clearGuideQuestNeedsExplore(r)
                 if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     tracker.needResourceRefill = true
                     markCooldown("guide", 35, 90)
@@ -3845,10 +4012,12 @@ function M.register(rt, tracker, anchors, opts)
             local persistSec = (hasQQ or reason == "world_search_blocked") and 180 or 0
             if reason == "recruit_no_free_key" then
                 w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
                 cd = math.max(cd, 45)
                 persistSec = math.max(persistSec, 120)
                 markCooldown("hero_recruit", 30, 120)
             elseif reason == "furniture_drawer_blocked" then
+                w62.clearGuideQuestNeedsExplore(r)
                 cd = math.max(cd, 35)
                 persistSec = math.max(persistSec, 90)
             end
@@ -3942,7 +4111,9 @@ function M.register(rt, tracker, anchors, opts)
         if curIntelYield > (tracker._prevIntelYield or 0) then
             tracker._prevIntelYield = curIntelYield
             clearEmptyLock("intel", true)
-            if not guideBlockedOnAllianceTech then
+            if not guideBlockedOnAllianceTech
+                and not isGuideExploreBlocked()
+                and not isGuideConstructionBusyLocked() then
                 clearEmptyLock("guide", true)
                 clearPolicyCooldown(r, "guide")
             end
@@ -3958,6 +4129,7 @@ function M.register(rt, tracker, anchors, opts)
         if curAllianceYield > (tracker._prevAllianceYield or 0) then
             tracker._prevAllianceYield = curAllianceYield
             clearEmptyLock("alliance", true)
+            w62.resetAllianceGatedStandbyStreak(r)
         end
         local curAllianceTechDonated = summary.allianceTechDonated or 0
         if curAllianceTechDonated > (tracker._prevAllianceTechDonated or 0) then
@@ -3972,7 +4144,7 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
             w62.clearGuideQuestNeedsBuilder(r)
-            if not guideBlockedOnAllianceTech then
+            if not guideBlockedOnAllianceTech and not isGuideExploreBlocked() then
                 clearEmptyLock("guide", true)
                 clearPolicyCooldown(r, "guide")
             end
@@ -4108,6 +4280,9 @@ function M.register(rt, tracker, anchors, opts)
         -- `checkCitySubscreen = true` (which previously ran 41-47x `isOnCityOrWorldHud -> isInCity -> isQuickQueueOpen`
         -- per round when `hud_world_btn` flickered off while `hud_btn_explore` + Quick-Queue stayed visible!).
         local onWorldMapHud = nav.cachedAnchorExists(r, anchors, "hud_city_btn")
+        if onWorldMapHud then
+            nav.confirmWildernessUnlocked(r, tracker)
+        end
         local quickQueueOpen = (not onWorldMapHud) and nav.isQuickQueueOpen(r, anchors) or false
         local inCity = (not onWorldMapHud) and (not quickQueueOpen) and nav.isInCity(r, anchors) or false
         local cityHudVisible = inCity

@@ -5052,6 +5052,22 @@ M.ARENA = {
         capture = { 720, 1280 },
         attach = "left",
     },
+    -- Wave 56.103 (Ops Wave 68 / mumu1_20261209_210012_53fb + mumu1_20261209_210901_b5fd + mumu2_20261209_214039_6fcd):
+    -- Floating wooden treasure chest speech bubble over Warehouse (`仓库补给`, center-attached on 1440x2560 pan target,
+    -- lower/mid chest body + iron band + white bubble corner avoiding selected `仓库` title overlap; Tier 2 full-corpus
+    -- verified 25/25 TP score=1.0 across 1440x2560 & 720x1280 frost frames, 0/2,015 + 0/122 golden_corpus = 0.00% FP).
+    warehouse_supply_chest_bubble = {
+        mainColor = "0xA76628",
+        offsets = "-62|49|0xF9F8F3,-37|0|0x9195B0,-12|30|0x5C7073,38|20|0xC28830,-24|10|0x53311F,-62|10|0x7B624F",
+        region = { 560, 960, 880, 1340 },
+        similarity = 90,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -12, 5 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     -- Wave 56.92 (Ops Wave 57 / ISS-06162e19): Free Warehouse Supply (`仓库补给`) chest claim celebration overlay
     -- (`w57_phone_04_warehouse_subscreen.png`, `0%` FP) for inline dismissal inside `loop_qq_daily_act`.
     warehouse_supply_reward_girl = {

@@ -1273,6 +1273,7 @@ function M.register(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     tracker.speedupsExhausted = false
                     tracker.newSpeedupsHarvested = true
+                    nav.persistDelete(r, "guide_quest_needs_explore_until_ts")
                     r.trace("guide_chapter_claimed", {
                         anchor = "btn_claim_all_green",
                         chapterTab = hasChapterTabActive,
@@ -1289,6 +1290,7 @@ function M.register(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     tracker.speedupsExhausted = false
                     tracker.newSpeedupsHarvested = true
+                    nav.persistDelete(r, "guide_quest_needs_explore_until_ts")
                     r.trace("guide_chapter_claimed", {
                         anchor = "btn_claim_green",
                         chapterTab = hasChapterTabActive,
@@ -1306,6 +1308,7 @@ function M.register(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         tracker.speedupsExhausted = false
                         tracker.newSpeedupsHarvested = true
+                        nav.persistDelete(r, "guide_quest_needs_explore_until_ts")
                         r.trace("guide_chapter_claimed", {
                             anchor = "btn_mission_claim_green",
                             chapterTab = true,

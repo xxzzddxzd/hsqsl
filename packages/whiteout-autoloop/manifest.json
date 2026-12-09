@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.102（Wave 56.102 Ops Wave 67：mumu1:ISS-fc52ca88 + mumu2_201310_28dc 活跃激励金箱 attach=bottom 三端修复 3/3 TP 0/2,132 FP + qq_daily_sweep 多行重开 <3 与领奖庆祝弹窗内联关闭 + mumu2 193755_2821 sExploreEnter->sExpEnter 拼写根治与 VIP1 7h 满箱绕过 8h 冷却；524 锚点、54/54 套件 379/379 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.102",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.103（Wave 56.103 Ops Wave 68：mumu1_20261209_210901_b5fd 已解锁防误锁 wilderness_locked 10m + 回城 5 拍云雾稳帧与 (200,360) 退幕点 + qq_daily_sweep 仓库平移稳帧、无损 warehouse_supply_chest_bubble（25/25 TP score=1.0, 0/2,137 FP）、720p 庆祝弹窗内联关闭与即时领奖重开 + mumu2 b5b7 guide_quest_needs_explore_until_ts 全长同步 + 联盟门控/空箱 {1800,3600,5400} 阶梯退避与补货后兵营稳帧 <4；525 锚点、55/55 套件 388/388 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.103",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.102（Wave 56.102 Ops Wave 67 candidate：524 锚点，54/54 套件 379/379 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 67 (v1.50.102): (1) mumu1:ISS-fc52ca88 & mumu2_201310_28dc btn_alliance_activity_personal_chest_gold attach=center->bottom (3/3 TP score=1.0 across 1440x3200/1440x2560/720x1280, 0/2,012 + 0/120 golden_corpus = 0.00% FP), qqDaily.reopenAfterTodo cap <1-><3 (both warehouse & activity + openTries reset on drawer open), bounded inline activity reward celebration dismissal (activityDismissTicks<2, safe top-center (720,450), qq_daily_activity_reward_dismissed), uniform emptyStreak telemetry; (2) mumu2 193755_2821 sExploreEnter->sExpEnter typo fix + explore_chest_empty_until_ts delete + ephemeral tracker.qqExploreChestCapped one-shot bypass in mod_exploration sHub (explore_chest_qq_capped_override, cleared on claim/empty/close/resetFlow). 524 anchors, 54/54 suites 379/379 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.103（Wave 56.103 Ops Wave 68 candidate：525 锚点，55/55 套件 388/388 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 68 (v1.50.103): (1) mumu1_20261209_210901_b5fd confirmWildernessUnlocked + st.reachedWorld across common_nav/shared_march/mod_intel/mod_gather/mod_favorites/mod_autoloop eliminating false 10m wilderness_locked on unlocked accounts (preserving pre-Lv.6 genuine locks), mod_intel sExit cityReturnSettleTicks<5 (5x450ms) and dismiss_intel_modal_backdrop relocated to safe snow (200,360,attach=top); (2) mumu1 53fb/ff27/e15e & mumu2 bed6 lossless warehouse_supply_chest_bubble (25/25 TP score=1.0 across 1440x2560 & 720x1280 frost frames, 0/2,015 + 0/122 golden_corpus = 0.00% FP), 1-tick qq_daily_city_todo_settle (550ms), bounded <2 inline post-Warehouse overlay dismissal on 720p, and qq_daily_reopen_after_instant multi-row chaining; (3) mumu2 b5b7 persisted 4h guide_quest_needs_explore_until_ts + full-duration (no 1800s cap) guide sync on startup restore & recordExploreDefeat + curIntelYield/curFurnaceYield active-lock guard; (4) mumu1 escalating alliance_gated_standby_streak & alliance_chest_empty_streak {1800,3600,5400} (reset on any Alliance yield) + mod_city_ops maxNoBtnSettle 3->4 after refill. 525 anchors, 55/55 suites 388/388 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1399,6 +1399,9 @@
     "quick_queue_daily_epic_recruit_icon_720p": {
       "bundled": true
     },
+    "warehouse_supply_chest_bubble": {
+      "bundled": true
+    },
     "warehouse_supply_reward_girl": {
       "bundled": true
     },
@@ -1610,7 +1613,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796849799621,
+    "verifiedAt": 1796854129629,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1619,15 +1622,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1432339,
-      "uncompactedBytes": 2444715,
-      "savedBytes": 1012376,
-      "savedPct": 41.41,
-      "jsonPayloadBytes": 1433353,
+      "rawBytes": 1444322,
+      "uncompactedBytes": 2466068,
+      "savedBytes": 1021746,
+      "savedPct": 41.43,
+      "jsonPayloadBytes": 1445346,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 68.35,
+      "utilizationPct": 68.92,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1659,9 +1662,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261209_210012_53fb",
-    "promotedAt": "2026-12-09T21:13:27.587Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues."
+    "verifiedRunId": "mumu1_20261209_221451_74bd",
+    "promotedAt": "2026-12-09T22:34:12.023Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 68 (v1.50.103) independent cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261209_221451_74bd 2c Warehouse chest claimed + inline overlay dismiss + reopen, + mumu1_20261209_222341_7bc9 1c intel World->City 5-tick settle 0 wilderness_locked; 15472->15472d, 8 PNGs inspected) & mumu2 720x1280 (mumu2_20261209_222818_9d96 2c 75r 47a full-duration guide/explore 6982s sync + intel dispatch 0 wilderness_locked; 19365->19365d, 4 PNGs inspected); 0 issues, 0 empty visits, 0 spend, 0 speedupsUsed, 55/55 388/388 6-matrix PASS."
   }
 }

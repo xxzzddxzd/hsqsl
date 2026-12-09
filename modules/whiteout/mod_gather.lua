@@ -318,6 +318,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         cityReturnSettleTicks = 0,
         dismissTries = 0,
         exitReason = nil,
+        reachedWorld = false,
     }
 
     local function resetPerMarch()
@@ -360,6 +361,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.cityReturnSettleTicks = 0
         st.dismissTries = 0
         st.exitReason = nil
+        st.reachedWorld = false
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
         tracker.marchDeployConfirmDismisses = 0
@@ -484,12 +486,19 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
-        local isWildernessLocked = reason == "wilderness_locked"
+        local unlockedProof = st.reachedWorld == true
+            or tracker.wildernessUnlockedConfirmed == true
+            or (st.dispatchedInVisit or 0) > 0
+        local isWildernessLocked = (not unlockedProof) and (
+            reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
             or sharedMarch.isWildernessLocked(r, anchors, tracker)
+        )
+        local effectiveExitReason = (st.exitReason == "wilderness_locked" and unlockedProof) and nil or st.exitReason
+        local effectiveReason = (reason == "wilderness_locked" and unlockedProof) and nil or reason
         local finalReason = (st.dispatchedInVisit == 0 and isWildernessLocked and "wilderness_locked")
-            or st.exitReason
-            or reason
+            or effectiveExitReason
+            or effectiveReason
             or "complete"
         local isLegitBusy = isWildernessLocked
             or finalReason == "queue_full"
@@ -555,6 +564,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
             or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or sharedMarch.isMarchDeployScreen(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.actTicks = 0
@@ -563,6 +574,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         if (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
             or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true })) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.searchTicks = 0
@@ -572,16 +585,20 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         -- Wave 56.85 (Ops Wave 50 / ISS-8e1ff34b): Pre-Search `行军 X/Y` full short-circuit on World Map!
         -- Before tapping Search magnifier, read top-left `行军 X/Y` ratio; if `used >= cap` (e.g. `2/2`, `3/3`),
         -- emit `march_queue_full` + backed-off cooldown and return cleanly to City (`B` busy-lock, 0 wasted Search taps!).
-        if sharedMarch.isOnWorldMap(r, anchors) and not st.marchRatioChecked then
-            st.marchRatioChecked = true
-            local usedMarches, maxCap = readWorldMarchQueueRatio(r)
-            if usedMarches and maxCap then
-                if usedMarches >= maxCap then
-                    return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
-                end
-                local effectiveReserve = getEffectiveReserveSlots(r, maxCap)
-                if effectiveReserve > 0 and usedMarches >= math.max(1, maxCap - effectiveReserve) then
-                    return shortCircuitReservedMarchRatio(r, usedMarches, maxCap, effectiveReserve, "world_hud_ratio")
+        if sharedMarch.isOnWorldMap(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
+            if not st.marchRatioChecked then
+                st.marchRatioChecked = true
+                local usedMarches, maxCap = readWorldMarchQueueRatio(r)
+                if usedMarches and maxCap then
+                    if usedMarches >= maxCap then
+                        return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
+                    end
+                    local effectiveReserve = getEffectiveReserveSlots(r, maxCap)
+                    if effectiveReserve > 0 and usedMarches >= math.max(1, maxCap - effectiveReserve) then
+                        return shortCircuitReservedMarchRatio(r, usedMarches, maxCap, effectiveReserve, "world_hud_ratio")
+                    end
                 end
             end
         end
@@ -589,6 +606,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         for _, magAnchor in ipairs({ "world_btn_search_magnifier", "world_btn_search_magnifier_16x9", "world_btn_search_magnifier_day", "world_btn_search_magnifier_720p" }) do
             if anchors[magAnchor]
                 and r.tapAnchor(magAnchor, { quiet = true, afterMs = delay + 750 }) then
+                nav.confirmWildernessUnlocked(r, tracker)
+                st.reachedWorld = true
                 tracker.inWildernessEntry = false
                 tracker.lastWorldSwitchTs = nil
                 st.enterTicks = 0
@@ -633,6 +652,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         st.enterTicks = st.enterTicks + 1
         if sharedMarch.isOnWorldMap(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             -- Wave 56.77 (mumu2 005318_72ad): Absorb 1 settle tick after `hud_city_btn` first appears so slow 720p
@@ -659,13 +680,17 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+        local inWorldEntryNow = (st.worldSwitches >= 1) and (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = inWorldEntryNow }) then
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
-                st.exitReason = "wilderness_locked"
-                st.exitTicks = 0
-                return sExit
+                if (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+                    and (st.dispatchedInVisit or 0) == 0 then
+                    st.exitReason = "wilderness_locked"
+                    st.exitTicks = 0
+                    return sExit
+                end
             end
             return
         end
@@ -1096,6 +1121,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         end
 
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             if st.cityReturnSettleTicks > 0 then
                 st.cityReturnSettleTicks = st.cityReturnSettleTicks - 1
                 r.heartbeat("world_gather_city_return_settle")
@@ -1109,10 +1136,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+        local inWorldEntryExit = (st.worldSwitches >= 1) and (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = inWorldEntryExit }) then
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
-                st.exitReason = "wilderness_locked"
+                if (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+                    and (st.dispatchedInVisit or 0) == 0 then
+                    st.exitReason = "wilderness_locked"
+                end
             end
             st.exitTicks = 0
             return

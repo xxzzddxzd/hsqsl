@@ -1844,12 +1844,12 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.88 (Ops Wave 53 / mumu1_205919): Use dedicated `st.barracksNoBtnTicks` (isolated from shortage-refill
-        -- modal fade-in `st.ticks`) so Barracks gets full settle ticks (`< 3` after refill, `< 2` normally) to render
-        -- `btn_troop_train_blue` after `modal_get_more_header` closes!
+        -- Wave 56.88 + Wave 56.103 (Ops Wave 53/68 / mumu1_205919 + mumu2_212701_b5b7): Use dedicated `st.barracksNoBtnTicks`
+        -- (isolated from shortage-refill modal fade-in `st.ticks`) so Barracks gets full settle ticks (`< 4` after refill,
+        -- `< 2` normally) to render `btn_troop_train_blue` after `modal_get_more_header` closes on slow 720p emulators!
         if onBarracksNow then
             st.barracksNoBtnTicks = st.barracksNoBtnTicks + 1
-            local maxNoBtnSettle = st.refilledThisVisit and 3 or 2
+            local maxNoBtnSettle = st.refilledThisVisit and 4 or 2
             if st.barracksNoBtnTicks < maxNoBtnSettle then
                 r.heartbeat("quick_troops_barracks_settle")
                 r.sleep(400)

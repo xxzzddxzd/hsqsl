@@ -701,14 +701,22 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
         local hadYield = st.joinTapped or st.chestClaims > 0 or st.shopBought > 0
             or st.techDonated > 0 or st.helpTapped or st.warehouseClaimed
+        if hadYield then
+            nav.persistDelete(r, "alliance_gated_standby_streak")
+            nav.persistDelete(r, "alliance_chest_empty_streak")
+        end
         if not hadYield and st.skippedAnyByCondition then
-            -- All checked subflows were legitimately gated by Wave 50 preconditions; arm >= 30m pipeline standby cooldown
-            -- and notify autoloop so `autoloop_hub` & `autoloop_standby_wake` do NOT re-enter an idle Alliance Hall!
+            -- All checked subflows were legitimately gated by Wave 50 preconditions; arm escalating
+            -- 30m -> 60m -> 90m pipeline standby cooldown (`alliance_gated_standby_streak`) and notify
+            -- autoloop so `autoloop_hub` & `autoloop_standby_wake` do NOT re-enter an idle Alliance Hall!
             local standbySec = math.max(1800, readPolicyCooldown(r, "alliance_pipeline", 1800))
-            markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = standbySec })
             if type(onGatedStandby) == "function" then
-                onGatedStandby(r, standbySec, reason or "gated_standby")
+                local escalatedSec = onGatedStandby(r, standbySec, reason or "gated_standby")
+                if tonumber(escalatedSec) and tonumber(escalatedSec) > standbySec then
+                    standbySec = math.floor(tonumber(escalatedSec))
+                end
             end
+            markCond(r, "alliance_pipeline", "gated_standby", { cooldownSec = standbySec })
         elseif not hadYield and type(onEmptyVisit) == "function" then
             onEmptyVisit(r, reason or "alliance_complete")
         end
@@ -986,10 +994,16 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             end
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_chest_done" }) then
                 if st.chestClaims > 0 then
+                    nav.persistDelete(r, "alliance_chest_empty_streak")
+                    nav.persistDelete(r, "alliance_gated_standby_streak")
                     markCond(r, "alliance.chest", "completed", { cooldownSec = chestCooldownSec })
                     closeSubflow(r, "alliance:chest", { outcome = "success", count = st.chestClaims, reason = "claimed" })
                 else
-                    markCond(r, "alliance.chest", "empty_backoff", { cooldownSec = 1800 })
+                    local chestEmptyStreak = (tonumber(nav.persistGet(r, "alliance_chest_empty_streak")) or 0) + 1
+                    nav.persistSet(r, "alliance_chest_empty_streak", chestEmptyStreak)
+                    local chestBackoffSched = { 1800, 3600, 5400 }
+                    local chestEmptySec = chestBackoffSched[math.min(chestEmptyStreak, #chestBackoffSched)] or 1800
+                    markCond(r, "alliance.chest", "empty_backoff", { cooldownSec = chestEmptySec })
                     closeSubflow(r, "alliance:chest", { outcome = "standby", count = 0, reason = "already_claimed" })
                 end
                 r.trace("daily_alliance_chest_done", { claimed = st.chestClaims })

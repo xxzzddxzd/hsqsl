@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.102",
-  "previousVersion": "1.50.101",
-  "verifiedRunId": "mumu1_20261209_210012_53fb",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues.",
-  "promotedAt": "2026-12-09T21:13:27.587Z",
+  "promotedVersion": "1.50.103",
+  "previousVersion": "1.50.102",
+  "verifiedRunId": "mumu1_20261209_221451_74bd",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 68 (v1.50.103) independent cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261209_221451_74bd 2c Warehouse chest claimed + inline overlay dismiss + reopen, + mumu1_20261209_222341_7bc9 1c intel World->City 5-tick settle 0 wilderness_locked; 15472->15472d, 8 PNGs inspected) & mumu2 720x1280 (mumu2_20261209_222818_9d96 2c 75r 47a full-duration guide/explore 6982s sync + intel dispatch 0 wilderness_locked; 19365->19365d, 4 PNGs inspected); 0 issues, 0 empty visits, 0 spend, 0 speedupsUsed, 55/55 388/388 6-matrix PASS.",
+  "promotedAt": "2026-12-09T22:34:12.023Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.83",
-      "previousVersion": "1.50.82",
-      "verifiedRunId": "phone_20261208_130720_dfb5",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 48 v1.50.83 3/3 independent L2 QA PASS on final candidate sha256 734d3d3d (0 cash/diamond spend, speedupsUsed=0 across all 3 devices, gmide.economy.json verbatim 995045a814f13929): phone 1440x3200 (phone_20261208_130720_dfb5, 2/2 cycles, 36819->36819 d0, 0/9 empties, ISS-a35ab0ef/#112 live 1-round mibao dismiss & blizzard Daily QQ->City verified), mumu1 1440x2560 (mumu1_20261208_130710_b0de, 2/2 cycles, 12138->12138 d0, btn_building_radial_train live 16:9 hit + 2x troopsTrained, ISS-b206d631/#111 & ISS-c2cef60b resolved), mumu2 720x1280 (mumu2_20261208_123500_8e35 2/2 cycles + mumu2_20261208_130707_5c0e final-SHA 1/1 cycle, 14216->14216 d0, ISS-f25af54c/#110 & ISS-2831f785 resolved, 0/37 empties on final SHA).",
-      "promotedAt": "2026-12-08T13:14:35.592Z"
-    },
     {
       "action": "promote",
       "version": "1.50.84",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues.",
       "promotedAt": "2026-12-09T21:13:27.587Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.103",
+      "previousVersion": "1.50.102",
+      "verifiedRunId": "mumu1_20261209_221451_74bd",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 68 (v1.50.103) independent cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261209_221451_74bd 2c Warehouse chest claimed + inline overlay dismiss + reopen, + mumu1_20261209_222341_7bc9 1c intel World->City 5-tick settle 0 wilderness_locked; 15472->15472d, 8 PNGs inspected) & mumu2 720x1280 (mumu2_20261209_222818_9d96 2c 75r 47a full-duration guide/explore 6982s sync + intel dispatch 0 wilderness_locked; 19365->19365d, 4 PNGs inspected); 0 issues, 0 empty visits, 0 spend, 0 speedupsUsed, 55/55 388/388 6-matrix PASS.",
+      "promotedAt": "2026-12-09T22:34:12.023Z"
     }
   ]
 }

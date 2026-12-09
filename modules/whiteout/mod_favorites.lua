@@ -278,6 +278,7 @@ function M.registerFavoritesFlow(rt, tracker, anchors, opts)
         citySwitchSettleTicks = 0,
         outcome = "unknown",
         work = { jumps = 0 },
+        reachedWorld = false,
     }
 
     local function resetFlow()
@@ -290,6 +291,7 @@ function M.registerFavoritesFlow(rt, tracker, anchors, opts)
         st.citySwitchSettleTicks = 0
         st.outcome = "unknown"
         st.work.jumps = 0
+        st.reachedWorld = false
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
     end
@@ -329,6 +331,8 @@ function M.registerFavoritesFlow(rt, tracker, anchors, opts)
         end
 
         if M.isFavoritesPanel(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.waitTicks = 0
@@ -337,6 +341,8 @@ function M.registerFavoritesFlow(rt, tracker, anchors, opts)
 
         -- On World Map HUD -> open `收藏夹` via gold star button (`world_btn_favorites_star`)
         if sharedMarch.isOnWorldMap(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
+            st.reachedWorld = true
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             if M.hasWorldFavoritesButton(r, anchors) and st.starTries < 2 then
@@ -385,15 +391,18 @@ function M.registerFavoritesFlow(rt, tracker, anchors, opts)
             return finish(r, "favorites_locked")
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+        local inWorldEntryNow = (st.worldSwitches >= 1) and (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed)
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = inWorldEntryNow }) then
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
-                st.outcome = "locked"
-                nav.persistSet(r, "favorites_done_ts", os.time())
-                r.trace("favorites_locked", { reason = "wilderness_modal_locked", cooldownSec = FAVORITES_COOLDOWN_SEC })
-                st.exitTicks = 0
-                return sExit
+                if (not st.reachedWorld) and (not tracker.wildernessUnlockedConfirmed) then
+                    st.outcome = "locked"
+                    nav.persistSet(r, "favorites_done_ts", os.time())
+                    r.trace("favorites_locked", { reason = "wilderness_modal_locked", cooldownSec = FAVORITES_COOLDOWN_SEC })
+                    st.exitTicks = 0
+                    return sExit
+                end
             end
             return
         end
@@ -577,6 +586,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         end
 
         if M.isFavoritesPanel(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             st.waitTicks = 0
@@ -587,6 +597,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         end
 
         if sharedMarch.isOnWorldMap(r, anchors) then
+            nav.confirmWildernessUnlocked(r, tracker)
             tracker.inWildernessEntry = false
             tracker.lastWorldSwitchTs = nil
             if M.hasWorldFavoritesButton(r, anchors) and st.starTries < 2 then
@@ -637,17 +648,19 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = st.worldSwitches >= 1 }) then
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors, inWorldEntry = (st.worldSwitches >= 1) and (not tracker.wildernessUnlockedConfirmed) }) then
             if tracker.wildernessModalJustClosed or tracker.wildernessLocked then
                 tracker.wildernessModalJustClosed = false
                 tracker.inWildernessEntry = false
-                st.outcome = "locked"
-                nav.persistSet(r, "favorites_done_ts", os.time())
-                r.trace("favorites_locked", { reason = "wilderness_modal_locked", cooldownSec = FAVORITES_COOLDOWN_SEC })
-                st.exitSteps = 0
-                st.exitIdleSteps = 0
-                st.citySwitchSettleTicks = 0
-                return sExit
+                if not tracker.wildernessUnlockedConfirmed then
+                    st.outcome = "locked"
+                    nav.persistSet(r, "favorites_done_ts", os.time())
+                    r.trace("favorites_locked", { reason = "wilderness_modal_locked", cooldownSec = FAVORITES_COOLDOWN_SEC })
+                    st.exitSteps = 0
+                    st.exitIdleSteps = 0
+                    st.citySwitchSettleTicks = 0
+                    return sExit
+                end
             end
             return
         end
