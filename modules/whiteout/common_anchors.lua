@@ -2312,15 +2312,18 @@ M.HERO = {
         capture = { 1440, 3200 },
         attach = "bottom",
     },
+    -- Wave 56.91 (Ops Wave 56 / Pillar 3): Tightened strictly to right-half `英雄招募` button (`x1=884`, dark navy header
+    -- border `-174|-38|0x003565` + white `英雄招募` strokes + right blue edge `x=1319`) so centered Arena Hub `挑战`
+    -- (16:9 `x=783` / 720p `x=393`) and Arena Pick `开始战斗` (`issue_6ce7efc35d.png`) have 0.00% FP across all 3 resolutions!
     btn_hero_recruit_entry_right = {
         mainColor = "0x4FA5FC",
-        offsets = "-241|-63|0x003563,240|105|0x0674E8,-121|42|0xFEFEFE,180|-42|0x9AE5FF,-241|105|0x47A0FA,60|105|0x479FFB,-61|105|0x479FFB,-121|-63|0x003563",
-        region = { 719, 2914, 1426, 3181 },
-        similarity = 92,
+        offsets = "-174|-38|0x003565,174|112|0x117BEB,-87|74|0xFEFEFE,131|-19|0x5FADFC,44|112|0x4EA6FD",
+        region = { 884, 2929, 1406, 3171 },
+        similarity = 90,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, 31 },
+        tapOffset = { -75, 47 },
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
@@ -3006,6 +3009,34 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
+    -- Wave 56.91 (Ops Wave 56 / Pillar 1): Zero-spend coal-only Great Furnace drawer `开关 Off` toggle (`操作面板` row 1,
+    -- strictly above `最大功率`). Paired with `furnace_status_extinguished` (`熄灭`) + `hasFurnaceDrawerUpgrade` so
+    -- `loop_furnace_act` ignites an extinguished Great Furnace using ONLY coal (0 diamonds, 0 cash, never touches `最大功率`).
+    furnace_power_switch_off = {
+        mainColor = "0x77A5C8",
+        offsets = "-103|-13|0xD3DEF2,77|-13|0x38698F,-52|52|0xB8C6D9,-52|-52|0x79A3C5,103|39|0x76A5C9",
+        region = { 1084, 2794, 1406, 2971 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 10, -3 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
+    -- Wave 56.91 (Ops Wave 56 / Pillar 1): Strictly READ-ONLY Great Furnace `熔炉状态 熄灭` red status badge.
+    furnace_status_extinguished = {
+        mainColor = "0xF53A3A",
+        offsets = "115|-32|0xC9DEF2,46|8|0xF43A3A,-69|-32|0xC9DDF1,-69|32|0xC9DDF2,115|32|0xC9DEF1",
+        region = { 264, 3014, 556, 3136 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 23, 0 },
+        capture = { 1440, 3200 },
+        attach = "bottom_left",
+    },
     -- Wave 56.46 (ISS-9253d345): Raise y1 1500->2000 (+ strictRegion=true) so `bottom_right` maps to 720p y>=680,
     -- strictly below the building header bar blue `返回` button at (645,552) while covering all real `需要条件` rows!
     btn_prereq_goto_blue = {
@@ -3533,6 +3564,21 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.91 (Ops Wave 56 / Pillar 1): Strictly READ-ONLY price-digit-independent detector for the upper white
+    -- lightning-bolt half of radial `立即完成` hexagon (strictly above the variable diamond price row so 2/3/4-digit
+    -- timers all match cleanly inside `isRadialTrainingBlocked` BEFORE `tutorial_hand_dl`!). NEVER tapped!
+    btn_building_radial_instant_lightning = {
+        mainColor = "0x6588CC",
+        offsets = "-75|-45|0x272A36,-15|33|0xECFDFF,45|-45|0x4C6D9C,-45|-45|0x9DBCE9,-75|22|0x698DD3",
+        region = { 499, 2024, 701, 2181 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -15, -3 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
     -- Wave 56.80 (Ops Wave 45 / ISS-a876392d): Widen y1 1455/1450 -> 1360 so 16:9/720p Quick-Queue tab white arrow (y≈1040..1185 @ 16:9)
     -- matches reliably even when no red dot is lit.
     hud_quick_queue_tab = {
@@ -3594,6 +3640,21 @@ M.CITY_OPS = {
         fallback = false,
         strictRegion = true,
         tapOffset = { -24, 30 },
+        capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Wave 56.91 (Ops Wave 56 / Pillar 1): Extreme `-70°C` frost-vignette left Quick-Queue tab with red dot
+    -- (extracted from lossless `wave56_phone_00_initial.png`, recovering left-edge tab recognition when `-70°C` ice
+    -- covers `hud_quick_queue_tab_red` & `hud_quick_queue_tab_blizzard_red`).
+    hud_quick_queue_tab_frost_red = {
+        mainColor = "0xF44F54",
+        offsets = "-49|131|0xA5CDDC,-14|75|0x607CA7,0|150|0xF4F5FA,-35|38|0x81A2C1,-42|0|0x9BC0D2",
+        region = { 0, 1320, 94, 1620 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -28, 70 },
         capture = { 1440, 3200 },
         attach = "left",
     },

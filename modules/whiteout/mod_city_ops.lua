@@ -1787,6 +1787,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         tempJumpTried = false,
         pendingTempBadgeTap = false,
         prereqTrainingBusyExit = false,
+        furnaceIgniteTried = false,
+        qqTimeoutFallbackUsed = false,
+        fromPrereqGoto = false,
+        prereqCollectPending = false,
+        prereqCollectSettleTicks = 0,
+        prereqCollectFollowupUsed = false,
     }
 
     local PRE_QQ_PANS = {
@@ -1835,6 +1841,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.tempJumpTried = false
         st.pendingTempBadgeTap = false
         st.prereqTrainingBusyExit = false
+        st.furnaceIgniteTried = false
+        st.qqTimeoutFallbackUsed = false
+        st.fromPrereqGoto = false
+        st.prereqCollectPending = false
+        st.prereqCollectSettleTicks = 0
+        st.prereqCollectFollowupUsed = false
         st.startCityUpgrades = summary and (summary.cityUpgradesStarted or 0) or 0
     end
 
@@ -1872,6 +1884,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
         if anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }) then
             return true, "btn_building_radial_instant_diamond"
+        end
+        if anchors.btn_building_radial_instant_lightning and r.exists("btn_building_radial_instant_lightning", { quiet = true }) then
+            return true, "btn_building_radial_instant_lightning"
         end
         if anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }) then
             return true, "btn_building_radial_speedup"
@@ -1957,6 +1972,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.missTicks = 0
                 st.jumpedViaQuickQueue = false
                 st.jumpSettleTicks = 0
+                st.fromPrereqGoto = false
+                st.prereqCollectPending = false
+                st.prereqCollectSettleTicks = 0
                 tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
                 r.trace(traceReason or "furnace_climb_radial_upgrade", { anchor = "btn_building_radial_upgrade" })
                 return true
@@ -2434,7 +2452,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- and only clear a lingering radial on phase 2 when `hasAnyBuildUi(r)` is actually visible!
         local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r)
         if qqKnownUnlocked then
-            if st.openPhase == 1 or st.openPhase == 2 or st.openPhase == 3 then
+            if (not st.qqTimeoutFallbackUsed) and (st.openPhase == 1 or st.openPhase == 2 or st.openPhase == 3) then
                 if st.openPhase == 2 and hasAnyBuildUi(r) then
                     r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
                     return
@@ -2447,6 +2465,24 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     attempt = st.openPhase,
                     label = "qq_edge_fallback_tap",
                 })
+                return
+            elseif not st.tempJumpTried then
+                -- Wave 56.91 (Ops Wave 56 / phone_20261209_011650_bd57): When left-edge QQ fallback fails under
+                -- `-70°C` frost or lingering radial, fall back cleanly ONCE (`not st.tempJumpTried`) to
+                -- `guarded_temp_jump` (top-center temp badge -> `modal_temp_info_jump_furnace` -> Great Furnace drawer)
+                -- instead of immediately yielding empty `quick_queue_tab_timeout`!
+                st.tempJumpTried = true
+                st.qqTimeoutFallbackUsed = true
+                st.triedTempBadge = true
+                st.awaitingTempBadge = true
+                st.tempBadgeWait = 0
+                st.openPhase = 0
+                r.resetStagnation()
+                r.trace("furnace_climb_tap_temp_badge", {
+                    source = "qq_timeout_guarded_temp_jump",
+                    qqConfirmedIdle = st.qqConfirmedIdle == true,
+                })
+                r.tap(720, 280, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
                 return
             else
                 if type(onBusy) == "function" then
@@ -2664,21 +2700,50 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 1a2. Wave 56.89 (Ops Wave 54 / phone Lv.16 barracks-training radial deadlock):
-        --      When Builder 1 is CONFIRMED IDLE (`st.qqConfirmedIdle`) and a building's radial shows
-        --      `btn_building_radial_instant_diamond` or `btn_building_radial_speedup` WITHOUT `btn_building_radial_upgrade`
-        --      (training troops!), NEVER tap `加速` and NEVER falsely set `constructionBusy = true`!
-        if st.qqConfirmedIdle and not st.jumpedBusyBuilder then
+        -- 1a1. Wave 56.91 (Ops Wave 56 / Pillar 1): Zero-spend coal-only Great Furnace auto-ignite guard!
+        --      When Great Furnace drawer is open (`hasFurnaceDrawerUpgrade`, NOT furniture drawer) AND BOTH
+        --      `furnace_status_extinguished` (`熔炉状态 熄灭`) + `furnace_power_switch_off` (`开关 Off`) match,
+        --      toggle `开关` ON once (coal-only; strictly NEVER touches `最大功率` overdrive or any diamond/cash CTA!).
+        if not st.furnaceIgniteTried
+            and not isInFurnitureDrawer(r)
+            and hasFurnaceDrawerUpgrade(r)
+            and anchors.furnace_power_switch_off
+            and anchors.furnace_status_extinguished
+            and r.exists("furnace_status_extinguished", { quiet = true })
+            and r.tapAnchor("furnace_power_switch_off", { quiet = true, afterMs = delay + 750 }) then
+            st.furnaceIgniteTried = true
+            st.missTicks = 0
+            r.resetStagnation()
+            r.trace("furnace_climb_auto_ignite_coal", {
+                anchor = "furnace_power_switch_off",
+                extinguishedAnchor = "furnace_status_extinguished",
+            })
+            return
+        end
+
+        -- 1a2. Wave 56.89 + Wave 56.91 (Ops Wave 54/56 / phone Lv.16 barracks-training radial deadlock):
+        --      When Builder 1 is CONFIRMED IDLE (`st.qqConfirmedIdle`), OR a barracks training radial is visible
+        --      (`btn_building_radial_train` + `isRadialTrainingBlocked`, NEVER present during construction!),
+        --      NEVER tap `tutorial_hand_dl` / `加速` and NEVER falsely set `constructionBusy`!
+        --      If we already arrived via prerequisite `前往` (`st.fromPrereqGoto`), exit `prereq_training_busy`
+        --      immediately without a redundant `温度说明` detour back to Great Furnace!
+        local barracksTrainingRadialCue = anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true })
+        if (st.qqConfirmedIdle or barracksTrainingRadialCue) and not st.jumpedBusyBuilder then
             local radBlocked, radAnchor = isRadialTrainingBlocked(r)
             if radBlocked then
+                local alreadyFromPrereq = st.fromPrereqGoto == true
                 r.trace("furnace_climb_radial_training_blocked", {
                     anchor = radAnchor,
                     tempJumpTried = st.tempJumpTried == true,
+                    fromPrereqGoto = alreadyFromPrereq,
                 })
                 st.jumpedViaQuickQueue = false
                 st.jumpSettleTicks = 0
+                st.fromPrereqGoto = false
+                st.prereqCollectPending = false
                 st.missTicks = 0
-                if not st.tempJumpTried then
+                if not st.tempJumpTried and not alreadyFromPrereq then
                     st.tempJumpTried = true
                     st.pendingTempBadgeTap = true
                     st.centeringFurnace = false
@@ -2844,11 +2909,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.justStartedPrereqBuild = true
                 if wasModalUpgrade and not wasPrereqGoto and tracker.lastCityOpsAction == "progress" then
                     st.justStartedUpgrade = true
+                    st.fromPrereqGoto = false
+                    st.prereqCollectPending = false
                 end
                 st.triedFurnaceFirst = false
                 tracker.cameraCenteredOnBuilding = true
                 if wasPrereqGoto then
                     tracker.cameraCenteredOnFurnace = false
+                    st.fromPrereqGoto = true
+                    st.prereqCollectPending = false
+                    st.prereqCollectSettleTicks = 0
+                    st.prereqCollectFollowupUsed = false
                 end
             end
             return
@@ -3008,6 +3079,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             local tapY = tracker.cameraCenteredOnFurnace and 1450 or 1560
             local reason = st.jumpedViaQuickQueue and "select_after_quick_queue"
                 or (st.justFinishedSpeedup and "reselect_after_speedup" or "select_upgrading_prereq")
+            if st.justStartedPrereqBuild and st.fromPrereqGoto and not st.prereqCollectFollowupUsed then
+                st.prereqCollectPending = true
+                st.prereqCollectSettleTicks = 0
+            end
             st.justStartedPrereqBuild = false
             st.justFinishedSpeedup = false
             st.jumpedViaQuickQueue = false
@@ -3015,6 +3090,29 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.missTicks = 0
             r.trace("furnace_climb_select_building", { reason = reason, tapY = tapY })
             r.tap(720, tapY, { attach = "center", label = reason, afterMs = delay + 550 })
+            return
+        end
+
+        -- 6b. Wave 56.91 (Ops Wave 56 / Pillar 1): When a prerequisite barracks (e.g. `盾兵营`) just finished training
+        --     under `furnace_prereq_troops_hold`, tap #1 (`select_upgrading_prereq`) collects its finished-troop bubble
+        --     and lands back on clean City HUD -> absorb 1 settle beat, then send ONE bounded follow-up tap to open its
+        --     now-clear `升级` radial immediately without an extra Quick-Queue round-trip!
+        if st.prereqCollectPending and nav.isInCity(r, anchors) and not hasAnyBuildUi(r) then
+            if (st.prereqCollectSettleTicks or 0) < 1 then
+                st.prereqCollectSettleTicks = (st.prereqCollectSettleTicks or 0) + 1
+                r.heartbeat("prereq_collect_settle")
+                r.sleep(550)
+                return
+            end
+            st.prereqCollectPending = false
+            st.prereqCollectSettleTicks = 0
+            st.prereqCollectFollowupUsed = true
+            if tryTapGuideHandOrRadialUpgrade(r, "furnace_climb_post_collect_guide") then
+                return
+            end
+            st.missTicks = 0
+            r.trace("furnace_climb_select_building", { reason = "select_prereq_after_collect", tapY = 1560 })
+            r.tap(720, 1560, { attach = "center", label = "select_prereq_after_collect", afterMs = delay + 600 })
             return
         end
 

@@ -1807,6 +1807,27 @@ function M.register(rt, tracker, anchors, opts)
     local sQqDailyEnter = "loop_qq_daily_enter"
     local sQqDailyAct = "loop_qq_daily_act"
 
+    -- Wave 56.91 (Ops Wave 56 / Pillar 1C): Bounded Furnace-Prereq Troops Hold (`furnace_prereq_troops_hold_until_ts`,
+    -- 3600s max) breaking the `phone` Lv.16->17 `盾兵营` prereq-vs-troops starvation deadlock: when `furnace_climb` hits
+    -- `prereq_training_busy`, pause `quick_troops` / `barracks_resume` / QQ `troops` handoffs until `furnace_climb`
+    -- starts an upgrade or Builder 1 becomes busy / exits cleanly without `prereq_training_busy`!
+    local function isFurnacePrereqTroopsHoldActive(r)
+        local untilTs = tonumber(nav.persistGet(r, "furnace_prereq_troops_hold_until_ts")) or 0
+        local rem = untilTs - os.time()
+        return rem > 0, math.max(0, rem)
+    end
+
+    local function clearFurnacePrereqTroopsHold(r, reason)
+        local cur = tonumber(nav.persistGet(r, "furnace_prereq_troops_hold_until_ts")) or 0
+        if cur > 0 then
+            nav.persistDelete(r, "furnace_prereq_troops_hold_until_ts")
+            r.trace("furnace_prereq_troops_hold_cleared", {
+                reason = reason or "cleared",
+                remainingSec = math.max(0, cur - os.time()),
+            })
+        end
+    end
+
     local function inspectOpenQuickQueueHandoff(r, caller, busyReason)
         if not nav.isQuickQueueOpen(r, anchors) or not nav.isQuickQueueCityTabActive(r, anchors) then
             return nil
@@ -1826,14 +1847,17 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistDelete(r, "construction_busy_until_ts")
             resetBusyStreak(r, "construction_busy_streak")
             clearCooldown("furnace")
-        elseif caller ~= "furnace" and b1BusyNow and not isConstructionBusyLocked() then
-            local buildSpAllowed = type(r.canSpend) == "function"
-                and select(1, r.canSpend("speedup.build", {
-                    edgeId = "edge:speedup.build->building_upgrade",
-                    context = "furnace_climb",
-                })) or false
-            if (not buildSpAllowed) or tracker.speedupsExhausted then
-                markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), nil, { useSchedule = true })
+        elseif b1BusyNow then
+            clearFurnacePrereqTroopsHold(r, "qq_sync_builder1_busy")
+            if caller ~= "furnace" and not isConstructionBusyLocked() then
+                local buildSpAllowed = type(r.canSpend) == "function"
+                    and select(1, r.canSpend("speedup.build", {
+                        edgeId = "edge:speedup.build->building_upgrade",
+                        context = "furnace_climb",
+                    })) or false
+                if (not buildSpAllowed) or tracker.speedupsExhausted then
+                    markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), nil, { useSchedule = true })
+                end
             end
         end
         -- Likewise, if Academy is already prereq-locked and Builder 1 is observed busy, sync `research_busy_until_ts`
@@ -1848,13 +1872,22 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.quick_queue_troop_idle_go and r.exists("quick_queue_troop_idle_go", { quiet = true }))
             or (anchors.quick_queue_marksman_idle_go and r.exists("quick_queue_marksman_idle_go", { quiet = true }))) or false
         if troopsActionableNow then
-            nav.persistDelete(r, "troops_busy_until_ts")
-            resetBusyStreak(r, "troops_busy_streak")
-            clearCooldown("troops")
-            if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
-                and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops") then
-                r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
-                return sQuickTroopsEnter
+            local troopsHoldActive, troopsHoldRem = isFurnacePrereqTroopsHoldActive(r)
+            if troopsHoldActive then
+                r.trace("troops_deferred_for_furnace_prereq", {
+                    lane = "qq_handoff",
+                    from = caller,
+                    remainingSec = troopsHoldRem,
+                })
+            else
+                nav.persistDelete(r, "troops_busy_until_ts")
+                resetBusyStreak(r, "troops_busy_streak")
+                clearCooldown("troops")
+                if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
+                    and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops") then
+                    r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
+                    return sQuickTroopsEnter
+                end
             end
         elseif caller ~= "troops" and allowTroops and (not troopsActionableNow) and not isTroopsBusyLocked()
             and ((anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }))
@@ -1913,6 +1946,8 @@ function M.register(rt, tracker, anchors, opts)
         scrollDownTries = 0,
         claims = 0,
         sawUnhandledRowRed = false,
+        sawGatedKnownRowRed = false,
+        gatedReason = nil,
         waitTicks = 0,
     }
     local function resetQqDaily()
@@ -1923,6 +1958,8 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.scrollDownTries = 0
         qqDaily.claims = 0
         qqDaily.sawUnhandledRowRed = false
+        qqDaily.sawGatedKnownRowRed = false
+        qqDaily.gatedReason = nil
         qqDaily.waitTicks = 0
     end
 
@@ -2103,76 +2140,131 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.80 (ISS-a876392d / ISS-2605e41d): A live `quick_queue_arena_go_red` (`挑战次数5/5`) proves daily attempts
         -- have reset; clear any stale pre-reset `emptyLock("arena")` while enforcing a 600s anti-bounce handoff guard!
         local arenaHandoffUntil = tonumber(nav.persistGet(r, "arena_qq_handoff_until_ts")) or 0
-        if allowArena and os.time() >= arenaHandoffUntil
-            and anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
-            local c = qqDaily.claims
-            resetQqDaily()
-            clearEmptyLock("arena", true)
-            clearCooldown("arena")
-            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-            r.trace("qq_daily_handoff", { target = "arena", claimed = c })
-            return sArenaEnter
+        if anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
+            if allowArena and os.time() >= arenaHandoffUntil then
+                local c = qqDaily.claims
+                resetQqDaily()
+                clearEmptyLock("arena", true)
+                clearCooldown("arena")
+                nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
+                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+                return sArenaEnter
+            else
+                qqDaily.sawGatedKnownRowRed = true
+                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+            end
         end
 
-        -- Priority 3: Positively identified safe Daily rows with red-dot Go-Arrow (`quick_queue_daily_row_go_red`)
+        -- Priority 3 (Wave 56.91 / Ops Wave 56 / mumu1_20261209_011713_cd72): Match `(gx, gy)` against known safe row icons
+        -- FIRST before flagging `sawUnhandledRowRed`! Legitimately gated known rows (e.g., `联盟捐献` on 6h policy cooldown
+        -- or `灯塔情报` while `2/2` marches active / stamina-low) set `sawGatedKnownRowRed` instead of `sawUnhandledRowRed`,
+        -- preserving genuine unknown red rows as `daily_standby_unactionable_red` while emitting clean `daily_standby`!
         if anchors.quick_queue_daily_row_go_red then
             local gx, gy, gm = r.find("quick_queue_daily_row_go_red", { quiet = true })
             if gx and gy then
-                qqDaily.sawUnhandledRowRed = true
                 local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
                 local rowTol = 90 * sy
+                local matchedKnownRow = false
                 -- 3a. Free Hero Recruit (`高级招募 免费招募`)
-                if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero")
-                    and anchors.quick_queue_daily_recruit_icon then
+                if anchors.quick_queue_daily_recruit_icon then
                     local ix, iy = r.find("quick_queue_daily_recruit_icon", { quiet = true })
                     if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                        local c = qqDaily.claims
-                        resetQqDaily()
-                        clearCooldown("hero")
-                        clearCooldown("hero_recruit")
-                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                        nav.closeQuickQueue(r, anchors, delay + 350)
-                        r.trace("qq_daily_handoff", { target = "hero", claimed = c })
-                        return sHeroEnter
+                        matchedKnownRow = true
+                        if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero") then
+                            local c = qqDaily.claims
+                            resetQqDaily()
+                            clearCooldown("hero")
+                            clearCooldown("hero_recruit")
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.closeQuickQueue(r, anchors, delay + 350)
+                            r.trace("qq_daily_handoff", { target = "hero", claimed = c })
+                            return sHeroEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            qqDaily.gatedReason = (not allowHero and "hero_disabled")
+                                or (not isPolicyModuleEnabled(r, "hero") and "hero_policy_disabled")
+                                or "hero_empty_locked"
+                        end
                     end
                 end
                 -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — live red dot proves fresh pins exist, immediately clears 2h empty lock!)
-                if allowIntel and isPolicyModuleEnabled(r, "intel")
-                    and not isWildernessLocked() and not isMarchQueueFullLocked()
-                    and not isIntelStaminaLow()
-                    and anchors.quick_queue_daily_intel_icon then
+                if anchors.quick_queue_daily_intel_icon then
                     local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
                     if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                        local c = qqDaily.claims
-                        resetQqDaily()
-                        nav.persistDelete(r, "intel_cleared_until_ts")
-                        nav.persistDelete(r, "intel_empty_until_ts")
-                        tracker.intelEmptyUntilTs = nil
-                        clearEmptyLock("intel", true)
-                        clearCooldown("intel")
-                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                        nav.closeQuickQueue(r, anchors, delay + 350)
-                        r.trace("qq_daily_handoff", { target = "intel", claimed = c })
-                        return sIntelEnter
+                        matchedKnownRow = true
+                        if allowIntel and isPolicyModuleEnabled(r, "intel")
+                            and not isWildernessLocked() and not isMarchQueueFullLocked()
+                            and not isIntelStaminaLow() then
+                            local c = qqDaily.claims
+                            resetQqDaily()
+                            nav.persistDelete(r, "intel_cleared_until_ts")
+                            nav.persistDelete(r, "intel_empty_until_ts")
+                            tracker.intelEmptyUntilTs = nil
+                            clearEmptyLock("intel", true)
+                            clearCooldown("intel")
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.closeQuickQueue(r, anchors, delay + 350)
+                            r.trace("qq_daily_handoff", { target = "intel", claimed = c })
+                            return sIntelEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            qqDaily.gatedReason = (not allowIntel and "intel_disabled")
+                                or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
+                                or (isWildernessLocked() and "wilderness_locked")
+                                or (isMarchQueueFullLocked() and "march_queue_full")
+                                or "intel_stamina_low"
+                        end
                     end
                 end
                 -- 3c. Alliance Tech Donate (`联盟捐献 可捐献N/25` — strictly honors L0 6h `alliance.tech_donate` & `alliance_pipeline` policy!)
-                if allowDaily and isPolicyModuleEnabled(r, "alliance")
-                    and not isPolicyCooldownActive(r, "alliance")
-                    and not isPolicyCooldownActive(r, "alliance.tech_donate")
-                    and not isEmptyLocked("alliance")
-                    and anchors.quick_queue_daily_alliance_icon then
+                if anchors.quick_queue_daily_alliance_icon then
                     local ix, iy = r.find("quick_queue_daily_alliance_icon", { quiet = true })
                     if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                        local c = qqDaily.claims
-                        resetQqDaily()
-                        clearCooldown("alliance")
-                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                        nav.closeQuickQueue(r, anchors, delay + 350)
-                        r.trace("qq_daily_handoff", { target = "alliance", claimed = c })
-                        return sAllianceEnter
+                        matchedKnownRow = true
+                        if allowDaily and isPolicyModuleEnabled(r, "alliance")
+                            and not isPolicyCooldownActive(r, "alliance")
+                            and not isPolicyCooldownActive(r, "alliance.tech_donate")
+                            and not isEmptyLocked("alliance") then
+                            local c = qqDaily.claims
+                            resetQqDaily()
+                            clearCooldown("alliance")
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.closeQuickQueue(r, anchors, delay + 350)
+                            r.trace("qq_daily_handoff", { target = "alliance", claimed = c })
+                            return sAllianceEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            qqDaily.gatedReason = (not allowDaily and "daily_disabled")
+                                or (not isPolicyModuleEnabled(r, "alliance") and "alliance_policy_disabled")
+                                or (isPolicyCooldownActive(r, "alliance.tech_donate") and "alliance_tech_donate_cooldown")
+                                or (isPolicyCooldownActive(r, "alliance") and "alliance_policy_cooldown")
+                                or "alliance_empty_locked"
+                        end
                     end
+                end
+                -- 3d. Arena (`竞技场`, if row scrolled into `quick_queue_daily_row_go_red` region)
+                if anchors.quick_queue_arena_icon then
+                    local ix, iy = r.find("quick_queue_arena_icon", { quiet = true })
+                    if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
+                        matchedKnownRow = true
+                        if allowArena and os.time() >= arenaHandoffUntil then
+                            local c = qqDaily.claims
+                            resetQqDaily()
+                            clearEmptyLock("arena", true)
+                            clearCooldown("arena")
+                            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+                            return sArenaEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                        end
+                    end
+                end
+                if not matchedKnownRow then
+                    qqDaily.sawUnhandledRowRed = true
                 end
             end
         end
@@ -2195,6 +2287,8 @@ function M.register(rt, tracker, anchors, opts)
         local finalClaimed = qqDaily.claims
         local finalScrolls = qqDaily.scrollDownTries
         local unhandledRed = qqDaily.sawUnhandledRowRed == true
+        local gatedKnownRowRed = qqDaily.sawGatedKnownRowRed == true
+        local gatedReason = qqDaily.gatedReason
         local cdSec = finalClaimed > 0 and 900 or 1800
         local doneReason = finalClaimed > 0 and "claimed"
             or (unhandledRed and "daily_standby_unactionable_red" or "daily_standby")
@@ -2203,6 +2297,8 @@ function M.register(rt, tracker, anchors, opts)
             claimed = finalClaimed,
             scrolls = finalScrolls,
             unhandledRowRed = unhandledRed,
+            gatedKnownRowRed = gatedKnownRowRed,
+            gatedReason = gatedReason,
             cooldownSec = cdSec,
             reason = doneReason,
         })
@@ -2398,6 +2494,9 @@ function M.register(rt, tracker, anchors, opts)
         maxSteps = furnaceClimbSteps,
         tapCenterOnOpen = not allowGuide,
         onBusy = function(r, busyReason)
+            if busyReason == "quick_queue_builder1_busy" then
+                clearFurnacePrereqTroopsHold(r, "quick_queue_builder1_busy")
+            end
             local buildSpAllowed = r and type(r.canSpend) == "function"
                 and select(1, r.canSpend("speedup.build", {
                     edgeId = "edge:speedup.build->building_upgrade",
@@ -2416,14 +2515,16 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onDone = function(r, reason)
             tracker.furnaceUpgradeSheetNoAction = false
-            -- Wave 56.76 + Wave 56.77 + Wave 56.86: Starting a city upgrade opens new survivor slots immediately
-            -- and resets `construction_busy_streak` to 0 (so post-upgrade busy lock starts fresh at 360s)!
+            -- Wave 56.76 + Wave 56.77 + Wave 56.86 + Wave 56.91: Starting a city upgrade opens new survivor slots,
+            -- resets `construction_busy_streak` to 0, and immediately clears any active `furnace_prereq_troops_hold`!
             if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
                 tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
                 resetBusyStreak(r, "construction_busy_streak")
                 clearEmptyLock("survivors", true)
+                clearFurnacePrereqTroopsHold(r, "city_upgrade_started")
             end
             if reason == "upgrade_started_speedup_denied" then
+                clearFurnacePrereqTroopsHold(r, "upgrade_started_speedup_denied")
                 -- Persist fresh streak-1 (360s) busy lock silently (without emitting rollback event `construction_busy_cooldown`
                 -- within `confirmPromoteWindowRounds=2` of `city_ops_building_upgrade`, preserving `S` verdict!).
                 markConstructionBusy(r, "upgrade_started_speedup_denied", nil, {
@@ -2434,13 +2535,19 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "prereq_training_busy" then
-                -- Wave 56.89 (Ops Wave 54): Builder 1 was confirmed IDLE on Quick-Queue, only blocked by a prerequisite
-                -- barracks currently training troops -> clear busy lock & apply short 180s non-busy retry cooldown!
+                -- Wave 56.89 + Wave 56.91 (Ops Wave 54/56): Builder 1 was confirmed IDLE, blocked only by a prerequisite
+                -- barracks training troops -> clear busy lock, apply 180s retry cooldown, AND persist bounded 1h
+                -- `furnace_prereq_troops_hold_until_ts` so `quick_troops` will NOT re-queue that barracks!
                 nav.persistDelete(r, "construction_busy_until_ts")
                 resetBusyStreak(r, "construction_busy_streak")
+                nav.persistSet(r, "furnace_prereq_troops_hold_until_ts", os.time() + 3600)
+                r.trace("furnace_prereq_troops_hold_set", { holdSec = 3600, reason = "prereq_training_busy" })
                 markCooldown("furnace", 90, 180)
                 r.trace("furnace_prereq_training_busy_cooldown", { cooldownSec = 180, constructionBusy = false })
                 return
+            end
+            if reason ~= "quick_queue_tab_timeout" and reason ~= "cannot_orient_city" and reason ~= "budget_reached" then
+                clearFurnacePrereqTroopsHold(r, reason or "furnace_clean_exit")
             end
             -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
             if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
@@ -3062,8 +3169,17 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
         )
+        -- Wave 56.91 (Ops Wave 56 / Pillar 3): Defense-in-depth Arena/Explore exclusion so Arena Hub / Arena Challenge
+        -- List / Explore Hub can NEVER match `onHeroScreen` or falsely dispatch `hero_resume`!
+        local onArenaOrExploreHeader = onArenaScreenQuick
+            or (checkCitySubscreen and (
+                (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
+                or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+                or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+            ))
         local onHeroScreen = checkCitySubscreen and not inCity and not inBuildingDrawer
-            and not onConstructionOrUpgradeSheet and (
+            and not onConstructionOrUpgradeSheet and not onArenaOrExploreHeader and (
             (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (hasTopBackArrow and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or anyExists(r, anchors, HERO_SUBSCREEN_ANCHORS)
@@ -3338,7 +3454,18 @@ function M.register(rt, tracker, anchors, opts)
             and (onBarracksSubscreen or (not onConstructionSheet and not onConstructionOrUpgradeSheet))
             and allowGuide and isReady("barracks")
             and (onBarracksSubscreen or anyExists(r, anchors, BARRACKS_SUBSCREEN_ANCHORS, hasTopBackArrow)) then
-            return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
+            local troopsHoldActive, troopsHoldRem = isFurnacePrereqTroopsHoldActive(r)
+            if troopsHoldActive then
+                if tracker._lastTroopsHoldTraceRound ~= currentRound() then
+                    tracker._lastTroopsHoldTraceRound = currentRound()
+                    r.trace("troops_deferred_for_furnace_prereq", {
+                        lane = "barracks_resume",
+                        remainingSec = troopsHoldRem,
+                    })
+                end
+            else
+                return dispatchTo(r, "barracks_resume", sBarracksAct, "barracks", 6, 0)
+            end
         end
 
         -- Wave 56.35 (ISS-43ab05e1 / ISS-52bb0822 / adce) + Wave 56.69: Gate `research_resume` STRICTLY on
@@ -3706,7 +3833,18 @@ function M.register(rt, tracker, anchors, opts)
         if allowTroops and isPolicyModuleEnabled(r, "troops") and isReady("troops")
             and not isTroopsBusyLocked()
             and nav.hasQuickQueueTab(r, anchors) then
-            return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+            local troopsHoldActive, troopsHoldRem = isFurnacePrereqTroopsHoldActive(r)
+            if troopsHoldActive then
+                if tracker._lastTroopsHoldTraceRound ~= currentRound() then
+                    tracker._lastTroopsHoldTraceRound = currentRound()
+                    r.trace("troops_deferred_for_furnace_prereq", {
+                        lane = "hub_quick_troops",
+                        remainingSec = troopsHoldRem,
+                    })
+                end
+            else
+                return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
+            end
         end
 
         -- Wave 56.40 (ISS-c46e8c68): Conservative signal-only Hospital free healing — ONLY triggers when the floating
@@ -4111,7 +4249,7 @@ function M.register(rt, tracker, anchors, opts)
                 or not hasQQ
             local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
                 or not allowGuide or exploreDefeatLocked
-            local troopsBusyLocked = isTroopsBusyLocked()
+            local troopsBusyLocked = isTroopsBusyLocked() or select(1, isFurnacePrereqTroopsHoldActive(r))
             local researchBusyLocked = isResearchBusyLocked()
                 or (isResearchPrereqLocked() and constructionBusyLocked)
             consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)

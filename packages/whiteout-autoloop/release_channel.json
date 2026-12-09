@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.90",
-  "previousVersion": "1.50.89",
-  "verifiedRunId": "mumu1_20261209_005905_0a06",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 55 (v1.50.90) multi-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261209_003131_9ecf + 003621_e68b resolved ISS-2894008e/#116, diamonds +194; mumu1_20261209_005905_0a06 resolved ISS-fd6e9ef2/#118) & phone 1440x3200 (phone_20261209_004548_e581 + 004918_97ee btn_prereq_goto_blue_left 3/3 live hits under KM/Accessibility occlusion, diamonds +150); 0 spend, 0 speedups.",
-  "promotedAt": "2026-12-09T01:02:52.363Z",
+  "promotedVersion": "1.50.91",
+  "previousVersion": "1.50.90",
+  "verifiedRunId": "phone_20261209_020851_e4d5",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 56 v1.50.91 PASS across 3/3 resolutions: phone 1440x3200 (phone_20261209_020851_e4d5), mumu1 1440x2560 (mumu1_20261209_021733_a5f0), mumu2 720x1280 (mumu2_20261209_022429_2653); 0 issues, 0 empty visits, 0 diamond/cash spend, 0 speedupsUsed.",
+  "promotedAt": "2026-12-09T02:30:50.481Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.71",
-      "previousVersion": "1.50.70",
-      "verifiedRunId": "mumu1_20261206_235909_d5c4",
-      "verifiedBy": "l2-qa",
-      "qaNotes": "Ops Wave 36 v1.50.71 dual independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261206_235909_d5c4, 2/2 cycles, 0 issues, 0 spend, Diamonds 7903) + mumu2 720x1280 (mumu2_20261207_000320_ac13, 2/2 cycles, 0 issues, 0 modal_alliance_switch_close_x/paid-rail taps, 0 spend, Diamonds 10237); ISS-fa713592, ISS-d63726f2, ISS-60c8c1e2, ISS-f88b9c42 resolved by l2-qa.",
-      "promotedAt": "2026-12-07T00:10:00.994Z"
-    },
     {
       "action": "promote",
       "version": "1.50.72",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 55 (v1.50.90) multi-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261209_003131_9ecf + 003621_e68b resolved ISS-2894008e/#116, diamonds +194; mumu1_20261209_005905_0a06 resolved ISS-fd6e9ef2/#118) & phone 1440x3200 (phone_20261209_004548_e581 + 004918_97ee btn_prereq_goto_blue_left 3/3 live hits under KM/Accessibility occlusion, diamonds +150); 0 spend, 0 speedups.",
       "promotedAt": "2026-12-09T01:02:52.363Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.91",
+      "previousVersion": "1.50.90",
+      "verifiedRunId": "phone_20261209_020851_e4d5",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 56 v1.50.91 PASS across 3/3 resolutions: phone 1440x3200 (phone_20261209_020851_e4d5), mumu1 1440x2560 (mumu1_20261209_021733_a5f0), mumu2 720x1280 (mumu2_20261209_022429_2653); 0 issues, 0 empty visits, 0 diamond/cash spend, 0 speedupsUsed.",
+      "promotedAt": "2026-12-09T02:30:50.481Z"
     }
   ]
 }

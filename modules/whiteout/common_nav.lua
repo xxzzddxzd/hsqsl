@@ -1158,16 +1158,22 @@ function M.isArenaScreen(r, anchors)
         or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-        or (anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
         or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
         return false
     end
-    -- Wave 56.80: Evaluate Arena-unique markers BEFORE `explore_hub_header` (since `探险竞技场` shares the `探险`
-    -- prefix on 720x1280 and caused `explore_hub_header` to suppress Arena Hub recognition on mumu2!).
-    return (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
+    -- Wave 56.80 + Wave 56.91 (Ops Wave 56 / mumu2_20261209_005739_4895): Evaluate Arena-unique markers BEFORE
+    -- `explore_hub_header` AND without letting 720p `research_screen_marker` false hits suppress `arena_screen_header_720p`!
+    local arenaUniqueHit = (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
         or (anchors.arena_main_reward_icon and r.exists("arena_main_reward_icon", { quiet = true }))
         or (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
-        or (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+        or false
+    if arenaUniqueHit then
+        return true
+    end
+    if anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }) then
+        return false
+    end
+    return (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
         or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
         or false
 end
@@ -1311,6 +1317,7 @@ function M.hasQuickQueueRedDot(r, anchors)
     if not anchors then return false end
     local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_frost_red and r.exists("hud_quick_queue_tab_frost_red", { quiet = true }))
     if hit then
         M.markQuickQueueUnlocked(r)
         return true
@@ -1322,6 +1329,7 @@ function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
     local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_frost_red and r.exists("hud_quick_queue_tab_frost_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
         or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
         or (anchors.hud_quick_queue_tab_dusk and r.exists("hud_quick_queue_tab_dusk", { quiet = true }))
@@ -1338,6 +1346,7 @@ function M.openQuickQueue(r, anchors, delay)
     for _, key in ipairs({
         "hud_quick_queue_tab_red",
         "hud_quick_queue_tab_blizzard_red",
+        "hud_quick_queue_tab_frost_red",
         "hud_quick_queue_tab",
         "hud_quick_queue_tab_dark",
         "hud_quick_queue_tab_dusk",
@@ -1843,6 +1852,12 @@ end
 function M.isConstructionSheet(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if M.isArenaScreen(r, anchors)
+        or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+        or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true })) then
+        return false
+    end
     if (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
         or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
@@ -1974,6 +1989,7 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     -- when ANY speedup/instant-finish radial, speedup modal, `获取更多` modal, or diamond confirm modal is visible!
     if onCityHudNow and (
         (anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }))
+        or (anchors.btn_building_radial_instant_lightning and r.exists("btn_building_radial_instant_lightning", { quiet = true }))
         or (anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
         or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
         or (anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
