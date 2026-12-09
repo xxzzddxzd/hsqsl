@@ -57,6 +57,9 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldSearchTapCount = 0
         tracker.worldSearchStuck = false
         tracker.worldOverlayDismissTries = 0
+        tracker.worldBeastPrereqGotoTaps = 0
+        tracker._guideAwaitingTransition = false
+        tracker._guideCloudSettleTicks = 0
         tracker._furnaceSheetSettleRound = nil
         tracker.getMoreExhausted = false
         tracker._pendingUpgradeConfirm = false
@@ -271,6 +274,9 @@ function M.register(rt, tracker, anchors, opts)
         local persistedDefeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
         local exploreDefeatCooling = type(persistedDefeatUntil) == "number"
             and os.time() < persistedDefeatUntil
+        local guideExploreBlockedUntil = tonumber(nav.persistGet(r, "guide_explore_blocked_until_ts"))
+        local guideExploreBlocked = type(guideExploreBlockedUntil) == "number"
+            and os.time() < guideExploreBlockedUntil
         if tracker.exploreDefeated or exploreDefeatCooling then
             local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
@@ -279,13 +285,18 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
                 r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 })
-                r.trace("guide_explore_defeat_exit", { remainingSec = exploreDefeatCooling and (persistedDefeatUntil - os.time()) or 300 })
+                local lockUntil = (exploreDefeatCooling and persistedDefeatUntil) or (os.time() + 300)
+                nav.persistSet(r, "guide_explore_blocked_until_ts", lockUntil)
+                r.trace("guide_explore_defeat_exit", { remainingSec = math.max(0, lockUntil - os.time()) })
                 if returnState then
                     return maybeYield(r, "explore_defeat_cooldown")
                 end
                 return
             end
-            if returnState then
+            -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Only immediately yield on City HUD if `tracker.exploreDefeated`
+            -- just fired OR `guide_explore_blocked_until_ts` already proved the active Quest Tracker is an Explore stage.
+            -- Non-Explore chapter quests (`击杀1只6级野兽`, `建造仓库`, Furnace upgrades) remain free to run!
+            if returnState and (tracker.exploreDefeated or guideExploreBlocked) then
                 return maybeYield(r, "explore_defeat_cooldown")
             end
         end
@@ -326,6 +337,7 @@ function M.register(rt, tracker, anchors, opts)
         local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+            or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true }))
         local marchFullUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
         local marchFullCooling = type(marchFullUntil) == "number" and os.time() < marchFullUntil
         if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
@@ -372,18 +384,40 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.6 (ISS-f7188aa2): Never follow optional event hint hands (e.g. `联盟争霸赛` rules book on `常规活动`).
         local onRegularEvents = anchors.events_regular_screen_header
             and r.exists("events_regular_screen_header", { quiet = true })
+        local function isHandTargetingLockedExplore(handName, hx, hy, hm)
+            if not exploreDefeatCooling or not nav.isInCity(r, anchors) then
+                return false
+            end
+            local spec = anchors[handName]
+            local sx, sy = r.getScale()
+            if hm and hm.scaleX and hm.scaleY then sx, sy = hm.scaleX, hm.scaleY end
+            local safeSx = (sx and sx > 0) and sx or 1
+            local safeSy = (sy and sy > 0) and sy or 1
+            local tx = hx + ((spec and spec.tapOffset and spec.tapOffset[1]) or 0) * safeSx
+            local ty = hy + ((spec and spec.tapOffset and spec.tapOffset[2]) or 0) * safeSy
+            local bx = tx / safeSx
+            local _, devH = 0, 0
+            if type(getScreenSize) == "function" then _, devH = getScreenSize() end
+            local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - (ty / safeSy))
+            return bx < 260 and byBottom < 260
+        end
         local px, py, m = nil, nil, nil
         if not onRegularEvents then
             px, py, m = r.find("tutorial_hand_dl", { quiet = true })
-            if px then
+            if px and not isHandTargetingLockedExplore("tutorial_hand_dl", px, py, m) then
                 if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
                     tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
                     return
                 end
             end
             if anchors.tutorial_hand_ul then
                 px, py, m = r.find("tutorial_hand_ul", { quiet = true })
-                if px and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                if px and not isHandTargetingLockedExplore("tutorial_hand_ul", px, py, m)
+                    and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
                     tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
                     return
                 end
@@ -415,8 +449,10 @@ function M.register(rt, tracker, anchors, opts)
             -- Priority 2b: Forced tutorial pointer (straight down)
             if anchors.tutorial_hand_down then
                 px, py, m = r.find("tutorial_hand_down", { quiet = true })
-                if px then
+                if px and not isHandTargetingLockedExplore("tutorial_hand_down", px, py, m) then
                     if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
+                        tracker._guideAwaitingTransition = false
+                        tracker._guideCloudSettleTicks = 0
                         tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
                         return
                     end
@@ -791,6 +827,8 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.41 (ISS-d6d33234 / ISS-08bae35e): Absorb 1 quiet settle tick right after `quest_scroll_icon` jumps
         -- City -> World Map so 720p World Search drawer / Beast Attack card finishes sliding up before returning to City!
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
             if tracker._guideAwaitingWorldCard and (tracker._guideWorldSettleTicks or 0) < 1 then
                 tracker._guideWorldSettleTicks = (tracker._guideWorldSettleTicks or 0) + 1
                 r.heartbeat("guide_world_card_settle")
@@ -886,8 +924,10 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.cameraCenteredOnFurnace = false
                 tracker._guideAwaitingWorldCard = true
                 tracker._guideWorldSettleTicks = 0
+                tracker._guideAwaitingTransition = true
+                tracker._guideCloudSettleTicks = 0
                 tracker._guideWorldMarchSent = false
-                tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 250)
+                tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 450)
                 return
             end
         end
@@ -896,8 +936,30 @@ function M.register(rt, tracker, anchors, opts)
         if px then
             if not (tracker.isSameSpot("quest_tracker_banner", px, py) and tracker.streak >= 3) then
                 tracker.cameraCenteredOnFurnace = false
-                tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 250)
+                tracker._guideAwaitingWorldCard = true
+                tracker._guideWorldSettleTicks = 0
+                tracker._guideAwaitingTransition = true
+                tracker._guideCloudSettleTicks = 0
+                tracker._guideWorldMarchSent = false
+                tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 450)
                 return
+            end
+        end
+
+        -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Absorb up to 4 quiet City->World cloud-transition settle ticks
+        -- (`~2.8s` + initial `delay+450`) right after tapping `quest_scroll_icon`/`quest_tracker_banner` when neither
+        -- City HUD nor World Map nor any modal/drawer is visible, WITHOUT incrementing `tracker.noActionRounds`!
+        if tracker._guideAwaitingTransition then
+            if nav.isOnCityOrWorldHud(r, anchors) then
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
+            elseif (tracker._guideCloudSettleTicks or 0) < 4 then
+                tracker._guideCloudSettleTicks = (tracker._guideCloudSettleTicks or 0) + 1
+                r.heartbeat("guide_cloud_transition_settle")
+                r.sleep(700)
+                return
+            else
+                tracker._guideAwaitingTransition = false
             end
         end
 

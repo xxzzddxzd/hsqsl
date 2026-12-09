@@ -1867,6 +1867,32 @@ M.DAILY = {
         tapOffset = { 2, 24 },
         attach = "center",
     },
+    -- Wave 56.93 (Ops Wave 58 / ISS-e55cfc94): 3-tab Chapter/Growth/Daily Missions bottom tabs (`w58_mumu1_06/07/08`,
+    -- `1440x2560` projection) so 3-tab Chapter 9 accounts sweep `章节任务 -> 每日任务 -> 成长任务` cleanly (0% FP!).
+    missions_tab_daily_inactive_3tab = {
+        mainColor = "0x406398",
+        offsets = "70|-42|0xBDD7EF,-141|-64|0x406398,-71|-32|0x7994BA,140|22|0x406398,140|-64|0x406398,-141|22|0x406398",
+        region = { 974, 2189, 1401, 2341 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -21 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    missions_tab_chapter_active = {
+        mainColor = "0x406398",
+        offsets = "-150|43|0xD7EAFC,-94|-43|0xC8DCFB,-19|43|0x35323A,-38|-43|0xBFD5F5,-150|-21|0xCBDFFB,-75|11|0xD2E5FB",
+        region = { 314, 2194, 556, 2346 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -258, -5 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     -- Wave 56.81 (Ops Wave 46 / w46_phone_missions.png): Daily Missions bottom-center green `一键领取` button.
     -- Locks onto pale ice-blue dialog footer (`0xBDD2EE`) + exact green button bevel; verified 2/2 TP (1440x3200 +
     -- 720x1280) and 0/1,578 (0.00% FP) across full corpus (0 FP on Arena `免费刷新` & `雇佣队列 / 试用15分钟`!).
@@ -3572,6 +3598,20 @@ M.CITY_OPS = {
         tapOffset = { -309, 739 },
         attach = "center",
     },
+    -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): World Map prereq-locked Beast card blue `前往` button (`等级6 北极狼`
+    -- `必须先击败4级的野兽！` popped OVER the open World Search drawer; `w58_mumu1_04b_search_retry.png`, 0% FP).
+    world_beast_prereq_goto_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-40|33|0x141415,160|66|0x4FA5FC,-160|-22|0x4FA5FC,120|-22|0x4FA5FC,-160|66|0x4FA5FC,-40|22|0xFBFBFB",
+        region = { 479, 1142, 961, 1298 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 22 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_world_beast_attack_orange = {
         mainColor = "0xFF6600",
         offsets = "32|-25|0xFEFEFE,-128|-44|0xFF6600,-32|-38|0x807C7B,128|6|0xFF6600,0|-31|0x5B3223",
@@ -3724,6 +3764,20 @@ M.CITY_OPS = {
         region = { 880, 1340, 970, 1552 },
         similarity = 88,
         tapOffset = { 11, -7 },
+        attach = "left",
+    },
+    -- Wave 56.93 (Ops Wave 58 / ISS-34623135): Recalibrated 20:9 (`1440x3200`) Quick-Queue `<` close handle extracted
+    -- directly from `w58_phone_01_live.png` projection frame (4/4 TP across open phone QQ frames, 0% FP!).
+    quick_queue_close_arrow_20x9 = {
+        mainColor = "0x2A588B",
+        offsets = "-30|0|0xFFFFFF,-12|-60|0x406CA6,-42|60|0x466894,0|45|0x295689,-42|-30|0x386397,-36|30|0x2C5788",
+        region = { 882, 1389, 980, 1591 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -17, 0 },
+        capture = { 1440, 3200 },
         attach = "left",
     },
     -- Wave 56.35 (ISS-52bb0822): 16:9 (`1440x2560` / `720x1280`) Quick-Queue `<` close handle (`y=1020..1185` on snowy City).
@@ -4867,12 +4921,13 @@ M.ARENA = {
         capture = { 1440, 3200 },
         attach = "left",
     },
-    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` lower-row blue Go-Arrow WITH RED DOT.
-    -- STRICTLY checked ONLY when `nav.isQuickQueueDailyTabActive` is true and paired with a whitelisted safe row icon!
+    -- Wave 56.79 + Wave 56.93 (Ops Wave 58 / ISS-605840e5): Left Quick-Queue `日常` lower-row blue Go-Arrow WITH RED DOT.
+    -- Widened y1 1220->1140 (`y1=410` @ 720p, `820` @ 16:9, `1140` @ 20:9) so scrolled-up `联盟捐献`/`灯塔情报` rows
+    -- never fall into a vertical blind gap while staying strictly below top-slot `竞技场` (`y≈371` @ 720p)!
     quick_queue_daily_row_go_red = {
         mainColor = "0xFF1E1F",
         offsets = "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713",
-        region = { 740, 1220, 888, 2160 },
+        region = { 740, 1140, 888, 2160 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -4905,6 +4960,20 @@ M.ARENA = {
         strictRegion = true,
         tapOffset = { 759, -18 },
         capture = { 1440, 3200 },
+        attach = "left",
+    },
+    -- Wave 56.93 (Ops Wave 58 / ISS-605840e5): Frost-immune interior-only Lighthouse Intel (`灯塔情报`) circular lantern
+    -- icon (`w57_mumu1_12_qq_daily_scroll1.png`, 0 exterior frost pixels; region y1=940 excludes top-slot Arena & Tab-1 hammer!).
+    quick_queue_daily_intel_icon_v2 = {
+        mainColor = "0x4483D5",
+        offsets = "51|0|0xFFFFFF,29|-8|0x93B5E7,22|23|0x5389D8,0|-30|0x4582D5,44|-30|0x4581D4,51|30|0x4682D4,-7|30|0x4782D5,37|15|0x4F88D7",
+        region = { 36, 940, 152, 1760 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 741, 0 },
+        capture = { 1440, 2560 },
         attach = "left",
     },
     -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): Left Quick-Queue `日常` Epic Hero Recruit (`史诗招募`) snowflake/crystal
@@ -4987,6 +5056,20 @@ M.ARENA = {
         strictRegion = true,
         tapOffset = { 746, 16 },
         capture = { 1440, 2560 },
+        attach = "left",
+    },
+    -- Wave 56.93 (Ops Wave 58 / ISS-605840e5): Cross-resolution Alliance Tech Donate (`联盟捐献`) handshake icon
+    -- (`w58_mumu2_03_qq_daily_top.png`; 8/8 exact row hits across 1440x2560, 720x1280 & 1440x3200, 0% FP on Arena/Intel!).
+    quick_queue_daily_alliance_icon_v2 = {
+        mainColor = "0x458DE2",
+        offsets = "7|-18|0xFEFFFF,-14|3|0x7CB5F6,-14|-18|0x69A5ED,14|-7|0x4483D7,4|-25|0xA5CAF3,14|-22|0x4484D8,11|-25|0x4484DA",
+        region = { 18, 360, 76, 880 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 360, -12 },
+        capture = { 720, 1280 },
         attach = "left",
     },
     -- Top-center Arena Season Emblem over fiery orange `arena_single_bg_001` banner (CJK-font-independent screen marker for both `探险竞技场` & `万国远征竞技场`).

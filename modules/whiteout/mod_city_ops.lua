@@ -507,6 +507,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.worldSearchStuck = false
         tracker.worldBeastStepDowns = 0
         tracker.worldBeastSteppedDown = false
+        tracker.worldBeastPrereqGotoTaps = 0
         tracker.troopTrainingBusy = false
     else
         local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
@@ -518,14 +519,37 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.worldSearchStuck = false
                 tracker.worldBeastStepDowns = 0
                 tracker.worldBeastSteppedDown = false
+                tracker.worldBeastPrereqGotoTaps = 0
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_attack", {})
                 return true
             end
         end
 
+        -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Prereq-locked Beast card (`等级6 北极狼` + `必须先击败4级的野兽！`
+        -- + blue `前往`) pops OVER the open World Search drawer! Tapping `world_beast_prereq_goto_blue` (bounded <=2x)
+        -- immediately closes the Search drawer and jumps directly to the attackable Lv.4 beast card (`攻击 10`) in 1 tap,
+        -- keeping `-` step-down below as fallback if `前往` is absent or unresponsive!
+        if anchors.world_beast_prereq_goto_blue and (tracker.worldBeastPrereqGotoTaps or 0) < 2 then
+            local px, py, m = r.find("world_beast_prereq_goto_blue", { quiet = true })
+            if px and not (tracker.isSameSpot("world_beast_prereq_goto_blue", px, py) and tracker.streak >= 2) then
+                tracker.worldBeastPrereqGotoTaps = (tracker.worldBeastPrereqGotoTaps or 0) + 1
+                tracker.worldSearchTapCount = 0
+                tracker.worldSearchStuck = false
+                tracker.worldBeastStepDowns = 0
+                tracker.worldBeastSteppedDown = false
+                r.resetStagnation()
+                tracker.tapMatch(r, anchors, "world_beast_prereq_goto_blue", px, py, m, delay + 1400)
+                r.trace("city_ops_world_beast_prereq_goto", {
+                    attempt = tracker.worldBeastPrereqGotoTaps,
+                    overSearchDrawer = hasSearchDrawer,
+                })
+                return true
+            end
+        end
+
         -- Wave 56 (Gap #08): When `world_beast_card_cta` (`前往`) AND `world_search_drawer_search` are BOTH visible
-        -- (e.g. prereq toast `必须先击败4级的野兽!`), skip re-tapping `前往` so step 1d can step down level via `-`!
+        -- without `world_beast_prereq_goto_blue`, skip re-tapping `world_beast_card_cta` so step 1d can step down via `-`!
         if not hasSearchDrawer and anchors.world_beast_card_cta then
             local px, py, m = r.find("world_beast_card_cta", { quiet = true })
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
@@ -533,6 +557,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.worldSearchStuck = false
                 tracker.worldBeastStepDowns = 0
                 tracker.worldBeastSteppedDown = false
+                tracker.worldBeastPrereqGotoTaps = 0
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_cta", {})
                 return true

@@ -640,6 +640,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
+        st.checkedDailyFromChapter = false
         st.growthRetryTries = 0
         st.recognizedMissionsModal = false
         st.dailyFadeSettleTicks = 0
@@ -689,7 +690,9 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         if not hasWildernessModal and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
             or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))
-            or (not nav.isInCity(r, anchors) and anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))) then
+            or (not nav.isInCity(r, anchors) and ((anchors.missions_tab_daily_inactive and r.exists("missions_tab_daily_inactive", { quiet = true }))
+                or (anchors.missions_tab_daily_inactive_3tab and r.exists("missions_tab_daily_inactive_3tab", { quiet = true }))
+                or (anchors.missions_tab_chapter_active and r.exists("missions_tab_chapter_active", { quiet = true }))))) then
             st.enterMisses = 0
             st.waitTicks = 0
             return sClaim
@@ -757,8 +760,12 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         local hasDailyTabActive = anchors.missions_tab_daily_active
             and r.exists("missions_tab_daily_active", { quiet = true }) or false
-        local hasDailyTabInactive = anchors.missions_tab_daily_inactive
-            and r.exists("missions_tab_daily_inactive", { quiet = true }) or false
+        local hasDailyTabInactive = ((anchors.missions_tab_daily_inactive
+                and r.exists("missions_tab_daily_inactive", { quiet = true }))
+            or (anchors.missions_tab_daily_inactive_3tab
+                and r.exists("missions_tab_daily_inactive_3tab", { quiet = true }))) and true or false
+        local hasChapterTabActive = anchors.missions_tab_chapter_active
+            and r.exists("missions_tab_chapter_active", { quiet = true }) or false
         local hasMissionsHeader = anchors.missions_header_daily
             and r.exists("missions_header_daily", { quiet = true }) or false
         -- Wave 56.81 (Ops Wave 46 / mumu2 653c): Once `st.checkedGrowth` switched tabs and `missions_tab_daily_active`
@@ -882,8 +889,12 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if not nav.isInCity(r, anchors) and (hasDailyTabInactive or st.checkedGrowth or anchors.missions_tab_daily_inactive) then
-            if hasDailyTabInactive then
+        -- Wave 56.93 (Ops Wave 58 / ISS-e55cfc94): Fix table-truthy bug (`anchors.missions_tab_daily_inactive`) and
+        -- support full 3-tab sweep (`章节任务 -> 每日任务 -> 成长任务`) so opening on `章节任务` never skips Daily/Growth!
+        local onNonDailyMissionsTab = not nav.isInCity(r, anchors)
+            and (hasDailyTabInactive or hasChapterTabActive or st.checkedGrowth)
+        if onNonDailyMissionsTab then
+            if hasDailyTabInactive or hasChapterTabActive then
                 st.recognizedMissionsModal = true
             end
             if st.claimed < maxMissionClaims then
@@ -911,7 +922,10 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                         summary.missionsClaimed = (summary.missionsClaimed or 0) + 1
                     end
                     st.waitTicks = 0
-                    r.trace("growth_mission_claimed", { count = st.claimed, anchor = gClaimAnchor })
+                    r.trace(hasChapterTabActive and "chapter_task_claimed_in_missions" or "growth_mission_claimed", {
+                        count = st.claimed,
+                        anchor = gClaimAnchor,
+                    })
                     return
                 end
             end
@@ -931,18 +945,47 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 st.exitTicks = 0
                 return sExit
             end
-            if st.tabSwitchTries < 2 and anchors.missions_tab_daily_inactive
-                and r.tapAnchor("missions_tab_daily_inactive", { quiet = true, afterMs = delay + 550 }) then
-                st.tabSwitchTries = st.tabSwitchTries + 1
-                st.waitTicks = 0
-                r.trace("feature_unlocked", { feature = "daily_missions" })
-                return
+            if st.tabSwitchTries < 2 then
+                local switchedVia = nil
+                if anchors.missions_tab_daily_inactive_3tab
+                    and r.tapAnchor("missions_tab_daily_inactive_3tab", { quiet = true, afterMs = delay + 550 }) then
+                    switchedVia = "missions_tab_daily_inactive_3tab"
+                elseif anchors.missions_tab_daily_inactive
+                    and r.tapAnchor("missions_tab_daily_inactive", { quiet = true, afterMs = delay + 550 }) then
+                    switchedVia = "missions_tab_daily_inactive"
+                elseif hasChapterTabActive and anchors.missions_tab_chapter_active then
+                    local cx, cy, cm = r.find("missions_tab_chapter_active", { quiet = true })
+                    if cx then
+                        local sx = (cm and cm.scaleX) or select(1, r.getScale()) or 1.0
+                        local sy = (cm and cm.scaleY) or select(2, r.getScale()) or 1.0
+                        r.tap(math.floor(cx + 678 * sx + 0.5), math.floor(cy - 5 * sy + 0.5), {
+                            raw = true,
+                            label = "missions_tab_daily_from_chapter",
+                            afterMs = delay + 550,
+                        })
+                        switchedVia = "chapter_relative"
+                    end
+                end
+                if switchedVia then
+                    st.tabSwitchTries = st.tabSwitchTries + 1
+                    if hasChapterTabActive then
+                        st.checkedDailyFromChapter = true
+                        r.trace("daily_missions_switch_from_chapter", {
+                            target = "daily",
+                            via = switchedVia,
+                            chapterClaimed = st.claimed,
+                        })
+                    else
+                        r.trace("feature_unlocked", { feature = "daily_missions", via = switchedVia })
+                    end
+                    st.waitTicks = 0
+                    return
+                end
             end
         end
 
-        -- Wave 56.33 (ISS-026cc748): Chapter Missions dialog (`chapter_header_title` / `chapter_dialog_close`) is what
-        -- opens on Lv.7 accounts when tapping `hud_btn_missions`! Check BOTH `btn_claim_green` AND `btn_mission_claim_green`,
-        -- and absorb 1 fade-in settle tick before exiting so slow-720p claim buttons are never missed!
+        -- Wave 56.33 (ISS-026cc748): Chapter Missions dialog (`chapter_dialog_close` / `chapter_header_title`) on early
+        -- 1-tab accounts (no Daily/Growth tabs) or after 3-tab switch retries exhaust.
         if r.exists("chapter_dialog_close", { quiet = true })
             or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true })) then
             if st.claimed < maxMissionClaims

@@ -52,7 +52,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY` + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.92 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.92 / Ops Wave 57：三端任务卷轴红点与 2/3 签成长/主线全清、16:9/720p 邮件多标签红点切签与掉点重试、快捷队列日常下滑竞技场守卫 + 史诗招募 + 720p 联盟防碰撞 + `每日活跃激励`/`仓库补给` 内联收奖防饿死、以及 `ISS-542a9079` 联盟商店确认窗二周期循环与 `shop_hazard_blocked` 闭窗退屏根治；516 锚点，44/44 套件 279/279 场景六组合全绿，`crossSliceGlobalCount = 0`）
+    ├── whiteout-autoloop/             # v1.50.93 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.93 / Ops Wave 58：主线引导云雾过渡缓冲 + 野外搜兽前置卡覆盖 `前往` 直跳降级野兽 + 非探险主线解耦战败冷却、3 签 `章节任务→每日任务→成长任务` 全扫与 table-truthy 缺陷修复、720p/20:9 快捷队列日常多红点同行消歧与防霜冻 `灯塔情报`、以及 `phone` 20:9 快捷队列关闭手柄重标定与零氪 `背包` 子屏逃逸；522 锚点，45/45 套件 286/286 场景六组合全绿，`crossSliceGlobalCount = 0`）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -64,7 +64,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.92`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.93`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `自循环.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

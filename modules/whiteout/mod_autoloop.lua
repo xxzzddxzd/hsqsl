@@ -1260,17 +1260,24 @@ function M.register(rt, tracker, anchors, opts)
         tracker.postDefeatHeroCheck = true
         return true
     end
+    local function isGuideExploreBlocked()
+        local untilTs = tonumber(nav.persistGet(rt, "guide_explore_blocked_until_ts"))
+        return type(untilTs) == "number" and os.time() < untilTs
+    end
     local restoredDefeatCooldown = false
     if exploreDefeatCooldownSec > 0 and isExploreDefeatLocked() then
         local defeatUntil = tonumber(nav.persistGet(rt, "explore_defeat_until_ts")) or os.time()
         local remSec = math.max(1, defeatUntil - os.time())
         markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
-        markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
+        if isGuideExploreBlocked() then
+            markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
+        end
         armPostDefeatHeroCheck()
         restoredDefeatCooldown = true
     end
     local function clearExploreDefeatCooldown(reason)
         nav.persistDelete(rt, "explore_defeat_until_ts")
+        nav.persistDelete(rt, "guide_explore_blocked_until_ts")
         nav.persistDelete(rt, "post_defeat_hero_checked_ts")
         tracker.postDefeatHeroCheck = false
         if reason == "victory" or reason == nil then
@@ -1299,7 +1306,9 @@ function M.register(rt, tracker, anchors, opts)
             and math.max(1, curUntil - os.time())
             or cdSec
         markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
-        markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
+        if isGuideExploreBlocked() then
+            markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
+        end
         armPostDefeatHeroCheck()
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
@@ -1992,48 +2001,39 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.waitTicks = 0
     end
 
-    local function hasDailyRowGoRedNearY(r, targetY, rowTol, sy, firstGy)
-        if firstGy and math.abs(targetY - firstGy) <= rowTol then
-            return true
+    local function findRowIconInBand(r, anchorName, targetY, rowTol)
+        local spec = anchors and anchors[anchorName]
+        if not spec then
+            return nil, nil
         end
-        local safeSy = (sy and sy > 0) and sy or 1.0
-        local devH = 3200
+        local devW, devH = 1440, 3200
         if type(getScreenSize) == "function" then
-            local _, gh = getScreenSize()
-            if tonumber(gh) and tonumber(gh) > 0 then
-                devH = tonumber(gh)
-            end
+            local gw, gh = getScreenSize()
+            if tonumber(gw) and tonumber(gw) > 0 then devW = tonumber(gw) end
+            if tonumber(gh) and tonumber(gh) > 0 then devH = tonumber(gh) end
         end
-        local offsetY = (devH - 3200 * safeSy) * 0.5
-        local capY = (targetY - offsetY) / safeSy
-        -- Check lower-rows band (`quick_queue_daily_row_go_red`: 1220..2160) unconditionally (resilient to scan order)
-        local bandY1 = math.max(1220, math.floor(capY - 105))
-        local bandY2 = math.min(2160, math.floor(capY + 105))
-        if bandY2 > bandY1 and anchors.quick_queue_daily_row_go_red then
-            local bx, by = r.find("quick_queue_daily_row_go_red", {
-                quiet = true,
-                region = { 740, bandY1, 888, bandY2 },
-                strictRegion = true,
-            })
-            if bx ~= nil and by ~= nil and math.abs(by - targetY) <= rowTol then
-                return true
-            end
+        local capW = (spec.capture and spec.capture[1]) or 1440
+        local capH = (spec.capture and spec.capture[2]) or 3200
+        local scale = math.min(devW / capW, devH / capH)
+        if scale <= 0 then scale = 1.0 end
+        local offsetY = (devH - capH * scale) * 0.5
+        local capY = (targetY - offsetY) / scale
+        local capTol = math.max(45, math.ceil((rowTol or 90) / scale) + 12)
+        local reg = spec.region or { 0, 0, capW, capH }
+        local bandY1 = math.max(reg[2] or 0, math.floor(capY - capTol))
+        local bandY2 = math.min(reg[4] or capH, math.ceil(capY + capTol))
+        if bandY2 <= bandY1 then
+            return nil, nil
         end
-        -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): Also check top-slot band (`quick_queue_arena_go_red`: 940..1220)
-        -- so scrolled-up non-Arena rows (`史诗招募`, `高级招募`, `联盟捐献`) in the top slot match cleanly!
-        local topY1 = math.max(940, math.floor(capY - 105))
-        local topY2 = math.min(1220, math.floor(capY + 105))
-        if topY2 > topY1 and anchors.quick_queue_arena_go_red then
-            local tx, ty = r.find("quick_queue_arena_go_red", {
-                quiet = true,
-                region = { 740, topY1, 888, topY2 },
-                strictRegion = true,
-            })
-            if tx ~= nil and ty ~= nil and math.abs(ty - targetY) <= rowTol then
-                return true
-            end
+        local ix, iy = r.find(anchorName, {
+            quiet = true,
+            region = { reg[1] or 0, bandY1, reg[3] or capW, bandY2 },
+            strictRegion = true,
+        })
+        if ix and iy and math.abs(iy - targetY) <= (rowTol or 90) then
+            return ix, iy
         end
-        return false
+        return nil, nil
     end
 
     rt.state(sQqDailyEnter, function(r)
@@ -2359,50 +2359,92 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Priority 3 (Wave 56.91 + Wave 56.92 / Ops Wave 57): Match `(gx, gy)` against known safe row icons in
-        -- strictly unique-icon-first order (`recruit`/`epic_recruit` -> `intel` -> `arena` -> `alliance` excluding
-        -- already-claimed Ys so 720p generic blue-circle collisions NEVER steal Arena/Intel rows!).
+        -- Priority 3 (Wave 56.91 + Wave 56.92 + Wave 56.93 / Ops Wave 58 / ISS-605840e5):
+        -- Scan ALL visible red-dot rows (top-to-bottom, up to 4 vertical bands!) and disambiguate each row's icon
+        -- strictly inside THAT row's vertical ROI (`findRowIconInBand`), preventing top-down FP shadowing (e.g. Arena
+        -- at y=360 shadowing Alliance Donate at y=766!) AND ensuring a gated row (e.g. Intel under `march_queue_full`)
+        -- never blocks an actionable sibling row (e.g. `联盟捐献 可捐献25/25`) on the same viewport!
         do
-            local gx, gy, gm = nil, nil, nil
+            local redRows = {}
+            if topRowNonArenaGx and topRowNonArenaGy then
+                redRows[#redRows + 1] = {
+                    x = topRowNonArenaGx,
+                    y = topRowNonArenaGy,
+                    m = topRowNonArenaGm,
+                }
+            end
             if anchors.quick_queue_daily_row_go_red then
-                gx, gy, gm = r.find("quick_queue_daily_row_go_red", { quiet = true })
+                local devW, devH = 1440, 3200
+                if type(getScreenSize) == "function" then
+                    local gw, gh = getScreenSize()
+                    if tonumber(gw) and tonumber(gw) > 0 then devW = tonumber(gw) end
+                    if tonumber(gh) and tonumber(gh) > 0 then devH = tonumber(gh) end
+                end
+                local rowSpec = anchors.quick_queue_daily_row_go_red
+                local rowCapW = (rowSpec.capture and rowSpec.capture[1]) or 1440
+                local rowCapH = (rowSpec.capture and rowSpec.capture[2]) or 3200
+                local rowScale = math.min(devW / rowCapW, devH / rowCapH)
+                if rowScale <= 0 then rowScale = 1.0 end
+                local rowOffsetY = (devH - rowCapH * rowScale) * 0.5
+                local rowReg = rowSpec.region or { 740, 1140, 888, 2160 }
+                local scanCapY1 = rowReg[2] or 1140
+                local scanCapY2 = rowReg[4] or 2160
+                if topRowNonArenaGy then
+                    local topCapY = (topRowNonArenaGy - rowOffsetY) / rowScale
+                    scanCapY1 = math.max(scanCapY1, math.floor(topCapY + 130))
+                end
+                for _ = 1, 4 do
+                    if scanCapY1 >= scanCapY2 - 40 then
+                        break
+                    end
+                    local rx, ry, rm = r.find("quick_queue_daily_row_go_red", {
+                        quiet = true,
+                        region = { rowReg[1] or 740, scanCapY1, rowReg[3] or 888, scanCapY2 },
+                        strictRegion = true,
+                    })
+                    if not rx or not ry then
+                        break
+                    end
+                    local dup = false
+                    for i = 1, #redRows do
+                        if math.abs(redRows[i].y - ry) <= (65 * rowScale) then
+                            dup = true
+                            break
+                        end
+                    end
+                    if not dup then
+                        redRows[#redRows + 1] = { x = rx, y = ry, m = rm }
+                    end
+                    local hitCapY = (ry - rowOffsetY) / rowScale
+                    local nextCapY1 = math.floor(hitCapY + 130)
+                    if nextCapY1 <= scanCapY1 then
+                        break
+                    end
+                    scanCapY1 = nextCapY1
+                end
             end
-            if not gx and topRowNonArenaGx then
-                gx, gy, gm = topRowNonArenaGx, topRowNonArenaGy, topRowNonArenaGm
-            end
-            if gx and gy then
+
+            for rowIdx = 1, #redRows do
+                local row = redRows[rowIdx]
+                local gy, gm = row.y, row.m
                 local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
                 local rowTol = 90 * sy
                 local matchedKnownRow = false
-                local claimedIconYs = {}
-                local function isRowYClaimed(yVal)
-                    for i = 1, #claimedIconYs do
-                        if math.abs(claimedIconYs[i] - yVal) <= rowTol then
-                            return true
-                        end
-                    end
-                    return false
-                end
-                -- 3a. Free Hero Recruit (`高级招募` OR `史诗招募` — including scrolled-up 720p `史诗招募`!)
-                local recruitMatchedY = nil
+
+                -- 3a. Free Hero Recruit (`高级招募` OR `史诗招募` — strictly inside row band around `gy`)
                 local recruitIconName = nil
                 for _, cand in ipairs({
                     "quick_queue_daily_recruit_icon",
                     "quick_queue_daily_epic_recruit_icon",
                     "quick_queue_daily_epic_recruit_icon_720p",
                 }) do
-                    if anchors[cand] then
-                        local ix, iy = r.find(cand, { quiet = true })
-                        if ix and iy then
-                            claimedIconYs[#claimedIconYs + 1] = iy
-                            if not recruitMatchedY and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                                recruitMatchedY = iy
-                                recruitIconName = cand
-                            end
-                        end
+                    local ix, iy = findRowIconInBand(r, cand, gy, rowTol)
+                    if ix and iy then
+                        recruitIconName = cand
+                        break
                     end
                 end
-                if recruitMatchedY then
+                if recruitIconName then
                     matchedKnownRow = true
                     if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero") then
                         local c = qqDaily.claims
@@ -2420,65 +2462,82 @@ function M.register(rt, tracker, anchors, opts)
                             or "hero_empty_locked"
                     end
                 end
-                -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — live red dot proves fresh pins exist, immediately clears 2h empty lock!)
-                if anchors.quick_queue_daily_intel_icon then
-                    local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
-                    if ix and iy then
-                        claimedIconYs[#claimedIconYs + 1] = iy
-                        if hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                            matchedKnownRow = true
-                            if allowIntel and isPolicyModuleEnabled(r, "intel")
-                                and not isWildernessLocked() and not isMarchQueueFullLocked()
-                                and not isIntelStaminaLow() then
-                                local c = qqDaily.claims
-                                resetQqDaily()
-                                nav.persistDelete(r, "intel_cleared_until_ts")
-                                nav.persistDelete(r, "intel_empty_until_ts")
-                                tracker.intelEmptyUntilTs = nil
-                                clearEmptyLock("intel", true)
-                                clearCooldown("intel")
-                                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                                nav.closeQuickQueue(r, anchors, delay + 350)
-                                r.trace("qq_daily_handoff", { target = "intel", claimed = c })
-                                return sIntelEnter
-                            else
-                                qqDaily.sawGatedKnownRowRed = true
-                                qqDaily.gatedReason = (not allowIntel and "intel_disabled")
-                                    or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
-                                    or (isWildernessLocked() and "wilderness_locked")
-                                    or (isMarchQueueFullLocked() and "march_queue_full")
-                                    or "intel_stamina_low"
-                            end
+
+                -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — frost-immune interior v2 first, legacy v1 fallback!)
+                if not matchedKnownRow then
+                    local intelIconName = nil
+                    for _, cand in ipairs({
+                        "quick_queue_daily_intel_icon_v2",
+                        "quick_queue_daily_intel_icon",
+                    }) do
+                        local ix, iy = findRowIconInBand(r, cand, gy, rowTol)
+                        if ix and iy then
+                            intelIconName = cand
+                            break
+                        end
+                    end
+                    if intelIconName then
+                        matchedKnownRow = true
+                        if allowIntel and isPolicyModuleEnabled(r, "intel")
+                            and not isWildernessLocked() and not isMarchQueueFullLocked()
+                            and not isIntelStaminaLow() then
+                            local c = qqDaily.claims
+                            resetQqDaily()
+                            nav.persistDelete(r, "intel_cleared_until_ts")
+                            nav.persistDelete(r, "intel_empty_until_ts")
+                            tracker.intelEmptyUntilTs = nil
+                            clearEmptyLock("intel", true)
+                            clearCooldown("intel")
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.closeQuickQueue(r, anchors, delay + 350)
+                            r.trace("qq_daily_handoff", { target = "intel", claimed = c, icon = intelIconName })
+                            return sIntelEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            qqDaily.gatedReason = (not allowIntel and "intel_disabled")
+                                or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
+                                or (isWildernessLocked() and "wilderness_locked")
+                                or (isMarchQueueFullLocked() and "march_queue_full")
+                                or "intel_stamina_low"
                         end
                     end
                 end
-                -- 3c. Arena (`竞技场`, checked BEFORE Alliance so 720p Alliance icon never steals Arena's row!)
-                if anchors.quick_queue_arena_icon then
-                    local ix, iy = r.find("quick_queue_arena_icon", { quiet = true })
-                    if ix and iy then
-                        claimedIconYs[#claimedIconYs + 1] = iy
-                        if hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                            matchedKnownRow = true
-                            if allowArena and os.time() >= arenaHandoffUntil then
-                                local c = qqDaily.claims
-                                resetQqDaily()
-                                clearEmptyLock("arena", true)
-                                clearCooldown("arena")
-                                nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-                                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                                r.trace("qq_daily_handoff", { target = "arena", claimed = c })
-                                return sArenaEnter
-                            else
-                                qqDaily.sawGatedKnownRowRed = true
-                                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
-                            end
+
+                -- 3c. Arena (`竞技场`, strictly inside row band around `gy`, checked BEFORE Alliance!)
+                if not matchedKnownRow then
+                    local aix, aiy = findRowIconInBand(r, "quick_queue_arena_icon", gy, rowTol)
+                    if aix and aiy then
+                        matchedKnownRow = true
+                        if allowArena and os.time() >= arenaHandoffUntil then
+                            local c = qqDaily.claims
+                            resetQqDaily()
+                            clearEmptyLock("arena", true)
+                            clearCooldown("arena")
+                            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+                            return sArenaEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
                         end
                     end
                 end
-                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — excludes any Y already claimed by Recruit/Intel/Arena!)
-                if anchors.quick_queue_daily_alliance_icon then
-                    local ix, iy = r.find("quick_queue_daily_alliance_icon", { quiet = true })
-                    if ix and iy and not isRowYClaimed(iy) and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
+
+                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — cross-res handshake v2 first, legacy v1 fallback strictly inside row band!)
+                if not matchedKnownRow then
+                    local allianceIconName = nil
+                    for _, cand in ipairs({
+                        "quick_queue_daily_alliance_icon_v2",
+                        "quick_queue_daily_alliance_icon",
+                    }) do
+                        local ix, iy = findRowIconInBand(r, cand, gy, rowTol)
+                        if ix and iy then
+                            allianceIconName = cand
+                            break
+                        end
+                    end
+                    if allianceIconName then
                         matchedKnownRow = true
                         if allowDaily and isPolicyModuleEnabled(r, "alliance")
                             and not isPolicyCooldownActive(r, "alliance")
@@ -2489,7 +2548,7 @@ function M.register(rt, tracker, anchors, opts)
                             clearCooldown("alliance")
                             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                             nav.closeQuickQueue(r, anchors, delay + 350)
-                            r.trace("qq_daily_handoff", { target = "alliance", claimed = c })
+                            r.trace("qq_daily_handoff", { target = "alliance", claimed = c, icon = allianceIconName })
                             return sAllianceEnter
                         else
                             qqDaily.sawGatedKnownRowRed = true
@@ -2501,6 +2560,7 @@ function M.register(rt, tracker, anchors, opts)
                         end
                     end
                 end
+
                 if not matchedKnownRow then
                     qqDaily.sawUnhandledRowRed = true
                 end
@@ -2529,7 +2589,8 @@ function M.register(rt, tracker, anchors, opts)
         local gatedReason = qqDaily.gatedReason
         local cdSec = finalClaimed > 0 and 900 or 1800
         local doneReason = finalClaimed > 0 and "claimed"
-            or (unhandledRed and "daily_standby_unactionable_red" or "daily_standby")
+            or (unhandledRed and "daily_standby_unactionable_red"
+                or (gatedKnownRowRed and "daily_standby_gated" or "daily_standby"))
         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
         r.trace("qq_daily_sweep_done", {
             claimed = finalClaimed,
@@ -2829,7 +2890,8 @@ function M.register(rt, tracker, anchors, opts)
                 if not isExploreDefeatLocked() and exploreDefeatCooldownSec > 0 then
                     nav.persistSet(r, "explore_defeat_until_ts", os.time() + exploreDefeatCooldownSec)
                 end
-                local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or os.time()
+                local defeatUntil = tonumber(nav.persistGet(r, "explore_defeat_until_ts")) or (os.time() + exploreDefeatCooldownSec)
+                nav.persistSet(r, "guide_explore_blocked_until_ts", defeatUntil)
                 local remSec = isExploreDefeatLocked()
                     and math.max(180, defeatUntil - os.time())
                     or exploreDefeatCooldownSec
@@ -3875,6 +3937,29 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
 
+            -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Absorb up to 3 quiet cloud-transition settle ticks right after
+            -- `return_from_world_map` (`hud_city_btn` tap) so 2.5-3.5s World->City white cloud screen never fires false
+            -- `autoloop_themed_back_arrow_tap` onto the top-left avatar!
+            if tracker._awaitingWorldReturnCloud then
+                local anyHudNow = cityHudVisible or onWorldMapHud
+                    or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                    or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
+                    or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                    or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                    or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
+                if anyHudNow then
+                    tracker._awaitingWorldReturnCloud = false
+                    tracker._worldReturnCloudSettleTicks = 0
+                elseif (tracker._worldReturnCloudSettleTicks or 0) < 3 then
+                    tracker._worldReturnCloudSettleTicks = (tracker._worldReturnCloudSettleTicks or 0) + 1
+                    r.heartbeat("world_return_cloud_settle")
+                    r.sleep(700)
+                    return
+                else
+                    tracker._awaitingWorldReturnCloud = false
+                end
+            end
+
             subscreenMisses = subscreenMisses + 1
             -- Day-0 early intro / pre-world-button HUD: enter follow_guide when HUD markers appear (respect cooldown & defeat lock)
             if allowGuide and not exploreDefeatLocked and isReady("guide") and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
@@ -3921,6 +4006,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- 2. On Clean City HUD: Priority + Cooldown Dispatcher
+        tracker._awaitingWorldReturnCloud = false
+        tracker._worldReturnCloudSettleTicks = 0
         subscreenMisses = 0
         subscreenEscapeCycles = 0
         unknownScreenSettleTicks = 0
@@ -4134,11 +4221,12 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 1c: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
         -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
-        -- On mid/late-game accounts (Quick-Queue unlocked), `onYield` enforces a 55-round / 180s post-yield cooldown so
-        -- side Exploration/World quests NEVER starve Research/Troops/Daily/Alliance!
-        if allowGuide and not exploreDefeatLocked and isReady("guide")
-            and ((anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
-                or (not nav.hasQuickQueueTab(r, anchors)
+        -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Gate explicit `quest_scroll_icon` on `not isGuideExploreBlocked()`
+        -- instead of blanket `not exploreDefeatLocked` so non-Explore quests (`击杀1只6级野兽`, `建造仓库`) are NEVER
+        -- starved during a 3h Exploration defeat cooldown (while proven Explore quests still lock via `guide_explore_blocked_until_ts`)!
+        if allowGuide and isReady("guide")
+            and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
                     and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
             return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
         end
@@ -4483,7 +4571,8 @@ function M.register(rt, tracker, anchors, opts)
                     }
                 end
             end
-            local guideEligible = (anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+            local hasQuestScroll = anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }) or false
+            local guideEligible = hasQuestScroll
                 or (anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))
                 or not hasQQ
             local furnaceEligible = hasQQ or tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
@@ -4491,7 +4580,8 @@ function M.register(rt, tracker, anchors, opts)
             local troopsBusyLocked = isTroopsBusyLocked() or select(1, isFurnacePrereqTroopsHoldActive(r))
             local researchBusyLocked = isResearchBusyLocked()
                 or (isResearchPrereqLocked() and constructionBusyLocked)
-            consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and not exploreDefeatLocked and not constructionBusyLocked, guideEligible)
+            local guideDefeatAllowed = hasQuestScroll and (not isGuideExploreBlocked()) or (not exploreDefeatLocked)
+            consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed and not constructionBusyLocked, guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)

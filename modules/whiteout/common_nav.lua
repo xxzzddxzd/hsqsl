@@ -191,6 +191,7 @@ local function clearDismissGuards(tracker)
     tracker._dismissAnchorTries = {}
     tracker._dismissLastRound = {}
     tracker._qqCloseTries = 0
+    tracker._qqSubscreenEscapeUsed = false
     tracker._closeXStreak = 0
 end
 
@@ -1631,6 +1632,7 @@ function M.isQuickQueueOpen(r, anchors)
     -- Wave 56.58 (mumu2 ISS-233d8285): Real Left Quick-Queue Drawer leaves bottom City HUD visible (or shows drawer marker/close arrow);
     -- never let a tab-header color hit over a dimmed modal (without City HUD or drawer chrome) spoof Quick-Queue!
     local hasDrawerOrCityCue = cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
+        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_20x9")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
         or cachedAnchorExists(r, anchors, "hud_world_btn")
@@ -1647,6 +1649,7 @@ function M.isQuickQueueOpen(r, anchors)
         or cachedAnchorExists(r, anchors, "btn_qq_daily_todo_claim_green")
         or cachedAnchorExists(r, anchors, "quick_queue_daily_row_go_red")
         or cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
+        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_20x9")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
     if open then
@@ -1707,6 +1710,10 @@ function M.closeQuickQueue(r, anchors, delay, opts)
     local attempt = tonumber(opts.attempt) or 1
     local afterMs = delay or 450
     if attempt <= 1 then
+        if anchors and anchors.quick_queue_close_arrow_20x9
+            and r.tapAnchor("quick_queue_close_arrow_20x9", { quiet = true, afterMs = afterMs }) then
+            return true, "quick_queue_close_arrow_20x9"
+        end
         if anchors and anchors.quick_queue_close_arrow
             and r.tapAnchor("quick_queue_close_arrow", { quiet = true, afterMs = afterMs }) then
             return true, "quick_queue_close_arrow"
@@ -1721,7 +1728,7 @@ function M.closeQuickQueue(r, anchors, delay, opts)
         end
     end
     local hx, hy, sx, sy, via = resolveQuickQueueHandlePoint(r, anchors)
-    if attempt >= 4 then
+    if attempt == 4 then
         local targetX = math.max(math.floor(120 * sx + 0.5), math.floor(hx - 760 * sx + 0.5))
         r.swipe(hx, hy, targetX, hy, 300, { raw = true, afterMs = afterMs + 350 })
         return true, "quick_queue_close_swipe"
@@ -1743,6 +1750,13 @@ function M.closeQuickQueue(r, anchors, delay, opts)
         dur = 100
         label = "quick_queue_close_retry_lower"
         waitMs = afterMs + 300
+    elseif attempt >= 5 then
+        -- Wave 56.93 (Ops Wave 58 / ISS-34623135): Longer 140ms solid press centered on protruding `<` handle.
+        tx = math.floor(hx + 6 * sx + 0.5)
+        ty = hy
+        dur = 140
+        label = "quick_queue_close_long_press"
+        waitMs = afterMs + 350
     end
     r.tap(tx, ty, {
         raw = true,
@@ -2260,11 +2274,30 @@ function M.tryBackOrClose(r, tracker, opts)
                 r.sleep(1500)
                 return true
             elseif tracker._qqCloseTries == 6 then
-                local _, closeVia = M.closeQuickQueue(r, anchors, delay + 350, { attempt = 1 })
+                local _, closeVia = M.closeQuickQueue(r, anchors, delay + 350, { attempt = 5 })
                 tracker.lastBackOrCloseReason = "close_quick_queue_drawer"
                 r.trace("recovery", {
                     reason = "close_quick_queue_drawer",
                     via = closeVia,
+                    tries = tracker._qqCloseTries,
+                    streak = tracker.streak,
+                    noAction = tracker.noActionRounds,
+                })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                return true
+            elseif tracker._qqCloseTries == 7 and not tracker._qqSubscreenEscapeUsed
+                and anchors and anchors.hud_btn_bag and r.exists("hud_btn_bag", { quiet = true }) then
+                -- Wave 56.93 (Ops Wave 58 / ISS-34623135): Bounded 1x zero-spend City subscreen toggle escape when
+                -- Quick-Queue `<` handle refuses all 5 handle gestures (e.g. phone Accessibility hiccup): tapping
+                -- bottom-nav `背包` (`hud_btn_bag`) collapses Quick-Queue cleanly and `<` returns to City HUD with
+                -- ZERO spend and NEVER sending `key:back` on City HUD!
+                tracker._qqSubscreenEscapeUsed = true
+                r.tapAnchor("hud_btn_bag", { quiet = true, afterMs = delay + 950 })
+                tracker.lastBackOrCloseReason = "close_quick_queue_subscreen_escape"
+                r.trace("recovery", {
+                    reason = "close_quick_queue_subscreen_escape",
+                    via = "hud_btn_bag",
                     tries = tracker._qqCloseTries,
                     streak = tracker.streak,
                     noAction = tracker.noActionRounds,
@@ -2871,6 +2904,8 @@ function M.tryBackOrClose(r, tracker, opts)
         if r.tapAnchor(worldExit, { quiet = true, afterMs = delay + 1200 }) then
             r.trace("recovery", { reason = "return_from_world_map", attempt = attempt, streak = tracker.streak, noAction = tracker.noActionRounds })
             tracker.cameraCenteredOnFurnace = true
+            tracker._awaitingWorldReturnCloud = true
+            tracker._worldReturnCloudSettleTicks = 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return true
