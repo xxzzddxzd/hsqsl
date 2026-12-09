@@ -321,10 +321,24 @@ function M.readDailySnapshot(r, anchors)
         return snap
     end
     snap.tabActive = nav.isQuickQueueDailyTabActive(r, anchors) == true
-    if anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
-        snap.arena = "ready"
-        snap.arenaAnchor = "quick_queue_arena_go_red"
-    elseif anchors.quick_queue_arena_icon and r.exists("quick_queue_arena_icon", { quiet = true }) then
+    -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): `quick_queue_arena_go_red` shares identical blue-arrow+red-dot pixels
+    -- with `quick_queue_daily_row_go_red` and differs only by top-slot Y band! Require `quick_queue_arena_icon` within
+    -- `95 * sy` of `gy` so scrolled-up non-Arena rows (`史诗招募`/`联盟捐献`/`灯塔情报`) NEVER misroute into `mod_arena`!
+    local ax, ay = nil, nil
+    if anchors.quick_queue_arena_icon then
+        ax, ay = r.find("quick_queue_arena_icon", { quiet = true })
+    end
+    if anchors.quick_queue_arena_go_red then
+        local gx, gy, gm = r.find("quick_queue_arena_go_red", { quiet = true })
+        if gx and gy and ax and ay then
+            local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
+            if math.abs(ay - gy) <= (95 * sy) then
+                snap.arena = "ready"
+                snap.arenaAnchor = "quick_queue_arena_go_red"
+            end
+        end
+    end
+    if snap.arena ~= "ready" and ax and ay then
         snap.arena = "done"
     end
     if snap.tabActive then

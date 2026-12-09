@@ -1001,22 +1001,46 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                     reason = st.shop.insufficientTokens and "insufficient_tokens" or "daily_done",
                 })
             end
-            if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
+            -- Wave 56.92 (mumu2_052014 STATE_STUCK_ZERO_ACTION fix): When exiting Alliance Shop on `shop_hazard_blocked`
+            -- or while `确定购买` confirm modal is still open (blurring `btn_top_left_back_arrow`!), dismiss
+            -- `modal_close_x_mid` / `modal_upgrade_close_x` / `key:back` FIRST and transition cleanly to `sExit`!
+            local dismissedConfirm = false
+            if select(1, sharedShop.isConfirmModalOpen(r, anchors)) or shopStatus == "shop_hazard_blocked" then
+                if anchors.modal_close_x_mid
+                    and r.tapAnchor("modal_close_x_mid", { quiet = true, afterMs = delay + 450 }) then
+                    dismissedConfirm = true
+                elseif anchors.modal_upgrade_close_x
+                    and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
+                    dismissedConfirm = true
+                elseif not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
+                    r.key("back", { afterMs = delay + 500 })
+                    dismissedConfirm = true
+                else
+                    dismissedConfirm = true
+                end
+            end
+            if dismissedConfirm or nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "daily_alliance_shop_done" }) then
                 r.trace("daily_alliance_shop_done", {
                     bought = st.shopBought,
                     weeklyChecked = st.shopWeeklyChecked,
                     status = shopStatus,
+                    dismissedConfirm = dismissedConfirm,
                 })
-                if st.chestOpened and st.helpOpened then
+                if shopStatus == "shop_hazard_blocked" or (st.chestOpened and st.helpOpened) then
                     st.exitTicks = 0
                     return sExit
                 end
                 return
             end
-            if st.chestOpened and st.helpOpened then
-                st.exitTicks = 0
-                return sExit
-            end
+            r.key("back", { afterMs = delay + 500 })
+            r.trace("daily_alliance_shop_done", {
+                bought = st.shopBought,
+                weeklyChecked = st.shopWeeklyChecked,
+                status = shopStatus,
+                via = "key_back_fallback",
+            })
+            st.exitTicks = 0
+            return sExit
         end
 
         -- 3. Inside `联盟科技`: open recommended green-thumb tech first, else fall back to unmaxed golden node (`alliance_tech_node_donatable`)!

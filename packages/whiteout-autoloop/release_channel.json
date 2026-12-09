@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.91",
-  "previousVersion": "1.50.90",
-  "verifiedRunId": "phone_20261209_020851_e4d5",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 56 v1.50.91 PASS across 3/3 resolutions: phone 1440x3200 (phone_20261209_020851_e4d5), mumu1 1440x2560 (mumu1_20261209_021733_a5f0), mumu2 720x1280 (mumu2_20261209_022429_2653); 0 issues, 0 empty visits, 0 diamond/cash spend, 0 speedupsUsed.",
-  "promotedAt": "2026-12-09T02:30:50.481Z",
+  "promotedVersion": "1.50.92",
+  "previousVersion": "1.50.91",
+  "verifiedRunId": "mumu2_20261209_053308_4ff8",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 57 v1.50.92 independent 3-device L2 QA PASS: mumu1 (mumu1_20261209_035259_7118), phone (phone_20261209_041513_9121 & phone_20261209_051155_9386), mumu2 (mumu2_20261209_053308_4ff8 & mumu2_20261209_053856_6795); 0 spend, 0 speedupsUsed, all 3 resolutions visually verified cleared",
+  "promotedAt": "2026-12-09T05:44:01.298Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.72",
-      "previousVersion": "1.50.71",
-      "verifiedRunId": "mumu1_20261207_023546_2ae5",
-      "verifiedBy": "",
-      "qaNotes": "",
-      "promotedAt": "2026-12-07T02:49:57.725Z"
-    },
     {
       "action": "promote",
       "version": "1.50.73",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 56 v1.50.91 PASS across 3/3 resolutions: phone 1440x3200 (phone_20261209_020851_e4d5), mumu1 1440x2560 (mumu1_20261209_021733_a5f0), mumu2 720x1280 (mumu2_20261209_022429_2653); 0 issues, 0 empty visits, 0 diamond/cash spend, 0 speedupsUsed.",
       "promotedAt": "2026-12-09T02:30:50.481Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.92",
+      "previousVersion": "1.50.91",
+      "verifiedRunId": "mumu2_20261209_053308_4ff8",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 57 v1.50.92 independent 3-device L2 QA PASS: mumu1 (mumu1_20261209_035259_7118), phone (phone_20261209_041513_9121 & phone_20261209_051155_9386), mumu2 (mumu2_20261209_053308_4ff8 & mumu2_20261209_053856_6795); 0 spend, 0 speedupsUsed, all 3 resolutions visually verified cleared",
+      "promotedAt": "2026-12-09T05:44:01.298Z"
     }
   ]
 }

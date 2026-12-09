@@ -923,27 +923,39 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if r.exists("btn_diamond_instant_yellow", { quiet = true }) then
-            if M.dismissModalCloseX(r, tracker, opts.anchors, "modal_close_x_mid", {
-                reason = "dismiss_diamond_confirm_modal",
-                afterMs = delay + 900,
-                resetDialogue = true,
-            }) or (opts.anchors and opts.anchors.modal_upgrade_close_x and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_upgrade_close_x", {
-                reason = "dismiss_diamond_confirm_modal",
-                afterMs = delay + 900,
-                resetDialogue = true,
-            })) or (opts.anchors and opts.anchors.modal_close_x_upper and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_close_x_upper", {
-                reason = "dismiss_diamond_confirm_modal",
-                afterMs = delay + 900,
-                resetDialogue = true,
-            })) then
+            -- Wave 56.92 (ISS-542a9079 / mumu2 720p): At 720p, Alliance Shop's yellow coin buy button shares
+            -- `0xFFB80F`/`0xFFB80E` with `btn_diamond_instant_yellow`. When BOTH `alliance_shop_confirm_header` AND
+            -- positive-whitelist `btn_alliance_shop_buy_coin` (silver-blue coin icon!) match, yield to
+            -- `shared_shop.stepBuy` (strict `verifySlotCurrency` + `r.canSpend`/`r.commitSpend` fail-closed!) instead
+            -- of bouncing `key:back` forever; all non-whitelisted diamond modals are STILL immediately dismissed!
+            local isWhitelistedAllianceCoinConfirm = opts.anchors
+                and opts.anchors.alliance_shop_confirm_header
+                and opts.anchors.btn_alliance_shop_buy_coin
+                and r.exists("alliance_shop_confirm_header", { quiet = true })
+                and r.exists("btn_alliance_shop_buy_coin", { quiet = true })
+            if not isWhitelistedAllianceCoinConfirm then
+                if M.dismissModalCloseX(r, tracker, opts.anchors, "modal_close_x_mid", {
+                    reason = "dismiss_diamond_confirm_modal",
+                    afterMs = delay + 900,
+                    resetDialogue = true,
+                }) or (opts.anchors and opts.anchors.modal_upgrade_close_x and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_upgrade_close_x", {
+                    reason = "dismiss_diamond_confirm_modal",
+                    afterMs = delay + 900,
+                    resetDialogue = true,
+                })) or (opts.anchors and opts.anchors.modal_close_x_upper and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_close_x_upper", {
+                    reason = "dismiss_diamond_confirm_modal",
+                    afterMs = delay + 900,
+                    resetDialogue = true,
+                })) then
+                    return true
+                end
+                r.key("back", { afterMs = delay + 900 })
+                r.trace("recovery", { reason = "dismiss_diamond_confirm_key_back" })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
                 return true
             end
-            r.key("back", { afterMs = delay + 900 })
-            r.trace("recovery", { reason = "dismiss_diamond_confirm_key_back" })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
         end
         -- ISS-MUMU2-02 guard: `banner_chapter_reward` is a centered full-screen celebration overlay and
         -- must never false-hit inside subscreens, Hero Detail, Building Sheets, or `野外探索` / high-X preview modals.
@@ -1803,6 +1815,7 @@ function M.isBagScreen(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
+        or (anchors.mail_screen_header_16x9 and r.exists("mail_screen_header_16x9", { quiet = true }))
         or (anchors.btn_mail_claim_all and r.exists("btn_mail_claim_all", { quiet = true }))
         or (anchors.mail_empty_text and r.exists("mail_empty_text", { quiet = true })) then
         return false
@@ -1811,8 +1824,8 @@ function M.isBagScreen(r, anchors)
         or (anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }))
 end
 
--- Wave 48.2 / 56.33 (ISS-1a88b346): True ONLY on real Mail screen (excludes unique `bag_screen_stats_icon`, VIP,
--- City/World HUD; requires `<` back arrow; NEVER blinded by `bag_screen_marker` false-matching Mail's tab bar!).
+-- Wave 48.2 / 56.33 (ISS-1a88b346) + Wave 56.92 (16:9/720p): True ONLY on real Mail screen (excludes unique
+-- `bag_screen_stats_icon`, VIP, City/World HUD; requires `<` back arrow; NEVER blinded by `bag_screen_marker`!).
 function M.isMailScreen(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) or M.isVipScreen(r, anchors) then
@@ -1825,6 +1838,7 @@ function M.isMailScreen(r, anchors)
         return false
     end
     return (anchors.mail_screen_header and r.exists("mail_screen_header", { quiet = true }))
+        or (anchors.mail_screen_header_16x9 and r.exists("mail_screen_header_16x9", { quiet = true }))
         or (anchors.btn_mail_claim_all and r.exists("btn_mail_claim_all", { quiet = true }))
         or (anchors.mail_empty_text and r.exists("mail_empty_text", { quiet = true }))
         or false

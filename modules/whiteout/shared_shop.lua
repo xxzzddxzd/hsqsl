@@ -97,10 +97,27 @@ function M.isCurrencyHazardPresent(r, anchors, opts)
     end
     opts = opts or {}
     local list = opts.currencyHazardAnchors or DEFAULT_CURRENCY_HAZARD_ANCHORS
+    local isWhitelistedAllianceCoinConfirm = nil
     for i = 1, #list do
         local name = list[i]
         if anchors[name] and r.exists(name, { quiet = true }) then
-            return true, name
+            -- Wave 56.92 (ISS-542a9079 / mumu2_052014 720p): Alliance Shop confirm modal's yellow coin buy button
+            -- shares `0xFFB80F`/`0xFFB80E` with `btn_diamond_instant_yellow`. When BOTH `alliance_shop_confirm_header`
+            -- AND positive silver-blue coin whitelist `btn_alliance_shop_buy_coin` match (NEVER diamonds/cash!),
+            -- defer to `verifySlotCurrency` + `r.canSpend("currency.alliance_coin")` fail-closed!
+            if name == "btn_diamond_instant_yellow" then
+                if isWhitelistedAllianceCoinConfirm == nil then
+                    isWhitelistedAllianceCoinConfirm = (anchors.alliance_shop_confirm_header
+                        and anchors.btn_alliance_shop_buy_coin
+                        and r.exists("alliance_shop_confirm_header", { quiet = true })
+                        and r.exists("btn_alliance_shop_buy_coin", { quiet = true })) == true
+                end
+                if not isWhitelistedAllianceCoinConfirm then
+                    return true, name
+                end
+            else
+                return true, name
+            end
         end
     end
     return false, nil
@@ -309,6 +326,7 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
     state.bought = state.bought or 0
     state.itemIdx = state.itemIdx or 1
     state.confirmTries = state.confirmTries or 0
+    state.selectCounts = type(state.selectCounts) == "table" and state.selectCounts or {}
     state.secondaryTabChecked = state.secondaryTabChecked == true
     state.opened = state.opened == true
     state.insufficientTokens = state.insufficientTokens == true
@@ -419,6 +437,9 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
                     end
                     state.confirmTries = state.confirmTries + 1
                     state.bought = state.bought + 1
+                    if state.lastItemKey then
+                        state.selectCounts[state.lastItemKey] = 0
+                    end
                     if tracker then
                         tracker.speedupsExhausted = false
                         tracker.newSpeedupsHarvested = true
@@ -511,36 +532,48 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
                     })
                     state.itemIdx = state.itemIdx + 1
                 elseif anchors[itemKey] then
-                    local px, py, m = r.find(itemKey, { quiet = true })
-                    if px then
-                        local spec = anchors[itemKey]
-                        local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
-                        local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
-                        local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
-                        local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
-                        local tx, ty = px + ox * sx, py + oy * sy
-                        local safeOk, unsafeReason = isSafeShopPoint(r, tx, ty, opts)
-                        if not safeOk then
-                            r.trace("shop_hazard_blocked", { reason = unsafeReason, item = itemKey })
-                            state.itemIdx = state.itemIdx + 1
-                        else
-                            state.lastItemKey = itemKey
-                            r.tap(tx, ty, {
-                                raw = true,
-                                anchor = itemKey,
-                                label = labelPrefix .. "_select_" .. itemKey,
-                                afterMs = delayMs + 650,
-                            })
-                            r.resetStagnation()
-                            r.trace("shop_select_item", {
-                                item = itemKey,
-                                bought = state.bought,
-                                secondaryTab = state.secondaryTabChecked,
-                            })
-                            return "selected_item", itemKey
-                        end
-                    else
+                    -- Wave 56.92 (ISS-542a9079 / mumu2 period-2 loop fix): Never re-select the exact same shelf card
+                    -- after its confirm modal was externally dismissed by a global interrupt (e.g. diamond/X shield)!
+                    if (state.selectCounts[itemKey] or 0) >= 1 then
+                        r.trace("shop_item_dismissed_skip", {
+                            item = itemKey,
+                            tries = state.selectCounts[itemKey],
+                            secondaryTab = state.secondaryTabChecked,
+                        })
                         state.itemIdx = state.itemIdx + 1
+                    else
+                        local px, py, m = r.find(itemKey, { quiet = true })
+                        if px then
+                            local spec = anchors[itemKey]
+                            local sx = (m and m.scaleX) or select(1, r.getScale()) or 1.0
+                            local sy = (m and m.scaleY) or select(2, r.getScale()) or 1.0
+                            local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                            local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                            local tx, ty = px + ox * sx, py + oy * sy
+                            local safeOk, unsafeReason = isSafeShopPoint(r, tx, ty, opts)
+                            if not safeOk then
+                                r.trace("shop_hazard_blocked", { reason = unsafeReason, item = itemKey })
+                                state.itemIdx = state.itemIdx + 1
+                            else
+                                state.lastItemKey = itemKey
+                                state.selectCounts[itemKey] = (state.selectCounts[itemKey] or 0) + 1
+                                r.tap(tx, ty, {
+                                    raw = true,
+                                    anchor = itemKey,
+                                    label = labelPrefix .. "_select_" .. itemKey,
+                                    afterMs = delayMs + 650,
+                                })
+                                r.resetStagnation()
+                                r.trace("shop_select_item", {
+                                    item = itemKey,
+                                    bought = state.bought,
+                                    secondaryTab = state.secondaryTabChecked,
+                                })
+                                return "selected_item", itemKey
+                            end
+                        else
+                            state.itemIdx = state.itemIdx + 1
+                        end
                     end
                 else
                     state.itemIdx = state.itemIdx + 1
@@ -553,6 +586,7 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
                 and r.tapAnchor(secondaryTabAnchor, { quiet = true, afterMs = delayMs + 650 }) then
                 state.secondaryTabChecked = true
                 state.itemIdx = 1
+                state.selectCounts = {}
                 r.resetStagnation()
                 r.trace("shop_switch_tab", { tab = secondaryTabAnchor, boughtSoFar = state.bought })
                 return "tab_switched", secondaryTabAnchor
@@ -563,6 +597,7 @@ function M.stepBuy(r, anchors, navMod, tracker, state, opts)
             if refStatus == "dry_commit" or refStatus == "refreshed" then
                 if refStatus == "refreshed" then
                     state.itemIdx = 1
+                    state.selectCounts = {}
                 end
                 return refStatus, refDetail
             elseif refStatus == "hazard_blocked" then

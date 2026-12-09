@@ -1014,6 +1014,20 @@ M.DAILY = {
         tapOffset = { 0, -27 },
         attach = "center",
     },
+    -- Wave 56.92 (Ops Wave 57 / mail_claim 16:9 & 720p): Unique Mail 5th tab (`收藏`, `top_right` `capture={1440,2560}`)
+    -- visible on every Mail tab (including empty tabs), 0% FP on Rank/Alliance Help/Research/Events/Bag!
+    mail_screen_header_16x9 = {
+        mainColor = "0x2C68A4",
+        offsets = "59|-10|0xFFFFFF,-58|31|0x6B9FD8,40|31|0x588ABF,-58|-41|0x6B9FD8,98|41|0x6B9FD8,59|0|0xC1CADE",
+        region = { 1144, 162, 1396, 308 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 20, 0 },
+        capture = { 1440, 2560 },
+        attach = "top_right",
+    },
     mail_tab_inactive_red_dot = {
         mainColor = "0xFF3939",
         offsets = "41|40|0x6B9FD9,41|-24|0x00315E,14|-8|0xFEFEFE,27|-16|0xB72F3F,-14|-16|0x79B1EF,27|8|0xEE2F2F",
@@ -1024,6 +1038,21 @@ M.DAILY = {
         strictRegion = true,
         tapOffset = { -84, 43 },
         capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Wave 56.92 (Ops Wave 57 / mail_claim 16:9 & 720p): Left red semicircle rim + inactive blue Mail tab corner
+    -- strictly above Chinese tab text & left of badge digit center so all digits (`1`, `2`, `49`) match on 16:9/720p
+    -- even adjacent to a taller white active tab (`4/4` TP on `w57_mumu1_05..08`, `0%` FP).
+    mail_tab_inactive_red_dot_16x9 = {
+        mainColor = "0xFF3737",
+        offsets = "-36|19|0x6B9FD8,0|12|0xDB2323,0|-11|0xEC5F5F,-31|-11|0x6FA5DE,-5|-4|0xDC3939,0|4|0xFF3939",
+        region = { 80, 145, 1170, 265 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -85, 49 },
+        capture = { 1440, 2560 },
         attach = "top",
     },
     hud_btn_7day_checkin = {
@@ -1956,16 +1985,32 @@ M.DAILY = {
         tapOffset = { -1, 17 },
         attach = "left",
     },
+    -- Wave 56.92 (Ops Wave 57 / ISS-a4ba434c + ISS-8fba3413): Digit-agnostic red rim + dark-blue inactive `成长任务`
+    -- tab covering BOTH 2-tab (`phone` `x≈667`) and 3-tab (`mumu1`/`mumu2` `x≈900`) layouts (`3/3` TP, `0%` FP).
     missions_tab_growth_inactive_red = {
-        mainColor = "0xFF3939",
-        offsets = "-52|-40|0x406398,31|0|0xBD181E,21|24|0x2B303D,-52|24|0x496B9F,-10|-8|0xF35A5A,-10|8|0xCB1313",
-        region = { 819, 2244, 966, 2366 },
+        mainColor = "0xFF3838",
+        offsets = "-38|-30|0x406398,22|-10|0xFC7878,7|10|0xC6252A,22|5|0xFF3939,-38|10|0x406398,0|5|0xFF3A3A",
+        region = { 580, 2240, 960, 2450 },
         similarity = 88,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -183, -53 },
+        tapOffset = { -180, -30 },
         capture = { 1440, 2560 },
+        attach = "center",
+    },
+    -- Wave 56.92 (Ops Wave 57 / ISS-8fba3413): Growth/Main Quest top-row (`主线任务` `y≈1036` on 20:9) green `领取`
+    -- button locking onto the warm gold `主线任务` card (`0xEECE83`) + green bevel (`0%` FP on `获取更多` `使用`!).
+    btn_main_quest_claim_green = {
+        mainColor = "0x25B756",
+        offsets = "-134|102|0xEECE83,133|85|0x07861F,133|-17|0xADF457,-101|-17|0x61CB84,0|102|0xA3916C,-34|51|0xFEFEFE",
+        region = { 984, 959, 1391, 1181 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 2, 39 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     harvest_feast_screen_header = {
@@ -2892,6 +2937,21 @@ M.AUTOLOOP = {
         region = { 89, 2654, 181, 2744 },
         similarity = 86,
         tapOffset = { -56, 56 },
+        attach = "bottom_left",
+    },
+    -- Wave 56.92 (Ops Wave 57 / ISS-a4ba434c + ISS-8fba3413): Background-independent & digit-agnostic Quest Scroll
+    -- red badge anchor locking strictly onto opaque parchment/blue scroll ring + left/right red badge rims (100% TP
+    -- across `1440x3200`/`1440x2560`/`720x1280`, badge `1`/`2`+, clear & `-69.9°C` blizzard).
+    signal_hud_missions_badge_v3 = {
+        mainColor = "0xFF3A3A",
+        offsets = "21|27|0x4B7BBF,-16|33|0xF7E1C2,-11|38|0xD8B89A,26|27|0x88A8D9,26|0|0xFE3C3C,0|11|0xD41D1D",
+        region = { 80, 2665, 174, 2765 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -35, 52 },
+        capture = { 1440, 3200 },
         attach = "bottom_left",
     },
     signal_hud_7day_red = {
@@ -4776,7 +4836,7 @@ M.ARENA = {
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -130, 22 },
+        tapOffset = { -130, 52 },
         capture = { 1440, 3200 },
         attach = "left",
     },
@@ -4846,6 +4906,75 @@ M.ARENA = {
         tapOffset = { 759, -18 },
         capture = { 1440, 3200 },
         attach = "left",
+    },
+    -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): Left Quick-Queue `日常` Epic Hero Recruit (`史诗招募`) snowflake/crystal
+    -- icon (1440p + 720p frost variants) so scrolled-up `史诗招募` routes cleanly to Hero Recruit instead of Arena!
+    quick_queue_daily_epic_recruit_icon = {
+        mainColor = "0x015CC5",
+        offsets = "10|-30|0x93EDFA,-41|-70|0x465070,-41|-20|0x4480D5,0|-50|0x6BB8E8,10|-10|0x024C83,41|-40|0x7EC3F3",
+        region = { 14, 680, 165, 1800 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 716, -29 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
+    quick_queue_daily_epic_recruit_icon_720p = {
+        mainColor = "0x4387DA",
+        offsets = "11|23|0x015386,0|17|0x6DD5F1,-22|34|0x84A6C0,-17|-5|0x4B6995,0|39|0x5F9EEB,22|-5|0x455272",
+        region = { 0, 260, 92, 920 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 360, 16 },
+        capture = { 720, 1280 },
+        attach = "left",
+    },
+    -- Wave 56.92 (Ops Wave 57 / ISS-06162e19): Free Warehouse Supply (`仓库补给`) chest claim celebration overlay
+    -- (`w57_phone_04_warehouse_subscreen.png`, `0%` FP) for inline dismissal inside `loop_qq_daily_act`.
+    warehouse_supply_reward_girl = {
+        mainColor = "0x75ABCD",
+        offsets = "-144|-182|0xB37544,-192|73|0xFFFFFF,192|-182|0x556269,192|110|0x845847,192|-36|0xFDD5AC,0|-145|0x7A8B94",
+        region = { 430, 1380, 1020, 1840 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, -1196 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 `phone` `每日活跃激励`): Alliance Daily Activity (`活跃激励`) central
+    -- blue-and-gold gear chest screen marker (`w57_phone_09_daily_activity_subscreen.png`, 0% FP).
+    alliance_activity_screen_marker = {
+        mainColor = "0xEEDE00",
+        offsets = "-363|147|0x174BC8,-302|-147|0xA2CAEE,121|245|0x646264,-121|196|0x2D3A79,-181|49|0xBFB08B,-363|0|0x719DD3",
+        region = { 364, 1054, 1076, 1636 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -121, 44 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 `phone` `每日活跃激励`): Free claimable golden `个人活跃激励宝箱` card
+    -- locked strictly onto STATIC dark-blue top border (`0x14497F`) + golden card fill (`0xFCB34F`/`0xFDBC55`) + static
+    -- `宝箱` text (`0x643B1E`) — ZERO wobbling chest pixels, ZERO pulsing white sparkle pixels, ZERO ticking digits!
+    btn_alliance_activity_personal_chest_gold = {
+        mainColor = "0xFCB34F",
+        offsets = "213|-77|0x14497F,-213|76|0xFDBC55,160|76|0xFDB04E,-160|-58|0xFCB953,213|19|0x643B1E,107|-39|0xFCB14E",
+        region = { 464, 2174, 1096, 2421 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -60, 92 },
+        capture = { 1440, 3200 },
+        attach = "center",
     },
     -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` Alliance Tech Donate (`联盟捐献`) handshake icon (0% FP).
     quick_queue_daily_alliance_icon = {

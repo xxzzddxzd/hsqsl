@@ -44,6 +44,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         anyClaimed = false,
         tabSwitches = 0,
         visitedTabXs = {},
+        reopenTries = 0,
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -55,6 +56,7 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         st.anyClaimed = false
         st.tabSwitches = 0
         st.visitedTabXs = {}
+        st.reopenTries = 0
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
@@ -127,10 +129,14 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
             and not onBagStats
             and not nav.isVipScreen(r, anchors)
             and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local hasInactiveMailTabRed = (anchors.mail_tab_inactive_red_dot
+                and r.exists("mail_tab_inactive_red_dot", { quiet = true }))
+            or (anchors.mail_tab_inactive_red_dot_16x9
+                and r.exists("mail_tab_inactive_red_dot_16x9", { quiet = true }))
         local onMail = nav.isMailScreen(r, anchors)
             or (inMailSubscreen and (r.exists("btn_mail_claim_all", { quiet = true })
                 or r.exists("mail_empty_text", { quiet = true })
-                or (anchors.mail_tab_inactive_red_dot and r.exists("mail_tab_inactive_red_dot", { quiet = true }))))
+                or hasInactiveMailTabRed))
         if onMail then
             if not st.claimTapped and r.tapAnchor("btn_mail_claim_all", { quiet = true, afterMs = delay + 750 }) then
                 st.claimTapped = true
@@ -145,17 +151,28 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Wave 56: Sweep remaining unread Mail tabs (`战争`/`联盟`/`系统`/`报告`) via `mail_tab_inactive_red_dot` (max 4 tabs)!
-            if st.tabSwitches < 4 and anchors.mail_tab_inactive_red_dot then
-                local px, py, m = r.find("mail_tab_inactive_red_dot", { quiet = true })
-                if px and not hasVisitedMailTab(px) then
+            -- Wave 56 + Wave 56.92 (Ops Wave 57 / mail_claim 16:9 & 720p): Sweep remaining unread Mail tabs
+            -- (`战争`/`联盟`/`系统`/`报告`) via BOTH 20:9 `mail_tab_inactive_red_dot` AND 16:9/720p
+            -- `mail_tab_inactive_red_dot_16x9` (max 4 tabs)!
+            if st.tabSwitches < 4 then
+                local tabAnchor, px, py, m = nil, nil, nil, nil
+                for _, cand in ipairs({ "mail_tab_inactive_red_dot", "mail_tab_inactive_red_dot_16x9" }) do
+                    if anchors[cand] then
+                        local fx, fy, fm = r.find(cand, { quiet = true })
+                        if fx and not hasVisitedMailTab(fx) then
+                            tabAnchor, px, py, m = cand, fx, fy, fm
+                            break
+                        end
+                    end
+                end
+                if px and tabAnchor then
                     st.visitedTabXs[#st.visitedTabXs + 1] = px
                     st.tabSwitches = st.tabSwitches + 1
                     st.claimTapped = false
                     st.waitTicks = 0
                     r.resetStagnation()
-                    tracker.tapMatch(r, anchors, "mail_tab_inactive_red_dot", px, py, m, delay + 600)
-                    r.trace("daily_mail_switch_tab", { tabSwitch = st.tabSwitches, x = px })
+                    tracker.tapMatch(r, anchors, tabAnchor, px, py, m, delay + 600)
+                    r.trace("daily_mail_switch_tab", { tabSwitch = st.tabSwitches, x = px, anchor = tabAnchor })
                     return
                 end
             end
@@ -169,6 +186,17 @@ function M.registerMailFlow(rt, tracker, anchors, opts)
         end
 
         st.waitTicks = st.waitTicks + 1
+        -- Wave 56.92 (Ops Wave 57 / phone_20261209_024910_eff8): If the initial `hud_btn_mail` tap was dropped on City
+        -- HUD, retry tapping `hud_btn_mail` ONCE after 2 wait ticks instead of burning 6 idle ticks into 2400s backoff!
+        if not st.anyClaimed and st.tabSwitches == 0 and st.reopenTries < 1 and st.waitTicks == 2
+            and nav.isInCity(r, anchors)
+            and r.tapAnchor("hud_btn_mail", { quiet = true, afterMs = delay + 650 }) then
+            st.reopenTries = st.reopenTries + 1
+            st.waitTicks = 0
+            r.resetStagnation()
+            r.trace("daily_mail_reopen_retry", { attempt = st.reopenTries })
+            return
+        end
         r.heartbeat("daily_mail_wait")
         if st.waitTicks >= 6 then
             st.exitTicks = 0
@@ -596,6 +624,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         activityChestsClaimed = 0,
         tabSwitchTries = 0,
         checkedGrowth = false,
+        growthRetryTries = 0,
         recognizedMissionsModal = false,
         dailyFadeSettleTicks = 0,
         growthSwitchSettleTicks = 0,
@@ -611,6 +640,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         st.activityChestsClaimed = 0
         st.tabSwitchTries = 0
         st.checkedGrowth = false
+        st.growthRetryTries = 0
         st.recognizedMissionsModal = false
         st.dailyFadeSettleTicks = 0
         st.growthSwitchSettleTicks = 0
@@ -673,6 +703,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
         end
 
         if (anchors.hud_btn_missions and r.tapAnchor("hud_btn_missions", { quiet = true, afterMs = delay + 600 }))
+            or (anchors.signal_hud_missions_badge_v3 and r.tapAnchor("signal_hud_missions_badge_v3", { quiet = true, afterMs = delay + 600 }))
             or (anchors.signal_hud_missions_badge and r.tapAnchor("signal_hud_missions_badge", { quiet = true, afterMs = delay + 600 }))
             or (anchors.signal_hud_missions_badge_v2 and r.tapAnchor("signal_hud_missions_badge_v2", { quiet = true, afterMs = delay + 600 })) then
             st.enterMisses = 0
@@ -751,6 +782,9 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 elseif anchors.btn_claim_green
                     and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }) then
                     claimAnchor = "btn_claim_green"
+                elseif anchors.btn_main_quest_claim_green
+                    and r.tapAnchor("btn_main_quest_claim_green", { quiet = true, afterMs = delay + 650 }) then
+                    claimAnchor = "btn_main_quest_claim_green"
                 end
                 if claimAnchor then
                     r.resetStagnation()
@@ -785,10 +819,10 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Wave 56.77 (ISS-fce37b84 / mumu2 720p): When Daily tab yields 0 green claims after settling despite
-            -- an active HUD red badge, probe the adjacent non-spend `成长任务` tab ONCE so downscaled/numbered
-            -- 720p Growth badges are never skipped!
-            if st.claimed == 0 and not st.checkedGrowth and not nav.isOnCityOrWorldHud(r, anchors) then
+            -- Wave 56.77 + Wave 56.92 (Ops Wave 57 / ISS-a4ba434c + ISS-8fba3413): After draining Daily tab (even
+            -- when `st.claimed > 0`!), probe the adjacent non-spend `成长任务` tab ONCE so unclaimed Growth / Main
+            -- Quest rewards (`将厨房升到5级 (5/5)`, `将1位英雄升到2星 (12/12)`) are NEVER left behind after claiming Daily!
+            if not st.checkedGrowth and not nav.isOnCityOrWorldHud(r, anchors) then
                 st.checkedGrowth = true
                 st.growthSwitchSettleTicks = 0
                 st.waitTicks = 0
@@ -805,7 +839,7 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                         label = "missions_tab_growth_probe",
                         afterMs = delay + 600,
                     })
-                    r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_relative" })
+                    r.trace("daily_missions_switch_growth", { via = "growth_probe_relative", dailyClaimed = st.claimed })
                 else
                     -- (590, 2635) lands cleanly inside `成长任务` across BOTH 2-tab (260..710) and 3-tab (495..945) layouts!
                     r.tap(590, 2635, {
@@ -813,17 +847,27 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                         label = "missions_tab_growth_probe",
                         afterMs = delay + 600,
                     })
-                    r.trace("daily_missions_switch_growth", { via = "empty_daily_probe_center" })
+                    r.trace("daily_missions_switch_growth", { via = "growth_probe_center", dailyClaimed = st.claimed })
                 end
                 return
             end
 
-            -- Wave 56.77 (mumu2 001618 r8->r9): Absorb 1 settle tick if `missions_tab_daily_active` lingers for 1 frame
-            -- right after tapping Growth tab so Growth missions are never aborted before rendering!
+            -- Wave 56.77 + Wave 56.92 (mumu1 Cycle 1 r39): Absorb 1 settle tick if `missions_tab_daily_active` lingers
+            -- right after tapping Growth tab; if `missions_tab_growth_inactive_red` is STILL visible after settling
+            -- (e.g. first tap swallowed by reward banner fade-out), retry ONCE before exiting!
             if st.checkedGrowth and st.growthSwitchSettleTicks < 1 then
                 st.growthSwitchSettleTicks = st.growthSwitchSettleTicks + 1
                 r.heartbeat("daily_missions_growth_settle")
                 r.sleep(450)
+                return
+            end
+            if st.checkedGrowth and st.growthRetryTries < 1 and anchors.missions_tab_growth_inactive_red
+                and r.tapAnchor("missions_tab_growth_inactive_red", { quiet = true, afterMs = delay + 600 }) then
+                st.growthRetryTries = st.growthRetryTries + 1
+                st.growthSwitchSettleTicks = 0
+                st.waitTicks = 0
+                r.resetStagnation()
+                r.trace("daily_missions_switch_growth_retry", { via = "red_dot", attempt = st.growthRetryTries })
                 return
             end
 
@@ -853,6 +897,9 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
                 elseif anchors.btn_claim_green
                     and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 600 }) then
                     gClaimAnchor = "btn_claim_green"
+                elseif anchors.btn_main_quest_claim_green
+                    and r.tapAnchor("btn_main_quest_claim_green", { quiet = true, afterMs = delay + 600 }) then
+                    gClaimAnchor = "btn_main_quest_claim_green"
                 end
                 if gClaimAnchor then
                     r.resetStagnation()
@@ -900,7 +947,8 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
             or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true })) then
             if st.claimed < maxMissionClaims
                 and ((anchors.btn_claim_green and r.tapAnchor("btn_claim_green", { quiet = true, afterMs = delay + 650 }))
-                    or (anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))) then
+                    or (anchors.btn_mission_claim_green and r.tapAnchor("btn_mission_claim_green", { quiet = true, afterMs = delay + 650 }))
+                    or (anchors.btn_main_quest_claim_green and r.tapAnchor("btn_main_quest_claim_green", { quiet = true, afterMs = delay + 650 }))) then
                 r.resetStagnation()
                 st.claimed = st.claimed + 1
                 st.waitTicks = 0

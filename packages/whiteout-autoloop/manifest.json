@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.91（Wave 56.91 Ops Wave 56：phone -70°C 熄灭大熔炉零氪纯燃煤自动点火 + 快捷队列兜底降级 guarded_temp_jump + Lv.16->17 盾兵营前置训兵冻结锁与收兵跟进单点 + mumu1 qq_daily_sweep 已知门控红点规范 daily_standby + 竞技场退出 btn_hero_recruit_entry_right 0%-FP 收紧与纵深护栏；507 锚点、43/43 套件 267/267 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
-  "version": "1.50.91",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.92（Wave 56.92 Ops Wave 57：三端任务卷轴红点与 2/3 签成长/主线全清 + 16:9/720p 邮件多标签红点切签与掉点重试 + 快捷队列日常下滑竞技场守卫/史诗招募/720p 联盟防碰撞/每日活跃激励&仓库补给内联收奖与零幽灵计次 + ISS-542a9079 联盟商店确认窗二周期循环根治；516 锚点、44/44 套件 279/279 场景六组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.92",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.91（Wave 56.91 Ops Wave 56 candidate：phone -70°C 熄灭大熔炉纯燃煤点火 + 快捷队列降级 guarded_temp_jump + 盾兵营训兵冻结锁 + mumu1 qq_daily_sweep 规范待机 + 竞技场退出防 hero_resume 绕行，507 锚点，43/43 套件 267/267 场景四组合全绿，0 消费）",
-    "successCondition": "Ops Wave 56 (v1.50.91): (1) Zero-spend coal-only Great Furnace auto-ignite guard (furnace_power_switch_off + furnace_status_extinguished, Tier 2 10/10 TP across 1440x3200 & 720x1280, 0/1,459 FP), -70C frost QQ tab red (hud_quick_queue_tab_frost_red, 213/213 TP, 0/1,256 FP) + bounded 1-shot guarded_temp_jump fallback on QQ edge timeout, price-independent btn_building_radial_instant_lightning (11/11 TP, 0/1,458 FP) + 3600s furnace_prereq_troops_hold_until_ts + select_prereq_after_collect follow-up tap; (2) qq_daily_sweep known-row icon matching before sawUnhandledRowRed emitting clean daily_standby for legitimately gated Alliance/Intel/Hero/Arena rows while preserving daily_standby_unactionable_red for unknown rows; (3) Hardened btn_hero_recruit_entry_right (17/17 TP across 20:9/720p, 0/1,452 FP, 0 FP on Arena Hub/Pick) + nav.isArenaScreen 720p research FP immunity + Arena/Explore defense-in-depth exclusion from onHeroScreen & isConstructionSheet; 507 anchors, 43/43 suites 267/267 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.92（Wave 56.92 Ops Wave 57 candidate：三端任务卷轴红点与 2/3 签成长/主线全清 + 16:9/720p 邮件切签与掉点重试 + 快捷队列日常下滑竞技场守卫/史诗招募/联盟防碰撞/每日活跃激励&仓库补给内联收奖 + ISS-542a9079 联盟商店防二周期循环，516 锚点，44/44 套件 279/279 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 57 (v1.50.92): (1) Missions 3-res signal_hud_missions_badge_v3 + 2/3-tab missions_tab_growth_inactive_red (10/10 TP, 0/1,483 FP, tapOffset={-180,-30}) + gold-card Main Quest btn_main_quest_claim_green (1/1 TP, 0/1,506 FP) + post-Daily Growth probe + 1x daily_missions_switch_growth_retry; (2) Mail 16:9/720p mail_tab_inactive_red_dot_16x9 (7/7 TP, 0/1,486 FP) + mail_screen_header_16x9 (7/7 TP, 0/1,510 FP) + 1x daily_mail_reopen_retry; (3) Quick-Queue Daily Arena icon guard + Epic Recruit handoff + 720p Alliance claimedIconYs guard + 每日活跃激励 free golden personal chest (alliance_activity_screen_marker & btn_alliance_activity_personal_chest_gold 1/1 TP, 0/1,517 FP) + 仓库补给 inline claim (warehouse_supply_reward_girl 1/1 TP, 0/1,492 FP) + bounded 1x QQ reopen + no-phantom-claim guard on unrecognized subscreens; (4) ISS-542a9079 Alliance Shop confirm-modal whitelisted coin yield in common_nav.lua + shared_shop.stepBuy per-item selectCounts bounce guard; 516 anchors, 44/44 suites 279/279 scenarios PASS across all 6 matrices, gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -325,7 +325,13 @@
     "mail_empty_text": {
       "bundled": true
     },
+    "mail_screen_header_16x9": {
+      "bundled": true
+    },
     "mail_tab_inactive_red_dot": {
+      "bundled": true
+    },
+    "mail_tab_inactive_red_dot_16x9": {
       "bundled": true
     },
     "hud_btn_7day_checkin": {
@@ -580,6 +586,9 @@
     "missions_tab_growth_inactive_red": {
       "bundled": true
     },
+    "btn_main_quest_claim_green": {
+      "bundled": true
+    },
     "harvest_feast_screen_header": {
       "bundled": true
     },
@@ -830,6 +839,9 @@
       "bundled": true
     },
     "signal_hud_missions_badge_v2": {
+      "bundled": true
+    },
+    "signal_hud_missions_badge_v3": {
       "bundled": true
     },
     "signal_hud_7day_red": {
@@ -1360,6 +1372,21 @@
     "quick_queue_daily_intel_icon": {
       "bundled": true
     },
+    "quick_queue_daily_epic_recruit_icon": {
+      "bundled": true
+    },
+    "quick_queue_daily_epic_recruit_icon_720p": {
+      "bundled": true
+    },
+    "warehouse_supply_reward_girl": {
+      "bundled": true
+    },
+    "alliance_activity_screen_marker": {
+      "bundled": true
+    },
+    "btn_alliance_activity_personal_chest_gold": {
+      "bundled": true
+    },
     "quick_queue_daily_alliance_icon": {
       "bundled": true
     },
@@ -1559,7 +1586,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796781636260,
+    "verifiedAt": 1796794217468,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1568,15 +1595,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1338163,
-      "uncompactedBytes": 2264241,
-      "savedBytes": 926078,
-      "savedPct": 40.9,
-      "jsonPayloadBytes": 1339133,
+      "rawBytes": 1352216,
+      "uncompactedBytes": 2294355,
+      "savedBytes": 942139,
+      "savedPct": 41.06,
+      "jsonPayloadBytes": 1353194,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 63.85,
+      "utilizationPct": 64.53,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1608,9 +1635,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261209_020851_e4d5",
-    "promotedAt": "2026-12-09T02:30:50.481Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 56 v1.50.91 PASS across 3/3 resolutions: phone 1440x3200 (phone_20261209_020851_e4d5), mumu1 1440x2560 (mumu1_20261209_021733_a5f0), mumu2 720x1280 (mumu2_20261209_022429_2653); 0 issues, 0 empty visits, 0 diamond/cash spend, 0 speedupsUsed."
+    "verifiedRunId": "mumu2_20261209_053308_4ff8",
+    "promotedAt": "2026-12-09T05:44:01.298Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 57 v1.50.92 independent 3-device L2 QA PASS: mumu1 (mumu1_20261209_035259_7118), phone (phone_20261209_041513_9121 & phone_20261209_051155_9386), mumu2 (mumu2_20261209_053308_4ff8 & mumu2_20261209_053856_6795); 0 spend, 0 speedupsUsed, all 3 resolutions visually verified cleared"
   }
 }

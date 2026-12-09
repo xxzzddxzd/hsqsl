@@ -816,6 +816,25 @@ function M.register(rt, tracker, anchors, opts)
             setEmptyStreak("store", 0)
             nav.persistSet(rt, "wave5684_qq_daily_store_migrated", "1")
         end
+        -- Wave 56.92 (Ops Wave 57 / ISS-a4ba434c + ISS-8fba3413 + ISS-250404ad + ISS-06162e19 + mail_claim 16:9):
+        -- One-shot live migration clears stale poisoned `mail`, `missions`, `qq_daily_checked_until_ts`, and `arena`
+        -- (`hub_timeout` from scrolled-row mis-handoff) locks ONCE on upgrade to v1.50.92!
+        if (not isAutoloopWave40Solo) and (not soloMod)
+            and nav.persistGet(rt, "wave5692_w57_mail_missions_qq_migrated_v2") ~= "1" then
+            setPersistedCooldown("mail", nil)
+            setEmptyUntil("mail", nil)
+            setEmptyStreak("mail", 0)
+            setPersistedCooldown("missions", nil)
+            setEmptyUntil("missions", nil)
+            setEmptyStreak("missions", 0)
+            nav.persistDelete(rt, "cond_cd:daily_missions")
+            nav.persistDelete(rt, "qq_daily_checked_until_ts")
+            nav.persistDelete(rt, "arena_qq_handoff_until_ts")
+            setPersistedCooldown("arena", nil)
+            setEmptyUntil("arena", nil)
+            setEmptyStreak("arena", 0)
+            nav.persistSet(rt, "wave5692_w57_mail_missions_qq_migrated_v2", "1")
+        end
     end
 
     local function currentRound()
@@ -1944,7 +1963,12 @@ function M.register(rt, tracker, anchors, opts)
         openSettleTicks = 0,
         switchTries = 0,
         scrollDownTries = 0,
+        todoTaps = 0,
         claims = 0,
+        warehouseHandTapped = false,
+        activityClaimed = false,
+        activitySettleTicks = 0,
+        reopenAfterTodo = 0,
         sawUnhandledRowRed = false,
         sawGatedKnownRowRed = false,
         gatedReason = nil,
@@ -1956,7 +1980,12 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.openSettleTicks = 0
         qqDaily.switchTries = 0
         qqDaily.scrollDownTries = 0
+        qqDaily.todoTaps = 0
         qqDaily.claims = 0
+        qqDaily.warehouseHandTapped = false
+        qqDaily.activityClaimed = false
+        qqDaily.activitySettleTicks = 0
+        qqDaily.reopenAfterTodo = 0
         qqDaily.sawUnhandledRowRed = false
         qqDaily.sawGatedKnownRowRed = false
         qqDaily.gatedReason = nil
@@ -1966,9 +1995,6 @@ function M.register(rt, tracker, anchors, opts)
     local function hasDailyRowGoRedNearY(r, targetY, rowTol, sy, firstGy)
         if firstGy and math.abs(targetY - firstGy) <= rowTol then
             return true
-        end
-        if not (firstGy and targetY > (firstGy + rowTol)) then
-            return false
         end
         local safeSy = (sy and sy > 0) and sy or 1.0
         local devH = 3200
@@ -1980,17 +2006,34 @@ function M.register(rt, tracker, anchors, opts)
         end
         local offsetY = (devH - 3200 * safeSy) * 0.5
         local capY = (targetY - offsetY) / safeSy
+        -- Check lower-rows band (`quick_queue_daily_row_go_red`: 1220..2160) unconditionally (resilient to scan order)
         local bandY1 = math.max(1220, math.floor(capY - 105))
         local bandY2 = math.min(2160, math.floor(capY + 105))
-        if bandY2 <= bandY1 then
-            return false
+        if bandY2 > bandY1 and anchors.quick_queue_daily_row_go_red then
+            local bx, by = r.find("quick_queue_daily_row_go_red", {
+                quiet = true,
+                region = { 740, bandY1, 888, bandY2 },
+                strictRegion = true,
+            })
+            if bx ~= nil and by ~= nil and math.abs(by - targetY) <= rowTol then
+                return true
+            end
         end
-        local bx, by = r.find("quick_queue_daily_row_go_red", {
-            quiet = true,
-            region = { 740, bandY1, 888, bandY2 },
-            strictRegion = true,
-        })
-        return bx ~= nil and by ~= nil and math.abs(by - targetY) <= rowTol
+        -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): Also check top-slot band (`quick_queue_arena_go_red`: 940..1220)
+        -- so scrolled-up non-Arena rows (`史诗招募`, `高级招募`, `联盟捐献`) in the top slot match cleanly!
+        local topY1 = math.max(940, math.floor(capY - 105))
+        local topY2 = math.min(1220, math.floor(capY + 105))
+        if topY2 > topY1 and anchors.quick_queue_arena_go_red then
+            local tx, ty = r.find("quick_queue_arena_go_red", {
+                quiet = true,
+                region = { 740, topY1, 888, topY2 },
+                strictRegion = true,
+            })
+            if tx ~= nil and ty ~= nil and math.abs(ty - targetY) <= rowTol then
+                return true
+            end
+        end
+        return false
     end
 
     rt.state(sQqDailyEnter, function(r)
@@ -2000,7 +2043,13 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.openSettleTicks = 0
             qqDaily.switchTries = 0
             qqDaily.scrollDownTries = 0
-            qqDaily.claims = 0
+            if qqDaily.reopenAfterTodo == 0 then
+                qqDaily.todoTaps = 0
+                qqDaily.claims = 0
+            end
+            qqDaily.warehouseHandTapped = false
+            qqDaily.activityClaimed = false
+            qqDaily.activitySettleTicks = 0
             qqDaily.sawUnhandledRowRed = false
             qqDaily.waitTicks = 0
             return sQqDailyAct
@@ -2012,7 +2061,7 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.enterWaitTicks = 0
                     qqDaily.openSettleTicks = 0
                     r.resetStagnation()
-                    r.trace("qq_daily_open_drawer", { attempt = qqDaily.openTries })
+                    r.trace("qq_daily_open_drawer", { attempt = qqDaily.openTries, reopen = qqDaily.reopenAfterTodo })
                     return sQqDailyAct
                 end
             else
@@ -2026,9 +2075,15 @@ function M.register(rt, tracker, anchors, opts)
                 end
             end
         end
+        local prevClaims = qqDaily.claims
         resetQqDaily()
-        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 300)
-        r.trace("qq_daily_sweep_done", { claimed = 0, cooldownSec = 300, reason = "qq_tab_standby" })
+        local cdSec = prevClaims > 0 and 900 or 300
+        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+        r.trace("qq_daily_sweep_done", {
+            claimed = prevClaims,
+            cooldownSec = cdSec,
+            reason = prevClaims > 0 and "claimed" or "qq_tab_standby",
+        })
         return hubState
     end)
 
@@ -2036,6 +2091,7 @@ function M.register(rt, tracker, anchors, opts)
         return (anc.btn_missions_claim_all_green and r.exists("btn_missions_claim_all_green", { quiet = true }))
             or (anc.btn_mission_claim_green and r.exists("btn_mission_claim_green", { quiet = true }))
             or (anc.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
+            or (anc.btn_main_quest_claim_green and r.exists("btn_main_quest_claim_green", { quiet = true }))
             or (anc.missions_tab_growth_inactive_red and r.exists("missions_tab_growth_inactive_red", { quiet = true }))
             or false
     end
@@ -2045,30 +2101,123 @@ function M.register(rt, tracker, anchors, opts)
         if not nav.isQuickQueueOpen(r, anchors) then
             -- Absorb drawer slide-in animation latency (up to 4 settle ticks ~1.6s) after `qq_daily_open_drawer`
             -- instead of prematurely bouncing to `autoloop_hub` while leaving the drawer open!
-            if qqDaily.openTries > 0 and qqDaily.claims == 0 and qqDaily.openSettleTicks < 4 then
+            if qqDaily.openTries > 0 and qqDaily.todoTaps == 0 and qqDaily.claims == 0 and qqDaily.openSettleTicks < 4 then
                 qqDaily.openSettleTicks = qqDaily.openSettleTicks + 1
                 r.heartbeat("qq_daily_open_settle")
                 r.sleep(400)
                 return
             end
-            local c = qqDaily.claims
+            local taps = qqDaily.todoTaps
+            -- Wave 56.92 (Ops Wave 57 / ISS-06162e19): Tapping `btn_qq_daily_todo_claim_green` on `仓库补给` pans to
+            -- Warehouse with `tutorial_hand_dl` -> opens free chest celebration (`warehouse_supply_reward_girl`).
+            -- Complete the chest tap + overlay dismissal inline and re-open Quick-Queue ONCE (`reopenAfterTodo < 1`)
+            -- if `hud_quick_queue_tab_red` stays lit so `仓库补给` NEVER starves `竞技场 挑战次数` for 15 minutes!
+            if taps > 0 and anchors.warehouse_supply_reward_girl
+                and r.exists("warehouse_supply_reward_girl", { quiet = true }) then
+                r.tap(720, 450, {
+                    attach = "top",
+                    label = "qq_daily_warehouse_reward_dismiss",
+                    afterMs = delay + 650,
+                })
+                r.resetStagnation()
+                r.trace("qq_daily_warehouse_reward_dismissed", { claims = qqDaily.claims })
+                return
+            end
+            if taps > 0 and nav.isInCity(r, anchors) and not qqDaily.warehouseHandTapped
+                and anchors.tutorial_hand_dl
+                and r.tapAnchor("tutorial_hand_dl", { quiet = true, afterMs = delay + 900 }) then
+                qqDaily.warehouseHandTapped = true
+                qqDaily.claims = qqDaily.claims + 1
+                summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+                r.resetStagnation()
+                r.trace("qq_daily_warehouse_chest_tap", { claims = qqDaily.claims })
+                r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, source = "warehouse_supply" })
+                return
+            end
+            if taps > 0 and nav.isInCity(r, anchors) and qqDaily.warehouseHandTapped
+                and qqDaily.reopenAfterTodo < 1 and nav.hasQuickQueueRedDot(r, anchors) then
+                qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
+                qqDaily.openTries = 0
+                qqDaily.enterWaitTicks = 0
+                qqDaily.openSettleTicks = 0
+                qqDaily.switchTries = 0
+                qqDaily.scrollDownTries = 0
+                qqDaily.warehouseHandTapped = false
+                r.resetStagnation()
+                r.trace("qq_daily_reopen_after_warehouse", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
+                return sQqDailyEnter
+            end
+            -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 `phone` `每日活跃激励`): Tapping `btn_qq_daily_todo_claim_green`
+            -- on `每日活跃激励 可领取` opens the `活跃激励` subscreen (`alliance_activity_screen_marker`) with a 100%
+            -- FREE golden `个人活跃激励宝箱` card (`btn_alliance_activity_personal_chest_gold`, 0 paid buttons on screen!).
+            -- Allow 1 bounded settle tick before exiting `activity_no_claimable`, claim inline (emitting
+            -- `qq_daily_todo_claimed` + incrementing `bankEmbassyActions` ONLY on confirmed tap!), exit cleanly via
+            -- `<` / `key:back`, and re-open Quick-Queue ONCE (`reopenAfterTodo < 1`) so remaining rows are not starved!
+            if taps > 0 and anchors.alliance_activity_screen_marker
+                and r.exists("alliance_activity_screen_marker", { quiet = true }) then
+                if not qqDaily.activityClaimed and anchors.btn_alliance_activity_personal_chest_gold
+                    and r.tapAnchor("btn_alliance_activity_personal_chest_gold", { quiet = true, afterMs = delay + 750 }) then
+                    qqDaily.activityClaimed = true
+                    qqDaily.activitySettleTicks = 0
+                    qqDaily.claims = qqDaily.claims + 1
+                    summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+                    r.resetStagnation()
+                    r.trace("qq_daily_activity_chest_claimed", { claims = qqDaily.claims })
+                    r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, source = "alliance_activity" })
+                    return
+                end
+                if not qqDaily.activityClaimed and qqDaily.activitySettleTicks < 1 then
+                    qqDaily.activitySettleTicks = qqDaily.activitySettleTicks + 1
+                    r.heartbeat("qq_daily_activity_settle")
+                    r.sleep(450)
+                    return
+                end
+                tracker.lastQqDailyExitRound = currentRound()
+                if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_exit_alliance_activity" }) then
+                    r.key("back", { afterMs = delay + 650 })
+                end
+                if qqDaily.activityClaimed and qqDaily.reopenAfterTodo < 1 then
+                    qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
+                    qqDaily.openTries = 0
+                    qqDaily.enterWaitTicks = 0
+                    qqDaily.openSettleTicks = 0
+                    qqDaily.switchTries = 0
+                    qqDaily.scrollDownTries = 0
+                    qqDaily.activityClaimed = false
+                    qqDaily.activitySettleTicks = 0
+                    r.resetStagnation()
+                    r.trace("qq_daily_reopen_after_activity", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
+                    return sQqDailyEnter
+                end
+                local effectiveClaimed = qqDaily.claims
+                local cdSec = effectiveClaimed > 0 and 900 or 300
+                resetQqDaily()
+                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+                r.trace("qq_daily_sweep_done", {
+                    claimed = effectiveClaimed,
+                    cooldownSec = cdSec,
+                    reason = effectiveClaimed > 0 and "claimed" or "activity_no_claimable",
+                })
+                return hubState
+            end
             -- Wave 56.80: Tapping `btn_qq_daily_todo_claim_green` on `探险挂机收益 已达上限` jumps straight to Explore Hub;
             -- hand off directly into `sExploreEnter` to harvest the capped idle chest cleanly instead of bouncing back!
-            if c > 0 and allowExplore and isPolicyModuleEnabled(r, "explore")
+            if taps > 0 and allowExplore and isPolicyModuleEnabled(r, "explore")
                 and not nav.isArenaScreen(r, anchors)
                 and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                     or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
+                local confirmed = math.max(qqDaily.claims, taps)
                 resetQqDaily()
                 clearCooldown("explore")
                 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                r.trace("qq_daily_handoff", { target = "explore", claimed = c })
+                r.trace("qq_daily_handoff", { target = "explore", claimed = confirmed })
                 return sExploreEnter
             end
             -- Wave 56.88 (Ops Wave 53 / mumu2_205439): Tapping `btn_qq_daily_todo_claim_green` on `每日活跃激励` jumps
             -- straight onto `missions_header_daily` even when all mission rows are already claimed! Hand off ONLY if a
             -- visible green claim/growth-red anchor is present; otherwise close cleanly via `<` so `autoloop_hub` NEVER
             -- dispatches a doomed `missions_resume` deepEmpty visit!
-            if c > 0 and not nav.isInCity(r, anchors) then
+            if taps > 0 and not nav.isInCity(r, anchors) then
                 local hasWilderness = anchors.modal_wilderness_explore_close_x
                     and r.exists("modal_wilderness_explore_close_x", { quiet = true })
                 local onMissionsNow = (not hasWilderness)
@@ -2077,12 +2226,14 @@ function M.register(rt, tracker, anchors, opts)
                 if onMissionsNow then
                     if allowDaily and isPolicyModuleEnabled(r, "missions") and not isEmptyLocked("missions")
                         and hasVisibleMissionClaimAnchor(r, anchors) then
+                        local confirmed = math.max(qqDaily.claims, taps)
                         resetQqDaily()
                         clearCooldown("missions")
                         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                        r.trace("qq_daily_handoff", { target = "missions", claimed = c })
+                        r.trace("qq_daily_handoff", { target = "missions", claimed = confirmed })
                         return sMissionsEnter
                     end
+                    local confirmed = math.max(qqDaily.claims, taps)
                     tracker.lastQqDailyExitRound = currentRound()
                     if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_dismiss_empty_missions" }) then
                         nav.tryBackOrClose(r, tracker, { anchors = anchors })
@@ -2090,26 +2241,58 @@ function M.register(rt, tracker, anchors, opts)
                     resetQqDaily()
                     nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                     r.trace("qq_daily_sweep_done", {
-                        claimed = c,
+                        claimed = confirmed,
                         cooldownSec = 900,
                         reason = "claimed",
                         closedSubscreen = "missions_empty",
                     })
                     return hubState
                 end
+                -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 no-phantom-claim guard): If tapping a green todo checkmark
+                -- jumped into an unrecognized subscreen with `<` back arrow (NOT Explore / Missions / 活跃激励 / Warehouse),
+                -- back out cleanly and NEVER log phantom `claimed=1, cooldownSec=900`!
+                if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                    local confirmed = qqDaily.claims
+                    local cdSec = confirmed > 0 and 900 or 300
+                    tracker.lastQqDailyExitRound = currentRound()
+                    if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_dismiss_unhandled_subscreen" }) then
+                        r.key("back", { afterMs = delay + 650 })
+                    end
+                    resetQqDaily()
+                    nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+                    r.trace("qq_daily_sweep_done", {
+                        claimed = confirmed,
+                        cooldownSec = cdSec,
+                        reason = confirmed > 0 and "claimed" or "unhandled_todo_subscreen",
+                    })
+                    return hubState
+                end
                 tracker.lastQqDailyExitRound = currentRound()
             end
-            local cdSec = c > 0 and 900 or 300
+            local confirmed = (taps > 0 and nav.isInCity(r, anchors)) and math.max(qqDaily.claims, taps) or qqDaily.claims
+            if confirmed > qqDaily.claims then
+                summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + (confirmed - qqDaily.claims)
+                r.trace("qq_daily_todo_claimed", { count = confirmed, source = "instant_city_claim" })
+            end
+            local cdSec = confirmed > 0 and 900 or 300
             resetQqDaily()
             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
             r.trace("qq_daily_sweep_done", {
-                claimed = c,
+                claimed = confirmed,
                 cooldownSec = cdSec,
-                reason = c > 0 and "claimed" or "drawer_open_standby",
+                reason = confirmed > 0 and "claimed" or "drawer_open_standby",
             })
             return hubState
         end
         qqDaily.openSettleTicks = 0
+        -- If a previous `btn_qq_daily_todo_claim_green` tap completed instantly WITHOUT closing the Quick-Queue
+        -- drawer, confirm that claim now!
+        if qqDaily.todoTaps > qqDaily.claims then
+            local delta = qqDaily.todoTaps - qqDaily.claims
+            qqDaily.claims = qqDaily.todoTaps
+            summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + delta
+            r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, source = "inline_drawer_claim" })
+        end
 
         if not nav.isQuickQueueDailyTabActive(r, anchors) then
             qqDaily.switchTries = qqDaily.switchTries + 1
@@ -2125,102 +2308,177 @@ function M.register(rt, tracker, anchors, opts)
             return hubState
         end
 
-        -- Priority 1: Claim ALL visible FREE green checkmarks (`btn_qq_daily_todo_claim_green`, max 6/visit)
-        if qqDaily.claims < 6 and anchors.btn_qq_daily_todo_claim_green
+        -- Priority 1: Tap visible FREE green checkmarks (`btn_qq_daily_todo_claim_green`, max 6/visit); defer
+        -- `qq_daily_todo_claimed` + `bankEmbassyActions` until the inline or subscreen claim is actually confirmed!
+        if qqDaily.todoTaps < 6 and anchors.btn_qq_daily_todo_claim_green
             and r.tapAnchor("btn_qq_daily_todo_claim_green", { quiet = true, afterMs = delay + 700 }) then
-            qqDaily.claims = qqDaily.claims + 1
+            qqDaily.todoTaps = qqDaily.todoTaps + 1
+            qqDaily.activitySettleTicks = 0
             qqDaily.waitTicks = 0
             r.resetStagnation()
-            summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
-            r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, scroll = qqDaily.scrollDownTries })
+            r.trace("qq_daily_todo_tapped", { taps = qqDaily.todoTaps, scroll = qqDaily.scrollDownTries })
             return
         end
 
         -- Priority 2: FREE Arena daily attempts (`quick_queue_arena_go_red`, strictly WITH red dot — NEVER paid `钻石购买次数5/5`!)
-        -- Wave 56.80 (ISS-a876392d / ISS-2605e41d): A live `quick_queue_arena_go_red` (`挑战次数5/5`) proves daily attempts
-        -- have reset; clear any stale pre-reset `emptyLock("arena")` while enforcing a 600s anti-bounce handoff guard!
+        -- Wave 56.80 + Wave 56.92 (Ops Wave 57 / ISS-250404ad): `quick_queue_arena_go_red` has identical pixels to
+        -- `quick_queue_daily_row_go_red` and differs ONLY by top-slot Y band! Require `scrollDownTries == 0` AND
+        -- `quick_queue_arena_icon` matched within `95 * sy` of `ay` so scrolled-up rows (`史诗招募` at `y=370` on 720p)
+        -- NEVER misroute into `loop_arena_enter` -> `hub_timeout`! If `quick_queue_arena_go_red` matched a non-Arena
+        -- scrolled row, pass `(agx, agy)` into Priority 3 icon disambiguation below!
         local arenaHandoffUntil = tonumber(nav.persistGet(r, "arena_qq_handoff_until_ts")) or 0
-        if anchors.quick_queue_arena_go_red and r.exists("quick_queue_arena_go_red", { quiet = true }) then
-            if allowArena and os.time() >= arenaHandoffUntil then
-                local c = qqDaily.claims
-                resetQqDaily()
-                clearEmptyLock("arena", true)
-                clearCooldown("arena")
-                nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                r.trace("qq_daily_handoff", { target = "arena", claimed = c })
-                return sArenaEnter
-            else
-                qqDaily.sawGatedKnownRowRed = true
-                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+        local topRowNonArenaGx, topRowNonArenaGy, topRowNonArenaGm = nil, nil, nil
+        if anchors.quick_queue_arena_go_red then
+            local agx, agy, agm = r.find("quick_queue_arena_go_red", { quiet = true })
+            if agx and agy then
+                local asy = (agm and agm.scaleY and agm.scaleY > 0) and agm.scaleY or (select(2, r.getScale()) or 1.0)
+                local arenaIconMatched = false
+                if qqDaily.scrollDownTries == 0 and anchors.quick_queue_arena_icon then
+                    local aix, aiy = r.find("quick_queue_arena_icon", { quiet = true })
+                    if aix and aiy and math.abs(aiy - agy) <= (95 * asy) then
+                        arenaIconMatched = true
+                    end
+                end
+                if arenaIconMatched then
+                    if allowArena and os.time() >= arenaHandoffUntil then
+                        local c = qqDaily.claims
+                        resetQqDaily()
+                        clearEmptyLock("arena", true)
+                        clearCooldown("arena")
+                        nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                        r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+                        return sArenaEnter
+                    else
+                        qqDaily.sawGatedKnownRowRed = true
+                        qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                    end
+                else
+                    topRowNonArenaGx, topRowNonArenaGy, topRowNonArenaGm = agx, agy, agm
+                end
             end
         end
 
-        -- Priority 3 (Wave 56.91 / Ops Wave 56 / mumu1_20261209_011713_cd72): Match `(gx, gy)` against known safe row icons
-        -- FIRST before flagging `sawUnhandledRowRed`! Legitimately gated known rows (e.g., `联盟捐献` on 6h policy cooldown
-        -- or `灯塔情报` while `2/2` marches active / stamina-low) set `sawGatedKnownRowRed` instead of `sawUnhandledRowRed`,
-        -- preserving genuine unknown red rows as `daily_standby_unactionable_red` while emitting clean `daily_standby`!
-        if anchors.quick_queue_daily_row_go_red then
-            local gx, gy, gm = r.find("quick_queue_daily_row_go_red", { quiet = true })
+        -- Priority 3 (Wave 56.91 + Wave 56.92 / Ops Wave 57): Match `(gx, gy)` against known safe row icons in
+        -- strictly unique-icon-first order (`recruit`/`epic_recruit` -> `intel` -> `arena` -> `alliance` excluding
+        -- already-claimed Ys so 720p generic blue-circle collisions NEVER steal Arena/Intel rows!).
+        do
+            local gx, gy, gm = nil, nil, nil
+            if anchors.quick_queue_daily_row_go_red then
+                gx, gy, gm = r.find("quick_queue_daily_row_go_red", { quiet = true })
+            end
+            if not gx and topRowNonArenaGx then
+                gx, gy, gm = topRowNonArenaGx, topRowNonArenaGy, topRowNonArenaGm
+            end
             if gx and gy then
                 local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
                 local rowTol = 90 * sy
                 local matchedKnownRow = false
-                -- 3a. Free Hero Recruit (`高级招募 免费招募`)
-                if anchors.quick_queue_daily_recruit_icon then
-                    local ix, iy = r.find("quick_queue_daily_recruit_icon", { quiet = true })
-                    if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                        matchedKnownRow = true
-                        if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero") then
-                            local c = qqDaily.claims
-                            resetQqDaily()
-                            clearCooldown("hero")
-                            clearCooldown("hero_recruit")
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                            nav.closeQuickQueue(r, anchors, delay + 350)
-                            r.trace("qq_daily_handoff", { target = "hero", claimed = c })
-                            return sHeroEnter
-                        else
-                            qqDaily.sawGatedKnownRowRed = true
-                            qqDaily.gatedReason = (not allowHero and "hero_disabled")
-                                or (not isPolicyModuleEnabled(r, "hero") and "hero_policy_disabled")
-                                or "hero_empty_locked"
+                local claimedIconYs = {}
+                local function isRowYClaimed(yVal)
+                    for i = 1, #claimedIconYs do
+                        if math.abs(claimedIconYs[i] - yVal) <= rowTol then
+                            return true
                         end
+                    end
+                    return false
+                end
+                -- 3a. Free Hero Recruit (`高级招募` OR `史诗招募` — including scrolled-up 720p `史诗招募`!)
+                local recruitMatchedY = nil
+                local recruitIconName = nil
+                for _, cand in ipairs({
+                    "quick_queue_daily_recruit_icon",
+                    "quick_queue_daily_epic_recruit_icon",
+                    "quick_queue_daily_epic_recruit_icon_720p",
+                }) do
+                    if anchors[cand] then
+                        local ix, iy = r.find(cand, { quiet = true })
+                        if ix and iy then
+                            claimedIconYs[#claimedIconYs + 1] = iy
+                            if not recruitMatchedY and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
+                                recruitMatchedY = iy
+                                recruitIconName = cand
+                            end
+                        end
+                    end
+                end
+                if recruitMatchedY then
+                    matchedKnownRow = true
+                    if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero") then
+                        local c = qqDaily.claims
+                        resetQqDaily()
+                        clearCooldown("hero")
+                        clearCooldown("hero_recruit")
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                        nav.closeQuickQueue(r, anchors, delay + 350)
+                        r.trace("qq_daily_handoff", { target = "hero", claimed = c, icon = recruitIconName })
+                        return sHeroEnter
+                    else
+                        qqDaily.sawGatedKnownRowRed = true
+                        qqDaily.gatedReason = (not allowHero and "hero_disabled")
+                            or (not isPolicyModuleEnabled(r, "hero") and "hero_policy_disabled")
+                            or "hero_empty_locked"
                     end
                 end
                 -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — live red dot proves fresh pins exist, immediately clears 2h empty lock!)
                 if anchors.quick_queue_daily_intel_icon then
                     local ix, iy = r.find("quick_queue_daily_intel_icon", { quiet = true })
-                    if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                        matchedKnownRow = true
-                        if allowIntel and isPolicyModuleEnabled(r, "intel")
-                            and not isWildernessLocked() and not isMarchQueueFullLocked()
-                            and not isIntelStaminaLow() then
-                            local c = qqDaily.claims
-                            resetQqDaily()
-                            nav.persistDelete(r, "intel_cleared_until_ts")
-                            nav.persistDelete(r, "intel_empty_until_ts")
-                            tracker.intelEmptyUntilTs = nil
-                            clearEmptyLock("intel", true)
-                            clearCooldown("intel")
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                            nav.closeQuickQueue(r, anchors, delay + 350)
-                            r.trace("qq_daily_handoff", { target = "intel", claimed = c })
-                            return sIntelEnter
-                        else
-                            qqDaily.sawGatedKnownRowRed = true
-                            qqDaily.gatedReason = (not allowIntel and "intel_disabled")
-                                or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
-                                or (isWildernessLocked() and "wilderness_locked")
-                                or (isMarchQueueFullLocked() and "march_queue_full")
-                                or "intel_stamina_low"
+                    if ix and iy then
+                        claimedIconYs[#claimedIconYs + 1] = iy
+                        if hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
+                            matchedKnownRow = true
+                            if allowIntel and isPolicyModuleEnabled(r, "intel")
+                                and not isWildernessLocked() and not isMarchQueueFullLocked()
+                                and not isIntelStaminaLow() then
+                                local c = qqDaily.claims
+                                resetQqDaily()
+                                nav.persistDelete(r, "intel_cleared_until_ts")
+                                nav.persistDelete(r, "intel_empty_until_ts")
+                                tracker.intelEmptyUntilTs = nil
+                                clearEmptyLock("intel", true)
+                                clearCooldown("intel")
+                                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                                nav.closeQuickQueue(r, anchors, delay + 350)
+                                r.trace("qq_daily_handoff", { target = "intel", claimed = c })
+                                return sIntelEnter
+                            else
+                                qqDaily.sawGatedKnownRowRed = true
+                                qqDaily.gatedReason = (not allowIntel and "intel_disabled")
+                                    or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
+                                    or (isWildernessLocked() and "wilderness_locked")
+                                    or (isMarchQueueFullLocked() and "march_queue_full")
+                                    or "intel_stamina_low"
+                            end
                         end
                     end
                 end
-                -- 3c. Alliance Tech Donate (`联盟捐献 可捐献N/25` — strictly honors L0 6h `alliance.tech_donate` & `alliance_pipeline` policy!)
+                -- 3c. Arena (`竞技场`, checked BEFORE Alliance so 720p Alliance icon never steals Arena's row!)
+                if anchors.quick_queue_arena_icon then
+                    local ix, iy = r.find("quick_queue_arena_icon", { quiet = true })
+                    if ix and iy then
+                        claimedIconYs[#claimedIconYs + 1] = iy
+                        if hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
+                            matchedKnownRow = true
+                            if allowArena and os.time() >= arenaHandoffUntil then
+                                local c = qqDaily.claims
+                                resetQqDaily()
+                                clearEmptyLock("arena", true)
+                                clearCooldown("arena")
+                                nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
+                                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                                r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+                                return sArenaEnter
+                            else
+                                qqDaily.sawGatedKnownRowRed = true
+                                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                            end
+                        end
+                    end
+                end
+                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — excludes any Y already claimed by Recruit/Intel/Arena!)
                 if anchors.quick_queue_daily_alliance_icon then
                     local ix, iy = r.find("quick_queue_daily_alliance_icon", { quiet = true })
-                    if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
+                    if ix and iy and not isRowYClaimed(iy) and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
                         matchedKnownRow = true
                         if allowDaily and isPolicyModuleEnabled(r, "alliance")
                             and not isPolicyCooldownActive(r, "alliance")
@@ -2240,26 +2498,6 @@ function M.register(rt, tracker, anchors, opts)
                                 or (isPolicyCooldownActive(r, "alliance.tech_donate") and "alliance_tech_donate_cooldown")
                                 or (isPolicyCooldownActive(r, "alliance") and "alliance_policy_cooldown")
                                 or "alliance_empty_locked"
-                        end
-                    end
-                end
-                -- 3d. Arena (`竞技场`, if row scrolled into `quick_queue_daily_row_go_red` region)
-                if anchors.quick_queue_arena_icon then
-                    local ix, iy = r.find("quick_queue_arena_icon", { quiet = true })
-                    if ix and hasDailyRowGoRedNearY(r, iy, rowTol, sy, gy) then
-                        matchedKnownRow = true
-                        if allowArena and os.time() >= arenaHandoffUntil then
-                            local c = qqDaily.claims
-                            resetQqDaily()
-                            clearEmptyLock("arena", true)
-                            clearCooldown("arena")
-                            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                            r.trace("qq_daily_handoff", { target = "arena", claimed = c })
-                            return sArenaEnter
-                        else
-                            qqDaily.sawGatedKnownRowRed = true
-                            qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
                         end
                     end
                 end
@@ -3906,7 +4144,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
-            and ((anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
+            and ((anchors.signal_hud_missions_badge_v3 and r.exists("signal_hud_missions_badge_v3", { quiet = true }))
+                or (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                 or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "missions", sMissionsEnter, "missions")
