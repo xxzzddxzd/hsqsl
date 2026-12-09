@@ -508,6 +508,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.worldBeastStepDowns = 0
         tracker.worldBeastSteppedDown = false
         tracker.worldBeastPrereqGotoTaps = 0
+        tracker._worldSearchPanSettleTicks = 0
         tracker.troopTrainingBusy = false
     else
         local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
@@ -520,16 +521,18 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.worldBeastStepDowns = 0
                 tracker.worldBeastSteppedDown = false
                 tracker.worldBeastPrereqGotoTaps = 0
+                tracker._worldSearchPanSettleTicks = 0
+                nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_attack", {})
                 return true
             end
         end
 
-        -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Prereq-locked Beast card (`等级6 北极狼` + `必须先击败4级的野兽！`
-        -- + blue `前往`) pops OVER the open World Search drawer! Tapping `world_beast_prereq_goto_blue` (bounded <=2x)
-        -- immediately closes the Search drawer and jumps directly to the attackable Lv.4 beast card (`攻击 10`) in 1 tap,
-        -- keeping `-` step-down below as fallback if `前往` is absent or unresponsive!
+        -- Wave 56.93 + Wave 56.94 (Ops Wave 58–59 / ISS-31ab6181 / ISS-5cd2fccb): Prereq-locked Beast card
+        -- (`等级6 北极狼` + `必须先击败4级的野兽！` + blue `前往`) pops OVER the open World Search drawer!
+        -- Tapping `world_beast_prereq_goto_blue` (bounded <=2x) closes Search & pans (~2.5-3.5s on MuMu) to Lv.4
+        -- beast card (`攻击 10`); re-arm `_guideAwaitingWorldCard` so `follow_guide` waits cleanly through the pan!
         if anchors.world_beast_prereq_goto_blue and (tracker.worldBeastPrereqGotoTaps or 0) < 2 then
             local px, py, m = r.find("world_beast_prereq_goto_blue", { quiet = true })
             if px and not (tracker.isSameSpot("world_beast_prereq_goto_blue", px, py) and tracker.streak >= 2) then
@@ -538,6 +541,10 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.worldSearchStuck = false
                 tracker.worldBeastStepDowns = 0
                 tracker.worldBeastSteppedDown = false
+                tracker._worldSearchPanSettleTicks = 0
+                tracker._guideAwaitingWorldCard = true
+                tracker._guideWorldSettleTicks = 0
+                nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
                 r.resetStagnation()
                 tracker.tapMatch(r, anchors, "world_beast_prereq_goto_blue", px, py, m, delay + 1400)
                 r.trace("city_ops_world_beast_prereq_goto", {
@@ -558,13 +565,17 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.worldBeastStepDowns = 0
                 tracker.worldBeastSteppedDown = false
                 tracker.worldBeastPrereqGotoTaps = 0
+                tracker._worldSearchPanSettleTicks = 0
+                tracker._guideAwaitingWorldCard = true
+                tracker._guideWorldSettleTicks = 0
+                nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_cta", {})
                 return true
             end
         end
 
-        -- 1d. World Map Search Drawer (`搜索` button + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!
+        -- 1d. World Map Search Drawer (`搜索` button + Wave 56.94 pan-settle + Wave 56 Gap #08 Beast level `-` auto step-down up to 3x!
         --     Wave 56.41 ISS-d6d33234: support BOTH `world_search_drawer_search` AND `btn_world_search_blue` on 720p!)
         local searchKey, spx, spy, sm = nil, nil, nil, nil
         for _, cand in ipairs({ "world_search_drawer_search", "btn_world_search_blue" }) do
@@ -579,12 +590,25 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         if searchKey then
             local taps = tracker.worldSearchTapCount or 0
             local stepDowns = tracker.worldBeastStepDowns or 0
-            -- If a previous `搜索` kept the drawer open (prereq beast locked!) and `-` is available, step down level (<= 3)!
+            nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
+            -- Wave 56.94 (Ops Wave 59 / ISS-5cd2fccb): On MuMu (`1440x2560`/`720x1280`), tapping `搜索` pans the map
+            -- (~48km, 2.0-3.0s) before popping the prereq card (`world_beast_prereq_goto_blue`) or attack card.
+            -- Absorb up to 2 quiet pan-settle ticks (`700ms` each) BEFORE assuming Search failed and tapping `-`!
+            if taps >= 1 and not tracker.worldBeastSteppedDown
+                and (tracker._worldSearchPanSettleTicks or 0) < 2 then
+                tracker._worldSearchPanSettleTicks = (tracker._worldSearchPanSettleTicks or 0) + 1
+                tracker._lastCityOpsSettle = true
+                r.heartbeat("world_search_pan_settle")
+                r.sleep(700)
+                return true
+            end
+            -- If a previous `搜索` kept the drawer open after pan settle (prereq beast locked without `前往`!) and `-` is available, step down level (<= 3)!
             if taps >= 1 and not tracker.worldBeastSteppedDown and stepDowns < 3
                 and anchors.btn_world_search_level_minus
                 and r.tapAnchor("btn_world_search_level_minus", { quiet = true, afterMs = delay + 350 }) then
                 tracker.worldBeastStepDowns = stepDowns + 1
                 tracker.worldBeastSteppedDown = true
+                tracker._worldSearchPanSettleTicks = 0
                 r.resetStagnation()
                 r.trace("world_beast_level_step_down", { step = tracker.worldBeastStepDowns, searchAttempt = taps })
                 return true
@@ -594,7 +618,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 and not (tracker.isSameSpot(searchKey, spx, spy) and tracker.streak >= 3) then
                 tracker.worldSearchTapCount = taps + 1
                 tracker.worldBeastSteppedDown = false
-                tracker.tapMatch(r, anchors, searchKey, spx, spy, sm, delay + 750)
+                tracker._worldSearchPanSettleTicks = 0
+                tracker.tapMatch(r, anchors, searchKey, spx, spy, sm, delay + 1150)
                 r.trace("city_ops_world_search", { anchor = searchKey, attempt = tracker.worldSearchTapCount, stepDowns = tracker.worldBeastStepDowns or 0 })
                 return true
             end

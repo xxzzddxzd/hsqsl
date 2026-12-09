@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.93",
-  "previousVersion": "1.50.92",
-  "verifiedRunId": "phone_20261209_070445_64d4,mumu1_20261209_071137_5b99,mumu2_20261209_071914_a67b",
+  "promotedVersion": "1.50.94",
+  "previousVersion": "1.50.93",
+  "verifiedRunId": "mumu1_20261209_091110_c517",
   "verifiedBy": "",
   "qaNotes": "",
-  "promotedAt": "2026-12-09T07:25:34.274Z",
+  "promotedAt": "2026-12-09T09:19:42.532Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.74",
-      "previousVersion": "1.50.73",
-      "verifiedRunId": "phone_20261207_072250_1f3a",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 39 v1.50.74 3-device independent L2 QA PASS: phone_20261207_072250_1f3a (ISS-c58e484d resolved: 9x hero_skill_up + 8x hero_level_up via hero_detail_tab_skill_active_red_3tab, balanced hero:skills subflow, +32,215 city power, 35,551->35,551 diamonds), mumu1_20261207_071245_245a (0 hero _3tab FP, live OCR 5->6, world_gather 300s / explore 900s / hero 600s / alliance.tech_donate gated, 8,838->8,838 diamonds), mumu2_20261207_071239_29e8 (0 720p shop reddot FP, live OCR 5->6, world_gather 300s, 10,882->10,882 diamonds). All speedupsUsed=0, economyPolicyHash=81c8d3a8c31a9c82, needsRebuild=false.",
-      "promotedAt": "2026-12-07T07:34:05.996Z"
-    },
     {
       "action": "promote",
       "version": "1.50.75",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-09T07:25:34.274Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.94",
+      "previousVersion": "1.50.93",
+      "verifiedRunId": "mumu1_20261209_091110_c517",
+      "verifiedBy": "",
+      "qaNotes": "",
+      "promotedAt": "2026-12-09T09:19:42.532Z"
     }
   ]
 }

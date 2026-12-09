@@ -6,6 +6,7 @@ local nav = require("whiteout.common_nav")
 local modHero = require("whiteout.mod_hero")
 local modExplore = require("whiteout.mod_exploration")
 local modCityOps = require("whiteout.mod_city_ops")
+local modGather = require("whiteout.mod_gather")
 
 local M = {}
 
@@ -60,6 +61,9 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldBeastPrereqGotoTaps = 0
         tracker._guideAwaitingTransition = false
         tracker._guideCloudSettleTicks = 0
+        tracker._guideMarchRatioChecked = false
+        tracker._worldSearchPanSettleTicks = 0
+        tracker._lastCityOpsSettle = false
         tracker._furnaceSheetSettleRound = nil
         tracker.getMoreExhausted = false
         tracker._pendingUpgradeConfirm = false
@@ -331,13 +335,74 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        -- Priority 0e: Wave 56.9 (ISS-71ba5bf4) — March Queue Full (`行军队列已满` dismissed by global interrupt) ->
-        -- NEVER loop `world_search_drawer_search -> btn_world_beast_attack_orange -> modal_march_queue_full_header`!
-        -- Immediately dismiss any World Search overlay or return to City (`hud_city_btn`) and yield `march_queue_full`!
+        -- Priority 0e / 0e2 (Wave 56.9 + Wave 56.94 / ISS-5cd2fccb / mumu1 bacd R26-R28):
+        -- Evaluate live World Map `行军 X/Y` OCR BEFORE stale persisted `march_queue_full_until_ts` can abort
+        -- `onWorldBeastSearchUi`!
+        --   • If live OCR proves `usedMarches < maxCap` (e.g. `1/2` after a gathering march returned), immediately
+        --     clear stale `march_queue_full_until_ts` / `march_queue_full_streak` / `gather_queue_full_streak` and
+        --     emit `guide_world_march_slot_open` so the beast hunt proceeds uninterrupted!
+        --   • If live OCR proves `usedMarches >= maxCap` (e.g. `2/2`), persist `guide_world_quest_needs_march_until_ts`
+        --     (so `world_gather` reserves 1 slot when a gather returns), return to City, and yield `march_queue_full`.
+        --   • Genuine in-flight `tracker.marchQueueFull` (from `modal_march_queue_full_header` in THIS visit) ALWAYS aborts!
         local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
             or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true }))
+        local onWorldMapNow = anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
+        if (onWorldMapNow or onWorldBeastSearchUi) and not tracker.marchQueueFull
+            and not tracker._guideWorldMarchSent and not tracker._guideMarchRatioChecked
+            and type(modGather.readWorldMarchQueueRatio) == "function" then
+            local usedMarches, maxCap = modGather.readWorldMarchQueueRatio(r)
+            if (usedMarches and maxCap) or onWorldMapNow then
+                tracker._guideMarchRatioChecked = true
+            end
+            if usedMarches and maxCap then
+                if usedMarches < maxCap then
+                    local prevLockTs = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
+                    local hadStaleLock = type(prevLockTs) == "number" and os.time() < prevLockTs
+                    nav.persistDelete(r, "march_queue_full_until_ts")
+                    nav.persistDelete(r, "march_queue_full_streak")
+                    nav.persistDelete(r, "gather_queue_full_streak")
+                    tracker.marchQueueFull = false
+                    r.trace("guide_world_march_slot_open", {
+                        used = usedMarches,
+                        max = maxCap,
+                        hadStaleLock = hadStaleLock,
+                        source = "world_hud_ratio",
+                    })
+                else
+                    nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
+                    r.resetStagnation()
+                    r.trace("guide_world_march_queue_full", {
+                        used = usedMarches,
+                        max = maxCap,
+                        source = "world_hud_ratio",
+                    })
+                    r.trace("march_queue_full", {
+                        used = usedMarches,
+                        max = maxCap,
+                        source = "guide_world_hud_ratio",
+                    })
+                    r.trace("guide_march_queue_full_yield", {
+                        onWorldSearch = onWorldBeastSearchUi,
+                        used = usedMarches,
+                        max = maxCap,
+                        source = "world_hud_ratio",
+                    })
+                    if onWorldMapNow and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                        tracker._awaitingWorldReturnCloud = true
+                        tracker._worldReturnCloudSettleTicks = 0
+                    elseif onWorldBeastSearchUi then
+                        r.tap(720, 620, { attach = "top", label = "dismiss_world_overlay_march_full", afterMs = delay + 400 })
+                    end
+                    if returnState then
+                        return maybeYield(r, "march_queue_full")
+                    end
+                    return
+                end
+            end
+        end
+
         local marchFullUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
         local marchFullCooling = type(marchFullUntil) == "number" and os.time() < marchFullUntil
         if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
@@ -345,9 +410,12 @@ function M.register(rt, tracker, anchors, opts)
             tracker.worldSearchTapCount = 0
             tracker.worldSearchStuck = false
             tracker.worldOverlayDismissTries = 0
+            nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
             r.resetStagnation()
             r.trace("guide_march_queue_full_yield", { onWorldSearch = onWorldBeastSearchUi })
             if anchors.hud_city_btn and r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
+                tracker._awaitingWorldReturnCloud = true
+                tracker._worldReturnCloudSettleTicks = 0
                 if returnState then
                     return maybeYield(r, "march_queue_full")
                 end
@@ -408,6 +476,11 @@ function M.register(rt, tracker, anchors, opts)
                 if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
                     tracker._guideAwaitingTransition = false
                     tracker._guideCloudSettleTicks = 0
+                    if onWorldMapNow then
+                        tracker._guideAwaitingWorldCard = true
+                        tracker._guideWorldSettleTicks = 0
+                        nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
+                    end
                     tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
                     return
                 end
@@ -418,6 +491,11 @@ function M.register(rt, tracker, anchors, opts)
                     and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
                     tracker._guideAwaitingTransition = false
                     tracker._guideCloudSettleTicks = 0
+                    if onWorldMapNow then
+                        tracker._guideAwaitingWorldCard = true
+                        tracker._guideWorldSettleTicks = 0
+                        nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
+                    end
                     tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
                     return
                 end
@@ -453,6 +531,11 @@ function M.register(rt, tracker, anchors, opts)
                     if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
                         tracker._guideAwaitingTransition = false
                         tracker._guideCloudSettleTicks = 0
+                        if onWorldMapNow then
+                            tracker._guideAwaitingWorldCard = true
+                            tracker._guideWorldSettleTicks = 0
+                            nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
+                        end
                         tracker.tapMatch(r, anchors, "tutorial_hand_down", px, py, m, delay + 250)
                         return
                     end
@@ -501,6 +584,7 @@ function M.register(rt, tracker, anchors, opts)
                     or r.exists("btn_goto_blue", { quiet = true })))
         )
         if hasCorroboratedChapter then
+            nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
             chapterMissTicks = 0
             consecutiveRecoveryBounces = 0
             tracker.resetStreak()
@@ -510,6 +594,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 3b: Exploration team setup / combat / victory / defeat -> shared exploration module
         if modExplore.isActive(r, anchors, tracker) then
+            nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
             consecutiveRecoveryBounces = 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -752,6 +837,15 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
         local marchesBeforeGuideStep = summary and (summary.worldMarchesSent or 0) or 0
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
+            if tracker._lastCityOpsSettle then
+                tracker._lastCityOpsSettle = false
+                if returnState and guideRounds > 0 then
+                    guideRounds = guideRounds - 1
+                end
+                return
+            end
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
             if summary and (summary.worldMarchesSent or 0) > marchesBeforeGuideStep then
                 tracker._guideWorldMarchSent = true
             end
@@ -824,15 +918,19 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4d: Bare World Map (after march deploy / no active hand, card, or search drawer) -> return cleanly to City
-        -- Wave 56.41 (ISS-d6d33234 / ISS-08bae35e): Absorb 1 quiet settle tick right after `quest_scroll_icon` jumps
-        -- City -> World Map so 720p World Search drawer / Beast Attack card finishes sliding up before returning to City!
+        -- Wave 56.41 + Wave 56.94 (ISS-5cd2fccb): Absorb up to 4 quiet settle ticks (`4 * 650ms = 2.6s`, exempt from
+        -- `guideRounds` budget!) after `quest_scroll_icon`, World tutorial hand, or `world_beast_prereq_goto_blue` (`前往`)
+        -- so MuMu finishes panning to Lv.4/Lv.5 beasts and popping the orange `攻击 10` card before returning to City!
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             tracker._guideAwaitingTransition = false
             tracker._guideCloudSettleTicks = 0
-            if tracker._guideAwaitingWorldCard and (tracker._guideWorldSettleTicks or 0) < 1 then
+            if tracker._guideAwaitingWorldCard and (tracker._guideWorldSettleTicks or 0) < 4 then
                 tracker._guideWorldSettleTicks = (tracker._guideWorldSettleTicks or 0) + 1
+                if returnState and guideRounds > 0 then
+                    guideRounds = guideRounds - 1
+                end
                 r.heartbeat("guide_world_card_settle")
-                r.sleep(600)
+                r.sleep(650)
                 return
             end
             tracker._guideAwaitingWorldCard = false
@@ -840,6 +938,8 @@ function M.register(rt, tracker, anchors, opts)
             if r.tapAnchor("hud_city_btn", { quiet = true, afterMs = delay + 1350 }) then
                 local sentMarch = tracker._guideWorldMarchSent == true
                 tracker._guideWorldMarchSent = false
+                tracker._awaitingWorldReturnCloud = true
+                tracker._worldReturnCloudSettleTicks = 0
                 tracker.cameraCenteredOnFurnace = true
                 tracker.worldSearchTapCount = 0
                 tracker.worldSearchStuck = false
@@ -926,6 +1026,8 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._guideWorldSettleTicks = 0
                 tracker._guideAwaitingTransition = true
                 tracker._guideCloudSettleTicks = 0
+                tracker._guideMarchRatioChecked = false
+                tracker._worldSearchPanSettleTicks = 0
                 tracker._guideWorldMarchSent = false
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 450)
                 return
@@ -940,23 +1042,29 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._guideWorldSettleTicks = 0
                 tracker._guideAwaitingTransition = true
                 tracker._guideCloudSettleTicks = 0
+                tracker._guideMarchRatioChecked = false
+                tracker._worldSearchPanSettleTicks = 0
                 tracker._guideWorldMarchSent = false
                 tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 450)
                 return
             end
         end
 
-        -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Absorb up to 4 quiet City->World cloud-transition settle ticks
-        -- (`~2.8s` + initial `delay+450`) right after tapping `quest_scroll_icon`/`quest_tracker_banner` when neither
-        -- City HUD nor World Map nor any modal/drawer is visible, WITHOUT incrementing `tracker.noActionRounds`!
+        -- Wave 56.93 + Wave 56.94 (Ops Wave 58–59 / ISS-31ab6181 / ISS-5cd2fccb): Absorb up to 6 quiet City->World
+        -- cloud-transition settle ticks (`6 * 1000ms` + tick overhead ≈ `8–9s` real wall-clock, exempt from `guideRounds`
+        -- budget!) right after tapping `quest_scroll_icon`/`quest_tracker_banner` when neither City HUD nor World Map
+        -- nor any modal/drawer is visible (empirically measured >3.7s clouds on `mumu1`, 0 extra latency on fast `phone`!).
         if tracker._guideAwaitingTransition then
             if nav.isOnCityOrWorldHud(r, anchors) then
                 tracker._guideAwaitingTransition = false
                 tracker._guideCloudSettleTicks = 0
-            elseif (tracker._guideCloudSettleTicks or 0) < 4 then
+            elseif (tracker._guideCloudSettleTicks or 0) < 6 then
                 tracker._guideCloudSettleTicks = (tracker._guideCloudSettleTicks or 0) + 1
+                if returnState and guideRounds > 0 then
+                    guideRounds = guideRounds - 1
+                end
                 r.heartbeat("guide_cloud_transition_settle")
-                r.sleep(700)
+                r.sleep(1000)
                 return
             else
                 tracker._guideAwaitingTransition = false

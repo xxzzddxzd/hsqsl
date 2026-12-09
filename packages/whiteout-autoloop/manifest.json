@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.93（Wave 56.93 Ops Wave 58：主线引导云雾过渡缓冲与搜兽前置卡前往直跳 + 非探险卷轴解耦战败冷却 + 3 签章节/日常/成长任务全扫 + 720p/20:9 快捷队列日常多红点同行 ROI 消歧与防霜冻情报 + phone 20:9 快捷队列关闭手柄重标与零氪背包逃逸；522 锚点、45/45 套件 286/286 场景六组合全绿、Clean-VM 0 globals、0 消费）。",
-  "version": "1.50.93",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.94（Wave 56.94 Ops Wave 59：主线施工忙锁解耦 guide_construction_busy_until_ts + Priority 1c 主线优先于采集公平通道与野外 1 槽预留 + MuMu 城野 6x1000ms 云雾与搜兽/前置 2/4 拍平移缓冲 + 野外行军 X/Y 实屏空槽清旧锁/满队短路 + qq_daily_sweep 已知门控行对齐 daily_standby + alliance.shop 双端联检 currency.alliance_coin 经济门禁；522 锚点、46/46 套件 294/294 场景六组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.94",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.93（Wave 56.93 Ops Wave 58 candidate：主线云雾缓冲/搜兽前置前往/解耦战败冷却 + 3 签任务全扫 + 720p/20:9 快捷队列日常多红点同行消歧与防霜冻情报 + phone 20:9 快捷队列关闭与背包逃逸，522 锚点，45/45 套件 286/286 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 58 (v1.50.93): (1) ISS-31ab6181 Guide City<->World cloud-transition settle (<=4 guide_cloud_transition_settle + <=3 world_return_cloud_settle) + world_beast_prereq_goto_blue (1/1 TP, 0/1,612 FP) over open Search drawer jumping directly to Lv.4 beast + proven guide_explore_blocked_until_ts decoupling non-Explore quest_scroll_icon from 3h exploreDefeatLocked; (2) ISS-e55cfc94 Missions 3-tab table-truthy fix + missions_tab_daily_inactive_3tab (4/4 TP, 0/1,609 FP) + seam-locked missions_tab_chapter_active (2/2 TP, 0/1,645 FP) sweeping Chapter->Daily->Growth; (3) ISS-605840e5 Quick-Queue Daily widened y1=1140 + cross-res quick_queue_daily_alliance_icon_v2 (12/12 TP, 0% Daily FP) + frost-immune interior quick_queue_daily_intel_icon_v2 (13/13 TP, 0/1,565 FP) + multi-row findRowIconInBand ROI scanning; (4) ISS-34623135 phone quick_queue_close_arrow_20x9 (9/9 TP, 0% FP) + 140ms quick_queue_close_long_press + bounded 1x zero-spend hud_btn_bag subscreen-toggle escape (never key:back on City HUD); 522 anchors, 45/45 suites 286/286 scenarios PASS across all 6 matrices, gmide.economy.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.94（Wave 56.94 Ops Wave 59 candidate：主线施工忙锁解耦/优先采集防饿死/1槽预留/6x1000ms云雾与平移缓冲/野外行军实屏空槽清旧锁与满队短路 + qq_daily_sweep daily_standby对齐 + alliance.shop 联盟币禁消门禁，522 锚点，46/46 套件 294/294 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 59 (v1.50.94): (1) ISS-5cd2fccb Guide construction-busy decoupling (guide_construction_busy_until_ts) + Priority 1c guide_chapter_priority ahead of Priority 1d world_gather fairness lane + exported modGather.readWorldMarchQueueRatio evaluated BEFORE stale march_queue_full_until_ts (clearing stale lock + emitting guide_world_march_slot_open on live used<max while short-circuiting used>=max) + 1-slot world_gather reservation for active guide beast quests + extended MuMu cloud/pan settles (6x1000ms cloud, 4x650ms card, 2x700ms search pan exempt from guideRounds); (2) mumu1 afaa qq_daily_sweep gated-only rows emit canonical daily_standby preserving gatedKnownRowRed/gatedReason; (3) L0 Addendum alliance.shop dynamically gated on r.canSpend(currency.alliance_coin) in hasAnyDueSubflow and Hub step 5 (policyHash f6ca01db1d6ac19e compiled verbatim from unstaged gmide.economy.json); 522 anchors, 46/46 suites 294/294 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1604,7 +1604,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796799571781,
+    "verifiedAt": 1796806565107,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1613,15 +1613,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1362314,
-      "uncompactedBytes": 2312188,
-      "savedBytes": 949874,
-      "savedPct": 41.08,
-      "jsonPayloadBytes": 1363295,
+      "rawBytes": 1371844,
+      "uncompactedBytes": 2328922,
+      "savedBytes": 957078,
+      "savedPct": 41.1,
+      "jsonPayloadBytes": 1372830,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 65.01,
+      "utilizationPct": 65.46,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1637,10 +1637,10 @@
     "economyPolicy": {
       "schemaVersion": "1.0",
       "gameId": "whiteout",
-      "policyHash": "995045a814f13929",
+      "policyHash": "f6ca01db1d6ac19e",
       "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.economy.json",
-      "allowedCount": 106,
-      "deniedCount": 1671,
+      "allowedCount": 105,
+      "deniedCount": 1672,
       "hardForbiddenCount": 22
     },
     "modulePolicyHash": "592b96b46b647b2c",
@@ -1653,8 +1653,8 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261209_070445_64d4,mumu1_20261209_071137_5b99,mumu2_20261209_071914_a67b",
-    "promotedAt": "2026-12-09T07:25:34.274Z",
+    "verifiedRunId": "mumu1_20261209_091110_c517",
+    "promotedAt": "2026-12-09T09:19:42.532Z",
     "promotedBy": "",
     "qaNotes": ""
   }

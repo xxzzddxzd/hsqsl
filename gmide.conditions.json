@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-08T01:16:15.628Z",
+  "updatedAt": "2026-12-09T07:58:27.668Z",
   "updatedBy": "gmide-script-engineer",
-  "reason": "Ops Wave 42 (ISS-bac21c24 / hsqsl#87): Raise regular_events check cooldown from 180s to 1800s (30m) and enforce >=3600s persisted empty/paid-tab backoff via rt.shouldRun/rt.getModuleParam while preserving all 11 existing operator overrides verbatim.",
+  "reason": "Ops Wave 59 (v1.50.94): Gate alliance.shop pre-entry and Hub tile tap dynamically on r.canSpend(currency.alliance_coin) so denied alliance_coin never triggers empty Alliance Hub/Shop visits without a HUD red dot, preserving all 11 other operator overrides verbatim.",
   "changeHistory": [
     {
       "timestamp": "2026-12-07T06:31:31.876Z",
@@ -120,6 +120,28 @@
         "cooldownSec": 1800,
         "params": {}
       }
+    },
+    {
+      "timestamp": "2026-12-09T07:58:27.668Z",
+      "updatedBy": "gmide-script-engineer",
+      "reason": "Ops Wave 59 (v1.50.94): Gate alliance.shop pre-entry and Hub tile tap dynamically on r.canSpend(currency.alliance_coin) so denied alliance_coin never triggers empty Alliance Hub/Shop visits without a HUD red dot, preserving all 11 other operator overrides verbatim.",
+      "action": "update",
+      "moduleKey": "alliance.shop",
+      "policyHash": "592b96b46b647b2c",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 43200,
+        "params": {
+          "maxShopBuys": 6
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 43200,
+        "params": {
+          "maxShopBuys": 6
+        }
+      }
     }
   ],
   "modules": {
@@ -155,7 +177,8 @@
       "cooldownSec": 43200,
       "params": {
         "maxShopBuys": 6
-      }
+      },
+      "customConditionNoteZh": "动态联检经济策略 r.canSpend(currency.alliance_coin)：当联盟币被 gmide.economy.json 禁止消费时，主城无联盟红点严禁因商店窗口进入联盟中心，且联盟中心内直接跳过商店入口零点击；仅当允许联盟币消费且满足 12h 周期冷却时方兑换白名单加速。"
     },
     "world_gather": {
       "enabled": true,

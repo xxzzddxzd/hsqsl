@@ -1019,6 +1019,33 @@ function M.register(rt, tracker, anchors, opts)
                 return true
             end
             nav.persistDelete(rt, "construction_busy_until_ts")
+            nav.persistDelete(rt, "guide_construction_busy_until_ts")
+        end
+        return false
+    end
+    -- Wave 56.94 (Ops Wave 59 / ISS-5cd2fccb): Track whether `guide` ITSELF proved blocked on Builder 1 busy
+    -- (`guide_construction_busy_until_ts`) separately from `furnace_climb`'s `construction_busy_until_ts` so
+    -- non-building quests (`击杀1只6级野兽`) are NEVER starved during 3h+ Embassy/Furnace upgrades!
+    local function isGuideConstructionBusyLocked()
+        if not isConstructionBusyLocked() then
+            return false
+        end
+        local untilTs = tonumber(nav.persistGet(rt, "guide_construction_busy_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(rt, "guide_construction_busy_until_ts")
+        end
+        return false
+    end
+    local function isGuideWorldQuestNeedsMarch()
+        local untilTs = tonumber(nav.persistGet(rt, "guide_world_quest_needs_march_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(rt, "guide_world_quest_needs_march_until_ts")
         end
         return false
     end
@@ -1026,7 +1053,10 @@ function M.register(rt, tracker, anchors, opts)
     if constructionBusyCooldownSec > 0 and isConstructionBusyLocked() then
         local busyUntil = tonumber(nav.persistGet(rt, "construction_busy_until_ts")) or os.time()
         local remSec = math.max(1, busyUntil - os.time())
-        markCooldown("guide", 75, remSec)
+        if isGuideConstructionBusyLocked() then
+            local guideBusyUntil = tonumber(nav.persistGet(rt, "guide_construction_busy_until_ts")) or busyUntil
+            markCooldown("guide", 75, math.max(1, math.min(remSec, guideBusyUntil - os.time())))
+        end
         markCooldown("furnace", 75, remSec)
         restoredConstructionBusy = true
     end
@@ -1055,7 +1085,15 @@ function M.register(rt, tracker, anchors, opts)
         local remSec = isConstructionBusyLocked()
             and math.max(1, curUntil - os.time())
             or baseSec
-        markCooldown("guide", 75, math.min(remSec, 240))
+        local isFromGuide = (busyOpts.fromGuide == true) or (source == "guide_construction_busy")
+        if isFromGuide then
+            local prevGuideUntil = tonumber(nav.persistGet(rt, "guide_construction_busy_until_ts")) or 0
+            if curUntil > prevGuideUntil then
+                nav.persistSet(rt, "guide_construction_busy_until_ts", curUntil)
+            end
+            nav.persistDelete(rt, "guide_world_quest_needs_march_until_ts")
+            markCooldown("guide", 75, math.min(remSec, 240))
+        end
         markCooldown("furnace", (tracker.speedupsExhausted or not buildSpAllowed) and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
         standbyWokenInSlice["furnace"] = true
         if r then
@@ -1873,6 +1911,7 @@ function M.register(rt, tracker, anchors, opts)
         -- red dot) and `speedup.build` is policy-denied/exhausted, persist escalating `construction_busy` (360->540->720s)!
         if b1IdleNow then
             nav.persistDelete(r, "construction_busy_until_ts")
+            nav.persistDelete(r, "guide_construction_busy_until_ts")
             resetBusyStreak(r, "construction_busy_streak")
             clearCooldown("furnace")
         elseif b1BusyNow then
@@ -2588,9 +2627,11 @@ function M.register(rt, tracker, anchors, opts)
         local gatedKnownRowRed = qqDaily.sawGatedKnownRowRed == true
         local gatedReason = qqDaily.gatedReason
         local cdSec = finalClaimed > 0 and 900 or 1800
+        -- Wave 56.94 (Ops Wave 59 / mumu1 afaa): Emit canonical `daily_standby` when only known gated rows
+        -- (`gatedKnownRowRed=true`, `unhandledRowRed=false`) remain, preserving `gatedKnownRowRed` & `gatedReason`
+        -- for telemetry while aligning with `gameProfile.js` busy-neutral `qq_daily_sweep_done:daily_standby`!
         local doneReason = finalClaimed > 0 and "claimed"
-            or (unhandledRed and "daily_standby_unactionable_red"
-                or (gatedKnownRowRed and "daily_standby_gated" or "daily_standby"))
+            or (unhandledRed and "daily_standby_unactionable_red" or "daily_standby")
         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
         r.trace("qq_daily_sweep_done", {
             claimed = finalClaimed,
@@ -2708,6 +2749,22 @@ function M.register(rt, tracker, anchors, opts)
                 reason = reason or "queue_full",
                 cooldownSec = cdSec,
                 streak = tonumber(streak) or 1,
+            })
+        end,
+        onQueueReserved = function(r, sec, reason, used, cap, reservedSlots)
+            -- Wave 56.94 (Ops Wave 59 / ISS-5cd2fccb): Leave reserved slot(s) FREE for `guide` beast hunts!
+            -- Cool ONLY `gather` (NEVER setting `march_queue_full_until_ts`!) and wake `guide` if ready.
+            local cdSec = math.max(120, math.min(tonumber(sec) or 240, 240))
+            markCooldown("gather", math.max(60, math.floor(cdSec / 2)), cdSec)
+            if isGuideWorldQuestNeedsMarch() and not isEmptyLocked("guide") and not isPolicyCooldownActive(r, "guide") then
+                clearCooldown("guide")
+            end
+            r.trace("gather_march_slot_reserved_for_guide", {
+                reason = reason or "reserved_for_guide",
+                cooldownSec = cdSec,
+                used = used,
+                max = cap,
+                reservedSlots = reservedSlots,
             })
         end,
         nextState = hubState,
@@ -2838,6 +2895,7 @@ function M.register(rt, tracker, anchors, opts)
                 -- barracks training troops -> clear busy lock, apply 180s retry cooldown, AND persist bounded 1h
                 -- `furnace_prereq_troops_hold_until_ts` so `quick_troops` will NOT re-queue that barracks!
                 nav.persistDelete(r, "construction_busy_until_ts")
+                nav.persistDelete(r, "guide_construction_busy_until_ts")
                 resetBusyStreak(r, "construction_busy_streak")
                 nav.persistSet(r, "furnace_prereq_troops_hold_until_ts", os.time() + 3600)
                 r.trace("furnace_prereq_troops_hold_set", { holdSec = 3600, reason = "prereq_training_busy" })
@@ -2883,7 +2941,7 @@ function M.register(rt, tracker, anchors, opts)
         budgetRounds = guideBudgetRounds,
         summary = summary,
         onConstructionBusy = function(r)
-            markConstructionBusy(r, "guide_construction_busy")
+            markConstructionBusy(r, "guide_construction_busy", nil, { fromGuide = true })
         end,
         onYield = function(r, reason)
             if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
@@ -2913,6 +2971,7 @@ function M.register(rt, tracker, anchors, opts)
                 if targetUntil > prevUntil then
                     nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
                 end
+                nav.persistDelete(r, "guide_construction_busy_until_ts")
                 markCooldown("guide", 45, 120)
                 markCooldown("gather", math.max(240, math.floor(gatherCd / 2)), gatherCd)
                 markCooldown("intel", math.max(240, math.floor(gatherCd / 2)), gatherCd)
@@ -3024,7 +3083,13 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full"
                 or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
-                markConstructionBusy(r, reason)
+                markConstructionBusy(r, reason, nil, { fromGuide = true })
+                return
+            end
+            if reason == "world_march_returned_city" then
+                clearEmptyLock("guide", true)
+                nav.persistDelete(r, "guide_construction_busy_until_ts")
+                markCooldown("guide", math.max(guideCooldownRounds, 55), 180)
                 return
             end
             if reason == "resource_shortage_refill" then
@@ -3950,10 +4015,10 @@ function M.register(rt, tracker, anchors, opts)
                 if anyHudNow then
                     tracker._awaitingWorldReturnCloud = false
                     tracker._worldReturnCloudSettleTicks = 0
-                elseif (tracker._worldReturnCloudSettleTicks or 0) < 3 then
+                elseif (tracker._worldReturnCloudSettleTicks or 0) < 6 then
                     tracker._worldReturnCloudSettleTicks = (tracker._worldReturnCloudSettleTicks or 0) + 1
                     r.heartbeat("world_return_cloud_settle")
-                    r.sleep(700)
+                    r.sleep(1000)
                     return
                 else
                     tracker._awaitingWorldReturnCloud = false
@@ -4042,6 +4107,7 @@ function M.register(rt, tracker, anchors, opts)
                 -- Speedups never unlock hero EXP/stars/skills; wiping `hero` lock/streak caused repeat empty visits on phone & mumu1.
                 if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
                     nav.persistDelete(r, "construction_busy_until_ts")
+                    nav.persistDelete(r, "guide_construction_busy_until_ts")
                     r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
                 end
                 if not isExploreDefeatLocked() and not isEmptyLocked("intel") and not guideBlockedOnAllianceTech then
@@ -4187,6 +4253,19 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "qq_daily_sweep", sQqDailyEnter, nil, false)
         end
 
+        -- Priority 1c (Wave 56.93–56.94 / Ops Wave 58–59 / ISS-5cd2fccb): Early-game Chapter Quests (`quest_scroll_icon`)
+        -- OR pre-Quick-Queue Guide (`quest_tracker_banner`) MUST run BEFORE `world_gather` fairness lane (Priority 1d) so
+        -- 2-slot accounts (`mumu1`) NEVER lose newly freed march slots to multi-hour resource gathering while a World Beast
+        -- Hunt quest (`击杀1只6级野兽`) is stalled! When `guide` is already proven to need a march slot and `marchQueueFullLocked`
+        -- is active, defer cleanly without wasting an empty World visit until a march slot frees up.
+        local guideBlockedOnMarchFull = isGuideWorldQuestNeedsMarch() and marchQueueFullLocked
+        if allowGuide and isReady("guide") and not guideBlockedOnMarchFull
+            and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
+                or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
+                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
+            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
+        end
+
         -- Priority 1d (Ops Wave 34 + Wave 56.79 / ISS-0f8fdb46): Anti-Starvation Fairness Lane for Wilderness Gathering —
         -- strictly enforces Stamina-First-Then-Long-Gather (`prioritizeStaminaBeforeGather`): dispatches `intel` first
         -- whenever stamina tasks are pending, then immediately dispatches `world_gather` once stamina tasks clear/deplete!
@@ -4217,18 +4296,6 @@ function M.register(rt, tracker, anchors, opts)
                 })
                 return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
             end
-        end
-
-        -- Priority 1c: Early-game Chapter Quests (`quest_scroll_icon`) OR pre-Quick-Queue Guide (`quest_tracker_banner`)
-        -- MUST preempt mail & hero_recruit so 60s watcher slices (e.g. Ch.1-7 / MuMu #0) NEVER starve progression!
-        -- Wave 56.93 (Ops Wave 58 / ISS-31ab6181): Gate explicit `quest_scroll_icon` on `not isGuideExploreBlocked()`
-        -- instead of blanket `not exploreDefeatLocked` so non-Explore quests (`击杀1只6级野兽`, `建造仓库`) are NEVER
-        -- starved during a 3h Exploration defeat cooldown (while proven Explore quests still lock via `guide_explore_blocked_until_ts`)!
-        if allowGuide and isReady("guide")
-            and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
-                or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
-                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
-            return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
         if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
@@ -4581,7 +4648,10 @@ function M.register(rt, tracker, anchors, opts)
             local researchBusyLocked = isResearchBusyLocked()
                 or (isResearchPrereqLocked() and constructionBusyLocked)
             local guideDefeatAllowed = hasQuestScroll and (not isGuideExploreBlocked()) or (not exploreDefeatLocked)
-            consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed and not constructionBusyLocked, guideEligible)
+            local guideConstructionBlocked = isGuideConstructionBusyLocked()
+            local guideMarchBlocked = isGuideWorldQuestNeedsMarch() and marchQueueFullLocked
+            consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed
+                and not guideConstructionBlocked and not guideMarchBlocked, guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
@@ -4644,7 +4714,7 @@ function M.register(rt, tracker, anchors, opts)
                 if buildSpeedupAllowedNow then
                     consider("furnace", allowFurnaceClimb, furnaceEligible)
                 end
-                consider("guide", allowGuide and not exploreDefeatLocked, guideEligible)
+                consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed and not guideMarchBlocked, guideEligible)
             end
 
             if #candidates > 0 then

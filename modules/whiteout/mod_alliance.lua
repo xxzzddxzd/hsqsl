@@ -218,14 +218,25 @@ local function computeTechModalRatioOcrSpec(r, px, py, m)
     }
 end
 
--- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912) + Wave 56.75 (Ops Wave 40 / ISS-e0b3a299 / hsqsl#75):
+local function isAllianceShopEconomyAllowed(r)
+    if not r or type(r.canSpend) ~= "function" then
+        return true
+    end
+    local ok = r.canSpend("currency.alliance_coin", {
+        context = "alliance_shop_gate",
+        allowWhenUnconfigured = true,
+    })
+    return ok == true
+end
+
+-- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912) + Wave 56.75 (Ops Wave 40 / ISS-e0b3a299 / hsqsl#75) + Wave 56.94 (Ops Wave 59):
 -- Top-level City HUD pre-entry gate:
 --   1. Strictly respects `alliance_pipeline` policy disable & active `gated_standby` (`1800s`) cooldown!
 --   2. Enters Alliance Hub ONLY when City HUD Alliance button has an active red dot (`signal_hud_alliance_red`)
---      AND a red-dot subflow (`chest`/`help`/`tech`) is due, OR when a scheduled subflow (`alliance.shop`,
---      `alliance.territory_warehouse` converged across `cond_cd` + `alliance_warehouse_ts`, or `alliance.tech_donate`
---      after its refill cooldown has genuinely elapsed) is due!
---   3. NEVER probes Alliance Hub with no red dot solely for `chest`/`help`!
+--      AND a red-dot subflow (`chest`/`help`/`tech`) is due, OR when a genuinely spendable scheduled subflow
+--      (`alliance.shop` ONLY when `r.canSpend("currency.alliance_coin")` is allowed, `alliance.territory_warehouse`,
+--      or `alliance.tech_donate` after its refill cooldown has elapsed) is due!
+--   3. NEVER probes Alliance Hub with no red dot when `currency.alliance_coin` is policy-denied!
 function M.hasAnyDueSubflow(r, anchors)
     if not isPolicyModuleEnabled(r, "alliance_pipeline") then
         return false, "disabled_by_policy"
@@ -244,7 +255,9 @@ function M.hasAnyDueSubflow(r, anchors)
     local whCooldownSec = math.max(3600, math.floor(whHours * 3600))
     local whDue = isPolicyModuleEnabled(r, "alliance.territory_warehouse")
         and isWarehouseCooldownReady(r, whCooldownSec)
-    local shopDue = isPolicyModuleEnabled(r, "alliance.shop") and not isPolicyCooldownActive(r, "alliance.shop")
+    local shopDue = isPolicyModuleEnabled(r, "alliance.shop")
+        and isAllianceShopEconomyAllowed(r)
+        and not isPolicyCooldownActive(r, "alliance.shop")
 
     if hasHudRed and (chestDue or helpDue or techDue) then
         return true, "hud_red_badge"
@@ -1278,10 +1291,18 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                 st.warehouseDone = true
             end
 
-            -- ⑤ Alliance Shop: 12h schedule / backoff cooldown gated!
+            -- ⑤ Alliance Shop: Economy-policy gated (`currency.alliance_coin`) + 12h schedule / backoff cooldown gated!
             if not st.shopChecked then
                 st.shopChecked = true
-                if maxShopBuys > 0 and anchors.btn_alliance_shop_tile and anchors.btn_alliance_shop_buy_coin then
+                if not isAllianceShopEconomyAllowed(r) then
+                    r.trace("module_condition_skipped", {
+                        module = "alliance.shop",
+                        reason = "economy_policy_denied",
+                        currency = "currency.alliance_coin",
+                        gated = true,
+                    })
+                    st.skippedAnyByCondition = true
+                elseif maxShopBuys > 0 and anchors.btn_alliance_shop_tile and anchors.btn_alliance_shop_buy_coin then
                     local shopOk = true
                     if type(r.shouldRun) == "function" then
                         shopOk = r.shouldRun("alliance.shop")

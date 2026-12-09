@@ -177,6 +177,7 @@ local function readWorldMarchQueueRatio(r)
     end
     return nil, nil, nil
 end
+M.readWorldMarchQueueRatio = readWorldMarchQueueRatio
 
 local function stepAdjustMineLevel(r, st, targetLevel, delay)
     if st.levelAdjusted then return false end
@@ -270,6 +271,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
     local onQueueFull = opts.onQueueFull
+    local onQueueReserved = opts.onQueueReserved
     local maxMarches = tonumber(opts.maxMarches) or 4
     local searchMode = opts.searchMode or "resource" -- "resource" | "beast"
     local delay = (tracker and tracker.actionDelayMs) or 650
@@ -410,6 +412,39 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         return sExit
     end
 
+    local function getEffectiveReserveSlots(r, maxCap)
+        local _, _, reserveSlots = readGatherParams(r, opts)
+        local effectiveReserve = reserveSlots
+        if searchMode ~= "beast" and type(maxCap) == "number" and maxCap >= 2 then
+            local guideMarchUntil = tonumber(nav.persistGet(r, "guide_world_quest_needs_march_until_ts"))
+            if type(guideMarchUntil) == "number" and os.time() < guideMarchUntil then
+                effectiveReserve = math.max(effectiveReserve, 1)
+            end
+        end
+        return effectiveReserve
+    end
+
+    local function shortCircuitReservedMarchRatio(r, used, cap, effectiveReserve, source)
+        tracker.inWildernessEntry = false
+        tracker.lastWorldSwitchTs = nil
+        st.exitReason = "queue_busy"
+        local cdSec = math.min(readGatherCooldownSec(r, opts), 240)
+        if type(onQueueReserved) == "function" then
+            onQueueReserved(r, cdSec, "reserved_for_guide", used, cap, effectiveReserve)
+        end
+        r.trace("world_gather_queue_busy", {
+            dispatched = st.dispatchedInVisit,
+            cooldownSec = cdSec,
+            used = used,
+            max = cap,
+            reservedSlots = effectiveReserve,
+            reason = "reserved_for_guide",
+            source = source or "world_hud_ratio",
+        })
+        st.exitTicks = 0
+        return sExit
+    end
+
     local function finishFlow(r, reason)
         local isWildernessLocked = reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
@@ -492,8 +527,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if sharedMarch.isOnWorldMap(r, anchors) and not st.marchRatioChecked then
             st.marchRatioChecked = true
             local usedMarches, maxCap = readWorldMarchQueueRatio(r)
-            if usedMarches and maxCap and usedMarches >= maxCap then
-                return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
+            if usedMarches and maxCap then
+                if usedMarches >= maxCap then
+                    return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
+                end
+                local effectiveReserve = getEffectiveReserveSlots(r, maxCap)
+                if effectiveReserve > 0 and usedMarches >= math.max(1, maxCap - effectiveReserve) then
+                    return shortCircuitReservedMarchRatio(r, usedMarches, maxCap, effectiveReserve, "world_hud_ratio")
+                end
             end
         end
 
@@ -762,8 +803,14 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if sharedMarch.isOnWorldMap(r, anchors) and (not st.marchRatioChecked or st.searchTicks == 4) then
             st.marchRatioChecked = true
             local usedMarches, maxCap = readWorldMarchQueueRatio(r)
-            if usedMarches and maxCap and usedMarches >= maxCap then
-                return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "search_wait_hud_ratio")
+            if usedMarches and maxCap then
+                if usedMarches >= maxCap then
+                    return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "search_wait_hud_ratio")
+                end
+                local effectiveReserve = getEffectiveReserveSlots(r, maxCap)
+                if effectiveReserve > 0 and usedMarches >= math.max(1, maxCap - effectiveReserve) then
+                    return shortCircuitReservedMarchRatio(r, usedMarches, maxCap, effectiveReserve, "search_wait_hud_ratio")
+                end
             end
         end
         if st.searchTicks == 2 and st.searchReopenTries < 1 and sharedMarch.isOnWorldMap(r, anchors) then
