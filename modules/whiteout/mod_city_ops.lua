@@ -855,12 +855,58 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    -- 5. Selected building radial menu: prefer `升级`, then FREE `加速` (when speedups remain), else `训练`
-    -- ISS-MUMU2-04 guard: city-map radial bubbles NEVER coexist with a full-screen subscreen back arrow (`btn_top_left_back_arrow`).
+    -- 5. Selected building radial menu — Wave 56.100 P0 ZERO-DIAMOND PRECEDENCE:
+    --    `立即完成 (💎)` (`btn_building_radial_instant_diamond` / `btn_building_radial_instant_lightning`) and `升级`
+    --    (`btn_building_radial_upgrade`) are MUTUALLY EXCLUSIVE on building radials, and City bottom HUD (`hud_world_btn`)
+    --    STAYS VISIBLE while a building radial is open! ALWAYS check instant-diamond / instant-lightning FIRST before
+    --    trusting `btn_building_radial_upgrade` so a busy training/upgrading radial can NEVER tap into `立即完成`!
     local hasTopBackArrow = anchors.btn_top_left_back_arrow
         and r.exists("btn_top_left_back_arrow", { quiet = true })
     if not hasTopBackArrow then
-        if anchors.btn_building_radial_upgrade then
+        local radialInstantAnchor = nil
+        if anchors.btn_building_radial_instant_diamond
+            and r.exists("btn_building_radial_instant_diamond", { quiet = true }) then
+            radialInstantAnchor = "btn_building_radial_instant_diamond"
+        elseif anchors.btn_building_radial_instant_lightning
+            and r.exists("btn_building_radial_instant_lightning", { quiet = true }) then
+            radialInstantAnchor = "btn_building_radial_instant_lightning"
+        end
+        local hasRadialTrain = anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true }) or false
+        local hasRadialSpeedup = anchors.btn_building_radial_speedup
+            and r.exists("btn_building_radial_speedup", { quiet = true }) or false
+
+        if radialInstantAnchor then
+            local prereqHoldUntil = tonumber(nav.persistGet(r, "furnace_prereq_troops_hold_until_ts")) or 0
+            local hasPrereqHold = prereqHoldUntil > os.time()
+            local isTrainingBusy = hasRadialTrain
+                or hasPrereqHold
+                or (radialInstantAnchor == "btn_building_radial_instant_lightning" and not hasRadialSpeedup)
+            local canUseFreeBuildSpeedup = (not isTrainingBusy) and hasRadialSpeedup
+                and (not tracker.speedupsExhausted)
+                and select(1, isBuildSpeedupAllowed(r, "city_ops", false, "btn_building_radial_speedup"))
+            if not canUseFreeBuildSpeedup then
+                local actionTag = isTrainingBusy and "radial_training_busy" or "radial_speedup_busy"
+                r.trace("city_ops_radial_training_blocked", {
+                    anchor = radialInstantAnchor,
+                    hasRadialTrain = hasRadialTrain,
+                    hasPrereqHold = hasPrereqHold,
+                    action = actionTag,
+                })
+                r.tap(640, 520, {
+                    attach = "top",
+                    label = "dismiss_busy_building_radial",
+                    afterMs = delay + 350,
+                })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.resetStagnation()
+                tracker.lastCityOpsAction = actionTag
+                return true
+            end
+        end
+
+        if (not radialInstantAnchor) and (not hasRadialSpeedup) and anchors.btn_building_radial_upgrade then
             local px, py, m = r.find("btn_building_radial_upgrade", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_upgrade", px, py) and tracker.streak >= 2) then
                 tracker.tapMatch(r, anchors, "btn_building_radial_upgrade", px, py, m, delay + 550)
@@ -870,8 +916,6 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        local hasRadialTrain = anchors.btn_building_radial_train
-            and r.exists("btn_building_radial_train", { quiet = true })
         local isBarracksTrainingRadial = skipTrain and not inCityHud and hasRadialTrain
         -- Wave 56.96 (Ops Wave 61 / ISS-5a85aa0f mumu1_20261209_124730_bab1): When `btn_building_radial_speedup` is
         -- visible (and not a Barracks training radial needing `训练`), NEVER fall through silently when `speedup.build`
@@ -908,7 +952,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
         end
 
-        if not skipTrain and not inCityHud and anchors.btn_building_radial_train then
+        if not skipTrain and not inCityHud and not radialInstantAnchor and anchors.btn_building_radial_train then
             local px, py, m = r.find("btn_building_radial_train", { quiet = true })
             if px and not (tracker.isSameSpot("btn_building_radial_train", px, py) and tracker.streak >= 2) then
                 tracker.tapMatch(r, anchors, "btn_building_radial_train", px, py, m, delay + 600)
@@ -2047,9 +2091,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         if hasTopBackArrow then
             return false, nil
         end
-        if anchors.btn_building_radial_upgrade and r.exists("btn_building_radial_upgrade", { quiet = true }) then
-            return false, nil
-        end
+        -- Wave 56.100 P0 ZERO-DIAMOND PRECEDENCE: `立即完成 (💎)` / `加速` and `升级` are MUTUALLY EXCLUSIVE on
+        -- building radials! ALWAYS check instant-diamond / instant-lightning / speedup FIRST so a false positive on
+        -- `btn_building_radial_upgrade` can NEVER suppress `isRadialTrainingBlocked` and tap into the diamond button!
         if anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }) then
             return true, "btn_building_radial_instant_diamond"
         end
@@ -2155,6 +2199,11 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     end
 
     local function tryTapGuideHandOrRadialUpgrade(r, traceReason)
+        -- Wave 56.100 P0 ZERO-DIAMOND PRECEDENCE: Check `isRadialTrainingBlocked` BEFORE BOTH `btn_building_radial_upgrade`
+        -- AND `tutorial_hand_*` so a busy training/upgrading radial NEVER taps `btn_building_radial_upgrade` or `加速`!
+        if select(1, isRadialTrainingBlocked(r)) then
+            return false
+        end
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
         if not hasTopBackArrow and anchors.btn_building_radial_upgrade then
@@ -2170,12 +2219,6 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 r.trace(traceReason or "furnace_climb_radial_upgrade", { anchor = "btn_building_radial_upgrade" })
                 return true
             end
-        end
-        -- Wave 56.89 (Ops Wave 54 / phone Lv.16 barracks-training radial deadlock): NEVER tap `tutorial_hand_*`
-        -- onto `btn_building_radial_speedup` or `btn_building_radial_instant_diamond` when `btn_building_radial_upgrade`
-        -- is absent (e.g. Infantry Camp training troops with tutorial hand pointing directly at `加速`)!
-        if select(1, isRadialTrainingBlocked(r)) then
-            return false
         end
         for _, handName in ipairs({ "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_up", "tutorial_hand_ur" }) do
             if anchors[handName] then
@@ -3128,7 +3171,17 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         end
         if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true }) then
             st.missTicks = 0
-            if tracker.lastCityOpsAction == "radial_speedup_busy" then
+            if tracker.lastCityOpsAction == "radial_training_busy" then
+                r.trace("furnace_climb_radial_training_blocked", {
+                    anchor = "try_city_upgrade_step",
+                    tempJumpTried = st.tempJumpTried == true,
+                    fromPrereqGoto = st.fromPrereqGoto == true,
+                })
+                st.prereqTrainingBusyExit = true
+                st.exitTicks = 0
+                st.exitLoops = 0
+                return sExit
+            elseif tracker.lastCityOpsAction == "radial_speedup_busy" then
                 r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "radial_speedup_policy_skipped" })
                 tracker.furnaceBusyWaitingSpeedup = true
                 if type(onBusy) == "function" then

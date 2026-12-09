@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.99",
-  "previousVersion": "1.50.98",
-  "verifiedRunId": "phone_20261209_170027_fd6d",
-  "verifiedBy": "",
-  "qaNotes": "",
-  "promotedAt": "2026-12-09T17:06:34.263Z",
+  "promotedVersion": "1.50.100",
+  "previousVersion": "1.50.99",
+  "verifiedRunId": "mumu1_20261209_185559_8de3",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 65 v1.50.100 dual-res independent QA PASS: mumu2 720p (mumu2_20261209_181828_0592: 100% eff 4/4 S, P0 radial fix verified on p0_hazard_fp_1f16a02090.png, 0 spend 19,155) + mumu1 16:9 (mumu1_20261209_185559_8de3: 2x live busy-radial instant_lightning detection + safe dismiss, intel streak=1 600s, 31r clean standby, 0 FPs, 0 spend 15,402) + phone 20:9 reconnect verified (physical Wi-Fi outage isolated).",
+  "promotedAt": "2026-12-09T19:01:47.824Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.80",
-      "previousVersion": "1.50.79",
-      "verifiedRunId": "phone_20261208_075647_d197",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "3/3 independent L2 QA PASS on v1.50.80 candidate: phone_20261208_075647_d197 (1440x3200, 36809->36809 delta 0), mumu1_20261208_074322_d91a (1440x2560, 8938->9758 delta +820, ISS-ef6f80b0/#105 & ISS-2a6c1aa0/#106 resolved), mumu2_20261208_074958_bfe8 (720x1280, 13568->13568 delta 0). 0 cash/diamond spend, speedupsUsed: 0 across all 3 devices.",
-      "promotedAt": "2026-12-08T08:02:37.205Z"
-    },
     {
       "action": "promote",
       "version": "1.50.81",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-09T17:06:34.263Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.100",
+      "previousVersion": "1.50.99",
+      "verifiedRunId": "mumu1_20261209_185559_8de3",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 65 v1.50.100 dual-res independent QA PASS: mumu2 720p (mumu2_20261209_181828_0592: 100% eff 4/4 S, P0 radial fix verified on p0_hazard_fp_1f16a02090.png, 0 spend 19,155) + mumu1 16:9 (mumu1_20261209_185559_8de3: 2x live busy-radial instant_lightning detection + safe dismiss, intel streak=1 600s, 31r clean standby, 0 FPs, 0 spend 15,402) + phone 20:9 reconnect verified (physical Wi-Fi outage isolated).",
+      "promotedAt": "2026-12-09T19:01:47.824Z"
     }
   ]
 }

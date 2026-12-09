@@ -37,6 +37,23 @@ M.POPUPS = {
         tapOffset = { 0, -8 },
         attach = "center",
     },
+    -- Wave 56.100 (Ops Wave 65 / phone:ISS-4fc5e394 #142): KM-bubble-free, backdrop-free `无网络` disconnect modal
+    -- over blurred loading splash (extracted via `anchor_extract` strictly inside `x=635..805` spanning blue `无网络`
+    -- titlebar + pale card body + right edge of left `[联系客服]` button + blue `[重新连接]` interior; tightened
+    -- `strictRegion` `{680,1500,760,1605}` eliminates shifted `(784,1635)` `确认退出游戏` FP; 10/10 TP across 20:9
+    -- `phone` `(719,1565)` & 720p `mumu2` `(360,621)`, 0 FP; `tapOffset` `{315,350}` taps `[重新连接]` `(1034,1915)`).
+    modal_network_offline_splash_reconnect = {
+        mainColor = "0xBFD1E9",
+        offsets = "-21|313|0x1269C9,-85|-313|0x6189C1,85|313|0x4FA5FC,85|-235|0xBFD1E8,-85|156|0xBFD1E9,-64|-156|0xBFD1E8,85|156|0xBFD1E8,21|235|0xDAE6F7",
+        region = { 680, 1500, 760, 1605 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 315, 350 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
     -- Wave 56.23 (ISS-cce2a497): Opaque sky-free `寒霜启示录 WHITE OUT SURVIVAL` loading splash logo
     -- (orange thermometer bulb inside `示` + opaque white `示` strokes + yellow `WHITE OUT SURVIVAL` letters).
     -- Verified 5/5 (score=1.00) across 1440x3200 Autumn & 720x1280 Winter splash PNGs, 0/245 FPs across 3 resolutions!
@@ -3180,14 +3197,20 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
+    -- Wave 56.100 (Ops Wave 65 P0 Rework / mumu2 2c24 p0_hazard_fp_1f16a02090.png): Hardened upward-arrow T-junction
+    -- extracted via `anchor_extract` on `mumu1_radial.png` + `qa_verify_a05628fe5f.png` with `strictRegion = true` and
+    -- `{ 640, 1710, 920, 1920 }` excluding far-left `详情`, `里程碑`, `联盟宝箱`, and `立即完成 (💎)` (9/9 TP across
+    -- 16:9 + 720p `4528` idle barracks, 0 FP on `p0_hazard_fp_1f16a02090.png` & full corpus!).
     btn_building_radial_upgrade = {
-        mainColor = "0x5F8EDA",
-        offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",
-        region = { 580, 1880, 1080, 2290 },
-        similarity = 90,
-        minScore = 0.95,
+        mainColor = "0x608FD8",
+        offsets = "-61|-27|0xE6FEFF,-52|-6|0x4F7BBF,9|-11|0xB9D4E6,-52|10|0x5B8AD1,9|10|0x608FD8,-26|-32|0xE7FDFF,-61|0|0x608FD8,9|0|0x608FD8",
+        region = { 640, 1710, 920, 1920 },
+        similarity = 91,
+        minScore = 0.96,
         fallback = false,
-        tapOffset = { -26, -10 },
+        strictRegion = true,
+        tapOffset = { -26, -21 },
+        capture = { 1440, 2560 },
         attach = "center",
     },
     -- Wave 56.83 (Ops Wave 48 / mumu1_20261208_112301_2a2f): Background-immune 3-res Barracks `训练` radial button
@@ -3687,15 +3710,20 @@ M.CITY_OPS = {
     -- Wave 56.91 (Ops Wave 56 / Pillar 1): Strictly READ-ONLY price-digit-independent detector for the upper white
     -- lightning-bolt half of radial `立即完成` hexagon (strictly above the variable diamond price row so 2/3/4-digit
     -- timers all match cleanly inside `isRadialTrainingBlocked` BEFORE `tutorial_hand_dl`!). NEVER tapped!
+    -- Wave 56.100 (Ops Wave 65 P0 Rework): Background-free white-lightning interior inside the blue `立即完成` hexagon
+    -- (removed external `-75|-45|0x272A36` roof pixel that missed on 720p bright snow `p0_hazard_fp_1f16a02090.png`,
+    -- and tightened `x1 = 560` excluding 3-hexagon idle `详情` at `x=249@720p`!).
+    -- Verified 100% TP (score=1.0) across 20:9, 16:9, and 720p (`p0_hazard_fp_1f16a02090.png` + `issue_c6f92c323f.png` +
+    -- `phone_03_after_b1_idle_go.png` + `phone_reopen_radial.png`) and 0 FP. NEVER tapped!
     btn_building_radial_instant_lightning = {
-        mainColor = "0x6588CC",
-        offsets = "-75|-45|0x272A36,-15|33|0xECFDFF,45|-45|0x4C6D9C,-45|-45|0x9DBCE9,-75|22|0x698DD3",
-        region = { 499, 2024, 701, 2181 },
+        mainColor = "0x5F8ED9",
+        offsets = "-32|43|0xE7FEFF,-48|-9|0x5886CD,-8|9|0xB9D5E9,16|43|0x608FD8,16|-26|0x608FD8,-48|26|0x5381C6,16|17|0x5F8FD8",
+        region = { 560, 2000, 720, 2220 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -15, -3 },
+        tapOffset = { -16, 1 },
         capture = { 1440, 3200 },
         attach = "center",
     },
@@ -5491,16 +5519,19 @@ M.TRIALS = {
         capture = { 1440, 3200 },
         attach = "center",
     },
-    -- `单次伤害成就` (`endlesstrialachievementpopuppanel`) modal header (`tapOffset = { 613, -26 }` closes cleanly via `BtnClose` X at `(1333, 695)`).
+    -- Wave 56.100 (Ops Wave 65): Hardened `单次伤害成就` (`endlesstrialachievementpopuppanel`) modal marker
+    -- extracted via `anchor_extract` on `trials_achievement_popup/feature_bdd4b8cb58.png`, spanning blue titlebar +
+    -- light-blue gap + warm-yellow `"个人历史最高单次伤害："` banner (strictly above dynamic damage digits) with
+    -- `tapOffset = { 613, -176 }` closing cleanly via `BtnClose` X at `(1333, 695)` (eliminates generic blue-header FPs).
     trials_achievement_popup_marker = {
-        mainColor = "0x6188C0",
-        offsets = "156|-39|0xFFFFFF,-117|-46|0x47699E,78|-8|0x335284,-39|-54|0x6288C1,39|-54|0x6288C2",
-        region = { 484, 620, 956, 770 },
+        mainColor = "0xB8670D",
+        offsets = "213|-98|0xDAE6F7,-213|-172|0x6288C2,-213|25|0xFAE18D,107|-172|0x315283,160|25|0xB8680D,-107|25|0xB8680D",
+        region = { 396, 636, 1044, 959 },
         similarity = 92,
         minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 613, -26 },
+        tapOffset = { 613, -176 },
         capture = { 1440, 3200 },
         attach = "center",
     },

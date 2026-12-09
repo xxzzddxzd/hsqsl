@@ -468,21 +468,36 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         else
             tracker.webviewBackCount = 0
         end
-        -- ISS-38a0d3b8 + Wave 38 VIP FP fix: Network disconnect modal (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接`!
-        -- Real disconnect modal dims the whole screen and NEVER shows a bright `btn_top_left_back_arrow` (VIP/sub-screens do!).
+        -- ISS-38a0d3b8 + Wave 38 VIP FP fix + Wave 56.100 (`phone:ISS-4fc5e394` `#142`): Network disconnect modal
+        -- (`无网络`: LEFT `联系客服` vs RIGHT `重新连接`) -> ALWAYS tap RIGHT `重新连接` BEFORE `game_loading_splash_logo`!
+        -- Real disconnect modal dims/blurs the screen and NEVER coexists with `btn_top_left_back_arrow`, City/World HUD, or Cash Shop.
         local hasTopBackArrow = cachedAnchorExists(r, opts.anchors, "btn_top_left_back_arrow")
-        if not hasTopBackArrow and opts.anchors and opts.anchors.modal_network_reconnect_right
-            and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
-            tracker.lastNetworkReconnectTs = os.time()
-            tracker.reconnectTapsInSlice = (tracker.reconnectTapsInSlice or 0) + 1
-            r.trace("recovery", {
-                reason = "tap_network_reconnect_right",
-                reconnectTaps = tracker.reconnectTapsInSlice,
-            })
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+        if not hasTopBackArrow and opts.anchors then
+            local reconnectAnchor = nil
+            if opts.anchors.modal_network_reconnect_right
+                and r.tapAnchor("modal_network_reconnect_right", { quiet = true, afterMs = delay + 1200 }) then
+                reconnectAnchor = "modal_network_reconnect_right"
+            elseif opts.anchors.modal_network_offline_splash_reconnect
+                and not cachedAnchorExists(r, opts.anchors, "hud_world_btn")
+                and not cachedAnchorExists(r, opts.anchors, "hud_city_btn")
+                and not (opts.anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+                and not (opts.anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                and r.tapAnchor("modal_network_offline_splash_reconnect", { quiet = true, afterMs = delay + 1200 }) then
+                reconnectAnchor = "modal_network_offline_splash_reconnect"
+            end
+            if reconnectAnchor then
+                tracker.lastNetworkReconnectTs = os.time()
+                tracker.reconnectTapsInSlice = (tracker.reconnectTapsInSlice or 0) + 1
+                r.trace("recovery", {
+                    reason = "tap_network_reconnect_right",
+                    anchor = reconnectAnchor,
+                    reconnectTaps = tracker.reconnectTapsInSlice,
+                })
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            end
         end
         -- Wave 56.23 (ISS-cce2a497): Game Loading / Reconnect Splash Screen (`寒霜启示录 WHITE OUT SURVIVAL`) ->
         -- NEVER let `autoloop_hub` or subscreen fallback tap `(92,205)` (near Customer Support headset!), `(640,520)`,
@@ -698,7 +713,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
             return false, nil
         end
-        local onTrialsPopup = opts.anchors and (
+        local onAllianceTerritory = opts.anchors and opts.anchors.alliance_territory_screen_marker
+            and r.exists("alliance_territory_screen_marker", { quiet = true }) or false
+        local onTrialsPopup = (not onCityOrWorldHud) and (not onAllianceTerritory) and opts.anchors and (
             (opts.anchors.trials_task_popup_marker and r.exists("trials_task_popup_marker", { quiet = true }))
             or (opts.anchors.trials_achievement_popup_marker and r.exists("trials_achievement_popup_marker", { quiet = true }))
             or (opts.anchors.hero_equip_exclusive_popup_marker and r.exists("hero_equip_exclusive_popup_marker", { quiet = true }))
@@ -860,7 +877,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
             or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
-            or (opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or (hasTopBackArrow and not onCityOrWorldHudNow
+                and opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
             or (opts.anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (opts.anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (opts.anchors.btn_alliance_help_tile and r.exists("btn_alliance_help_tile", { quiet = true }))

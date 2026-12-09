@@ -374,19 +374,21 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         return false, 0
     end
 
-    -- Wave 56.85 + Wave 56.99 (Ops Wave 50 / Ops Wave 64): Consecutive `march_queue_full` streak backoff
-    -- (`{ 1.0, 1.5, 2.0, 2.5 }` capped at `1500s` / 25m when `base <= 1500`, e.g. `600->900->1200->1500s`
-    -- on 600s policy; resets cleanly to 0 on successful dispatch!).
+    -- Wave 56.85 + Wave 56.99 + Wave 56.100 (Ops Wave 50 / 64 / 65): Consecutive `march_queue_full` streak backoff
+    -- (`{ 1.0, 1.5, 2.0, 2.5, 3.0 }` capped at `1500s` for streak <= 4 and `1800s` / 30m at streak >= 5, e.g.
+    -- `600->900->1200->1500->1800s` on 600s policy; resets cleanly to 0 on any successful dispatch!).
     local function recordQueueFullBackoff(r, baseSec)
         local base = math.max(60, math.floor(tonumber(baseSec) or 180))
         local streak = (tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0) + 1
         nav.persistSet(r, "gather_queue_full_streak", streak)
         local mult = (streak <= 1) and 1.0
             or ((streak == 2) and 1.5
-                or ((streak == 3) and 2.0 or 2.5))
+                or ((streak == 3) and 2.0
+                    or ((streak == 4) and 2.5 or 3.0)))
         local escalated = math.floor(base * mult + 0.5)
-        if base <= 1500 then
-            escalated = math.min(1500, escalated)
+        local cap = (streak <= 4) and 1500 or 1800
+        if base <= cap then
+            escalated = math.min(cap, escalated)
         end
         local finalSec = math.max(base, escalated)
         local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0

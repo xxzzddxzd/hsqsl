@@ -608,7 +608,9 @@ function M.register(rt, tracker, anchors, opts)
             or r.exists("btn_claim_all_green", { quiet = true })
             or (r.exists("chapter_header_title", { quiet = true })
                 and (r.exists("chapter_dialog_close", { quiet = true })
-                    or r.exists("btn_goto_blue", { quiet = true })))
+                    or r.exists("btn_goto_blue", { quiet = true })
+                    or (anchors.missions_tab_chapter_active and r.exists("missions_tab_chapter_active", { quiet = true }))
+                    or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))))
         )
         if hasCorroboratedChapter then
             nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
@@ -889,6 +891,17 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._guideWorldMarchSent = true
                 tracker.worldMarchDispatched = false
             end
+            if tracker.lastCityOpsAction == "radial_training_busy" then
+                -- Wave 56.100 (Ops Wave 65 / mumu2_20261209_171117_ff8f): Centered busy barracks radial dismissed via
+                -- top snow -> immediately yield `troop_training_busy` (`B`) instead of idling into `no_action_yield` (`D`)!
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.resetStagnation()
+                if returnState then
+                    return maybeYield(r, "troop_training_busy")
+                end
+                return
+            end
             if tracker.lastCityOpsAction == "radial_speedup_busy" then
                 -- Wave 56.96 (Ops Wave 61 / ISS-5a85aa0f mumu1_20261209_124730_bab1): Centered building radial showed
                 -- `加速` (`btn_building_radial_speedup`) while `speedup.build` is policy-denied/exhausted -> building
@@ -1077,6 +1090,10 @@ function M.register(rt, tracker, anchors, opts)
                 and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) then
                 centerTapTries = centerTapTries + 1
                 tracker.cameraCenteredOnFurnace = false
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
+                tracker._guideAwaitingWorldCard = false
+                tracker._guideWorldSettleTicks = 0
                 r.trace("guide_centered_building_tap", { streak = tracker.streak, attempt = centerTapTries })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -1236,33 +1253,77 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        if returnState and not (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
+        local hasDailyTabActive = anchors.missions_tab_daily_active
+            and r.exists("missions_tab_daily_active", { quiet = true }) or false
+        local hasChapterTabActive = anchors.missions_tab_chapter_active
+            and r.exists("missions_tab_chapter_active", { quiet = true }) or false
+        local onMissionsModal = returnState
+            and not (anchors.modal_wilderness_explore_close_x and r.exists("modal_wilderness_explore_close_x", { quiet = true }))
             and ((anchors.missions_header_daily and r.exists("missions_header_daily", { quiet = true }))
-                or (anchors.missions_tab_daily_active and r.exists("missions_tab_daily_active", { quiet = true }))) then
+                or hasDailyTabActive)
+
+        -- Wave 56.100 (Ops Wave 65 / mumu2_20261209_171117_ff8f R14-R19): Claim any visibly claimable Chapter reward
+        -- BEFORE yielding `missions_modal_handoff` (when NOT on Daily tab), emitting `guide_chapter_claimed` (`S`),
+        -- and still handing off Daily/Growth tabs via `missions_modal_handoff` once no chapter claim CTA remains!
+        if not hasDailyTabActive then
+            local px, py, m = r.find("btn_claim_all_green", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then
+                    chapterMissTicks = 0
+                    r.resetStagnation()
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    r.trace("guide_chapter_claimed", {
+                        anchor = "btn_claim_all_green",
+                        chapterTab = hasChapterTabActive,
+                    })
+                    tracker.tapMatch(r, anchors, "btn_claim_all_green", px, py, m, delay + 350)
+                    return
+                end
+            end
+
+            px, py, m = r.find("btn_claim_green", { quiet = true })
+            if px then
+                if not (tracker.isSameSpot("btn_claim_green", px, py) and tracker.streak >= 4) then
+                    chapterMissTicks = 0
+                    r.resetStagnation()
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    r.trace("guide_chapter_claimed", {
+                        anchor = "btn_claim_green",
+                        chapterTab = hasChapterTabActive,
+                    })
+                    tracker.tapMatch(r, anchors, "btn_claim_green", px, py, m, delay)
+                    return
+                end
+            end
+
+            if hasChapterTabActive and anchors.btn_mission_claim_green then
+                px, py, m = r.find("btn_mission_claim_green", { quiet = true })
+                if px then
+                    if not (tracker.isSameSpot("btn_mission_claim_green", px, py) and tracker.streak >= 4) then
+                        chapterMissTicks = 0
+                        r.resetStagnation()
+                        tracker.speedupsExhausted = false
+                        tracker.newSpeedupsHarvested = true
+                        r.trace("guide_chapter_claimed", {
+                            anchor = "btn_mission_claim_green",
+                            chapterTab = true,
+                        })
+                        tracker.tapMatch(r, anchors, "btn_mission_claim_green", px, py, m, delay)
+                        return
+                    end
+                end
+            end
+        end
+
+        if onMissionsModal then
             chapterMissTicks = 0
             tracker.resetStreak()
             return maybeYield(r, "missions_modal_handoff")
         end
 
-        local px, py, m = r.find("btn_claim_all_green", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_claim_all_green", px, py) and tracker.streak >= 3) then
-                chapterMissTicks = 0
-                tracker.tapMatch(r, anchors, "btn_claim_all_green", px, py, m, delay + 350)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_claim_green", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_claim_green", px, py) and tracker.streak >= 4) then
-                chapterMissTicks = 0
-                tracker.tapMatch(r, anchors, "btn_claim_green", px, py, m, delay)
-                return
-            end
-        end
-
-        px, py, m = r.find("btn_goto_blue", { quiet = true })
+        local px, py, m = r.find("btn_goto_blue", { quiet = true })
         if px then
             chapterMissTicks = 0
             tracker.tapMatch(r, anchors, "btn_goto_blue", px, py, m, delay + 450)

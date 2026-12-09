@@ -1064,7 +1064,13 @@ function M.register(rt, tracker, anchors, opts)
                 }
                 local qaExtraLocks = {
                     accel_ops = { "accel_ops_done_ts", "accel_last_done_ts", "accel_last_empty_ts", "accel_last_policy_denied_ts" },
-                    intel = { "intel_empty_until_ts", "intel_cleared_until_ts", "intel_stamina_low_until_ts", "intel_march_confirm_blocked_until_ts" },
+                    intel = {
+                        "intel_empty_until_ts",
+                        "intel_cleared_until_ts",
+                        "intel_stamina_low_until_ts",
+                        "intel_march_confirm_blocked_until_ts",
+                        "intel_march_queue_full_streak",
+                    },
                     research = {
                         "research_busy_until_ts",
                         "research_busy_streak",
@@ -1086,6 +1092,8 @@ function M.register(rt, tracker, anchors, opts)
                         "construction_busy_until_ts",
                         "construction_busy_streak",
                         "furnace_prereq_troops_hold_until_ts",
+                        "furnace_prereq_training_busy_until_ts",
+                        "furnace_prereq_training_busy_streak",
                     },
                     troops = {
                         "troops_busy_until_ts",
@@ -1241,9 +1249,21 @@ function M.register(rt, tracker, anchors, opts)
         CONSTRUCTION_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
         RESEARCH_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
         TROOPS_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1500, 1800 },
+        FURNACE_PREREQ_TRAINING_BUSY_SCHEDULE_DENIED = { 300, 600, 900, 1200 },
+        INTEL_MARCH_QUEUE_FULL_SCHEDULE = { 600, 900, 1200, 1500 },
         QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
     }
+    w62.isFurnacePrereqTrainingBusyLocked = function(r)
+        local untilTs = tonumber(nav.persistGet(r or rt, "furnace_prereq_training_busy_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true, math.max(1, math.floor(untilTs - os.time()))
+            end
+            nav.persistDelete(r or rt, "furnace_prereq_training_busy_until_ts")
+        end
+        return false, 0
+    end
     w62.advanceQqDailyEmptyCooldown = function(r)
         local streak = (tonumber(nav.persistGet(r or rt, "qq_daily_empty_streak")) or 0) + 1
         nav.persistSet(r or rt, "qq_daily_empty_streak", streak)
@@ -1328,6 +1348,12 @@ function M.register(rt, tracker, anchors, opts)
         end
         markCooldown("furnace", 75, remSec)
         restoredConstructionBusy = true
+    end
+    do
+        local ptLocked, ptRem = w62.isFurnacePrereqTrainingBusyLocked(rt)
+        if ptLocked and ptRem > 0 then
+            markCooldown("furnace", math.max(75, math.floor(ptRem / 2)), ptRem)
+        end
     end
     local function markConstructionBusy(r, source, customSec, busyOpts)
         busyOpts = busyOpts or {}
@@ -1847,10 +1873,16 @@ function M.register(rt, tracker, anchors, opts)
             end
         end,
         onQueueFull = function(r, sec, reason)
-            -- Wave 56.76 + Wave 56.80 (ISS-a9331f6c / ISS-6e563a29): Persist real >=480s march_queue_full busy-lock
-            -- cooldown across BOTH `intel` and `gather`, and align `intel`'s persisted cooldown to `targetUntil`
-            -- (not stale 1500s from `dispatchTo`) so `intel` wakes as soon as a march slot frees up!
-            local cdSec = math.max(480, tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 480))
+            -- Wave 56.76 + Wave 56.80 + Wave 56.100 (Ops Wave 65): Persist escalating `intel_march_queue_full_streak`
+            -- (`600->900->1200->1500s`) across BOTH `intel` and `gather`, aligned to `lockUntil` (not stale 1500s
+            -- from `dispatchTo`), resetting immediately on any productive Intel claim/dispatch!
+            local schedSec, streak = advanceBusyStreak(
+                r,
+                "intel_march_queue_full_streak",
+                w62.INTEL_MARCH_QUEUE_FULL_SCHEDULE,
+                false
+            )
+            local cdSec = math.max(480, schedSec, tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 480))
             local targetUntil = os.time() + cdSec
             local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
             local lockUntil = math.max(targetUntil, prevUntil)
@@ -1867,10 +1899,17 @@ function M.register(rt, tracker, anchors, opts)
                 nav.persistDelete(r, "guide_intel_handoff_ts")
                 markCooldown("guide", math.max(120, math.floor(math.min(cdSec, 480) / 2)), math.min(cdSec, 480))
             end
-            r.trace("intel_march_queue_full_cooldown", { reason = reason or "march_queue_full", cooldownSec = cdSec })
+            r.trace("intel_march_queue_full_cooldown", {
+                reason = reason or "march_queue_full",
+                cooldownSec = cdSec,
+                streak = streak,
+            })
         end,
         onFinish = function(r, reason, meta)
             if type(meta) ~= "table" then return end
+            if (meta.dispatched or 0) > 0 or (meta.claimed or 0) > 0 then
+                nav.persistDelete(r, "intel_march_queue_full_streak")
+            end
             -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): Bounded 4-min cooldown when `出征` pops a 2-button
             -- confirmation modal (`modal_exit_game_cancel_orange`, e.g. low troop power while March #1 is out)
             -- without faking `staminaLow` or `allPinsCleared`; also briefly cool `guide` after handoff.
@@ -2261,6 +2300,8 @@ function M.register(rt, tracker, anchors, opts)
                 remainingSec = math.max(0, cur - os.time()),
             })
         end
+        nav.persistDelete(r, "furnace_prereq_training_busy_until_ts")
+        nav.persistDelete(r, "furnace_prereq_training_busy_streak")
     end
 
     -- Wave 56.99 (Ops Wave 64 / mumu2_160530_5385): While Tab 1 (`城镇`) is ALREADY open, if a policy-denied
@@ -2340,7 +2381,9 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistDelete(r, "guide_construction_busy_until_ts")
             w62.clearGuideQuestNeedsBuilder(r)
             resetBusyStreak(r, "construction_busy_streak")
-            clearCooldown("furnace")
+            if not w62.isFurnacePrereqTrainingBusyLocked(r) then
+                clearCooldown("furnace")
+            end
         elseif b1BusyNow then
             clearFurnacePrereqTroopsHold(r, "qq_sync_builder1_busy")
             if caller ~= "furnace" then
@@ -2423,11 +2466,21 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- 3. Live Builder 1 idle red dot on ALREADY-OPEN Tab 1 (`城镇`)
+        -- Wave 56.100 (Ops Wave 65): Skip handing off to `furnace` while `furnace_prereq_training_busy_until_ts` is
+        -- active so `research` never wastes 14 actions panning/reopening for a known-blocked training barracks!
         if caller ~= "furnace" and not tracker._qqHandoffVisited["furnace"]
             and allowFurnaceClimb and not isEmptyLocked("furnace")
             and b1IdleNow then
-            r.trace("qq_open_handoff", { from = caller, to = "furnace", busyReason = busyReason or "" })
-            return sFurnaceClimb
+            local prereqTrainLocked, prereqTrainRem = w62.isFurnacePrereqTrainingBusyLocked(r)
+            if prereqTrainLocked then
+                r.trace("qq_handoff_furnace_prereq_training_skipped", {
+                    from = caller,
+                    remainingSec = prereqTrainRem,
+                })
+            else
+                r.trace("qq_open_handoff", { from = caller, to = "furnace", busyReason = busyReason or "" })
+                return sFurnaceClimb
+            end
         end
 
         -- 4. Live Tab 3 (`日常`) red dot while sidebar is ALREADY open -> sweep Daily red dots WITHOUT closing!
@@ -3416,17 +3469,50 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "prereq_training_busy" then
-                -- Wave 56.89 + Wave 56.91 (Ops Wave 54/56): Builder 1 was confirmed IDLE, blocked only by a prerequisite
-                -- barracks training troops -> clear busy lock, apply 180s retry cooldown, AND persist bounded 1h
-                -- `furnace_prereq_troops_hold_until_ts` so `quick_troops` will NOT re-queue that barracks!
+                -- Wave 56.89 + Wave 56.91 + Wave 56.100 (Ops Wave 54/56/65): Builder 1 was confirmed IDLE, blocked only
+                -- by a prerequisite barracks training troops -> clear construction busy lock, persist bounded 1h
+                -- `furnace_prereq_troops_hold_until_ts` so `quick_troops` will NOT re-queue that barracks, AND persist
+                -- `furnace_prereq_training_busy_until_ts` (escalating `300->600->900->1200s` when `speedup.train`/
+                -- `speedup.build` is policy-denied/exhausted; `180s` when speedups are allowed) gating standby_wake & QQ handoff!
                 nav.persistDelete(r, "construction_busy_until_ts")
                 nav.persistDelete(r, "guide_construction_busy_until_ts")
                 w62.clearGuideQuestNeedsBuilder(r)
                 resetBusyStreak(r, "construction_busy_streak")
                 nav.persistSet(r, "furnace_prereq_troops_hold_until_ts", os.time() + 3600)
                 r.trace("furnace_prereq_troops_hold_set", { holdSec = 3600, reason = "prereq_training_busy" })
-                markCooldown("furnace", 90, 180)
-                r.trace("furnace_prereq_training_busy_cooldown", { cooldownSec = 180, constructionBusy = false })
+                local trainSpAllowed = r and type(r.canSpend) == "function"
+                    and select(1, r.canSpend("speedup.train", {
+                        edgeId = "edge:speedup.train->troop_power",
+                        context = "furnace_climb",
+                    })) or false
+                local buildSpAllowed = r and type(r.canSpend) == "function"
+                    and select(1, r.canSpend("speedup.build", {
+                        edgeId = "edge:speedup.build->building_upgrade",
+                        context = "furnace_climb",
+                    })) or false
+                local policyDenied = (not trainSpAllowed) or (not buildSpAllowed) or (tracker.speedupsExhausted == true)
+                local cdSec, streak
+                if policyDenied then
+                    cdSec, streak = advanceBusyStreak(
+                        r,
+                        "furnace_prereq_training_busy_streak",
+                        w62.FURNACE_PREREQ_TRAINING_BUSY_SCHEDULE_DENIED,
+                        false
+                    )
+                else
+                    streak = (tonumber(nav.persistGet(r, "furnace_prereq_training_busy_streak")) or 0) + 1
+                    nav.persistSet(r, "furnace_prereq_training_busy_streak", streak)
+                    cdSec = 180
+                end
+                nav.persistSet(r, "furnace_prereq_training_busy_until_ts", os.time() + cdSec)
+                markCooldown("furnace", math.max(90, math.floor(cdSec / 2)), cdSec)
+                standbyWokenInSlice["furnace"] = true
+                r.trace("furnace_prereq_training_busy_cooldown", {
+                    cooldownSec = cdSec,
+                    constructionBusy = false,
+                    streak = streak,
+                    policyDenied = policyDenied,
+                })
                 return
             end
             if reason ~= "quick_queue_tab_timeout" and reason ~= "cannot_orient_city" and reason ~= "budget_reached" then
@@ -4770,6 +4856,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 1: Direct Great Furnace / Building progression via Left Quick-Queue Drawer (or centered camera)
         if allowFurnaceClimb and isReady("furnace") and not isConstructionBusyLocked()
+            and not w62.isFurnacePrereqTrainingBusyLocked(r)
             and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
                 or nav.hasQuickQueueTab(r, anchors)
                 or not allowGuide) then
@@ -5101,7 +5188,9 @@ function M.register(rt, tracker, anchors, opts)
 
         -- When Guide & Exploration are on defeat cooldown on low-level accounts without Quick-Queue,
         -- productively climb the Great Furnace / City buildings instead of idling!
-        if allowFurnaceClimb and isReady("furnace") and (exploreDefeatLocked or (not isReady("guide") and not isReady("explore"))) then
+        if allowFurnaceClimb and isReady("furnace") and not isConstructionBusyLocked()
+            and not w62.isFurnacePrereqTrainingBusyLocked(r)
+            and (exploreDefeatLocked or (not isReady("guide") and not isReady("explore"))) then
             return dispatchTo(r, "furnace_post_defeat_growth", sFurnaceClimb, "furnace", 25)
         end
 
@@ -5311,7 +5400,8 @@ function M.register(rt, tracker, anchors, opts)
             consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed
                 and (not guideConstructionBlocked or claimableQuestReward)
                 and (not guideMarchBlocked or claimableQuestReward), guideEligible)
-            consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
+            consider("furnace", allowFurnaceClimb and not constructionBusyLocked
+                and not w62.isFurnacePrereqTrainingBusyLocked(r), furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
             consider("missions", allowDaily and isPolicyModuleEnabled(r, "missions"),
@@ -5384,7 +5474,7 @@ function M.register(rt, tracker, anchors, opts)
                     context = "autoloop",
                 })) or false
             if #candidates == 0 and constructionBusyLocked and standbyTicks >= 12 then
-                if buildSpeedupAllowedNow then
+                if buildSpeedupAllowedNow and not w62.isFurnacePrereqTrainingBusyLocked(r) then
                     consider("furnace", allowFurnaceClimb, furnaceEligible)
                 end
                 if claimableQuestReward then
