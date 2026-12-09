@@ -293,6 +293,43 @@ function M.isWarehouseModalOpen(r, anchors)
     return r.exists("alliance_warehouse_modal_marker", { quiet = true })
 end
 
+-- Wave 56.99 (Ops Wave 64 / ISS-ce9996de #141): Non-deadlocking cross-res `联盟仓库` modal dismiss helper!
+-- On 16:9 / 720x1280, the tall `联盟仓库` modal close `X` sits at `y≈155-161` (above `modal_upgrade_close_x`'s
+-- strictRegion `[195..365]` at 720p), while `modal_get_more_close_x` & `mobilization_milestone_modal_close_x`
+-- match both 720p (`(661,171)`) and 20:9 (`(1323,731)`) at `score=1.0`. NEVER ignore a missed `tapAnchor`!
+function M.dismissWarehouseModal(r, anchors, tracker, delayMs, opts)
+    opts = opts or {}
+    local afterMs = (tonumber(delayMs) or (tracker and tracker.actionDelayMs) or 650) + 400
+    if not opts.forceKeyBack then
+        for _, closeAnchor in ipairs({
+            "modal_get_more_close_x",
+            "mobilization_milestone_modal_close_x",
+            "modal_upgrade_close_x",
+        }) do
+            if anchors and anchors[closeAnchor]
+                and r.tapAnchor(closeAnchor, { quiet = true, afterMs = afterMs }) then
+                r.resetStagnation()
+                return true, closeAnchor
+            end
+        end
+        if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
+            r.resetStagnation()
+            r.trace("alliance_warehouse_close_fallback", {
+                via = "try_back_or_close",
+                tries = opts.tries or 1,
+            })
+            return true, "try_back_or_close"
+        end
+    end
+    r.key("back", { afterMs = afterMs + 50 })
+    r.resetStagnation()
+    r.trace("alliance_warehouse_close_fallback", {
+        via = opts.forceKeyBack and "key_back_retry" or "key_back",
+        tries = opts.tries or 1,
+    })
+    return true, "key_back"
+end
+
 local function isApplyCooldownReady(r)
     local lastTs = tonumber(nav.persistGet(r, "alliance_apply_ts")) or 0
     return (os.time() - lastTs) >= APPLY_COOLDOWN_SEC
@@ -386,8 +423,8 @@ function M.stepTerritoryWarehouse(r, anchors, tracker, state, opts)
             r.markModuleCondition("alliance.territory_warehouse", "empty_backoff", { cooldownSec = whCdSec })
         end
         r.trace("alliance_warehouse_empty", { inWarehouse = inWarehouse })
-        if inWarehouse and anchors.modal_upgrade_close_x then
-            r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delayMs + 400 })
+        if inWarehouse then
+            M.dismissWarehouseModal(r, anchors, tracker, delayMs)
         end
         return "empty", "warehouse_empty"
     end
@@ -532,6 +569,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         warehouseOpened = false,
         warehouseClaimed = false,
         warehouseDone = false,
+        warehouseCloseTries = 0,
         shopChecked = false,
         shopOpened = false,
         shopDone = false,
@@ -579,6 +617,7 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         st.warehouseOpened = false
         st.warehouseClaimed = false
         st.warehouseDone = false
+        st.warehouseCloseTries = 0
         st.shopChecked = false
         st.shopOpened = false
         st.shopDone = false
@@ -876,10 +915,19 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
                     end
                 end
             end
-            if M.isWarehouseModalOpen(r, anchors) and anchors.modal_upgrade_close_x then
-                r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 })
+            if M.isWarehouseModalOpen(r, anchors) then
+                st.warehouseCloseTries = (st.warehouseCloseTries or 0) + 1
+                if st.warehouseCloseTries >= 5 then
+                    st.exitTicks = 0
+                    return sExit
+                end
+                M.dismissWarehouseModal(r, anchors, tracker, delay, {
+                    forceKeyBack = st.warehouseCloseTries >= 3,
+                    tries = st.warehouseCloseTries,
+                })
                 return
             end
+            st.warehouseCloseTries = 0
             if nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "alliance_territory_done" }) then
                 markCond(r, "alliance.territory_warehouse", "full_complete", { cooldownSec = warehouseCooldownSec })
                 closeSubflow(r, "alliance:warehouse", {
@@ -1401,6 +1449,31 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         st.waitTicks = st.waitTicks + 1
         r.heartbeat("daily_alliance_wait")
+        -- Wave 56.99 (Ops Wave 64 / mumu2 1d64 & 242c): If `alliance:warehouse` opened Territory (`st.territoryOpened`)
+        -- and Territory/Warehouse markers fail to match within 6 wait ticks, ALWAYS persist 12h `alliance_warehouse_ts`
+        -- + `cond_cd:alliance.territory_warehouse`, mark `st.warehouseDone = true`, emit `alliance_warehouse_timeout_backoff`,
+        -- and close `alliance:warehouse` cleanly so `hasAnyDueSubflow()` NEVER loops forever on `warehouse_window_due`!
+        if st.territoryOpened and not st.warehouseDone and st.waitTicks >= 6 then
+            st.warehouseDone = true
+            nav.persistSet(r, "alliance_warehouse_ts", os.time())
+            markCond(r, "alliance.territory_warehouse", "territory_wait_timeout", { cooldownSec = warehouseCooldownSec })
+            r.trace("alliance_warehouse_timeout_backoff", {
+                waitTicks = st.waitTicks,
+                cooldownSec = warehouseCooldownSec,
+                reason = "territory_wait_timeout",
+            })
+            closeSubflow(r, "alliance:warehouse", {
+                outcome = "standby",
+                count = 0,
+                reason = "territory_wait_timeout",
+            })
+            if summary and summary.allianceStatus == "skipped" then
+                summary.allianceStatus = "visited"
+            end
+            r.trace("daily_alliance_status", { status = "visited" })
+            st.exitTicks = 0
+            return sExit
+        end
         if st.waitTicks >= 10 then
             if summary and summary.allianceStatus == "skipped" then
                 summary.allianceStatus = "visited"
@@ -1423,6 +1496,12 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
         if st.exitLoops == 10 then
             r.key("back", { afterMs = delay + 450 })
+            return
+        end
+
+        if M.isWarehouseModalOpen(r, anchors) then
+            M.dismissWarehouseModal(r, anchors, tracker, delay, { tries = st.exitLoops })
+            st.exitTicks = 0
             return
         end
 
@@ -1766,8 +1845,8 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if M.isWarehouseModalOpen(r, anchors) and anchors.modal_upgrade_close_x
-            and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
+        if M.isWarehouseModalOpen(r, anchors) then
+            M.dismissWarehouseModal(r, anchors, tracker, delay)
             return
         end
 

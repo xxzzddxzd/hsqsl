@@ -116,7 +116,7 @@
               "mainColor": "0x4FA5FC",
               "offsets": "-217|-32|0xDAE6F6,-318|9|0xDAE6F6,-352|41|0xFFB80F,217|54|0x4FA5FC,-108|54|0x4FA5FC,108|-10|0x64B0FC,54|54|0x4FA5FC,-217|43|0x4FA5FC",
               "x": 1030,
-              "y": 2040
+              "y": 2360
             }
           ]
         },
@@ -268,7 +268,7 @@
               "mainColor": "0x4FA5FC",
               "offsets": "-217|-32|0xDAE6F6,-318|9|0xDAE6F6,-352|41|0xFFB80F,217|54|0x4FA5FC,-108|54|0x4FA5FC,108|-10|0x64B0FC,54|54|0x4FA5FC,-217|43|0x4FA5FC",
               "x": 1030,
-              "y": 2040
+              "y": 2360
             }
           ]
         },
@@ -606,7 +606,7 @@
       "expectContainsTrace": [
         "city_ops_prereq_goto",
         "furnace_climb_select_building",
-        "furnace_climb_radial_upgrade",
+        "btn_building_radial_upgrade",
         "city_ops_building_upgrade",
         "furnace_prereq_troops_hold_cleared"
       ],
@@ -664,7 +664,7 @@
               "mainColor": "0x4FA5FC",
               "offsets": "-217|-32|0xDAE6F6,-318|9|0xDAE6F6,-352|41|0xFFB80F,217|54|0x4FA5FC,-108|54|0x4FA5FC,108|-10|0x64B0FC,54|54|0x4FA5FC,-217|43|0x4FA5FC",
               "x": 1030,
-              "y": 2040
+              "y": 2360
             }
           ]
         },

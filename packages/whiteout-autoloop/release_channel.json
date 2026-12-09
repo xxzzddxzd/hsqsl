@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.98",
-  "previousVersion": "1.50.97",
-  "verifiedRunId": "mumu2_20261209_153533_2a75",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 63 (v1.50.98) verified on mumu2 720x1280: 2-cycle autoloop mumu2_20261209_153533_2a75 (85 rounds, 62 actions, 0 issues, 0 spend, 18875 diamonds unchanged) + direct live solo intel repro mumu2_20261209_154022_fbfa (modal_exit_game_cancel_orange -> intel_march_deploy_confirm_blocked rollback=true, 0 period-2 bounce, SUCC_EXIT, 0 spend)",
-  "promotedAt": "2026-12-09T15:44:43.149Z",
+  "promotedVersion": "1.50.99",
+  "previousVersion": "1.50.98",
+  "verifiedRunId": "phone_20261209_170027_fd6d",
+  "verifiedBy": "",
+  "qaNotes": "",
+  "promotedAt": "2026-12-09T17:06:34.263Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.79",
-      "previousVersion": "1.50.78",
-      "verifiedRunId": "phone_20261208_050415_f5eb",
-      "verifiedBy": "l2-qa",
-      "qaNotes": "Ops Wave 44 v1.50.79 3-device independent L2 QA PASS: phone (phone_20261208_050415_f5eb, 35659->35669 +10, 0 issues, P0 ISS-3ad1173b resolved), mumu1 (mumu1_20261208_050436_7a83 + mumu1_20261208_051101_657c, 8938->8938 delta 0, 0 issues, ISS-a715c8c2 & ISS-85253521 resolved), mumu2 (mumu2_20261208_051645_25ac, 13374->13374 delta 0, 0 issues, ISS-ca2c20a3/#98 & ISS-0f8fdb46/#99 resolved). speedupsUsed=0, paidRailTaps=0 across all 3 devices.",
-      "promotedAt": "2026-12-08T05:23:22.605Z"
-    },
     {
       "action": "promote",
       "version": "1.50.80",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 63 (v1.50.98) verified on mumu2 720x1280: 2-cycle autoloop mumu2_20261209_153533_2a75 (85 rounds, 62 actions, 0 issues, 0 spend, 18875 diamonds unchanged) + direct live solo intel repro mumu2_20261209_154022_fbfa (modal_exit_game_cancel_orange -> intel_march_deploy_confirm_blocked rollback=true, 0 period-2 bounce, SUCC_EXIT, 0 spend)",
       "promotedAt": "2026-12-09T15:44:43.149Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.99",
+      "previousVersion": "1.50.98",
+      "verifiedRunId": "phone_20261209_170027_fd6d",
+      "verifiedBy": "",
+      "qaNotes": "",
+      "promotedAt": "2026-12-09T17:06:34.263Z"
     }
   ]
 }

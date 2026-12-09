@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.98（Wave 56.98 Ops Wave 63：mumu2:ISS-0bfb3b36 #140 行军出征二次确认弹窗二周期循环全链路根治，覆盖 common_nav 全局触发源归因 + mod_intel / shared_march / mod_gather / mod_city_ops / mod_guide 假派兵回滚与 240s 冷却 + mod_autoloop 确认阻塞门控/QA 清理与 standby_wake 晚切片防误发；523 锚点、50/50 套件 334/334 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.98",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.99（Wave 56.99 Ops Wave 64：情报暴风雪 hud_world_btn 2 拍重试与非空 world_switch_busy + 三队列忙锁连击防清零/禁加速升频（600→2400s/1800s）/Tab-1 临期忙锁续期 + mumu2 联盟领地仓库 720p 锚点适配（8/8 TP, 0/1,910 FP）、6 拍超时 12h 落盘退避与 ISS-ce9996de #141 防死锁关窗 M.dismissWarehouseModal + qq_daily_sweep 主题子屏内联关闭与 900→1800→3600s 退避 + 采集满队 2.5x/1500s 上限与战败空英雄守卫；523 锚点、51/51 套件 347/347 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.99",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.98（Wave 56.98 Ops Wave 63 candidate：mumu2:ISS-0bfb3b36 #140 出征确认弹窗防循环全链路根治 + standby_wake 晚切片防误发，523 锚点，50/50 套件 334/334 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 63 (v1.50.98): (1) Primary mumu2:ISS-0bfb3b36 (#140): common_nav global interrupt attributes modal_exit_game_cancel_orange LEFT orange cancel to triggerAnchor=tracker.lastName and flags tracker.marchDeployConfirmDismisses/lastMarchConfirmAnchor whenever preceded by btn_world_march_deploy_blue or btn_world_gather_deploy_blue (zero-spend fail-closed, never touching right blue button, normal exit-game dialogs unaffected); (2) mod_intel rolls back phantom dispatched/tasksDone, immediately persists intel_march_confirm_blocked_until_ts (+240s), emits intel_march_deploy_confirm_blocked + intel_march_deploy_confirm_cooldown, exits via back arrow without faking staminaLow/allPinsCleared; mod_autoloop honors isIntelMarchConfirmBlocked() across gather deferral, priority_2e, qq_daily, guide intel_handoff, and standby_wake, and clears via qaExtraLocks.intel; (3) shared_march + mod_gather + mod_city_ops + mod_guide handle confirm_blocked with phantom dispatch rollback, clean back-arrow exit, and 240s confirm cooldown; (4) standby_wake short-circuits checkIntelLateSlice when intel is already empty-locked/stamina-low/confirm-blocked/cooling/woken. 523 anchors, 50/50 suites 334/334 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.99（Wave 56.99 Ops Wave 64 candidate：情报暴风雪重试 + 三队列忙锁连击修复与升频/续期 + 联盟领地仓库 720p 锚点/超时退避/ISS-ce9996de 防死锁关窗 + 快捷日常内联退屏与退避 + 采集 2.5x/1500s 与战败空英雄守卫，523 锚点，51/51 套件 347/347 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 64 (v1.50.99): (1) mod_intel adds 2-tick hud_world_btn blizzard retry (intel_world_btn_retry) and non-empty world_switch_busy exit (60s intel_world_switch_busy_cooldown, no bogus 1500s empty backoff); (2) mod_autoloop fixes double-reset busy-streak wipe across autoloop_hub (*_busy_streak_preserved), raises ONLY policy-denied busy schedules (600->900->1200->1800->2400s for construction/research, 600->900->1200->1500->1800s for troops; allowed schedules unchanged), and adds open Tab-1 <300s expiring denied sibling busy refresh (qq_sync_sibling_busy_refresh, no streak bump); (3) mod_alliance persists 12h alliance_warehouse_ts + cond_cd:alliance.territory_warehouse on waitTicks>=6 (territory_wait_timeout), widens 720p-safe alliance_territory_screen_marker (y1=760,y2=1250) and btn_alliance_territory_warehouse (y1=470) verified 8/8 TP 0/1910 FP, and fixes ISS-ce9996de (#141) via shared non-deadlocking M.dismissWarehouseModal (modal_get_more_close_x -> mobilization_milestone_modal_close_x -> modal_upgrade_close_x -> tryBackOrClose -> key:back, matching 720p (661,171) & 20:9 (1323,731) at score=1.0) across stepTerritoryWarehouse, sAction, sExit, solo exit, and autoloop_hub cooling fallback; (4) qq_daily_sweep replaces 300s empty cooldown with persisted qq_daily_empty_streak (900->1800->3600s, cleared on claim/handoff/QA clear) and inline themed-subscreen dismissal (unhandled_themed_subscreen); (5) mod_gather raises march_queue_full cap to 2.5x/1500s and mod_autoloop gates postDefeatHeroCheck on isReady(hero_recruit). 523 anchors, 51/51 suites 347/347 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1607,7 +1607,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796830118163,
+    "verifiedAt": 1796835016216,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1616,15 +1616,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1408508,
-      "uncompactedBytes": 2397561,
-      "savedBytes": 989053,
-      "savedPct": 41.25,
-      "jsonPayloadBytes": 1409511,
+      "rawBytes": 1417201,
+      "uncompactedBytes": 2415647,
+      "savedBytes": 998446,
+      "savedPct": 41.33,
+      "jsonPayloadBytes": 1418208,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 67.21,
+      "utilizationPct": 67.63,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1656,9 +1656,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261209_153533_2a75",
-    "promotedAt": "2026-12-09T15:44:43.149Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 63 (v1.50.98) verified on mumu2 720x1280: 2-cycle autoloop mumu2_20261209_153533_2a75 (85 rounds, 62 actions, 0 issues, 0 spend, 18875 diamonds unchanged) + direct live solo intel repro mumu2_20261209_154022_fbfa (modal_exit_game_cancel_orange -> intel_march_deploy_confirm_blocked rollback=true, 0 period-2 bounce, SUCC_EXIT, 0 spend)"
+    "verifiedRunId": "phone_20261209_170027_fd6d",
+    "promotedAt": "2026-12-09T17:06:34.263Z",
+    "promotedBy": "",
+    "qaNotes": ""
   }
 }

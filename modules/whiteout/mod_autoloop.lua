@@ -1118,7 +1118,7 @@ function M.register(rt, tracker, anchors, opts)
                     mobilization = { "mobilization_done_ts", "mobilization_cooldown_sec" },
                     rank = { "rank_done_ts" },
                     store = { "store_last_done_ts" },
-                    qq_daily = { "qq_daily_checked_until_ts" },
+                    qq_daily = { "qq_daily_checked_until_ts", "qq_daily_empty_streak" },
                     survivors = { "al_cd_survivors_arrive" },
                     auto_rally = { "auto_rally_enabled_ts" },
                     trap_joy = { "trap_joy_done_ts" },
@@ -1235,12 +1235,24 @@ function M.register(rt, tracker, anchors, opts)
     local CONSTRUCTION_BUSY_SCHEDULE = { 360, 540, 720 }
     local RESEARCH_BUSY_SCHEDULE = { 300, 480, 600 }
     local TROOPS_BUSY_SCHEDULE = { 300, 480, 600 }
+    -- Wave 56.99 (Ops Wave 64): Raise ONLY policy-denied busy schedules (speedup-allowed schedules above stay 100% unchanged!)
+    -- and add escalating 0-claim backoff for `qq_daily_sweep` (`900->1800->3600s`, resets immediately on claim or handoff).
     local w62 = {
-        CONSTRUCTION_BUSY_SCHEDULE_DENIED = { 360, 540, 720, 1200, 1800 },
-        RESEARCH_BUSY_SCHEDULE_DENIED = { 300, 480, 720, 1200, 1800 },
-        TROOPS_BUSY_SCHEDULE_DENIED = { 300, 480, 720, 1080, 1500 },
+        CONSTRUCTION_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
+        RESEARCH_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
+        TROOPS_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1500, 1800 },
+        QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
     }
+    w62.advanceQqDailyEmptyCooldown = function(r)
+        local streak = (tonumber(nav.persistGet(r or rt, "qq_daily_empty_streak")) or 0) + 1
+        nav.persistSet(r or rt, "qq_daily_empty_streak", streak)
+        local sched = w62.QQ_DAILY_EMPTY_SCHEDULE
+        return sched[math.min(streak, #sched)] or 900, streak
+    end
+    w62.resetQqDailyEmptyStreak = function(r)
+        nav.persistDelete(r or rt, "qq_daily_empty_streak")
+    end
     w62.isGuideQuestNeedsBuilder = function()
         local untilTs = tonumber(nav.persistGet(rt, "guide_quest_needs_builder_until_ts"))
         if type(untilTs) == "number" then
@@ -1589,15 +1601,31 @@ function M.register(rt, tracker, anchors, opts)
         if lastTs <= 0 then return true end
         return (os.time() - lastTs) >= chestCdSec
     end
-    local function armPostDefeatHeroCheck()
-        -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75): NEVER bypass an active `hero` empty-visit backoff lock,
-        -- and NEVER re-arm `postDefeatHeroCheck` across slice restarts for an explore defeat already checked!
+    local function armPostDefeatHeroCheck(r)
+        -- Wave 56.17 (ISS-998ad7e7 / ISS-c53b2d75) + Wave 56.99 (Ops Wave 64): NEVER bypass an active `hero`
+        -- empty-visit backoff lock, NEVER re-arm `postDefeatHeroCheck` across slice restarts for an explore defeat
+        -- already checked, and ONLY arm when `isReady("hero_recruit")` (so a recruit key/free pull may exist)
+        -- instead of forcing a guaranteed `hero_all_capped_or_empty` visit when recruit is cooling!
         if isEmptyLocked("hero") then
             return false
         end
-        local defeatTs = tonumber(nav.persistGet(rt, "explore_defeat_until_ts"))
-        local checkedTs = tonumber(nav.persistGet(rt, "post_defeat_hero_checked_ts"))
+        local defeatTs = tonumber(nav.persistGet(r or rt, "explore_defeat_until_ts"))
+        local checkedTs = tonumber(nav.persistGet(r or rt, "post_defeat_hero_checked_ts"))
         if defeatTs ~= nil and checkedTs == defeatTs then
+            return false
+        end
+        if not isReady("hero_recruit") then
+            if type(defeatTs) == "number" then
+                nav.persistSet(r or rt, "post_defeat_hero_checked_ts", defeatTs)
+            end
+            tracker.postDefeatHeroCheck = false
+            local tr = r or rt
+            if tr and type(tr.trace) == "function" then
+                tr.trace("post_defeat_hero_check_skipped", {
+                    reason = "hero_recruit_cooling",
+                    source = r and "arm" or "restore",
+                })
+            end
             return false
         end
         clearCooldown("hero")
@@ -1653,7 +1681,7 @@ function M.register(rt, tracker, anchors, opts)
         if isGuideExploreBlocked() then
             markCooldown("guide", guideDefeatCooldownRounds, math.min(math.max(180, remSec), 1800))
         end
-        armPostDefeatHeroCheck()
+        armPostDefeatHeroCheck(r)
         summary.exploreDefeats = (summary.exploreDefeats or 0) + 1
         tracker.exploreDefeated = false
         tracker.inExploreCombat = false
@@ -1864,6 +1892,17 @@ function M.register(rt, tracker, anchors, opts)
                     dispatched = meta.dispatched or 0,
                     claimed = meta.claimed or 0,
                 })
+                return
+            end
+            -- Wave 56.99 (Ops Wave 64 / mumu2_20261209_160010_ea8a): Persistent `hud_world_btn` occlusion on City HUD
+            -- exits as non-empty `world_switch_busy` with a short bounded 60s cooldown (NO 1500s empty-visit backoff!).
+            if reason == "world_switch_busy" then
+                local cdSec = 60
+                cooldowns["intel"] = currentRound() + 30
+                if persistCooldowns then
+                    setPersistedCooldown("intel", os.time() + cdSec)
+                end
+                r.trace("intel_world_switch_busy_cooldown", { cooldownSec = cdSec })
                 return
             end
             nav.persistDelete(r, "intel_march_confirm_blocked_until_ts")
@@ -2224,6 +2263,63 @@ function M.register(rt, tracker, anchors, opts)
         end
     end
 
+    -- Wave 56.99 (Ops Wave 64 / mumu2_160530_5385): While Tab 1 (`城镇`) is ALREADY open, if a policy-denied
+    -- sibling queue is visibly busy and its existing busy lock has < 300s remaining, extend its busy lock & cooldown
+    -- to at least the current denied floor (600s) WITHOUT incrementing streak so it doesn't bounce Quick-Queue 30s later!
+    w62.refreshDeniedSiblingBusyLock = function(r, kind, caller)
+        local spNode, spEdge, spCtx, untilKey, streakKey, sched, modKey
+        if kind == "furnace" then
+            spNode, spEdge, spCtx = "speedup.build", "edge:speedup.build->building_upgrade", "furnace_climb"
+            untilKey, streakKey, sched, modKey = "construction_busy_until_ts", "construction_busy_streak", w62.CONSTRUCTION_BUSY_SCHEDULE_DENIED, "furnace"
+        elseif kind == "troops" then
+            spNode, spEdge, spCtx = "speedup.train", "edge:speedup.train->troop_power", "quick_troops"
+            untilKey, streakKey, sched, modKey = "troops_busy_until_ts", "troops_busy_streak", w62.TROOPS_BUSY_SCHEDULE_DENIED, "troops"
+        elseif kind == "research" then
+            spNode, spEdge, spCtx = "speedup.research", "edge:speedup.research->tech_research", "research"
+            untilKey, streakKey, sched, modKey = "research_busy_until_ts", "research_busy_streak", w62.RESEARCH_BUSY_SCHEDULE_DENIED, "research"
+        else
+            return false
+        end
+        local spAllowed = r and type(r.canSpend) == "function"
+            and select(1, r.canSpend(spNode, { edgeId = spEdge, context = spCtx })) or false
+        local spDenied = (not spAllowed) or (tracker.speedupsExhausted == true)
+        if not spDenied then
+            return false
+        end
+        local nowTs = os.time()
+        local curUntil = tonumber(nav.persistGet(r, untilKey)) or 0
+        local remSec = math.max(0, curUntil - nowTs)
+        if remSec >= 300 then
+            return false
+        end
+        local curStreak = math.max(1, tonumber(nav.persistGet(r, streakKey)) or 1)
+        local targetSec = math.max(600, sched[math.min(curStreak, #sched)] or 600)
+        local targetUntil = nowTs + targetSec
+        if targetUntil > curUntil then
+            nav.persistSet(r, untilKey, targetUntil)
+        end
+        if kind == "furnace" and w62.isGuideQuestNeedsBuilder() and not (r and hasVisibleClaimableQuestReward(r)) then
+            local prevGuideUntil = tonumber(nav.persistGet(r, "guide_construction_busy_until_ts")) or 0
+            if targetUntil > prevGuideUntil then
+                nav.persistSet(r, "guide_construction_busy_until_ts", targetUntil)
+            end
+            markCooldown("guide", math.max(75, math.floor(targetSec / 2)), targetSec)
+        end
+        markCooldown(modKey, math.max(90, math.floor(targetSec / 2)), targetSec)
+        standbyWokenInSlice[modKey] = true
+        if r then
+            r.trace("qq_sync_sibling_busy_refresh", {
+                sibling = kind,
+                from = caller or "unknown",
+                prevRemainingSec = remSec,
+                cooldownSec = targetSec,
+                streak = curStreak,
+                policyDenied = true,
+            })
+        end
+        return true
+    end
+
     local function inspectOpenQuickQueueHandoff(r, caller, busyReason)
         if not nav.isQuickQueueOpen(r, anchors) or not nav.isQuickQueueCityTabActive(r, anchors) then
             return nil
@@ -2235,10 +2331,10 @@ function M.register(rt, tracker, anchors, opts)
         local b1BusyNow = (b1State == "busy")
         local b1IdleNow = (b1State == "idle")
 
-        -- Wave 56.84 + Wave 56.86 (Ops Wave 49/51): Full 3-Queue Cross-Sync & Immediate Idle Clear on ALREADY-OPEN Tab 1 (`城镇`)!
+        -- Wave 56.84 + Wave 56.86 + Wave 56.99: Full 3-Queue Cross-Sync & Immediate Idle Clear on ALREADY-OPEN Tab 1 (`城镇`)!
         -- When Builder 1 is truly IDLE (progress bar absent + idle red dot present), immediately clear stale busy lock &
-        -- streak so real upgrades are never delayed; when Builder 1 is BUSY (progress bar present, or busy GO without idle
-        -- red dot) and `speedup.build` is policy-denied/exhausted, persist escalating `construction_busy` (360->540->720s)!
+        -- streak so real upgrades are never delayed; when Builder 1 is BUSY and `speedup.build` is policy-denied/exhausted,
+        -- persist escalating `construction_busy` (or refresh <300s expiring busy lock without artificially bumping streak)!
         if b1IdleNow then
             nav.persistDelete(r, "construction_busy_until_ts")
             nav.persistDelete(r, "guide_construction_busy_until_ts")
@@ -2247,14 +2343,18 @@ function M.register(rt, tracker, anchors, opts)
             clearCooldown("furnace")
         elseif b1BusyNow then
             clearFurnacePrereqTroopsHold(r, "qq_sync_builder1_busy")
-            if caller ~= "furnace" and not isConstructionBusyLocked() then
-                local buildSpAllowed = type(r.canSpend) == "function"
-                    and select(1, r.canSpend("speedup.build", {
-                        edgeId = "edge:speedup.build->building_upgrade",
-                        context = "furnace_climb",
-                    })) or false
-                if (not buildSpAllowed) or tracker.speedupsExhausted then
-                    markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), nil, { useSchedule = true })
+            if caller ~= "furnace" then
+                if not isConstructionBusyLocked() then
+                    local buildSpAllowed = type(r.canSpend) == "function"
+                        and select(1, r.canSpend("speedup.build", {
+                            edgeId = "edge:speedup.build->building_upgrade",
+                            context = "furnace_climb",
+                        })) or false
+                    if (not buildSpAllowed) or tracker.speedupsExhausted then
+                        markConstructionBusy(r, "qq_sync_builder1_busy_" .. tostring(caller), nil, { useSchedule = true })
+                    end
+                else
+                    w62.refreshDeniedSiblingBusyLock(r, "furnace", caller)
                 end
             end
         end
@@ -2287,14 +2387,19 @@ function M.register(rt, tracker, anchors, opts)
                     return sQuickTroopsEnter
                 end
             end
-        elseif caller ~= "troops" and allowTroops and (not troopsActionableNow) and not isTroopsBusyLocked()
+        elseif caller ~= "troops" and allowTroops and (not troopsActionableNow)
             and ((anchors.quick_queue_troop_busy_go and r.exists("quick_queue_troop_busy_go", { quiet = true }))
                 or (nav.isQuickQueueCityTabActive(r, anchors) and (b1BusyNow or b1IdleNow))) then
-            markTroopsBusy(r, "qq_sync_barracks_busy_" .. tostring(caller))
+            if not isTroopsBusyLocked() then
+                markTroopsBusy(r, "qq_sync_barracks_busy_" .. tostring(caller))
+            else
+                w62.refreshDeniedSiblingBusyLock(r, "troops", caller)
+            end
         end
 
         -- 2. Live Academy research idle red dot on ALREADY-OPEN Tab 1 (`城镇`) (skip ONLY if confirmed prereq-locked while Builder 1 busy!)
-        -- Wave 56.85 + Wave 56.86: Sync observed Research BUSY (`300->480->600s`) OR immediately clear busy lock/streak when idle!
+        -- Wave 56.85 + Wave 56.86 + Wave 56.99: Sync observed Research BUSY, refresh <300s expiring policy-denied lock,
+        -- OR immediately clear busy lock/streak when idle!
         local researchIdleNow = anchors.quick_queue_research_idle_go
             and r.exists("quick_queue_research_idle_go", { quiet = true }) or false
         if researchIdleNow then
@@ -2307,10 +2412,14 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
                 return sResearchEnter
             end
-        elseif caller ~= "research" and allowResearch and (not researchIdleNow) and not isResearchBusyLocked()
+        elseif caller ~= "research" and allowResearch and (not researchIdleNow)
             and ((anchors.quick_queue_research_busy_go and r.exists("quick_queue_research_busy_go", { quiet = true }))
                 or (nav.isQuickQueueCityTabActive(r, anchors) and (b1BusyNow or b1IdleNow))) then
-            markResearchBusy(r, "qq_sync_research_busy_" .. tostring(caller))
+            if not isResearchBusyLocked() then
+                markResearchBusy(r, "qq_sync_research_busy_" .. tostring(caller))
+            else
+                w62.refreshDeniedSiblingBusyLock(r, "research", caller)
+            end
         end
 
         -- 3. Live Builder 1 idle red dot on ALREADY-OPEN Tab 1 (`城镇`)
@@ -2447,6 +2556,9 @@ function M.register(rt, tracker, anchors, opts)
         end
         local prevClaims = qqDaily.claims
         resetQqDaily()
+        if prevClaims > 0 then
+            w62.resetQqDailyEmptyStreak(r)
+        end
         local cdSec = prevClaims > 0 and 900 or 300
         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
         r.trace("qq_daily_sweep_done", {
@@ -2560,12 +2672,18 @@ function M.register(rt, tracker, anchors, opts)
                     return sQqDailyEnter
                 end
                 local effectiveClaimed = qqDaily.claims
-                local cdSec = effectiveClaimed > 0 and 900 or 300
+                local cdSec, emptyStreak = 900, 0
+                if effectiveClaimed > 0 then
+                    w62.resetQqDailyEmptyStreak(r)
+                else
+                    cdSec, emptyStreak = w62.advanceQqDailyEmptyCooldown(r)
+                end
                 resetQqDaily()
                 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
                 r.trace("qq_daily_sweep_done", {
                     claimed = effectiveClaimed,
                     cooldownSec = cdSec,
+                    emptyStreak = emptyStreak,
                     reason = effectiveClaimed > 0 and "claimed" or "activity_no_claimable",
                 })
                 return hubState
@@ -2577,6 +2695,7 @@ function M.register(rt, tracker, anchors, opts)
                 and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                     or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
                 local confirmed = math.max(qqDaily.claims, taps)
+                w62.resetQqDailyEmptyStreak(r)
                 resetQqDaily()
                 clearCooldown("explore")
                 nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
@@ -2597,6 +2716,7 @@ function M.register(rt, tracker, anchors, opts)
                     if allowDaily and isPolicyModuleEnabled(r, "missions") and not isEmptyLocked("missions")
                         and hasVisibleMissionClaimAnchor(r, anchors) then
                         local confirmed = math.max(qqDaily.claims, taps)
+                        w62.resetQqDailyEmptyStreak(r)
                         resetQqDaily()
                         clearCooldown("missions")
                         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
@@ -2608,6 +2728,7 @@ function M.register(rt, tracker, anchors, opts)
                     if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_dismiss_empty_missions" }) then
                         nav.tryBackOrClose(r, tracker, { anchors = anchors })
                     end
+                    w62.resetQqDailyEmptyStreak(r)
                     resetQqDaily()
                     nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
                     r.trace("qq_daily_sweep_done", {
@@ -2618,12 +2739,17 @@ function M.register(rt, tracker, anchors, opts)
                     })
                     return hubState
                 end
-                -- Wave 56.92 (Ops Wave 57 / ISS-06162e19 no-phantom-claim guard): If tapping a green todo checkmark
-                -- jumped into an unrecognized subscreen with `<` back arrow (NOT Explore / Missions / 活跃激励 / Warehouse),
-                -- back out cleanly and NEVER log phantom `claimed=1, cooldownSec=900`!
+                -- Wave 56.92 + Wave 56.99 (Ops Wave 57/64 no-phantom-claim + escalating 0-claim backoff): If tapping a
+                -- green todo checkmark jumped into an unrecognized subscreen with `<` back arrow (NOT Explore / Missions /
+                -- 活跃激励 / Warehouse), back out cleanly and escalate 0-claim backoff (900->1800->3600s)!
                 if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
                     local confirmed = qqDaily.claims
-                    local cdSec = confirmed > 0 and 900 or 300
+                    local cdSec, emptyStreak = 900, 0
+                    if confirmed > 0 then
+                        w62.resetQqDailyEmptyStreak(r)
+                    else
+                        cdSec, emptyStreak = w62.advanceQqDailyEmptyCooldown(r)
+                    end
                     tracker.lastQqDailyExitRound = currentRound()
                     if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_dismiss_unhandled_subscreen" }) then
                         r.key("back", { afterMs = delay + 650 })
@@ -2633,7 +2759,50 @@ function M.register(rt, tracker, anchors, opts)
                     r.trace("qq_daily_sweep_done", {
                         claimed = confirmed,
                         cooldownSec = cdSec,
+                        emptyStreak = emptyStreak,
                         reason = confirmed > 0 and "claimed" or "unhandled_todo_subscreen",
+                    })
+                    return hubState
+                end
+                -- Wave 56.99 (Ops Wave 64 / phone 154846..160424): If tapping `btn_qq_daily_todo_claim_green` opened a
+                -- themed subscreen whose back arrow is not `btn_top_left_back_arrow` (and NO City/World HUD marker is
+                -- visible), dismiss it inline via aspect-aware top-left back arrow and escalate 0-claim backoff!
+                local anyHudMarker = (anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }))
+                    or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
+                    or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
+                    or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
+                    or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
+                    or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
+                if not anyHudMarker then
+                    local devW, devH = 0, 0
+                    if type(getScreenSize) == "function" then
+                        devW, devH = getScreenSize()
+                    end
+                    local shortSide = math.min(tonumber(devW) or 0, tonumber(devH) or 0)
+                    local longSide = math.max(tonumber(devW) or 0, tonumber(devH) or 0)
+                    local isTall20x9 = (shortSide > 0 and (longSide / shortSide) >= 1.9)
+                    local backY = isTall20x9 and 205 or 80
+                    local confirmed = qqDaily.claims
+                    local cdSec, emptyStreak = 900, 0
+                    if confirmed > 0 then
+                        w62.resetQqDailyEmptyStreak(r)
+                    else
+                        cdSec, emptyStreak = w62.advanceQqDailyEmptyCooldown(r)
+                    end
+                    tracker.lastQqDailyExitRound = currentRound()
+                    r.tap(92, backY, {
+                        attach = "top_left",
+                        label = "qq_daily_dismiss_themed_subscreen",
+                        afterMs = delay + 450,
+                    })
+                    resetQqDaily()
+                    nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+                    r.trace("qq_daily_sweep_done", {
+                        claimed = confirmed,
+                        cooldownSec = cdSec,
+                        emptyStreak = emptyStreak,
+                        backY = backY,
+                        reason = confirmed > 0 and "claimed" or "unhandled_themed_subscreen",
                     })
                     return hubState
                 end
@@ -2644,12 +2813,18 @@ function M.register(rt, tracker, anchors, opts)
                 summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + (confirmed - qqDaily.claims)
                 r.trace("qq_daily_todo_claimed", { count = confirmed, source = "instant_city_claim" })
             end
-            local cdSec = confirmed > 0 and 900 or 300
+            local cdSec, emptyStreak = 900, 0
+            if confirmed > 0 then
+                w62.resetQqDailyEmptyStreak(r)
+            else
+                cdSec, emptyStreak = w62.advanceQqDailyEmptyCooldown(r)
+            end
             resetQqDaily()
             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
             r.trace("qq_daily_sweep_done", {
                 claimed = confirmed,
                 cooldownSec = cdSec,
+                emptyStreak = emptyStreak,
                 reason = confirmed > 0 and "claimed" or "drawer_open_standby",
             })
             return hubState
@@ -2712,6 +2887,7 @@ function M.register(rt, tracker, anchors, opts)
                 if arenaIconMatched then
                     if allowArena and os.time() >= arenaHandoffUntil then
                         local c = qqDaily.claims
+                        w62.resetQqDailyEmptyStreak(r)
                         resetQqDaily()
                         clearEmptyLock("arena", true)
                         clearCooldown("arena")
@@ -2818,6 +2994,7 @@ function M.register(rt, tracker, anchors, opts)
                     matchedKnownRow = true
                     if allowHero and isPolicyModuleEnabled(r, "hero") and not isEmptyLocked("hero") then
                         local c = qqDaily.claims
+                        w62.resetQqDailyEmptyStreak(r)
                         resetQqDaily()
                         clearCooldown("hero")
                         clearCooldown("hero_recruit")
@@ -2853,6 +3030,7 @@ function M.register(rt, tracker, anchors, opts)
                             and not isIntelStaminaLow()
                             and not isIntelMarchConfirmBlocked() then
                             local c = qqDaily.claims
+                            w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
                             nav.persistDelete(r, "intel_cleared_until_ts")
                             nav.persistDelete(r, "intel_empty_until_ts")
@@ -2882,6 +3060,7 @@ function M.register(rt, tracker, anchors, opts)
                         matchedKnownRow = true
                         if allowArena and os.time() >= arenaHandoffUntil then
                             local c = qqDaily.claims
+                            w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
                             clearEmptyLock("arena", true)
                             clearCooldown("arena")
@@ -2916,6 +3095,7 @@ function M.register(rt, tracker, anchors, opts)
                             and not isPolicyCooldownActive(r, "alliance.tech_donate")
                             and not isEmptyLocked("alliance") then
                             local c = qqDaily.claims
+                            w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
                             clearCooldown("alliance")
                             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
@@ -2959,6 +3139,9 @@ function M.register(rt, tracker, anchors, opts)
         local unhandledRed = qqDaily.sawUnhandledRowRed == true
         local gatedKnownRowRed = qqDaily.sawGatedKnownRowRed == true
         local gatedReason = qqDaily.gatedReason
+        if finalClaimed > 0 then
+            w62.resetQqDailyEmptyStreak(r)
+        end
         local cdSec = finalClaimed > 0 and 900 or 1800
         -- Wave 56.94 (Ops Wave 59 / mumu1 afaa): Emit canonical `daily_standby` when only known gated rows
         -- (`gatedKnownRowRed=true`, `unhandledRowRed=false`) remain, preserving `gatedKnownRowRed` & `gatedReason`
@@ -3299,7 +3482,7 @@ function M.register(rt, tracker, anchors, opts)
                     or exploreDefeatCooldownSec
                 markCooldown("explore", exploreDefeatCooldownRounds, remSec)
                 markCooldown("guide", guideDefeatCooldownRounds, remSec)
-                armPostDefeatHeroCheck()
+                armPostDefeatHeroCheck(r)
                 return
             end
             if reason == "troop_training_busy" then
@@ -3618,10 +3801,19 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.77 (Ops Wave 42 / mumu1 research:tab1): Starting a city building upgrade puts Builder 1 into BUSY
         -- state (it has NOT finished raising Academy level yet); leave `research_prereq_locked_until_ts_v2` intact
         -- until `mod_research.lua` detects `st.builder1Idle` or `summary.researchStarted` increments!
+        -- Wave 56.99 (Ops Wave 64): NEVER wipe freshly-armed `streak=1` busy locks on the very next `autoloop_hub` tick!
+        -- `upgrade_started_speedup_denied` / `research_started` / `troops` onBusy callbacks ALREADY set `streak=1` +
+        -- `*_busy_until_ts`; only reset streak when the corresponding busy lock is NOT already active!
         local curCityUpgrades = summary.cityUpgradesStarted or 0
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
             tracker._prevCityUpgradesStarted = curCityUpgrades
-            resetBusyStreak(r, "construction_busy_streak")
+            if not isConstructionBusyLocked() then
+                resetBusyStreak(r, "construction_busy_streak")
+            else
+                r.trace("construction_busy_streak_preserved", {
+                    streak = tonumber(nav.persistGet(r, "construction_busy_streak")) or 0,
+                })
+            end
             w62.clearGuideQuestNeedsBuilder(r)
             nav.persistSet(r, "research_builder1_was_busy", 1)
             nav.persistDelete(r, "research_academy_jump_streak")
@@ -3630,12 +3822,16 @@ function M.register(rt, tracker, anchors, opts)
         if curResearchYield > (tracker._prevResearchYield or 0) then
             tracker._prevResearchYield = curResearchYield
             clearEmptyLock("research", true)
-            resetBusyStreak(r, "research_busy_streak")
             tracker.researchPrereqLocked = false
             nav.persistDelete(r, "research_prereq_locked_until_ts_v2")
             nav.persistDelete(r, "research_academy_jump_streak")
             if not isResearchBusyLocked() then
+                resetBusyStreak(r, "research_busy_streak")
                 markResearchBusy(r, "research_started", nil, { resetStreak = true })
+            else
+                r.trace("research_busy_streak_preserved", {
+                    streak = tonumber(nav.persistGet(r, "research_busy_streak")) or 0,
+                })
             end
         end
         local curGatherYield = summary.gatherDispatched or 0
@@ -3648,7 +3844,13 @@ function M.register(rt, tracker, anchors, opts)
         if curTroopsYield > (tracker._prevTroopsYield or 0) then
             tracker._prevTroopsYield = curTroopsYield
             clearEmptyLock("troops", true)
-            resetBusyStreak(r, "troops_busy_streak")
+            if not isTroopsBusyLocked() then
+                resetBusyStreak(r, "troops_busy_streak")
+            else
+                r.trace("troops_busy_streak_preserved", {
+                    streak = tonumber(nav.persistGet(r, "troops_busy_streak")) or 0,
+                })
+            end
         end
         local curBagYield = summary.bagItemsUsed or 0
         if curBagYield > (tracker._prevBagYield or 0) then
@@ -4246,6 +4448,9 @@ function M.register(rt, tracker, anchors, opts)
                 or nav.isAllianceTechScreen(r, anchors)
                 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
             return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
+        elseif checkCitySubscreen and not inBuildingDrawer and modAlliance.isWarehouseModalOpen(r, anchors) then
+            modAlliance.dismissWarehouseModal(r, anchors, tracker, tracker.actionDelayMs)
+            return
         end
 
         if checkCitySubscreen and allowMobilization and isPolicyModuleEnabled(r, "mobilization")
@@ -4771,16 +4976,35 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (anti-bounce cooldown on empty recruit!)
-        -- After an Exploration defeat, also allow a one-shot Hero Hall check via `hud_btn_hero` to grow squad power.
-        if allowHero and isPolicyModuleEnabled(r, "hero") and isReady("hero")
-            and ((anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
-                or (tracker.postDefeatHeroCheck and anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))) then
-            local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
-            if tracker.postDefeatHeroCheck and type(defeatTs) == "number" then
-                nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
+        -- Wave 56.99 (Ops Wave 64): After an Exploration defeat, ONLY bypass `signal_hud_hero_red` for
+        -- `postDefeatHeroCheck` when `isReady("hero_recruit")` (so a key/free pull may exist); otherwise mark
+        -- `post_defeat_hero_checked_ts` and skip forcing a guaranteed `hero_all_capped_or_empty` busy-lock visit!
+        if allowHero and isPolicyModuleEnabled(r, "hero") and isReady("hero") then
+            local hasHeroHudRed = anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true })
+            local postDefeatEligible = false
+            if not hasHeroHudRed and tracker.postDefeatHeroCheck then
+                if isReady("hero_recruit") then
+                    postDefeatEligible = (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true })) or false
+                else
+                    local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+                    if type(defeatTs) == "number" then
+                        nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
+                    end
+                    tracker.postDefeatHeroCheck = false
+                    r.trace("post_defeat_hero_check_skipped", {
+                        reason = "hero_recruit_cooling",
+                        source = "priority_2c2",
+                    })
+                end
             end
-            tracker.postDefeatHeroCheck = false
-            return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
+            if hasHeroHudRed or postDefeatEligible then
+                local defeatTs = tonumber(nav.persistGet(r, "explore_defeat_until_ts"))
+                if tracker.postDefeatHeroCheck and type(defeatTs) == "number" then
+                    nav.persistSet(r, "post_defeat_hero_checked_ts", defeatTs)
+                end
+                tracker.postDefeatHeroCheck = false
+                return dispatchTo(r, "hero", sHeroEnter, "hero", 120)
+            end
         end
 
         -- Priority 2d: Regular Events Hub (`常规活动`) & Bag Red Dot (cross-res 20:9 + 16:9/720p!)

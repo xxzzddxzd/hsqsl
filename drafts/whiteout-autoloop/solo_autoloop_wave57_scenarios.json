@@ -781,7 +781,7 @@
     },
     {
       "name": "wave57_qq_daily_unhandled_subscreen_no_phantom_claim_20x9",
-      "description": "Ops Wave 57 (no-phantom-claim guard): tapping btn_qq_daily_todo_claim_green jumps into an unrecognized subscreen with btn_top_left_back_arrow -> closes cleanly via back arrow and emits qq_daily_sweep_done(claimed=0, cooldownSec=300, reason='unhandled_todo_subscreen') instead of phantom claimed=1/900s.",
+      "description": "Ops Wave 57 (updated Ops Wave 64 escalating 0-claim backoff): tapping btn_qq_daily_todo_claim_green jumps into an unrecognized subscreen with btn_top_left_back_arrow -> closes cleanly via back arrow and emits qq_daily_sweep_done(claimed=0, cooldownSec=900, reason='unhandled_todo_subscreen') instead of phantom claimed=1/900s.",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -831,7 +831,7 @@
       "expectNotContainsTrace": ["qq_daily_todo_claimed"],
       "expectTraceFields": [
         { "event": "qq_daily_sweep_done", "field": "claimed", "equals": 0 },
-        { "event": "qq_daily_sweep_done", "field": "cooldownSec", "equals": 300 },
+        { "event": "qq_daily_sweep_done", "field": "cooldownSec", "equals": 900 },
         { "event": "qq_daily_sweep_done", "field": "reason", "equals": "unhandled_todo_subscreen" }
       ],
       "expectMessageContains": "autoloop_cycle_complete",

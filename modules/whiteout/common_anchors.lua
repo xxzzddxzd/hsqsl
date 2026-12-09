@@ -1404,10 +1404,12 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "top_left",
     },
+    -- W56.99 (Ops Wave 64 / mumu2 1d64 & 242c): Widen `y1: 944->760` (and tighten `y2: 1426->1250` eliminating a
+    -- 720p City HUD FP at y=673) for 16:9/720p no-notch shift — verified 8/8 TP (2 phone + 6 mumu2), 0/1,910 FP!
     alliance_territory_screen_marker = {
         mainColor = "0x1A171B",
         offsets = "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E",
-        region = { 434, 944, 976, 1426 },
+        region = { 434, 760, 976, 1250 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
@@ -1416,10 +1418,12 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "top",
     },
+    -- W56.99 (Ops Wave 64 / mumu2 1d64 & 242c): Widen `y1: 634->470` for 16:9/720p no-notch shift (`mumu2` y=288)
+    -- — verified 8/8 TP (2 phone + 6 mumu2, score=1.0), 0/1,910 FP across 1,918 corpus PNGs!
     btn_alliance_territory_warehouse = {
         mainColor = "0x99BDE7",
         offsets = "98|-31|0xFFFFFF,-99|0|0x7090BB,-50|-52|0x98BCE7,73|31|0xDCF5FD,24|0|0x53709C,-50|21|0x98BCE7,49|-52|0x98BCE7",
-        region = { 1089, 634, 1396, 781 },
+        region = { 1089, 470, 1396, 781 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,

@@ -1,0 +1,1322 @@
+{
+  "moduleId": "autoloop_wave64",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": true,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [],
+  "scenarios": [
+    {
+      "name": "wave64_t1a_intel_world_btn_1frame_blizzard_flicker_retries_and_succeeds_720p",
+      "description": "Ops Wave 64 Fix 1A (mumu2_20261209_160010_ea8a Round 4 exact 720x1280 blizzard repro): City HUD matches nav.isInCity via chapter_header_title + hud_btn_explore while hud_world_btn misses for 1 transient blizzard frame -> loop_intel_enter absorbs via intel_world_btn_retry (instead of immediately falling through to sExit!) -> on tick 2 hud_world_btn reappears -> taps intel_switch_to_world -> enters Intel map -> claims completed pin -> returns cleanly with claimed=1 and ZERO intel_empty_visit_backoff!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 1,
+          "maxRounds": 30,
+          "disableSliceIntelBudget": true,
+          "allowIntel": true,
+          "allowGather": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 7,
+      "expectContainsState": ["autoloop_hub", "loop_intel_enter", "loop_intel_map", "loop_intel_exit"],
+      "expectContainsTrace": [
+        "intel_switch_to_world",
+        "intel_open_from_world",
+        "intel_claim_pin",
+        "intel_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "intel_switch_to_world", "field": "attempt", "equals": 1 },
+        { "event": "intel_done", "field": "claimed", "equals": 1 },
+        { "event": "intel_done", "field": "allPinsCleared", "equals": true }
+      ],
+      "expectForbiddenTrace": [
+        "intel_empty_visit_backoff",
+        "intel_world_switch_busy_cooldown"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "advanceAfterTicks": 1,
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "advanceAfterTicks": 1,
+          "matches": [
+            { "mainColor": "0x6988BC", "offsets": "120|-31|0xFFFFFF,-120|16|0x314364,60|23|0x546D99,-120|-31|0xB5B7BB,-60|-8|0x496089", "x": 360, "y": 140 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 659, "y": 1181 },
+            { "mainColor": "0x587FBC", "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF", "x": 667, "y": 960 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 57, "y": 48 },
+            { "mainColor": "0xFDA416", "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28", "x": 552, "y": 42 },
+            { "mainColor": "0x44C129", "offsets": "27|-17|0xFBFEFB,18|-4|0x52BD3A,-4|0|0x35941F,9|0|0x49BD2F,27|17|0xEDE9E0,-4|-4|0x41B527", "x": 360, "y": 540 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 57, "y": 48 },
+            { "mainColor": "0xFDA416", "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28", "x": 552, "y": 42 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 659, "y": 1181 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t1b_intel_world_btn_persistent_miss_world_switch_busy_non_empty_720p",
+      "description": "Ops Wave 64 Fix 1B (persistent hud_world_btn occlusion on 720x1280): City HUD shows chapter_header_title + hud_btn_explore while hud_world_btn stays absent across all 2 retries -> loop_intel_enter sets exitReason='world_switch_busy' -> commits non-empty intel_done (reason='world_switch_busy', claimed=0, dispatched=0, allPinsCleared=false) + bounded 60s intel_world_switch_busy_cooldown with ZERO 1500s intel_empty_visit_backoff!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "disableSliceIntelBudget": true,
+          "allowIntel": true,
+          "allowGather": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMaxTaps": 0,
+      "expectContainsState": ["autoloop_hub", "loop_intel_enter", "loop_intel_exit"],
+      "expectContainsTrace": [
+        "intel_done",
+        "intel_world_switch_busy_cooldown"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "intel_done", "field": "reason", "equals": "world_switch_busy" },
+        { "event": "intel_done", "field": "claimed", "equals": 0 },
+        { "event": "intel_done", "field": "dispatched", "equals": 0 },
+        { "event": "intel_done", "field": "allPinsCleared", "equals": false },
+        { "event": "intel_world_switch_busy_cooldown", "field": "cooldownSec", "equals": 60 }
+      ],
+      "expectForbiddenTrace": [
+        "intel_empty_visit_backoff"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "advanceAfterTicks": 1,
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6988BC", "offsets": "120|-31|0xFFFFFF,-120|16|0x314364,60|23|0x546D99,-120|-31|0xB5B7BB,-60|-8|0x496089", "x": 360, "y": 140 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t2a_research_started_preserves_streak_1_no_hub_wipe_20x9",
+      "description": "Ops Wave 64 Fix 2A + 2B (double-reset streak wipe fix + raised denied schedule): With speedup.research=deny, research starts a tech -> onBusy('research_started') sets research_busy_streak=1 & cooldownSec=600 -> on the VERY NEXT autoloop_hub tick, curResearchYield > prev sees isResearchBusyLocked()==true and PRESERVES research_busy_streak=1 (emits research_busy_streak_preserved { streak=1 }) instead of wiping streak 1->0!",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 2,
+          "maxRounds": 28,
+          "economyPolicy": {
+            "nodes": {
+              "speedup.research": { "d": "deny" }
+            }
+          },
+          "allowResearch": true,
+          "allowFurnaceClimb": false,
+          "allowTroops": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 7,
+      "expectMaxTaps": 8,
+      "expectContainsState": ["autoloop_hub", "loop_research_enter", "loop_research_tree", "loop_research_exit"],
+      "expectContainsTrace": [
+        "research_started",
+        "research_busy_cooldown",
+        "research_busy_streak_preserved"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "research_busy_cooldown", "field": "source", "equals": "research_started" },
+        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 600 },
+        { "event": "research_busy_cooldown", "field": "streak", "equals": 1 },
+        { "event": "research_busy_cooldown", "field": "policyDenied", "equals": true },
+        { "event": "research_busy_streak_preserved", "field": "streak", "equals": 1 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFF1E1F", "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF", "x": 52, "y": 1380 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x0A4C85", "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189", "x": 447, "y": 953 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 157, "y": 884 },
+            { "mainColor": "0xFF1E1F", "offsets": "-23|64|0x4CC6F4,8|64|0x195B83,-30|24|0xFFFFFF,15|8|0xB44853,-38|64|0x278DCD", "x": 820, "y": 2000 }
+          ]
+        },
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 115, "y": 231 },
+            { "mainColor": "0x396FB3", "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7", "x": 93, "y": 561 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 115, "y": 231 },
+            { "mainColor": "0x396FB3", "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7", "x": 93, "y": 561 },
+            { "mainColor": "0x017DC3", "offsets": "-131|25|0xBCDCFD,-136|35|0x0D457D,7|35|0x0D457D,-116|30|0x12365C,-15|35|0x12375D,-121|56|0x0D457D,-7|56|0x0D457D", "x": 783, "y": 1755 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6892CE", "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE", "x": 1310, "y": 870 },
+            { "mainColor": "0x58A9FD", "offsets": "48|53|0x182B44,-96|-8|0x99E2FF,-24|38|0x787878,48|7|0x4693E1,48|30|0x2B6399", "x": 1005, "y": 2310 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 115, "y": 231 },
+            { "mainColor": "0x396FB3", "offsets": "28|-47|0xFBFBFB,-29|-47|0x909FB9,37|-10|0x3364A3,-19|-19|0x677FA8,0|-66|0x3B72B7", "x": 93, "y": 561 },
+            { "mainColor": "0x0975E9", "offsets": "88|-69|0xFBFBFB,-117|-111|0x4FA5FC,-29|-83|0x4C4D4E,-117|0|0x0875E9,29|-83|0x959698,117|0|0x0874E9", "x": 1190, "y": 3040 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 115, "y": 231 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFF1E1F", "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF", "x": 52, "y": 1380 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t2b_research_busy_escalates_streak_1_to_2_900s_when_denied_20x9",
+      "description": "Ops Wave 64 Fix 2A + 2B (follow-up busy escalation after preserved streak=1): With research_busy_streak=1 preserved from research_started, research_busy_until_ts expired (-5s), and speedup.research=deny -> research opens Quick-Queue, observes quick_queue_research_busy_go -> escalates cleanly to streak=2 & cooldownSec=900 (15m)!",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 1,
+          "maxRounds": 16,
+          "economyPolicy": {
+            "nodes": {
+              "speedup.research": { "d": "deny" }
+            }
+          },
+          "seedPersist": {
+            "research_busy_streak": 1,
+            "research_busy_until_ts": { "offsetFromNowSec": -5 }
+          },
+          "allowResearch": true,
+          "allowFurnaceClimb": false,
+          "allowTroops": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub", "loop_research_enter"],
+      "expectContainsTrace": [
+        "research_busy_cooldown"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 900 },
+        { "event": "research_busy_cooldown", "field": "streak", "equals": 2 },
+        { "event": "research_busy_cooldown", "field": "policyDenied", "equals": true }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 720, "y": 339 },
+            { "mainColor": "0xFF1E1F", "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF", "x": 55, "y": 1402 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x0A4C85", "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189", "x": 447, "y": 953 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 157, "y": 884 },
+            { "mainColor": "0x4CC6F5", "offsets": "-82|62|0x0E0E17,27|72|0x485471,-27|31|0xFFFFFF,-41|62|0x2B8DCD,-14|72|0x40B0E6,27|31|0x4DC7F5,14|10|0x4CC6F4", "x": 810, "y": 2000 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 720, "y": 339 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t2c_qq_tab1_sibling_busy_refresh_no_streak_bump_720p",
+      "description": "Ops Wave 64 Fix 2C (mumu2_160530_5385 exact 720x1280 repro): With speedup.research=deny & speedup.train=deny and research_busy_until_ts having only +45s (<300s) remaining (research_busy_streak=1), troops opens Quick-Queue Tab 1, sees BOTH barracks busy AND quick_queue_research_busy_go -> inspectOpenQuickQueueHandoff refreshes research via qq_sync_sibling_busy_refresh (sibling='research', from='troops', cooldownSec=600, streak=1, policyDenied=true) WITHOUT artificially incrementing streak or emitting research_busy_cooldown!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 2,
+          "maxRounds": 18,
+          "economyPolicy": {
+            "nodes": {
+              "speedup.research": { "d": "deny" },
+              "speedup.train": { "d": "deny" }
+            }
+          },
+          "seedPersist": {
+            "research_busy_until_ts": { "offsetFromNowSec": 45 },
+            "al_cd_research": { "offsetFromNowSec": 45 },
+            "research_busy_streak": 1
+          },
+          "allowTroops": true,
+          "allowResearch": true,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub", "loop_quick_troops_queue"],
+      "expectContainsTrace": [
+        "troops_busy_cooldown",
+        "qq_sync_sibling_busy_refresh"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "qq_sync_sibling_busy_refresh", "field": "sibling", "equals": "research" },
+        { "event": "qq_sync_sibling_busy_refresh", "field": "from", "equals": "troops" },
+        { "event": "qq_sync_sibling_busy_refresh", "field": "cooldownSec", "equals": 600 },
+        { "event": "qq_sync_sibling_busy_refresh", "field": "streak", "equals": 1 },
+        { "event": "qq_sync_sibling_busy_refresh", "field": "policyDenied", "equals": true }
+      ],
+      "expectForbiddenTrace": [
+        "research_busy_cooldown"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0xFF1E1F", "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF", "x": 28, "y": 541 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x0A4C85", "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189", "x": 223, "y": 316 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 78, "y": 282 },
+            { "mainColor": "0x4CC6F6", "offsets": "-41|29|0x0C0C16,41|-10|0xFFFFFF,27|39|0x2B8ED0,-41|-29|0x3D4866,68|20|0x2E90D1,27|-39|0x4CC6F4,27|-20|0x42B2DC", "x": 405, "y": 665 },
+            { "mainColor": "0x4CC6F5", "offsets": "-82|62|0x0E0E17,27|72|0x485471,-27|31|0xFFFFFF,-41|62|0x2B8DCD,-14|72|0x40B0E6,27|31|0x4DC7F5,14|10|0x4CC6F4", "x": 405, "y": 840 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t3a_alliance_warehouse_territory_timeout_persists_12h_no_loop_720p",
+      "description": "Ops Wave 64 Fix 3A (mumu2_154515_1d64 / 242c exact 720x1280 infinite-loop repro): Alliance Hub opens Territory (alliance_open_territory -> subflow alliance:warehouse) -> Territory screen fails to match markers for 6 wait ticks -> mod_alliance ALWAYS persists alliance_warehouse_ts + cond_cd:alliance.territory_warehouse (43200s), emits alliance_warehouse_timeout_backoff & subflow_exit (reason='territory_wait_timeout'), returns cleanly to City HUD, and across 4 subsequent cycles NEVER re-enters Alliance!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 4,
+          "maxRounds": 36,
+          "economyPolicy": {
+            "nodes": {
+              "currency.alliance_coin": { "d": "deny" }
+            }
+          },
+          "seedPersist": {
+            "cond_cd:alliance.chest": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.tech_donate": { "offsetFromNowSec": 21600 },
+            "cond_cd:alliance.help": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.shop": { "offsetFromNowSec": 43200 }
+          },
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_alliance_enter", "loop_alliance_action", "loop_alliance_exit"],
+      "expectContainsTrace": [
+        "alliance_open_territory",
+        "alliance_warehouse_timeout_backoff",
+        "subflow_exit"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "alliance_warehouse_timeout_backoff", "field": "reason", "equals": "territory_wait_timeout" },
+        { "event": "alliance_warehouse_timeout_backoff", "field": "cooldownSec", "equals": 43200 },
+        { "event": "subflow_exit", "field": "subflow", "equals": "alliance:warehouse" },
+        { "event": "subflow_exit", "field": "reason", "equals": "territory_wait_timeout" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 541, "y": 1222 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x00DBFD", "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F", "x": 414, "y": 1097 },
+            { "mainColor": "0x00DAFC", "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC", "x": 82, "y": 801 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 541, "y": 1222 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t3b_alliance_territory_widened_anchors_match_720p",
+      "description": "Ops Wave 64 Fix 3B (real mumu2 720x1280 Territory/Warehouse coordinates): With widened alliance_territory_screen_marker (y1=760, y2=1250) and btn_alliance_territory_warehouse (y1=470), Alliance Territory at (351,396) and 查看仓库 at (620,288) match immediately on 720x1280 -> opens Warehouse (alliance_open_warehouse) -> marks read-only empty with 12h cooldown -> exits Territory cleanly (alliance_territory_done) with ZERO territory_wait_timeout!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 2,
+          "maxRounds": 28,
+          "economyPolicy": {
+            "nodes": {
+              "currency.alliance_coin": { "d": "deny" }
+            }
+          },
+          "seedPersist": {
+            "cond_cd:alliance.chest": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.tech_donate": { "offsetFromNowSec": 21600 },
+            "cond_cd:alliance.help": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.shop": { "offsetFromNowSec": 43200 }
+          },
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 7,
+      "expectContainsState": ["autoloop_hub", "loop_alliance_enter", "loop_alliance_action", "loop_alliance_exit"],
+      "expectContainsTrace": [
+        "alliance_open_territory",
+        "alliance_open_warehouse",
+        "alliance_warehouse_empty",
+        "alliance_territory_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "subflow_exit", "field": "subflow", "equals": "alliance:warehouse" },
+        { "event": "subflow_exit", "field": "reason", "equals": "warehouse_empty" }
+      ],
+      "expectForbiddenTrace": [
+        "alliance_warehouse_timeout_backoff"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 541, "y": 1222 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x00DBFD", "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F", "x": 414, "y": 1097 },
+            { "mainColor": "0x00DAFC", "offsets": "-71|-47|0xAD1831,-100|62|0xFCFCF8,-43|62|0x06539B,-71|0|0x7B8BB8,-29|-47|0xE3424E,14|62|0x00DAFC,14|-63|0x00DAFC", "x": 82, "y": 801 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x1A171B", "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E", "x": 351, "y": 396 },
+            { "mainColor": "0x99BDE7", "offsets": "98|-31|0xFFFFFF,-99|0|0x7090BB,-50|-52|0x98BCE7,73|31|0xDCF5FD,24|0|0x53709C,-50|21|0x98BCE7,49|-52|0x98BCE7", "x": 620, "y": 288 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x5192CE", "offsets": "-235|-14|0xCE5B46,141|-56|0x7EDDFB,94|27|0xEDD67D,-141|41|0x66B5E3,141|41|0x1B5E91,-94|-56|0x5FA9DC,-47|55|0xDAE6F7", "x": 200, "y": 340 },
+            { "mainColor": "0x6892CE", "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE", "x": 650, "y": 340 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x1A171B", "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E", "x": 351, "y": 396 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x00DBFD", "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F", "x": 414, "y": 1097 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 541, "y": 1222 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t3c_alliance_warehouse_modal_720p_tall_close_x_no_deadlock",
+      "description": "Ops Wave 64 Hotfix (ISS-ce9996de / hsqsl#141 exact mumu2 720x1280 issue_3fd637de94.png repro): 联盟仓库 modal opens at (226,300) with top-right X at (661,171) (modal_get_more_close_x, ABOVE modal_upgrade_close_x's 720p strictRegion!) -> M.dismissWarehouseModal taps modal_get_more_close_x cleanly with ZERO 18-round idle deadlock -> exits Territory & Alliance Hub cleanly to City HUD (SUCC_EXIT)!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "economyPolicy": {
+            "nodes": {
+              "currency.alliance_coin": { "d": "deny" }
+            }
+          },
+          "seedPersist": {
+            "cond_cd:alliance.chest": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.tech_donate": { "offsetFromNowSec": 21600 },
+            "cond_cd:alliance.help": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.shop": { "offsetFromNowSec": 43200 }
+          },
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_alliance_enter", "loop_alliance_action", "loop_alliance_exit"],
+      "expectContainsTrace": [
+        "alliance_warehouse_empty",
+        "alliance_territory_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "subflow_exit", "field": "subflow", "equals": "alliance:warehouse" },
+        { "event": "subflow_exit", "field": "reason", "equals": "warehouse_empty" }
+      ],
+      "expectForbiddenTrace": [
+        "alliance_warehouse_timeout_backoff",
+        "alliance_warehouse_close_fallback"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x5192CE", "offsets": "-235|-14|0xCE5B46,141|-56|0x7EDDFB,94|27|0xEDD67D,-141|41|0x66B5E3,141|41|0x1B5E91,-94|-56|0x5FA9DC,-47|55|0xDAE6F7", "x": 226, "y": 300 },
+            { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 661, "y": 171 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x1A171B", "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E", "x": 351, "y": 396 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x00DBFD", "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F", "x": 414, "y": 1097 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 541, "y": 1222 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t3d_alliance_warehouse_modal_720p_key_back_fallback_no_deadlock",
+      "description": "Ops Wave 64 Hotfix defensive proof (ISS-ce9996de / hsqsl#141): Even when 联盟仓库 modal opens with ZERO close-X anchors matching (neither modal_get_more_close_x, mobilization_milestone_modal_close_x, nor modal_upgrade_close_x), M.dismissWarehouseModal NEVER deadlocks — falls back cleanly to key:back (alliance_warehouse_close_fallback { via='key_back' }) -> closes alliance:warehouse subflow cleanly -> returns to City HUD (SUCC_EXIT)!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "economyPolicy": {
+            "nodes": {
+              "currency.alliance_coin": { "d": "deny" }
+            }
+          },
+          "seedPersist": {
+            "cond_cd:alliance.chest": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.tech_donate": { "offsetFromNowSec": 21600 },
+            "cond_cd:alliance.help": { "offsetFromNowSec": 3600 },
+            "cond_cd:alliance.shop": { "offsetFromNowSec": 43200 }
+          },
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_alliance_enter", "loop_alliance_action", "loop_alliance_exit"],
+      "expectContainsTrace": [
+        "alliance_warehouse_empty",
+        "alliance_warehouse_close_fallback",
+        "alliance_territory_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "alliance_warehouse_close_fallback", "field": "via", "equals": "key_back" },
+        { "event": "subflow_exit", "field": "subflow", "equals": "alliance:warehouse" },
+        { "event": "subflow_exit", "field": "reason", "equals": "warehouse_empty" }
+      ],
+      "expectForbiddenTrace": [
+        "alliance_warehouse_timeout_backoff"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "advanceAfterTicks": 4,
+          "matches": [
+            { "mainColor": "0x5192CE", "offsets": "-235|-14|0xCE5B46,141|-56|0x7EDDFB,94|27|0xEDD67D,-141|41|0x66B5E3,141|41|0x1B5E91,-94|-56|0x5FA9DC,-47|55|0xDAE6F7", "x": 226, "y": 300 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x1A171B", "offsets": "-181|-160|0xB2CCE9,181|-120|0x465985,181|120|0x83868D,-181|160|0x505463,0|-160|0x31333B,0|160|0x0F1836,-181|0|0x77777E", "x": 351, "y": 396 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x00DBFD", "offsets": "29|-74|0xBE5B46,-58|-74|0x22649E,0|-59|0xFEDCC3,58|-30|0x76A0C9,29|-30|0xF8976F", "x": 414, "y": 1097 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 541, "y": 1222 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t4a_qq_daily_themed_subscreen_inline_dismiss_and_escalate_20x9",
+      "description": "Ops Wave 64 Fix 4A (phone 154846..160424 exact 1440x3200 repro): qq_daily_sweep taps btn_qq_daily_todo_claim_green -> opens themed subscreen with NO btn_top_left_back_arrow and NO City/World HUD markers -> sQqDailyAct dismisses themed subscreen INLINE via (92, 205) qq_daily_dismiss_themed_subscreen, advances qq_daily_empty_streak=1, emits qq_daily_sweep_done (claimed=0, cooldownSec=900, emptyStreak=1, backY=205, reason='unhandled_themed_subscreen'), and NEVER dumps open subscreen onto autoloop_hub!",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 2,
+          "maxRounds": 20,
+          "allowQqDaily": true,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": true,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_qq_daily_enter", "loop_qq_daily_act"],
+      "expectContainsTrace": [
+        "qq_daily_todo_tapped",
+        "qq_daily_sweep_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "qq_daily_sweep_done", "field": "claimed", "equals": 0 },
+        { "event": "qq_daily_sweep_done", "field": "cooldownSec", "equals": 900 },
+        { "event": "qq_daily_sweep_done", "field": "emptyStreak", "equals": 1 },
+        { "event": "qq_daily_sweep_done", "field": "backY", "equals": 205 },
+        { "event": "qq_daily_sweep_done", "field": "reason", "equals": "unhandled_themed_subscreen" }
+      ],
+      "expectForbiddenTrace": [
+        "qq_daily_todo_claimed",
+        "recovery"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 720, "y": 338 },
+            { "mainColor": "0xFF1E1F", "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF", "x": 55, "y": 1402 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 914, "y": 1496 },
+            { "mainColor": "0x4897D6", "offsets": "115|91|0x343D5B,-29|52|0xFFFFFF,-115|78|0x7AB5E6,115|0|0x4796D5,57|39|0x60A6DE,-115|0|0x4796D5,-57|0|0x4796D5", "x": 739, "y": 886 },
+            { "mainColor": "0x1FFF6D", "offsets": "35|-26|0xFF1E1F,18|9|0xFEFFFE,-17|43|0x01AB3A,-26|-26|0x3E4B6B,44|34|0x0CC84D,35|-9|0xDD1610,-26|9|0x1FFF6C", "x": 802, "y": 1799 }
+          ]
+        },
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 720, "y": 338 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t4b_qq_daily_activity_no_claimable_escalates_1800s_720p",
+      "description": "Ops Wave 64 Fix 4B (mumu2 160010_ea8a R40 / 160530_5385 R28 exact 720x1280 repro): With qq_daily_empty_streak=1 seeded, qq_daily_sweep taps btn_qq_daily_todo_claim_green -> opens alliance_activity_screen_marker with no claimable chest -> settles 1 tick -> exits cleanly via back arrow and escalates 0-claim backoff to streak=2, cooldownSec=1800 (30m) instead of repeating every 300s!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 2,
+          "maxRounds": 22,
+          "seedPersist": {
+            "qq_daily_empty_streak": 1
+          },
+          "allowQqDaily": true,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": true,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_qq_daily_enter", "loop_qq_daily_act"],
+      "expectContainsTrace": [
+        "qq_daily_todo_tapped",
+        "qq_daily_sweep_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "qq_daily_sweep_done", "field": "claimed", "equals": 0 },
+        { "event": "qq_daily_sweep_done", "field": "cooldownSec", "equals": 1800 },
+        { "event": "qq_daily_sweep_done", "field": "emptyStreak", "equals": 2 },
+        { "event": "qq_daily_sweep_done", "field": "reason", "equals": "activity_no_claimable" }
+      ],
+      "expectForbiddenTrace": [
+        "qq_daily_todo_claimed"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0xFF1E1F", "offsets": "-6|0|0xFF1E1F,6|0|0xFF1E1F,0|-6|0xFF1E1F,-41|105|0xFFFFFF,-43|61|0xFFFFFF,-24|85|0xFFFFFF", "x": 28, "y": 541 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x0A4C85", "offsets": "-23|-33|0x9DCFF1,92|-58|0x0A4D85,23|-41|0x7FA8C7,-92|8|0x074C85,69|8|0x175189", "x": 223, "y": 316 },
+            { "mainColor": "0x4897D6", "offsets": "115|91|0x343D5B,-29|52|0xFFFFFF,-115|78|0x7AB5E6,115|0|0x4796D5,57|39|0x60A6DE,-115|0|0x4796D5,-57|0|0x4796D5", "x": 370, "y": 270 },
+            { "mainColor": "0x1FFF6D", "offsets": "35|-26|0xFF1E1F,18|9|0xFEFFFE,-17|43|0x01AB3A,-26|-26|0x3E4B6B,44|34|0x0CC84D,35|-9|0xDD1610,-26|9|0x1FFF6C", "x": 401, "y": 627 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0xEEDE00", "offsets": "-363|147|0x174BC8,-302|-147|0xA2CAEE,121|245|0x646264,-121|196|0x2D3A79,-181|49|0xBFB08B,-363|0|0x719DD3", "x": 360, "y": 500 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 640, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t5a_world_gather_march_queue_full_2_5x_1500s_cap_16x9",
+      "description": "Ops Wave 64 Fix 5A (world_gather consecutive march_queue_full 2.5x / 1500s cap): With world_gather policy cooldownSec=600 and gather_queue_full_streak=3 seeded, hitting modal_march_queue_full_header escalates to streak=4 (2.5x = 1500s / 25m cap) and emits gather_march_queue_full_cooldown { cooldownSec=1500, streak=4 }!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_MODULE_POLICY": {
+          "modules": {
+            "world_gather": {
+              "enabled": true,
+              "cooldownSec": 600
+            }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "seedPersist": {
+            "gather_queue_full_streak": 3,
+            "intel_cleared_until_ts": { "offsetFromNowSec": 3600 }
+          },
+          "allowGather": true,
+          "allowIntel": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 6,
+      "expectMaxTaps": 9,
+      "expectContainsState": ["autoloop_hub", "loop_gather_enter", "loop_gather_search", "loop_gather_act", "loop_gather_exit"],
+      "expectContainsTrace": [
+        "march_queue_full",
+        "gather_march_queue_full_cooldown"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1500 },
+        { "event": "gather_march_queue_full_cooldown", "field": "streak", "equals": 4 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4D70A7", "offsets": "-51|-49|0xFFFFFF,-10|10|0x9AA9C4,31|-39|0xD7DBE5,-51|29|0x5276AF,31|29|0x5276AF", "x": 1082, "y": 2444 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 },
+            { "mainColor": "0x737B9B", "offsets": "29|36|0xFFFFFF,-38|-9|0xDADBE1,-38|45|0x737B9B,38|-27|0x737B9B,0|45|0x737B9B", "x": 93, "y": 1737 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4DA5FC", "offsets": "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC", "x": 720, "y": 2432 },
+            { "mainColor": "0x5E85B4", "offsets": "-102|56|0xEDF9FE,-20|-56|0x051408,41|94|0x2C507D,-81|-18|0x8E7064,21|-56|0xA3B9DC", "x": 945, "y": 1810 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4DA5FC", "offsets": "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC", "x": 720, "y": 2432 },
+            { "mainColor": "0x5E85B4", "offsets": "-102|56|0xEDF9FE,-20|-56|0x051408,41|94|0x2C507D,-81|-18|0x8E7064,21|-56|0xA3B9DC", "x": 945, "y": 1810 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0573E9", "offsets": "-158|-68|0xFFFFFF,-253|0|0x4EA4FC,-95|-29|0x323435,-158|-19|0x2C5C8F,-95|-68|0xA2A2A2", "x": 850, "y": 1301 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6189C1", "offsets": "-114|-23|0xFFFFFF,114|-23|0x325184,-57|-12|0x4B70A2,-85|-23|0xACBCCC,85|44|0x6288C2", "x": 720, "y": 679 },
+            { "mainColor": "0x6892CE", "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE", "x": 1299, "y": 704 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave64_t5b_post_defeat_hero_check_skipped_when_recruit_cooling_16x9",
+      "description": "Ops Wave 64 Fix 5B (mumu1 postDefeatHeroCheck empty-hero guard): With explore_defeat_until_ts (+1800s) and al_cd_hero_recruit (+600s) active and City HUD showing hud_btn_hero WITHOUT signal_hud_hero_red, armPostDefeatHeroCheck marks post_defeat_hero_checked_ts and refuses to arm postDefeatHeroCheck (explore_defeat_cooldown_restored { postDefeatHeroCheck=false }), skipping guaranteed hero_all_capped_or_empty churn (0 taps, 0 autoloop_dispatch)!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave64",
+          "maxCycles": 2,
+          "maxRounds": 10,
+          "seedPersist": {
+            "explore_defeat_until_ts": { "offsetFromNowSec": 1800 },
+            "al_cd_hero_recruit": { "offsetFromNowSec": 600 }
+          },
+          "allowHero": true,
+          "allowExplore": true,
+          "allowGather": false,
+          "allowIntel": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMaxTaps": 0,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        "explore_defeat_cooldown_restored"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "explore_defeat_cooldown_restored", "field": "postDefeatHeroCheck", "equals": false }
+      ],
+      "expectForbiddenTrace": [
+        "autoloop_dispatch"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 720, "y": 210 },
+            { "mainColor": "0x5175AD", "offsets": "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C", "x": 360, "y": 2450 }
+          ]
+        }
+      ]
+    }
+  ]
+}

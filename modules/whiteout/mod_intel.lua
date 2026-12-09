@@ -92,6 +92,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         attempts = 0,
         worldSwitches = 0,
         worldTapWaitTicks = 0,
+        worldBtnMissTicks = 0,
         intelOpenSettleTicks = 0,
         pinOpenSettleTicks = 0,
         awaitingWorldCard = false,
@@ -135,6 +136,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.attempts = 0
         st.worldSwitches = 0
         st.worldTapWaitTicks = 0
+        st.worldBtnMissTicks = 0
         st.intelOpenSettleTicks = 0
         st.pinOpenSettleTicks = 0
         st.awaitingWorldCard = false
@@ -189,8 +191,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and (reason == nil or reason == "intel_complete") and "intel_all_claimed")
             or reason
             or "intel_complete"
+        local isWorldSwitchBusy = (finalReason == "world_switch_busy")
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
             and not isWildernessLocked
+            and not isWorldSwitchBusy
             and not st.staminaLow
             and not st.marchQueueFull
             and not st.marchDeployBlocked)
@@ -199,7 +203,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             and not st.staminaLow
             and not st.marchQueueFull
             and not st.marchDeployBlocked
-            and not isWildernessLocked)
+            and not isWildernessLocked
+            and not isWorldSwitchBusy)
         local finishMeta = {
             claimed = st.claimed,
             dispatched = st.dispatched,
@@ -478,11 +483,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.lastWorldSwitchInterruptRound = tonumber(tracker.lastInterruptActionRound) or 0
                 st.worldSwitches = st.worldSwitches + 1
                 st.worldTapWaitTicks = 0
+                st.worldBtnMissTicks = 0
                 st.enterTicks = 0
                 r.trace("intel_switch_to_world", { attempt = st.worldSwitches })
                 return
             end
+            -- Wave 56.99 (Ops Wave 64 / mumu2_20261209_160010_ea8a): Match `mod_gather.lua` parity!
+            -- Absorb up to 2 transient 720p blizzard/animation misses on `hud_world_btn` before exiting;
+            -- if retries still fail while `st.worldSwitches == 0`, classify cleanly as `world_switch_busy`
+            -- (NEVER bogus `intel_complete`, preventing 1500s `intel_empty_visit_backoff`!).
+            if st.worldSwitches < 3 and st.worldBtnMissTicks < 2 then
+                st.worldBtnMissTicks = st.worldBtnMissTicks + 1
+                r.heartbeat("intel_world_btn_retry")
+                r.sleep(450)
+                return
+            end
             tracker.inWildernessEntry = false
+            if st.worldSwitches == 0 then
+                st.exitReason = "world_switch_busy"
+            end
             st.exitTicks = 0
             return sExit
         end
