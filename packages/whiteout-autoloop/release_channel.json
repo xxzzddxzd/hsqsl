@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.97",
-  "previousVersion": "1.50.96",
-  "verifiedRunId": "mumu1_20261209_142915_870f",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 62 v1.50.97 Full-Track independent L2 QA PASS across mumu1 (1440x2560, 2 cycles, mumu1_20261209_142915_870f, ISS-ca275541 #139 resolved) and phone (1440x3200, 1 cycle, phone_20261209_144720_3707, 0 empty/issues/spend); 49/49 suites 327/327 scenarios 6-matrix PASS.",
-  "promotedAt": "2026-12-09T14:50:35.699Z",
+  "promotedVersion": "1.50.98",
+  "previousVersion": "1.50.97",
+  "verifiedRunId": "mumu2_20261209_153533_2a75",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 63 (v1.50.98) verified on mumu2 720x1280: 2-cycle autoloop mumu2_20261209_153533_2a75 (85 rounds, 62 actions, 0 issues, 0 spend, 18875 diamonds unchanged) + direct live solo intel repro mumu2_20261209_154022_fbfa (modal_exit_game_cancel_orange -> intel_march_deploy_confirm_blocked rollback=true, 0 period-2 bounce, SUCC_EXIT, 0 spend)",
+  "promotedAt": "2026-12-09T15:44:43.149Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.78",
-      "previousVersion": "1.50.77",
-      "verifiedRunId": "mumu2_20261208_041510_0d7a",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 43 v1.50.78 independent 3-device L2 QA PASS (Phase 2 34/39->36/39: N_rank mod_rank.lua + N_truck mod_truck.lua, 445 lossless anchors, 32/32 solo suites 160/160 PASS, Clean-VM 0 globals, 0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_034949_5ecc + solo N_rank/N_truck L3+L4 (35659->35659 d0, 0 issues, 6 frames archived to Golden Corpus); mumu1 1440x2560 mumu1_20261208_040245_f0e9 + solo N_truck 0-tap self-gate & N_rank 16:9 fail-closed (8938->8938 d0, 0 issues); mumu2 720x1280 mumu2_20261208_041510_0d7a + solo N_truck 0-tap self-gate & N_rank 720p fail-closed (13374->13374 d0, 0 issues).",
-      "promotedAt": "2026-12-08T04:20:48.690Z"
-    },
     {
       "action": "promote",
       "version": "1.50.79",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 62 v1.50.97 Full-Track independent L2 QA PASS across mumu1 (1440x2560, 2 cycles, mumu1_20261209_142915_870f, ISS-ca275541 #139 resolved) and phone (1440x3200, 1 cycle, phone_20261209_144720_3707, 0 empty/issues/spend); 49/49 suites 327/327 scenarios 6-matrix PASS.",
       "promotedAt": "2026-12-09T14:50:35.699Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.98",
+      "previousVersion": "1.50.97",
+      "verifiedRunId": "mumu2_20261209_153533_2a75",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 63 (v1.50.98) verified on mumu2 720x1280: 2-cycle autoloop mumu2_20261209_153533_2a75 (85 rounds, 62 actions, 0 issues, 0 spend, 18875 diamonds unchanged) + direct live solo intel repro mumu2_20261209_154022_fbfa (modal_exit_game_cancel_orange -> intel_march_deploy_confirm_blocked rollback=true, 0 period-2 bounce, SUCC_EXIT, 0 spend)",
+      "promotedAt": "2026-12-09T15:44:43.149Z"
     }
   ]
 }

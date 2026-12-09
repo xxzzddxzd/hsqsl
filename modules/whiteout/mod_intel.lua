@@ -83,6 +83,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         exitTicks = 0,
         staminaLow = false,
         marchQueueFull = false,
+        marchDeployBlocked = false,
+        marchDeployBlockedCooldownSec = 0,
         queueFullCooldownSec = 0,
         skipCoords = {},
         lastPinX = -1,
@@ -124,6 +126,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.exitTicks = 0
         st.staminaLow = false
         st.marchQueueFull = false
+        st.marchDeployBlocked = false
+        st.marchDeployBlockedCooldownSec = 0
         st.queueFullCooldownSec = 0
         st.skipCoords = {}
         st.lastPinX = -1
@@ -152,6 +156,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.interruptRetries = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
+        tracker.marchDeployConfirmDismisses = 0
+        tracker.lastMarchConfirmAnchor = nil
     end
 
     local function isSkippedPin(px, py)
@@ -186,21 +192,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
             and not isWildernessLocked
             and not st.staminaLow
-            and not st.marchQueueFull)
+            and not st.marchQueueFull
+            and not st.marchDeployBlocked)
         local hasMorePotential = (st.tasksDone >= maxTasks
             and not st.allPinsCleared
             and not st.staminaLow
             and not st.marchQueueFull
+            and not st.marchDeployBlocked
             and not isWildernessLocked)
         local finishMeta = {
             claimed = st.claimed,
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
             marchQueueFull = st.marchQueueFull,
+            marchDeployBlocked = st.marchDeployBlocked,
+            marchDeployBlockedCooldownSec = st.marchDeployBlockedCooldownSec,
             allPinsCleared = st.allPinsCleared,
             featureAbsent = st.featureAbsent,
             hasMorePotential = hasMorePotential,
-            cooldownSec = st.queueFullCooldownSec,
+            cooldownSec = st.marchDeployBlocked and st.marchDeployBlockedCooldownSec or st.queueFullCooldownSec,
         }
         st.doneCommitted = true
         st.committedReason = finalReason
@@ -210,6 +220,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             dispatched = st.dispatched,
             staminaLow = st.staminaLow,
             marchQueueFull = st.marchQueueFull,
+            marchDeployBlocked = st.marchDeployBlocked,
             allPinsCleared = st.allPinsCleared,
             hasMorePotential = hasMorePotential,
         })
@@ -233,10 +244,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     dispatched = st.dispatched,
                     staminaLow = st.staminaLow,
                     marchQueueFull = st.marchQueueFull,
+                    marchDeployBlocked = st.marchDeployBlocked,
+                    marchDeployBlockedCooldownSec = st.marchDeployBlockedCooldownSec,
                     allPinsCleared = st.allPinsCleared,
                     featureAbsent = st.featureAbsent,
                     hasMorePotential = false,
-                    cooldownSec = st.queueFullCooldownSec,
+                    cooldownSec = st.marchDeployBlocked and st.marchDeployBlockedCooldownSec or st.queueFullCooldownSec,
                 })
             end
         end
@@ -276,9 +289,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return (r and tonumber(r._round)) or (tracker and tracker.totalRounds) or 0
     end
 
-    local function rollbackUnconfirmedDispatch(r)
+    local function rollbackUnconfirmedDispatch(r, maxRoundLag)
         local curRound = getCurrentRound(r)
-        if st.lastDispatchType == nil or (curRound - (st.lastDispatchRound or -99)) > 2 then
+        local lagLimit = tonumber(maxRoundLag) or 2
+        if st.lastDispatchType == nil or (curRound - (st.lastDispatchRound or -99)) > lagLimit then
             return false
         end
         if st.dispatched > 0 then
@@ -307,6 +321,29 @@ function M.registerFlow(rt, tracker, anchors, opts)
     -- the unconfirmed dispatch, persists `intel_stamina_low_until_ts` + `intel_cleared_until_ts` (1800s),
     -- safely closes the modal (0 spend!), and exits in 1 shot!
     local function handleStaminaOrQueueFullModal(r)
+        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): If `btn_world_march_deploy_blue` popped a 2-button confirmation
+        -- dialog (`modal_exit_game_cancel_orange`, e.g. low troop power / insufficient troops while March #1 is out)
+        -- and global interrupt safely dismissed it via LEFT orange `取消`, roll back the phantom dispatch and exit
+        -- cleanly with a bounded 4-min cooldown instead of re-tapping `出征` in a period-2 `REPEATING_ACTION_LOOP`!
+        if (tracker.marchDeployConfirmDismisses or 0) >= 1 and not st.marchDeployBlocked then
+            local triggerAnchor = tracker.lastMarchConfirmAnchor or "btn_world_march_deploy_blue"
+            tracker.marchDeployConfirmDismisses = 0
+            tracker.lastMarchConfirmAnchor = nil
+            local rolledBack = rollbackUnconfirmedDispatch(r, 4)
+            local cdSec = 240
+            st.marchDeployBlocked = true
+            st.exitReason = "march_deploy_confirm_blocked"
+            st.marchDeployBlockedCooldownSec = cdSec
+            nav.persistSet(r, "intel_march_confirm_blocked_until_ts", os.time() + cdSec)
+            r.trace("intel_march_deploy_confirm_blocked", {
+                rolledBack = rolledBack,
+                dispatched = st.dispatched,
+                claimed = st.claimed,
+                cooldownSec = cdSec,
+                triggerAnchor = triggerAnchor,
+            })
+            return true
+        end
         local queueFullModalVisible = anchors.modal_march_queue_full_header
             and r.exists("modal_march_queue_full_header", { quiet = true })
         if tracker.marchQueueFull or (queueFullModalVisible and not st.marchQueueFull) then
@@ -372,7 +409,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
-        if st.staminaLow or st.marchQueueFull or st.tasksDone >= maxTasks then
+        if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.tasksDone >= maxTasks then
             st.exitTicks = 0
             return sExit
         end
@@ -500,7 +537,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
-        if st.staminaLow or st.marchQueueFull or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
+        if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
             st.exitTicks = 0
             return sExit
         end
@@ -665,7 +702,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     r.sleep(500)
                     return
                 end
-                if st.tasksDone < maxTasks and not st.staminaLow and not st.marchQueueFull then
+                if st.tasksDone < maxTasks and not st.staminaLow and not st.marchQueueFull and not st.marchDeployBlocked then
                     if st.intelReopenTries >= 2 then
                         r.trace("intel_reopen_blocked", {
                             tries = st.intelReopenTries,

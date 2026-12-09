@@ -124,6 +124,9 @@ function M.createTracker(opts)
         lastNetworkReconnectTs = nil,
         reconnectTapsInSlice = 0,
         lastInterruptActionRound = 0,
+        marchDeployConfirmDismisses = 0,
+        lastMarchConfirmDismissRound = -99,
+        lastMarchConfirmAnchor = nil,
         sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0,
         _dismissSettleAnchor = nil,
         _dismissSettleRound = -1,
@@ -421,13 +424,24 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
             if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
                 tracker._exitDialogSettleRound = curRound
-                -- Wave 56.49 (ISS-52d06449): If this orange `取消` was popped right after tapping `btn_speedup_use_blue`
-                -- (e.g. `1小时` overflowing `00:27:48`!), flag `speedupOverflowDismisses` so `mod_city_ops` closes the
-                -- Speedup modal cleanly instead of re-tapping `使用` in a period-2 loop!
-                if tracker.lastName == "btn_speedup_use_blue" then
+                -- Wave 56.49 (ISS-52d06449) + Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36):
+                -- If this orange `取消` was popped right after tapping `btn_speedup_use_blue` (speedup overflow)
+                -- OR `btn_world_march_deploy_blue` / `btn_world_gather_deploy_blue` (e.g. low troop power /
+                -- insufficient troops warning), flag the corresponding counter so callers exit cleanly instead of
+                -- re-tapping in a period-2 loop! Strictly NEVER tap the right blue button (P0 zero-spend fail-closed).
+                local triggerAnchor = tracker.lastName
+                if triggerAnchor == "btn_speedup_use_blue" then
                     tracker.speedupOverflowDismisses = (tracker.speedupOverflowDismisses or 0) + 1
+                elseif triggerAnchor == "btn_world_march_deploy_blue"
+                    or triggerAnchor == "btn_world_gather_deploy_blue" then
+                    tracker.marchDeployConfirmDismisses = (tracker.marchDeployConfirmDismisses or 0) + 1
+                    tracker.lastMarchConfirmDismissRound = curRound
+                    tracker.lastMarchConfirmAnchor = triggerAnchor
                 end
-                r.trace("recovery", { reason = "dismiss_exit_game_dialog" })
+                r.trace("recovery", {
+                    reason = "dismiss_exit_game_dialog",
+                    triggerAnchor = triggerAnchor,
+                })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
                 tracker.dialogueStreak = 0

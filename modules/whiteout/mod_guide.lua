@@ -69,6 +69,9 @@ function M.register(rt, tracker, anchors, opts)
         tracker._pendingUpgradeConfirm = false
         tracker.worldMarchDispatched = false
         tracker.pendingWorldBeastHunt = false
+        tracker.marchDeployConfirmDismisses = 0
+        tracker.lastMarchConfirmAnchor = nil
+        tracker._lastCityOpsMarchWasBeast = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -310,6 +313,23 @@ function M.register(rt, tracker, anchors, opts)
             if returnState and (tracker.exploreDefeated or guideExploreBlocked) then
                 return maybeYield(r, "explore_defeat_cooldown")
             end
+        end
+
+        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): If tapping `出征` popped a 2-button confirmation dialog
+        -- (`modal_exit_game_cancel_orange`) that global interrupt dismissed via LEFT orange `取消`, delegate
+        -- immediately to `modCityOps.tryCityUpgradeStep` BEFORE `budget_expired` or tutorial hands can intercept,
+        -- so phantom march stats always roll back, March Formation exits cleanly via `<`, and guide yields blocked!
+        if (tracker.marchDeployConfirmDismisses or 0) >= 1
+            and not (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }))
+            and modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary)
+            and tracker.lastCityOpsAction == "blocked" then
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            r.resetStagnation()
+            if returnState then
+                return maybeYield(r, "march_deploy_confirm_blocked")
+            end
+            return
         end
 
         -- Yield back to autoloop hub when burst budget expires and no active tutorial hand or arena combat is mid-flight
@@ -892,6 +912,15 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_resource_shortage", { source = "get_more_close_empty" })
                 if returnState then
                     return maybeYield(r, "resource_shortage_refill")
+                end
+                return
+            end
+            if tracker.lastCityOpsAction == "blocked" then
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.resetStagnation()
+                if returnState then
+                    return maybeYield(r, "march_deploy_confirm_blocked")
                 end
                 return
             end

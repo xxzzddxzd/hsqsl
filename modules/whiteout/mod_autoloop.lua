@@ -1064,7 +1064,7 @@ function M.register(rt, tracker, anchors, opts)
                 }
                 local qaExtraLocks = {
                     accel_ops = { "accel_ops_done_ts", "accel_last_done_ts", "accel_last_empty_ts", "accel_last_policy_denied_ts" },
-                    intel = { "intel_empty_until_ts", "intel_cleared_until_ts", "intel_stamina_low_until_ts" },
+                    intel = { "intel_empty_until_ts", "intel_cleared_until_ts", "intel_stamina_low_until_ts", "intel_march_confirm_blocked_until_ts" },
                     research = {
                         "research_busy_until_ts",
                         "research_busy_streak",
@@ -1499,6 +1499,15 @@ function M.register(rt, tracker, anchors, opts)
         return false
     end
 
+    local function isIntelMarchConfirmBlocked()
+        local untilTs = tonumber(nav.persistGet(rt, "intel_march_confirm_blocked_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then return true end
+            nav.persistDelete(rt, "intel_march_confirm_blocked_until_ts")
+        end
+        return false
+    end
+
     local function isIntelClearedForGather()
         if not allowIntel or not isPolicyModuleEnabled(rt, "intel") then
             return true
@@ -1537,14 +1546,15 @@ function M.register(rt, tracker, anchors, opts)
 
     -- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): When `world_gather` is ready & deferred because `intel_cleared_until_ts`
     -- is unset, NEVER let a stale generic `al_cd_intel` deadlock BOTH `intel` and `world_gather` — while strictly honoring
-    -- `intel_empty_until_ts` (7200s verified-empty Intel cadence) and `intel_stamina_low_until_ts` so gather deferral never
-    -- wakes a confirmed-empty or stamina-depleted Intel map prematurely!
+    -- `intel_empty_until_ts` (7200s verified-empty Intel cadence), `intel_stamina_low_until_ts`, and `intel_march_confirm_blocked_until_ts`
+    -- so gather deferral never wakes a confirmed-empty, stamina-depleted, or march-confirm-blocked Intel map prematurely!
     local function canWakeIntelForGatherDeferral(r)
         return allowIntel and isPolicyModuleEnabled(r, "intel")
             and not isEmptyLocked("intel")
             and not isIntelEmptyLocked()
             and not isPolicyCooldownActive(r, "intel")
             and not isIntelStaminaLow()
+            and not isIntelMarchConfirmBlocked()
     end
 
     -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af EXPLORE_DEFEAT_CHURN & IDLE_REWARD_OVERCLAIM):
@@ -1833,6 +1843,30 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onFinish = function(r, reason, meta)
             if type(meta) ~= "table" then return end
+            -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): Bounded 4-min cooldown when `出征` pops a 2-button
+            -- confirmation modal (`modal_exit_game_cancel_orange`, e.g. low troop power while March #1 is out)
+            -- without faking `staminaLow` or `allPinsCleared`; also briefly cool `guide` after handoff.
+            if reason == "march_deploy_confirm_blocked" or meta.marchDeployBlocked then
+                local cdSec = tonumber(meta.marchDeployBlockedCooldownSec) or 240
+                local blockedUntil = os.time() + cdSec
+                nav.persistSet(r, "intel_march_confirm_blocked_until_ts", blockedUntil)
+                markCooldown("intel", math.max(120, math.floor(cdSec / 2)), cdSec)
+                if persistCooldowns then
+                    setPersistedCooldown("intel", blockedUntil)
+                end
+                local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
+                if type(handoffTs) == "number" and (os.time() - handoffTs) <= 90 then
+                    nav.persistDelete(r, "guide_intel_handoff_ts")
+                    markCooldown("guide", 90, 180)
+                end
+                r.trace("intel_march_deploy_confirm_cooldown", {
+                    cooldownSec = cdSec,
+                    dispatched = meta.dispatched or 0,
+                    claimed = meta.claimed or 0,
+                })
+                return
+            end
+            nav.persistDelete(r, "intel_march_confirm_blocked_until_ts")
             -- Wave 56.79 (ISS-0f8fdb46 / hsqsl#99): If Intel hit `maxTasks` with MORE stamina tasks potentially
             -- remaining (NOT all pins cleared, NOT stamina low, NOT march queue full), keep `world_gather` deferred
             -- and shorten `intel`'s cooldown so it drains ALL remaining stamina tasks BEFORE long gather dispatches!
@@ -2816,7 +2850,8 @@ function M.register(rt, tracker, anchors, opts)
                         matchedKnownRow = true
                         if allowIntel and isPolicyModuleEnabled(r, "intel")
                             and not isWildernessLocked() and not isMarchQueueFullLocked()
-                            and not isIntelStaminaLow() then
+                            and not isIntelStaminaLow()
+                            and not isIntelMarchConfirmBlocked() then
                             local c = qqDaily.claims
                             resetQqDaily()
                             nav.persistDelete(r, "intel_cleared_until_ts")
@@ -2834,6 +2869,7 @@ function M.register(rt, tracker, anchors, opts)
                                 or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
                                 or (isWildernessLocked() and "wilderness_locked")
                                 or (isMarchQueueFullLocked() and "march_queue_full")
+                                or (isIntelMarchConfirmBlocked() and "intel_march_confirm_blocked")
                                 or "intel_stamina_low"
                         end
                     end
@@ -3064,6 +3100,14 @@ function M.register(rt, tracker, anchors, opts)
                 reservedSlots = reservedSlots,
             })
         end,
+        onConfirmBlocked = function(r, sec, reason)
+            local cdSec = math.max(120, math.min(tonumber(sec) or 240, 300))
+            markCooldown("gather", math.max(60, math.floor(cdSec / 2)), cdSec)
+            r.trace("gather_march_deploy_confirm_cooldown", {
+                reason = reason or "march_deploy_confirm_blocked",
+                cooldownSec = cdSec,
+            })
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -3285,6 +3329,12 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("march_queue_full_cooldown", { cooldownSec = gatherCd, guideCooldownSec = gatherCd })
                 return
             end
+            if reason == "march_deploy_confirm_blocked" then
+                w62.clearGuideQuestNeedsBuilder(r)
+                markCooldown("guide", 90, 240)
+                r.trace("guide_march_deploy_confirm_cooldown", { cooldownSec = 240 })
+                return
+            end
             if reason == "intel_handoff" then
                 w62.clearGuideQuestNeedsBuilder(r)
                 local intelEmptySaved = tonumber(nav.persistGet(r, "intel_empty_until_ts"))
@@ -3302,9 +3352,17 @@ function M.register(rt, tracker, anchors, opts)
                     r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_march_queue_full", cooldownSec = qRem })
                     return
                 end
+                if isIntelMarchConfirmBlocked() then
+                    local bUntil = tonumber(nav.persistGet(r, "intel_march_confirm_blocked_until_ts")) or 0
+                    local bRem = math.min(240, math.max(90, bUntil - os.time()))
+                    markCooldown("guide", math.max(60, math.floor(bRem / 2)), bRem)
+                    r.trace("guide_intel_waiting_refresh_cooldown", { source = "handoff_blocked_march_confirm", cooldownSec = bRem })
+                    return
+                end
                 nav.persistSet(r, "guide_intel_handoff_ts", os.time())
                 markCooldown("guide", 25, 75)
-                if allowIntel and not isWildernessLocked() and not isMarchQueueFullLocked() then
+                if allowIntel and not isWildernessLocked() and not isMarchQueueFullLocked()
+                    and not isIntelMarchConfirmBlocked() then
                     clearCooldown("intel")
                 end
                 r.trace("guide_intel_handoff_dispatch", { allowIntel = allowIntel, wildernessLocked = isWildernessLocked() })
@@ -3447,6 +3505,8 @@ function M.register(rt, tracker, anchors, opts)
         standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        tracker.marchDeployConfirmDismisses = 0
+        tracker.lastMarchConfirmAnchor = nil
         -- Wave 56.44 (ISS-7e28ab1f): Reset runtime cross-module stagnation buffer on clean hub dispatches
         -- so healthy consecutive Quick-Queue dispatches (`furnace -> research -> troops`) never false-fire period-2 oscillation!
         if type(r.resetStagnation) == "function" then
@@ -4516,7 +4576,8 @@ function M.register(rt, tracker, anchors, opts)
         -- dispatch `intel` FIRST before filling march slots with long multi-hour resource gathering!
         if gatherBaseReady and isGatherUrgentWakeActive() then
             if deferGatherForStamina then
-                local intelReadyNow = isReady("intel")
+                local intelReadyNow = isReady("intel") and not isIntelMarchConfirmBlocked()
+                    and not isIntelEmptyLocked() and not isIntelStaminaLow()
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "shortage_wake",
                     reason = "stamina_tasks_pending",
@@ -4622,7 +4683,8 @@ function M.register(rt, tracker, anchors, opts)
             or ((os.time() - lastGatherDispatchTs) >= GATHER_FAIRNESS_INTERVAL_SEC)
         if gatherBaseReady and gatherFairnessDue then
             if deferGatherForStamina then
-                local intelReadyNow = isReady("intel")
+                local intelReadyNow = isReady("intel") and not isIntelMarchConfirmBlocked()
+                    and not isIntelEmptyLocked() and not isIntelStaminaLow()
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "fairness",
                     reason = "stamina_tasks_pending",
@@ -4745,7 +4807,9 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 2e: World Map Lighthouse Intel (`灯塔情报`) FIRST, then World Map Resource Gathering (`野外采集`) ONLY after
         -- stamina tasks are cleared/depleted (Wave 56.79 / ISS-0f8fdb46); Wave 56.96 adds late-slice guard (`intel_late_slice_deferred`)!
-        if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked and not marchQueueFullLocked then
+        if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked
+            and not marchQueueFullLocked and not isIntelMarchConfirmBlocked()
+            and not isIntelEmptyLocked() and not isIntelStaminaLow() then
             if not checkIntelLateSlice(r, "priority_2e") then
                 return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
             end
@@ -4753,7 +4817,8 @@ function M.register(rt, tracker, anchors, opts)
 
         if gatherBaseReady then
             if deferGatherForStamina then
-                local intelReadyNow = isReady("intel")
+                local intelReadyNow = isReady("intel") and not isIntelMarchConfirmBlocked()
+                    and not isIntelEmptyLocked() and not isIntelStaminaLow()
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "priority_2e",
                     reason = "stamina_tasks_pending",
@@ -5067,7 +5132,19 @@ function M.register(rt, tracker, anchors, opts)
                 and (exploreAllowStagePush or exploreChestReady),
                 exploreStandbyEligible)
             if not wildernessLocked and worldUnlocked then
-                consider("intel", allowIntel and not marchQueueFullLocked and not checkIntelLateSlice(r, "standby_wake"), true)
+                -- Wave 56.98 (Ops Wave 63): Short-circuit `checkIntelLateSlice(r, "standby_wake")` BEFORE evaluating it
+                -- whenever `intel` is already policy-disabled/cooling/ready/empty-locked/stamina-low/confirm-blocked/woken,
+                -- eliminating spurious `intel_late_slice_deferred` traces after `intel_all_claimed`!
+                consider("intel", allowIntel and isPolicyModuleEnabled(r, "intel")
+                    and not marchQueueFullLocked
+                    and not isIntelMarchConfirmBlocked()
+                    and not standbyWokenInSlice["intel"]
+                    and not isPolicyCooldownActive(r, "intel")
+                    and not isReady("intel")
+                    and not isEmptyLocked("intel")
+                    and not isIntelEmptyLocked()
+                    and not isIntelStaminaLow()
+                    and not checkIntelLateSlice(r, "standby_wake"), true)
                 consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked
                     and not deferGatherForStamina, true)
             end

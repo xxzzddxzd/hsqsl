@@ -268,6 +268,20 @@ function M.stepMarchDeploy(r, anchors, navMod, tracker, state, opts)
         return "march_queue_full", "queue_full"
     end
 
+    -- 1b. Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): If a prior march-deploy tap popped a 2-button confirmation
+    -- dialog (`modal_exit_game_cancel_orange`) that global interrupt safely dismissed via LEFT orange `取消`,
+    -- NEVER re-tap deploy in a period-2 loop!
+    if tracker and (tracker.marchDeployConfirmDismisses or 0) >= 1 then
+        local triggerAnchor = tracker.lastMarchConfirmAnchor or "btn_world_march_deploy_blue"
+        tracker.marchDeployConfirmDismisses = 0
+        tracker.lastMarchConfirmAnchor = nil
+        r.trace("march_deploy_confirm_blocked", {
+            anchor = triggerAnchor,
+            dispatched = state.dispatched,
+        })
+        return "confirm_blocked", triggerAnchor
+    end
+
     -- 2. P0 Spend / Diamond Hazard Check (FAIL-CLOSED!)
     local hazardHit, hazardName = M.isMarchSpendHazard(r, anchors, opts)
     if hazardHit then
@@ -600,7 +614,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         })
 
         if status == "dry_commit" or status == "dispatched" or status == "march_queue_full"
-            or status == "wilderness_locked" or status == "hazard_blocked" then
+            or status == "wilderness_locked" or status == "hazard_blocked" or status == "confirm_blocked" then
             st.outcome = status
             r.trace("march_solo_act_finish", { outcome = status, detail = detail, dispatched = st.march.dispatched })
             st.exitSteps = 0

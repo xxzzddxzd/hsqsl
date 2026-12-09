@@ -272,6 +272,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     local onEmptyVisit = opts.onEmptyVisit
     local onQueueFull = opts.onQueueFull
     local onQueueReserved = opts.onQueueReserved
+    local onConfirmBlocked = opts.onConfirmBlocked
     local maxMarches = tonumber(opts.maxMarches) or 4
     local searchMode = opts.searchMode or "resource" -- "resource" | "beast"
     local delay = (tracker and tracker.actionDelayMs) or 650
@@ -309,6 +310,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         gatherTapped = false,
         actTicks = 0,
         dispatchedInVisit = 0,
+        lastDispatchRound = -99,
+        lastDispatchWasBeast = false,
+        marchDeployBlocked = false,
         exitTicks = 0,
         exitLoops = 0,
         cityReturnSettleTicks = 0,
@@ -348,6 +352,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         resetPerMarch()
         st.worldSwitches = 0
         st.dispatchedInVisit = 0
+        st.lastDispatchRound = -99
+        st.lastDispatchWasBeast = false
+        st.marchDeployBlocked = false
         st.exitTicks = 0
         st.exitLoops = 0
         st.cityReturnSettleTicks = 0
@@ -355,6 +362,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.exitReason = nil
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
+        tracker.marchDeployConfirmDismisses = 0
+        tracker.lastMarchConfirmAnchor = nil
     end
 
     local function isPersistedMarchQueueFull(r)
@@ -445,6 +454,30 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         return sExit
     end
 
+    local function rollbackUnconfirmedGatherDispatch(r)
+        local curRound = (r and tonumber(r._round)) or (tracker and tracker.totalRounds) or 0
+        if (curRound - (st.lastDispatchRound or -99)) > 4 then
+            return false
+        end
+        if st.dispatchedInVisit > 0 then
+            st.dispatchedInVisit = st.dispatchedInVisit - 1
+        end
+        if summary then
+            if (summary.gatherDispatched or 0) > 0 then
+                summary.gatherDispatched = summary.gatherDispatched - 1
+            end
+            if (summary.worldMarchesSent or 0) > 0 then
+                summary.worldMarchesSent = summary.worldMarchesSent - 1
+            end
+            if st.lastDispatchWasBeast and (summary.worldBeastHunts or 0) > 0 then
+                summary.worldBeastHunts = summary.worldBeastHunts - 1
+            end
+        end
+        st.lastDispatchRound = -99
+        st.lastDispatchWasBeast = false
+        return true
+    end
+
     local function finishFlow(r, reason)
         local isWildernessLocked = reason == "wilderness_locked"
             or st.exitReason == "wilderness_locked"
@@ -457,6 +490,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             or finalReason == "queue_full"
             or finalReason == "queue_busy"
             or finalReason == "world_switch_busy"
+            or finalReason == "march_deploy_confirm_blocked"
         local wasEmpty = (st.dispatchedInVisit == 0 and not isLegitBusy)
         r.trace("world_gather_done", { reason = finalReason, dispatched = st.dispatchedInVisit })
         if wasEmpty and type(onEmptyVisit) == "function" then
@@ -495,6 +529,15 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             end
             st.exitTicks = 0
             return sExit
+        end
+
+        if st.marchDeployBlocked then
+            st.exitTicks = 0
+            return sExit
+        end
+        if (tracker.marchDeployConfirmDismisses or 0) >= 1 then
+            st.actTicks = 0
+            return sAct
         end
 
         local _, _, _, effectiveMaxMarches = readGatherParams(r, opts)
@@ -871,6 +914,22 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             st.exitReason = "wilderness_locked"
             st.exitTicks = 0
             return sExit
+        elseif mStatus == "confirm_blocked" then
+            local rolledBack = rollbackUnconfirmedGatherDispatch(r)
+            local cdSec = math.min(readGatherCooldownSec(r, opts), 240)
+            st.marchDeployBlocked = true
+            st.exitReason = "march_deploy_confirm_blocked"
+            if type(onConfirmBlocked) == "function" then
+                onConfirmBlocked(r, cdSec, "march_deploy_confirm_blocked")
+            end
+            r.trace("world_gather_march_deploy_confirm_blocked", {
+                dispatched = st.dispatchedInVisit,
+                rolledBack = rolledBack,
+                anchor = mDetail,
+                cooldownSec = cdSec,
+            })
+            st.exitTicks = 0
+            return sExit
         elseif mStatus == "dry_commit" then
             st.exitTicks = 0
             return sExit
@@ -885,6 +944,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 nav.persistDelete(r, "last_shortage_ts")
             end
             st.dispatchedInVisit = st.dispatchedInVisit + 1
+            st.lastDispatchRound = (r and tonumber(r._round)) or (tracker and tracker.totalRounds) or 0
+            st.lastDispatchWasBeast = (st.beastSelected or searchMode == "beast") == true
             if summary then
                 summary.gatherDispatched = (summary.gatherDispatched or 0) + 1
                 summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
@@ -983,6 +1044,29 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sExit, function(r)
+        if (tracker.marchDeployConfirmDismisses or 0) >= 1 and not st.marchDeployBlocked then
+            local marchState = { dispatched = st.dispatchedInVisit }
+            local mStatus, mDetail = sharedMarch.stepMarchDeploy(r, anchors, nav, tracker, marchState, {
+                commit = true,
+                delayMs = delay,
+                labelPrefix = "world_gather",
+            })
+            if mStatus == "confirm_blocked" then
+                local rolledBack = rollbackUnconfirmedGatherDispatch(r)
+                local cdSec = math.min(readGatherCooldownSec(r, opts), 240)
+                st.marchDeployBlocked = true
+                st.exitReason = "march_deploy_confirm_blocked"
+                if type(onConfirmBlocked) == "function" then
+                    onConfirmBlocked(r, cdSec, "march_deploy_confirm_blocked")
+                end
+                r.trace("world_gather_march_deploy_confirm_blocked", {
+                    dispatched = st.dispatchedInVisit,
+                    rolledBack = rolledBack,
+                    anchor = mDetail,
+                    cooldownSec = cdSec,
+                })
+            end
+        end
         if nav.isInCity(r, anchors) then
             return finishFlow(r, st.exitReason or "world_gather_complete")
         end
@@ -1230,7 +1314,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             labelPrefix = "gather_solo",
         })
         if status == "dry_commit" or status == "dispatched" or status == "march_queue_full"
-            or status == "wilderness_locked" or status == "hazard_blocked" then
+            or status == "wilderness_locked" or status == "hazard_blocked" or status == "confirm_blocked" then
             st.outcome = status
             r.trace("gather_solo_act_finish", {
                 outcome = status,

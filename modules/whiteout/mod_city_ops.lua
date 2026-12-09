@@ -511,7 +511,43 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker._worldSearchPanSettleTicks = 0
         tracker.pendingWorldBeastHunt = false
         tracker.troopTrainingBusy = false
+        tracker._lastCityOpsMarchWasBeast = false
+        tracker.marchDeployConfirmDismisses = 0
+        tracker.lastMarchConfirmAnchor = nil
     else
+        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36): If tapping `出征` popped a 2-button confirmation dialog
+        -- (`modal_exit_game_cancel_orange`, e.g. low troop power / insufficient troops) that global interrupt
+        -- safely dismissed via LEFT orange `取消`, NEVER re-tap `攻击`/`出征` in a period-2 loop! Roll back
+        -- phantom march stats, back out cleanly, and yield via `lastCityOpsAction = "blocked"`.
+        if (tracker.marchDeployConfirmDismisses or 0) >= 1 then
+            local triggerAnchor = tracker.lastMarchConfirmAnchor or "btn_world_march_deploy_blue"
+            tracker.marchDeployConfirmDismisses = 0
+            tracker.lastMarchConfirmAnchor = nil
+            tracker.worldMarchDispatched = false
+            tracker._guideWorldMarchSent = false
+            if summary then
+                if (summary.worldMarchesSent or 0) > 0 then
+                    summary.worldMarchesSent = summary.worldMarchesSent - 1
+                end
+                if tracker._lastCityOpsMarchWasBeast and (summary.worldBeastHunts or 0) > 0 then
+                    summary.worldBeastHunts = summary.worldBeastHunts - 1
+                end
+            end
+            tracker._lastCityOpsMarchWasBeast = false
+            r.trace("city_ops_march_deploy_confirm_blocked", {
+                anchor = triggerAnchor,
+            })
+            if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                nav.tapBackArrowOrKey(r, tracker, anchors, {
+                    reason = "exit_march_deploy_confirm_blocked",
+                    verifiedBackArrow = true,
+                })
+            else
+                nav.tryBackOrClose(r, tracker, { anchors = anchors })
+            end
+            tracker.lastCityOpsAction = "blocked"
+            return true
+        end
         local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
         if anchors.btn_world_beast_attack_orange then
@@ -670,6 +706,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             end
             if tapped and tapMeta ~= "dry_commit" then
                 tracker.pendingWorldBeastHunt = false
+                tracker._lastCityOpsMarchWasBeast = isBeastHunt
                 tracker.worldMarchDispatched = true
                 tracker._guideWorldMarchSent = true
                 tracker._guideAwaitingWorldCard = false
