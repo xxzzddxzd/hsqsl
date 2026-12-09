@@ -390,6 +390,7 @@ function M.register(rt, tracker, anchors, opts)
                     nav.persistDelete(r, "march_queue_full_until_ts")
                     nav.persistDelete(r, "march_queue_full_streak")
                     nav.persistDelete(r, "gather_queue_full_streak")
+                    nav.persistDelete(r, "intel_march_queue_full_streak")
                     tracker.marchQueueFull = false
                     r.trace("guide_world_march_slot_open", {
                         used = usedMarches,
@@ -890,6 +891,8 @@ function M.register(rt, tracker, anchors, opts)
                 or tracker.worldMarchDispatched == true then
                 tracker._guideWorldMarchSent = true
                 tracker.worldMarchDispatched = false
+                nav.persistDelete(r, "gather_queue_full_streak")
+                nav.persistDelete(r, "intel_march_queue_full_streak")
             end
             if tracker.lastCityOpsAction == "radial_training_busy" then
                 -- Wave 56.100 (Ops Wave 65 / mumu2_20261209_171117_ff8f): Centered busy barracks radial dismissed via

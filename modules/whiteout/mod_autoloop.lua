@@ -524,16 +524,30 @@ function M.register(rt, tracker, anchors, opts)
     local slicePeriodicBudgetEnabled = (opts.disableSlicePeriodicBudget ~= true)
         and (not soloMod or isAutoloopWave40Solo)
         and (maxSlicePeriodicSec > 0)
-    -- Wave 56.96 (Ops Wave 61): Compact Wave 61 slice-budget & currency-skip state (single table local for Lua 5.2 200-local hygiene).
+    -- Wave 56.96 (Ops Wave 61) + Wave 56.104 (Ops Wave 69): Compact slice-budget, currency-skip & defeat-restore
+    -- state + helpers (single `w61` table local for strict Lua 5.2 200-local hygiene!).
     local w61 = {
         maxSliceIntelSec = tonumber(opts.maxSliceIntelSec) or 60,
         minSliceIntelRemainRounds = tonumber(opts.minSliceIntelRemainRounds) or 15,
+        maxSliceResearchSec = tonumber(opts.maxSliceResearchSec) or 45,
+        minSliceResearchRemainRounds = tonumber(opts.minSliceResearchRemainRounds) or 18,
+        maxSliceGatherSec = tonumber(opts.maxSliceGatherSec) or 58,
+        minSliceGatherRemainRounds = tonumber(opts.minSliceGatherRemainRounds) or 15,
         sliceMaxRounds = tonumber(opts.maxRounds) or 0,
         intelLateDeferredTraced = false,
+        researchLateDeferredTraced = false,
+        gatherLateDeferredTraced = false,
         accelOpsCurrencySkippedTraced = false,
+        restoredDefeatGuideSynced = false,
         sliceIntelBudgetEnabled = (opts.disableSliceIntelBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
             and ((tonumber(opts.maxSliceIntelSec) or 60) > 0),
+        sliceResearchBudgetEnabled = (opts.disableSliceResearchBudget ~= true)
+            and (not soloMod or isAutoloopWave40Solo)
+            and ((tonumber(opts.maxSliceResearchSec) or 45) > 0),
+        sliceGatherBudgetEnabled = (opts.disableSliceGatherBudget ~= true)
+            and (not soloMod or isAutoloopWave40Solo)
+            and ((tonumber(opts.maxSliceGatherSec) or 58) > 0),
     }
     local function checkIntelLateSlice(r, lane)
         if not w61.sliceIntelBudgetEnabled then
@@ -550,6 +564,48 @@ function M.register(rt, tracker, anchors, opts)
                 source = lane,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceIntelSec,
+                round = curRd,
+                remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    w61.checkResearchLateSlice = function(r, lane)
+        if not w61.sliceResearchBudgetEnabled then
+            return false
+        end
+        local curRd = tracker.totalRounds or 0
+        local elapsed = getSliceElapsedSec()
+        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
+        local isLate = (elapsed >= w61.maxSliceResearchSec)
+            or (w61.sliceMaxRounds >= 35 and remRounds < w61.minSliceResearchRemainRounds)
+        if isLate and lane and not w61.researchLateDeferredTraced then
+            w61.researchLateDeferredTraced = true
+            r.trace("research_late_slice_deferred", {
+                source = lane,
+                elapsedSec = elapsed,
+                limitSec = w61.maxSliceResearchSec,
+                round = curRd,
+                remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    w61.checkGatherLateSlice = function(r, lane)
+        if not w61.sliceGatherBudgetEnabled then
+            return false
+        end
+        local curRd = tracker.totalRounds or 0
+        local elapsed = getSliceElapsedSec()
+        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
+        local isLate = (elapsed >= w61.maxSliceGatherSec)
+            or (w61.sliceMaxRounds >= 35 and remRounds < w61.minSliceGatherRemainRounds)
+        if isLate and lane and not w61.gatherLateDeferredTraced then
+            w61.gatherLateDeferredTraced = true
+            r.trace("gather_late_slice_deferred", {
+                source = lane,
+                elapsedSec = elapsed,
+                limitSec = w61.maxSliceGatherSec,
                 round = curRd,
                 remainRounds = remRounds,
             })
@@ -1073,6 +1129,7 @@ function M.register(rt, tracker, anchors, opts)
                         "intel_march_confirm_blocked_until_ts",
                         "intel_march_confirm_blocked_streak",
                         "intel_march_queue_full_streak",
+                        "gather_queue_full_streak",
                     },
                     research = {
                         "research_busy_until_ts",
@@ -1107,6 +1164,7 @@ function M.register(rt, tracker, anchors, opts)
                     gather = {
                         "march_queue_full_until_ts",
                         "gather_queue_full_streak",
+                        "intel_march_queue_full_streak",
                         "march_queue_full_streak",
                         "march_queue_full_ts",
                     },
@@ -1251,14 +1309,17 @@ function M.register(rt, tracker, anchors, opts)
     local CONSTRUCTION_BUSY_SCHEDULE = { 360, 540, 720 }
     local RESEARCH_BUSY_SCHEDULE = { 300, 480, 600 }
     local TROOPS_BUSY_SCHEDULE = { 300, 480, 600 }
-    -- Wave 56.99 (Ops Wave 64): Raise ONLY policy-denied busy schedules (speedup-allowed schedules above stay 100% unchanged!)
-    -- and add escalating 0-claim backoff for `qq_daily_sweep` (`900->1800->3600s`, resets immediately on claim or handoff).
+    -- Wave 56.99 (Ops Wave 64) + Wave 56.104 (Ops Wave 69): Raise ONLY policy-denied busy schedules (speedup-allowed
+    -- schedules above stay 100% unchanged!) to match real mid-game training (26-40m) & research/construction (40-180m)
+    -- durations while `inspectOpenQuickQueueHandoff` still wakes idle/done queues immediately whenever any sibling
+    -- Quick-Queue open sees `troop_done_check`/`troop_idle_go`/`research_idle_go`; unify `INTEL_MARCH_QUEUE_FULL_SCHEDULE`
+    -- (`900->1200->1500->1800->2400s`) with `mod_gather` Lv.5+ long gather queue-full backoff.
     local w62 = {
-        CONSTRUCTION_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
-        RESEARCH_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1800, 2400 },
-        TROOPS_BUSY_SCHEDULE_DENIED = { 600, 900, 1200, 1500, 1800 },
+        CONSTRUCTION_BUSY_SCHEDULE_DENIED = { 1200, 1800, 2400, 3000, 3600 },
+        RESEARCH_BUSY_SCHEDULE_DENIED = { 1200, 1800, 2400, 3000, 3600 },
+        TROOPS_BUSY_SCHEDULE_DENIED = { 1500, 1800, 2400, 3000, 3600 },
         FURNACE_PREREQ_TRAINING_BUSY_SCHEDULE_DENIED = { 300, 600, 900, 1200 },
-        INTEL_MARCH_QUEUE_FULL_SCHEDULE = { 600, 900, 1200, 1500, 1800 },
+        INTEL_MARCH_QUEUE_FULL_SCHEDULE = { 900, 1200, 1500, 1800, 2400 },
         INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 },
         QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
@@ -1744,6 +1805,7 @@ function M.register(rt, tracker, anchors, opts)
                 nav.persistSet(rt, "guide_explore_blocked_until_ts", defeatUntil)
             end
             markCooldown("guide", math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
+            w61.restoredDefeatGuideSynced = true
         end
         armPostDefeatHeroCheck()
         restoredDefeatCooldown = true
@@ -1951,9 +2013,21 @@ function M.register(rt, tracker, anchors, opts)
                     nav.persistSet(r, "intel_empty_until_ts", minAllClaimedUntil)
                     tracker.intelEmptyUntilTs = minAllClaimedUntil
                 end
+                -- Wave 56.104 (Ops Wave 69): Sync `al_cd_intel` to the full 7200s `intel_all_claimed` lock so
+                -- `autoloop_cooldowns_restored` matches `intel_empty_until_ts` cleanly instead of reporting 1500s.
+                markCooldown("intel", 3600, 7200)
                 sec = math.max(sec, 7200)
             end
-            r.trace("intel_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
+            local alCdRem = persistCooldowns
+                and math.max(0, (tonumber(persistedCooldowns["intel"]) or 0) - os.time())
+                or 0
+            r.trace("intel_empty_visit_backoff", {
+                reason = reason or "empty",
+                cooldownSec = sec,
+                alCdSec = alCdRem,
+                alCdSynced = (alCdRem >= 7000),
+                streak = streak,
+            })
             -- Wave 56.7/56.9 (ISS-19123920 / ISS-33938588): Escalating cross-slice coupled backoff (300s -> 900s -> 1800s)
             -- when Intel exits empty right after `follow_guide` handed off a Lighthouse quest (`完成3项情报 (2/3)`).
             local handoffTs = tonumber(nav.persistGet(r, "guide_intel_handoff_ts"))
@@ -1964,16 +2038,17 @@ function M.register(rt, tracker, anchors, opts)
             end
         end,
         onQueueFull = function(r, sec, reason)
-            -- Wave 56.76 + Wave 56.80 + Wave 56.100 + Wave 56.101 (Ops Wave 65/66): Persist escalating
-            -- `intel_march_queue_full_streak` (`600->900->1200->1500->1800s`) across BOTH `intel` and `gather`,
-            -- aligned to `lockUntil` (not stale 1500s from `dispatchTo`), returning `(cdSec, streak)` so
-            -- `mod_intel` syncs `intel_march_queue_full_exit` + `st.queueFullCooldownSec` cleanly!
-            local schedSec, streak = advanceBusyStreak(
-                r,
-                "intel_march_queue_full_streak",
-                w62.INTEL_MARCH_QUEUE_FULL_SCHEDULE,
-                false
-            )
+            -- Wave 56.76 + Wave 56.80 + Wave 56.100 + Wave 56.101 + Wave 56.104 (Ops Wave 65/66/69):
+            -- Unified cross-module `march_queue_full` streak synced across BOTH `intel_march_queue_full_streak` AND
+            -- `gather_queue_full_streak` (`900->1200->1500->1800->2400s`), aligned to `lockUntil`, returning `(cdSec, streak)`
+            -- so alternating `intel` <-> `world_gather` full checks never restart each other at streak=1!
+            local prevIntel = tonumber(nav.persistGet(r, "intel_march_queue_full_streak")) or 0
+            local prevGather = tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0
+            local streak = math.max(prevIntel, prevGather) + 1
+            nav.persistSet(r, "intel_march_queue_full_streak", streak)
+            nav.persistSet(r, "gather_queue_full_streak", streak)
+            local sched = w62.INTEL_MARCH_QUEUE_FULL_SCHEDULE
+            local schedSec = sched[math.min(streak, #sched)] or 900
             local cdSec = math.max(480, schedSec, tonumber(sec) or 0, resolvePolicyCooldownSec(r, "gather", 480))
             local targetUntil = os.time() + cdSec
             local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
@@ -2002,6 +2077,7 @@ function M.register(rt, tracker, anchors, opts)
             if type(meta) ~= "table" then return end
             if (meta.dispatched or 0) > 0 or (meta.claimed or 0) > 0 then
                 nav.persistDelete(r, "intel_march_queue_full_streak")
+                nav.persistDelete(r, "gather_queue_full_streak")
             end
             -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4):
             -- Sync escalating confirm-block backoff (`240->480->720->900s`) when `出征` pops a 2-button
@@ -2623,6 +2699,7 @@ function M.register(rt, tracker, anchors, opts)
         reopenAfterTodo = 0,
         sawUnhandledRowRed = false,
         sawGatedKnownRowRed = false,
+        sawIntelLateDeferred = false,
         gatedReason = nil,
         waitTicks = 0,
     }
@@ -2644,6 +2721,7 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.reopenAfterTodo = 0
         qqDaily.sawUnhandledRowRed = false
         qqDaily.sawGatedKnownRowRed = false
+        qqDaily.sawIntelLateDeferred = false
         qqDaily.gatedReason = nil
         qqDaily.waitTicks = 0
     end
@@ -2702,6 +2780,9 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.activitySettleTicks = 0
             qqDaily.activityDismissTicks = 0
             qqDaily.sawUnhandledRowRed = false
+            qqDaily.sawGatedKnownRowRed = false
+            qqDaily.sawIntelLateDeferred = false
+            qqDaily.gatedReason = nil
             qqDaily.waitTicks = 0
             return sQqDailyAct
         end
@@ -3313,10 +3394,12 @@ function M.register(rt, tracker, anchors, opts)
                     end
                     if intelIconName then
                         matchedKnownRow = true
-                        if allowIntel and isPolicyModuleEnabled(r, "intel")
+                        local intelCanHandoffBase = allowIntel and isPolicyModuleEnabled(r, "intel")
                             and not isWildernessLocked() and not isMarchQueueFullLocked()
                             and not isIntelStaminaLow()
-                            and not isIntelMarchConfirmBlocked() then
+                            and not isIntelMarchConfirmBlocked()
+                        local intelLateForHandoff = intelCanHandoffBase and checkIntelLateSlice(r, "qq_daily_handoff")
+                        if intelCanHandoffBase and not intelLateForHandoff then
                             local c = qqDaily.claims
                             w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
@@ -3332,12 +3415,17 @@ function M.register(rt, tracker, anchors, opts)
                             return sIntelEnter
                         else
                             qqDaily.sawGatedKnownRowRed = true
-                            qqDaily.gatedReason = (not allowIntel and "intel_disabled")
-                                or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
-                                or (isWildernessLocked() and "wilderness_locked")
-                                or (isMarchQueueFullLocked() and "march_queue_full")
-                                or (isIntelMarchConfirmBlocked() and "intel_march_confirm_blocked")
-                                or "intel_stamina_low"
+                            if intelLateForHandoff then
+                                qqDaily.sawIntelLateDeferred = true
+                                qqDaily.gatedReason = "intel_late_slice_deferred"
+                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred" then
+                                qqDaily.gatedReason = (not allowIntel and "intel_disabled")
+                                    or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
+                                    or (isWildernessLocked() and "wilderness_locked")
+                                    or (isMarchQueueFullLocked() and "march_queue_full")
+                                    or (isIntelMarchConfirmBlocked() and "intel_march_confirm_blocked")
+                                    or "intel_stamina_low"
+                            end
                         end
                     end
                 end
@@ -3427,7 +3515,7 @@ function M.register(rt, tracker, anchors, opts)
         local finalScrolls = qqDaily.scrollDownTries
         local unhandledRed = qqDaily.sawUnhandledRowRed == true
         local gatedKnownRowRed = qqDaily.sawGatedKnownRowRed == true
-        local gatedReason = qqDaily.gatedReason
+        local gatedReason = qqDaily.sawIntelLateDeferred and "intel_late_slice_deferred" or qqDaily.gatedReason
         local emptyStreak = 0
         if finalClaimed > 0 then
             w62.resetQqDailyEmptyStreak(r)
@@ -3435,6 +3523,12 @@ function M.register(rt, tracker, anchors, opts)
             emptyStreak = tonumber(nav.persistGet(r, "qq_daily_empty_streak")) or 0
         end
         local cdSec = finalClaimed > 0 and 900 or 1800
+        if finalClaimed == 0 and qqDaily.sawIntelLateDeferred then
+            -- Wave 56.104 (Ops Wave 69): Avoid burning a 900s/1800s `qq_daily` cooldown when Tab 3 `灯塔情报`
+            -- was deferred strictly by the late-slice guard; keep cooled for the rest of this slice (35s) so it
+            -- runs fresh immediately at the start of the next slice!
+            cdSec = 35
+        end
         -- Wave 56.94 (Ops Wave 59 / mumu1 afaa): Emit canonical `daily_standby` when only known gated rows
         -- (`gatedKnownRowRed=true`, `unhandledRowRed=false`) remain, preserving `gatedKnownRowRed` & `gatedReason`
         -- for telemetry while aligning with `gameProfile.js` busy-neutral `qq_daily_sweep_done:daily_standby`!
@@ -4085,10 +4179,14 @@ function M.register(rt, tracker, anchors, opts)
             local remSec = type(dUntil) == "number"
                 and math.max(0, dUntil - os.time())
                 or 0
+            local guideSyncedNow = (w61.restoredDefeatGuideSynced == true)
+                or (remSec > 0 and (isGuideExploreBlocked() or w62.isGuideQuestNeedsExplore()))
             r.trace("explore_defeat_cooldown_restored", {
                 remainingSec = remSec,
                 cooldownRounds = exploreDefeatCooldownRounds,
-                guideCooldownRounds = guideDefeatCooldownRounds,
+                guideCooldownRounds = guideSyncedNow and math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)) or 0,
+                guideSynced = guideSyncedNow,
+                guideCooldownSec = guideSyncedNow and remSec or 0,
                 postDefeatHeroCheck = tracker.postDefeatHeroCheck == true,
             })
         end
@@ -4190,6 +4288,7 @@ function M.register(rt, tracker, anchors, opts)
             tracker._prevGatherYield = curGatherYield
             clearEmptyLock("gather", true)
             nav.persistDelete(r, "gather_queue_full_streak")
+            nav.persistDelete(r, "intel_march_queue_full_streak")
         end
         local curTroopsYield = summary.troopsTrained or 0
         if curTroopsYield > (tracker._prevTroopsYield or 0) then
@@ -5156,25 +5255,29 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
-                if gatherUnlockedAfterConfirm then
-                    w62.emitGatherUnlockedAfterConfirm(r, "shortage_wake")
+                if not w61.checkGatherLateSlice(r, "shortage_wake") then
+                    if gatherUnlockedAfterConfirm then
+                        w62.emitGatherUnlockedAfterConfirm(r, "shortage_wake")
+                    end
+                    r.trace("gather_priority_dispatch", {
+                        lane = "shortage_wake",
+                        resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
+                        round = currentRound(),
+                    })
+                    return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
                 end
-                r.trace("gather_priority_dispatch", {
-                    lane = "shortage_wake",
-                    resource = tracker.lastShortageResource or nav.persistGet(r, "last_shortage_resource") or "rotation",
-                    round = currentRound(),
-                })
-                return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
             end
         end
 
         -- Priority 1b: Keep Academy Tech Research & Barracks Troop Training 100% busy (Quick-Queue gated; 0 cost on Day-0!)
-        -- Wave 56.79 (ISS-ca2c20a3 / ISS-a715c8c2): Skip opening Quick-Queue for `research` when prereq-locked while Builder 1 busy
-        -- or actively researching (`isResearchBusyLocked`), and skip `troops` while `isTroopsBusyLocked`!
+        -- Wave 56.79 (ISS-ca2c20a3 / ISS-a715c8c2) + Wave 56.104 (Ops Wave 69): Skip opening Quick-Queue for `research`
+        -- when prereq-locked while Builder 1 busy, actively researching (`isResearchBusyLocked`), or late in a 90s slice
+        -- (`research_late_slice_deferred`), and skip `troops` while `isTroopsBusyLocked`!
         if allowResearch and isPolicyModuleEnabled(r, "research") and isReady("research")
             and not isResearchBusyLocked()
             and not (isResearchPrereqLocked() and isConstructionBusyLocked())
-            and nav.hasQuickQueueTab(r, anchors) then
+            and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkResearchLateSlice(r, "priority_1b") then
             return dispatchTo(r, "research", sResearchEnter, "research", 60)
         end
 
@@ -5266,15 +5369,17 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
-                if gatherUnlockedAfterConfirm then
-                    w62.emitGatherUnlockedAfterConfirm(r, "fairness")
+                if not w61.checkGatherLateSlice(r, "fairness") then
+                    if gatherUnlockedAfterConfirm then
+                        w62.emitGatherUnlockedAfterConfirm(r, "fairness")
+                    end
+                    r.trace("gather_priority_dispatch", {
+                        lane = "fairness",
+                        elapsedSec = lastGatherDispatchTs and math.max(0, os.time() - lastGatherDispatchTs) or -1,
+                        round = currentRound(),
+                    })
+                    return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
                 end
-                r.trace("gather_priority_dispatch", {
-                    lane = "fairness",
-                    elapsedSec = lastGatherDispatchTs and math.max(0, os.time() - lastGatherDispatchTs) or -1,
-                    round = currentRound(),
-                })
-                return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
             end
         end
 
@@ -5422,10 +5527,12 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
-                if gatherUnlockedAfterConfirm then
-                    w62.emitGatherUnlockedAfterConfirm(r, "priority_2e")
+                if not w61.checkGatherLateSlice(r, "priority_2e") then
+                    if gatherUnlockedAfterConfirm then
+                        w62.emitGatherUnlockedAfterConfirm(r, "priority_2e")
+                    end
+                    return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
                 end
-                return dispatchTo(r, "world_gather", sWorldGatherEnter, "gather", 120)
             end
         end
 
@@ -5679,7 +5786,15 @@ function M.register(rt, tracker, anchors, opts)
                 and (not guideMarchBlocked or claimableQuestReward), guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked
                 and not w62.isFurnacePrereqTrainingBusyLocked(r), furnaceEligible)
-            consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
+            consider("research", allowResearch and isPolicyModuleEnabled(r, "research")
+                and not researchBusyLocked
+                and hasQQ
+                and not standbyWokenInSlice["research"]
+                and qqStandbyWakesInSlice < MAX_QQ_STANDBY_WAKES_PER_SLICE
+                and not isPolicyCooldownActive(r, "research")
+                and not isReady("research")
+                and not isEmptyLocked("research")
+                and not w61.checkResearchLateSlice(r, "standby_wake"), hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
             consider("missions", allowDaily and isPolicyModuleEnabled(r, "missions"),
                 (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
@@ -5736,8 +5851,14 @@ function M.register(rt, tracker, anchors, opts)
                     and not isIntelEmptyLocked()
                     and not isIntelStaminaLow()
                     and not checkIntelLateSlice(r, "standby_wake"), true)
-                consider("gather", allowGather and isPolicyModuleEnabled(r, "gather") and not marchQueueFullLocked
-                    and not deferGatherForStamina, true)
+                consider("gather", allowGather and isPolicyModuleEnabled(r, "gather")
+                    and not marchQueueFullLocked
+                    and not deferGatherForStamina
+                    and not standbyWokenInSlice["gather"]
+                    and not isPolicyCooldownActive(r, "gather")
+                    and not isReady("gather")
+                    and not isEmptyLocked("gather")
+                    and not w61.checkGatherLateSlice(r, "standby_wake"), true)
             end
 
             -- Last-resort anti-starvation fallback ONLY at >= 12 standby ticks (~36s) when zero other eligible modules exist

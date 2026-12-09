@@ -644,7 +644,7 @@
     },
     {
       "name": "wave65_t3a_intel_march_queue_full_escalates_streak_1200s_720p",
-      "description": "Ops Wave 65 Target 3A (mumu2 intel march_queue_full 4/4 escalation repro, 720x1280): With intel_march_queue_full_streak=2 seeded, Intel hits modal_march_queue_full_header -> escalates via {600,900,1200,1500} to streak=3 / cooldownSec=1200 on intel_march_queue_full_cooldown!",
+      "description": "Ops Wave 65 Target 3A (updated Ops Wave 69 unified {900,1200,1500,1800,2400} schedule, 720x1280): With intel_march_queue_full_streak=2 seeded, Intel hits modal_march_queue_full_header -> escalates to streak=3 / cooldownSec=1500 on intel_march_queue_full_cooldown!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "advanceOnTap": true,
@@ -697,7 +697,7 @@
         "intel_march_queue_full_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1200 },
+        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1500 },
         { "event": "intel_march_queue_full_cooldown", "field": "streak", "equals": 3 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",
@@ -741,7 +741,7 @@
     },
     {
       "name": "wave65_t3a2_intel_march_queue_full_streak_resets_on_claim_720p",
-      "description": "Ops Wave 65 Target 3A end-to-end reset proof (720x1280): Seed intel_march_queue_full_streak=3 with maxIntelTasks=1 -> Visit 1 claims 1 pin (intel_claim_pin, intel_done claimed=1, hasMorePotential=true) which immediately deletes intel_march_queue_full_streak and clears intel cooldown -> Visit 2 hits modal_march_queue_full_header and proves fresh streak=1 / cooldownSec=600 (NOT 1500s)!",
+      "description": "Ops Wave 65 Target 3A end-to-end reset proof (updated Ops Wave 69 {900..2400} schedule, 720x1280): Seed intel_march_queue_full_streak=3 with maxIntelTasks=1 -> Visit 1 claims 1 pin (intel_claim_pin, intel_done claimed=1, hasMorePotential=true) which immediately deletes intel_march_queue_full_streak & gather_queue_full_streak and clears intel cooldown -> Visit 2 hits modal_march_queue_full_header and proves fresh streak=1 / cooldownSec=900 (NOT 1800s)!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "advanceOnTap": true,
@@ -796,7 +796,7 @@
         "intel_march_queue_full_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 600 },
+        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 900 },
         { "event": "intel_march_queue_full_cooldown", "field": "streak", "equals": 1 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",
@@ -870,7 +870,7 @@
     },
     {
       "name": "wave65_t3b_world_gather_march_queue_full_5th_tier_1800s_cap_20x9",
-      "description": "Ops Wave 65 Target 3B (phone world_gather 5th-tier 3.0x / 1800s cap, 1440x3200): With world_gather policy cooldownSec=600 and gather_queue_full_streak=4 seeded, hitting modal_march_queue_full_header escalates to streak=5 (3.0x = 1800s / 30m cap) on gather_march_queue_full_cooldown while preserving 1500s at streak 4!",
+      "description": "Ops Wave 65 Target 3B (updated Ops Wave 69 Lv.5+ long gather 5th-tier 4.0x / 2400s cap, 1440x3200): With world_gather policy cooldownSec=600 and gather_queue_full_streak=4 seeded, hitting modal_march_queue_full_header escalates to streak=5 (4.0x = 2400s / 40m cap) on gather_march_queue_full_cooldown!",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -931,7 +931,7 @@
         "gather_march_queue_full_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1800 },
+        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 2400 },
         { "event": "gather_march_queue_full_cooldown", "field": "streak", "equals": 5 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",

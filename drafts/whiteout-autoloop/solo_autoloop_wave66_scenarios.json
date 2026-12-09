@@ -1089,7 +1089,7 @@
     },
     {
       "name": "wave66_f3a_intel_march_queue_full_syncs_exit_cooldown_and_5th_tier_1800s_16x9",
-      "description": "Ops Wave 66 Fix 3A (mumu1_20261209_190639_e256 & d1cc exact 1440x2560 repro): Seed intel_march_queue_full_streak=4 -> onQueueFull escalates to 5th tier streak=5 / cooldownSec=1800 and returns (1800, 5) -> BOTH intel_march_queue_full_cooldown AND intel_march_queue_full_exit emit synced cooldownSec=1800 and streak=5 (NEVER stale 600s)!",
+      "description": "Ops Wave 66 Fix 3A (updated Ops Wave 69 5th-tier 2400s schedule, 1440x2560 repro): Seed intel_march_queue_full_streak=4 -> onQueueFull escalates to 5th tier streak=5 / cooldownSec=2400 and returns (2400, 5) -> BOTH intel_march_queue_full_cooldown AND intel_march_queue_full_exit emit synced cooldownSec=2400 and streak=5 (NEVER stale 600s)!",
       "screenWidth": 1440,
       "screenHeight": 2560,
       "advanceOnTap": true,
@@ -1143,9 +1143,9 @@
         "intel_done"
       ],
       "expectTraceFieldEquals": [
-        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1800 },
+        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 2400 },
         { "event": "intel_march_queue_full_cooldown", "field": "streak", "equals": 5 },
-        { "event": "intel_march_queue_full_exit", "field": "cooldownSec", "equals": 1800 },
+        { "event": "intel_march_queue_full_exit", "field": "cooldownSec", "equals": 2400 },
         { "event": "intel_march_queue_full_exit", "field": "streak", "equals": 5 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",

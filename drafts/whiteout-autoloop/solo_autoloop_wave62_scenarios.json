@@ -269,7 +269,7 @@
     },
     {
       "name": "wave62_t2a_guide_construction_amnesia_suppressed_across_furnace_refresh_20x9",
-      "description": "Ops Wave 62 Target 2A + Target 4 (updated Ops Wave 64 denied schedule): construction_busy_until_ts & guide_construction_busy_until_ts JUST expired while guide_quest_needs_builder_until_ts (+7200s) remains persisted and construction_busy_streak=4 (speedup.build=deny) -> Priority 1 furnace_climb opens Quick-Queue, observes Builder 1 still busy, escalates to 2400s (streak=5 denied) AND re-syncs guide_construction_busy_until_ts (guideSynced=true) -> across 12 standby cycles guide is NEVER dispatched or woken (0 builder_queue_full amnesia churn)!",
+      "description": "Ops Wave 62 Target 2A + Target 4 (updated Ops Wave 69 denied schedule): construction_busy_until_ts & guide_construction_busy_until_ts JUST expired while guide_quest_needs_builder_until_ts (+7200s) remains persisted and construction_busy_streak=4 (speedup.build=deny) -> Priority 1 furnace_climb opens Quick-Queue, observes Builder 1 still busy, escalates to 3600s (streak=5 denied) AND re-syncs guide_construction_busy_until_ts (guideSynced=true) -> across 12 standby cycles guide is NEVER dispatched or woken (0 builder_queue_full amnesia churn)!",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -331,7 +331,7 @@
         "furnace_climb_done"
       ],
       "expectTraceFieldEquals": [
-        { "event": "construction_busy_cooldown", "field": "cooldownSec", "equals": 2400 },
+        { "event": "construction_busy_cooldown", "field": "cooldownSec", "equals": 3600 },
         { "event": "construction_busy_cooldown", "field": "streak", "equals": 5 },
         { "event": "construction_busy_cooldown", "field": "policyDenied", "equals": true },
         { "event": "construction_busy_cooldown", "field": "guideSynced", "equals": true }
@@ -788,7 +788,7 @@
     },
     {
       "name": "wave62_t4a_research_busy_escalates_to_1800s_when_speedup_denied_20x9",
-      "description": "Ops Wave 62 Target 4A (updated Ops Wave 64 research denied-speedup schedule): With research_busy_streak=4 and speedup.research=deny, research hits quick_queue_research_busy_go -> advances streak=5 on RESEARCH_BUSY_SCHEDULE_DENIED -> emits research_busy_cooldown { cooldownSec=2400, streak=5, policyDenied=true }!",
+      "description": "Ops Wave 62 Target 4A (updated Ops Wave 69 research denied-speedup schedule): With research_busy_streak=4 and speedup.research=deny, research hits quick_queue_research_busy_go -> advances streak=5 on RESEARCH_BUSY_SCHEDULE_DENIED -> emits research_busy_cooldown { cooldownSec=3600, streak=5, policyDenied=true }!",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -846,7 +846,7 @@
         "research_busy_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 2400 },
+        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 3600 },
         { "event": "research_busy_cooldown", "field": "streak", "equals": 5 },
         { "event": "research_busy_cooldown", "field": "policyDenied", "equals": true }
       ],
@@ -966,7 +966,7 @@
     },
     {
       "name": "wave62_t4c_troops_busy_escalates_to_1500s_when_speedup_train_denied_20x9",
-      "description": "Ops Wave 62 Target 4C (updated Ops Wave 64 troops denied-speedup schedule via speedup.train): With troops_busy_streak=4 and speedup.train=deny, quick_troops hits all barracks busy on Quick-Queue -> advances streak=5 on TROOPS_BUSY_SCHEDULE_DENIED -> emits troops_busy_cooldown { cooldownSec=1800, streak=5, policyDenied=true }!",
+      "description": "Ops Wave 62 Target 4C (updated Ops Wave 69 troops denied-speedup schedule via speedup.train): With troops_busy_streak=4 and speedup.train=deny, quick_troops hits all barracks busy on Quick-Queue -> advances streak=5 on TROOPS_BUSY_SCHEDULE_DENIED -> emits troops_busy_cooldown { cooldownSec=3600, streak=5, policyDenied=true }!",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -1024,7 +1024,7 @@
         "troops_busy_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "troops_busy_cooldown", "field": "cooldownSec", "equals": 1800 },
+        { "event": "troops_busy_cooldown", "field": "cooldownSec", "equals": 3600 },
         { "event": "troops_busy_cooldown", "field": "streak", "equals": 5 },
         { "event": "troops_busy_cooldown", "field": "policyDenied", "equals": true }
       ],

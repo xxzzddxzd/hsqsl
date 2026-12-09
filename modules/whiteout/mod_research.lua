@@ -57,9 +57,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function newTabStats()
         return {
-            [1] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
-            [2] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
-            [3] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emitted = false },
+            [1] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emptyScrollStreak = 0, emitted = false },
+            [2] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emptyScrollStreak = 0, emitted = false },
+            [3] = { candidates = 0, tapped = 0, locked = 0, started = 0, maxed = 0, greySeen = 0, greyTapped = false, greyNode = nil, emptyScrollStreak = 0, emitted = false },
         }
     end
 
@@ -105,6 +105,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         triedFrostCitySwitch = false,
         frostCitySwitchTries = 0,
         frostCitySwitchSettle = 0,
+        hadCandidateOnScroll = false,
         tabStats = newTabStats(),
     }
 
@@ -150,6 +151,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.triedFrostCitySwitch = false
         st.frostCitySwitchTries = 0
         st.frostCitySwitchSettle = 0
+        st.hadCandidateOnScroll = false
         st.tabStats = newTabStats()
     end
 
@@ -1162,6 +1164,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 end
                 st.currentTab = chosenTab
                 st.scrollIdx = 0
+                st.hadCandidateOnScroll = false
                 local tabTap = TAB_TAPS[chosenTab]
                 r.resetStagnation()
                 r.trace("research_switch_tab", { tab = chosenTab, name = tabTap.name })
@@ -1202,9 +1205,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.triedNodes[nodeKey] = true
                 recordTriedCoord(st.currentTab, nx, ny, st.scrollIdx)
                 st.triedCount = st.triedCount + 1
+                st.hadCandidateOnScroll = true
                 if curTabStats then
                     curTabStats.candidates = curTabStats.candidates + 1
                     curTabStats.tapped = curTabStats.tapped + 1
+                    curTabStats.emptyScrollStreak = 0
                 end
                 st.lastNode = { tab = st.currentTab, scroll = st.scrollIdx, band = bandIdx, x = nx, y = ny, key = nodeKey }
                 st.startPending = false
@@ -1260,11 +1265,38 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 end
             end
 
+            -- Wave 56.104 (Ops Wave 69 / mumu2 research mid-slice truncation fix): Track consecutive scrolls with
+            -- zero bright `research_node_unmaxed` candidates. Once a tab already confirmed >= 1 Academy prereq-locked
+            -- node (`locked >= 1`, `started == 0`) AND `scrollIdx >= 2` with `emptyScrollStreak >= 2`, stop scrolling
+            -- early instead of burning empty swipes 3..4! Whenever `locked == 0`, ALL `MAX_SCROLLS_PER_TAB = 4` swipes
+            -- remain 100% untouched so deep Tier III/IV nodes below maxed top nodes are NEVER missed.
+            if not scrollHitBottom and curTabStats then
+                if st.hadCandidateOnScroll then
+                    curTabStats.emptyScrollStreak = 0
+                else
+                    curTabStats.emptyScrollStreak = (curTabStats.emptyScrollStreak or 0) + 1
+                end
+                if curTabStats.locked >= 1 and curTabStats.started == 0
+                    and st.scrollIdx >= 2 and st.scrollIdx < MAX_SCROLLS_PER_TAB
+                    and curTabStats.emptyScrollStreak >= 2 then
+                    scrollHitBottom = true
+                    local earlyMeta = TAB_TAPS[st.currentTab]
+                    r.trace("research_scroll_early_stop", {
+                        tab = st.currentTab,
+                        name = earlyMeta and earlyMeta.name or ("tab" .. tostring(st.currentTab)),
+                        scroll = st.scrollIdx,
+                        locked = curTabStats.locked,
+                        emptyScrollStreak = curTabStats.emptyScrollStreak,
+                    })
+                end
+            end
+
             -- No untried unmaxed node in visible viewport -> bounded vertical scroll (up to 4 swipes/tab so Lv.13-15 Tab 1 reaches Tier III/IV!)
             -- Snapshot visible node coordinates BEFORE swiping so bottom-of-tree stalls exit immediately on next tick!
             if not scrollHitBottom and st.scrollIdx < MAX_SCROLLS_PER_TAB then
                 st.preSwipeCoords = collectVisibleUnmaxedCoords(r)
                 st.preSwipeTab = st.currentTab
+                st.hadCandidateOnScroll = false
                 st.scrollIdx = st.scrollIdx + 1
                 r.resetStagnation()
                 r.trace("research_scroll_tree", { tab = st.currentTab, scroll = st.scrollIdx })
@@ -1301,6 +1333,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.scrollIdx = 0
                     st.preSwipeCoords = nil
                     st.preSwipeTab = 0
+                    st.hadCandidateOnScroll = false
                     local tabTap = TAB_TAPS[nextTab]
                     r.resetStagnation()
                     r.trace("research_switch_tab", { tab = nextTab, name = tabTap.name })

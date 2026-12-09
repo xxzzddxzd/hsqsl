@@ -206,7 +206,7 @@
     },
     {
       "name": "wave64_t2a_research_started_preserves_streak_1_no_hub_wipe_20x9",
-      "description": "Ops Wave 64 Fix 2A + 2B (double-reset streak wipe fix + raised denied schedule): With speedup.research=deny, research starts a tech -> onBusy('research_started') sets research_busy_streak=1 & cooldownSec=600 -> on the VERY NEXT autoloop_hub tick, curResearchYield > prev sees isResearchBusyLocked()==true and PRESERVES research_busy_streak=1 (emits research_busy_streak_preserved { streak=1 }) instead of wiping streak 1->0!",
+      "description": "Ops Wave 64 Fix 2A + 2B (updated Ops Wave 69 denied schedule): With speedup.research=deny, research starts a tech -> onBusy('research_started') sets research_busy_streak=1 & cooldownSec=1200 -> on the VERY NEXT autoloop_hub tick, curResearchYield > prev sees isResearchBusyLocked()==true and PRESERVES research_busy_streak=1 (emits research_busy_streak_preserved { streak=1 }) instead of wiping streak 1->0!",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -264,7 +264,7 @@
       ],
       "expectTraceFieldEquals": [
         { "event": "research_busy_cooldown", "field": "source", "equals": "research_started" },
-        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 600 },
+        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 1200 },
         { "event": "research_busy_cooldown", "field": "streak", "equals": 1 },
         { "event": "research_busy_cooldown", "field": "policyDenied", "equals": true },
         { "event": "research_busy_streak_preserved", "field": "streak", "equals": 1 }
@@ -329,7 +329,7 @@
     },
     {
       "name": "wave64_t2b_research_busy_escalates_streak_1_to_2_900s_when_denied_20x9",
-      "description": "Ops Wave 64 Fix 2A + 2B (follow-up busy escalation after preserved streak=1): With research_busy_streak=1 preserved from research_started, research_busy_until_ts expired (-5s), and speedup.research=deny -> research opens Quick-Queue, observes quick_queue_research_busy_go -> escalates cleanly to streak=2 & cooldownSec=900 (15m)!",
+      "description": "Ops Wave 64 Fix 2A + 2B (updated Ops Wave 69 denied schedule): With research_busy_streak=1 preserved from research_started, research_busy_until_ts expired (-5s), and speedup.research=deny -> research opens Quick-Queue, observes quick_queue_research_busy_go -> escalates cleanly to streak=2 & cooldownSec=1800 (30m)!",
       "screenWidth": 1440,
       "screenHeight": 3200,
       "advanceOnTap": true,
@@ -388,7 +388,7 @@
         "research_busy_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 900 },
+        { "event": "research_busy_cooldown", "field": "cooldownSec", "equals": 1800 },
         { "event": "research_busy_cooldown", "field": "streak", "equals": 2 },
         { "event": "research_busy_cooldown", "field": "policyDenied", "equals": true }
       ],
@@ -419,7 +419,7 @@
     },
     {
       "name": "wave64_t2c_qq_tab1_sibling_busy_refresh_no_streak_bump_720p",
-      "description": "Ops Wave 64 Fix 2C (mumu2_160530_5385 exact 720x1280 repro): With speedup.research=deny & speedup.train=deny and research_busy_until_ts having only +45s (<300s) remaining (research_busy_streak=1), troops opens Quick-Queue Tab 1, sees BOTH barracks busy AND quick_queue_research_busy_go -> inspectOpenQuickQueueHandoff refreshes research via qq_sync_sibling_busy_refresh (sibling='research', from='troops', cooldownSec=600, streak=1, policyDenied=true) WITHOUT artificially incrementing streak or emitting research_busy_cooldown!",
+      "description": "Ops Wave 64 Fix 2C (updated Ops Wave 69 denied schedule, mumu2_160530_5385 exact 720x1280 repro): With speedup.research=deny & speedup.train=deny and research_busy_until_ts having only +45s (<300s) remaining (research_busy_streak=1), troops opens Quick-Queue Tab 1, sees BOTH barracks busy AND quick_queue_research_busy_go -> inspectOpenQuickQueueHandoff refreshes research via qq_sync_sibling_busy_refresh (sibling='research', from='troops', cooldownSec=1200, streak=1, policyDenied=true) WITHOUT artificially incrementing streak or emitting research_busy_cooldown!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "advanceOnTap": true,
@@ -483,7 +483,7 @@
       "expectTraceFieldEquals": [
         { "event": "qq_sync_sibling_busy_refresh", "field": "sibling", "equals": "research" },
         { "event": "qq_sync_sibling_busy_refresh", "field": "from", "equals": "troops" },
-        { "event": "qq_sync_sibling_busy_refresh", "field": "cooldownSec", "equals": 600 },
+        { "event": "qq_sync_sibling_busy_refresh", "field": "cooldownSec", "equals": 1200 },
         { "event": "qq_sync_sibling_busy_refresh", "field": "streak", "equals": 1 },
         { "event": "qq_sync_sibling_busy_refresh", "field": "policyDenied", "equals": true }
       ],
@@ -1132,7 +1132,7 @@
     },
     {
       "name": "wave64_t5a_world_gather_march_queue_full_2_5x_1500s_cap_16x9",
-      "description": "Ops Wave 64 Fix 5A (world_gather consecutive march_queue_full 2.5x / 1500s cap): With world_gather policy cooldownSec=600 and gather_queue_full_streak=3 seeded, hitting modal_march_queue_full_header escalates to streak=4 (2.5x = 1500s / 25m cap) and emits gather_march_queue_full_cooldown { cooldownSec=1500, streak=4 }!",
+      "description": "Ops Wave 64 Fix 5A (updated Ops Wave 69 unified Lv.5+ long gather schedule {1.5,2.0,2.5,3.0,4.0} cap 2400s): With world_gather policy cooldownSec=600 and gather_queue_full_streak=3 seeded, hitting modal_march_queue_full_header escalates to streak=4 (3.0x = 1800s / 30m) and emits gather_march_queue_full_cooldown { cooldownSec=1800, streak=4 }!",
       "screenWidth": 1440,
       "screenHeight": 2560,
       "advanceOnTap": true,
@@ -1195,7 +1195,7 @@
         "gather_march_queue_full_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1500 },
+        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1800 },
         { "event": "gather_march_queue_full_cooldown", "field": "streak", "equals": 4 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",

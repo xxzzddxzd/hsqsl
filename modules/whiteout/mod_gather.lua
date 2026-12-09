@@ -376,19 +376,34 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         return false, 0
     end
 
-    -- Wave 56.85 + Wave 56.99 + Wave 56.100 (Ops Wave 50 / 64 / 65): Consecutive `march_queue_full` streak backoff
-    -- (`{ 1.0, 1.5, 2.0, 2.5, 3.0 }` capped at `1500s` for streak <= 4 and `1800s` / 30m at streak >= 5, e.g.
-    -- `600->900->1200->1500->1800s` on 600s policy; resets cleanly to 0 on any successful dispatch!).
+    -- Wave 56.85 + Wave 56.99 + Wave 56.100 + Wave 56.104 (Ops Wave 50 / 64 / 65 / 69): Unified cross-module
+    -- `march_queue_full` streak backoff synced across BOTH `gather_queue_full_streak` AND `intel_march_queue_full_streak`
+    -- so alternating `intel` <-> `world_gather` full checks never restart each other at streak=1! On Lv.5+ long gather
+    -- policy (`base >= 600`), escalates `{ 1.5, 2.0, 2.5, 3.0, 4.0 }` capped at `2400s` (`900->1200->1500->1800->2400s`,
+    -- 15m->20m->25m->30m->40m); when `base < 600`, preserves `{ 1.0, 1.5, 2.0, 2.5, 3.0 }` capped at `1500s`/`1800s`;
+    -- resets BOTH streaks cleanly to 0 on any successful dispatch or live `used < max` ratio!
     local function recordQueueFullBackoff(r, baseSec)
         local base = math.max(60, math.floor(tonumber(baseSec) or 180))
-        local streak = (tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0) + 1
+        local prevGather = tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0
+        local prevIntel = tonumber(nav.persistGet(r, "intel_march_queue_full_streak")) or 0
+        local streak = math.max(prevGather, prevIntel) + 1
         nav.persistSet(r, "gather_queue_full_streak", streak)
-        local mult = (streak <= 1) and 1.0
-            or ((streak == 2) and 1.5
-                or ((streak == 3) and 2.0
-                    or ((streak == 4) and 2.5 or 3.0)))
+        nav.persistSet(r, "intel_march_queue_full_streak", streak)
+        local mult, cap
+        if base >= 600 then
+            mult = (streak <= 1) and 1.5
+                or ((streak == 2) and 2.0
+                    or ((streak == 3) and 2.5
+                        or ((streak == 4) and 3.0 or 4.0)))
+            cap = 2400
+        else
+            mult = (streak <= 1) and 1.0
+                or ((streak == 2) and 1.5
+                    or ((streak == 3) and 2.0
+                        or ((streak == 4) and 2.5 or 3.0)))
+            cap = (streak <= 4) and 1500 or 1800
+        end
         local escalated = math.floor(base * mult + 0.5)
-        local cap = (streak <= 4) and 1500 or 1800
         if base <= cap then
             escalated = math.min(cap, escalated)
         end
@@ -595,6 +610,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                     if usedMarches >= maxCap then
                         return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "world_hud_ratio")
                     end
+                    nav.persistDelete(r, "gather_queue_full_streak")
+                    nav.persistDelete(r, "intel_march_queue_full_streak")
                     local effectiveReserve = getEffectiveReserveSlots(r, maxCap)
                     if effectiveReserve > 0 and usedMarches >= math.max(1, maxCap - effectiveReserve) then
                         return shortCircuitReservedMarchRatio(r, usedMarches, maxCap, effectiveReserve, "world_hud_ratio")
@@ -880,6 +897,8 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
                 if usedMarches >= maxCap then
                     return shortCircuitFullMarchRatio(r, usedMarches, maxCap, "search_wait_hud_ratio")
                 end
+                nav.persistDelete(r, "gather_queue_full_streak")
+                nav.persistDelete(r, "intel_march_queue_full_streak")
                 local effectiveReserve = getEffectiveReserveSlots(r, maxCap)
                 if effectiveReserve > 0 and usedMarches >= math.max(1, maxCap - effectiveReserve) then
                     return shortCircuitReservedMarchRatio(r, usedMarches, maxCap, effectiveReserve, "search_wait_hud_ratio")
@@ -965,6 +984,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sExit
         elseif mStatus == "dispatched" then
             nav.persistDelete(r, "gather_queue_full_streak")
+            nav.persistDelete(r, "intel_march_queue_full_streak")
             local nextRot = (tonumber(nav.persistGet(r, "gather_rotation")) or tonumber(tracker.gatherRotation) or 0) + 1
             tracker.gatherRotation = nextRot
             nav.persistSet(r, "gather_rotation", nextRot)
