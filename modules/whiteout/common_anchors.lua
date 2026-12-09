@@ -306,6 +306,22 @@ M.POPUPS = {
         capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.95 (Ops Wave 60 / mumu2 ea4d & 2372): Read-only guard for arrowless fullscreen 2nd-Builder Trial Splash
+    -- (`雇佣队列 — 试用15分钟`, `ui_panel_construct_constructqueueactivepopuppanel` unique artwork `secondqueue_bg_001`,
+    -- panelCount=1, zero overlap with `BtnFree`/`BtnRent`/`BtnUnlock`). NEVER tap CTA — dismiss via top-left dimmed
+    -- `BtnClose` backdrop `(200,140)` or `key("back")` and mark construction busy!
+    modal_hire_builder_trial_guard = {
+        mainColor = "0x8A4E42",
+        offsets = "142|114|0xFDFCF8,142|-114|0x3D3338,-57|-114|0xB38977,-86|114|0x937B60,142|0|0x5C4341,-29|85|0xC3C4C9,56|114|0x727AA0",
+        region = { 144, 534, 496, 886 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -222, -670 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     modal_march_queue_full_header = {
         mainColor = "0x6189C1",
         offsets = "-114|-23|0xFFFFFF,114|-23|0x325184,-57|-12|0x4B70A2,-85|-23|0xACBCCC,85|44|0x6288C2",
@@ -5085,16 +5101,17 @@ M.ARENA = {
         capture = { 1440, 3200 },
         attach = "top",
     },
-    -- Read-only secondary ArenaMainPanel marker (`arena_icon_003` white gift box over orange Arena banner, strictly below `跳过 >|`; NEVER tapped).
+    -- Wave 56.95 (Ops Wave 60 / phone_06ed): Hardened read-only secondary ArenaMainPanel marker (`arena_icon_003` white
+    -- gift box + fiery orange Arena banner `0xD8641D` strictly below `跳过 >|`; NEVER tapped; 0% FP on Regular Events Truck tab!).
     arena_main_reward_icon = {
-        mainColor = "0x9E4B2E",
-        offsets = "41|-56|0xFFFFFF,41|0|0x9D4B2E,-25|-56|0xFFFFFF,-25|0|0x9D4A2E,16|0|0x99452C,8|-35|0xFFFFFF",
-        region = { 1080, 370, 1215, 488 },
+        mainColor = "0xD8641D",
+        offsets = "92|-30|0xFFFFFF,61|22|0x9C4B2E,-15|-37|0xD75F1D,46|-37|0x813B29,107|15|0xA24A2D,-15|22|0xDA6A1F,15|22|0xD7661E",
+        region = { 1024, 389, 1228, 504 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 8, -28 },
+        tapOffset = { 66, -9 },
         capture = { 1440, 3200 },
         attach = "top_right",
     },

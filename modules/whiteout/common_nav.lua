@@ -690,8 +690,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         )
         -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
         -- Wave 54 (Gap #13): Real `雇佣队列` is a dimmed overlay modal and NEVER coexists with `<` back arrow or Regular Events (`常规活动`).
-        local onRegularEvents = opts.anchors and opts.anchors.events_regular_screen_header
-            and r.exists("events_regular_screen_header", { quiet = true })
+        local onRegularEvents = opts.anchors and (
+            (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+            or (opts.anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
+        )
         if not hasTopBackArrow and not onRegularEvents and not onTrialsPopup then
             local dismissedHire, hireVia = tapHeaderOrMatchedCloseX("modal_hire_builder_queue", delay + 300)
             if dismissedHire then
@@ -701,6 +703,39 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 tracker.noActionRounds = 0
                 tracker.dialogueStreak = 0
                 return true
+            end
+            -- Wave 56.95 (Ops Wave 60 / mumu2 f253 & ea4d): Strictly zero-spend guard for arrowless fullscreen
+            -- 2nd-Builder Trial Splash (`雇佣队列 — 试用15分钟`, `secondqueue_bg_001`): NEVER tap green `试用15分钟`!
+            -- Dismiss via top-left dimmed `BtnClose` backdrop (`(200,140)`, clear of 108px phone notch & diamond bar)
+            -- with hardware Back retry, and set `tracker.builderQueueFull = true` so guide/furnace yields as busy!
+            if not onCityOrWorldHud and opts.anchors and opts.anchors.modal_hire_builder_trial_guard
+                and r.exists("modal_hire_builder_trial_guard", { quiet = true }) then
+                tracker.hireBuilderTrialDismissTries = (tracker.hireBuilderTrialDismissTries or 0) + 1
+                local attempt = tracker.hireBuilderTrialDismissTries
+                local via = "top_left_backdrop"
+                if attempt >= 2 and (attempt % 2 == 0) then
+                    via = "key_back"
+                    r.key("back", { afterMs = delay + 450 })
+                else
+                    r.tap(200, 140, {
+                        attach = "top_left",
+                        label = "dismiss_hire_builder_trial_backdrop",
+                        afterMs = delay + 450,
+                    })
+                end
+                r.trace("recovery", {
+                    reason = "dismiss_hire_builder_trial_splash",
+                    anchor = "modal_hire_builder_trial_guard",
+                    via = via,
+                    attempt = attempt,
+                })
+                tracker.builderQueueFull = true
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                tracker.dialogueStreak = 0
+                return true
+            else
+                tracker.hireBuilderTrialDismissTries = 0
             end
         end
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
@@ -1171,7 +1206,11 @@ function M.isArenaScreen(r, anchors)
         or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+        or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
+        or (anchors.truck_ongoing_screen_marker and r.exists("truck_ongoing_screen_marker", { quiet = true }))
+        or (anchors.truck_btn_record_bottom and r.exists("truck_btn_record_bottom", { quiet = true })) then
         return false
     end
     -- Wave 56.80 + Wave 56.91 (Ops Wave 56 / mumu2_20261209_005739_4895): Evaluate Arena-unique markers BEFORE
@@ -1886,7 +1925,9 @@ function M.isConstructionSheet(r, anchors)
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true })) then
         return false
     end
-    if (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+    local hasTopBackArrow = anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true })
+    if (hasTopBackArrow and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
         or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
         or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
@@ -2833,6 +2874,35 @@ function M.tryBackOrClose(r, tracker, opts)
         return true
     else
         tracker.allianceWelcomeDismissTries = 0
+    end
+    -- Wave 56.95 (Ops Wave 60): Direct-fallback dismiss for arrowless 2nd-Builder Trial Splash (`雇佣队列 — 试用15分钟`)
+    -- when `tryBackOrClose` is invoked outside global interrupts (NEVER taps `试用15分钟` CTA!).
+    if (not onCityOrWorldHud) and anchors and anchors.modal_hire_builder_trial_guard
+        and r.exists("modal_hire_builder_trial_guard", { quiet = true }) then
+        tracker.hireBuilderTrialDismissTries = (tracker.hireBuilderTrialDismissTries or 0) + 1
+        local attempt = tracker.hireBuilderTrialDismissTries
+        local via = "top_left_backdrop"
+        tracker.builderQueueFull = true
+        tracker.lastBackOrCloseReason = "dismiss_hire_builder_trial_splash"
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        if attempt >= 2 and (attempt % 2 == 0) then
+            via = "key_back"
+            r.key("back", { afterMs = delay + 450 })
+        else
+            r.tap(200, 140, {
+                attach = "top_left",
+                label = "dismiss_hire_builder_trial_backdrop",
+                afterMs = delay + 450,
+            })
+        end
+        r.trace("recovery", {
+            reason = "dismiss_hire_builder_trial_splash",
+            anchor = "modal_hire_builder_trial_guard",
+            via = via,
+            attempt = attempt,
+        })
+        return true
     end
     -- Wave 48.3 fix: dismiss under-construction building sheet cleanly via top clear-snow strip BEFORE
     -- `btn_world_search_blue` can false-match the blue `加速` button on 720p!

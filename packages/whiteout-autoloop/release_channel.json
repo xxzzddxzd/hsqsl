@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.94",
-  "previousVersion": "1.50.93",
-  "verifiedRunId": "mumu1_20261209_091110_c517",
-  "verifiedBy": "",
-  "qaNotes": "",
-  "promotedAt": "2026-12-09T09:19:42.532Z",
+  "promotedVersion": "1.50.95",
+  "previousVersion": "1.50.94",
+  "verifiedRunId": "mumu2_20261209_115104_bc1e",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 60 v1.50.95 independent 2-device L2 QA PASS: mumu2 (720p) mumu2_20261209_115104_bc1e (2/2 cycles, 60r, 0 issues, 0 empty, 18,875->18,875💎, survivors_arrival Priority 1b1 Pop 19->23/24) + guide solo mumu2_20261209_115804_3db1 (btn_build_bottom_v2 + modal_hire_builder_trial_guard safe dismiss, 0 trial taps) & mumu1 (16:9) mumu1_20261209_115112_44fd (2/2 cycles, 76r, 0 issues, 0 empty, 12,772->12,772💎, 2x modal_hire_builder_queue safe dismiss). 0 cash/diamond/speedup/alliance-coin spend.",
+  "promotedAt": "2026-12-09T12:00:50.452Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.75",
-      "previousVersion": "1.50.74",
-      "verifiedRunId": "phone_20261207_083114_772f",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 40 (v1.50.75) 3-device independent L2 QA PASS: mumu2 (mumu2_20261207_081139_039a & mumu2_20261207_081846_78fc), mumu1 (mumu1_20261207_082403_d044), phone (phone_20261207_083114_772f); 0 diamonds spent, speedupsUsed=0, 0 issues, 0 empty visits.",
-      "promotedAt": "2026-12-07T08:38:01.339Z"
-    },
     {
       "action": "promote",
       "version": "1.50.76",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-09T09:19:42.532Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.95",
+      "previousVersion": "1.50.94",
+      "verifiedRunId": "mumu2_20261209_115104_bc1e",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 60 v1.50.95 independent 2-device L2 QA PASS: mumu2 (720p) mumu2_20261209_115104_bc1e (2/2 cycles, 60r, 0 issues, 0 empty, 18,875->18,875💎, survivors_arrival Priority 1b1 Pop 19->23/24) + guide solo mumu2_20261209_115804_3db1 (btn_build_bottom_v2 + modal_hire_builder_trial_guard safe dismiss, 0 trial taps) & mumu1 (16:9) mumu1_20261209_115112_44fd (2/2 cycles, 76r, 0 issues, 0 empty, 12,772->12,772💎, 2x modal_hire_builder_queue safe dismiss). 0 cash/diamond/speedup/alliance-coin spend.",
+      "promotedAt": "2026-12-09T12:00:50.452Z"
     }
   ]
 }

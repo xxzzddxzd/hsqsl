@@ -509,6 +509,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         tracker.worldBeastSteppedDown = false
         tracker.worldBeastPrereqGotoTaps = 0
         tracker._worldSearchPanSettleTicks = 0
+        tracker.pendingWorldBeastHunt = false
         tracker.troopTrainingBusy = false
     else
         local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
@@ -522,6 +523,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 tracker.worldBeastSteppedDown = false
                 tracker.worldBeastPrereqGotoTaps = 0
                 tracker._worldSearchPanSettleTicks = 0
+                tracker.pendingWorldBeastHunt = true
                 nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 750)
                 r.trace("city_ops_world_beast_attack", {})
@@ -627,13 +629,97 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         end
     end
 
-    -- 2. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
+    local hasSplitSubscreenBack = anchors.btn_top_left_back_arrow
+        and r.exists("btn_top_left_back_arrow", { quiet = true })
+
+    -- 2. World Map March Deploy screen (`出征` blue button ONLY, zero diamond stamina buy) — MUST evaluate BEFORE
+    --    Split Upgrade Sheet (`btn_upgrade_bottom_right_blue`)! On 16:9 & 720p (`mumu1 c517`, `mumu2 3a34`), March
+    --    Formation `出征` matches BOTH `btn_world_march_deploy_blue` AND `btn_upgrade_bottom_right_blue`; running March
+    --    Deploy first records `worldMarchDispatched`/`_guideWorldMarchSent`, clears `_guideAwaitingWorldCard`, and emits
+    --    canonical `world_beast_hunt_dispatched` whenever dispatched from `city_ops_world_beast_attack`!
+    --    Wave 56.1/56.2 (ISS-5467389f / ISS-38f358e9): NEVER false-hit Barracks bottom-right `训练`/`加速`!
+    local onBarracksOrTrainingInProgress = tracker.troopTrainingBusy == true
+        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
+        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
+        or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+    local hasMarchDeployBtn = (not inCityHud) and hasSplitSubscreenBack
+        and anchors.btn_world_march_deploy_blue
+        and r.exists("btn_world_march_deploy_blue", { quiet = true })
+    if hasMarchDeployBtn and not onBarracksOrTrainingInProgress then
+        local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
+        if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
+            local isBeastHunt = tracker.pendingWorldBeastHunt == true
+            local tapped, tapMeta = true, nil
+            if opts and opts.commit == true then
+                local spec = anchors.btn_world_march_deploy_blue
+                local sx, sy = r.getScale()
+                if m and m.scaleX and m.scaleY then sx, sy = m.scaleX, m.scaleY end
+                local ox = (spec and spec.tapOffset and spec.tapOffset[1]) or 0
+                local oy = (spec and spec.tapOffset and spec.tapOffset[2]) or 0
+                tracker.recordTap("btn_world_march_deploy_blue", px, py)
+                tapped, tapMeta = r.tap(px + ox * sx, py + oy * sy, {
+                    raw = true,
+                    label = "btn_world_march_deploy_blue",
+                    afterMs = delay + 950,
+                    commit = true,
+                })
+            else
+                tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 950)
+            end
+            if tapped and tapMeta ~= "dry_commit" then
+                tracker.pendingWorldBeastHunt = false
+                tracker.worldMarchDispatched = true
+                tracker._guideWorldMarchSent = true
+                tracker._guideAwaitingWorldCard = false
+                tracker._guideWorldSettleTicks = 0
+                if summary then
+                    summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
+                    if isBeastHunt then
+                        summary.worldBeastHunts = (summary.worldBeastHunts or 0) + 1
+                    end
+                end
+                r.trace("city_ops_world_march_deploy", {
+                    count = summary and summary.worldMarchesSent or 1,
+                    beastHunt = isBeastHunt,
+                })
+                if isBeastHunt then
+                    r.trace("world_beast_hunt_dispatched", {
+                        anchor = "btn_world_march_deploy_blue",
+                        source = "city_ops_guide",
+                        count = summary and summary.worldBeastHunts or 1,
+                    })
+                end
+                tracker.lastCityOpsAction = "progress"
+                return true
+            elseif tapMeta == "dry_commit" then
+                tracker.pendingWorldBeastHunt = false
+                tracker.worldMarchDispatched = true
+                tracker._guideWorldMarchSent = true
+                tracker._guideAwaitingWorldCard = false
+                tracker._guideWorldSettleTicks = 0
+                r.trace("city_ops_world_march_deploy_dry_commit", {
+                    anchor = "btn_world_march_deploy_blue",
+                    beastHunt = isBeastHunt,
+                })
+                tracker.lastCityOpsAction = "progress"
+                return true
+            end
+        end
+    end
+
+    -- 2a. Lv.7->Lv.25 Furnace / Building Split Upgrade Sheet bottom-right blue `升级` ONLY (never left yellow `立即完成`!)
     -- Wave 56.25 (ISS-36872110): Never re-tap `升级` when `tracker.getMoreExhausted` is already set (breaks shortage loop!).
+    -- Wave 56.95 (Ops Wave 60): Explicitly guard against March Formation (`hasMarchDeployBtn` / `arena_slg_formation_marker`)
+    -- so `btn_upgrade_bottom_right_blue` NEVER misfires on March Formation `出征` or logs fake `city_ops_furnace_or_building_upgrade`!
     -- Wave 56.28 (ISS-cfa309af): On 720p (`0.5x`), `btn_upgrade_bottom_right_blue` misses due to 1px timer-digit anti-aliasing
     -- while `btn_furnace_speedup_left_half` (0/80 FPs across all non-upgrade screens) cleanly hits the bright-blue bottom-right
     -- `升级 00:xx:xx` button at `(379,1238) -> tap(532,1202)`! Strictly guarded off City/World HUD, Hero, Barracks, Furniture
     -- Drawer, full-screen `<` subscreens, and real under-construction markers (`icon_upgrade_cancel_red` / `btn_instant_finish_diamond_bottom`).
-    if not tracker.getMoreExhausted and anchors.btn_upgrade_bottom_right_blue then
+    local onMarchOrArenaFormation = hasMarchDeployBtn
+        or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
+    if not tracker.getMoreExhausted and not onMarchOrArenaFormation and anchors.btn_upgrade_bottom_right_blue then
         local px, py, m = r.find("btn_upgrade_bottom_right_blue", { quiet = true })
         if px and not (tracker.isSameSpot("btn_upgrade_bottom_right_blue", px, py) and tracker.streak >= 2) then
             tracker.tapMatch(r, anchors, "btn_upgrade_bottom_right_blue", px, py, m, delay + 750)
@@ -646,7 +732,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
             return true
         end
     end
-    local onHeroOrBarracksSplit = (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+    local onHeroOrBarracksSplit = (hasSplitSubscreenBack and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
         or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
         or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
@@ -657,9 +743,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     local hasActiveConstructionMarker = (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
         or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
         or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
-    local hasSplitSubscreenBack = anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
     if not tracker.getMoreExhausted and not inCityHud and not hasSplitSubscreenBack
-        and not onHeroOrBarracksSplit and not hasActiveConstructionMarker
+        and not onMarchOrArenaFormation and not onHeroOrBarracksSplit and not hasActiveConstructionMarker
         and anchors.btn_furnace_speedup_left_half then
         local px, py, m = r.find("btn_furnace_speedup_left_half", { quiet = true })
         if px and not (tracker.isSameSpot("btn_furnace_speedup_left_half", px, py) and tracker.streak >= 2) then
@@ -672,29 +757,6 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
                 count = summary and summary.cityUpgradesStarted or 1,
                 anchor = "btn_furnace_speedup_left_half_720p",
             })
-            tracker.lastCityOpsAction = "progress"
-            return true
-        end
-    end
-
-    -- 2a. World Map March Deploy screen (`出征` blue button ONLY, zero diamond stamina buy; checked after City upgrade sheet)
-    -- Wave 56.1/56.2 (ISS-5467389f / ISS-38f358e9): NEVER false-hit Barracks bottom-right `训练`/`加速`!
-    local onBarracksOrTrainingInProgress = tracker.troopTrainingBusy == true
-        or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-        or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
-        or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
-        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
-        or (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
-    if not inCityHud and not onBarracksOrTrainingInProgress
-        and anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
-        and r.exists("btn_top_left_back_arrow", { quiet = true }) then
-        local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
-        if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
-            tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 950)
-            if summary then
-                summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
-            end
-            r.trace("city_ops_world_march_deploy", { count = summary and summary.worldMarchesSent or 1 })
             tracker.lastCityOpsAction = "progress"
             return true
         end
@@ -1995,9 +2057,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local keys = {
             "btn_modal_upgrade_blue",
             "btn_build_bottom",
+            "btn_build_bottom_v2",
             "btn_upgrade_bottom",
-            "btn_building_header_upgrade",
         }
+        if isInFurnitureDrawer(r) then
+            keys[#keys + 1] = "btn_building_header_upgrade"
+        end
         if not hasTopBackArrow then
             keys[#keys + 1] = "btn_building_radial_upgrade"
             if not isBarracksTraining then
@@ -2984,7 +3049,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local onFurnaceBackSheet = (st.onFurnaceUpgradeSheet == true)
             or (not inFurnDrawer and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
             or (not inFurnDrawer and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
-        local ctaList = { "btn_build_bottom", "btn_upgrade_bottom" }
+        local ctaList = { "btn_build_bottom", "btn_build_bottom_v2", "btn_upgrade_bottom" }
         if inFurnDrawer and not onFurnaceBackSheet then
             ctaList[#ctaList + 1] = "btn_building_header_upgrade"
         end

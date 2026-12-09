@@ -141,10 +141,26 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         return sharedQueue.switchTab(r, anchors, "daily", { delayMs = delay })
     end
 
+    local function isRegularEventsOrTruckScreen(r)
+        if not anchors then return false end
+        return (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+            or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
+            or (anchors.truck_ongoing_screen_marker and r.exists("truck_ongoing_screen_marker", { quiet = true }))
+            or (anchors.truck_btn_record_bottom and r.exists("truck_btn_record_bottom", { quiet = true }))
+            or false
+    end
+
+    local function isArenaHub(r)
+        if isRegularEventsOrTruckScreen(r) then
+            return false
+        end
+        return nav.isArenaScreen(r, anchors)
+    end
+
     rt.state(sEnter, function(r)
         tracker.inArenaFlow = true
 
-        if nav.isArenaScreen(r, anchors)
+        if isArenaHub(r)
             or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
             st.enterTicks = 0
             st.hubTicks = 0
@@ -258,7 +274,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
 
         -- 1. First-visit Bahiti intro dialogue over ArenaMainPanel -> advance safely via bottom-right arrow
-        if nav.isArenaScreen(r, anchors)
+        if isArenaHub(r)
             and anchors.dialogue_next_arrow and r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = delay + 350 }) then
             st.hubTicks = 0
             r.resetStagnation()
@@ -353,7 +369,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
 
         -- 5. Inside `ui_panel_arena_arenamainpanel`:
         --    P0 HARD GUARD: NEVER tap top-right `BtnShop` (or neighboring `BtnReward` preview)!
-        if nav.isArenaScreen(r, anchors) then
+        if isArenaHub(r) then
             nav.persistSet(r, "arena_ever_unlocked", true)
             if st.battlesThisVisit >= maxBattles then
                 st.exitReason = "battles_complete"
@@ -483,7 +499,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return sCombat
         end
 
-        if nav.isArenaScreen(r, anchors)
+        if isArenaHub(r)
             or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
             st.hubTicks = 0
             return sHub
@@ -524,7 +540,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return sHub
         end
 
-        if nav.isArenaScreen(r, anchors)
+        if isArenaHub(r)
             or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
             leaveCombatCritical(r)
             st.combatTicks = 0
@@ -595,7 +611,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return
         end
 
-        if nav.isArenaScreen(r, anchors)
+        if isArenaHub(r)
             and anchors.btn_top_left_back_arrow
             and nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_arena_back_arrow", verifiedBackArrow = true }) then
             st.exitTicks = 0

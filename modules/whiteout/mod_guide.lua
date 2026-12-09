@@ -67,6 +67,8 @@ function M.register(rt, tracker, anchors, opts)
         tracker._furnaceSheetSettleRound = nil
         tracker.getMoreExhausted = false
         tracker._pendingUpgradeConfirm = false
+        tracker.worldMarchDispatched = false
+        tracker.pendingWorldBeastHunt = false
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if type(onYield) == "function" then
@@ -144,15 +146,20 @@ function M.register(rt, tracker, anchors, opts)
         if tracker.builderQueueFull then
             tracker.builderQueueFull = false
             nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+            if returnState then
+                if type(onYield) ~= "function" and type(onConstructionBusy) == "function" then
+                    onConstructionBusy(r)
+                end
+                return maybeYield(r, "builder_queue_full")
+            end
             if type(onConstructionBusy) == "function" then
                 onConstructionBusy(r)
             end
-            if returnState then
-                return maybeYield(r, "builder_queue_full")
-            end
             return "wait_construction"
         end
-        local onHeroList = (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        local hasTopBackArrowGuide = anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        local onHeroList = (hasTopBackArrowGuide and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
             or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
@@ -720,20 +727,27 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Priority 4: Building sheet bottom CTA (Build / Upgrade) — strictly guarded against Team Setup (`小队设置`), Exploration Hub, & Hero screens!
+        -- Wave 56.95 (Ops Wave 60 / mumu2 cd7c): Require `btn_top_left_back_arrow` for `btn_hero_recruit_entry`
+        -- (Hero List ALWAYS has `<`; half-screen construction sheets like `建造仓库` NEVER have `<`), so centered blue
+        -- `建造 00:00:01` (`btn_build_bottom_v2`) is NEVER blocked by a `btn_hero_recruit_entry` false hit!
         local onTeamSetup = (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
             or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
         local onExploreOrHero = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
-            or (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })
-                and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
-            or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+            or (hasTopBackArrowGuide
+                and ((anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+                    or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+                    or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))))
+            or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
         if not onTeamSetup and not onExploreOrHero then
             px, py, m = r.find("btn_build_bottom", { quiet = true })
             if px then
                 if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
                     consecutiveRecoveryBounces = 0
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
                     tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
                     return
                 end
@@ -743,6 +757,8 @@ function M.register(rt, tracker, anchors, opts)
                 px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
                 if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
                     consecutiveRecoveryBounces = 0
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
                     tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
                     return
                 end
@@ -752,6 +768,8 @@ function M.register(rt, tracker, anchors, opts)
             if px then
                 if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
                     consecutiveRecoveryBounces = 0
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
                     tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
                     return
                 end
@@ -846,8 +864,10 @@ function M.register(rt, tracker, anchors, opts)
             end
             tracker._guideAwaitingTransition = false
             tracker._guideCloudSettleTicks = 0
-            if summary and (summary.worldMarchesSent or 0) > marchesBeforeGuideStep then
+            if (summary and (summary.worldMarchesSent or 0) > marchesBeforeGuideStep)
+                or tracker.worldMarchDispatched == true then
                 tracker._guideWorldMarchSent = true
+                tracker.worldMarchDispatched = false
             end
             if tracker.lastCityOpsAction == "get_more_close_empty" then
                 r.resetStagnation()
@@ -1029,6 +1049,8 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._guideMarchRatioChecked = false
                 tracker._worldSearchPanSettleTicks = 0
                 tracker._guideWorldMarchSent = false
+                tracker.worldMarchDispatched = false
+                tracker.pendingWorldBeastHunt = false
                 tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 450)
                 return
             end
@@ -1045,6 +1067,8 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._guideMarchRatioChecked = false
                 tracker._worldSearchPanSettleTicks = 0
                 tracker._guideWorldMarchSent = false
+                tracker.worldMarchDispatched = false
+                tracker.pendingWorldBeastHunt = false
                 tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 450)
                 return
             end
