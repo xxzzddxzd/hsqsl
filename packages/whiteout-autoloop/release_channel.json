@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.96",
-  "previousVersion": "1.50.95",
-  "verifiedRunId": "mumu1_20261209_132052_19b8",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Independent L2 QA PASS across 16:9 mumu1 (mumu1_20261209_132052_19b8, 2 cycles, +2050 diamonds, 0 issues, ISS-5a85aa0f resolved) and 20:9 phone (phone_20261209_132718_cf02, 1 cycle, 100% effectiveVisitRate, 0 diamond drop, 0 speedups).",
-  "promotedAt": "2026-12-09T13:30:45.670Z",
+  "promotedVersion": "1.50.97",
+  "previousVersion": "1.50.96",
+  "verifiedRunId": "mumu1_20261209_142915_870f",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 62 v1.50.97 Full-Track independent L2 QA PASS across mumu1 (1440x2560, 2 cycles, mumu1_20261209_142915_870f, ISS-ca275541 #139 resolved) and phone (1440x3200, 1 cycle, phone_20261209_144720_3707, 0 empty/issues/spend); 49/49 suites 327/327 scenarios 6-matrix PASS.",
+  "promotedAt": "2026-12-09T14:50:35.699Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.77",
-      "previousVersion": "1.50.76",
-      "verifiedRunId": "mumu2_20261208_021409_2083",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 42 v1.50.77 independent 3-device L2 QA PASS (0 diamond/cash spend, speedupsUsed=0): phone 1440x3200 phone_20261208_015112_9165 (35659->35659, 0 issues), mumu1 1440x2560 mumu1_20261208_020045_13cd (8938->8938, 0 issues, #87 16:9 backoff + #85 daily_missions 2 claims), mumu2 720x1280 mumu2_20261208_021409_2083 + mumu2_20261208_022054_05e5 (13374->13374, 0 issues, #85 720p 3 claims, world_gather 2/2 Lv6 marches, research_tab_skipped + research_started=1).",
-      "promotedAt": "2026-12-08T02:25:48.477Z"
-    },
     {
       "action": "promote",
       "version": "1.50.78",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Independent L2 QA PASS across 16:9 mumu1 (mumu1_20261209_132052_19b8, 2 cycles, +2050 diamonds, 0 issues, ISS-5a85aa0f resolved) and 20:9 phone (phone_20261209_132718_cf02, 1 cycle, 100% effectiveVisitRate, 0 diamond drop, 0 speedups).",
       "promotedAt": "2026-12-09T13:30:45.670Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.97",
+      "previousVersion": "1.50.96",
+      "verifiedRunId": "mumu1_20261209_142915_870f",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 62 v1.50.97 Full-Track independent L2 QA PASS across mumu1 (1440x2560, 2 cycles, mumu1_20261209_142915_870f, ISS-ca275541 #139 resolved) and phone (1440x3200, 1 cycle, phone_20261209_144720_3707, 0 empty/issues/spend); 49/49 suites 327/327 scenarios 6-matrix PASS.",
+      "promotedAt": "2026-12-09T14:50:35.699Z"
     }
   ]
 }

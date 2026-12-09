@@ -1,9 +1,9 @@
 {
   "schemaVersion": "1.0",
   "gameId": "com.gof.global",
-  "updatedAt": "2026-12-09T12:37:46.613Z",
+  "updatedAt": "2026-12-09T14:05:02.022Z",
   "updatedBy": "gmide-script-engineer",
-  "reason": "Ops Wave 61 (v1.50.96 / ESC-143): Set params.skipWhenCurrencyDenied=true on accel_ops (preserving enabled=true, cooldownSec=600, minQueueRemainingMin=5 and all other operator overrides verbatim) for silent hub pre-dispatch gating while all speedups are denied, auto-resuming immediately when any speedup is re-enabled.",
+  "reason": "Ops Wave 62 (v1.50.97 / WORLD_GATHER_MINE_LEVEL_AND_QUEUE_AUDIT): Raise world_gather cooldownSec from 480s to 600s while preserving targetMineLevel=6, resourcePriority=auto_balanced, reserveMarchSlots=0 and all 12 other operator overrides verbatim to cut redundant World switches when march queues are saturated.",
   "changeHistory": [
     {
       "timestamp": "2026-12-07T06:31:31.876Z",
@@ -188,6 +188,32 @@
           "skipWhenCurrencyDenied": true
         }
       }
+    },
+    {
+      "timestamp": "2026-12-09T14:05:02.022Z",
+      "updatedBy": "gmide-script-engineer",
+      "reason": "Ops Wave 62 (v1.50.97 / WORLD_GATHER_MINE_LEVEL_AND_QUEUE_AUDIT): Raise world_gather cooldownSec from 480s to 600s while preserving targetMineLevel=6, resourcePriority=auto_balanced, reserveMarchSlots=0 and all 12 other operator overrides verbatim to cut redundant World switches when march queues are saturated.",
+      "action": "update",
+      "moduleKey": "world_gather",
+      "policyHash": "739f3b0ac8b1a6f3",
+      "before": {
+        "enabled": true,
+        "cooldownSec": 480,
+        "params": {
+          "targetMineLevel": 6,
+          "resourcePriority": "auto_balanced",
+          "reserveMarchSlots": 0
+        }
+      },
+      "after": {
+        "enabled": true,
+        "cooldownSec": 600,
+        "params": {
+          "targetMineLevel": 6,
+          "resourcePriority": "auto_balanced",
+          "reserveMarchSlots": 0
+        }
+      }
     }
   ],
   "modules": {
@@ -229,7 +255,7 @@
     },
     "world_gather": {
       "enabled": true,
-      "cooldownSec": 480,
+      "cooldownSec": 600,
       "params": {
         "targetMineLevel": 6,
         "resourcePriority": "auto_balanced",

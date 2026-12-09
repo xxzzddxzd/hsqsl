@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.96（Wave 56.96 Ops Wave 61：经济↔条件 skipWhenCurrencyDenied 非停用门控对齐 alliance.shop + accel_ops + 学院快捷队列内缩落点与消签稳切 + 情报晚切片护盾/退窗前预提交 intel_all_claimed/弹窗打断重切世界 + 施工忙期待机不唤醒 guide + mumu1:ISS-5a85aa0f 轮盘加速禁消即刻忙态让行 + P0 级 truck_resume 通用确认窗防误入商城硬锁与 qaClearCooldownModules 对齐；523 锚点、48/48 套件 314/314 场景六组合全绿、Clean-VM 0 globals、policyHash 57350fcb888b7c7f、0 消费）。",
-  "version": "1.50.96",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.97（Wave 56.97 Ops Wave 62：Wave 89 ESC-146 rt.applyQaClearCooldowns 规范接入 + guide 施工失忆连撞根治 guide_quest_needs_builder_until_ts + guide march_queue_full 冷却对齐与 guide_progress 守卫 + 禁加速三队列 30m/30m/25m 阶梯升频 + world_gather 600s 条件对齐 + mumu1:ISS-ca275541 #139 滞留阻塞轮盘安全关闭与零进展 reopen 熔断；523 锚点、49/49 套件 327/327 场景六组合全绿、Clean-VM 0 globals、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.97",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.96（Wave 56.96 Ops Wave 61 candidate：经济↔条件 skipWhenCurrencyDenied 对齐 + 学院快捷队列防死区与消签稳切 + 情报晚切片护盾/预提交/弹窗重切 + 施工忙期待机不唤醒 guide + ISS-5a85aa0f 轮盘加速禁消忙态让行 + P0 truck_resume 通用确认窗防误入商城硬锁，523 锚点，48/48 套件 314/314 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 61 (v1.50.96): (1) Target 1 set non-disabling params.skipWhenCurrencyDenied=true on alliance.shop & accel_ops (policyHash 57350fcb888b7c7f, 0 ECONOMY_CURRENCY_DENIED_MODULE_ACTIVE, gmide.economy.json verbatim), align mod_alliance & add modAccelOps.shouldSkipForDeniedCurrency silent hub pre-dispatch gate with instant auto-resume; (2) Target 2 shift hud_quick_queue_tab_red/frost_red tapOffset inward clear of MIUI 0..30px left-edge zone, tighten tapQuickQueueEdgeFallback to [34..42], and fix loop_research_enter to check nav.hasQuickQueueTab every tick & never fire left_edge_fallback after tab vanishes; (3) Target 3 add intel_late_slice_deferred guard (60s / <15r), Wave 53 pre-exit commitIntelDoneOnce(intel_all_claimed, staminaLow=false) deduped in finishFlow, and dismissModalCloseX lastInterruptActionRound + cap=3 interrupt retry for City->World switch; (4) Target 4 remove unconditional standbyTicks>=12 guide wake during constructionBusyLocked unless claimable quest banner visible, align guide busy cooldown to full remSec & gate Priority 1c/guide_progress on isGuideConstructionBusyLocked(); (5) Target 5 (mumu1:ISS-5a85aa0f) return radial_speedup_busy from tryCityUpgradeStep when btn_building_radial_speedup is policy-denied/exhausted so follow_guide immediately yields construction_background_yield and loop_furnace_act exits cleanly as furnace_climb_queue_busy; (6) Target 6 P0 CRITICAL (mumu1_20261209_130558_bf1e) remove generic isTruckConfirmModal from modTruck.isAnyTruckScreen, require state.departTapped==true AND zero speedup/spend/shop/diamond/hire hazards before tapping truck_btn_confirm_depart_blue, and honor candidate-only qaClearCooldownModules via rt.shouldClearQaCooldown. 523 anchors, 48/48 suites 314/314 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.97（Wave 56.97 Ops Wave 62 candidate：Wave 89 ESC-146 rt.applyQaClearCooldowns + guide 施工失忆锁与满队对齐 + 禁加速三队列阶梯升频 + world_gather 600s + mumu1:ISS-ca275541 滞留阻塞轮盘防乒乓，523 锚点，49/49 套件 327/327 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 62 (v1.50.97): (1) Target 1 adopt Wave 89 ESC-146 rt.applyQaClearCooldowns with union cooldown map covering persistedCooldowns/emptyUntilTs/emptyStreak/cond_cd:*/qaExtraLocks (incl. alliance_warehouse_ts, alliance_apply_ts, guide_quest_needs_builder_until_ts, *_busy_streak), fast no-op on stable; (2) Target 2 persist 2h guide_quest_needs_builder_until_ts on fromGuide construction busy (preserved across construction_busy_until_ts expiry, cleared on b1IdleNow/prereq_training_busy/city_upgrade_started/speedup harvest/non-building guide yield/QA clear) and re-sync guide_construction_busy_until_ts on furnace busy refreshes while keeping claimable quest rewards unblocked; (3) Target 3 persist guide_world_quest_needs_march_until_ts on guide march_queue_full, align guide cooldown to full gatherCd, and guard guide_progress/Priority 1c/standby with (not guideBlockedOnMarchFull or hasVisibleClaimableQuestReward); (4) Target 4 add denied-speedup busy-lock escalation schedules (construction 360->540->720->1200->1800s, research 300->480->720->1200->1800s, troops 300->480->720->1080->1500s) when speedup.build/research/train is denied/exhausted while keeping short caps when allowed; (5) Target 5 raise world_gather.cooldownSec 480->600 via module_conditions_set (policyHash 739f3b0ac8b1a6f3, 0 actionable recommendations, gmide.economy.json verbatim); (6) Target 7 (mumu1:ISS-ca275541 #139) add isStaleBlockedRadial one-shot safe snow dismiss in loop_furnace_open/act and cap zero-progress furnace_climb_loop_reopen at reopenCount>=2 to eliminate 0-action ping-pong STATE_IDLE_TIMEOUT. 523 anchors, 49/49 suites 327/327 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1601,13 +1601,13 @@
       "bundled": true
     }
   },
-  "modulePolicyHash": "57350fcb888b7c7f",
+  "modulePolicyHash": "739f3b0ac8b1a6f3",
   "verification": {
     "lua52SyntaxPassed": true,
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796822164395,
+    "verifiedAt": 1796827433819,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1616,15 +1616,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1391000,
-      "uncompactedBytes": 2367544,
-      "savedBytes": 976544,
-      "savedPct": 41.25,
-      "jsonPayloadBytes": 1391993,
+      "rawBytes": 1399152,
+      "uncompactedBytes": 2381840,
+      "savedBytes": 982688,
+      "savedPct": 41.26,
+      "jsonPayloadBytes": 1400149,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 66.38,
+      "utilizationPct": 66.76,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1646,19 +1646,19 @@
       "deniedCount": 1672,
       "hardForbiddenCount": 22
     },
-    "modulePolicyHash": "57350fcb888b7c7f",
+    "modulePolicyHash": "739f3b0ac8b1a6f3",
     "moduleConditions": {
       "schemaVersion": "1.0",
-      "policyHash": "57350fcb888b7c7f",
+      "policyHash": "739f3b0ac8b1a6f3",
       "source": "/home/antigravity/xxzzddxzd/hsqsl/gmide.conditions.json",
       "businessModules": 36,
       "subModules": 5,
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261209_132052_19b8",
-    "promotedAt": "2026-12-09T13:30:45.670Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Independent L2 QA PASS across 16:9 mumu1 (mumu1_20261209_132052_19b8, 2 cycles, +2050 diamonds, 0 issues, ISS-5a85aa0f resolved) and 20:9 phone (phone_20261209_132718_cf02, 1 cycle, 100% effectiveVisitRate, 0 diamond drop, 0 speedups)."
+    "verifiedRunId": "mumu1_20261209_142915_870f",
+    "promotedAt": "2026-12-09T14:50:35.699Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 62 v1.50.97 Full-Track independent L2 QA PASS across mumu1 (1440x2560, 2 cycles, mumu1_20261209_142915_870f, ISS-ca275541 #139 resolved) and phone (1440x3200, 1 cycle, phone_20261209_144720_3707, 0 empty/issues/spend); 49/49 suites 327/327 scenarios 6-matrix PASS."
   }
 }

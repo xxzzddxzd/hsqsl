@@ -1920,6 +1920,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         prereqCollectPending = false,
         prereqCollectSettleTicks = 0,
         prereqCollectFollowupUsed = false,
+        staleRadialDismissed = false,
+        reopenCount = 0,
     }
 
     local PRE_QQ_PANS = {
@@ -1974,6 +1976,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.prereqCollectPending = false
         st.prereqCollectSettleTicks = 0
         st.prereqCollectFollowupUsed = false
+        st.staleRadialDismissed = false
+        st.reopenCount = 0
         st.startCityUpgrades = summary and (summary.cityUpgradesStarted or 0) or 0
     end
 
@@ -2019,6 +2023,26 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return true, "btn_building_radial_speedup"
         end
         return false, nil
+    end
+
+    -- Wave 56.97 (Ops Wave 62 / mumu1 ISS-ca275541 #139): Detect a stale/occluded blocked building radial
+    -- (e.g. `11 射手营` training troops with `tutorial_hand_dl` occluding BOTH `btn_building_radial_speedup` and
+    -- `btn_building_radial_train` while `btn_building_radial_instant_lightning` stays visible, OR policy-denied
+    -- radial speedup) so `loop_furnace_open <-> loop_furnace_act` NEVER 0-action ping-pongs!
+    local function isStaleBlockedRadial(r)
+        local radBlocked, radAnchor = isRadialTrainingBlocked(r)
+        if not radBlocked then
+            return false, nil
+        end
+        local hasSpeedupBtn = anchors.btn_building_radial_speedup
+            and r.exists("btn_building_radial_speedup", { quiet = true })
+        local hasTrainBtn = anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true })
+        if hasSpeedupBtn and (not hasTrainBtn) and (not tracker.speedupsExhausted)
+            and select(1, isBuildSpeedupAllowed(r, "furnace_climb", false, "btn_building_radial_speedup")) then
+            return false, nil
+        end
+        return true, radAnchor
     end
 
     local function hasFurnaceUi(r)
@@ -2164,7 +2188,22 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        if not st.centeringFurnace and not st.pendingTempBadgeTap and not st.awaitingTempBadge and hasAnyBuildUi(r) then
+        local staleRadBlocked, staleRadAnchor = isStaleBlockedRadial(r)
+        if staleRadBlocked and not st.centeringFurnace and not st.pendingTempBadgeTap and not st.awaitingTempBadge
+            and not hasFurnaceUi(r) then
+            if not st.staleRadialDismissed then
+                st.staleRadialDismissed = true
+                st.openPhase = 0
+                st.missTicks = 0
+                r.resetStagnation()
+                r.trace("furnace_climb_dismiss_stale_radial", {
+                    source = "loop_furnace_open",
+                    anchor = staleRadAnchor,
+                })
+                r.tap(200, 1400, { attach = "center", label = "furnace_dismiss_stale_radial", afterMs = delay + 450 })
+                return
+            end
+        elseif not st.centeringFurnace and not st.pendingTempBadgeTap and not st.awaitingTempBadge and hasAnyBuildUi(r) then
             st.centeringFurnace = false
             st.furnaceCenterStage = 0
             st.furnaceCenterTicks = 0
@@ -2887,6 +2926,36 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.exitLoops = 0
                 return sExit
             end
+        elseif not st.jumpedBusyBuilder then
+            local staleRadBlocked, staleRadAnchor = isStaleBlockedRadial(r)
+            if staleRadBlocked then
+                st.jumpedViaQuickQueue = false
+                st.jumpSettleTicks = 0
+                st.fromPrereqGoto = false
+                st.prereqCollectPending = false
+                st.missTicks = 0
+                if not st.staleRadialDismissed then
+                    st.staleRadialDismissed = true
+                    st.openPhase = 0
+                    r.resetStagnation()
+                    r.trace("furnace_climb_dismiss_stale_radial", {
+                        source = "loop_furnace_act",
+                        anchor = staleRadAnchor,
+                    })
+                    r.tap(200, 1400, { attach = "center", label = "furnace_dismiss_stale_radial", afterMs = delay + 450 })
+                    return sOpen
+                end
+                r.trace("furnace_climb_stale_radial_exit", {
+                    anchor = staleRadAnchor,
+                    reopenCount = st.reopenCount or 0,
+                })
+                if type(onBusy) == "function" then
+                    onBusy(r, "stale_blocked_radial")
+                end
+                st.exitTicks = 0
+                st.exitLoops = 0
+                return sExit
+            end
         end
 
         -- 1b. Wave 38 Alliance-Bubble Trap fix: right after Quick-Queue IDLE jump (e.g. `使馆`), ALWAYS check
@@ -3261,23 +3330,30 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.missTicks = st.missTicks + 1
             if st.missTicks >= 2 then
                 local upgradesDelta = (summary and (summary.cityUpgradesStarted or 0) or 0) - (st.startCityUpgrades or 0)
-                if upgradesDelta <= 0 and ((st.emptySpeedupCloses or 0) >= 1 or (st.quickQueueJumps or 0) >= 2) then
+                if upgradesDelta <= 0 and ((st.emptySpeedupCloses or 0) >= 1 or (st.quickQueueJumps or 0) >= 2 or (st.reopenCount or 0) >= 2) then
+                    local suppressReason = (st.reopenCount or 0) >= 2 and "reopen_cap_reached" or "reopen_suppressed"
                     tracker.furnaceBusyWaitingSpeedup = true
                     r.trace("furnace_climb_speedup_empty_yield", {
-                        reason = "reopen_suppressed",
+                        reason = suppressReason,
                         jumps = st.quickQueueJumps or 0,
                         closes = st.emptySpeedupCloses or 0,
+                        reopens = st.reopenCount or 0,
                     })
-                    r.trace("furnace_climb_queue_busy", { exhausted = true, reason = "speedup_empty_yield", source = "reopen_suppressed" })
+                    r.trace("furnace_climb_queue_busy", {
+                        exhausted = true,
+                        reason = "speedup_empty_yield",
+                        source = suppressReason,
+                    })
                     if type(onBusy) == "function" then
                         onBusy()
                     end
                     return finish(r, "furnace_climb_speedup_empty_yield")
                 end
+                st.reopenCount = (st.reopenCount or 0) + 1
                 st.missTicks = 0
                 st.openPhase = 0
                 st.speedupOpened = false
-                r.trace("furnace_climb_loop_reopen", { steps = st.steps })
+                r.trace("furnace_climb_loop_reopen", { steps = st.steps, reopen = st.reopenCount })
                 return sOpen
             end
             return

@@ -998,60 +998,197 @@ function M.register(rt, tracker, anchors, opts)
         end
     end
 
-    -- Wave 56.96 (Ops Wave 61 QA Tooling Alignment / ESC-132): Honor candidate-only `SKILL_PARAMS.qaClearCooldownModules`
-    -- via `rt.shouldClearQaCooldown` on persisted `autoloop_cooldowns` & module-specific lock keys so live QA runs can
-    -- re-test targeted modules cleanly. Strictly no-op when `qaClearCooldownModules` is unset / on `stable`.
-    if type(rt.shouldClearQaCooldown) == "function"
-        and type(_G.SKILL_PARAMS) == "table"
-        and type(_G.SKILL_PARAMS.qaClearCooldownModules) == "table" then
-        local qaAliases = {
-            accel_ops = { "accel_ops" },
-            research = { "research", "academy_research" },
-            intel = { "intel", "lighthouse_intel" },
-            gather = { "gather", "world_gather" },
-            guide = { "guide", "guide_progression" },
-            furnace = { "furnace", "furnace_climb" },
-            troops = { "troops", "quick_troops_and_barracks" },
-            alliance = { "alliance", "alliance_pipeline" },
-            explore = { "explore", "exploration" },
-            hero = { "hero", "hero_hall_and_recruit" },
-            events = { "events", "regular_events" },
-            missions = { "missions", "daily_missions" },
-            chief_orders = { "chief_orders" },
-            arena = { "arena", "arena_daily_free" },
-            truck = { "truck", "truck_escort" },
-            mobilization = { "mobilization" },
-        }
-        local qaExtraLocks = {
-            intel = { "intel_empty_until_ts", "intel_cleared_until_ts", "intel_stamina_low_until_ts" },
-            research = { "research_busy_until_ts", "research_prereq_locked_until_ts_v2", "research_academy_jump_cooldown_ts" },
-            guide = { "guide_construction_busy_until_ts", "guide_explore_blocked_until_ts", "guide_world_quest_needs_march_until_ts" },
-            furnace = { "construction_busy_until_ts", "furnace_prereq_troops_hold_until_ts" },
-            troops = { "troops_busy_until_ts", "furnace_prereq_troops_hold_until_ts" },
-            gather = { "march_queue_full_until_ts" },
-            explore = { "explore_defeat_until_ts", "explore_chest_empty_until_ts" },
-            arena = { "arena_daily_done_until_ts" },
-            truck = { "truck_cooldown_until_ts", "truck_done_ts" },
-        }
-        for shortKey, aliases in pairs(qaAliases) do
-            local cleared = false
-            for i = 1, #aliases do
-                if rt.shouldClearQaCooldown(aliases[i]) then
-                    cleared = true
-                end
-            end
-            if cleared then
-                setPersistedCooldown(shortKey, nil)
-                clearEmptyLock(shortKey, true)
-                for i = 1, #aliases do
-                    nav.persistDelete(rt, "cond_cd:" .. aliases[i])
-                end
-                local extras = qaExtraLocks[shortKey]
-                if type(extras) == "table" then
-                    for j = 1, #extras do
-                        nav.persistDelete(rt, extras[j])
+    -- Wave 56.97 (Ops Wave 62 / ESC-146): Adopt canonical `rt.applyQaClearCooldowns` contract from gmRuntime v2.6.0
+    -- (fast zero-overhead no-op returning 0,{} on `stable` / when `SKILL_PARAMS.qaClearCooldownModules` is unset/empty).
+    -- Builds union key map across `persistedCooldowns`, `emptyUntilTs`, `emptyStreak`, `cond_cd:*`, and standalone
+    -- `qaExtraLocks` so modules with ONLY a standalone lock (no `al_cd_<k>`) are still cleanly cleared once per run.
+    do
+        local spQa = type(_G.SKILL_PARAMS) == "table" and _G.SKILL_PARAMS or nil
+        local qaList = spQa and spQa.qaClearCooldownModules or nil
+        if type(rt.applyQaClearCooldowns) == "function" then
+            local hasQaTokens = false
+            if type(qaList) == "table" then
+                if #qaList > 0 then
+                    hasQaTokens = true
+                else
+                    for _, v in pairs(qaList) do
+                        if v == true then
+                            hasQaTokens = true
+                            break
+                        end
                     end
                 end
+            end
+            if not hasQaTokens then
+                -- Fast zero-overhead no-op on `stable` (0 traces, 0 persist mutations)
+                rt.applyQaClearCooldowns(persistedCooldowns)
+            else
+                local qaAliases = {
+                    accel_ops = { "accel_ops" },
+                    research = { "academy_research" },
+                    intel = { "lighthouse_intel" },
+                    gather = { "world_gather" },
+                    guide = { "guide_progression" },
+                    furnace = { "furnace_climb" },
+                    troops = { "quick_troops_and_barracks" },
+                    alliance = {
+                        "alliance_pipeline",
+                        "alliance.shop",
+                        "alliance.tech_donate",
+                        "alliance.chest",
+                        "alliance.help",
+                        "alliance.territory_warehouse",
+                    },
+                    explore = { "exploration" },
+                    hero = { "hero_hall_and_recruit" },
+                    events = { "regular_events" },
+                    missions = { "daily_missions" },
+                    chief_orders = { "chief_orders" },
+                    arena = { "arena_daily_free" },
+                    truck = { "truck_escort", "truckescort" },
+                    mobilization = { "alliancemobilization" },
+                    rank = { "rank_like", "leaderboard" },
+                    store = { "nomadic_merchant", "mysterious_store" },
+                    qq_daily = { "qq_daily_sweep" },
+                    survivors = { "survivors_arrival" },
+                    favorites = { "world_favorites" },
+                    trials = { "endlesstrial" },
+                    auto_rally = { "auto_rally" },
+                    trap_joy = { "trap_joy" },
+                    merc_duel = { "merc_duel" },
+                    bank_embassy = { "bank_embassy" },
+                    player = { "player" },
+                    hero_equip = { "hero_equip" },
+                    ranked_events = { "ranked_events" },
+                    macro_plan = { "macro_plan" },
+                }
+                local qaExtraLocks = {
+                    accel_ops = { "accel_ops_done_ts", "accel_last_done_ts", "accel_last_empty_ts", "accel_last_policy_denied_ts" },
+                    intel = { "intel_empty_until_ts", "intel_cleared_until_ts", "intel_stamina_low_until_ts" },
+                    research = {
+                        "research_busy_until_ts",
+                        "research_busy_streak",
+                        "research_prereq_locked_until_ts_v2",
+                        "research_academy_jump_cooldown_ts",
+                        "research_academy_jump_streak",
+                        "research_tab_locked_until_v1_1",
+                        "research_tab_locked_until_v1_2",
+                        "research_tab_locked_until_v1_3",
+                    },
+                    guide = {
+                        "guide_construction_busy_until_ts",
+                        "guide_quest_needs_builder_until_ts",
+                        "guide_explore_blocked_until_ts",
+                        "guide_world_quest_needs_march_until_ts",
+                        "guide_last_empty_reason",
+                    },
+                    furnace = {
+                        "construction_busy_until_ts",
+                        "construction_busy_streak",
+                        "furnace_prereq_troops_hold_until_ts",
+                    },
+                    troops = {
+                        "troops_busy_until_ts",
+                        "troops_busy_streak",
+                        "furnace_prereq_troops_hold_until_ts",
+                    },
+                    gather = {
+                        "march_queue_full_until_ts",
+                        "gather_queue_full_streak",
+                        "march_queue_full_streak",
+                        "march_queue_full_ts",
+                    },
+                    alliance = {
+                        "alliance_warehouse_ts",
+                        "alliance_apply_ts",
+                        "shop_last_done_ts",
+                        "shop_last_empty_ts",
+                    },
+                    explore = {
+                        "explore_defeat_until_ts",
+                        "explore_defeat_streak",
+                        "explore_chest_empty_until_ts",
+                        "explore_last_chest_ts",
+                        "post_defeat_hero_checked_ts",
+                    },
+                    hero = { "hero_recruit_empty_until_ts", "hero_skills_empty_until_ts", "hero_skills_empty_streak" },
+                    events = { "event_hub_paid_or_empty_until_ts", "event_claim_last_done_ts", "event_claim_last_empty_ts" },
+                    arena = { "arena_daily_done_until_ts", "arena_qq_handoff_until_ts" },
+                    truck = { "truck_cooldown_until_ts", "truck_done_ts" },
+                    mobilization = { "mobilization_done_ts", "mobilization_cooldown_sec" },
+                    rank = { "rank_done_ts" },
+                    store = { "store_last_done_ts" },
+                    qq_daily = { "qq_daily_checked_until_ts" },
+                    survivors = { "al_cd_survivors_arrive" },
+                    auto_rally = { "auto_rally_enabled_ts" },
+                    trap_joy = { "trap_joy_done_ts" },
+                    merc_duel = { "merc_duel_done_ts" },
+                    bank_embassy = { "bank_embassy_done_ts" },
+                    player = { "player_done_ts" },
+                    favorites = { "favorites_done_ts" },
+                    trials = { "trials_done_ts" },
+                    hero_equip = { "hero_equip_ts", "hero_drill_ts" },
+                    ranked_events = { "ranked_events_done_ts" },
+                    macro_plan = { "macro_plan_done_ts" },
+                }
+                local qaCooldownMap = {}
+                for k, v in pairs(persistedCooldowns) do
+                    if v ~= nil and v ~= false then qaCooldownMap[k] = v end
+                end
+                for k, v in pairs(emptyUntilTs) do
+                    if v ~= nil and v ~= false and qaCooldownMap[k] == nil then qaCooldownMap[k] = v end
+                end
+                for k, v in pairs(emptyStreak) do
+                    if tonumber(v) and tonumber(v) > 0 and qaCooldownMap[k] == nil then qaCooldownMap[k] = v end
+                end
+                for shortKey, aliasList in pairs(qaAliases) do
+                    if qaCooldownMap[shortKey] == nil then
+                        local hasActive = (nav.persistGet(rt, "cond_cd:" .. shortKey) ~= nil)
+                        if not hasActive and type(aliasList) == "table" then
+                            for i = 1, #aliasList do
+                                if nav.persistGet(rt, "cond_cd:" .. aliasList[i]) ~= nil then
+                                    hasActive = true
+                                    break
+                                end
+                            end
+                        end
+                        if not hasActive then
+                            local extras = qaExtraLocks[shortKey]
+                            if type(extras) == "table" then
+                                for j = 1, #extras do
+                                    if nav.persistGet(rt, extras[j]) ~= nil then
+                                        hasActive = true
+                                        break
+                                    end
+                                end
+                            end
+                        end
+                        if hasActive then
+                            qaCooldownMap[shortKey] = true
+                        end
+                    end
+                end
+                rt.applyQaClearCooldowns(qaCooldownMap, {
+                    aliases = qaAliases,
+                    persistPrefixes = { "al_cd_", "al_eu_", "al_es_" },
+                    onClear = function(fullKey)
+                        persistedCooldowns[fullKey] = nil
+                        emptyUntilTs[fullKey] = nil
+                        emptyStreak[fullKey] = nil
+                        cooldowns[fullKey] = 0
+                        if fullKey == "intel" then
+                            tracker.intelEmptyUntilTs = nil
+                        elseif fullKey == "survivors" then
+                            setPersistedCooldown("survivors_arrive", nil)
+                        end
+                        local extras = qaExtraLocks[fullKey]
+                        if type(extras) == "table" then
+                            for j = 1, #extras do
+                                nav.persistDelete(rt, extras[j])
+                            end
+                        end
+                    end,
+                })
             end
         end
     end
@@ -1091,12 +1228,32 @@ function M.register(rt, tracker, anchors, opts)
     end
     local restoredWildernessLock = isWildernessLocked()
 
-    -- Wave 56.86 (Ops Wave 51): Consecutive busy-lock escalation schedules persisted strictly in `rt.persist`
-    -- (0 cross-slice globals): reduces redundant Quick-Queue busy checks on long upgrades/research/training while
-    -- immediately resetting streak to 0 on real progress OR whenever Quick-Queue observes an idle/done queue!
+    -- Wave 56.86 (Ops Wave 51) + Wave 56.97 (Ops Wave 62): Consecutive busy-lock escalation schedules persisted strictly
+    -- in `rt.persist` (0 cross-slice globals): keeps short caps when speedups are allowed, escalates cleanly on streak
+    -- >= 3..5 ONLY when the corresponding speedup line is policy-denied/exhausted, and resets immediately to 0 on real
+    -- progress OR whenever Quick-Queue observes an idle/done queue!
     local CONSTRUCTION_BUSY_SCHEDULE = { 360, 540, 720 }
     local RESEARCH_BUSY_SCHEDULE = { 300, 480, 600 }
     local TROOPS_BUSY_SCHEDULE = { 300, 480, 600 }
+    local w62 = {
+        CONSTRUCTION_BUSY_SCHEDULE_DENIED = { 360, 540, 720, 1200, 1800 },
+        RESEARCH_BUSY_SCHEDULE_DENIED = { 300, 480, 720, 1200, 1800 },
+        TROOPS_BUSY_SCHEDULE_DENIED = { 300, 480, 720, 1080, 1500 },
+        GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
+    }
+    w62.isGuideQuestNeedsBuilder = function()
+        local untilTs = tonumber(nav.persistGet(rt, "guide_quest_needs_builder_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(rt, "guide_quest_needs_builder_until_ts")
+        end
+        return false
+    end
+    w62.clearGuideQuestNeedsBuilder = function(r)
+        nav.persistDelete(r or rt, "guide_quest_needs_builder_until_ts")
+    end
     local function advanceBusyStreak(r, streakKey, schedule, resetFirst)
         local prev = resetFirst and 0 or (tonumber(nav.persistGet(r or rt, streakKey)) or 0)
         local nextStreak = prev + 1
@@ -1119,9 +1276,10 @@ function M.register(rt, tracker, anchors, opts)
         end
         return false
     end
-    -- Wave 56.94 (Ops Wave 59 / ISS-5cd2fccb): Track whether `guide` ITSELF proved blocked on Builder 1 busy
-    -- (`guide_construction_busy_until_ts`) separately from `furnace_climb`'s `construction_busy_until_ts` so
-    -- non-building quests (`击杀1只6级野兽`) are NEVER starved during 3h+ Embassy/Furnace upgrades!
+    -- Wave 56.94 (Ops Wave 59 / ISS-5cd2fccb) + Wave 56.97 (Ops Wave 62): Track whether `guide` ITSELF proved blocked
+    -- on Builder 1 busy (`guide_construction_busy_until_ts` + 2h `guide_quest_needs_builder_until_ts`) separately from
+    -- `furnace_climb`'s `construction_busy_until_ts` so non-building quests (`击杀1只6级野兽`) are NEVER starved during
+    -- 3h+ upgrades, while confirmed building quests (`将民居1升到5级`) stay suppressed across `furnace` busy refreshes!
     local function isGuideConstructionBusyLocked()
         if not isConstructionBusyLocked() then
             return false
@@ -1132,6 +1290,9 @@ function M.register(rt, tracker, anchors, opts)
                 return true
             end
             nav.persistDelete(rt, "guide_construction_busy_until_ts")
+        end
+        if w62.isGuideQuestNeedsBuilder() then
+            return true
         end
         return false
     end
@@ -1163,11 +1324,13 @@ function M.register(rt, tracker, anchors, opts)
                 edgeId = "edge:speedup.build->building_upgrade",
                 context = "furnace_climb",
             })) or false
+        local buildSpDenied = (not buildSpAllowed) or (tracker.speedupsExhausted == true)
         local useEscalation = (customSec == nil)
-            and ((not buildSpAllowed) or tracker.speedupsExhausted or busyOpts.useSchedule == true)
+            and (buildSpDenied or busyOpts.useSchedule == true)
         local schedSec, streak = nil, nil
         if useEscalation then
-            schedSec, streak = advanceBusyStreak(r, "construction_busy_streak", CONSTRUCTION_BUSY_SCHEDULE, busyOpts.resetStreak == true)
+            local sched = buildSpDenied and w62.CONSTRUCTION_BUSY_SCHEDULE_DENIED or CONSTRUCTION_BUSY_SCHEDULE
+            schedSec, streak = advanceBusyStreak(r, "construction_busy_streak", sched, busyOpts.resetStreak == true)
         end
         local baseSec = math.max(constructionBusyCooldownSec, tonumber(customSec) or 0, tonumber(schedSec) or 0)
         local targetUntil = baseSec > 0 and (os.time() + baseSec) or 0
@@ -1183,6 +1346,15 @@ function M.register(rt, tracker, anchors, opts)
             or baseSec
         local isFromGuide = (busyOpts.fromGuide == true) or (source == "guide_construction_busy")
         if isFromGuide then
+            local prevNeedUntil = tonumber(nav.persistGet(rt, "guide_quest_needs_builder_until_ts")) or 0
+            local targetNeedUntil = os.time() + w62.GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC
+            if targetNeedUntil > prevNeedUntil then
+                nav.persistSet(rt, "guide_quest_needs_builder_until_ts", targetNeedUntil)
+            end
+        end
+        local syncGuideOnBuilder = isFromGuide
+            or (w62.isGuideQuestNeedsBuilder() and not (r and hasVisibleClaimableQuestReward(r)))
+        if syncGuideOnBuilder then
             local prevGuideUntil = tonumber(nav.persistGet(rt, "guide_construction_busy_until_ts")) or 0
             if curUntil > prevGuideUntil then
                 nav.persistSet(rt, "guide_construction_busy_until_ts", curUntil)
@@ -1190,7 +1362,7 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistDelete(rt, "guide_world_quest_needs_march_until_ts")
             markCooldown("guide", math.max(75, math.floor(remSec / 2)), remSec)
         end
-        markCooldown("furnace", (tracker.speedupsExhausted or not buildSpAllowed) and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
+        markCooldown("furnace", buildSpDenied and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
         standbyWokenInSlice["furnace"] = true
         if r then
             if busyOpts.silent == true then
@@ -1198,6 +1370,8 @@ function M.register(rt, tracker, anchors, opts)
                     source = source or "upgrade_started_speedup_denied",
                     cooldownSec = remSec,
                     streak = streak or 1,
+                    policyDenied = buildSpDenied,
+                    guideSynced = syncGuideOnBuilder,
                     round = currentRound(),
                 })
             else
@@ -1205,15 +1379,17 @@ function M.register(rt, tracker, anchors, opts)
                     source = source or "unknown",
                     cooldownSec = remSec,
                     streak = streak or 0,
+                    policyDenied = buildSpDenied,
+                    guideSynced = syncGuideOnBuilder,
                     round = currentRound(),
                 })
             end
         end
     end
 
-    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3 + ISS-a715c8c2 + ISS-0f8fdb46) + Wave 56.86 (Ops Wave 51):
+    -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3 + ISS-a715c8c2 + ISS-0f8fdb46) + Wave 56.86 (Ops Wave 51) + Wave 56.97 (Ops Wave 62):
     -- Persisted Quick-Queue busy locks (`troops_busy_until_ts`, `research_busy_until_ts`, `qq_daily_checked_until_ts`)
-    -- with consecutive busy-streak escalation (`300->480->600s`) and Stamina-First-Then-Long-Gather gate, 100% `rt.persist`!
+    -- with policy-aware consecutive busy-streak escalation and Stamina-First-Then-Long-Gather gate, 100% `rt.persist`!
     local function isTroopsBusyLocked()
         local untilTs = tonumber(nav.persistGet(rt, "troops_busy_until_ts"))
         if type(untilTs) == "number" then
@@ -1224,7 +1400,14 @@ function M.register(rt, tracker, anchors, opts)
     end
     local function markTroopsBusy(r, source, customSec, busyOpts)
         busyOpts = busyOpts or {}
-        local schedSec, streak = advanceBusyStreak(r, "troops_busy_streak", TROOPS_BUSY_SCHEDULE, busyOpts.resetStreak == true)
+        local trainSpAllowed = r and type(r.canSpend) == "function"
+            and select(1, r.canSpend("speedup.train", {
+                edgeId = "edge:speedup.train->troop_power",
+                context = "quick_troops",
+            })) or false
+        local trainSpDenied = (not trainSpAllowed) or (tracker.speedupsExhausted == true)
+        local sched = trainSpDenied and w62.TROOPS_BUSY_SCHEDULE_DENIED or TROOPS_BUSY_SCHEDULE
+        local schedSec, streak = advanceBusyStreak(r, "troops_busy_streak", sched, busyOpts.resetStreak == true)
         local sec = math.max(180, schedSec, tonumber(customSec) or 0)
         local targetUntil = os.time() + sec
         local prevUntil = tonumber(nav.persistGet(rt, "troops_busy_until_ts")) or 0
@@ -1234,7 +1417,12 @@ function M.register(rt, tracker, anchors, opts)
         markCooldown("troops", math.max(90, math.floor(sec / 2)), sec)
         standbyWokenInSlice["troops"] = true
         if r then
-            r.trace("troops_busy_cooldown", { source = source or "all_barracks_busy", cooldownSec = sec, streak = streak })
+            r.trace("troops_busy_cooldown", {
+                source = source or "all_barracks_busy",
+                cooldownSec = sec,
+                streak = streak,
+                policyDenied = trainSpDenied,
+            })
         end
     end
 
@@ -1257,7 +1445,14 @@ function M.register(rt, tracker, anchors, opts)
     local function markResearchBusy(r, source, customSec, busyOpts)
         busyOpts = busyOpts or {}
         local resetFirst = (busyOpts.resetStreak == true) or (source == "research_started")
-        local schedSec, streak = advanceBusyStreak(r, "research_busy_streak", RESEARCH_BUSY_SCHEDULE, resetFirst)
+        local researchSpAllowed = r and type(r.canSpend) == "function"
+            and select(1, r.canSpend("speedup.research", {
+                edgeId = "edge:speedup.research->tech_research",
+                context = "research",
+            })) or false
+        local researchSpDenied = (not researchSpAllowed) or (tracker.speedupsExhausted == true)
+        local sched = researchSpDenied and w62.RESEARCH_BUSY_SCHEDULE_DENIED or RESEARCH_BUSY_SCHEDULE
+        local schedSec, streak = advanceBusyStreak(r, "research_busy_streak", sched, resetFirst)
         local sec = math.max(210, schedSec, tonumber(customSec) or 0)
         local targetUntil = os.time() + sec
         local prevUntil = tonumber(nav.persistGet(rt, "research_busy_until_ts")) or 0
@@ -1267,7 +1462,12 @@ function M.register(rt, tracker, anchors, opts)
         markCooldown("research", math.max(105, math.floor(sec / 2)), sec)
         standbyWokenInSlice["research"] = true
         if r then
-            r.trace("research_busy_cooldown", { source = source or "busy", cooldownSec = sec, streak = streak })
+            r.trace("research_busy_cooldown", {
+                source = source or "busy",
+                cooldownSec = sec,
+                streak = streak,
+                policyDenied = researchSpDenied,
+            })
         end
     end
 
@@ -2008,6 +2208,7 @@ function M.register(rt, tracker, anchors, opts)
         if b1IdleNow then
             nav.persistDelete(r, "construction_busy_until_ts")
             nav.persistDelete(r, "guide_construction_busy_until_ts")
+            w62.clearGuideQuestNeedsBuilder(r)
             resetBusyStreak(r, "construction_busy_streak")
             clearCooldown("furnace")
         elseif b1BusyNow then
@@ -2972,6 +3173,7 @@ function M.register(rt, tracker, anchors, opts)
             if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
                 tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
                 resetBusyStreak(r, "construction_busy_streak")
+                w62.clearGuideQuestNeedsBuilder(r)
                 clearEmptyLock("survivors", true)
                 clearFurnacePrereqTroopsHold(r, "city_upgrade_started")
             end
@@ -2992,6 +3194,7 @@ function M.register(rt, tracker, anchors, opts)
                 -- `furnace_prereq_troops_hold_until_ts` so `quick_troops` will NOT re-queue that barracks!
                 nav.persistDelete(r, "construction_busy_until_ts")
                 nav.persistDelete(r, "guide_construction_busy_until_ts")
+                w62.clearGuideQuestNeedsBuilder(r)
                 resetBusyStreak(r, "construction_busy_streak")
                 nav.persistSet(r, "furnace_prereq_troops_hold_until_ts", os.time() + 3600)
                 r.trace("furnace_prereq_troops_hold_set", { holdSec = 3600, reason = "prereq_training_busy" })
@@ -3041,6 +3244,7 @@ function M.register(rt, tracker, anchors, opts)
         end,
         onYield = function(r, reason)
             if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 if not isExploreDefeatLocked() and exploreDefeatCooldownSec > 0 then
                     nav.persistSet(r, "explore_defeat_until_ts", os.time() + exploreDefeatCooldownSec)
                 end
@@ -3055,6 +3259,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "troop_training_busy" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 markCooldown("troops", 45, 180)
                 markCooldown("guide", 15, 60)
                 r.trace("guide_troop_training_busy_cooldown", {})
@@ -3067,14 +3272,21 @@ function M.register(rt, tracker, anchors, opts)
                 if targetUntil > prevUntil then
                     nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
                 end
+                local prevNeedUntil = tonumber(nav.persistGet(r, "guide_world_quest_needs_march_until_ts")) or 0
+                local targetNeedUntil = os.time() + math.max(gatherCd, 1800)
+                if targetNeedUntil > prevNeedUntil then
+                    nav.persistSet(r, "guide_world_quest_needs_march_until_ts", targetNeedUntil)
+                end
                 nav.persistDelete(r, "guide_construction_busy_until_ts")
-                markCooldown("guide", 45, 120)
+                w62.clearGuideQuestNeedsBuilder(r)
+                markCooldown("guide", math.max(120, math.floor(gatherCd / 2)), gatherCd)
                 markCooldown("gather", math.max(240, math.floor(gatherCd / 2)), gatherCd)
                 markCooldown("intel", math.max(240, math.floor(gatherCd / 2)), gatherCd)
-                r.trace("march_queue_full_cooldown", { cooldownSec = gatherCd })
+                r.trace("march_queue_full_cooldown", { cooldownSec = gatherCd, guideCooldownSec = gatherCd })
                 return
             end
             if reason == "intel_handoff" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 local intelEmptySaved = tonumber(nav.persistGet(r, "intel_empty_until_ts"))
                 local intelEmptyLocked = isEmptyLocked("intel")
                     or (type(intelEmptySaved) == "number" and os.time() < intelEmptySaved)
@@ -3099,11 +3311,13 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "intel_waiting_refresh" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300)
                 r.trace("guide_intel_waiting_refresh_cooldown", { cooldownSec = gSec, streak = gStreak })
                 return
             end
             if reason == "missions_modal_handoff" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 if not isEmptyLocked("missions") and not isPolicyCooldownActive(r, "missions") then
                     clearCooldown("missions")
                 end
@@ -3113,6 +3327,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "research_screen_handoff" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 local prereqUntil = tonumber(nav.persistGet(r, "research_prereq_locked_until_ts_v2"))
                 local prereqLocked = type(prereqUntil) == "number"
                     and os.time() < prereqUntil
@@ -3144,6 +3359,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "alliance_tech_cooldown_yield" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 local gSec, gStreak = markEmptyBackoff("guide", 300, 600, { 600, 1200, 1800 })
                 if type(r.markModuleCondition) == "function" then
                     r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
@@ -3154,6 +3370,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "alliance_tech_handoff" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 if type(r.markModuleCondition) == "function" then
                     r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
@@ -3185,6 +3402,7 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "world_march_returned_city" then
                 clearEmptyLock("guide", true)
                 nav.persistDelete(r, "guide_construction_busy_until_ts")
+                w62.clearGuideQuestNeedsBuilder(r)
                 markCooldown("guide", math.max(guideCooldownRounds, 55), 180)
                 return
             end
@@ -3209,6 +3427,7 @@ function M.register(rt, tracker, anchors, opts)
             local cd = hasQQ and math.max(guideCooldownRounds, 55) or guideCooldownRounds
             local persistSec = (hasQQ or reason == "world_search_blocked") and 180 or 0
             if reason == "recruit_no_free_key" then
+                w62.clearGuideQuestNeedsBuilder(r)
                 cd = math.max(cd, 45)
                 persistSec = math.max(persistSec, 120)
                 markCooldown("hero_recruit", 30, 120)
@@ -3330,6 +3549,7 @@ function M.register(rt, tracker, anchors, opts)
         if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
             tracker._prevFurnaceYield = curFurnaceYield
             clearEmptyLock("furnace", true)
+            w62.clearGuideQuestNeedsBuilder(r)
             if not guideBlockedOnAllianceTech then
                 clearEmptyLock("guide", true)
                 clearPolicyCooldown(r, "guide")
@@ -3342,6 +3562,7 @@ function M.register(rt, tracker, anchors, opts)
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
             tracker._prevCityUpgradesStarted = curCityUpgrades
             resetBusyStreak(r, "construction_busy_streak")
+            w62.clearGuideQuestNeedsBuilder(r)
             nav.persistSet(r, "research_builder1_was_busy", 1)
             nav.persistDelete(r, "research_academy_jump_streak")
         end
@@ -4215,6 +4436,7 @@ function M.register(rt, tracker, anchors, opts)
                 if nav.persistGet(r, "construction_busy_until_ts") ~= nil then
                     nav.persistDelete(r, "construction_busy_until_ts")
                     nav.persistDelete(r, "guide_construction_busy_until_ts")
+                    w62.clearGuideQuestNeedsBuilder(r)
                     r.trace("construction_busy_cleared", { reason = "new_speedups_harvested" })
                 end
                 if not isExploreDefeatLocked() and not isEmptyLocked("intel") and not guideBlockedOnAllianceTech then
@@ -4383,7 +4605,8 @@ function M.register(rt, tracker, anchors, opts)
         -- Hunt quest (`击杀1只6级野兽`) is stalled! When `guide` is already proven to need a march slot and `marchQueueFullLocked`
         -- is active, defer cleanly without wasting an empty World visit until a march slot frees up.
         local guideBlockedOnMarchFull = isGuideWorldQuestNeedsMarch() and marchQueueFullLocked
-        if allowGuide and isReady("guide") and not guideBlockedOnMarchFull
+        if allowGuide and isReady("guide")
+            and (not guideBlockedOnMarchFull or hasVisibleClaimableQuestReward(r))
             and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r))
             and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
@@ -4555,6 +4778,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Main / Chapter / Building Quest progression (teleports directly to Embassy/Furnace/prereq buildings!)
         if allowGuide and not exploreDefeatLocked and isReady("guide")
+            and (not guideBlockedOnMarchFull or hasVisibleClaimableQuestReward(r))
             and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r)) then
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
@@ -4797,7 +5021,7 @@ function M.register(rt, tracker, anchors, opts)
             local claimableQuestReward = hasVisibleClaimableQuestReward(r)
             consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed
                 and (not guideConstructionBlocked or claimableQuestReward)
-                and not guideMarchBlocked, guideEligible)
+                and (not guideMarchBlocked or claimableQuestReward), guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked, furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research") and not researchBusyLocked, hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
@@ -4863,7 +5087,7 @@ function M.register(rt, tracker, anchors, opts)
                     consider("furnace", allowFurnaceClimb, furnaceEligible)
                 end
                 if claimableQuestReward then
-                    consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed and not guideMarchBlocked, guideEligible)
+                    consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed, guideEligible)
                 end
             end
 
