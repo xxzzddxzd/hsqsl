@@ -3029,6 +3029,20 @@ M.CITY_OPS = {
         capture = { 720, 1280 },
         attach = "bottom_right",
     },
+    -- Wave 56.90 (Ops Wave 55 / phone_20261209_000307_aece): KM & Android Accessibility-immune left-half
+    -- prerequisite `[ 前往 ]` CTA (red `❌` + left blue edge + white `前` strictly x<=1192; tap x=1180 >=95px clear of Accessibility circle x>=1275).
+    btn_prereq_goto_blue_left = {
+        mainColor = "0x1C7FE9",
+        offsets = "-92|-26|0xF35353,92|-34|0xFEFEFE,69|17|0x4FA5FC,-92|26|0xC1D1E7,0|17|0x08469F,46|-43|0x4EA5FD,0|-43|0x519BD0",
+        region = { 920, 2000, 1270, 2900 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 80, -11 },
+        capture = { 1440, 3200 },
+        attach = "bottom_right",
+    },
     btn_building_radial_upgrade = {
         mainColor = "0x5F8EDA",
         offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",

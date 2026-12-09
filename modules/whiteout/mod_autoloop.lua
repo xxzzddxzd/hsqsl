@@ -60,6 +60,7 @@ local FURNACE_SUBSCREEN_ANCHORS = {
     "icon_upgrade_cancel_red",
     "btn_prereq_goto_blue",
     "btn_prereq_goto_blue_720p",
+    "btn_prereq_goto_blue_left",
     "modal_speedup_header",
     "btn_modal_upgrade_blue",
     "btn_building_radial_upgrade",
@@ -91,6 +92,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_upgrade_bottom_right_blue",
     "btn_prereq_goto_blue",
     "btn_prereq_goto_blue_720p",
+    "btn_prereq_goto_blue_left",
     "btn_building_radial_upgrade",
     "btn_modal_upgrade_blue",
     "modal_speedup_header",
@@ -333,7 +335,7 @@ function M.register(rt, tracker, anchors, opts)
     if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
         return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
     end
-    local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53" or soloMod == "autoloop_wave54")
+    local isAutoloopWave40Solo = type(soloMod) == "string" and string.sub(soloMod, 1, 13) == "autoloop_wave"
     local function allowModule(name, optVal)
         if soloMod and not isAutoloopWave40Solo then
             return soloMod == name
@@ -2878,6 +2880,15 @@ function M.register(rt, tracker, anchors, opts)
             or quickQueueOpen
             or ((not onWorldMapHud) and nav.cachedAnchorExists(r, anchors, "hud_world_btn"))
         local checkCitySubscreen = (not cityHudVisible) and (not onWorldMapHud)
+        if checkCitySubscreen then
+            if (tracker.cityHudHandUnblockTries or 0) > 0 then
+                tracker._fromCityHudTutorial = true
+                tracker.cityHudHandUnblockTries = 0
+            end
+        elseif onWorldMapHud then
+            tracker.cityHudHandUnblockTries = 0
+            tracker._fromCityHudTutorial = false
+        end
         -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Detect `获取更多` (`modal_get_more_header`) ONCE near the top of
         -- `autoloop_hub`. If `furnace_resume` does not legitimately claim it (e.g., `furnace` on cooldown or Hero EXP
         -- `获取更多`), IMMEDIATELY dismiss via `modal_get_more_close_x` — NEVER allowing fall-through to `explore_resume`
@@ -2952,18 +2963,31 @@ function M.register(rt, tracker, anchors, opts)
             elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
             elseif checkCitySubscreen then
-                local maxHandUnblock = inArenaTutorial and 4 or 2
+                local maxHandUnblock = (inArenaTutorial or tracker._fromCityHudTutorial) and 4 or 2
                 if ((tracker.subscreenHandUnblockTries or 0) < maxHandUnblock)
                     and (inArenaTutorial or (not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
                     and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = inArenaTutorial }) then
-                    -- ISS-8e5eccc5 + Wave 56.6 (ISS-f7188aa2) + Wave 56.24 (ISS-da9fb8f7):
-                    -- Unblock forced tutorial hands on Arena (`探险竞技场` `防守` -> `一键上阵` -> `保存`, cap 4,
-                    -- immune to `exploreDefeatLocked`!) immediately, and on generic subscreens AFTER
-                    -- `btn_top_left_back_arrow` proves inert (cap 2).
+                    -- ISS-8e5eccc5 + Wave 56.6 + Wave 56.24 + Wave 56.90 (Ops Wave 55):
+                    -- Unblock forced tutorial hands on Arena & post-City-HUD tutorial subscreens (cap 4)
+                    -- and on generic subscreens AFTER `btn_top_left_back_arrow` proves inert (cap 2).
                     tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
                     tracker.subscreenBackArrowTries = 0
                     return
                 end
+            elseif not checkCitySubscreen and not onWorldMapHud and not quickQueueOpen
+                and ((tracker.cityHudHandUnblockTries or 0) < 3)
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, {
+                    allowCityHud = true,
+                    blockExploreBtn = exploreDefeatLocked,
+                    afterMs = tracker.actionDelayMs + 950,
+                }) then
+                -- Wave 56.90 (Ops Wave 55 / ISS-2894008e): Unblock forced City-HUD tutorial hands (e.g. `里程碑->雪国相册`,
+                -- `仓库补给宝箱`) when `guide` is blocked by `exploreDefeatLocked` or cooldown; P0-guarded against speedup/diamond
+                -- radials, top bar, top-right cash/event rail, bottom-right paid/world edge, and defeated Explore button!
+                tracker.cityHudHandUnblockTries = (tracker.cityHudHandUnblockTries or 0) + 1
+                tracker.subscreenBackArrowTries = 0
+                tracker.subscreenHandUnblockTries = 0
+                return
             end
         end
 
@@ -3036,6 +3060,7 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
             or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
         )
         local onHeroScreen = checkCitySubscreen and not inCity and not inBuildingDrawer
             and not onConstructionOrUpgradeSheet and (
@@ -3544,6 +3569,10 @@ function M.register(rt, tracker, anchors, opts)
         tracker.arenaDefenseSaveTapped = false
         tracker.subscreenBackArrowTries = 0
         tracker.subscreenHandUnblockTries = 0
+        if not hasTutorialHand then
+            tracker.cityHudHandUnblockTries = 0
+            tracker._fromCityHudTutorial = false
+        end
         tracker.buildingDrawerDismissTries = 0
         tracker.worldOverlayDismissTries = 0
         tracker.worldExitTries = 0

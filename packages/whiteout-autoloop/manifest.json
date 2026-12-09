@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.89（Wave 56.89 Ops Wave 54：三端抗提示多标签 获取更多 统一补货 modCityOps.tryGetMoreRefillStep 赋能城建/学院/医务所/训兵 + N_mobilization 板面活跃倒计时条守卫 mobilization_task_active_timer、蓝色公共野兽安全卡 mobilization_task_wolf_blue (+30) 与 1h (3600s) 活跃活动冷却 + phone Lv.16 兵营训兵轮盘僵局破除 btn_building_radial_instant_diamond / 顶温标牌直达大熔炉 modal_temp_info_jump_furnace / 抗悬浮球升炉 btn_furnace_drawer_upgrade_left 与 prereq_training_busy 180s 短重试；502 锚点、41/41 套件 252/252 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
-  "version": "1.50.89",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.90（Wave 56.90 Ops Wave 55：ISS-2894008e P0 守卫主城 HUD 强制引导手势解堵器 unblock_city_tutorial_hand 同步修复 mumu1 里程碑->雪国相册 与 phone 仓库补给宝箱 + phone 1440x3200 抗 KM/Android 无障碍悬浮球左半前置 [ 前往 ] CTA btn_prereq_goto_blue_left 6/6 TP 0/1,411 FP + ISS-fd6e9ef2 跨切片竞技场战后脱出守卫；503 锚点、42/42 套件 258/258 场景四组合全绿、Clean-VM 0 globals、0 消费）。",
+  "version": "1.50.90",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.89（Wave 56.89 Ops Wave 54 candidate：抗灰提示多标签获取更多统一补货 + 联盟总动员板面活跃守卫/蓝狼/1h冷却 + phone Lv.16兵营训兵轮盘破局与温度说明直达大熔炉，502 锚点，41/41 套件 252/252 场景四组合全绿，0 消费）",
-    "successCondition": "Ops Wave 54 (v1.50.89): (1) Unified toast-immune multi-tab modal_get_more_header refill via shared modCityOps.tryGetMoreRefillStep across mod_city_ops/mod_research/mod_hospital/quick_troops using 3-res lossless anchors get_more_tab_red_dot_inactive (21/21 TP, 0 FP), get_more_tab_red_dot_active, get_more_bar_satisfied_green (21/21 TP, 0 FP), get_more_res_wood/meat + widened iron/coal; (2) N_mobilization board active-task guard mobilization_task_active_timer (0 FP on all inactive mobilization boards), Blue Public Wolf card mobilization_task_wolf_blue (2/2 TP, 0/1,915 FP), 3600s active-event cooldown (14400s when tabConfirmedAbsent), and solo persist overwrite; (3) phone Lv.16 barracks-training radial deadlock fix with read-only btn_building_radial_instant_diamond (10/10 TP across 20:9/720p, 0 FP), guarded top-center temp badge -> modal_temp_info_jump_furnace (1/1 TP, 0/1,916 FP) -> KM-safe btn_furnace_drawer_upgrade_left (6/6 TP, 0 FP), safe left-snow radial dismiss (200,1400), and prereq_training_busy 180s non-busy cooldown; 502 anchors, 41/41 suites 252/252 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.90（Wave 56.90 Ops Wave 55 candidate：ISS-2894008e P0 守卫主城 HUD 强制引导手势解堵器 + phone 1440x3200 抗 KM/无障碍悬浮球前置 [ 前往 ] CTA + ISS-fd6e9ef2 跨切片竞技场战后脱出守卫，503 锚点，42/42 套件 258/258 场景四组合全绿，0 消费）",
+    "successCondition": "Ops Wave 55 (v1.50.90): (1) P0-guarded City-HUD forced tutorial hand unblocker (unblock_city_tutorial_hand, cap <3, +950ms slide-in settle) in common_nav.tryTapSubscreenTutorialHand & mod_autoloop.lua resolving ISS-2894008e on both mumu1 (里程碑->雪国相册) & phone (仓库补给宝箱) with 4-step follow-up subscreen tutorial cap; (2) Lossless KM/Accessibility-immune btn_prereq_goto_blue_left (Tier 2 6/6=100% TP across 1440x3200 & 720x1280, 0/1,411=0.00% FP, tap x=1180 >=95px clear of Accessibility circle x>=1275) wired across mod_city_ops/common_nav/mod_autoloop; (3) Cross-slice Arena combat exit guard in mod_exploration.lua (loop_exp_combat & guide_explore_hook) resolving ISS-fd6e9ef2 (#118) by immediately exiting exploration_combat critical section on nav.isArenaScreen/modal_arena_list_header (explore_stopped: returned_to_arena) and homing to City HUD with 0 visual freeze and 0 false exploreDefeatLocked; 503 anchors, 42/42 suites 258/258 scenarios PASS across all 4 gates, gmide.economy.json & gmide.conditions.json verbatim, crossSliceGlobalCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -871,6 +871,9 @@
     "btn_prereq_goto_blue_720p": {
       "bundled": true
     },
+    "btn_prereq_goto_blue_left": {
+      "bundled": true
+    },
     "btn_building_radial_upgrade": {
       "bundled": true
     },
@@ -1544,7 +1547,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796772581612,
+    "verifiedAt": 1796777790667,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1553,15 +1556,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1445992,
-      "uncompactedBytes": 2237375,
-      "savedBytes": 791383,
-      "savedPct": 35.37,
-      "jsonPayloadBytes": 1517750,
+      "rawBytes": 1450922,
+      "uncompactedBytes": 2245306,
+      "savedBytes": 794384,
+      "savedPct": 35.38,
+      "jsonPayloadBytes": 1522854,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 72.37,
+      "utilizationPct": 72.62,
       "status": "warn"
     },
     "assetZeroSpendAudit": {
@@ -1593,9 +1596,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 12
     },
-    "verifiedRunId": "phone_20261208_234100_f1c0",
-    "promotedAt": "2026-12-08T23:53:58.462Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 54 (v1.50.89) independent 3-res live candidate QA PASS: mumu2 720p (mumu2_20261208_233342_bbab solo mobilization board-timer + mumu2_20261208_233459_258e 2-cycle 5/5 eff=1.0, 16854->16854), phone 20:9 (phone_20261208_234100_f1c0 2-cycle Pillar 3 temp-jump+drawer-upgrade + Pillar 1 meat/wood refills, 36829->36829), mumu1 16:9 (mumu1_20261208_234903_eaa8 2-cycle gather+troops+SUCC_EXIT, 12238->12238); 0 issues, 0 spend, speedupsUsed=0 across all 3 resolutions."
+    "verifiedRunId": "mumu1_20261209_005905_0a06",
+    "promotedAt": "2026-12-09T01:02:52.363Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 55 (v1.50.90) multi-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261209_003131_9ecf + 003621_e68b resolved ISS-2894008e/#116, diamonds +194; mumu1_20261209_005905_0a06 resolved ISS-fd6e9ef2/#118) & phone 1440x3200 (phone_20261209_004548_e581 + 004918_97ee btn_prereq_goto_blue_left 3/3 live hits under KM/Accessibility occlusion, diamonds +150); 0 spend, 0 speedups."
   }
 }

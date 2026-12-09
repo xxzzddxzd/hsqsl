@@ -668,7 +668,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 3. Furnace / Building Prerequisite unmet (`需要条件 -> 前往`): jump straight to required building!
-    for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p" }) do
+    for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p", "btn_prereq_goto_blue_left" }) do
         if anchors[prereqAnchor] then
             local px, py, m = r.find(prereqAnchor, { quiet = true })
             if px and not (tracker.isSameSpot(prereqAnchor, px, py) and tracker.streak >= 3) then
@@ -1892,6 +1892,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             "btn_building_alliance_help_bubble",
             "btn_prereq_goto_blue",
             "btn_prereq_goto_blue_720p",
+            "btn_prereq_goto_blue_left",
             "btn_instant_finish_diamond_bottom",
             "icon_upgrade_cancel_red",
         }
@@ -2800,6 +2801,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             or (not inProgress and anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
         local wasPrereqGoto = (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+            or (anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
         -- Wave 56.8 (ISS-ae02827f): Deterministic breaker if `btn_furnace_drawer_upgrade` is about to reopen >=2x
         -- without any upgrade/prereq/speedup progress on the Furnace Upgrade Sheet!
         local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil

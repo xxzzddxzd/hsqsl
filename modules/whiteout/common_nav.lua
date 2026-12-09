@@ -118,6 +118,7 @@ function M.createTracker(opts)
         totalRounds = 0,
         subscreenBackArrowTries = 0,
         subscreenHandUnblockTries = 0,
+        cityHudHandUnblockTries = 0,
         loadingSplashTicks = 0,
         loadingSplashStartTs = nil,
         lastNetworkReconnectTs = nil,
@@ -854,6 +855,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
             or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (opts.anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+            or (opts.anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
             or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
             or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
@@ -1950,10 +1952,15 @@ end
 function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
     if not anchors then return false end
     local allowWorldMap = opts and opts.allowWorldMap == true
+    local allowCityHud = opts and opts.allowCityHud == true
     local onWorldMapNow = allowWorldMap
         and not M.isInCity(r, anchors)
         and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
-    if M.isOnCityOrWorldHud(r, anchors) and not onWorldMapNow then return false end
+    local onCityHudNow = allowCityHud
+        and not onWorldMapNow
+        and not M.isQuickQueueOpen(r, anchors)
+        and (M.isInCity(r, anchors) or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })))
+    if M.isOnCityOrWorldHud(r, anchors) and not onWorldMapNow and not onCityHudNow then return false end
     if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
         or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
         or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
@@ -1963,14 +1970,30 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
-    local onArenaScreen = (not onWorldMapNow) and M.isArenaScreen(r, anchors)
+    -- Wave 56.90 (Ops Wave 55 P0 Zero-Speedup & Zero-Diamond Radial Guard): NEVER tap a City-HUD tutorial hand
+    -- when ANY speedup/instant-finish radial, speedup modal, `获取更多` modal, or diamond confirm modal is visible!
+    if onCityHudNow and (
+        (anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }))
+        or (anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+        or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+        or (anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
+        or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+        or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+        or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        or (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+        or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }))
+    ) then
+        return false
+    end
+    local onArenaScreen = (not onWorldMapNow) and (not onCityHudNow) and M.isArenaScreen(r, anchors)
     if onArenaScreen and tracker then
         tracker.inArenaFlow = true
     end
-    local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
+    local inArena = (not onCityHudNow) and (onArenaScreen or (tracker and tracker.inArenaFlow == true))
     local defeatUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts"))
     local exploreDefeatLocked = type(defeatUntil) == "number" and os.time() < defeatUntil
-    if exploreDefeatLocked and not inArena and not onWorldMapNow and (
+    if exploreDefeatLocked and not inArena and not onWorldMapNow and not onCityHudNow and (
         (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
@@ -1979,9 +2002,10 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         return false
     end
     local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
+    local blockExploreBtn = (opts and opts.blockExploreBtn == true) or exploreDefeatLocked
     local handList = { "tutorial_hand_up", "tutorial_hand_ur", "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }
     for _, handName in ipairs(handList) do
-        if anchors[handName] and not (onWorldMapNow and handName == "tutorial_hand_ur_emblem_info") then
+        if anchors[handName] and not ((onWorldMapNow or onCityHudNow) and handName == "tutorial_hand_ur_emblem_info") then
             local px, py, m = r.find(handName, { quiet = true })
             if px then
                 local spec = anchors[handName]
@@ -2002,28 +2026,34 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                     devW, devH = getScreenSize()
                 end
                 local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
-                local onCenteredModal = (not onWorldMapNow) and anchors.modal_upgrade_close_x
+                local onCenteredModal = (not onWorldMapNow) and (not onCityHudNow) and anchors.modal_upgrade_close_x
                     and r.exists("modal_upgrade_close_x", { quiet = true })
-                -- Wave 55.3 (ISS-e7cd9104) + Wave 56.24 (ISS-da9fb8f7) + Wave 56.71 Round 2 (ISS-60c8c1e2):
-                -- Strictly block bottom-right paid rail (`bx > 1050, byBottom < 520`) and top-right cash rail
-                -- (`bx > 1140, byTop < 850` on World Map covering Cash Cart / `+` / `超值活动` / `首充` while permitting
-                -- Watchtower `0:00:02` at `bx~1320, byTop~1080`; `bx > 1140, byTop < 220` on subscreens except `emblem_info`).
-                local allowBottomRight = (not onWorldMapNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
+                -- Wave 55.3 + Wave 56.24 + Wave 56.71 + Wave 56.90 (Ops Wave 55):
+                -- Strictly block bottom-right paid/world edge (`bx > 1050, byBottom < 520`), top-right cash/event rail
+                -- (`bx > 1140, byTop < 1050` on City HUD covering Cash Cart/`+`/`常规活动`/`超值活动`/`首充`/`除雪小分队`;
+                -- `< 850` on World Map; `< 220` on subscreens), top bar (`byTop < 220` on City HUD), and bottom-left Explore
+                -- (`bx < 260, byBottom < 260` on City HUD when `exploreDefeatLocked`).
+                local allowBottomRight = (not onWorldMapNow) and (not onCityHudNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
                 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
-                local topRightMaxY = onWorldMapNow and 850 or 220
+                local topRightMaxY = onCityHudNow and 1050 or (onWorldMapNow and 850 or 220)
                 local inTopRightCashZone = (bx > 1140 and byTop < topRightMaxY and handName ~= "tutorial_hand_ur_emblem_info")
-                if not inBottomRightPaidZone and not inTopRightCashZone
+                local inTopBarZone = onCityHudNow and (byTop < 220)
+                local inExploreBtnZone = onCityHudNow and blockExploreBtn and (bx < 260 and byBottom < 260)
+                if not inBottomRightPaidZone and not inTopRightCashZone and not inTopBarZone and not inExploreBtnZone
                     and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
                     if tracker then
                         tracker.tapMatch(r, anchors, handName, px, py, m, delay)
                     else
                         r.tap(tx, ty, { raw = true, label = handName, afterMs = delay })
                     end
+                    local traceReason = onCityHudNow and "unblock_city_tutorial_hand"
+                        or (onWorldMapNow and "unblock_world_tutorial_hand" or "unblock_subscreen_tutorial_hand")
                     r.trace("recovery", {
-                        reason = onWorldMapNow and "unblock_world_tutorial_hand" or "unblock_subscreen_tutorial_hand",
+                        reason = traceReason,
                         anchor = handName,
                         inArena = inArena,
                         onWorldMap = onWorldMapNow,
+                        onCityHud = onCityHudNow,
                         bx = math.floor(bx + 0.5),
                         by = math.floor(byTop + 0.5),
                         byBottom = math.floor(byBottom + 0.5),
@@ -2685,7 +2715,7 @@ function M.tryBackOrClose(r, tracker, opts)
             tracker.inArenaFlow = true
         end
         local inArenaTutorial = onArenaSubscreen or (tracker and tracker.inArenaFlow == true)
-        local maxHandTries = inArenaTutorial and 4 or 2
+        local maxHandTries = (inArenaTutorial or (tracker and tracker._fromCityHudTutorial == true)) and 4 or 2
         local shouldUnblockHand = (not onRegularEventsSubscreen)
             and ((tracker.subscreenHandUnblockTries or 0) < maxHandTries)
             and (inArenaTutorial or (not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))

@@ -325,6 +325,13 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.resetStreak()
                 return returnState
             end
+            if not liveCombat and (nav.isArenaScreen(r, anchors)
+                or (anchors and anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))) then
+                r.trace("explore_stopped", { reason = "returned_to_arena", source = "guide_explore_hook" })
+                resetHook(r)
+                tracker.resetStreak()
+                return returnState
+            end
             if not liveCombat and st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
@@ -1069,6 +1076,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             r.trace("explore_stopped", { reason = "returned_to_city", battlesWon = st.battlesWon })
             return finishFlow(r, "exploration_returned_city")
+        end
+
+        -- Wave 56.90 (Ops Wave 55 / ISS-fd6e9ef2): Cross-slice Arena combat shares `explore_combat_pause_btn`.
+        -- When combat ends on Arena Challenge List (`modal_arena_list_header`) or Arena Hub (`nav.isArenaScreen`),
+        -- immediately exit `exploration_combat` critical section and close cleanly to City HUD (no freeze, no false defeat!).
+        if nav.isArenaScreen(r, anchors)
+            or (anchors and anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            leaveCombatCritical(r)
+            st.sawLiveCombat = false
+            st.postCombatNoUiTicks = 0
+            tracker.inExploreCombat = false
+            r.trace("explore_stopped", { reason = "returned_to_arena", battlesWon = st.battlesWon })
+            st.exitReason = "returned_to_arena"
+            st.exitTicks = 0
+            st.exitLoops = 0
+            return sExit
         end
 
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely

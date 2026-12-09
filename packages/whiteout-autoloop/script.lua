@@ -773,19 +773,52 @@ end
 function rt.captureEvidence(tag, extra)
 local cleanTag = tostring(tag or "step"):gsub("[^%w_%-]", "_")
 if cleanTag == "" then cleanTag = "step" end
+local fname = "gm_evidence_" .. cleanTag .. "_r" .. tostring(rt._round or 0) .. ".png"
 local outPath = ""
 local saved = false
 if type(snapshot) == "function" then
-local base = ""
+local candidates = {}
+local seen = {}
+local function addCandidate(dir)
+if type(dir) ~= "string" then return end
+local cleaned = dir:gsub("/+$", "")
+local p = (cleaned ~= "" and (cleaned .. "/") or "") .. fname
+if not seen[p] then
+seen[p] = true
+candidates[#candidates + 1] = p
+end
+end
+local explicitDir = rt._cfg.evidenceDir
+if type(explicitDir) ~= "string" or explicitDir == "" then
+explicitDir = _G.GM_EVIDENCE_DIR
+end
+local hasExplicit = (type(explicitDir) == "string" and explicitDir ~= "")
+if hasExplicit then
+addCandidate(explicitDir)
+end
+local hasUserPath = false
 if type(userPath) == "function" then
-local ok, up = pcall(userPath)
-if ok and type(up) == "string" and up ~= "" then
-base = up:gsub("/+$", "")
+local okUp, up = pcall(userPath)
+if okUp and type(up) == "string" and up ~= "" then
+hasUserPath = true
+addCandidate(up)
 end
 end
-outPath = (base ~= "" and (base .. "/") or "") .. "gm_evidence_" .. cleanTag .. "_r" .. tostring(rt._round or 0) .. ".png"
-local ok = pcall(snapshot, outPath)
-saved = (ok == true)
+addCandidate("/storage/emulated/0/Android/data/com.gamemate.engine/files")
+addCandidate("/sdcard/Android/data/com.gamemate.engine/files")
+if not hasExplicit and not hasUserPath then
+addCandidate("")
+end
+outPath = candidates[1] or fname
+for i = 1, #candidates do
+local candPath = candidates[i]
+local okSnap, res = pcall(snapshot, candPath)
+if okSnap == true and res ~= false then
+outPath = candPath
+saved = true
+break
+end
+end
 end
 local payload = {
 tag = cleanTag,
@@ -5582,6 +5615,18 @@ tapOffset = { 54, -19 },
 capture = { 720, 1280 },
 attach = "bottom_right",
 },
+btn_prereq_goto_blue_left = {
+mainColor = "0x1C7FE9",
+offsets = "-92|-26|0xF35353,92|-34|0xFEFEFE,69|17|0x4FA5FC,-92|26|0xC1D1E7,0|17|0x08469F,46|-43|0x4EA5FD,0|-43|0x519BD0",
+region = { 920, 2000, 1270, 2900 },
+similarity = 88,
+minScore = 0.95,
+fallback = false,
+strictRegion = true,
+tapOffset = { 80, -11 },
+capture = { 1440, 3200 },
+attach = "bottom_right",
+},
 btn_building_radial_upgrade = {
 mainColor = "0x5F8EDA",
 offsets = "-61|-30|0xE5FEFF,-61|29|0x608FD8,-9|19|0xB9D8E7,-52|-10|0x507AB7,9|-49|0x5F8FD9,-52|10|0x5B89D2,-35|29|0x5F8ED9",
@@ -8084,6 +8129,7 @@ orientAttempts = 0,
 totalRounds = 0,
 subscreenBackArrowTries = 0,
 subscreenHandUnblockTries = 0,
+cityHudHandUnblockTries = 0,
 loadingSplashTicks = 0,
 loadingSplashStartTs = nil,
 lastNetworkReconnectTs = nil,
@@ -8742,6 +8788,7 @@ or (opts.anchors.btn_panel_back and r.exists("btn_panel_back", { quiet = true })
 or (opts.anchors.btn_panel_back_short and r.exists("btn_panel_back_short", { quiet = true }))
 or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
 or (opts.anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+or (opts.anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
 or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
 or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
 or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
@@ -9701,10 +9748,15 @@ end
 function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
 if not anchors then return false end
 local allowWorldMap = opts and opts.allowWorldMap == true
+local allowCityHud = opts and opts.allowCityHud == true
 local onWorldMapNow = allowWorldMap
 and not M.isInCity(r, anchors)
 and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true })
-if M.isOnCityOrWorldHud(r, anchors) and not onWorldMapNow then return false end
+local onCityHudNow = allowCityHud
+and not onWorldMapNow
+and not M.isQuickQueueOpen(r, anchors)
+and (M.isInCity(r, anchors) or (anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })))
+if M.isOnCityOrWorldHud(r, anchors) and not onWorldMapNow and not onCityHudNow then return false end
 if (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
 or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
 or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
@@ -9714,14 +9766,28 @@ or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defea
 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
 return false
 end
-local onArenaScreen = (not onWorldMapNow) and M.isArenaScreen(r, anchors)
+if onCityHudNow and (
+(anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }))
+or (anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+or (anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
+or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+or (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }))
+) then
+return false
+end
+local onArenaScreen = (not onWorldMapNow) and (not onCityHudNow) and M.isArenaScreen(r, anchors)
 if onArenaScreen and tracker then
 tracker.inArenaFlow = true
 end
-local inArena = onArenaScreen or (tracker and tracker.inArenaFlow == true)
+local inArena = (not onCityHudNow) and (onArenaScreen or (tracker and tracker.inArenaFlow == true))
 local defeatUntil = tonumber(M.persistGet(r, "explore_defeat_until_ts"))
 local exploreDefeatLocked = type(defeatUntil) == "number" and os.time() < defeatUntil
-if exploreDefeatLocked and not inArena and not onWorldMapNow and (
+if exploreDefeatLocked and not inArena and not onWorldMapNow and not onCityHudNow and (
 (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
@@ -9730,9 +9796,10 @@ or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { 
 return false
 end
 local delay = (opts and opts.afterMs) or ((tracker and tracker.actionDelayMs or 650) + 450)
+local blockExploreBtn = (opts and opts.blockExploreBtn == true) or exploreDefeatLocked
 local handList = { "tutorial_hand_up", "tutorial_hand_ur", "tutorial_hand_dl", "tutorial_hand_dr", "tutorial_hand_down", "tutorial_hand_ul", "tutorial_hand_ur_emblem_info" }
 for _, handName in ipairs(handList) do
-if anchors[handName] and not (onWorldMapNow and handName == "tutorial_hand_ur_emblem_info") then
+if anchors[handName] and not ((onWorldMapNow or onCityHudNow) and handName == "tutorial_hand_ur_emblem_info") then
 local px, py, m = r.find(handName, { quiet = true })
 if px then
 local spec = anchors[handName]
@@ -9753,24 +9820,29 @@ if type(getScreenSize) == "function" then
 devW, devH = getScreenSize()
 end
 local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
-local onCenteredModal = (not onWorldMapNow) and anchors.modal_upgrade_close_x
+local onCenteredModal = (not onWorldMapNow) and (not onCityHudNow) and anchors.modal_upgrade_close_x
 and r.exists("modal_upgrade_close_x", { quiet = true })
-local allowBottomRight = (not onWorldMapNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
+local allowBottomRight = (not onWorldMapNow) and (not onCityHudNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
-local topRightMaxY = onWorldMapNow and 850 or 220
+local topRightMaxY = onCityHudNow and 1050 or (onWorldMapNow and 850 or 220)
 local inTopRightCashZone = (bx > 1140 and byTop < topRightMaxY and handName ~= "tutorial_hand_ur_emblem_info")
-if not inBottomRightPaidZone and not inTopRightCashZone
+local inTopBarZone = onCityHudNow and (byTop < 220)
+local inExploreBtnZone = onCityHudNow and blockExploreBtn and (bx < 260 and byBottom < 260)
+if not inBottomRightPaidZone and not inTopRightCashZone and not inTopBarZone and not inExploreBtnZone
 and not (tracker and tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
 if tracker then
 tracker.tapMatch(r, anchors, handName, px, py, m, delay)
 else
 r.tap(tx, ty, { raw = true, label = handName, afterMs = delay })
 end
+local traceReason = onCityHudNow and "unblock_city_tutorial_hand"
+or (onWorldMapNow and "unblock_world_tutorial_hand" or "unblock_subscreen_tutorial_hand")
 r.trace("recovery", {
-reason = onWorldMapNow and "unblock_world_tutorial_hand" or "unblock_subscreen_tutorial_hand",
+reason = traceReason,
 anchor = handName,
 inArena = inArena,
 onWorldMap = onWorldMapNow,
+onCityHud = onCityHudNow,
 bx = math.floor(bx + 0.5),
 by = math.floor(byTop + 0.5),
 byBottom = math.floor(byBottom + 0.5),
@@ -10361,7 +10433,7 @@ if onArenaSubscreen and tracker then
 tracker.inArenaFlow = true
 end
 local inArenaTutorial = onArenaSubscreen or (tracker and tracker.inArenaFlow == true)
-local maxHandTries = inArenaTutorial and 4 or 2
+local maxHandTries = (inArenaTutorial or (tracker and tracker._fromCityHudTutorial == true)) and 4 or 2
 local shouldUnblockHand = (not onRegularEventsSubscreen)
 and ((tracker.subscreenHandUnblockTries or 0) < maxHandTries)
 and (inArenaTutorial or (not backArrowExists) or ((tracker.subscreenBackArrowTries or 0) >= 1))
@@ -11243,6 +11315,13 @@ resetHook(r)
 tracker.resetStreak()
 return returnState
 end
+if not liveCombat and (nav.isArenaScreen(r, anchors)
+or (anchors and anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))) then
+r.trace("explore_stopped", { reason = "returned_to_arena", source = "guide_explore_hook" })
+resetHook(r)
+tracker.resetStreak()
+return returnState
+end
 if not liveCombat and st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
 or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
 or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
@@ -11897,6 +11976,18 @@ return handleDefeat(r, "combat_returned_city_no_victory", true)
 end
 r.trace("explore_stopped", { reason = "returned_to_city", battlesWon = st.battlesWon })
 return finishFlow(r, "exploration_returned_city")
+end
+if nav.isArenaScreen(r, anchors)
+or (anchors and anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+leaveCombatCritical(r)
+st.sawLiveCombat = false
+st.postCombatNoUiTicks = 0
+tracker.inExploreCombat = false
+r.trace("explore_stopped", { reason = "returned_to_arena", battlesWon = st.battlesWon })
+st.exitReason = "returned_to_arena"
+st.exitTicks = 0
+st.exitLoops = 0
+return sExit
 end
 if st.combatTicks >= 2 and (hasExploreHubHeader(r)
 or r.exists("btn_explore_battle", { quiet = true })) then
@@ -22221,7 +22312,7 @@ tracker.lastCityOpsAction = "progress"
 return true
 end
 end
-for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p" }) do
+for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p", "btn_prereq_goto_blue_left" }) do
 if anchors[prereqAnchor] then
 local px, py, m = r.find(prereqAnchor, { quiet = true })
 if px and not (tracker.isSameSpot(prereqAnchor, px, py) and tracker.streak >= 3) then
@@ -23335,6 +23426,7 @@ local keys = {
 "btn_building_alliance_help_bubble",
 "btn_prereq_goto_blue",
 "btn_prereq_goto_blue_720p",
+"btn_prereq_goto_blue_left",
 "btn_instant_finish_diamond_bottom",
 "icon_upgrade_cancel_red",
 }
@@ -24137,6 +24229,7 @@ or (anchors.btn_upgrade_bottom_right_blue and r.exists("btn_upgrade_bottom_right
 or (not inProgress and anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
 local wasPrereqGoto = (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
 or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+or (anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
 local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
 and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
 local willReopenFurnaceDrawer = (not wasModalUpgrade) and (not wasPrereqGoto)
@@ -38866,6 +38959,7 @@ local FURNACE_SUBSCREEN_ANCHORS = {
 "icon_upgrade_cancel_red",
 "btn_prereq_goto_blue",
 "btn_prereq_goto_blue_720p",
+"btn_prereq_goto_blue_left",
 "modal_speedup_header",
 "btn_modal_upgrade_blue",
 "btn_building_radial_upgrade",
@@ -38895,6 +38989,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
 "btn_upgrade_bottom_right_blue",
 "btn_prereq_goto_blue",
 "btn_prereq_goto_blue_720p",
+"btn_prereq_goto_blue_left",
 "btn_building_radial_upgrade",
 "btn_modal_upgrade_blue",
 "modal_speedup_header",
@@ -39077,7 +39172,7 @@ end
 if soloMod == "mobilization" or soloMod == "alliancemobilization" or soloMod == "mod_mobilization" then
 return modMobilization.registerSoloTestFlow(rt, tracker, anchors, opts)
 end
-local isAutoloopWave40Solo = (soloMod == "autoloop_wave40" or soloMod == "autoloop_wave41" or soloMod == "autoloop_wave42" or soloMod == "autoloop_wave44" or soloMod == "autoloop_wave47" or soloMod == "autoloop_wave48" or soloMod == "autoloop_wave49" or soloMod == "autoloop_wave50" or soloMod == "autoloop_wave51" or soloMod == "autoloop_wave52" or soloMod == "autoloop_wave53" or soloMod == "autoloop_wave54")
+local isAutoloopWave40Solo = type(soloMod) == "string" and string.sub(soloMod, 1, 13) == "autoloop_wave"
 local function allowModule(name, optVal)
 if soloMod and not isAutoloopWave40Solo then
 return soloMod == name
@@ -41410,6 +41505,15 @@ local cityHudVisible = inCity
 or quickQueueOpen
 or ((not onWorldMapHud) and nav.cachedAnchorExists(r, anchors, "hud_world_btn"))
 local checkCitySubscreen = (not cityHudVisible) and (not onWorldMapHud)
+if checkCitySubscreen then
+if (tracker.cityHudHandUnblockTries or 0) > 0 then
+tracker._fromCityHudTutorial = true
+tracker.cityHudHandUnblockTries = 0
+end
+elseif onWorldMapHud then
+tracker.cityHudHandUnblockTries = 0
+tracker._fromCityHudTutorial = false
+end
 local onGetMoreModal = checkCitySubscreen
 and (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) or false)
 local onExploreDefeat = checkCitySubscreen and not onGetMoreModal and (
@@ -41470,7 +41574,7 @@ return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
 elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
 elseif checkCitySubscreen then
-local maxHandUnblock = inArenaTutorial and 4 or 2
+local maxHandUnblock = (inArenaTutorial or tracker._fromCityHudTutorial) and 4 or 2
 if ((tracker.subscreenHandUnblockTries or 0) < maxHandUnblock)
 and (inArenaTutorial or (not hasTopBackArrow) or ((tracker.subscreenBackArrowTries or 0) >= 1))
 and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = inArenaTutorial }) then
@@ -41478,6 +41582,17 @@ tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
 tracker.subscreenBackArrowTries = 0
 return
 end
+elseif not checkCitySubscreen and not onWorldMapHud and not quickQueueOpen
+and ((tracker.cityHudHandUnblockTries or 0) < 3)
+and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, {
+allowCityHud = true,
+blockExploreBtn = exploreDefeatLocked,
+afterMs = tracker.actionDelayMs + 950,
+}) then
+tracker.cityHudHandUnblockTries = (tracker.cityHudHandUnblockTries or 0) + 1
+tracker.subscreenBackArrowTries = 0
+tracker.subscreenHandUnblockTries = 0
+return
 end
 end
 if quickQueueOpen then
@@ -41526,6 +41641,7 @@ or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quie
 or (anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
 or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
 or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
+or (anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
 )
 local onHeroScreen = checkCitySubscreen and not inCity and not inBuildingDrawer
 and not onConstructionOrUpgradeSheet and (
@@ -41935,6 +42051,10 @@ tracker.arenaQuickDeployed = false
 tracker.arenaDefenseSaveTapped = false
 tracker.subscreenBackArrowTries = 0
 tracker.subscreenHandUnblockTries = 0
+if not hasTutorialHand then
+tracker.cityHudHandUnblockTries = 0
+tracker._fromCityHudTutorial = false
+end
 tracker.buildingDrawerDismissTries = 0
 tracker.worldOverlayDismissTries = 0
 tracker.worldExitTries = 0
