@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.104",
-  "previousVersion": "1.50.103",
-  "verifiedRunId": "mumu1_20261209_232602_75b9",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Independent cross-res Full-Track QA PASS on mumu1 (1440x2560, mumu1_20261209_232602_75b9: 2/2 cycles, 0 issues, 0 spend, 15,472💎 exact, guideSynced=false, troops=1500s/research=2400s) and mumu2 (720x1280, mumu2_20261209_233238_b9ab: 2/2 cycles, 0 issues, 0 spend, 19,365💎 exact, guideSynced=true, troops=3000s/research=1200s/intel_queue_full=1200s).",
-  "promotedAt": "2026-12-09T23:38:12.664Z",
+  "promotedVersion": "1.50.105",
+  "previousVersion": "1.50.104",
+  "verifiedRunId": "mumu1_20261210_002214_1809",
+  "verifiedBy": "l2-qa (a3092ca9)",
+  "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios.",
+  "promotedAt": "2026-12-10T00:41:20.464Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.85",
-      "previousVersion": "1.50.84",
-      "verifiedRunId": "mumu2_20261208_163728_0c4d",
-      "verifiedBy": "l2-qa (mumu2: 2a9c+0c4d; phone: 6a91)",
-      "qaNotes": "Ops Wave 50 v1.50.85 independently verified on mumu2 720x1280 (mumu2_20261208_162515_2a9c 2/2 + mumu2_20261208_163728_0c4d 1/1, ISS-8e1ff34b resolved, 0 spend, 16754 diamonds intact) and phone 1440x3200 (phone_20261208_162536_6a91 2/2, ISS-6ccce534 resolved, 0 spend, 36819 diamonds intact). 37/37 suites 214/214 scenarios PASS across all 4 draft/candidate combinations under Wave 69 ESC-93 strict clipping.",
-      "promotedAt": "2026-12-08T16:40:56.685Z"
-    },
     {
       "action": "promote",
       "version": "1.50.86",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Independent cross-res Full-Track QA PASS on mumu1 (1440x2560, mumu1_20261209_232602_75b9: 2/2 cycles, 0 issues, 0 spend, 15,472💎 exact, guideSynced=false, troops=1500s/research=2400s) and mumu2 (720x1280, mumu2_20261209_233238_b9ab: 2/2 cycles, 0 issues, 0 spend, 19,365💎 exact, guideSynced=true, troops=3000s/research=1200s/intel_queue_full=1200s).",
       "promotedAt": "2026-12-09T23:38:12.664Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.105",
+      "previousVersion": "1.50.104",
+      "verifiedRunId": "mumu1_20261210_002214_1809",
+      "verifiedBy": "l2-qa (a3092ca9)",
+      "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios.",
+      "promotedAt": "2026-12-10T00:41:20.464Z"
     }
   ]
 }

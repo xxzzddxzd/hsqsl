@@ -1551,6 +1551,35 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "left",
     },
+    -- Wave 56.105 (Ops Wave 70 / mumu1:ISS-5cdab445 & mumu2:ISS-95c34ae2 `丰盛的招待`): Chef Patrick's 100% FREE
+    -- Daily Stamina Feast (+120 stamina) modal marker extracted strictly from his static upper portrait (white chef
+    -- hat + red hat band + golden mustache, avoiding the animated cloche and mid-claim `领主体力+120` banner).
+    qq_daily_feast_modal_marker = {
+        mainColor = "0xA53524",
+        offsets = "83|119|0xF9D882,-110|149|0xE4B256,-110|-90|0x8A8481,110|-90|0x3A3C47,0|149|0xC87729,-110|30|0x7A4937,0|-90|0xBFB9B4",
+        region = { 434, 434, 776, 801 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -5, 32 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    -- Wave 56.105 (Ops Wave 70): Centered 100% FREE green `领取` CTA on `丰盛的招待` stamina feast modal
+    -- (strictly gated under `qq_daily_feast_modal_marker`, 0 cash/diamond buttons on screen).
+    btn_qq_daily_feast_claim_green = {
+        mainColor = "0x25B756",
+        offsets = "206|35|0x05831D,52|-36|0xFEFEFE,-206|-107|0x38BD64,-155|35|0x0D902B,206|-107|0x38BD65,-103|-72|0x25B756,-52|-36|0x161616",
+        region = { 414, 1794, 1026, 2026 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -36 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     btn_city_embassy_help_bubble = {
         mainColor = "0xCE8700",
         offsets = "-105|114|0xFAF9F4,-15|85|0x16A932,-105|14|0x999F95,-60|29|0xEF9479,-75|71|0xA8624F,15|114|0xC4D1DA,-30|43|0xFFD6BE",
@@ -1734,12 +1763,18 @@ M.DAILY = {
         tapOffset = { 0, 19 },
         attach = "bottom_right",
     },
+    -- Wave 56.105 (Ops Wave 70 / mumu2_20261209_232726_7204): Hardened against 720p City HUD false positives
+    -- at (93, 94) via explicit capture={1440,3200}, strictRegion=true, minScore=0.95, fallback=false, similarity=92.
     events_regular_screen_header = {
         mainColor = "0x123E69",
         offsets = "-102|-16|0xFFFFFF,101|-23|0x838790,50|30|0xC7C7C8,-77|30|0x4C535D,76|0|0x0F1723",
         region = { 160, 150, 485, 275 },
-        similarity = 88,
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -3, -1 },
+        capture = { 1440, 3200 },
         attach = "top_left",
     },
     -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free `常规活动` Tab-1 `日历` icon (CJK-independent; 2/2 TP on mumu2, 0/317 FP).

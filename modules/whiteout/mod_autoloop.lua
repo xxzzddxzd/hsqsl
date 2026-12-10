@@ -529,7 +529,7 @@ function M.register(rt, tracker, anchors, opts)
     local w61 = {
         maxSliceIntelSec = tonumber(opts.maxSliceIntelSec) or 60,
         minSliceIntelRemainRounds = tonumber(opts.minSliceIntelRemainRounds) or 15,
-        maxSliceResearchSec = tonumber(opts.maxSliceResearchSec) or 45,
+        maxSliceResearchSec = tonumber(opts.maxSliceResearchSec) or 36,
         minSliceResearchRemainRounds = tonumber(opts.minSliceResearchRemainRounds) or 18,
         maxSliceGatherSec = tonumber(opts.maxSliceGatherSec) or 58,
         minSliceGatherRemainRounds = tonumber(opts.minSliceGatherRemainRounds) or 15,
@@ -544,7 +544,7 @@ function M.register(rt, tracker, anchors, opts)
             and ((tonumber(opts.maxSliceIntelSec) or 60) > 0),
         sliceResearchBudgetEnabled = (opts.disableSliceResearchBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceResearchSec) or 45) > 0),
+            and ((tonumber(opts.maxSliceResearchSec) or 36) > 0),
         sliceGatherBudgetEnabled = (opts.disableSliceGatherBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
             and ((tonumber(opts.maxSliceGatherSec) or 58) > 0),
@@ -2696,6 +2696,8 @@ function M.register(rt, tracker, anchors, opts)
         activityClaimed = false,
         activitySettleTicks = 0,
         activityDismissTicks = 0,
+        feastClaimed = false,
+        feastSettleTicks = 0,
         reopenAfterTodo = 0,
         sawUnhandledRowRed = false,
         sawGatedKnownRowRed = false,
@@ -2718,6 +2720,8 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.activityClaimed = false
         qqDaily.activitySettleTicks = 0
         qqDaily.activityDismissTicks = 0
+        qqDaily.feastClaimed = false
+        qqDaily.feastSettleTicks = 0
         qqDaily.reopenAfterTodo = 0
         qqDaily.sawUnhandledRowRed = false
         qqDaily.sawGatedKnownRowRed = false
@@ -2779,6 +2783,8 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.activityClaimed = false
             qqDaily.activitySettleTicks = 0
             qqDaily.activityDismissTicks = 0
+            qqDaily.feastClaimed = false
+            qqDaily.feastSettleTicks = 0
             qqDaily.sawUnhandledRowRed = false
             qqDaily.sawGatedKnownRowRed = false
             qqDaily.sawIntelLateDeferred = false
@@ -2892,7 +2898,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if taps > qqDaily.claims and nav.isInCity(r, anchors)
-                and not qqDaily.warehouseHandTapped and not qqDaily.activityClaimed then
+                and not qqDaily.warehouseHandTapped and not qqDaily.activityClaimed and not qqDaily.feastClaimed then
                 local tappedWarehouseSource = nil
                 if anchors.tutorial_hand_dl
                     and r.tapAnchor("tutorial_hand_dl", { quiet = true, afterMs = delay + 900 }) then
@@ -2937,6 +2943,8 @@ function M.register(rt, tracker, anchors, opts)
                 qqDaily.warehouseDismissTicks = 0
                 qqDaily.cityTodoSettleTicks = 0
                 qqDaily.activityDismissTicks = 0
+                qqDaily.feastClaimed = false
+                qqDaily.feastSettleTicks = 0
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_warehouse", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                 return sQqDailyEnter
@@ -2986,6 +2994,8 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.activityClaimed = false
                     qqDaily.activitySettleTicks = 0
                     qqDaily.activityDismissTicks = 0
+                    qqDaily.feastClaimed = false
+                    qqDaily.feastSettleTicks = 0
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_activity", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                     return sQqDailyEnter
@@ -3026,6 +3036,99 @@ function M.register(rt, tracker, anchors, opts)
                     ticks = qqDaily.activityDismissTicks,
                 })
                 return
+            end
+            -- Wave 56.105 (Ops Wave 70 / mumu1:ISS-5cdab445 & mumu2:ISS-95c34ae2 `丰盛的招待`): Tapping
+            -- `btn_qq_daily_todo_claim_green` on `丰盛的招待 已完成` opens Chef Patrick's 100% FREE Daily Stamina
+            -- Feast modal (`qq_daily_feast_modal_marker`, +120 stamina, 0 cash/diamond buttons, no `<` back arrow).
+            -- Claim via `btn_qq_daily_feast_claim_green` (strictly gated under `qq_daily_feast_modal_marker`),
+            -- settle through the ~1.5-2s `领主体力+120` auto-dismiss animation, and reopen Quick-Queue when red dot stays lit!
+            if taps > 0 and anchors.qq_daily_feast_modal_marker
+                and r.exists("qq_daily_feast_modal_marker", { quiet = true }) then
+                if not qqDaily.feastClaimed then
+                    if anchors.btn_qq_daily_feast_claim_green
+                        and r.tapAnchor("btn_qq_daily_feast_claim_green", { quiet = true, afterMs = delay + 1400 }) then
+                        qqDaily.feastClaimed = true
+                        qqDaily.feastSettleTicks = 0
+                        qqDaily.claims = qqDaily.claims + 1
+                        summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+                        r.resetStagnation()
+                        r.trace("qq_daily_feast_claimed", { claims = qqDaily.claims })
+                        r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, source = "feast_stamina" })
+                        return
+                    elseif (qqDaily.feastSettleTicks or 0) < 1 then
+                        qqDaily.feastSettleTicks = (qqDaily.feastSettleTicks or 0) + 1
+                        r.heartbeat("qq_daily_feast_settle")
+                        r.sleep(450)
+                        return
+                    else
+                        local effectiveClaimed = qqDaily.claims
+                        local cdSec, emptyStreak = 900, 0
+                        if effectiveClaimed > 0 then
+                            w62.resetQqDailyEmptyStreak(r)
+                        else
+                            cdSec, emptyStreak = w62.advanceQqDailyEmptyCooldown(r)
+                        end
+                        tracker.lastQqDailyExitRound = currentRound()
+                        r.tap(92, 80, {
+                            attach = "top_left",
+                            label = "qq_daily_feast_dismiss",
+                            afterMs = delay + 550,
+                        })
+                        resetQqDaily()
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+                        r.trace("qq_daily_sweep_done", {
+                            claimed = effectiveClaimed,
+                            cooldownSec = cdSec,
+                            emptyStreak = emptyStreak,
+                            reason = effectiveClaimed > 0 and "claimed" or "feast_no_claimable",
+                        })
+                        return hubState
+                    end
+                else
+                    if (qqDaily.feastSettleTicks or 0) < 2 then
+                        qqDaily.feastSettleTicks = (qqDaily.feastSettleTicks or 0) + 1
+                        r.heartbeat("qq_daily_feast_post_settle")
+                        r.sleep(650)
+                        return
+                    else
+                        r.tap(92, 80, {
+                            attach = "top_left",
+                            label = "qq_daily_feast_dismiss",
+                            afterMs = delay + 550,
+                        })
+                        r.resetStagnation()
+                        return
+                    end
+                end
+            end
+            if qqDaily.feastClaimed
+                and not nav.isInCity(r, anchors)
+                and not (anchors.qq_daily_feast_modal_marker and r.exists("qq_daily_feast_modal_marker", { quiet = true }))
+                and (qqDaily.feastSettleTicks or 0) < 2 then
+                qqDaily.feastSettleTicks = (qqDaily.feastSettleTicks or 0) + 1
+                r.heartbeat("qq_daily_feast_post_settle")
+                r.sleep(550)
+                return
+            end
+            if taps > 0 and nav.isInCity(r, anchors) and qqDaily.feastClaimed
+                and qqDaily.reopenAfterTodo < 3 and nav.hasQuickQueueRedDot(r, anchors) then
+                qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
+                qqDaily.openTries = 0
+                qqDaily.enterWaitTicks = 0
+                qqDaily.openSettleTicks = 0
+                qqDaily.switchTries = 0
+                qqDaily.scrollDownTries = 0
+                qqDaily.warehouseHandTapped = false
+                qqDaily.warehouseDismissTicks = 0
+                qqDaily.cityTodoSettleTicks = 0
+                qqDaily.activityClaimed = false
+                qqDaily.activitySettleTicks = 0
+                qqDaily.activityDismissTicks = 0
+                qqDaily.feastClaimed = false
+                qqDaily.feastSettleTicks = 0
+                r.resetStagnation()
+                r.trace("qq_daily_reopen_after_feast", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
+                return sQqDailyEnter
             end
             -- Wave 56.80 + Wave 56.102 (Ops Wave 67 / mumu2 193755_2821): Tapping `btn_qq_daily_todo_claim_green`
             -- on `探险挂机收益 已达上限` jumps straight to Explore Hub; hand off directly into `sExpEnter` (fixing
@@ -3151,7 +3254,8 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 tracker.lastQqDailyExitRound = currentRound()
             end
-            local confirmed = (taps > 0 and nav.isInCity(r, anchors)) and math.max(qqDaily.claims, taps) or qqDaily.claims
+            local confirmed = (taps > 0 and nav.isInCity(r, anchors) and not qqDaily.feastClaimed)
+                and math.max(qqDaily.claims, taps) or qqDaily.claims
             if confirmed > qqDaily.claims then
                 summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + (confirmed - qqDaily.claims)
                 qqDaily.claims = confirmed
@@ -3171,6 +3275,8 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.activityClaimed = false
                     qqDaily.activitySettleTicks = 0
                     qqDaily.activityDismissTicks = 0
+                    qqDaily.feastClaimed = false
+                    qqDaily.feastSettleTicks = 0
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_instant", {
                         claims = qqDaily.claims,
@@ -3228,6 +3334,8 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.cityTodoSettleTicks = 0
             qqDaily.warehouseDismissTicks = 0
             qqDaily.activitySettleTicks = 0
+            qqDaily.feastClaimed = false
+            qqDaily.feastSettleTicks = 0
             qqDaily.waitTicks = 0
             r.resetStagnation()
             r.trace("qq_daily_todo_tapped", { taps = qqDaily.todoTaps, scroll = qqDaily.scrollDownTries })
@@ -3723,8 +3831,38 @@ function M.register(rt, tracker, anchors, opts)
         onQuickQueueBusyHandoff = function(r, caller, busyReason)
             return inspectOpenQuickQueueHandoff(r, caller, busyReason)
         end,
+        shouldYieldForSliceBudget = function()
+            if not w61.sliceResearchBudgetEnabled then
+                return false
+            end
+            if getSliceElapsedSec() >= 68 then
+                return true
+            end
+            if w61.sliceMaxRounds >= 35 and (w61.sliceMaxRounds - (tracker.totalRounds or 0)) <= 6 then
+                return true
+            end
+            return false
+        end,
+        onSliceBudgetYield = function(r, reason)
+            standbyWokenInSlice["research"] = true
+            markCooldown("research", 15, 45)
+            if r then
+                r.trace("research_slice_budget_cooldown", {
+                    reason = reason or "slice_budget_busy",
+                    cooldownSec = 45,
+                })
+            end
+        end,
         onNoEligibleTech = function(r, info)
             local reason = (type(info) == "table" and info.reason) or "no_eligible_tech"
+            if reason == "prereq_locked_slice_budget" or reason == "slice_budget_busy" then
+                standbyWokenInSlice["research"] = true
+                markCooldown("research", 15, 45)
+                if r then
+                    r.trace("research_slice_budget_cooldown", { reason = reason, cooldownSec = 45 })
+                end
+                return
+            end
             local sec, streak = markEmptyBackoff("research", 150, 600)
             if reason == "prereq_locked_builder_busy" then
                 tracker.researchPrereqLocked = true

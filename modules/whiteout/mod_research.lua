@@ -48,6 +48,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local onBusy = opts.onBusy
     local onQuickQueueBusyHandoff = opts.onQuickQueueBusyHandoff
     local onFinish = opts.onFinish
+    local shouldYieldForSliceBudget = opts.shouldYieldForSliceBudget
+    local onSliceBudgetYield = opts.onSliceBudgetYield
     local ignorePrereqCache = opts.ignorePrereqCache == true
     local delay = tracker.actionDelayMs
 
@@ -106,6 +108,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         frostCitySwitchTries = 0,
         frostCitySwitchSettle = 0,
         hadCandidateOnScroll = false,
+        sliceBudgetYielded = false,
+        sliceBudgetReason = nil,
         tabStats = newTabStats(),
     }
 
@@ -152,6 +156,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.frostCitySwitchTries = 0
         st.frostCitySwitchSettle = 0
         st.hadCandidateOnScroll = false
+        st.sliceBudgetYielded = false
+        st.sliceBudgetReason = nil
         st.tabStats = newTabStats()
     end
 
@@ -272,12 +278,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
         local started = st.startedAny
         local busy = st.wasBusy
         local prereqLockedBusy = st.prereqLockedBuilderBusy
+        local sliceBudgetYielded = st.sliceBudgetYielded
+        local sliceBudgetReason = st.sliceBudgetReason
         local prereqLocked = st.prereqLockedCount
         local tried = st.triedCount
         local builder1Idle = st.builder1Idle
         local builder1Busy = st.builder1Busy
         local finalReason = jumpedAcademy and "academy_prereq_jump"
             or (started and "started")
+            or (sliceBudgetYielded and (sliceBudgetReason or "slice_budget_busy"))
             or (prereqLockedBusy and "prereq_locked_builder_busy")
             or (busy and "busy")
             or (triggeredCooldown and "no_eligible_tech")
@@ -292,6 +301,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- starts (including after zero-close `qq_open_handoff`, which cleared cooldown prior to entry!), so
             -- `autoloop_hub` NEVER re-dispatches `research` 1 round later just to bounce Quick-Queue on `research_busy`!
             onBusy(r, "research_started", 300)
+        elseif sliceBudgetYielded and type(onSliceBudgetYield) == "function" then
+            onSliceBudgetYield(r, finalReason)
         elseif triggeredCooldown and type(onNoEligibleTech) == "function" then
             onNoEligibleTech(r, {
                 reason = finalReason,
@@ -311,6 +322,28 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
         if nextState then return nextState end
         r.succeed("research_complete")
+    end
+
+    -- Wave 56.105 (Ops Wave 70 / mumu2_20261209_233821_53c7): Yield cleanly back to City HUD via `sExit` before
+    -- slice cutoff with a busy-neutral non-poisoning reason (`prereq_locked_slice_budget` / `slice_budget_busy`)
+    -- instead of truncating mid-tree scan inside `loop_research_tree`!
+    local function tryYieldForSliceBudget(r, phase)
+        if type(shouldYieldForSliceBudget) ~= "function" or not shouldYieldForSliceBudget() then
+            return false
+        end
+        local yieldReason = (st.prereqLockedCount > 0) and "prereq_locked_slice_budget" or "slice_budget_busy"
+        st.sliceBudgetYielded = true
+        st.sliceBudgetReason = yieldReason
+        r.trace("research_slice_budget_yield", {
+            tab = st.currentTab,
+            scroll = st.scrollIdx,
+            phase = phase or "tree",
+            prereqLocked = st.prereqLockedCount,
+            tried = st.triedCount,
+            reason = yieldReason,
+        })
+        st.exitTicks = 0
+        return true
     end
 
     local function markResearchStarted(r, source)
@@ -1292,8 +1325,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             -- No untried unmaxed node in visible viewport -> bounded vertical scroll (up to 4 swipes/tab so Lv.13-15 Tab 1 reaches Tier III/IV!)
-            -- Snapshot visible node coordinates BEFORE swiping so bottom-of-tree stalls exit immediately on next tick!
+            -- Wave 56.105 (Ops Wave 70): Yield cleanly to `sExit` before another scroll when slice budget is nearly exhausted
+            -- and locked nodes were already observed (or after >= 1 scroll) so we never truncate mid-tree!
             if not scrollHitBottom and st.scrollIdx < MAX_SCROLLS_PER_TAB then
+                if (st.prereqLockedCount > 0 or (curTabStats and curTabStats.locked > 0) or st.scrollIdx >= 1)
+                    and tryYieldForSliceBudget(r, "before_scroll") then
+                    return sExit
+                end
                 st.preSwipeCoords = collectVisibleUnmaxedCoords(r)
                 st.preSwipeTab = st.currentTab
                 st.hadCandidateOnScroll = false
@@ -1329,6 +1367,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     end
                 end
                 if nextTab then
+                    if tryYieldForSliceBudget(r, "before_tab_switch") then
+                        return sExit
+                    end
                     st.currentTab = nextTab
                     st.scrollIdx = 0
                     st.preSwipeCoords = nil

@@ -93,6 +93,11 @@ function M.isDailyTodoOpen(r, anchors)
         or false
 end
 
+function M.isFeastModalOpen(r, anchors)
+    if not anchors or not anchors.qq_daily_feast_modal_marker then return false end
+    return r.exists("qq_daily_feast_modal_marker", { quiet = true })
+end
+
 local function tapWhitelistedCommit(r, anchors, anchorName, labelPrefix, delayMs, opts)
     local spec = anchors and anchors[anchorName]
     if not spec then return false, "missing_anchor" end
@@ -147,6 +152,7 @@ function M.stepBankEmbassy(r, anchors, tracker, state, opts)
 
     state.embassyHelps = state.embassyHelps or 0
     state.todoClaims = state.todoClaims or 0
+    state.feastClaims = state.feastClaims or 0
 
     -- 0. Hard P0 Cash/Diamond/Bank-Deposit Shield (FAIL-CLOSED!)
     local hazardHit, hazardName = M.isSpendHazardPresent(r, anchors, opts)
@@ -162,6 +168,39 @@ function M.stepBankEmbassy(r, anchors, tracker, state, opts)
         end
         r.trace("buff_overview_inspected", { allowBankDeposit = allowBankDeposit })
         return "buff_inspected", "city_buff_readonly"
+    end
+
+    -- 1b. Wave 56.105 (Ops Wave 70): Chef Patrick's 100% FREE Daily Stamina Feast modal (`丰盛的招待`, +120 stamina).
+    --     When opened after `todoClaims > 0` (or direct solo entry), safely claim via `tapWhitelistedCommit`
+    --     (respecting `dryCommit`!), or dismiss cleanly via safe top-left backdrop tap.
+    if M.isFeastModalOpen(r, anchors) then
+        if (state.todoClaims > 0 or opts.allowDirectFeast == true)
+            and state.feastClaims < 1
+            and anchors.btn_qq_daily_feast_claim_green
+            and r.exists("btn_qq_daily_feast_claim_green", { quiet = true }) then
+            local ok, tag = tapWhitelistedCommit(r, anchors, "btn_qq_daily_feast_claim_green", labelPrefix, delayMs, opts)
+            if tag == "hazard_blocked" then
+                return "hazard_blocked", "btn_qq_daily_feast_claim_green"
+            elseif ok and tag == "dry_commit" then
+                r.trace("feast_stamina_dry_commit", { anchor = "btn_qq_daily_feast_claim_green" })
+                return "dry_commit", "btn_qq_daily_feast_claim_green"
+            elseif ok then
+                state.feastClaims = state.feastClaims + 1
+                if summary and state.todoClaims == 0 then
+                    summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+                end
+                r.trace("feast_stamina_claimed", { count = state.feastClaims })
+                return "feast_claimed", "btn_qq_daily_feast_claim_green"
+            end
+        end
+        r.tap(92, 80, {
+            attach = "top_left",
+            label = labelPrefix .. "_feast_dismiss",
+            afterMs = delayMs + 550,
+        })
+        r.resetStagnation()
+        r.trace("feast_stamina_dismissed", { feastClaims = state.feastClaims, todoClaims = state.todoClaims })
+        return "idle_done", "feast_dismissed"
     end
 
     -- 2. Free 1-tap Embassy Alliance Help handshake bubble on City HUD (`btn_city_embassy_help_bubble`)!
@@ -238,7 +277,7 @@ function M.registerBankEmbassyFlow(rt, tracker, anchors, opts)
         waitTicks = 0,
         exitTicks = 0,
         outcome = "unknown",
-        work = { embassyHelps = 0, todoClaims = 0 },
+        work = { embassyHelps = 0, todoClaims = 0, feastClaims = 0 },
     }
 
     local function resetFlow()
@@ -249,11 +288,12 @@ function M.registerBankEmbassyFlow(rt, tracker, anchors, opts)
         st.outcome = "unknown"
         st.work.embassyHelps = 0
         st.work.todoClaims = 0
+        st.work.feastClaims = 0
     end
 
     local function finish(r, reason)
         local finalReason = reason or st.outcome or "bank_embassy_done"
-        local total = st.work.embassyHelps + st.work.todoClaims
+        local total = st.work.embassyHelps + math.max(st.work.todoClaims, st.work.feastClaims or 0)
         r.trace("bank_embassy_done", { reason = finalReason, actions = total })
         if type(onDone) == "function" then
             onDone(r, finalReason, total)
@@ -266,6 +306,7 @@ function M.registerBankEmbassyFlow(rt, tracker, anchors, opts)
 
     rt.state(sEnter, function(r)
         if M.isCityBuffScreen(r, anchors)
+            or M.isFeastModalOpen(r, anchors)
             or M.isDailyTodoOpen(r, anchors)
             or (anchors.btn_city_embassy_help_bubble and r.exists("btn_city_embassy_help_bubble", { quiet = true })) then
             st.waitTicks = 0
@@ -323,7 +364,8 @@ function M.registerBankEmbassyFlow(rt, tracker, anchors, opts)
         elseif status == "todo_claimed" then
             st.waitTicks = 0
             return
-        elseif status == "dry_commit" or status == "buff_inspected" or status == "idle_done" or status == "hazard_blocked" then
+        elseif status == "feast_claimed" or status == "dry_commit" or status == "buff_inspected"
+            or status == "idle_done" or status == "hazard_blocked" then
             st.outcome = status
             r.trace("bank_embassy_act_finish", { outcome = status, detail = detail })
             st.exitTicks = 0
@@ -345,6 +387,10 @@ function M.registerBankEmbassyFlow(rt, tracker, anchors, opts)
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks > 8 then
             return finish(r, st.outcome or "exit_timeout")
+        end
+        if M.isFeastModalOpen(r, anchors) then
+            r.tap(92, 80, { attach = "top_left", label = "bank_embassy_feast_exit", afterMs = delay + 550 })
+            return
         end
         if sharedQueue.isDrawerOpen(r, anchors) then
             sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
@@ -385,7 +431,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         exitSteps = 0,
         exitIdleSteps = 0,
         outcome = "unknown",
-        work = { embassyHelps = 0, todoClaims = 0 },
+        work = { embassyHelps = 0, todoClaims = 0, feastClaims = 0 },
     }
 
     local function resetSoloState()
@@ -399,9 +445,14 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         st.outcome = "unknown"
         st.work.embassyHelps = 0
         st.work.todoClaims = 0
+        st.work.feastClaims = 0
     end
 
     local function exitOneStep(r)
+        if M.isFeastModalOpen(r, anchors) then
+            r.tap(92, 80, { attach = "top_left", label = "bank_embassy_solo_feast_exit", afterMs = delay + 550 })
+            return true, "feast_dismiss"
+        end
         if sharedQueue.isDrawerOpen(r, anchors) then
             sharedQueue.closeDrawer(r, anchors, nav, tracker, { delayMs = delay })
             return true, "close_qq"
@@ -456,6 +507,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
     -- Phase 1: Entry Driver -> City HUD Embassy Help bubble OR Quick-Queue Tab 3 `日常` Daily Todo OR City Buffs.
     rt.state(sEnter, function(r)
         if M.isCityBuffScreen(r, anchors)
+            or M.isFeastModalOpen(r, anchors)
             or M.isDailyTodoOpen(r, anchors)
             or (anchors.btn_city_embassy_help_bubble and r.exists("btn_city_embassy_help_bubble", { quiet = true }))
             or select(1, M.isSpendHazardPresent(r, anchors, opts)) then
@@ -504,13 +556,15 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         local status, detail = M.stepBankEmbassy(r, anchors, tracker, st.work, {
             commit = true,
             allowBankDeposit = false,
+            allowDirectFeast = true,
             delayMs = delay,
             maxTodoClaims = 1,
             paidHazardRects = opts.paidHazardRects,
             labelPrefix = "bank_embassy_solo",
         })
         if status == "dry_commit" or status == "embassy_helped" or status == "todo_claimed"
-            or status == "buff_inspected" or status == "idle_done" or status == "hazard_blocked" then
+            or status == "feast_claimed" or status == "buff_inspected" or status == "idle_done"
+            or status == "hazard_blocked" then
             st.outcome = status
             r.trace("bank_embassy_solo_act_finish", { outcome = status, detail = detail })
             st.exitSteps = 0

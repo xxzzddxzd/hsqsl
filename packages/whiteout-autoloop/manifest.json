@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.104（Wave 56.104 Ops Wave 69：50-Run 巡检效率与截断治理 — 策略禁加速忙锁阶梯对齐实测耗时 TROOPS={1500..3600}/RESEARCH&CONSTRUCTION={1200..3600}（加速允许阶梯 100% 不变）+ intel↔world_gather 跨模块统一 march_queue_full 连击与 900→2400s 曲线 + intel_all_claimed al_cd_intel=7200s 同步 + research/world_gather/qq_daily 晚切片守卫与前置锁页签提前停滑 + explore_defeat_cooldown_restored Wave 98 guideSynced 遥测对齐；525 锚点、56/56 套件 404/404 场景六组合全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.104",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.105（Wave 56.105 Ops Wave 70：丰盛的招待 100% 免费 +120 体力弹窗闭环（qq_daily_sweep + mod_bank_embassy，双无损锚点全库 7/7 TP 0 FP 贯通 20:9/16:9/720p）+ events_regular_screen_header 720p 主城 HUD 0 FP 加固（41/41 TP 0 FP）+ research 36s 派发阈值与扫树中段预算优雅让行 research_slice_budget_yield；527 锚点、57/57 套件 413/413 场景六组合全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.105",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.104（Wave 56.104 Ops Wave 69 candidate：525 锚点，56/56 套件 404/404 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 69 (v1.50.104): (1) Policy-denied busy-lock schedules raised in w62 (TROOPS_BUSY_SCHEDULE_DENIED={1500,1800,2400,3000,3600}, RESEARCH/CONSTRUCTION_BUSY_SCHEDULE_DENIED={1200,1800,2400,3000,3600}) matching 26-40m troop & 40-180m tech/build durations while preserving speedup-allowed schedules {360,540,720}/{300,480,600} 100% unchanged; (2) Unified cross-module march_queue_full streak across intel & world_gather ({900,1200,1500,1800,2400} / Lv.5+ {1.5,2.0,2.5,3.0,4.0} cap 2400s), dual-key reset on dispatch/used<max/qaExtraLocks, and al_cd_intel=7200s sync on intel_all_claimed; (3) Late-slice budget guards inside w61 for research (>=45s / <18r), gather (>=58s / <15r), and qq_daily Tab 3 intel handoff (>=60s, 35s cool when claims==0) + mod_research prereq-locked tab early-stop scroll (research_scroll_early_stop when locked>=1 & emptyScrollStreak>=2 while preserving 4 scrolls when locked==0); (4) explore_defeat_cooldown_restored Wave 98 guideSynced/guideCooldownSec/guideCooldownRounds telemetry alignment. 525 anchors, 56/56 suites 404/404 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, undefinedGlobalReadCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.105（Wave 56.105 Ops Wave 70 candidate：527 锚点，57/57 套件 413/413 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 70 (v1.50.105): (1) Chef Patrick 丰盛的招待 100% FREE +120 stamina feast modal handled cleanly in qq_daily_sweep & mod_bank_embassy via lossless qq_daily_feast_modal_marker & btn_qq_daily_feast_claim_green (7/7 TP score=1.0 across 1440x3200/1440x2560/720x1280, 0/2,107+0/122 golden_corpus = 0.00% FP), with strict modal gating, post-claim settle/dismiss, qq_daily_reopen_after_feast, zero instant_city_claim double-count, and dryCommit-safe mod_bank_embassy support; (2) Hardened events_regular_screen_header (capture={1440,3200}, strictRegion=true, minScore=0.95, fallback=false, similarity=92; 41/41 TP score=1.0, 0/2,082+0/113 FP eliminating 720p City HUD FPs); (3) Tightened maxSliceResearchSec default 45->36 + mid-scan shouldYieldForSliceBudget (elapsed>=68s or remainRounds<=6) emitting research_slice_budget_yield and exiting cleanly via sExit with prereq_locked_slice_budget/slice_budget_busy (45s short non-poisoning cooldown). 527 anchors, 57/57 suites 413/413 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, undefinedGlobalReadCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -458,6 +458,12 @@
       "bundled": true
     },
     "btn_qq_daily_todo_claim_green": {
+      "bundled": true
+    },
+    "qq_daily_feast_modal_marker": {
+      "bundled": true
+    },
+    "btn_qq_daily_feast_claim_green": {
       "bundled": true
     },
     "btn_city_embassy_help_bubble": {
@@ -1613,7 +1619,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796858385379,
+    "verifiedAt": 1796861697934,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1622,15 +1628,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1450437,
-      "uncompactedBytes": 2475511,
-      "savedBytes": 1025074,
-      "savedPct": 41.41,
-      "jsonPayloadBytes": 1451463,
+      "rawBytes": 1457948,
+      "uncompactedBytes": 2488680,
+      "savedBytes": 1030732,
+      "savedPct": 41.42,
+      "jsonPayloadBytes": 1458978,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 69.21,
+      "utilizationPct": 69.57,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1662,9 +1668,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261209_232602_75b9",
-    "promotedAt": "2026-12-09T23:38:12.664Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Independent cross-res Full-Track QA PASS on mumu1 (1440x2560, mumu1_20261209_232602_75b9: 2/2 cycles, 0 issues, 0 spend, 15,472💎 exact, guideSynced=false, troops=1500s/research=2400s) and mumu2 (720x1280, mumu2_20261209_233238_b9ab: 2/2 cycles, 0 issues, 0 spend, 19,365💎 exact, guideSynced=true, troops=3000s/research=1200s/intel_queue_full=1200s)."
+    "verifiedRunId": "mumu1_20261210_002214_1809",
+    "promotedAt": "2026-12-10T00:41:20.464Z",
+    "promotedBy": "l2-qa (a3092ca9)",
+    "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios."
   }
 }
