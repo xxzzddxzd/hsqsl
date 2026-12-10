@@ -48,6 +48,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         inCombatCritical = false,
         dailyDone = false,
         locked = false,
+        fromQqDailyEnter = false,
+        enterSettleTicks = 0,
         exitReason = nil,
         form = { quickDeployed = false, presetTapped = false, waitTicks = 0 },
     }
@@ -83,6 +85,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         st.inCombatCritical = false
         st.dailyDone = false
         st.locked = false
+        st.fromQqDailyEnter = false
+        st.enterSettleTicks = 0
         st.exitReason = nil
         st.form.quickDeployed = false
         st.form.presetTapped = false
@@ -183,6 +187,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
                         nav.persistSet(r, "arena_ever_unlocked", true)
                         st.enterTicks = 0
                         st.hubTicks = 0
+                        st.fromQqDailyEnter = true
+                        st.enterSettleTicks = 0
                         r.resetStagnation()
                         r.trace("arena_enter_qq_daily", {})
                         return sHub
@@ -286,6 +292,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 2. Dismiss lingering Arena Victory/Defeat result popup cleanly (strictly safe bottom `点击任意位置退出`)
         local onHubArenaResult, hubOutcome = nav.isArenaResultScreen(r, anchors)
         if onHubArenaResult then
+            st.fromQqDailyEnter = false
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 650 })
             st.hubTicks = 0
             r.resetStagnation()
@@ -305,6 +312,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 3. Inside `ui_panel_arena_arenachallengepopuppanel` (`挑战列表`):
         --    STRICTLY ZERO-SPEND: NEVER tap `FreeGroup/Button` (`+` buy) or Refresh (`BtnClick`/`BtnClickNub`)!
         if nav.isArenaChallengeList(r, anchors) then
+            st.fromQqDailyEnter = false
             nav.persistSet(r, "arena_ever_unlocked", true)
             st.challengeTaps = 0
             if st.battlesThisVisit >= maxBattles then
@@ -369,6 +377,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 4. Already on `ui_panel_arena_arenapickpanel` or `ui_panel_arena_arenaslgformationallocationpopuppanel` -> `sPick`
         local hubFormMode = sharedFormation.detectMode(r, anchors)
         if hubFormMode == "slg_formation" or hubFormMode == "hero_pick" then
+            st.fromQqDailyEnter = false
             st.pickTicks = 0
             return sPick
         end
@@ -376,6 +385,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         -- 5. Inside `ui_panel_arena_arenamainpanel`:
         --    P0 HARD GUARD: NEVER tap top-right `BtnShop` (or neighboring `BtnReward` preview)!
         if isArenaHub(r) then
+            st.fromQqDailyEnter = false
             nav.persistSet(r, "arena_ever_unlocked", true)
             if st.battlesThisVisit >= maxBattles then
                 st.exitReason = "battles_complete"
@@ -416,6 +426,15 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
 
         if nav.isInCity(r, anchors) then
+            -- Wave 56.114 (Ops Wave 79 / mumu1:ISS-275cc162): Right after `arena_enter_qq_daily`,
+            -- absorb 1 bounded settle tick (`450ms`) while the Quick-Queue drawer closes and
+            -- `ArenaMainPanel` renders so a transient City HUD flash never aborts with `returned_to_city`.
+            if st.battlesThisVisit == 0 and st.fromQqDailyEnter and st.enterSettleTicks < 1 then
+                st.enterSettleTicks = st.enterSettleTicks + 1
+                r.heartbeat("arena_enter_settle")
+                r.sleep(450)
+                return
+            end
             return finish(r, st.battlesThisVisit > 0 and "battles_complete" or "returned_to_city")
         end
 

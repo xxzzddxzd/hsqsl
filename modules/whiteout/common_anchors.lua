@@ -5080,17 +5080,20 @@ M.ARENA = {
         capture = { 1440, 3200 },
         attach = "left",
     },
-    -- Left Quick-Queue `日常` Row 1 static Blue Shield-with-Sword vector icon (`竞技场`, CJK-font-independent).
+    -- Wave 56.114 (Ops Wave 79 / mumu1:ISS-275cc162): Hardened Left Quick-Queue `日常` Row 1 Blue Shield-with-Sword
+    -- vector icon (`竞技场`, CJK-font-independent), 12-point frost-clear interior `x∈[78,112]@1440p` / `[39,56]@720p`
+    -- (`similarity=92`, `minScore=0.95`) rejecting scrolled-up `联盟捐献` (`w67_mumu1_04`/`w70_mumu1_03`) AND Tab 2
+    -- `返回中` (`wave45/mumu2_03_qq_tab2.png`) while surviving `-69.9°C` deep blizzard frost across all 3 resolutions!
     quick_queue_arena_icon = {
-        mainColor = "0x3D7FD4",
-        offsets = "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4",
-        region = { 20, 1000, 165, 1220 },
-        similarity = 90,
+        mainColor = "0x4080D4",
+        offsets = "-21|35|0xFFFFFF,-21|0|0x5A93DA,9|30|0x4F89D7,9|10|0x4283D5,-12|35|0x4C87D7,9|25|0x4483D5,-25|0|0x4F8AD7,-8|15|0xFFFFFF,-16|0|0x4B89D7,-25|10|0xFDFDFE,-16|25|0xFFFFFF,0|10|0xFFFFFF",
+        region = { 76, 680, 134, 850 },
+        similarity = 92,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 759, 10 },
-        capture = { 1440, 3200 },
+        tapOffset = { 714, 16 },
+        capture = { 1440, 2560 },
         attach = "left",
     },
     -- Left Quick-Queue `日常` Row 1 blue Go-Arrow WITH RED DOT (`挑战次数 > 0/5` self-gating zero-spend entry -> `ArenaMainPanel`).

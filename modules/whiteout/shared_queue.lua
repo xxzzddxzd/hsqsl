@@ -321,12 +321,31 @@ function M.readDailySnapshot(r, anchors)
         return snap
     end
     snap.tabActive = nav.isQuickQueueDailyTabActive(r, anchors) == true
-    -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): `quick_queue_arena_go_red` shares identical blue-arrow+red-dot pixels
-    -- with `quick_queue_daily_row_go_red` and differs only by top-slot Y band! Require `quick_queue_arena_icon` within
-    -- `95 * sy` of `gy` so scrolled-up non-Arena rows (`史诗招募`/`联盟捐献`/`灯塔情报`) NEVER misroute into `mod_arena`!
-    local ax, ay = nil, nil
+    -- Wave 56.92 (Ops Wave 57 / ISS-250404ad) + Wave 56.114 (Ops Wave 79 / mumu1:ISS-275cc162):
+    -- `quick_queue_arena_go_red` shares identical blue-arrow+red-dot pixels with `quick_queue_daily_row_go_red`
+    -- and differs only by top-slot Y band! Require `quick_queue_arena_icon` within `95 * sy` of `gy` AND
+    -- cross-check that none of `quick_queue_daily_alliance_icon_v4/v3/v2/v1` matches in the same row band
+    -- (`<= 95 * sy`) so scrolled-up non-Arena rows (`史诗招募`/`联盟捐献`/`灯塔情报`) NEVER misroute into `mod_arena`!
+    local ax, ay, am = nil, nil, nil
     if anchors.quick_queue_arena_icon then
-        ax, ay = r.find("quick_queue_arena_icon", { quiet = true })
+        ax, ay, am = r.find("quick_queue_arena_icon", { quiet = true })
+    end
+    if ax and ay then
+        local asy = (am and am.scaleY and am.scaleY > 0) and am.scaleY or (select(2, r.getScale()) or 1.0)
+        for _, cand in ipairs({
+            "quick_queue_daily_alliance_icon_v4",
+            "quick_queue_daily_alliance_icon_v3",
+            "quick_queue_daily_alliance_icon_v2",
+            "quick_queue_daily_alliance_icon",
+        }) do
+            if anchors[cand] then
+                local ix, iy = r.find(cand, { quiet = true })
+                if ix and iy and math.abs(iy - ay) <= (95 * asy) then
+                    ax, ay = nil, nil
+                    break
+                end
+            end
+        end
     end
     if anchors.quick_queue_arena_go_red then
         local gx, gy, gm = r.find("quick_queue_arena_go_red", { quiet = true })

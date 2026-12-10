@@ -1143,12 +1143,12 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.93 + Wave 56.94 (Ops Wave 58–59 / ISS-31ab6181 / ISS-5cd2fccb): Absorb up to 6 quiet City->World
-        -- cloud-transition settle ticks (`6 * 1000ms` + tick overhead ≈ `8–9s` real wall-clock, exempt from `guideRounds`
-        -- budget!) right after tapping `quest_scroll_icon`/`quest_tracker_banner` when neither City HUD nor World Map
-        -- nor any modal/drawer is visible (empirically measured >3.7s clouds on `mumu1`, 0 extra latency on fast `phone`!).
+        -- Wave 56.93 + Wave 56.94 + Wave 56.114 (Ops Wave 58–59 / Ops Wave 79 mumu1:ISS-f9f9ddb8): Absorb up to 6 quiet
+        -- City->World cloud-transition settle ticks (`6 * 1000ms` + tick overhead ≈ `8–9s` real wall-clock, exempt from
+        -- `guideRounds` budget!) right after tapping `quest_scroll_icon`/`quest_tracker_banner` when neither City/World
+        -- HUD nor any full-screen subscreen (`btn_top_left_back_arrow`, e.g. Research/Alliance/Heroes) is visible!
         if tracker._guideAwaitingTransition then
-            if nav.isOnCityOrWorldHud(r, anchors) then
+            if nav.isOnCityOrWorldHud(r, anchors) or hasTopBackArrowGuide then
                 tracker._guideAwaitingTransition = false
                 tracker._guideCloudSettleTicks = 0
             elseif (tracker._guideCloudSettleTicks or 0) < 6 then

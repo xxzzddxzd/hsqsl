@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.113",
-  "previousVersion": "1.50.112",
-  "verifiedRunId": "mumu2_20261210_125725_ac6a",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 78 (v1.50.113) full-track cross-res QA PASS: mumu2 720x1280 (mumu2_20261210_125725_ac6a, 2/2 cycles 80rd 41act 0 issues, qq_daily_sweep claimed=2 incl. live Feast +120 stamina 98->219 & -69.9C alliance_icon_v4 2/2 hits, 20,483->20,483 0 spend) + mumu1 1440x2560 (mumu1_20261210_130422_44f3, 2/2 cycles 63rd 5act 0 issues, 15,721->15,721 0 spend). ISS-dbb2e226 resolved by l2-qa.",
-  "promotedAt": "2026-12-10T13:10:01.752Z",
+  "promotedVersion": "1.50.114",
+  "previousVersion": "1.50.113",
+  "verifiedRunId": "mumu1_20261210_141329_9793",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 79 v1.50.114 independent cross-res Full-Track L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_140603_0ccb + mumu1_20261210_141329_9793, 0 issues, 15,721->15,721 diamonds, ISS-275cc162 & ISS-f9f9ddb8 resolved) & mumu2 720x1280 frost (mumu2_20261210_142211_7b17 + mumu2_20261210_142744_057a, 0 issues, 20,483->20,483 diamonds, ISS-4b70ee97 resolved). 0 spend.",
+  "promotedAt": "2026-12-10T14:36:14.552Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.94",
-      "previousVersion": "1.50.93",
-      "verifiedRunId": "mumu1_20261209_091110_c517",
-      "verifiedBy": "",
-      "qaNotes": "",
-      "promotedAt": "2026-12-09T09:19:42.532Z"
-    },
     {
       "action": "promote",
       "version": "1.50.95",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 78 (v1.50.113) full-track cross-res QA PASS: mumu2 720x1280 (mumu2_20261210_125725_ac6a, 2/2 cycles 80rd 41act 0 issues, qq_daily_sweep claimed=2 incl. live Feast +120 stamina 98->219 & -69.9C alliance_icon_v4 2/2 hits, 20,483->20,483 0 spend) + mumu1 1440x2560 (mumu1_20261210_130422_44f3, 2/2 cycles 63rd 5act 0 issues, 15,721->15,721 0 spend). ISS-dbb2e226 resolved by l2-qa.",
       "promotedAt": "2026-12-10T13:10:01.752Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.114",
+      "previousVersion": "1.50.113",
+      "verifiedRunId": "mumu1_20261210_141329_9793",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 79 v1.50.114 independent cross-res Full-Track L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_140603_0ccb + mumu1_20261210_141329_9793, 0 issues, 15,721->15,721 diamonds, ISS-275cc162 & ISS-f9f9ddb8 resolved) & mumu2 720x1280 frost (mumu2_20261210_142211_7b17 + mumu2_20261210_142744_057a, 0 issues, 20,483->20,483 diamonds, ISS-4b70ee97 resolved). 0 spend.",
+      "promotedAt": "2026-12-10T14:36:14.552Z"
     }
   ]
 }

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.113（Wave 56.113 Ops Wave 78 / mumu2:ISS-dbb2e226：快捷队列日常红点双故障根治——重采背景免疫 qq_daily_feast_modal_marker（5/5 TP, 0/2,090+0/127 golden FP）根治蓝雪背景期漏识丰盛的招待误退 unhandled_themed_subscreen + 新增 -69.9°C 极寒免疫 quick_queue_daily_alliance_icon_v4（51/51 TP, 0 FP）与 quick_queue_daily_intel_icon_v3（24/24 TP, 0 FP）+ 修复 findRowIconInBand/redRows 短边缩放漂移并增补有界 1 拍雪花/回弹稳帧与淡入稳帧；534 锚点、76/76 套件 504/504 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.113",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.114（Wave 56.114 Ops Wave 79 / mumu1:ISS-275cc162 + mumu1:ISS-f9f9ddb8 + mumu2:ISS-4b70ee97：重采 12 点霜冻免疫盾剑内核 quick_queue_arena_icon（32/32 TP, 0/2,093 + 0/124 golden = 0.00% FP 跨 2,249 PNG）+ Priority 3 联盟严先于竞技场且竞技场限 scrollDownTries==0 + shared_queue 同行联盟互斥 + mod_arena 1 拍 arena_enter_settle 稳帧 + mod_guide 含 < 返回箭头子屏立断云雾稳帧 + recordExploreDefeat 对 guide_explore_hook 战败强制落盘同步 guide_explore_blocked_until_ts & guide_quest_needs_explore_until_ts；534 锚点、77/77 套件 510/510 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.114",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.113（Wave 56.113 Ops Wave 78 candidate：mumu2:ISS-dbb2e226 快捷队列日常红点双故障根治，534 锚点，76/76 套件 504/504 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 78 (v1.50.113 / mumu2:ISS-dbb2e226): (1) Hardened backdrop-immune qq_daily_feast_modal_marker (mainColor=0xC9832D, strictly opaque Chef Patrick hat+band+forehead+mustache, Tier-2 5/5 TP score=1.0, 0/2,090 + 0/127 golden = 0.00% FP across 2,222 PNGs) + 1-tick qq_daily_themed_settle fade-in guard; (2) Deep-blizzard (-69.9C) immune quick_queue_daily_alliance_icon_v4 (Tier-2 48/48 + 3/3 golden = 51/51 TP, 0 FP) and quick_queue_daily_intel_icon_v3 (Tier-2 20/20 + 4/4 golden = 24/24 TP, 0 FP); (3) Fixed portrait short-side Unity scale in findRowIconInBand/redRows + 1-tick qq_daily_row_icon_settle transient snowflake/bounce guard + delay+450ms scroll settle (0 new closure locals); 76/76 suites 504/504 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.114（Wave 56.114 Ops Wave 79 candidate：ISS-275cc162 + ISS-f9f9ddb8 + ISS-4b70ee97 三项联合根治，534 锚点，77/77 套件 510/510 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 79 (v1.50.114 / ISS-275cc162 + ISS-f9f9ddb8 + ISS-4b70ee97): (1) Hardened 12-point frost-clear Shield+Sword quick_queue_arena_icon (mainColor=0x4080D4, sim=92, Tier-2 27/27 + 5/5 golden = 32/32 TP score=1.0, 0/2,093 + 0/124 golden = 0.00% FP across 2,249 PNGs rejecting scrolled Alliance & Tab 2), reordered Priority 3 Alliance before Arena (scrollDownTries==0), added Alliance row-band mutual-exclusion in shared_queue.readDailySnapshot, added 1-tick arena_enter_settle grace in mod_arena sHub; (2) Added hasTopBackArrowGuide breakout in mod_guide _guideAwaitingTransition (0 new locals, 0 cloud-settle stall on subscreens); (3) Updated recordExploreDefeat for guide_explore_hook/guide_explore_hook_post_interrupt defeats to always sync guide_explore_blocked_until_ts & guide_quest_needs_explore_until_ts (guideSynced=true); 77/77 suites 510/510 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1640,7 +1640,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796907268409,
+    "verifiedAt": 1796911364290,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1649,15 +1649,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1292267,
-      "uncompactedBytes": 2569812,
-      "savedBytes": 1277545,
-      "savedPct": 49.71,
-      "jsonPayloadBytes": 1293216,
+      "rawBytes": 1293485,
+      "uncompactedBytes": 2573005,
+      "savedBytes": 1279520,
+      "savedPct": 49.73,
+      "jsonPayloadBytes": 1294434,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 61.67,
+      "utilizationPct": 61.72,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1689,9 +1689,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261210_125725_ac6a",
-    "promotedAt": "2026-12-10T13:10:01.752Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 78 (v1.50.113) full-track cross-res QA PASS: mumu2 720x1280 (mumu2_20261210_125725_ac6a, 2/2 cycles 80rd 41act 0 issues, qq_daily_sweep claimed=2 incl. live Feast +120 stamina 98->219 & -69.9C alliance_icon_v4 2/2 hits, 20,483->20,483 0 spend) + mumu1 1440x2560 (mumu1_20261210_130422_44f3, 2/2 cycles 63rd 5act 0 issues, 15,721->15,721 0 spend). ISS-dbb2e226 resolved by l2-qa."
+    "verifiedRunId": "mumu1_20261210_141329_9793",
+    "promotedAt": "2026-12-10T14:36:14.552Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 79 v1.50.114 independent cross-res Full-Track L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_140603_0ccb + mumu1_20261210_141329_9793, 0 issues, 15,721->15,721 diamonds, ISS-275cc162 & ISS-f9f9ddb8 resolved) & mumu2 720x1280 frost (mumu2_20261210_142211_7b17 + mumu2_20261210_142744_057a, 0 issues, 20,483->20,483 diamonds, ISS-4b70ee97 resolved). 0 spend."
   }
 }

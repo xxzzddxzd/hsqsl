@@ -2183,11 +2183,22 @@ function M.register(rt, tracker, anchors, opts)
             or cdSec
         markCooldown("explore", math.max(exploreDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
         local guideSynced = false
-        if (isGuideExploreBlocked() or w62.isGuideQuestNeedsExplore())
+        -- Wave 56.114 (Ops Wave 79 / mumu2:ISS-4b70ee97): When `follow_guide` hands off directly into
+        -- `exploration_battle` (`guide_explore_hook` / `guide_explore_hook_post_interrupt`) and loses, ALWAYS
+        -- re-sync `guide_explore_blocked_until_ts` + `guide_quest_needs_explore_until_ts` even if a prior 4h TTL expired!
+        local fromGuideHook = (source == "guide_explore_hook" or source == "guide_explore_hook_post_interrupt")
+        if (fromGuideHook or isGuideExploreBlocked() or w62.isGuideQuestNeedsExplore())
             and not (r and hasVisibleClaimableQuestReward(r)) then
             local prevGuideUntil = tonumber(nav.persistGet(r, "guide_explore_blocked_until_ts")) or 0
             if curUntil > prevGuideUntil then
                 nav.persistSet(r, "guide_explore_blocked_until_ts", curUntil)
+            end
+            if fromGuideHook then
+                local prevNeedExploreUntil = tonumber(nav.persistGet(r, "guide_quest_needs_explore_until_ts")) or 0
+                local targetNeedExploreUntil = math.max(curUntil, os.time() + w62.GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC)
+                if targetNeedExploreUntil > prevNeedExploreUntil then
+                    nav.persistSet(r, "guide_quest_needs_explore_until_ts", targetNeedExploreUntil)
+                end
             end
             markCooldown("guide", math.max(guideDefeatCooldownRounds, math.floor(remSec / 2)), remSec)
             guideSynced = true
@@ -4074,39 +4085,8 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
 
-                -- 3c. Arena (`竞技场`, strictly inside row band around `gy`, checked BEFORE Alliance!)
-                if not matchedKnownRow then
-                    local aix, aiy = findRowIconInBand(r, "quick_queue_arena_icon", gy, rowTol)
-                    if aix and aiy then
-                        matchedKnownRow = true
-                        local arenaCanHandoffBase = allowArena and os.time() >= arenaHandoffUntil
-                        local arenaLateForHandoff = arenaCanHandoffBase and w61.checkPeriodicLateSlice(r, "arena", "qq_daily_handoff")
-                        if arenaCanHandoffBase and not arenaLateForHandoff then
-                            local c = qqDaily.claims
-                            w62.resetQqDailyEmptyStreak(r)
-                            resetQqDaily()
-                            clearEmptyLock("arena", true)
-                            clearCooldown("arena")
-                            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
-                            r.trace("qq_daily_handoff", { target = "arena", claimed = c })
-                            return sArenaEnter
-                        else
-                            qqDaily.sawGatedKnownRowRed = true
-                            if arenaLateForHandoff then
-                                qqDaily.sawArenaLateDeferred = true
-                                qqDaily.gatedReason = "arena_late_slice_deferred"
-                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "hero_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "arena_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
-                                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
-                            end
-                        end
-                    end
-                end
-
-                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — Wave 56.113 -69.9°C deep-blizzard-immune right-interior v4 first, v3/v2/v1 fallback strictly inside row band!)
+                -- 3c. Alliance Tech Donate (`联盟捐献 可捐献N/25` — Wave 56.114 Ops Wave 79 / mumu1:ISS-275cc162:
+                -- checked BEFORE Arena so scrolled-up `联盟捐献` in top slot NEVER hijacks into `qq_daily_handoff:to_arena`!)
                 if not matchedKnownRow then
                     local allianceIconName = nil
                     for _, cand in ipairs({
@@ -4152,6 +4132,38 @@ function M.register(rt, tracker, anchors, opts)
                                     or (isPolicyCooldownActive(r, "alliance.tech_donate") and "alliance_tech_donate_cooldown")
                                     or (isPolicyCooldownActive(r, "alliance") and "alliance_policy_cooldown")
                                     or "alliance_empty_locked"
+                            end
+                        end
+                    end
+                end
+
+                -- 3d. Arena (`竞技场`, strictly inside row band around `gy`, ONLY on unscrolled top viewport & AFTER Alliance!)
+                if not matchedKnownRow and qqDaily.scrollDownTries == 0 then
+                    local aix, aiy = findRowIconInBand(r, "quick_queue_arena_icon", gy, rowTol)
+                    if aix and aiy then
+                        matchedKnownRow = true
+                        local arenaCanHandoffBase = allowArena and os.time() >= arenaHandoffUntil
+                        local arenaLateForHandoff = arenaCanHandoffBase and w61.checkPeriodicLateSlice(r, "arena", "qq_daily_handoff")
+                        if arenaCanHandoffBase and not arenaLateForHandoff then
+                            local c = qqDaily.claims
+                            w62.resetQqDailyEmptyStreak(r)
+                            resetQqDaily()
+                            clearEmptyLock("arena", true)
+                            clearCooldown("arena")
+                            nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            r.trace("qq_daily_handoff", { target = "arena", claimed = c })
+                            return sArenaEnter
+                        else
+                            qqDaily.sawGatedKnownRowRed = true
+                            if arenaLateForHandoff then
+                                qqDaily.sawArenaLateDeferred = true
+                                qqDaily.gatedReason = "arena_late_slice_deferred"
+                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "hero_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "arena_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
+                                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
                             end
                         end
                     end
