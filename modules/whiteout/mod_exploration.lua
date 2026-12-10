@@ -326,7 +326,7 @@ function M.register(rt, tracker, anchors, opts)
                 return returnState
             end
             if not liveCombat and (nav.isArenaScreen(r, anchors)
-                or (anchors and anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))) then
+                or nav.isArenaChallengeList(r, anchors)) then
                 r.trace("explore_stopped", { reason = "returned_to_arena", source = "guide_explore_hook" })
                 resetHook(r)
                 tracker.resetStreak()
@@ -1107,7 +1107,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- When combat ends on Arena Challenge List (`modal_arena_list_header`) or Arena Hub (`nav.isArenaScreen`),
         -- immediately exit `exploration_combat` critical section and close cleanly to City HUD (no freeze, no false defeat!).
         if nav.isArenaScreen(r, anchors)
-            or (anchors and anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            or nav.isArenaChallengeList(r, anchors) then
             leaveCombatCritical(r)
             st.sawLiveCombat = false
             st.postCombatNoUiTicks = 0

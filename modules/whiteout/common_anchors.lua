@@ -311,6 +311,22 @@ M.POPUPS = {
         tapOffset = { -18, 13 },
         attach = "center",
     },
+    -- Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98 C1-C2): Player-independent Arena Defeat (`失败`) `VS` badge
+    -- surrounded by dark navy `#003563` Defeat panel background (extracted via `anchor_extract` from lossless 720p
+    -- `bd98/cycle_1_after.png`, strictly rejecting Arena Victory brown panel, Explore Defeat, City/World HUD & Events;
+    -- strictly exits via safe bottom `点击任意位置退出` at `(720,3085,bottom)` well below orange `获得传说英雄` cash promo bar!).
+    arena_result_defeat_vs_badge = {
+        mainColor = "0x003563",
+        offsets = "-37|-18|0xF2FBFF,-25|9|0x9DE2F8,50|-36|0x003563,50|36|0x003563,37|9|0xC7F0FD,12|-36|0x003563,12|36|0x003563,-50|36|0x003563",
+        region = { 250, 405, 470, 585 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     modal_hire_builder_queue = {
         mainColor = "0xFFB80F",
         offsets = "-426|80|0x4FA5FC,256|-53|0xFBFCFE,-256|-80|0x228EFF,-341|107|0x101925,86|-107|0x3E6A8A,171|107|0xFFB80F,-170|80|0x4FA5FC,0|107|0xFFB80F",
@@ -3504,6 +3520,21 @@ M.CITY_OPS = {
         region = { 96, 2276, 364, 2504 },
         similarity = 88,
         tapOffset = { -20, 64 },
+        attach = "center",
+    },
+    -- Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98 C2 r4-r7): Invariant `挑战列表` centered blue title text
+    -- header (extracted via `anchor_extract` from lossless `issue_2c9c3eccaa.png` with 5 blue-header modal negatives;
+    -- completely independent of mutable bottom-left `每日挑战` chest and opponent rows, 0% FP on all other modals!).
+    modal_arena_list_title_header = {
+        mainColor = "0x557AB0",
+        offsets = "100|-26|0xFFFFFF,-75|-26|0x325183,50|-10|0x39598B,-25|6|0x5E86BC,-75|11|0x3F6195,75|16|0x3C5C8E,0|-21|0x4E70A4,25|-21|0x3E5F91,-100|-5|0x3D5D90,-25|-21|0x305183",
+        region = { 660, 670, 780, 820 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -5 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     btn_arena_fight_swords = {

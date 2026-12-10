@@ -319,6 +319,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         dismissTries = 0,
         exitReason = nil,
         reachedWorld = false,
+        transitionRecovered = false,
     }
 
     local function resetPerMarch()
@@ -362,6 +363,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         st.dismissTries = 0
         st.exitReason = nil
         st.reachedWorld = false
+        st.transitionRecovered = false
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
         tracker.marchDeployConfirmDismisses = 0
@@ -712,14 +714,20 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return
         end
 
-        local maxEnterTicks = st.worldSwitches >= 1 and 7 or 5
+        -- Wave 56.106 (Ops Wave 71 / mumu1_20261210_002701_4aa4): Slow 16:9 World cloud-wipe transitions can take
+        -- 8-11 ticks before `hud_city_btn` renders. Raise post-switch `maxEnterTicks` `7 -> 12` (heartbeats at 2/5/8/10)
+        -- and tag unresolved timeouts `world_transition_timeout` so `sExit` can recover ONCE back to `sEnter`!
+        local maxEnterTicks = st.worldSwitches >= 1 and 12 or 5
         if st.enterTicks >= maxEnterTicks then
             tracker.inWildernessEntry = false
+            if st.worldSwitches >= 1 and not st.reachedWorld and not st.exitReason then
+                st.exitReason = "world_transition_timeout"
+            end
             st.exitTicks = 0
             return sExit
         end
         if st.worldSwitches >= 1 then
-            if st.enterTicks == 2 or st.enterTicks == 4 then
+            if st.enterTicks == 2 or st.enterTicks == 5 or st.enterTicks == 8 or st.enterTicks == 10 then
                 r.heartbeat("world_gather_world_transition")
             end
             r.sleep(700)
@@ -1143,6 +1151,23 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
             nav.confirmWildernessUnlocked(r, tracker)
             st.reachedWorld = true
+            -- Wave 56.106 (Ops Wave 71 / mumu1_20261210_002701_4aa4): If `sEnter` timed out during a slow World
+            -- cloud-wipe (`world_transition_timeout`) and `hud_city_btn` just appeared in `sExit` with 0 dispatched,
+            -- recover ONCE cleanly back to `sEnter` instead of immediately tapping back to City empty-handed!
+            if st.exitReason == "world_transition_timeout"
+                and not st.transitionRecovered
+                and (st.dispatchedInVisit or 0) == 0 then
+                st.transitionRecovered = true
+                st.exitReason = nil
+                st.enterTicks = 0
+                st.exitTicks = 0
+                r.resetStagnation()
+                r.trace("world_gather_transition_recovered", {
+                    worldSwitches = st.worldSwitches,
+                    exitLoops = st.exitLoops,
+                })
+                return sEnter
+            end
             if st.cityReturnSettleTicks > 0 then
                 st.cityReturnSettleTicks = st.cityReturnSettleTicks - 1
                 r.heartbeat("world_gather_city_return_settle")

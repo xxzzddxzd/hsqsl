@@ -161,7 +161,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         tracker.inArenaFlow = true
 
         if isArenaHub(r)
-            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            or nav.isArenaChallengeList(r, anchors)
+            or select(1, nav.isArenaResultScreen(r, anchors)) then
             st.enterTicks = 0
             st.hubTicks = 0
             return sHub
@@ -282,12 +283,17 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- 2. Dismiss lingering Arena Victory/Defeat result popup cleanly
-        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+        -- 2. Dismiss lingering Arena Victory/Defeat result popup cleanly (strictly safe bottom `点击任意位置退出`)
+        local onHubArenaResult, hubOutcome = nav.isArenaResultScreen(r, anchors)
+        if onHubArenaResult then
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 650 })
             st.hubTicks = 0
             r.resetStagnation()
-            r.trace("arena_battle_done", { source = "hub_result_dismiss", battles = st.battlesThisVisit })
+            r.trace("arena_battle_done", {
+                source = "hub_result_dismiss",
+                outcome = hubOutcome,
+                battles = st.battlesThisVisit,
+            })
             if st.battlesThisVisit >= maxBattles then
                 st.exitReason = "battles_complete"
                 st.exitTicks = 0
@@ -298,7 +304,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
 
         -- 3. Inside `ui_panel_arena_arenachallengepopuppanel` (`挑战列表`):
         --    STRICTLY ZERO-SPEND: NEVER tap `FreeGroup/Button` (`+` buy) or Refresh (`BtnClick`/`BtnClickNub`)!
-        if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+        if nav.isArenaChallengeList(r, anchors) then
             nav.persistSet(r, "arena_ever_unlocked", true)
             st.challengeTaps = 0
             if st.battlesThisVisit >= maxBattles then
@@ -430,7 +436,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+        if select(1, nav.isArenaResultScreen(r, anchors)) then
             return sCombat
         end
 
@@ -500,7 +506,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
 
         if isArenaHub(r)
-            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            or nav.isArenaChallengeList(r, anchors) then
             st.hubTicks = 0
             return sHub
         end
@@ -521,7 +527,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
     rt.state(sCombat, function(r)
         tracker.inArenaFlow = true
 
-        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+        local onCombatArenaResult, combatOutcome = nav.isArenaResultScreen(r, anchors)
+        if onCombatArenaResult then
             leaveCombatCritical(r)
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 650 })
             st.combatTicks = 0
@@ -530,6 +537,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             r.resetStagnation()
             r.trace("arena_battle_done", {
                 battle = st.battlesThisVisit,
+                outcome = combatOutcome,
                 total = summary and summary.arenaBattles or st.battlesThisVisit,
             })
             if st.battlesThisVisit >= maxBattles then
@@ -541,7 +549,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
 
         if isArenaHub(r)
-            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true })) then
+            or nav.isArenaChallengeList(r, anchors) then
             leaveCombatCritical(r)
             st.combatTicks = 0
             st.hubTicks = 0
@@ -585,14 +593,20 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             return finish(r, st.exitReason or "exited_to_city")
         end
 
-        if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+        local onExitArenaResult, exitOutcome = nav.isArenaResultScreen(r, anchors)
+        if onExitArenaResult then
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 550 })
+            r.trace("arena_battle_done", {
+                source = "exit_result_dismiss",
+                outcome = exitOutcome,
+                battles = st.battlesThisVisit,
+            })
             st.exitTicks = 0
             r.resetStagnation()
             return
         end
 
-        if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+        if nav.isArenaChallengeList(r, anchors) then
             if anchors.modal_upgrade_close_x and nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
                 reason = "arena_close_challenge_list",
                 afterMs = delay + 600,

@@ -359,21 +359,23 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 1a. Arena (`万国探险竞技场` & `挑战列表`): fight weakest opponent (row 5) up to 2 free attempts per run (zero diamonds)
-    if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+    if nav.isArenaChallengeList(r, anchors) then
         tracker.arenaCombatWait = 0
         tracker.arenaQuickDeployed = false
         local battles = (summary and summary.arenaBattles) or 0
-        if battles < 2 and (anchors.btn_arena_fight_swords or anchors.btn_arena_fight_swords_row4) then
-            local swordName = "btn_arena_fight_swords"
+        if battles < 2 and (anchors.btn_arena_fight_swords_row5 or anchors.btn_arena_fight_swords or anchors.btn_arena_fight_swords_row4) then
+            local swordName = nil
             local px, py, m = nil, nil, nil
-            if anchors.btn_arena_fight_swords then
-                px, py, m = r.find("btn_arena_fight_swords", { quiet = true })
+            for _, cand in ipairs({ "btn_arena_fight_swords_row5", "btn_arena_fight_swords", "btn_arena_fight_swords_row4" }) do
+                if anchors[cand] then
+                    px, py, m = r.find(cand, { quiet = true })
+                    if px then
+                        swordName = cand
+                        break
+                    end
+                end
             end
-            if not px and anchors.btn_arena_fight_swords_row4 then
-                swordName = "btn_arena_fight_swords_row4"
-                px, py, m = r.find("btn_arena_fight_swords_row4", { quiet = true })
-            end
-            if px and not (tracker.isSameSpot(swordName, px, py) and tracker.streak >= 2) then
+            if px and swordName and not (tracker.isSameSpot(swordName, px, py) and tracker.streak >= 2) then
                 tracker.inArenaFlow = true
                 tracker.tapMatch(r, anchors, swordName, px, py, m, delay + 750)
                 r.trace("city_ops_arena_pick_opponent", { battle = battles + 1, anchor = swordName })

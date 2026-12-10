@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.105（Wave 56.105 Ops Wave 70：丰盛的招待 100% 免费 +120 体力弹窗闭环（qq_daily_sweep + mod_bank_embassy，双无损锚点全库 7/7 TP 0 FP 贯通 20:9/16:9/720p）+ events_regular_screen_header 720p 主城 HUD 0 FP 加固（41/41 TP 0 FP）+ research 36s 派发阈值与扫树中段预算优雅让行 research_slice_budget_yield；527 锚点、57/57 套件 413/413 场景六组合全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.105",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.106（Wave 56.106 Ops Wave 71：P0 竞技场挑战列表不变标题头 modal_arena_list_title_header（9/9 TP 0 FP）+ 战败 arena_result_defeat_vs_badge（4/4 TP 0 FP）+ common_nav btn_confirm_green/btn_confirm_blue 多层零消费护盾与冷却挑战列表 fail-closed 闭窗 + mod_gather 慢云雾 maxEnterTicks 7→12 与 sExit→sEnter 单次恢复 + qq_daily_sweep 72s 晚切片守卫；529 锚点、58/58 套件 424/424 场景六组合全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.106",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.105（Wave 56.105 Ops Wave 70 candidate：527 锚点，57/57 套件 413/413 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 70 (v1.50.105): (1) Chef Patrick 丰盛的招待 100% FREE +120 stamina feast modal handled cleanly in qq_daily_sweep & mod_bank_embassy via lossless qq_daily_feast_modal_marker & btn_qq_daily_feast_claim_green (7/7 TP score=1.0 across 1440x3200/1440x2560/720x1280, 0/2,107+0/122 golden_corpus = 0.00% FP), with strict modal gating, post-claim settle/dismiss, qq_daily_reopen_after_feast, zero instant_city_claim double-count, and dryCommit-safe mod_bank_embassy support; (2) Hardened events_regular_screen_header (capture={1440,3200}, strictRegion=true, minScore=0.95, fallback=false, similarity=92; 41/41 TP score=1.0, 0/2,082+0/113 FP eliminating 720p City HUD FPs); (3) Tightened maxSliceResearchSec default 45->36 + mid-scan shouldYieldForSliceBudget (elapsed>=68s or remainRounds<=6) emitting research_slice_budget_yield and exiting cleanly via sExit with prereq_locked_slice_budget/slice_budget_busy (45s short non-poisoning cooldown). 527 anchors, 57/57 suites 413/413 scenarios PASS across all 6 matrices, crossSliceGlobalCount=0, undefinedGlobalReadCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.106（Wave 56.106 Ops Wave 71 candidate：529 锚点，58/58 套件 424/424 场景六组合全绿，0 消费）",
+    "successCondition": "Ops Wave 71 (v1.50.106): (1) P0 proactive zero-spend hardening on Arena 挑战列表 & Arena Defeat 失败 screen via lossless modal_arena_list_title_header (9/9 TP score=1.0 across 1440x3200+1440x2560, 0/2,063+0/123 golden_corpus = 0.00% FP) and arena_result_defeat_vs_badge (4/4 TP score=1.0 across 720x1280+1440x2560, 0/2,068+0/122 golden_corpus = 0.00% FP), centralized nav.isArenaChallengeList & nav.isArenaResultScreen (propagated across common_nav, mod_arena, mod_autoloop, mod_exploration, mod_city_ops, shared_formation), multi-layer common_nav P0 block preventing generic btn_confirm_green on any modal_upgrade_close_x/Arena screen and shielding btn_confirm_blue in Arena contexts, safe bottom (720,3085,attach=bottom) exit on BOTH Victory & Defeat with outcome telemetry well below orange 获得传说英雄 cash promo bar, and fail-closed cooling 挑战列表 shield (close_arena_challenge_list_guard) in autoloop_hub; (2) mod_gather slow World cloud-wipe transition recovery (maxEnterTicks 7->12, heartbeats 2/5/8/10, world_transition_timeout + single-shot sExit->sEnter world_gather_transition_recovered); (3) qq_daily_sweep late-slice budget guard (w61.maxSliceQqDailySec=72, qq_daily_late_slice_deferred on priority_1b2 & priority_2d2, 0 new top-level locals). 529 anchors, 58/58 suites 424/424 scenarios PASS across all 6 matrices + candidate parity, crossSliceGlobalCount=0, undefinedGlobalReadCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -119,6 +119,9 @@
       "bundled": true
     },
     "arena_result_vs_badge": {
+      "bundled": true
+    },
+    "arena_result_defeat_vs_badge": {
       "bundled": true
     },
     "modal_hire_builder_queue": {
@@ -985,6 +988,9 @@
     "modal_arena_list_header": {
       "bundled": true
     },
+    "modal_arena_list_title_header": {
+      "bundled": true
+    },
     "btn_arena_fight_swords": {
       "bundled": true
     },
@@ -1619,7 +1625,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796861697934,
+    "verifiedAt": 1796865604900,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1628,15 +1634,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1457948,
-      "uncompactedBytes": 2488680,
-      "savedBytes": 1030732,
-      "savedPct": 41.42,
-      "jsonPayloadBytes": 1458978,
+      "rawBytes": 1461704,
+      "uncompactedBytes": 2497691,
+      "savedBytes": 1035987,
+      "savedPct": 41.48,
+      "jsonPayloadBytes": 1462735,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 69.57,
+      "utilizationPct": 69.75,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1668,9 +1674,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261210_002214_1809",
-    "promotedAt": "2026-12-10T00:41:20.464Z",
-    "promotedBy": "l2-qa (a3092ca9)",
-    "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios."
+    "verifiedRunId": "mumu1_20261210_013754_a778",
+    "promotedAt": "2026-12-10T01:43:53.012Z",
+    "promotedBy": "l2-qa (d9978fdb)",
+    "qaNotes": "Ops Wave 71 v1.50.106 cross-res independent L2 QA PASS: mumu2 720x1280 (mumu2_20261210_013020_fbf5, 2/2 clean cycles, 61r/23a, diamonds 19,484->19,484, qq_daily_late_slice_deferred + arena_daily_done live, ISS-819f3e4e auto-resolved) & mumu1 1440x2560 (mumu1_20261210_013754_a778, 2/2 clean cycles, 79r/21a, diamonds 15,671->15,671, arena_daily_done + qq_daily_sweep + daily_mission_claimed live, 0 open issues); 0 cash/diamond/speedup/alliance-coin spend, 529 anchors, 58/58 suites 424/424 scenarios PASS."
   }
 }

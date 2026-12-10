@@ -863,6 +863,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         local onCityOrWorldHudNow = onCityOrWorldHud
         local onFavoritesPanelNow = (not onCityOrWorldHudNow) and opts.anchors and opts.anchors.favorites_panel_screen_marker
             and r.exists("favorites_panel_screen_marker", { quiet = true }) or false
+        local onArenaChallengeList = opts.anchors and M.isArenaChallengeList(r, opts.anchors) or false
+        local onArenaResultScreen, arenaResultOutcome = M.isArenaResultScreen(r, opts.anchors)
         local inSubscreen = opts.anchors and (
             (not onCityOrWorldHudNow and (
                 M.isVipScreen(r, opts.anchors)
@@ -883,7 +885,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))
             or (opts.anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
             or (opts.anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
-            or (opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            or onArenaChallengeList
+            or onArenaResultScreen
             or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
@@ -951,12 +954,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
-        -- Wave 56.38 + Wave 56.71 + Wave 56.80: Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`)
-        -- STRICTLY OFF City/World HUD AND OFF known subscreens (especially `modal_arena_list_header` / Arena Hub,
+        -- Wave 56.38 + Wave 56.71 + Wave 56.80 + Wave 56.106: Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`)
+        -- STRICTLY OFF City/World HUD AND OFF known subscreens (especially Arena Challenge List / Result / Hub,
         -- where 16:9 Arena opponent picker false-matched `modal_alliance_switch_close_x` at (939,433) in mumu1 f4ee!).
         if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
             and not inSubscreen
-            and not (opts.anchors and opts.anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            and not onArenaChallengeList
+            and not onArenaResultScreen
             and opts.anchors and opts.anchors.modal_alliance_switch_close_x
             and M.dismissModalCloseX(r, tracker, opts.anchors, "modal_alliance_switch_close_x", {
                 reason = "dismiss_alliance_switch_modal",
@@ -965,8 +969,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             }) then
             return true
         end
+        -- Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98 C2 P0 Zero-Spend Guard):
+        -- NEVER allow generic `btn_confirm_green` to fire when ANY `modal_upgrade_close_x` popup is open (e.g.
+        -- Arena `挑战列表`'s green `免费刷新` button which flips to diamond refresh after free attempts exhaust!),
+        -- nor inside Arena Challenge List / Arena Result / `tracker.inArenaFlow`. Also shield `btn_confirm_blue`
+        -- from Arena Challenge List / Arena Result / `tracker.inArenaFlow`!
+        local hasModalUpgradeCloseX = opts.anchors and opts.anchors.modal_upgrade_close_x
+            and r.exists("modal_upgrade_close_x", { quiet = true }) or false
+        local inArenaContext = onArenaChallengeList or onArenaResultScreen
+            or (tracker and tracker.inArenaFlow == true)
         if not inCheckin and not inSubscreen and not onHeroDetail and not onBuildingSheet
             and not (tracker and tracker.inAllianceFlow == true)
+            and not hasModalUpgradeCloseX and not inArenaContext
             and r.tapAnchor("btn_confirm_green", { afterMs = delay }) then
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -974,6 +988,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             return true
         end
         if not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and not inArenaContext
             and r.tapAnchor("btn_confirm_blue", { afterMs = delay }) then
             if tracker.inExploreCombat then
                 tracker.inExploreCombat = false
@@ -1209,12 +1224,13 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- Wave 56.42 (ISS-e08d9c03): Defer `arena_result_vs_badge` to `mod_arena.lua` while `tracker.inArenaFlow == true`
-        -- so `loop_arena_combat` leaves critical section cleanly and emits `arena_battle_done`.
-        if not tracker.inArenaFlow and opts.anchors and opts.anchors.arena_result_vs_badge
-            and r.exists("arena_result_vs_badge", { quiet = true }) then
+        -- Wave 56.42 (ISS-e08d9c03) + Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98):
+        -- Dismiss BOTH Arena Victory (`arena_result_vs_badge`) AND Defeat (`arena_result_defeat_vs_badge`) via safe
+        -- bottom `点击任意位置退出` ONLY (strictly below orange `获得传说英雄` cash promo bar!). Defer to `mod_arena.lua`
+        -- while `tracker.inArenaFlow == true` so `loop_arena_combat` leaves critical section cleanly and emits `arena_battle_done`.
+        if not tracker.inArenaFlow and onArenaResultScreen then
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
-            r.trace("recovery", { reason = "dismiss_arena_result_overlay" })
+            r.trace("recovery", { reason = "dismiss_arena_result_overlay", outcome = arenaResultOutcome })
             tracker.arenaCombatWait = 0
             tracker.inArenaFlow = false
             tracker.resetStreak()
@@ -1273,6 +1289,42 @@ function M.isArenaScreen(r, anchors)
     return (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
         or (anchors.arena_screen_header_16x9 and r.exists("arena_screen_header_16x9", { quiet = true }))
         or false
+end
+
+-- Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98 C2): Invariant Arena Challenge List (`挑战列表`) detector.
+-- Combines chest-independent `modal_arena_list_title_header`, legacy `modal_arena_list_header`, and defense-in-depth
+-- (`modal_upgrade_close_x` + any crossed-swords opponent button) so post-5/5 chest state changes NEVER blind detection.
+function M.isArenaChallengeList(r, anchors)
+    if not anchors then return false end
+    if M.isOnCityOrWorldHud(r, anchors) then return false end
+    if anchors.modal_arena_list_title_header and r.exists("modal_arena_list_title_header", { quiet = true }) then
+        return true
+    end
+    if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+        return true
+    end
+    if anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }) then
+        if (anchors.btn_arena_fight_swords_row5 and r.exists("btn_arena_fight_swords_row5", { quiet = true }))
+            or (anchors.btn_arena_fight_swords_row4 and r.exists("btn_arena_fight_swords_row4", { quiet = true }))
+            or (anchors.btn_arena_fight_swords and r.exists("btn_arena_fight_swords", { quiet = true })) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98 C1-C2): Cross-resolution Arena Result screen detector
+-- covering BOTH Victory (`胜利`, `arena_result_vs_badge`) AND Defeat (`失败`, `arena_result_defeat_vs_badge`).
+-- Returns `(true, "victory" | "defeat")` or `(false, nil)`.
+function M.isArenaResultScreen(r, anchors)
+    if not anchors then return false, nil end
+    if anchors.arena_result_vs_badge and r.exists("arena_result_vs_badge", { quiet = true }) then
+        return true, "victory"
+    end
+    if anchors.arena_result_defeat_vs_badge and r.exists("arena_result_defeat_vs_badge", { quiet = true }) then
+        return true, "defeat"
+    end
+    return false, nil
 end
 
 -- Wave 56.76 (Ops Wave 41): Durable Quick-Queue unlock flag (`qq_unlocked=1` in `rt.persist`).
@@ -1967,7 +2019,7 @@ function M.isConstructionSheet(r, anchors)
     if not anchors then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if M.isArenaScreen(r, anchors)
-        or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+        or M.isArenaChallengeList(r, anchors)
         or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true })) then
         return false
@@ -2900,8 +2952,10 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Android `key("back")`. Try 1 taps safe dark top backdrop `(720, 120, top)`; Try 2+ taps the FREE right blue
     -- `加入联盟` button via `modal_alliance_welcome_banner` tapOffset (NEVER left yellow `建立联盟`!) to reach the
     -- standard Alliance List (`alliance_join_screen_marker`) which has `<` back arrow!
-    -- Wave 56.71 Round 2 (P0 mumu2): Strictly gate `modal_alliance_switch_close_x` OFF City/World HUD!
+    -- Wave 56.71 Round 2 (P0 mumu2) + Wave 56.106: Strictly gate `modal_alliance_switch_close_x` OFF City/World HUD & Arena!
     if not onCityOrWorldHud and not hasCityBtn and not hasWorldBtn
+        and not M.isArenaChallengeList(r, anchors)
+        and not select(1, M.isArenaResultScreen(r, anchors))
         and anchors and anchors.modal_alliance_switch_close_x
         and M.dismissModalCloseX(r, tracker, anchors, "modal_alliance_switch_close_x", {
             reason = "dismiss_alliance_switch_modal",

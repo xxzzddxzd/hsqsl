@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.105",
-  "previousVersion": "1.50.104",
-  "verifiedRunId": "mumu1_20261210_002214_1809",
-  "verifiedBy": "l2-qa (a3092ca9)",
-  "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios.",
-  "promotedAt": "2026-12-10T00:41:20.464Z",
+  "promotedVersion": "1.50.106",
+  "previousVersion": "1.50.105",
+  "verifiedRunId": "mumu1_20261210_013754_a778",
+  "verifiedBy": "l2-qa (d9978fdb)",
+  "qaNotes": "Ops Wave 71 v1.50.106 cross-res independent L2 QA PASS: mumu2 720x1280 (mumu2_20261210_013020_fbf5, 2/2 clean cycles, 61r/23a, diamonds 19,484->19,484, qq_daily_late_slice_deferred + arena_daily_done live, ISS-819f3e4e auto-resolved) & mumu1 1440x2560 (mumu1_20261210_013754_a778, 2/2 clean cycles, 79r/21a, diamonds 15,671->15,671, arena_daily_done + qq_daily_sweep + daily_mission_claimed live, 0 open issues); 0 cash/diamond/speedup/alliance-coin spend, 529 anchors, 58/58 suites 424/424 scenarios PASS.",
+  "promotedAt": "2026-12-10T01:43:53.012Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.86",
-      "previousVersion": "1.50.85",
-      "verifiedRunId": "mumu1_20261208_174924_cbac",
-      "verifiedBy": "gmide-qa-watcher (mumu1+mumu2 Full Track)",
-      "qaNotes": "Ops Wave 51 v1.50.86 dual-resolution independent Full Track QA PASS: mumu1 (1440x2560, mumu1_20261208_174924_cbac, 2/2 cycles, 0 issues, 0 spend, 12138 diamonds) & mumu2 (720x1280, mumu2_20261208_174409_7505, 2/2 cycles, 0 issues, 0 spend, 16754 diamonds, effRate=0.667, truncatedTail=0).",
-      "promotedAt": "2026-12-08T17:55:19.449Z"
-    },
     {
       "action": "promote",
       "version": "1.50.87",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa (a3092ca9)",
       "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios.",
       "promotedAt": "2026-12-10T00:41:20.464Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.106",
+      "previousVersion": "1.50.105",
+      "verifiedRunId": "mumu1_20261210_013754_a778",
+      "verifiedBy": "l2-qa (d9978fdb)",
+      "qaNotes": "Ops Wave 71 v1.50.106 cross-res independent L2 QA PASS: mumu2 720x1280 (mumu2_20261210_013020_fbf5, 2/2 clean cycles, 61r/23a, diamonds 19,484->19,484, qq_daily_late_slice_deferred + arena_daily_done live, ISS-819f3e4e auto-resolved) & mumu1 1440x2560 (mumu1_20261210_013754_a778, 2/2 clean cycles, 79r/21a, diamonds 15,671->15,671, arena_daily_done + qq_daily_sweep + daily_mission_claimed live, 0 open issues); 0 cash/diamond/speedup/alliance-coin spend, 529 anchors, 58/58 suites 424/424 scenarios PASS.",
+      "promotedAt": "2026-12-10T01:43:53.012Z"
     }
   ]
 }

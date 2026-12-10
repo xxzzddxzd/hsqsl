@@ -197,7 +197,7 @@ function M.exitFormation(r, anchors, navMod, tracker, opts)
         return true, "city_hud"
     end
 
-    if anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }) then
+    if navLib.isArenaChallengeList(r, anchors) then
         if anchors.modal_upgrade_close_x and navLib.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
             reason = "exit_formation_close_arena_list",
             afterMs = delayMs + 550,

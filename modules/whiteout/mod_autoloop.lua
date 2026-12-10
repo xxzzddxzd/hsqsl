@@ -100,6 +100,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "arena_screen_header_16x9",
     "arena_screen_header_720p",
     "modal_arena_list_header",
+    "modal_arena_list_title_header",
     "btn_world_march_deploy_blue",
     "btn_world_beast_attack_orange",
     "world_beast_card_cta",
@@ -524,8 +525,8 @@ function M.register(rt, tracker, anchors, opts)
     local slicePeriodicBudgetEnabled = (opts.disableSlicePeriodicBudget ~= true)
         and (not soloMod or isAutoloopWave40Solo)
         and (maxSlicePeriodicSec > 0)
-    -- Wave 56.96 (Ops Wave 61) + Wave 56.104 (Ops Wave 69): Compact slice-budget, currency-skip & defeat-restore
-    -- state + helpers (single `w61` table local for strict Lua 5.2 200-local hygiene!).
+    -- Wave 56.96 (Ops Wave 61) + Wave 56.104 (Ops Wave 69) + Wave 56.106 (Ops Wave 71): Compact slice-budget,
+    -- currency-skip & defeat-restore state + helpers (single `w61` table local for strict Lua 5.2 200-local hygiene!).
     local w61 = {
         maxSliceIntelSec = tonumber(opts.maxSliceIntelSec) or 60,
         minSliceIntelRemainRounds = tonumber(opts.minSliceIntelRemainRounds) or 15,
@@ -533,10 +534,12 @@ function M.register(rt, tracker, anchors, opts)
         minSliceResearchRemainRounds = tonumber(opts.minSliceResearchRemainRounds) or 18,
         maxSliceGatherSec = tonumber(opts.maxSliceGatherSec) or 58,
         minSliceGatherRemainRounds = tonumber(opts.minSliceGatherRemainRounds) or 15,
+        maxSliceQqDailySec = tonumber(opts.maxSliceQqDailySec) or 72,
         sliceMaxRounds = tonumber(opts.maxRounds) or 0,
         intelLateDeferredTraced = false,
         researchLateDeferredTraced = false,
         gatherLateDeferredTraced = false,
+        qqDailyLateDeferredTraced = false,
         accelOpsCurrencySkippedTraced = false,
         restoredDefeatGuideSynced = false,
         sliceIntelBudgetEnabled = (opts.disableSliceIntelBudget ~= true)
@@ -608,6 +611,23 @@ function M.register(rt, tracker, anchors, opts)
                 limitSec = w61.maxSliceGatherSec,
                 round = curRd,
                 remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    w61.checkQqDailyLateSlice = function(r, source)
+        if not slicePeriodicBudgetEnabled or (opts.disableSliceQqDailyBudget == true) or (w61.maxSliceQqDailySec or 0) <= 0 then
+            return false
+        end
+        local elapsed = getSliceElapsedSec()
+        local isLate = (elapsed >= w61.maxSliceQqDailySec)
+        if isLate and source and not w61.qqDailyLateDeferredTraced then
+            w61.qqDailyLateDeferredTraced = true
+            r.trace("qq_daily_late_slice_deferred", {
+                source = source,
+                elapsedSec = elapsed,
+                limitSec = w61.maxSliceQqDailySec,
+                round = tracker.totalRounds or 0,
             })
         end
         return isLate
@@ -4717,7 +4737,7 @@ function M.register(rt, tracker, anchors, opts)
         local onArenaOrExploreHeader = onArenaScreenQuick
             or (checkCitySubscreen and (
                 (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
-                or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+                or nav.isArenaChallengeList(r, anchors)
                 or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             ))
@@ -4854,17 +4874,40 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        -- Wave 56.81 (Ops Wave 46) + Wave 56.95 (Ops Wave 60 / phone_06ed): Evaluate `onArenaSubscreen` (`arena_resume`)
-        -- BEFORE `onTeamSetup` (`explore_resume`), strictly excluding Regular Events / Truck screens (`not onRegularEventsQuick`)
-        -- so `常规活动 -> 霜雪商路 / 我的货车` can NEVER falsely dispatch `arena_resume`!
+        -- Wave 56.81 (Ops Wave 46) + Wave 56.95 (Ops Wave 60 / phone_06ed) + Wave 56.106 (Ops Wave 71 / mumu2 bd98):
+        -- Evaluate `onArenaSubscreen` (`arena_resume`) BEFORE `onTeamSetup` (`explore_resume`), strictly excluding
+        -- Regular Events / Truck screens (`not onRegularEventsQuick`). If on Arena Challenge List (`挑战列表`) while
+        -- Arena is cooling/disabled, IMMEDIATELY close via `modal_upgrade_close_x` (`close_arena_challenge_list_guard`)
+        -- or `key("back")` and `return` so cooling `挑战列表` NEVER falls through to generic modal recovery!
+        local onArenaChallengeListNow = checkCitySubscreen and not onRegularEventsQuick
+            and nav.isArenaChallengeList(r, anchors)
         local onArenaSubscreen = checkCitySubscreen and not onRegularEventsQuick and (
             onArenaScreenQuick
-            or (anchors.modal_arena_list_header and r.exists("modal_arena_list_header", { quiet = true }))
+            or onArenaChallengeListNow
             or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
         )
         if onArenaSubscreen and allowArena and isReady("arena") then
             r.resetStagnation()
             return dispatchTo(r, "arena_resume", sArenaHub, "arena", 1800, 3600)
+        end
+        if onArenaChallengeListNow then
+            r.resetStagnation()
+            if anchors.modal_upgrade_close_x
+                and nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+                    reason = "close_arena_challenge_list_guard",
+                    afterMs = tracker.actionDelayMs + 700,
+                    maxTries = 2,
+                }) then
+                return
+            end
+            r.key("back", { afterMs = tracker.actionDelayMs + 650 })
+            r.trace("recovery", {
+                reason = "close_arena_challenge_list_guard_key_back",
+                anchor = "modal_arena_list_title_header",
+            })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return
         end
 
         if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
@@ -5460,7 +5503,8 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 1b2 (Wave 56.84 / Ops Wave 49 / ISS-17f135a6): When Tab 1 (`城镇`) queues are all busy/cooling yet
         -- `hud_quick_queue_tab_red` stays lit and `qq_daily_sweep` is off cooldown, sweep Tab 3 (`日常`) proactively
         -- (including below-the-fold `每日活跃激励 可领取` & `灯塔情报` red dots!) BEFORE gather fairness / low-priority modules!
-        if allowQqDaily and not isQqDailyCooling() and nav.hasQuickQueueRedDot(r, anchors) then
+        if allowQqDaily and not isQqDailyCooling() and nav.hasQuickQueueRedDot(r, anchors)
+            and not w61.checkQqDailyLateSlice(r, "priority_1b2") then
             return dispatchTo(r, "qq_daily_sweep", sQqDailyEnter, nil, false)
         end
 
@@ -5629,7 +5673,8 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 2d2 (Ops Wave 44 / ISS-ca2c20a3 / hsqsl#98): Quick-Queue Tab 3 (`日常`) Red-Dot Sweep —
         -- when the left Quick-Queue tab still shows a red dot while Tab 1 queues are busy/cooling, proactively sweep
         -- Tab 3 `日常` free green checkmarks (`探险挂机收益`/`每日活跃激励`/`仓库补给`/`丰盛的招待`) & safe free red-dot rows!
-        if allowQqDaily and not isQqDailyCooling() and nav.hasQuickQueueRedDot(r, anchors) then
+        if allowQqDaily and not isQqDailyCooling() and nav.hasQuickQueueRedDot(r, anchors)
+            and not w61.checkQqDailyLateSlice(r, "priority_2d2") then
             return dispatchTo(r, "qq_daily_sweep", sQqDailyEnter, nil, false)
         end
 
