@@ -357,7 +357,7 @@
     },
     {
       "name": "wave69_p2a_cross_sync_intel_to_gather_streak2_1200s_16x9",
-      "description": "Ops Wave 69 Pillar 2A (mumu1 222341->223500 exact 1440x2560 repro): intel_march_queue_full_streak=1 seeded (gather_queue_full_streak unset) with world_gather.cooldownSec=600 -> world_gather reads World HUD ratio 2/2 -> cross-syncs math.max(0,1)+1 = streak=2 / cooldownSec=1200 on BOTH gather_march_queue_full_cooldown AND world_gather_queue_full_dismissed (NEVER restarting at streak=1)!",
+      "description": "Ops Wave 69 Pillar 2A (updated Ops Wave 72 {900,1800,2700,3600} schedule, mumu1 222341->223500 exact 1440x2560 repro): intel_march_queue_full_streak=1 seeded (gather_queue_full_streak unset) with world_gather.cooldownSec=600 -> world_gather reads World HUD ratio 2/2 -> cross-syncs math.max(0,1)+1 = streak=2 / cooldownSec=1800 on BOTH gather_march_queue_full_cooldown AND world_gather_queue_full_dismissed (NEVER restarting at streak=1)!",
       "screenWidth": 1440,
       "screenHeight": 2560,
       "advanceOnTap": true,
@@ -426,9 +426,9 @@
       ],
       "expectTraceFieldEquals": [
         { "event": "gather_march_queue_full_cooldown", "field": "streak", "equals": 2 },
-        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1200 },
+        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1800 },
         { "event": "world_gather_queue_full_dismissed", "field": "streak", "equals": 2 },
-        { "event": "world_gather_queue_full_dismissed", "field": "cooldownSec", "equals": 1200 }
+        { "event": "world_gather_queue_full_dismissed", "field": "cooldownSec", "equals": 1800 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",
       "sequence": [
@@ -453,7 +453,7 @@
     },
     {
       "name": "wave69_p2b_cross_sync_gather_to_intel_streak2_1200s_720p",
-      "description": "Ops Wave 69 Pillar 2B (720x1280): gather_queue_full_streak=1 seeded (intel_march_queue_full_streak unset) -> intel hits modal_march_queue_full_header -> cross-syncs math.max(0,1)+1 = streak=2 / cooldownSec=1200 on BOTH intel_march_queue_full_cooldown AND intel_march_queue_full_exit!",
+      "description": "Ops Wave 69 Pillar 2B (updated Ops Wave 72 {900,1800,2700,3600} schedule, 720x1280): gather_queue_full_streak=1 seeded (intel_march_queue_full_streak unset) -> intel hits modal_march_queue_full_header -> cross-syncs math.max(0,1)+1 = streak=2 / cooldownSec=1800 on BOTH intel_march_queue_full_cooldown AND intel_march_queue_full_exit!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "advanceOnTap": true,
@@ -507,9 +507,9 @@
       ],
       "expectTraceFieldEquals": [
         { "event": "intel_march_queue_full_cooldown", "field": "streak", "equals": 2 },
-        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1200 },
+        { "event": "intel_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1800 },
         { "event": "intel_march_queue_full_exit", "field": "streak", "equals": 2 },
-        { "event": "intel_march_queue_full_exit", "field": "cooldownSec", "equals": 1200 }
+        { "event": "intel_march_queue_full_exit", "field": "cooldownSec", "equals": 1800 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",
       "sequence": [

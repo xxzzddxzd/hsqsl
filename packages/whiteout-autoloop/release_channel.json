@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.106",
-  "previousVersion": "1.50.105",
-  "verifiedRunId": "mumu1_20261210_013754_a778",
-  "verifiedBy": "l2-qa (d9978fdb)",
-  "qaNotes": "Ops Wave 71 v1.50.106 cross-res independent L2 QA PASS: mumu2 720x1280 (mumu2_20261210_013020_fbf5, 2/2 clean cycles, 61r/23a, diamonds 19,484->19,484, qq_daily_late_slice_deferred + arena_daily_done live, ISS-819f3e4e auto-resolved) & mumu1 1440x2560 (mumu1_20261210_013754_a778, 2/2 clean cycles, 79r/21a, diamonds 15,671->15,671, arena_daily_done + qq_daily_sweep + daily_mission_claimed live, 0 open issues); 0 cash/diamond/speedup/alliance-coin spend, 529 anchors, 58/58 suites 424/424 scenarios PASS.",
-  "promotedAt": "2026-12-10T01:43:53.012Z",
+  "promotedVersion": "1.50.107",
+  "previousVersion": "1.50.106",
+  "verifiedRunId": "mumu1_20261210_033900_2950",
+  "verifiedBy": "gmide-qa-watcher (f081b65f)",
+  "qaNotes": "Ops Wave 72 v1.50.107 (+ Pillar 2C/2D VIP2 Addendum) cross-res independent L2 QA PASS: mumu2 720x1280 rebuilt candidate mumu2_20261210_032926_723e (2/2 clean cycles, 50r/31a, 3/3 100% effectiveSuccess, live btn_vip_daily_free_chest_green claim + 14400s lock + 0 Cycle-2 VIP re-entry, diamonds 19,484->19,484, allianceCoins 58,883->58,883; plus pre-Addendum audit mumu2_20261210_025000_23d9 4/4 PNGs 0 spend) & mumu1 1440x2560 mumu1_20261210_033900_2950 (2/2 clean cycles, 62r, 0 issues, 0 VIP1 FP, late-slice & economy gates live, 4/4 PNGs, diamonds 15,721->15,721); 0 cash/diamond/speedup/alliance-coin spend, 531 anchors, 59/59 suites 440/440 scenarios PASS.",
+  "promotedAt": "2026-12-10T03:44:04.900Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.87",
-      "previousVersion": "1.50.86",
-      "verifiedRunId": "mumu2_20261208_203406_8da4",
-      "verifiedBy": "l2-qa-watcher-a+b",
-      "qaNotes": "Ops Wave 52 (v1.50.87): 3/3 res independent live QA PASS (mumu2 720p live mobilization_reward_claimed + mobilization_task_accepted + 2-cycle autoloop mumu2_20261208_203406_8da4; mumu1 16:9 explore_idle_chest_full first-scan hit + mobilization_not_open + 2-cycle autoloop mumu1_20261208_193344_35cd; phone 20:9 mobilization_not_open + 1-cycle autoloop phone_20261208_203343_3bd5). 0 cash, 0 diamonds, 0 speedups.",
-      "promotedAt": "2026-12-08T20:39:27.068Z"
-    },
     {
       "action": "promote",
       "version": "1.50.88",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa (d9978fdb)",
       "qaNotes": "Ops Wave 71 v1.50.106 cross-res independent L2 QA PASS: mumu2 720x1280 (mumu2_20261210_013020_fbf5, 2/2 clean cycles, 61r/23a, diamonds 19,484->19,484, qq_daily_late_slice_deferred + arena_daily_done live, ISS-819f3e4e auto-resolved) & mumu1 1440x2560 (mumu1_20261210_013754_a778, 2/2 clean cycles, 79r/21a, diamonds 15,671->15,671, arena_daily_done + qq_daily_sweep + daily_mission_claimed live, 0 open issues); 0 cash/diamond/speedup/alliance-coin spend, 529 anchors, 58/58 suites 424/424 scenarios PASS.",
       "promotedAt": "2026-12-10T01:43:53.012Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.107",
+      "previousVersion": "1.50.106",
+      "verifiedRunId": "mumu1_20261210_033900_2950",
+      "verifiedBy": "gmide-qa-watcher (f081b65f)",
+      "qaNotes": "Ops Wave 72 v1.50.107 (+ Pillar 2C/2D VIP2 Addendum) cross-res independent L2 QA PASS: mumu2 720x1280 rebuilt candidate mumu2_20261210_032926_723e (2/2 clean cycles, 50r/31a, 3/3 100% effectiveSuccess, live btn_vip_daily_free_chest_green claim + 14400s lock + 0 Cycle-2 VIP re-entry, diamonds 19,484->19,484, allianceCoins 58,883->58,883; plus pre-Addendum audit mumu2_20261210_025000_23d9 4/4 PNGs 0 spend) & mumu1 1440x2560 mumu1_20261210_033900_2950 (2/2 clean cycles, 62r, 0 issues, 0 VIP1 FP, late-slice & economy gates live, 4/4 PNGs, diamonds 15,721->15,721); 0 cash/diamond/speedup/alliance-coin spend, 531 anchors, 59/59 suites 440/440 scenarios PASS.",
+      "promotedAt": "2026-12-10T03:44:04.900Z"
     }
   ]
 }

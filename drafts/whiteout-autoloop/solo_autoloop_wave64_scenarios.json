@@ -1132,7 +1132,7 @@
     },
     {
       "name": "wave64_t5a_world_gather_march_queue_full_2_5x_1500s_cap_16x9",
-      "description": "Ops Wave 64 Fix 5A (updated Ops Wave 69 unified Lv.5+ long gather schedule {1.5,2.0,2.5,3.0,4.0} cap 2400s): With world_gather policy cooldownSec=600 and gather_queue_full_streak=3 seeded, hitting modal_march_queue_full_header escalates to streak=4 (3.0x = 1800s / 30m) and emits gather_march_queue_full_cooldown { cooldownSec=1800, streak=4 }!",
+      "description": "Ops Wave 64 Fix 5A (updated Ops Wave 72 unified Lv.5+ long gather schedule {1.5,3.0,4.5,6.0} cap 3600s): With world_gather policy cooldownSec=600 and gather_queue_full_streak=3 seeded, hitting modal_march_queue_full_header escalates to streak=4 (6.0x = 3600s / 60m cap) and emits gather_march_queue_full_cooldown { cooldownSec=3600, streak=4 }!",
       "screenWidth": 1440,
       "screenHeight": 2560,
       "advanceOnTap": true,
@@ -1195,7 +1195,7 @@
         "gather_march_queue_full_cooldown"
       ],
       "expectTraceFieldEquals": [
-        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 1800 },
+        { "event": "gather_march_queue_full_cooldown", "field": "cooldownSec", "equals": 3600 },
         { "event": "gather_march_queue_full_cooldown", "field": "streak", "equals": 4 }
       ],
       "expectMessageContains": "autoloop_cycle_complete",

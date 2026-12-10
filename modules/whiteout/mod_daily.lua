@@ -468,6 +468,7 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
+    local onClaimed = opts.onClaimed
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -477,7 +478,10 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
-        chestClaimed = false,
+        pointsClaimed = false,
+        freeChestClaimed = false,
+        postClaimWait = 0,
+        doneEmitted = false,
         waitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
@@ -486,14 +490,62 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
-        st.chestClaimed = false
+        st.pointsClaimed = false
+        st.freeChestClaimed = false
+        st.postClaimWait = 0
+        st.doneEmitted = false
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
     end
 
+    local function isVipSpendHazardOpen(r)
+        return (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            or (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+            or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
+            or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
+            or (anchors.modal_milestone_pack_close_x and r.exists("modal_milestone_pack_close_x", { quiet = true }))
+            or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+            or false
+    end
+
+    local function emitVipDoneOnce(r, fallbackReason)
+        if st.doneEmitted then
+            return
+        end
+        st.doneEmitted = true
+        local claimedCount = (st.pointsClaimed and 1 or 0) + (st.freeChestClaimed and 1 or 0)
+        if claimedCount > 0 or st.claimTapped then
+            r.trace("daily_vip_done", {
+                claimed = math.max(1, claimedCount),
+                pointsClaimed = st.pointsClaimed == true,
+                freeChestClaimed = st.freeChestClaimed == true,
+                reason = "claimed",
+            })
+        else
+            r.trace("daily_vip_done", {
+                claimed = 0,
+                pointsClaimed = false,
+                freeChestClaimed = false,
+                reason = fallbackReason or "already_claimed",
+            })
+        end
+    end
+
     local function finishFlow(r, reason)
-        if not st.claimTapped and type(onEmptyVisit) == "function" then
+        local claimedCount = (st.pointsClaimed and 1 or 0) + (st.freeChestClaimed and 1 or 0)
+        local didClaim = (claimedCount > 0) or (st.claimTapped == true)
+        local stats = {
+            reason = reason or "vip_complete",
+            claimed = didClaim and math.max(1, claimedCount) or 0,
+            pointsClaimed = st.pointsClaimed == true,
+            freeChestClaimed = st.freeChestClaimed == true,
+        }
+        if didClaim then
+            if type(onClaimed) == "function" then
+                onClaimed(r, stats)
+            end
+        elseif type(onEmptyVisit) == "function" then
             onEmptyVisit(r, reason)
         end
         resetFlow()
@@ -511,11 +563,13 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
             return sClaim
         end
 
-        if anchors.hud_btn_vip and r.tapAnchor("hud_btn_vip", { quiet = true, afterMs = delay + 600 }) then
-            st.enterMisses = 0
-            st.waitTicks = 0
-            r.trace("feature_unlocked", { feature = "vip" })
-            return sClaim
+        for _, vipAnchor in ipairs({ "hud_btn_vip", "hud_btn_vip_active_gold", "signal_hud_vip_red" }) do
+            if anchors[vipAnchor] and r.tapAnchor(vipAnchor, { quiet = true, afterMs = delay + 600 }) then
+                st.enterMisses = 0
+                st.waitTicks = 0
+                r.trace("feature_unlocked", { feature = "vip", anchor = vipAnchor })
+                return sClaim
+            end
         end
 
         st.enterMisses = st.enterMisses + 1
@@ -549,19 +603,60 @@ function M.registerVipFlow(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 56.107 Addendum: dismiss post-claim reward banner via empty bottom-left margin (120,3060,bottom ->
+        -- (60,1210) at 720p, >=144px left of BtnActive `20:57:46` & >=442px away from BtnBuy `US$9.99`!)
+        if st.claimTapped
+            and ((anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
+                or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true }))) then
+            st.waitTicks = 0
+            st.postClaimWait = 0
+            r.tap(120, 3060, {
+                attach = "bottom",
+                label = "vip_claim_reward_dismiss",
+                afterMs = delay + 450,
+            })
+            r.trace("daily_vip_dismiss_reward_banner", {})
+            return
+        end
+
         if nav.isVipScreen(r, anchors) then
-            if not st.claimTapped
+            if not st.pointsClaimed
                 and anchors.btn_vip_daily_points_red
                 and r.tapAnchor("btn_vip_daily_points_red", { quiet = true, afterMs = delay + 700 }) then
+                st.pointsClaimed = true
                 st.claimTapped = true
+                st.postClaimWait = 0
                 st.waitTicks = 0
                 if summary then
                     summary.vipClaimed = true
                 end
-                r.trace("daily_vip_claimed", {})
+                r.trace("daily_vip_claimed", { kind = "daily_points", anchor = "btn_vip_daily_points_red" })
                 return
             end
 
+            if not st.freeChestClaimed
+                and not isVipSpendHazardOpen(r)
+                and anchors.btn_vip_daily_free_chest_green
+                and r.tapAnchor("btn_vip_daily_free_chest_green", { quiet = true, afterMs = delay + 700 }) then
+                st.freeChestClaimed = true
+                st.claimTapped = true
+                st.postClaimWait = 1
+                st.waitTicks = 0
+                if summary then
+                    summary.vipClaimed = true
+                end
+                r.trace("daily_vip_claimed", { kind = "daily_free_chest", anchor = "btn_vip_daily_free_chest_green" })
+                return
+            end
+
+            if st.freeChestClaimed and st.postClaimWait > 0 then
+                st.postClaimWait = st.postClaimWait - 1
+                r.heartbeat("daily_vip_post_claim_settle")
+                r.sleep(450)
+                return
+            end
+
+            emitVipDoneOnce(r, "already_claimed")
             st.exitTicks = 0
             return sExit
         end
@@ -1156,6 +1251,8 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
     local summary = opts.summary
     local onEmptyVisit = opts.onEmptyVisit
     local onClaimed = opts.onClaimed
+    local shouldYieldForSliceBudget = opts.shouldYieldForSliceBudget
+    local onSliceBudgetYield = opts.onSliceBudgetYield
     local delay = tracker.actionDelayMs
 
     local sEnter = prefix .. "_enter"
@@ -1169,6 +1266,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         exitLoops = 0,
         lastStatus = nil,
         lastDetail = nil,
+        sliceBudgetYielded = false,
         claim = {
             claimed = 0,
             chestClaims = 0,
@@ -1186,6 +1284,7 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
         st.exitLoops = 0
         st.lastStatus = nil
         st.lastDetail = nil
+        st.sliceBudgetYielded = false
         st.claim.claimed = 0
         st.claim.chestClaims = 0
         st.claim.tabSwitches = 0
@@ -1204,14 +1303,19 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
 
     local function finishFlow(r, reason, finishOpts)
         finishOpts = finishOpts or {}
-        local gated = finishOpts.skipEmptyBackoff == true
+        local yieldedForBudget = st.sliceBudgetYielded == true
         local claimedCount = (st.claim and st.claim.claimed) or 0
+        local gated = (finishOpts.skipEmptyBackoff == true) or (yieldedForBudget and claimedCount == 0)
         local lastStatus = st.lastStatus
-        local finalReason = (lastStatus == "paid_hazard_skipped" and "paid_tab_policy_denied")
+        local finalReason = (yieldedForBudget and "events_slice_budget_yield")
+            or (lastStatus == "paid_hazard_skipped" and "paid_tab_policy_denied")
             or (lastStatus == "event_claim_empty" and st.lastDetail == "no_free_claims" and claimedCount == 0 and "no_claimable")
             or reason
             or "events_complete"
         local _, checkCd, emptyCd = M.readRegularEventsPolicy(r, opts)
+        if yieldedForBudget and type(onSliceBudgetYield) == "function" then
+            onSliceBudgetYield(r, finalReason, claimedCount)
+        end
         if not gated then
             if claimedCount == 0 then
                 local baseEmpty = math.max(3600, emptyCd)
@@ -1315,6 +1419,16 @@ function M.registerEventsFlow(rt, tracker, anchors, opts)
             or (anchors.prompt_tap_to_exit and r.exists("prompt_tap_to_exit", { quiet = true }))
             or (anchors.banner_chapter_reward and r.exists("banner_chapter_reward", { quiet = true })) then
             st.waitTicks = 0
+            if type(shouldYieldForSliceBudget) == "function" and shouldYieldForSliceBudget(r) then
+                st.sliceBudgetYielded = true
+                r.trace("events_slice_budget_yield", {
+                    claimed = st.claim.claimed,
+                    tabSwitches = st.claim.tabSwitches,
+                })
+                nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "events_slice_budget_yield" })
+                st.exitTicks = 0
+                return sExit
+            end
             local _, _, emptyCd, _, maxEventClaims, maxTabSwitches = M.readRegularEventsPolicy(r, opts)
             local status, detail = sharedEventClaim.stepClaim(r, anchors, st.claim, {
                 tracker = tracker,

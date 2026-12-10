@@ -378,12 +378,12 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         return false, 0
     end
 
-    -- Wave 56.85 + Wave 56.99 + Wave 56.100 + Wave 56.104 (Ops Wave 50 / 64 / 65 / 69): Unified cross-module
-    -- `march_queue_full` streak backoff synced across BOTH `gather_queue_full_streak` AND `intel_march_queue_full_streak`
-    -- so alternating `intel` <-> `world_gather` full checks never restart each other at streak=1! On Lv.5+ long gather
-    -- policy (`base >= 600`), escalates `{ 1.5, 2.0, 2.5, 3.0, 4.0 }` capped at `2400s` (`900->1200->1500->1800->2400s`,
-    -- 15m->20m->25m->30m->40m); when `base < 600`, preserves `{ 1.0, 1.5, 2.0, 2.5, 3.0 }` capped at `1500s`/`1800s`;
-    -- resets BOTH streaks cleanly to 0 on any successful dispatch or live `used < max` ratio!
+    -- Wave 56.85 + Wave 56.99 + Wave 56.100 + Wave 56.104 + Wave 56.107 (Ops Wave 50 / 64 / 65 / 69 / 72): Unified
+    -- cross-module `march_queue_full` streak backoff synced across BOTH `gather_queue_full_streak` AND
+    -- `intel_march_queue_full_streak` so alternating `intel` <-> `world_gather` full checks never restart each other
+    -- at streak=1! On Lv.5+ long gather policy (`base >= 600`), escalates `{ 1.5, 3.0, 4.5, 6.0 }` capped at `3600s`
+    -- (`900->1800->2700->3600s`, 15m->30m->45m->60m); when `base < 600`, preserves `{ 1.0, 1.5, 2.0, 2.5, 3.0 }` capped
+    -- at `1500s`/`1800s`; resets BOTH streaks cleanly to 0 on any successful dispatch or live `used < max` ratio!
     local function recordQueueFullBackoff(r, baseSec)
         local base = math.max(60, math.floor(tonumber(baseSec) or 180))
         local prevGather = tonumber(nav.persistGet(r, "gather_queue_full_streak")) or 0
@@ -394,10 +394,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
         local mult, cap
         if base >= 600 then
             mult = (streak <= 1) and 1.5
-                or ((streak == 2) and 2.0
-                    or ((streak == 3) and 2.5
-                        or ((streak == 4) and 3.0 or 4.0)))
-            cap = 2400
+                or ((streak == 2) and 3.0
+                    or ((streak == 3) and 4.5 or 6.0))
+            cap = 3600
         else
             mult = (streak <= 1) and 1.0
                 or ((streak == 2) and 1.5

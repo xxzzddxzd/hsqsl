@@ -2007,9 +2007,28 @@ M.DAILY = {
     hud_btn_vip = {
         mainColor = "0x6288C1",
         offsets = "-35|12|0x495360,-28|-23|0xA3A7AC,-56|-17|0x516C92,-56|6|0x838890,-14|23|0x446088",
-        region = { 848, 100, 952, 318 },
-        similarity = 88,
+        region = { 896, 108, 960, 296 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 32, 0 },
+        capture = { 1440, 3200 },
+        attach = "top",
+    },
+    -- Wave 56.107 (Ops Wave 72 / mumu2 post-00:00 UTC active GOLD `V VIP2`): Lossless gold `V` shield + adjacent
+    -- blue pill background extracted via `anchor_extract` from `mumu2_20261210_013020_fbf5/cycle_2_after.png`
+    -- (100% VIP-level-digit-agnostic & red-dot-agnostic; `tapOffset = {46, -9}` lands dead-center on the VIP pill!).
+    hud_btn_vip_active_gold = {
+        mainColor = "0xFCC953",
+        offsets = "25|-22|0x6288C2,7|-3|0x9A7018,4|-18|0xFEF3AA,18|-7|0xFEE26E,4|-11|0xC08C1C,15|0|0xFFD660,7|-11|0xDDB94E",
+        region = { 414, 52, 466, 162 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 46, -9 },
+        capture = { 720, 1280 },
         attach = "top",
     },
     vip_screen_header = {
@@ -2035,6 +2054,22 @@ M.DAILY = {
         tapOffset = { -5, 61 },
         capture = { 1440, 2560 },
         attach = "top_right",
+    },
+    -- Wave 56.107 Addendum (Ops Wave 72 / w72_mumu2_vip2_screen.png, Table #14): Free daily VIP chest (`VIP每日免费礼包`)
+    -- green `领取` pill + sky-blue card rim extracted via `anchor_extract` (`attach="bottom_right"` verified to 1px
+    -- against Unity `ui_panel_vip_vipmainpanel` `BtnFreeGet`; clamped strictly at `y2=815` -> >=190px above yellow
+    -- `US$9.99` `BtnBuy` at 720p & >=380px above at 1440p; 0 FP across full corpus + golden_corpus!).
+    btn_vip_daily_free_chest_green = {
+        mainColor = "0x3593FE",
+        offsets = "72|68|0x05851B,36|39|0xFFFFFF,-55|58|0x25B756,-73|-10|0x3B9AFE,72|-10|0x328EFF,36|-10|0x3392FF,-37|0|0x3796FE,-73|19|0x3B98FE",
+        region = { 520, 755, 615, 815 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 15, 39 },
+        capture = { 720, 1280 },
+        attach = "bottom_right",
     },
     signal_hud_mail_badge_v2 = {
         mainColor = "0xFF3A3A",

@@ -206,6 +206,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local isRecruitCoolingFn = opts.isRecruitCooling
     local onRecruitEmpty = opts.onRecruitEmpty
     local onEmptyVisit = opts.onEmptyVisit
+    local shouldYieldForSliceBudget = opts.shouldYieldForSliceBudget
+    local onSliceBudgetYield = opts.onSliceBudgetYield
     local nextState = opts.nextState
     local summary = opts.summary
     local delay = tracker.actionDelayMs
@@ -227,6 +229,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local st = {
         enterMisses = 0,
+        qqCloseTries = 0,
+        sliceBudgetYielded = false,
         listWait = 0,
         recruitEntryMisses = 0,
         recruitDone = false,
@@ -372,6 +376,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     local function resetFlow()
         st.enterMisses = 0
+        st.qqCloseTries = 0
+        st.sliceBudgetYielded = false
         st.listWait = 0
         st.recruitEntryMisses = 0
         st.recruitDone = false
@@ -420,12 +426,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function finishFlow(r, reason)
-        closeSkillSubflow(r, reason)
+        local yieldedForBudget = st.sliceBudgetYielded == true
+        local finalReason = yieldedForBudget and "hero_slice_budget_yield" or (reason or "hero_complete")
+        closeSkillSubflow(r, finalReason)
         local wasEmpty = (st.freeRecruits == 0 and st.keyRecruits == 0 and st.shardUnlocks == 0
             and st.totalLevelUps == 0 and st.totalStarUps == 0 and st.totalSkillUps == 0)
         local finishStats = {
-            reason = reason or "hero_complete",
+            reason = finalReason,
             wasEmpty = wasEmpty,
+            yieldedForBudget = yieldedForBudget,
             freeRecruits = st.freeRecruits,
             keyRecruits = st.keyRecruits,
             totalLevelUps = st.totalLevelUps,
@@ -435,10 +444,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             browseDir = st.browseDir or "none",
             equipRedSeen = st.equipRedSeen == true,
         }
-        if wasEmpty then
-            r.trace("hero_all_capped_or_empty", { reason = reason or "hero_complete", topHeroInspected = st.topHeroInspected == true })
+        if yieldedForBudget and type(onSliceBudgetYield) == "function" then
+            onSliceBudgetYield(r, finalReason, finishStats)
+        end
+        if wasEmpty and not yieldedForBudget then
+            r.trace("hero_all_capped_or_empty", { reason = finalReason, topHeroInspected = st.topHeroInspected == true })
             if type(onEmptyVisit) == "function" then
-                onEmptyVisit(r, reason)
+                onEmptyVisit(r, finalReason)
             end
         end
         if type(opts.onFinish) == "function" then
@@ -450,7 +462,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if nextState then
             return nextState
         end
-        r.succeed(reason or "hero_complete")
+        r.succeed(finalReason)
     end
 
     rt.state(sEnter, function(r)
@@ -491,14 +503,33 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sDetail
         end
 
-        if r.tapAnchor("hud_btn_hero", { quiet = true, afterMs = delay + 550 }) then
+        -- Wave 56.107 (Ops Wave 72 / mumu2 qq_daily_handoff -> hero settle race): If left Quick-Queue drawer is still
+        -- open over bottom-left `英雄`, close it first without burning `enterMisses` (bounded `< 3` tries)!
+        if nav.isQuickQueueOpen(r, anchors) and st.qqCloseTries < 3 then
+            st.qqCloseTries = st.qqCloseTries + 1
+            nav.closeQuickQueue(r, anchors, delay + 550)
+            r.resetStagnation()
+            r.trace("hero_enter_close_quick_queue", { attempt = st.qqCloseTries })
+            return
+        end
+
+        if r.tapAnchor("hud_btn_hero", { quiet = true, afterMs = delay + 550 })
+            or (anchors.signal_hud_hero_red and r.tapAnchor("signal_hud_hero_red", { quiet = true, afterMs = delay + 550 })) then
             st.enterMisses = 0
+            st.qqCloseTries = 0
             st.listWait = 0
             return sList
         end
 
         st.enterMisses = st.enterMisses + 1
-        if nav.isInCity(r, anchors) and st.enterMisses >= 2 then
+        if nav.isInCity(r, anchors) and not nav.isQuickQueueOpen(r, anchors) then
+            local hasExplore = (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true })) == true
+            local skipThresh = hasExplore and 4 or 5
+            if st.enterMisses < skipThresh then
+                r.heartbeat("hero_enter_hud_settle")
+                r.sleep(450)
+                return
+            end
             r.heartbeat("skip_hero")
             r.trace("feature_skipped", { feature = "hero", reason = "locked_or_absent" })
             if summary and type(summary.skippedFeatures) == "table" then
@@ -643,6 +674,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if st.recruitDone or recruitCooling then
             st.recruitDone = true
             if recruitOnly or st.levelUpDone then
+                st.exitTicks = 0
+                return sExit
+            end
+
+            if type(shouldYieldForSliceBudget) == "function" and shouldYieldForSliceBudget(r) then
+                st.sliceBudgetYielded = true
+                st.levelUpDone = true
+                r.trace("hero_slice_budget_yield", {
+                    phase = "list",
+                    browsed = st.heroBrowseCount,
+                    totalLevelUps = st.totalLevelUps,
+                    totalSkillUps = st.totalSkillUps,
+                    totalStarUps = st.totalStarUps,
+                })
                 st.exitTicks = 0
                 return sExit
             end
@@ -1140,6 +1185,20 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- Wave 56.81 (Ops Wave 46 / phone 4547): KM-occluded right-arrow (`>`) fallback to unoccluded left arrow
             -- (`hero_detail_prev_arrow`, `<`), locking consistent `st.browseDir` per visit so we never ping-pong `>`/`<`!
             if st.heroBrowseCount < maxHeroBrowse then
+                if type(shouldYieldForSliceBudget) == "function" and shouldYieldForSliceBudget(r) then
+                    st.sliceBudgetYielded = true
+                    closeSkillSubflow(r, "hero_slice_budget_yield")
+                    r.trace("hero_slice_budget_yield", {
+                        phase = "detail_browse",
+                        browsed = st.heroBrowseCount,
+                        totalLevelUps = st.totalLevelUps,
+                        totalSkillUps = st.totalSkillUps,
+                        totalStarUps = st.totalStarUps,
+                    })
+                    st.levelUpDone = true
+                    st.exitTicks = 0
+                    return sExit
+                end
                 local browsedAnchor = nil
                 local dir = st.browseDir
                 if dir ~= "prev" then
