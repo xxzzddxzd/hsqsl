@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.112",
-  "previousVersion": "1.50.111",
-  "verifiedRunId": "mumu1_20261210_111403_5280",
-  "verifiedBy": "",
-  "qaNotes": "",
-  "promotedAt": "2026-12-10T11:27:32.279Z",
+  "promotedVersion": "1.50.113",
+  "previousVersion": "1.50.112",
+  "verifiedRunId": "mumu2_20261210_125725_ac6a",
+  "verifiedBy": "gmide-qa-watcher",
+  "qaNotes": "Ops Wave 78 (v1.50.113) full-track cross-res QA PASS: mumu2 720x1280 (mumu2_20261210_125725_ac6a, 2/2 cycles 80rd 41act 0 issues, qq_daily_sweep claimed=2 incl. live Feast +120 stamina 98->219 & -69.9C alliance_icon_v4 2/2 hits, 20,483->20,483 0 spend) + mumu1 1440x2560 (mumu1_20261210_130422_44f3, 2/2 cycles 63rd 5act 0 issues, 15,721->15,721 0 spend). ISS-dbb2e226 resolved by l2-qa.",
+  "promotedAt": "2026-12-10T13:10:01.752Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.93",
-      "previousVersion": "1.50.92",
-      "verifiedRunId": "phone_20261209_070445_64d4,mumu1_20261209_071137_5b99,mumu2_20261209_071914_a67b",
-      "verifiedBy": "",
-      "qaNotes": "",
-      "promotedAt": "2026-12-09T07:25:34.274Z"
-    },
     {
       "action": "promote",
       "version": "1.50.94",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-10T11:27:32.279Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.113",
+      "previousVersion": "1.50.112",
+      "verifiedRunId": "mumu2_20261210_125725_ac6a",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 78 (v1.50.113) full-track cross-res QA PASS: mumu2 720x1280 (mumu2_20261210_125725_ac6a, 2/2 cycles 80rd 41act 0 issues, qq_daily_sweep claimed=2 incl. live Feast +120 stamina 98->219 & -69.9C alliance_icon_v4 2/2 hits, 20,483->20,483 0 spend) + mumu1 1440x2560 (mumu1_20261210_130422_44f3, 2/2 cycles 63rd 5act 0 issues, 15,721->15,721 0 spend). ISS-dbb2e226 resolved by l2-qa.",
+      "promotedAt": "2026-12-10T13:10:01.752Z"
     }
   ]
 }

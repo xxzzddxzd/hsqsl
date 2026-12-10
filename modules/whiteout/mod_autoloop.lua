@@ -3166,6 +3166,9 @@ function M.register(rt, tracker, anchors, opts)
         activityDismissTicks = 0,
         feastClaimed = false,
         feastSettleTicks = 0,
+        themedSettleTicks = 0,
+        rowIconSettleScroll = -1,
+        rowIconSettleCount = 0,
         reopenAfterTodo = 0,
         sawUnhandledRowRed = false,
         sawGatedKnownRowRed = false,
@@ -3193,6 +3196,9 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.activityDismissTicks = 0
         qqDaily.feastClaimed = false
         qqDaily.feastSettleTicks = 0
+        qqDaily.themedSettleTicks = 0
+        qqDaily.rowIconSettleScroll = -1
+        qqDaily.rowIconSettleCount = 0
         qqDaily.reopenAfterTodo = 0
         qqDaily.sawUnhandledRowRed = false
         qqDaily.sawGatedKnownRowRed = false
@@ -3217,7 +3223,10 @@ function M.register(rt, tracker, anchors, opts)
         end
         local capW = (spec.capture and spec.capture[1]) or 1440
         local capH = (spec.capture and spec.capture[2]) or 3200
-        local scale = math.min(devW / capW, devH / capH)
+        -- Wave 56.113 (Ops Wave 78): Match gmRuntime defaultUniformScale (portrait width-locked Unity Canvas Scaler)
+        -- instead of math.min(devW/capW, devH/capH), preventing 0.4x/0.8x misprojection (up to 117px capY drift!)
+        -- for 1440x3200 anchors on 16:9 (1440x2560) and 0.5x (720x1280) emulators.
+        local scale = (devW <= devH) and (devW / capW) or (devH / capH)
         if scale <= 0 then scale = 1.0 end
         local offsetY = (devH - capH * scale) * 0.5
         local capY = (targetY - offsetY) / scale
@@ -3259,6 +3268,9 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.activityDismissTicks = 0
             qqDaily.feastClaimed = false
             qqDaily.feastSettleTicks = 0
+            qqDaily.themedSettleTicks = 0
+            qqDaily.rowIconSettleScroll = -1
+            qqDaily.rowIconSettleCount = 0
             qqDaily.sawUnhandledRowRed = false
             qqDaily.sawGatedKnownRowRed = false
             qqDaily.sawIntelLateDeferred = false
@@ -3422,6 +3434,9 @@ function M.register(rt, tracker, anchors, opts)
                 qqDaily.activityDismissTicks = 0
                 qqDaily.feastClaimed = false
                 qqDaily.feastSettleTicks = 0
+                qqDaily.themedSettleTicks = 0
+                qqDaily.rowIconSettleScroll = -1
+                qqDaily.rowIconSettleCount = 0
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_warehouse", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                 return sQqDailyEnter
@@ -3473,6 +3488,9 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.activityDismissTicks = 0
                     qqDaily.feastClaimed = false
                     qqDaily.feastSettleTicks = 0
+                    qqDaily.themedSettleTicks = 0
+                    qqDaily.rowIconSettleScroll = -1
+                    qqDaily.rowIconSettleCount = 0
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_activity", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                     return sQqDailyEnter
@@ -3603,6 +3621,9 @@ function M.register(rt, tracker, anchors, opts)
                 qqDaily.activityDismissTicks = 0
                 qqDaily.feastClaimed = false
                 qqDaily.feastSettleTicks = 0
+                qqDaily.themedSettleTicks = 0
+                qqDaily.rowIconSettleScroll = -1
+                qqDaily.rowIconSettleCount = 0
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_feast", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                 return sQqDailyEnter
@@ -3697,6 +3718,15 @@ function M.register(rt, tracker, anchors, opts)
                     or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
                     or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
                 if not anyHudMarker then
+                    -- Wave 56.113 (Ops Wave 78 / mumu2:ISS-dbb2e226): Absorb 1 bounded fade-in settle tick (500ms)
+                    -- before dismissing an unrecognized themed subscreen so slow 720p Feast/Activity transitions
+                    -- never prematurely abort into `unhandled_themed_subscreen`!
+                    if (qqDaily.themedSettleTicks or 0) < 1 then
+                        qqDaily.themedSettleTicks = (qqDaily.themedSettleTicks or 0) + 1
+                        r.heartbeat("qq_daily_themed_settle")
+                        r.sleep(500)
+                        return
+                    end
                     local devW, devH = 0, 0
                     if type(getScreenSize) == "function" then
                         devW, devH = getScreenSize()
@@ -3754,6 +3784,9 @@ function M.register(rt, tracker, anchors, opts)
                     qqDaily.activityDismissTicks = 0
                     qqDaily.feastClaimed = false
                     qqDaily.feastSettleTicks = 0
+                    qqDaily.themedSettleTicks = 0
+                    qqDaily.rowIconSettleScroll = -1
+                    qqDaily.rowIconSettleCount = 0
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_instant", {
                         claims = qqDaily.claims,
@@ -3813,6 +3846,7 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.activitySettleTicks = 0
             qqDaily.feastClaimed = false
             qqDaily.feastSettleTicks = 0
+            qqDaily.themedSettleTicks = 0
             qqDaily.waitTicks = 0
             r.resetStagnation()
             r.trace("qq_daily_todo_tapped", { taps = qqDaily.todoTaps, scroll = qqDaily.scrollDownTries })
@@ -3876,6 +3910,7 @@ function M.register(rt, tracker, anchors, opts)
         -- never blocks an actionable sibling row (e.g. `联盟捐献 可捐献25/25`) on the same viewport!
         do
             local redRows = {}
+            local viewportHasUnhandled = false
             if topRowNonArenaGx and topRowNonArenaGy then
                 redRows[#redRows + 1] = {
                     x = topRowNonArenaGx,
@@ -3893,7 +3928,8 @@ function M.register(rt, tracker, anchors, opts)
                 local rowSpec = anchors.quick_queue_daily_row_go_red
                 local rowCapW = (rowSpec.capture and rowSpec.capture[1]) or 1440
                 local rowCapH = (rowSpec.capture and rowSpec.capture[2]) or 3200
-                local rowScale = math.min(devW / rowCapW, devH / rowCapH)
+                -- Wave 56.113 (Ops Wave 78): Exact portrait short-side Unity scale parity with gmRuntime.
+                local rowScale = (devW <= devH) and (devW / rowCapW) or (devH / rowCapH)
                 if rowScale <= 0 then rowScale = 1.0 end
                 local rowOffsetY = (devH - rowCapH * rowScale) * 0.5
                 local rowReg = rowSpec.region or { 740, 1140, 888, 2160 }
@@ -3982,10 +4018,11 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
 
-                -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — frost-immune interior v2 first, legacy v1 fallback!)
+                -- 3b. Lighthouse Intel (`灯塔情报 情报数量N` — Wave 56.113 -69.9°C deep-blizzard-immune v3 first, v2/v1 fallback!)
                 if not matchedKnownRow then
                     local intelIconName = nil
                     for _, cand in ipairs({
+                        "quick_queue_daily_intel_icon_v3",
                         "quick_queue_daily_intel_icon_v2",
                         "quick_queue_daily_intel_icon",
                     }) do
@@ -4069,10 +4106,11 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
 
-                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — frost-immune right-interior v3 first, v2/v1 fallback strictly inside row band!)
+                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — Wave 56.113 -69.9°C deep-blizzard-immune right-interior v4 first, v3/v2/v1 fallback strictly inside row band!)
                 if not matchedKnownRow then
                     local allianceIconName = nil
                     for _, cand in ipairs({
+                        "quick_queue_daily_alliance_icon_v4",
                         "quick_queue_daily_alliance_icon_v3",
                         "quick_queue_daily_alliance_icon_v2",
                         "quick_queue_daily_alliance_icon",
@@ -4120,8 +4158,23 @@ function M.register(rt, tracker, anchors, opts)
                 end
 
                 if not matchedKnownRow then
-                    qqDaily.sawUnhandledRowRed = true
+                    viewportHasUnhandled = true
                 end
+            end
+            -- Wave 56.113 (Ops Wave 78 / mumu2:ISS-dbb2e226): Absorb 1 bounded transient snowflake / scroll-bounce
+            -- settle tick per scroll viewport (max 2/visit) BEFORE committing `sawUnhandledRowRed = true`, preventing
+            -- 1-frame blizzard particle occlusions from poisoning `daily_standby_unactionable_red` while preserving
+            -- genuine unknown red-dot rows on the immediate retry tick!
+            if viewportHasUnhandled then
+                if (qqDaily.rowIconSettleScroll or -1) ~= qqDaily.scrollDownTries
+                    and (qqDaily.rowIconSettleCount or 0) < 2 then
+                    qqDaily.rowIconSettleScroll = qqDaily.scrollDownTries
+                    qqDaily.rowIconSettleCount = (qqDaily.rowIconSettleCount or 0) + 1
+                    r.heartbeat("qq_daily_row_icon_settle")
+                    r.sleep(450)
+                    return
+                end
+                qqDaily.sawUnhandledRowRed = true
             end
         end
 
@@ -4131,7 +4184,7 @@ function M.register(rt, tracker, anchors, opts)
         -- before backing off when nothing else was found on the top viewport.
         if qqDaily.scrollDownTries < 2 and qqDaily.claims < 6 then
             qqDaily.scrollDownTries = qqDaily.scrollDownTries + 1
-            local _, via = sharedQueue.scrollDailyTabDown(r, anchors, { delayMs = delay + 250 })
+            local _, via = sharedQueue.scrollDailyTabDown(r, anchors, { delayMs = delay + 450 })
             r.trace("qq_daily_scroll_down", {
                 attempt = qqDaily.scrollDownTries,
                 via = via or "",

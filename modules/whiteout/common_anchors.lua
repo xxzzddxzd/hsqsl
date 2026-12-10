@@ -1571,18 +1571,19 @@ M.DAILY = {
         capture = { 1440, 3200 },
         attach = "left",
     },
-    -- Wave 56.105 (Ops Wave 70 / mumu1:ISS-5cdab445 & mumu2:ISS-95c34ae2 `丰盛的招待`): Chef Patrick's 100% FREE
-    -- Daily Stamina Feast (+120 stamina) modal marker extracted strictly from his static upper portrait (white chef
-    -- hat + red hat band + golden mustache, avoiding the animated cloche and mid-claim `领主体力+120` banner).
+    -- Wave 56.105 + Wave 56.113 (Ops Wave 70/78 / mumu2:ISS-dbb2e226 `丰盛的招待`): Chef Patrick's 100% FREE
+    -- Daily Stamina Feast (+120 stamina) modal marker extracted strictly inside his 100% OPAQUE hat + red band +
+    -- forehead + golden mustache (`w70_mumu1_04_feast_subscreen.png`, ZERO blurred translucent city backdrop pixels,
+    -- avoiding the animated cloche and mid-claim `领主体力+120` banner; verified across 720p & 1440p t0/t1/post-claim).
     qq_daily_feast_modal_marker = {
-        mainColor = "0xA53524",
-        offsets = "83|119|0xF9D882,-110|149|0xE4B256,-110|-90|0x8A8481,110|-90|0x3A3C47,0|149|0xC87729,-110|30|0x7A4937,0|-90|0xBFB9B4",
-        region = { 434, 434, 776, 801 },
+        mainColor = "0xC9832D",
+        offsets = "-67|-206|0xA99F96,22|-155|0x892B1D,-67|-26|0xF7CD6D,0|-77|0xAE674E,-67|-103|0xD2A383,-22|-180|0x8B7F72,22|-26|0xBB4B36",
+        region = { 509, 464, 666, 786 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -5, 32 },
+        tapOffset = { -10, -108 },
         capture = { 1440, 2560 },
         attach = "center",
     },
@@ -5161,6 +5162,21 @@ M.ARENA = {
         capture = { 1440, 2560 },
         attach = "left",
     },
+    -- Wave 56.113 (Ops Wave 78 / mumu2:ISS-dbb2e226 `-69.9°C` deep blizzard fix): Deep-blizzard-immune interior
+    -- Lighthouse Intel (`灯塔情报`) circular lantern icon extracted from lossless `w78_mumu2_03_qq_daily_scroll2.png`
+    -- strictly inside unfrosted `x>=38` (@720x1280 / `x>=75` @1440p) white-bars + blue-gaps core (0% cross-row FP!).
+    quick_queue_daily_intel_icon_v3 = {
+        mainColor = "0xFFFFFF",
+        offsets = "13|22|0x3F80D4,13|26|0xFEFEFE,0|7|0x74A7E1,13|7|0xB8D1F0,0|26|0xFEFEFE,20|19|0xFFFFFF,0|19|0x5E95DD,20|4|0xFFFFFF,7|26|0xDDE9F7",
+        region = { 30, 340, 48, 900 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 367, 13 },
+        capture = { 720, 1280 },
+        attach = "left",
+    },
     -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): Left Quick-Queue `日常` Epic Hero Recruit (`史诗招募`) snowflake/crystal
     -- icon (1440p + 720p frost variants) so scrolled-up `史诗招募` routes cleanly to Hero Recruit instead of Arena!
     quick_queue_daily_epic_recruit_icon = {
@@ -5289,6 +5305,22 @@ M.ARENA = {
         fallback = false,
         strictRegion = true,
         tapOffset = { 720, -23 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
+    -- Wave 56.113 (Ops Wave 78 / mumu2:ISS-dbb2e226 `-69.9°C` deep blizzard fix): Deep-blizzard-immune right-interior
+    -- Alliance Tech Donate (`联盟捐献`) handshake icon extracted strictly inside unfrosted `x∈[93,117]` (@1440x2560 /
+    -- `x∈[46,59]` @720x1280, completely clear of `-69.9°C` left-edge icicles that occluded `v3` at `x=41..44`!) with
+    -- right palm & lower-right white sleeve cuff (`-10|19`, `-3|35`) eliminating Tab 1 `盾兵`/`射手` cross-talk!
+    quick_queue_daily_alliance_icon_v4 = {
+        mainColor = "0x4481D5",
+        offsets = "-14|35|0xFFFFFF,-14|-5|0xCDDDF4,0|20|0x4481D4,-24|35|0x4482D5,0|5|0x4B86D6,0|-5|0x4481D5,-3|-5|0x4682D5,-21|30|0x4483D5,-24|10|0xFFFFFF,-10|19|0xFFFFFF,-3|35|0xFFFFFF",
+        region = { 110, 760, 122, 1760 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 693, 15 },
         capture = { 1440, 2560 },
         attach = "left",
     },
