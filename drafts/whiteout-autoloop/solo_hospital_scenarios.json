@@ -1,0 +1,173 @@
+{
+  "moduleId": "hospital",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "hospital_instant_finish_diamond_center",
+      "panel": "ui_panel_hospital_hospitalmainpanel",
+      "rect": [420, 2951, 820, 3154],
+      "states": ["loop_hospital_act"],
+      "reason": "P0 yellow diamond BtnCompleteNow (立即完成) in Hospital must NEVER be tapped"
+    },
+    {
+      "name": "hospital_top_right_paid_rail",
+      "panel": "city_hud",
+      "rect": [965, 0, 1440, 1408],
+      "states": ["loop_hospital_enter"],
+      "reason": "P0 top-right City HUD event/paid-pack rail must NEVER be tapped when wounded bubble is occluded"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "hospital_happy_path_quick_select_free_cure_and_alliance_help",
+      "description": "City HUD safe center wounded bubble enters Infirmary -> taps FREE 快速选择 -> taps FREE blue 治疗 (>200px clear of yellow diamond 立即完成!) -> auto-returns to City HUD -> taps free Alliance Help bubble -> hospital_done (healed=1).",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "hospital",
+          "maxCycles": 1,
+          "maxRounds": 20
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_hospital_enter", "loop_hospital_act"],
+      "expectContainsTrace": ["hospital_enter_bubble", "hospital_cure_tap", "hospital_heal_started", "hospital_alliance_help", "hospital_done"],
+      "expectTraceFieldEquals": [
+        { "event": "hospital_done", "field": "healed", "equals": 1 },
+        { "event": "hospital_done", "field": "reason", "equals": "heal_started" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x30599C", "offsets": "74|94|0xFAF9F4,-15|79|0xC3BBAA,15|-31|0x9E663A,29|94|0x191715,29|-15|0x6CACC1,15|47|0x949D99,0|-15|0x4A3C4E", "x": 620, "y": 1550 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x136CA5", "offsets": "11|49|0xE1DACA,34|-36|0x9A653D,56|61|0x2C1C1C,45|0|0xCCAE89,67|25|0x5A8694,-11|61|0x174068,78|-36|0x1465A1", "x": 665, "y": 400 },
+            { "mainColor": "0x0573E8", "offsets": "-126|-120|0x99E7FF,42|-120|0x50A5FC,-126|0|0x1F83EF,-63|-90|0xFFFFFF,-63|0|0x3A96F7,21|-60|0x4FA5FC,-126|-60|0x4FA5FC", "x": 160, "y": 3060 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x136CA5", "offsets": "11|49|0xE1DACA,34|-36|0x9A653D,56|61|0x2C1C1C,45|0|0xCCAE89,67|25|0x5A8694,-11|61|0x174068,78|-36|0x1465A1", "x": 665, "y": 400 },
+            { "mainColor": "0x3A96F7", "offsets": "-23|-55|0xCE8D1D,-23|-21|0xFFF1D1,23|-41|0x4FA5FC,-7|-34|0xC35C5C,23|-14|0x4FA5FC,-38|0|0x3B97F7,0|-14|0xCF9021", "x": 1020, "y": 3090 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x168DFF", "offsets": "96|-102|0xF9FFFF,16|-51|0x9C4430,64|-17|0xE4977A,64|-85|0x25456A,0|-102|0xADCCFF", "x": 620, "y": 1550 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hospital_p0_paid_rail_occlusion_pans_and_aborts_zero_paid_taps",
+      "description": "P0 ISS-3ad1173b regression: Wounded bubble occluded under top-right paid rail (1180,620) NEVER gets tapped -> pans center snowfield twice (hospital_pan_clear_hud_rail) -> aborts cleanly with hospital_bubble_hud_blocked and 0 paid-rail taps.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "hospital",
+          "maxCycles": 1,
+          "maxRounds": 16
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub", "loop_hospital_enter"],
+      "expectContainsTrace": ["hospital_pan_clear_hud_rail", "hospital_bubble_hud_blocked", "hospital_done"],
+      "expectTraceFieldEquals": [
+        { "event": "hospital_done", "field": "healed", "equals": 0 },
+        { "event": "hospital_done", "field": "reason", "equals": "bubble_occluded_by_hud" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "hospital_enter_bubble" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x30599C", "offsets": "74|94|0xFAF9F4,-15|79|0xC3BBAA,15|-31|0x9E663A,29|94|0x191715,29|-15|0x6CACC1,15|47|0x949D99,0|-15|0x4A3C4E", "x": 1180, "y": 620 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hospital_resource_shortage_modal_exits_zero_spend",
+      "description": "When tapping free 治疗 pops resource shortage modal (modal_shortage_close_x), Hospital closes the modal cleanly with 0 diamond spend and emits hospital_resource_shortage + hospital_done (reason='resource_shortage').",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "hospital",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_hospital_enter", "loop_hospital_act", "loop_hospital_exit"],
+      "expectContainsTrace": ["hospital_cure_tap", "hospital_resource_shortage", "hospital_done"],
+      "expectTraceFieldEquals": [
+        { "event": "hospital_done", "field": "healed", "equals": 0 },
+        { "event": "hospital_done", "field": "reason", "equals": "resource_shortage" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x30599C", "offsets": "74|94|0xFAF9F4,-15|79|0xC3BBAA,15|-31|0x9E663A,29|94|0x191715,29|-15|0x6CACC1,15|47|0x949D99,0|-15|0x4A3C4E", "x": 620, "y": 1550 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x136CA5", "offsets": "11|49|0xE1DACA,34|-36|0x9A653D,56|61|0x2C1C1C,45|0|0xCCAE89,67|25|0x5A8694,-11|61|0x174068,78|-36|0x1465A1", "x": 665, "y": 400 },
+            { "mainColor": "0x3A96F7", "offsets": "-23|-55|0xCE8D1D,-23|-21|0xFFF1D1,23|-41|0x4FA5FC,-7|-34|0xC35C5C,23|-14|0x4FA5FC,-38|0|0x3B97F7,0|-14|0xCF9021", "x": 1020, "y": 3090 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6791CC", "offsets": "-21|-42|0xC6DCFF,-14|-21|0x9DB8DD,27|-42|0x5E85C1,0|-35|0x85A4D1,27|-14|0x6189C6", "x": 1325, "y": 1165 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 103, "y": 142 },
+            { "mainColor": "0x136CA5", "offsets": "11|49|0xE1DACA,34|-36|0x9A653D,56|61|0x2C1C1C,45|0|0xCCAE89,67|25|0x5A8694,-11|61|0x174068,78|-36|0x1465A1", "x": 665, "y": 400 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

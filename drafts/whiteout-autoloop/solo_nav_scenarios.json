@@ -1,0 +1,136 @@
+{
+  "moduleId": "nav",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "nav_paid_pack_and_cash_shop_cta_zone",
+      "panel": "global_paid_overlays",
+      "rect": [120, 1200, 1320, 2900],
+      "states": ["autoloop_hub"],
+      "reason": "P0 global interrupts MUST dismiss Cash Shop / First Top-Up / Milestone Pack strictly via close X or key:back — NEVER tap purchase CTAs"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "nav_dismisses_milestone_cash_pack_and_first_topup_via_close_x_only",
+      "description": "Global interrupts dismiss modal_milestone_pack_close_x and modal_first_topup_close_x strictly via top-right close X (>500px clear of paid CTA zone) and land cleanly on City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "nav",
+          "maxCycles": 1,
+          "maxRounds": 14
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        { "event": "recovery", "reason": "dismiss_milestone_cash_pack" },
+        { "event": "recovery", "reason": "dismiss_first_topup_modal_x" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xFEFEFE", "offsets": "-16|-16|0xFEFEFE,16|-16|0xFEFEFE,-16|16|0xFEFEFE,16|16|0xFEFEFE,-1005|104|0xC45C5C,-1005|80|0xFFF1D1,-996|131|0xCF8F20,-96|680|0xD54C3E", "x": 1220, "y": 630 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xECD0D0", "offsets": "0|-42|0x413D2F,-24|6|0xFEFEFE,-24|-42|0xFEFEFE,22|-36|0xFEFEFE,22|6|0xFEFEFE,6|-22|0xFEFEFE", "x": 1270, "y": 165 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nav_escapes_cash_shop_via_key_back_with_zero_screen_taps",
+      "description": "P0 zero-spend guard: When Cash Shop (modal_cash_shop_header) is open, common_nav global interrupt escapes strictly via Android key:back (escape_cash_shop_key_back) with 0 screen taps.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "nav",
+          "maxCycles": 1,
+          "maxRounds": 12
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 1,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        { "event": "recovery", "reason": "escape_cash_shop_key_back" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xC01E25", "offsets": "-64|62|0xECDAB0,-126|-38|0xC29E67,0|62|0x0B1B3F,126|36|0xC53A43,-64|0|0xDABD80", "x": 720, "y": 100 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nav_network_reconnect_and_world_to_city_homing",
+      "description": "Global interrupt taps modal_network_reconnect_right -> lands on World Map HUD (hud_city_btn) -> homes cleanly back to City HUD (hud_world_btn).",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "nav",
+          "maxCycles": 1,
+          "maxRounds": 14
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        { "event": "recovery", "reason": "tap_network_reconnect_right" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x4FA5FC", "offsets": "128|0|0x13181E,-128|-31|0xCDCECF,64|-10|0x27527F,-64|0|0x3671AE,32|-31|0xFEFEFE,-128|31|0x4FA5FC,0|-180|0xC0D0E8,0|80|0x919CB3", "x": 1040, "y": 1930 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1305, "y": 3045 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

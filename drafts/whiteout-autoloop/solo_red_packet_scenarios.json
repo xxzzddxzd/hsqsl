@@ -1,0 +1,122 @@
+{
+  "moduleId": "red_packet",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "red_packet_send_paid_tab_bottom",
+      "panel": "ui_panel_chat",
+      "rect": [40, 2960, 420, 3180],
+      "states": ["loop_red_packet_claim"],
+      "reason": "Never tap paid/send controls in Alliance Chat; claim FREE red packets only"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "red_packet_happy_path_open_chat_claim_and_return_city",
+      "description": "City HUD signal_hud_red_packet opens Alliance Chat -> taps chat_red_packet_card -> taps FREE btn_red_packet_open_orange -> closes modal_red_packet_close_x -> closes chat via btn_chat_close_x -> returns to City HUD with red_packet_done (claimed=true).",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 22
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 6,
+      "expectContainsState": ["autoloop_hub", "loop_red_packet_enter", "loop_red_packet_claim", "loop_red_packet_exit"],
+      "expectContainsTrace": ["daily_red_packet_open_chat", "daily_red_packet_tap_card", "daily_red_packet_claimed", "red_packet_done"],
+      "expectTraceFieldEquals": [
+        { "event": "red_packet_done", "field": "claimed", "equals": true },
+        { "event": "red_packet_done", "field": "reason", "equals": "red_packet_claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xEFAF23", "offsets": "43|46|0x273751,-43|-46|0xF8FFFE,-43|12|0x92928E,-11|23|0xB6351E,0|-35|0xE97158", "x": 1230, "y": 2830 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x2E87C6", "offsets": "55|-10|0xD4F4F5,33|20|0x00315F,-33|-20|0x1E6BA1,44|10|0x8CC6F6,-33|20|0x1E6BA1,-11|-20|0x1E6BA1,-11|20|0x1E6BA1,22|-20|0x00315F", "x": 1270, "y": 150 },
+            { "mainColor": "0xF24216", "offsets": "78|-20|0xFFE48D,-78|82|0x481709,78|123|0xF07D3C,20|61|0x962A0D,-20|-41|0xB2AB7C", "x": 1025, "y": 2655 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF06A4B", "offsets": "-107|134|0xC85533,-53|27|0xFFFFFF,107|134|0xC05F43,107|-80|0xFC9464,53|27|0x2D1511", "x": 720, "y": 2100 },
+            { "mainColor": "0xFFBF19", "offsets": "-39|-56|0xFBF8D6,20|-56|0x9B5D33,29|-18|0xC4A788,-29|-28|0xE6853E,-20|-47|0xFFEB42", "x": 1235, "y": 850 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xFFBF19", "offsets": "-39|-56|0xFBF8D6,20|-56|0x9B5D33,29|-18|0xC4A788,-29|-28|0xE6853E,-20|-47|0xFFEB42", "x": 1235, "y": 850 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x2E87C6", "offsets": "55|-10|0xD4F4F5,33|20|0x00315F,-33|-20|0x1E6BA1,44|10|0x8CC6F6,-33|20|0x1E6BA1,-11|-20|0x1E6BA1,-11|20|0x1E6BA1,22|-20|0x00315F", "x": 1270, "y": 150 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "red_packet_chat_empty_standby_closes_cleanly_with_backoff",
+      "description": "When Alliance Chat opens with no unclaimed red-packet card, waits 3 scan ticks -> closes chat cleanly via btn_chat_close_x -> emits red_packet_done (reason='red_packet_standby', claimed=false) and red_packet_empty_visit_backoff.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 22
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub", "loop_red_packet_enter", "loop_red_packet_claim", "loop_red_packet_exit"],
+      "expectContainsTrace": ["daily_red_packet_open_chat", "red_packet_done", "red_packet_empty_visit_backoff"],
+      "expectTraceFieldEquals": [
+        { "event": "red_packet_done", "field": "claimed", "equals": false },
+        { "event": "red_packet_done", "field": "reason", "equals": "red_packet_standby" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xEFAF23", "offsets": "43|46|0x273751,-43|-46|0xF8FFFE,-43|12|0x92928E,-11|23|0xB6351E,0|-35|0xE97158", "x": 1230, "y": 2830 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x2E87C6", "offsets": "55|-10|0xD4F4F5,33|20|0x00315F,-33|-20|0x1E6BA1,44|10|0x8CC6F6,-33|20|0x1E6BA1,-11|-20|0x1E6BA1,-11|20|0x1E6BA1,22|-20|0x00315F", "x": 1270, "y": 150 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

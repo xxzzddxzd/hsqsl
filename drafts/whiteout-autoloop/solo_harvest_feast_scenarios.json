@@ -1,0 +1,135 @@
+{
+  "moduleId": "harvest_feast",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "harvest_feast_paid_pass_right_columns",
+      "panel": "ui_panel_harvest_feast",
+      "rect": [740, 1440, 1360, 3120],
+      "states": ["loop_harvest_feast_claim"],
+      "reason": "P0 paid middle/right pass columns in 美食大集结 must NEVER be tapped"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "harvest_feast_happy_path_use_all_free_pass_glow_and_exit",
+      "description": "City HUD signal_hud_harvest_feast_red opens 丰收与欢宴 -> taps FREE 全部使用 -> claims FREE left-column harvest_feast_pass_free_glow (>250px left of paid columns!) -> exits via btn_harvest_feast_back to City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 20
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_harvest_feast_enter", "loop_harvest_feast_claim", "loop_harvest_feast_exit"],
+      "expectContainsTrace": ["daily_harvest_feast_use_all", "daily_harvest_feast_free_claim", "daily_harvest_feast_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_harvest_feast_done", "field": "usedAll", "equals": true },
+        { "event": "daily_harvest_feast_done", "field": "claimed", "equals": 1 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFC8B1F", "offsets": "54|26|0x492316,-9|26|0xD53931,-18|-4|0xE8C442,65|-44|0xFF1E1F", "x": 1300, "y": 700 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xB03F35", "offsets": "172|-24|0xFFFFFF,69|24|0xBDAAA8,-103|-32|0x90745F,-68|32|0xCE5543,172|16|0x362819", "x": 350, "y": 210 },
+            { "mainColor": "0xF33B35", "offsets": "-105|124|0xFBFBFB,-15|124|0x92908C,-105|15|0xD5A95E,-45|31|0x34190C,-60|93|0xB14E14", "x": 150, "y": 2390 },
+            { "mainColor": "0xC67D2E", "offsets": "-72|-37|0xFFF5DF,-12|-74|0xE1B992,24|-9|0x642F0E,-48|-74|0x85532F,-72|0|0xD6924B", "x": 85, "y": 210 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xB03F35", "offsets": "172|-24|0xFFFFFF,69|24|0xBDAAA8,-103|-32|0x90745F,-68|32|0xCE5543,172|16|0x362819", "x": 350, "y": 210 },
+            { "mainColor": "0xE17922", "offsets": "-80|22|0x5AA8EC,80|7|0xFFFF9E,40|22|0x2A5899,-40|-3|0x84501F,-80|7|0xFDB957", "x": 400, "y": 1900 },
+            { "mainColor": "0xC67D2E", "offsets": "-72|-37|0xFFF5DF,-12|-74|0xE1B992,24|-9|0x642F0E,-48|-74|0x85532F,-72|0|0xD6924B", "x": 85, "y": 210 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xB03F35", "offsets": "172|-24|0xFFFFFF,69|24|0xBDAAA8,-103|-32|0x90745F,-68|32|0xCE5543,172|16|0x362819", "x": 350, "y": 210 },
+            { "mainColor": "0xC67D2E", "offsets": "-72|-37|0xFFF5DF,-12|-74|0xE1B992,24|-9|0x642F0E,-48|-74|0x85532F,-72|0|0xD6924B", "x": 85, "y": 210 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "harvest_feast_commissions_tab_free_claim_and_standby_exit",
+      "description": "Inside 丰收与欢宴, taps 委托 sub-tab red dot -> claims FREE green commission (btn_hf_commission_claim_green) -> backs out cleanly to City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 20
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_harvest_feast_enter", "loop_harvest_feast_claim", "loop_harvest_feast_exit"],
+      "expectContainsTrace": ["daily_harvest_feast_open_commissions", "daily_harvest_feast_commission_claim", "daily_harvest_feast_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_harvest_feast_done", "field": "claimed", "equals": 1 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFC8B1F", "offsets": "54|26|0x492316,-9|26|0xD53931,-18|-4|0xE8C442,65|-44|0xFF1E1F", "x": 1300, "y": 700 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xB03F35", "offsets": "172|-24|0xFFFFFF,69|24|0xBDAAA8,-103|-32|0x90745F,-68|32|0xCE5543,172|16|0x362819", "x": 350, "y": 210 },
+            { "mainColor": "0xFF1E1F", "offsets": "-44|39|0xAAC7E7,-44|-24|0xFFFFD8,14|0|0xE8A68B,7|-24|0xDA382A,-8|0|0xD5150D", "x": 1370, "y": 550 },
+            { "mainColor": "0xC67D2E", "offsets": "-72|-37|0xFFF5DF,-12|-74|0xE1B992,24|-9|0x642F0E,-48|-74|0x85532F,-72|0|0xD6924B", "x": 85, "y": 210 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xB03F35", "offsets": "172|-24|0xFFFFFF,69|24|0xBDAAA8,-103|-32|0x90745F,-68|32|0xCE5543,172|16|0x362819", "x": 350, "y": 210 },
+            { "mainColor": "0x25B756", "offsets": "50|53|0xFAFAFA,0|43|0x0D1D11,-25|43|0xA8A8A8,-100|-11|0x25B756,75|75|0x0F912E", "x": 1180, "y": 1350 },
+            { "mainColor": "0xC67D2E", "offsets": "-72|-37|0xFFF5DF,-12|-74|0xE1B992,24|-9|0x642F0E,-48|-74|0x85532F,-72|0|0xD6924B", "x": 85, "y": 210 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xB03F35", "offsets": "172|-24|0xFFFFFF,69|24|0xBDAAA8,-103|-32|0x90745F,-68|32|0xCE5543,172|16|0x362819", "x": 350, "y": 210 },
+            { "mainColor": "0xC67D2E", "offsets": "-72|-37|0xFFF5DF,-12|-74|0xE1B992,24|-9|0x642F0E,-48|-74|0x85532F,-72|0|0xD6924B", "x": 85, "y": 210 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

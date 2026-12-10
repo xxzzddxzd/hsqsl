@@ -1,0 +1,181 @@
+{
+  "moduleId": "furnace",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "furnace_instant_finish_diamond_bottom",
+      "panel": "ui_panel_building_upgrade",
+      "rect": [46, 2951, 714, 3154],
+      "states": ["loop_furnace_open", "loop_furnace_act"],
+      "reason": "P0 yellow diamond Instant Finish (立即完成) on building upgrade sheet"
+    },
+    {
+      "name": "furnace_radial_instant_diamond",
+      "panel": "city_building_radial",
+      "rect": [460, 2060, 720, 2260],
+      "states": ["loop_furnace_open", "loop_furnace_act"],
+      "reason": "P0 yellow diamond Instant Finish radial button"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "furnace_happy_path_quick_queue_idle_upgrade_and_free_alliance_help",
+      "description": "City HUD opens Left Quick-Queue -> Builder 1 IDLE jump -> Furnace drawer Upgrade -> taps strictly FREE blue 升级 (>350px clear of bottom-left yellow diamond 立即完成!) -> taps free Alliance Help bubble -> returns cleanly to autoloop_hub.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "furnace",
+          "maxCycles": 1,
+          "maxRounds": 22
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 6,
+      "expectContainsState": ["autoloop_hub", "loop_furnace_open", "loop_furnace_act"],
+      "expectContainsTrace": ["furnace_climb_qq_idle_route_furnace", "city_ops_furnace_upgrade_open", "furnace_climb_done"],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "btn_instant_finish_diamond_bottom" },
+        { "event": "action", "label": "btn_building_radial_instant_diamond" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x4670AD", "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB", "x": 33, "y": 1452 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 155, "y": 880 },
+            { "mainColor": "0xFF1E1F", "offsets": "-56|49|0x42BBF6,0|68|0x0B2D45,-19|29|0xFEFFFF,-38|-10|0x357E9F,18|-10|0xA5262B", "x": 812, "y": 1136 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0762CC", "offsets": "-29|-63|0xFEFEFE,116|-72|0x4FA5FC,29|-54|0x393B40,-116|0|0x0762CD,29|-27|0xBBBCBF", "x": 1237, "y": 2110 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x53A7FC", "offsets": "-149|-8|0x98DCFE,-37|16|0x28313A,149|56|0x4FA5FC,37|56|0x3F83CA,0|40|0x656565", "x": 1070, "y": 3015 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x168DFF", "offsets": "96|-102|0xF9FFFF,16|-51|0x9C4430,64|-17|0xE4977A,64|-85|0x25456A,0|-102|0xADCCFF", "x": 720, "y": 1000 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "furnace_builder_busy_policy_denied_speedup_backs_off_cleanly",
+      "description": "Quick-Queue shows Builder 1 actively building (progress bar green + busy go) while speedup.build is denied in gmide.economy.json -> emits furnace_climb_speedup_policy_skipped, closes Quick-Queue cleanly, and arms construction_busy cooldown with 0 speedup/diamond taps.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "furnace",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub", "loop_furnace_open"],
+      "expectContainsTrace": ["furnace_climb_speedup_policy_skipped", "furnace_climb_done"],
+      "expectTraceFieldEquals": [
+        { "event": "furnace_climb_done", "field": "reason", "equals": "quick_queue_builder1_busy" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x4670AD", "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB", "x": 33, "y": 1452 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 155, "y": 880 },
+            { "mainColor": "0x16B43B", "offsets": "-80|-19|0xFFFFFF,-80|19|0x3F7ED3,-40|25|0x3A4968,26|19|0x16B43B,26|-6|0x16B43B,-40|-19|0x4882D3,0|19|0x16B43B", "x": 145, "y": 1115 },
+            { "mainColor": "0x47C2F7", "offsets": "22|15|0x071C30,-22|-24|0xFFFFFF,15|-32|0x2C84A2,-36|15|0x165177,-7|-32|0xAFCDDA", "x": 812, "y": 1136 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "furnace_zero_spend_dismisses_stale_diamond_radial_safely",
+      "description": "Resuming on a stale building radial showing btn_building_radial_instant_diamond NEVER taps the diamond button; dismisses onto empty left margin and exits cleanly.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "furnace",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 4,
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "btn_building_radial_instant_diamond" },
+        { "event": "action", "label": "btn_instant_finish_diamond_bottom" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x4888D0", "offsets": "8|12|0x79C1EE,-14|23|0x5375AE,22|-7|0x6A8ED3,4|-3|0x426FC6,4|12|0x61A4DC,22|23|0x698DD3", "x": 590, "y": 2160 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x4670AD", "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB", "x": 33, "y": 1452 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 155, "y": 880 },
+            { "mainColor": "0x16B43B", "offsets": "-80|-19|0xFFFFFF,-80|19|0x3F7ED3,-40|25|0x3A4968,26|19|0x16B43B,26|-6|0x16B43B,-40|-19|0x4882D3,0|19|0x16B43B", "x": 145, "y": 1115 },
+            { "mainColor": "0x47C2F7", "offsets": "22|15|0x071C30,-22|-24|0xFFFFFF,15|-32|0x2C84A2,-36|15|0x165177,-7|-32|0xAFCDDA", "x": 812, "y": 1136 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

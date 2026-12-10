@@ -553,6 +553,9 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         waitTicks = 0,
+        allianceOpened = false,
+        reenterRetries = 0,
+        cityHudWaitTicks = 0,
         exitTicks = 0,
         exitLoops = 0,
         welcomeJoinTapped = false,
@@ -601,6 +604,9 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.waitTicks = 0
+        st.allianceOpened = false
+        st.reenterRetries = 0
+        st.cityHudWaitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
         st.welcomeJoinTapped = false
@@ -744,12 +750,15 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true })) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.cityHudWaitTicks = 0
+            st.allianceOpened = true
             return sAction
         end
 
         if anchors.hud_btn_alliance and r.tapAnchor("hud_btn_alliance", { quiet = true, afterMs = delay + 600 }) then
             st.enterMisses = 0
             st.waitTicks = 0
+            st.cityHudWaitTicks = 0
             r.trace("feature_unlocked", { feature = "alliance" })
             return sAction
         end
@@ -796,6 +805,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         -- 0. Resource shortage popup inside Alliance Tech donation (`获取更多`): close cleanly & stop donating!
         if st.techOpened and not st.shopOpened and anchors.modal_get_more_header
             and r.exists("modal_get_more_header", { quiet = true }) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             tracker.needResourceRefill = true
             st.techModalShortReason = "resource_shortage"
             if anchors.modal_get_more_close_x
@@ -812,6 +823,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             local dpx, dpy, dm = r.find("btn_alliance_tech_donate_blue", { quiet = true })
             local devW = select(1, getDevScreenSize())
             if dpx and dpx >= math.floor(devW * 0.50) then
+                st.allianceOpened = true
+                st.cityHudWaitTicks = 0
                 openSubflow(r, "alliance:tech", { source = "donate_modal" })
                 st.techChecked = true
                 st.techOpened = true
@@ -901,6 +914,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 1b. Inside `联盟领地` / `联盟仓库` (`allianceterritory`): check daily free Warehouse claim (`{ commit = true }`)!
         if M.isWarehouseModalOpen(r, anchors) or M.isTerritoryScreen(r, anchors) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             openSubflow(r, "alliance:warehouse", {})
             st.warehouseChecked = true
             st.territoryOpened = true
@@ -950,6 +965,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 2. Inside `联盟宝箱` (Alliance Chests): claim FREE green `一键领取` / `领取` across BOTH `战利品宝箱` & `盟友赠礼` tabs!
         if nav.isAllianceChestScreen(r, anchors) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             openSubflow(r, "alliance:chest", {})
             st.chestChecked = true
             st.chestOpened = true
@@ -1016,6 +1033,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
             or select(1, sharedShop.isConfirmModalOpen(r, anchors))
             or (st.shopOpened and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
         if onAllianceShopCtx then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             openSubflow(r, "alliance:shop", {})
             st.shopChecked = true
             st.shopOpened = true
@@ -1127,6 +1146,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 3. Inside `联盟科技`: open recommended green-thumb tech first, else fall back to unmaxed golden node (`alliance_tech_node_donatable`)!
         if nav.isAllianceTechScreen(r, anchors) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             openSubflow(r, "alliance:tech", {})
             st.techChecked = true
             st.techOpened = true
@@ -1180,6 +1201,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 4. Inside `联盟互助`: tap FREE green `全部帮助` ONLY!
         if nav.isAllianceHelpScreen(r, anchors) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             openSubflow(r, "alliance:help", {})
             st.helpChecked = true
             st.helpOpened = true
@@ -1221,6 +1244,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
 
         -- 5. On Alliance Main Hub: independently gate all 5 subflows via Wave 50 `rt.shouldRun(...)`!
         if isOnAllianceHub(r, anchors) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             -- Guard against slow Hub->Tech screen transition (`mumu1_001912` race where `r=36` re-tapped Help tile)
             if st.techEnteringTicks > 0 and st.techEnteringTicks < 2 then
                 st.techEnteringTicks = st.techEnteringTicks + 1
@@ -1409,6 +1434,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         -- 5b. Lv.7 first-time `加入联盟` welcome modal -> tap FREE right-side blue `加入联盟` (NEVER left yellow `建立联盟`!)
         if anchors.modal_alliance_welcome_banner
             and r.exists("modal_alliance_welcome_banner", { quiet = true }) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             if not st.welcomeJoinTapped
                 and r.tapAnchor("modal_alliance_welcome_banner", { quiet = true, afterMs = delay + 900 }) then
                 st.welcomeJoinTapped = true
@@ -1424,6 +1451,8 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         -- 6. On Join Alliance screen (`加入联盟`): auto-apply via `stepUnalliedAutoApply` (ZERO diamonds, >= 30m cooldown!)
         if anchors.alliance_join_screen_marker
             and r.exists("alliance_join_screen_marker", { quiet = true }) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             if autoJoinOpen and not st.joinTapped then
                 local applyStatus = M.stepUnalliedAutoApply(r, anchors, tracker, st, {
                     summary = summary,
@@ -1447,12 +1476,16 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         -- 7. Close lingering Tech modal at 0/25 attempts
         if st.techOpened and anchors.modal_upgrade_close_x
             and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 400 }) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             st.waitTicks = 0
             return
         end
 
         if opts.allianceHelpAnchor and anchors[opts.allianceHelpAnchor]
             and r.tapAnchor(opts.allianceHelpAnchor, { quiet = true, afterMs = delay + 500 }) then
+            st.allianceOpened = true
+            st.cityHudWaitTicks = 0
             if summary then
                 summary.allianceStatus = "helped"
             end
@@ -1462,6 +1495,35 @@ function M.registerAllianceFlow(rt, tracker, anchors, opts)
         end
 
         st.waitTicks = st.waitTicks + 1
+        -- Wave 56.110 (Ops Wave 75 / mumu2_20261210_071707_4293): If a global interrupt (e.g. milestone cash pack)
+        -- dismissed back to City HUD before any Alliance panel opened (`not st.allianceOpened`), bounce cleanly
+        -- back to `sEnter` after 2 consecutive City-HUD wait ticks (bounded to `reenterRetries < 2`) so
+        -- `loop_alliance_enter` re-taps `hud_btn_alliance` instead of suffering a fake empty visit!
+        if not st.allianceOpened and nav.isInCity(r, anchors) then
+            st.cityHudWaitTicks = st.cityHudWaitTicks + 1
+            if st.cityHudWaitTicks >= 2 then
+                if st.reenterRetries < 2 then
+                    st.reenterRetries = st.reenterRetries + 1
+                    r.trace("alliance_reenter_after_interrupt", {
+                        retries = st.reenterRetries,
+                        waitTicks = st.waitTicks,
+                    })
+                    st.waitTicks = 0
+                    st.cityHudWaitTicks = 0
+                    st.enterMisses = 0
+                    r.resetStagnation()
+                    return sEnter
+                end
+                if summary and summary.allianceStatus == "skipped" then
+                    summary.allianceStatus = "visited"
+                end
+                r.trace("daily_alliance_status", { status = "visited", reenterExhausted = true })
+                st.exitTicks = 0
+                return sExit
+            end
+        else
+            st.cityHudWaitTicks = 0
+        end
         r.heartbeat("daily_alliance_wait")
         -- Wave 56.99 (Ops Wave 64 / mumu2 1d64 & 242c): If `alliance:warehouse` opened Territory (`st.territoryOpened`)
         -- and Territory/Warehouse markers fail to match within 6 wait ticks, ALWAYS persist 12h `alliance_warehouse_ts`

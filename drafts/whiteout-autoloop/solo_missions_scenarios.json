@@ -1,0 +1,141 @@
+{
+  "moduleId": "missions",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "missions_diamond_instant_yellow",
+      "panel": "ui_panel_missions",
+      "rect": [500, 1800, 940, 2100],
+      "states": ["loop_missions_claim"],
+      "reason": "P0 yellow diamond spend must never be tapped inside Daily Missions"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "missions_happy_path_daily_claim_all_and_growth_tab_claim",
+      "description": "City HUD signal_hud_missions_badge opens Daily Missions -> taps green 一键领取 (btn_missions_claim_all_green) -> probes 成长任务 tab -> claims Growth green reward (btn_mission_claim_green) -> exits cleanly to City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 22
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 6,
+      "expectContainsState": ["autoloop_hub", "loop_missions_enter", "loop_missions_claim", "loop_missions_exit"],
+      "expectContainsTrace": ["daily_mission_claimed", "daily_missions_switch_growth", "growth_mission_claimed", "growth_missions_done"],
+      "expectTraceFieldEquals": [
+        { "event": "growth_missions_done", "field": "claimed", "equals": 2 },
+        { "event": "growth_missions_done", "field": "reason", "equals": "claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFD3939", "offsets": "31|22|0xB1C8ED,13|22|0x1D4B7B,26|-4|0x9B111F,26|18|0x517CBD,-5|15|0xDAB99A", "x": 125, "y": 2710 },
+            { "mainColor": "0xBF5708", "offsets": "76|0|0xF7F3CD,76|67|0x4070AA,9|42|0xDDA06D,0|67|0xAAC3E9,76|17|0x55403A", "x": 85, "y": 2755 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C1", "offsets": "107|-18|0xFFFFFF,-107|17|0x1D3250,53|-26|0x405D88,-53|-35|0xE5E6E7,53|25|0x4D6D9D", "x": 720, "y": 640 },
+            { "mainColor": "0x5F84BC", "offsets": "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC", "x": 1050, "y": 2650 },
+            { "mainColor": "0x26B857", "offsets": "213|32|0xBDD2EE,-213|-96|0x86F84E,-160|16|0x04851C,107|-96|0x25B756,-53|-96|0x25B756,213|-96|0x27B857,107|16|0x05851C", "x": 720, "y": 2460 },
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 1375, "y": 600 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C1", "offsets": "107|-18|0xFFFFFF,-107|17|0x1D3250,53|-26|0x405D88,-53|-35|0xE5E6E7,53|25|0x4D6D9D", "x": 720, "y": 640 },
+            { "mainColor": "0x5F84BC", "offsets": "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC", "x": 1050, "y": 2650 },
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 1375, "y": 600 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C1", "offsets": "107|-18|0xFFFFFF,-107|17|0x1D3250,53|-26|0x405D88,-53|-35|0xE5E6E7,53|25|0x4D6D9D", "x": 720, "y": 640 },
+            { "mainColor": "0x3F6398", "offsets": "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9", "x": 1170, "y": 2615 },
+            { "mainColor": "0x25B756", "offsets": "-50|26|0xE3E3E3,49|35|0x102C18,-25|60|0x6C6E6C,24|43|0xA6A6A6,0|26|0x197A39", "x": 1180, "y": 1650 },
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 1375, "y": 600 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C1", "offsets": "107|-18|0xFFFFFF,-107|17|0x1D3250,53|-26|0x405D88,-53|-35|0xE5E6E7,53|25|0x4D6D9D", "x": 720, "y": 640 },
+            { "mainColor": "0x3F6398", "offsets": "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9", "x": 1170, "y": 2615 },
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 1375, "y": 600 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missions_already_claimed_arms_empty_backoff_and_exits_cleanly",
+      "description": "When Daily & Growth tabs have 0 claimable green buttons, missions absorbs settle ticks, probes Growth tab, emits growth_missions_done (claimed=0, reason='all_already_claimed'), and returns to City HUD cleanly.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 22
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_missions_enter", "loop_missions_claim", "loop_missions_exit"],
+      "expectContainsTrace": ["growth_missions_done"],
+      "expectTraceFieldEquals": [
+        { "event": "growth_missions_done", "field": "claimed", "equals": 0 },
+        { "event": "growth_missions_done", "field": "reason", "equals": "all_already_claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFD3939", "offsets": "31|22|0xB1C8ED,13|22|0x1D4B7B,26|-4|0x9B111F,26|18|0x517CBD,-5|15|0xDAB99A", "x": 125, "y": 2710 },
+            { "mainColor": "0xBF5708", "offsets": "76|0|0xF7F3CD,76|67|0x4070AA,9|42|0xDDA06D,0|67|0xAAC3E9,76|17|0x55403A", "x": 85, "y": 2755 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C1", "offsets": "107|-18|0xFFFFFF,-107|17|0x1D3250,53|-26|0x405D88,-53|-35|0xE5E6E7,53|25|0x4D6D9D", "x": 720, "y": 640 },
+            { "mainColor": "0x5F84BC", "offsets": "136|-56|0xC8DBFC,55|-40|0x91ACD8,-81|-56|0xC7DBFB,109|-16|0xAEC5E7,-81|8|0xD5E7FC", "x": 1050, "y": 2650 },
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 1375, "y": 600 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C1", "offsets": "107|-18|0xFFFFFF,-107|17|0x1D3250,53|-26|0x405D88,-53|-35|0xE5E6E7,53|25|0x4D6D9D", "x": 720, "y": 640 },
+            { "mainColor": "0x3F6398", "offsets": "-82|32|0xBDD7F0,81|32|0x708EB8,27|32|0x8BA6C8,-28|32|0x5373A2,108|24|0xA0BCD9", "x": 1170, "y": 2615 },
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 1375, "y": 600 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

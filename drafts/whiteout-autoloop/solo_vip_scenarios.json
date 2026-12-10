@@ -1,0 +1,145 @@
+{
+  "moduleId": "vip",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "vip_paid_pack_buy_us_dollar",
+      "panel": "ui_panel_vip",
+      "rect": [860, 2240, 1360, 2460],
+      "states": ["loop_vip_claim", "loop_vip_exit"],
+      "reason": "P0 VIP paid US$ pack button must NEVER be tapped"
+    },
+    {
+      "name": "vip_diamond_buy_points_yellow",
+      "panel": "ui_panel_vip",
+      "rect": [500, 1480, 940, 1780],
+      "states": ["loop_vip_claim"],
+      "reason": "P0 VIP diamond buy points button must NEVER be tapped"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "vip_happy_path_claims_daily_points_and_free_chest_then_exits",
+      "description": "City HUD signal_hud_vip_red opens VIP -> dismisses login-days popup -> claims FREE daily VIP points (btn_vip_daily_points_red) + FREE VIP chest (btn_vip_daily_free_chest_green) -> dismisses reward banner via safe bottom-left margin -> exits via < arrow to City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 22
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 6,
+      "expectContainsState": ["autoloop_hub", "loop_vip_enter", "loop_vip_claim", "loop_vip_exit"],
+      "expectContainsTrace": ["recovery", "daily_vip_claimed", "daily_vip_dismiss_reward_banner", "daily_vip_done", "vip_daily_claimed_cooldown"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_vip_done", "field": "claimed", "equals": 2 },
+        { "event": "daily_vip_done", "field": "pointsClaimed", "equals": true },
+        { "event": "daily_vip_done", "field": "freeChestClaimed", "equals": true }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0xFF1E1F", "offsets": "-31|-20|0x79A7ED,0|15|0xA75A7F,19|5|0xD2170D,-31|20|0x6289C1,13|-10|0xEA1815", "x": 1110, "y": 170 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x42D3F2", "offsets": "56|14|0x44546D,7|42|0xECFFFF,28|35|0x438EA8,0|42|0x9CECFD,7|7|0x3FB6D2,42|42|0x63DAF4", "x": 1268, "y": 592 },
+            { "mainColor": "0x0673E8", "offsets": "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9", "x": 1260, "y": 440 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x0673E8", "offsets": "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9", "x": 1260, "y": 440 },
+            { "mainColor": "0xF1521E", "offsets": "-30|-16|0x1885C5,-60|48|0xFEF0D8,60|-8|0xFF1E1F,30|8|0x743405,-30|24|0xC7350A,0|8|0xCAA154,-60|-16|0x174798", "x": 1260, "y": 590 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x0673E8", "offsets": "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9", "x": 1260, "y": 440 },
+            { "mainColor": "0x3593FE", "offsets": "72|68|0x05851B,36|39|0xFFFFFF,-55|58|0x25B756,-73|-10|0x3B9AFE,72|-10|0x328EFF,36|-10|0x3392FF,-37|0|0x3796FE,-73|19|0x3B98FE", "x": 1135, "y": 1570 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x222D40", "offsets": "-149|11|0xD0D0CD,112|-24|0x7B7B7A,-75|-18|0x4A4A4A,37|-18|0xA2A2A1,75|5|0x626261", "x": 720, "y": 2368 },
+            { "mainColor": "0x0673E8", "offsets": "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9", "x": 1260, "y": 440 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x0673E8", "offsets": "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9", "x": 1260, "y": 440 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vip_already_claimed_and_paid_only_backs_out_zero_spend",
+      "description": "When VIP screen has already claimed daily points & free chest (no free buttons left, paid US$9.99 hazard zone active), loop_vip_claim emits daily_vip_done (claimed=0, reason='already_claimed') and exits cleanly via < arrow with 0 spend.",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 16
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub", "loop_vip_enter", "loop_vip_claim", "loop_vip_exit"],
+      "expectContainsTrace": ["daily_vip_done", "vip_empty_visit_backoff"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_vip_done", "field": "claimed", "equals": 0 },
+        { "event": "daily_vip_done", "field": "reason", "equals": "already_claimed" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "daily_vip_claimed" },
+        { "event": "action", "label": "btn_vip_daily_free_chest_green" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0xFF1E1F", "offsets": "-31|-20|0x79A7ED,0|15|0xA75A7F,19|5|0xD2170D,-31|20|0x6289C1,13|-10|0xEA1815", "x": 1110, "y": 170 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x0673E8", "offsets": "-85|-111|0x9AE2FD,29|-97|0x51A6FC,-71|-28|0x377ED3,-28|-69|0xFFFFFF,29|0|0x084A9D,-28|-28|0x2963BD,-56|0|0x0B76E9", "x": 1260, "y": 440 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    }
+  ]
+}

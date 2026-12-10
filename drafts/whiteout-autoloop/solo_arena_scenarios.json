@@ -1,0 +1,218 @@
+{
+  "moduleId": "arena",
+  "screenWidth": 1440,
+  "screenHeight": 3200,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "arena_shop_btn_top_right",
+      "panel": "ui_panel_arena_arenamainpanel",
+      "rect": [1210, 220, 1410, 440],
+      "states": ["loop_arena_hub"],
+      "reason": "P0 Arena Shop button top-right must NEVER be tapped"
+    },
+    {
+      "name": "arena_buy_attempts_diamond_yellow",
+      "panel": "ui_panel_arena_arenachallengepopuppanel",
+      "rect": [500, 1800, 940, 2100],
+      "states": ["loop_arena_hub", "loop_arena_pick"],
+      "reason": "P0 diamond buy-attempts modal must NEVER be confirmed"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "arena_happy_path_qq_daily_free_challenge_victory_and_exit",
+      "description": "City HUD opens Quick-Queue -> switches to Tab 3 日常 -> taps quick_queue_arena_go_red -> taps Challenge -> picks weakest Row-5 opponent -> Quick Deploy + Fight -> dismisses Victory overlay cleanly back to City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "arena",
+          "maxCycles": 1,
+          "maxRounds": 28,
+          "maxArenaBattles": 1
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 8,
+      "expectMaxTaps": 11,
+      "expectContainsState": ["autoloop_hub", "loop_arena_enter", "loop_arena_hub", "loop_arena_pick", "loop_arena_combat", "loop_arena_exit"],
+      "expectContainsTrace": ["arena_enter_qq_daily", "arena_pick_opponent", "arena_battle_start", "arena_done"],
+      "expectTraceFieldEquals": [
+        { "event": "arena_done", "field": "battles", "equals": 1 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x4670AD", "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB", "x": 33, "y": 1452 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 155, "y": 880 },
+            { "mainColor": "0xFF1E1F", "offsets": "-110|47|0x9FD1F4,-47|58|0x1F5288,-79|-23|0x333C5B,0|58|0x1D5791,-47|12|0x1F5288,15|-11|0xFF1E1F,0|-11|0xFF1E1F", "x": 820, "y": 870 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x5CA4DD", "offsets": "-152|-36|0x064C85,151|-36|0x4895D5,-76|36|0x0F224A,75|36|0x75B4E5,-152|36|0x1E5186,75|-36|0x4796D4,151|36|0x75B3E5", "x": 660, "y": 880 },
+            { "mainColor": "0x3D7FD4", "offsets": "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4", "x": 95, "y": 1100 },
+            { "mainColor": "0xFF1E1F", "offsets": "-59|39|0x4CC6F5,19|68|0x465372,-20|29|0xFFFFFF,-49|68|0x07101B,-10|68|0x2C90D3,-10|-10|0xE71713", "x": 815, "y": 1100 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 103, "y": 142 },
+            { "mainColor": "0xDE5E1B", "offsets": "-50|-49|0x9DB8C5,-21|-14|0x100706,-57|-14|0x696B89,-21|-35|0xECD79F,-28|0|0x622622,-36|-35|0x995C4F", "x": 515, "y": 370 },
+            { "mainColor": "0x4EA5FD", "offsets": "-44|78|0x18273B,178|91|0x4FA5FC,89|65|0x2D5F94,-178|-13|0x4FA5FC,0|52|0xFFFFFF", "x": 700, "y": 3055 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x557AB0", "offsets": "100|-26|0xFFFFFF,-75|-26|0x325183,50|-10|0x39598B,-25|6|0x5E86BC,-75|11|0x3F6195,75|16|0x3C5C8E,0|-21|0x4E70A4,25|-21|0x3E5F91,-100|-5|0x3D5D90,-25|-21|0x305183", "x": 720, "y": 745 },
+            { "mainColor": "0x4EA5FD", "offsets": "26|35|0x0C5DB1,44|-12|0xFBFBFB,-27|-46|0x98DBFE,-27|46|0x449EFA,0|-23|0x2978D1,35|-46|0x4FA4FB", "x": 1220, "y": 2120 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4999EB", "offsets": "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7", "x": 380, "y": 3040 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 1055, "y": 3040 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 1055, "y": 3040 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x75D0F2", "offsets": "-92|66|0x572E17,-92|-40|0xFDFFFF,37|-14|0x437CA0,-73|13|0xB1EAFA,55|66|0x4B3035", "x": 720, "y": 1715 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 103, "y": 142 },
+            { "mainColor": "0xDE5E1B", "offsets": "-50|-49|0x9DB8C5,-21|-14|0x100706,-57|-14|0x696B89,-21|-35|0xECD79F,-28|0|0x622622,-36|-35|0x995C4F", "x": 515, "y": 370 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arena_zero_spend_aborts_on_diamond_buy_attempts_modal",
+      "description": "P0 zero-spend guard: If diamond buy-attempts modal (btn_diamond_instant_yellow + modal_close_x_mid) appears inside Arena, dismisses via close X ONLY, emits arena_daily_done (dailyDone=true), and exits to City HUD with 0 diamond taps.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "arena",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_arena_hub", "loop_arena_exit"],
+      "expectContainsTrace": ["arena_challenge_open", "recovery", "arena_done"],
+      "expectTraceFieldEquals": [
+        { "event": "arena_done", "field": "battles", "equals": 0 }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "btn_diamond_instant_yellow" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 103, "y": 142 },
+            { "mainColor": "0xDE5E1B", "offsets": "-50|-49|0x9DB8C5,-21|-14|0x100706,-57|-14|0x696B89,-21|-35|0xECD79F,-28|0|0x622622,-36|-35|0x995C4F", "x": 515, "y": 370 },
+            { "mainColor": "0x4EA5FD", "offsets": "-44|78|0x18273B,178|91|0x4FA5FC,89|65|0x2D5F94,-178|-13|0x4FA5FC,0|52|0xFFFFFF", "x": 700, "y": 3055 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xFFB80E", "offsets": "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC", "x": 720, "y": 1950 },
+            { "mainColor": "0xC5DCFF", "offsets": "-20|-20|0xBCD1F4,20|20|0xC5DCFF,0|-15|0x6088C3,0|15|0x7B9BC9,-5|0|0xC5DDFF", "x": 1270, "y": 1280 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 103, "y": 142 },
+            { "mainColor": "0xDE5E1B", "offsets": "-50|-49|0x9DB8C5,-21|-14|0x100706,-57|-14|0x696B89,-21|-35|0xECD79F,-28|0|0x622622,-36|-35|0x995C4F", "x": 515, "y": 370 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arena_daily_done_when_qq_daily_row_has_no_red_dot",
+      "description": "Quick-Queue Tab 3 日常 shows Arena icon without red dot (0/5 free attempts left) -> marks arena_daily_done immediately, closes drawer, and exits cleanly with 0 battles.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "arena",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_arena_enter", "loop_arena_exit"],
+      "expectContainsTrace": ["arena_daily_done", "arena_done"],
+      "expectTraceFieldEquals": [
+        { "event": "arena_done", "field": "dailyDone", "equals": true },
+        { "event": "arena_done", "field": "battles", "equals": 0 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0x4670AD", "offsets": "-27|-32|0xFFFFFF,-32|21|0xA1B6D4,10|43|0x4E78B1,10|-43|0x4B76B0,-11|-21|0xDEE2EB", "x": 33, "y": 1452 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 155, "y": 880 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x295788", "offsets": "27|-38|0xFFFFFF,16|-38|0xA4ACBF,11|7|0x7587A4,32|-8|0x516991,0|-8|0xD1D5DE", "x": 920, "y": 1445 },
+            { "mainColor": "0x5CA4DD", "offsets": "-152|-36|0x064C85,151|-36|0x4895D5,-76|36|0x0F224A,75|36|0x75B4E5,-152|36|0x1E5186,75|-36|0x4796D4,151|36|0x75B3E5", "x": 660, "y": 880 },
+            { "mainColor": "0x3D7FD4", "offsets": "56|28|0xFDFDFF,74|-28|0x3A4968,18|47|0x4780D3,28|-28|0x4380D6,74|38|0x4B699A,74|0|0x4380D4", "x": 95, "y": 1100 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -2107,18 +2107,21 @@ M.DAILY = {
         tapOffset = { -165, -437 },
         attach = "top_left",
     },
-    -- Wave 56.83 (Ops Wave 48 / ISS-b206d631 / mumu1_checkin_03_login_gifts.png): Icon-agnostic golden bottom-rim glow
-    -- of ANY unclaimed FREE reward in the left `免费` column (`x=160..420`, `attach="top_left"` fixing 16:9 -320px drift,
-    -- >600px clear of `US$0.99` and `史诗` paid columns!). Verified 1/1 TP, 0/1,718 non-target FP (0.00% FP).
+    -- Wave 56.83 + Wave 56.110 (Ops Wave 75 / ISS-df2a8fe1 QA follow-up): Phase-invariant & icon-agnostic golden
+    -- outer right-rim glow of ANY unclaimed FREE reward in the left `免费` column (`x=160..420`, `attach="top_left"`,
+    -- `tapOffset={-85,48}` -> dead-center `x=280`, >480px clear of `史诗` and >755px clear of `US$0.99`!).
+    -- Extracted via `anchor_extract` across BOTH Day-3 glow phases (`issue_2871fb1520.png` + `qa_glow_phase_miss_7e0efffa25.png`);
+    -- Tier-2 full-corpus verified: 3/3 golden TP (Day-3 hit/miss at `(365,1612)` + Day-1 at `(365,1224)`, score=1.0),
+    -- 8/8 total TP across all monitor+golden login-gift frames, 0/2,316 non-target FP across 20:9/16:9/720p (0.00% FP).
     btn_login_gift_free_glow_16x9 = {
-        mainColor = "0xFEEC92",
-        offsets = "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648",
+        mainColor = "0xFFEC92",
+        offsets = "23|96|0x3C5978,11|-57|0x5A5E71,23|39|0x525D74,0|-19|0xFFF292,11|20|0x6D656E,23|77|0x485B75",
         region = { 160, 1140, 420, 2480 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, -81 },
+        tapOffset = { -85, 48 },
         capture = { 1440, 2560 },
         attach = "top_left",
     },

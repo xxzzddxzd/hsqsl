@@ -10,7 +10,7 @@
 ├── gmide.economy.json                 # Wave 46 声明式游戏经济与消耗品策略图谱（P0 现金/霜星/钻石永久硬锁 + 用户 Dashboard Tab 6 规则，打包时自动编译内嵌至 `_G.GM_ECONOMY_POLICY`）
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 35 个共享业务与基础模块（Lua 5.2.4）
-│   ├── common_anchors.lua             # 532 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；Wave 56.109 Ops Wave 74 / `ISS-df2a8fe1` `#147`：收紧 `prompt_hero_continue_blue`（`region={496,3080,944,3167}`, `capture={1440,3200}`, `attach="bottom"`, `strictRegion=true`, `minScore=0.95`, `fallback=false`，Tier-2 全语料实证 **0/1,917 FP** 根治 16:9 `登录好礼` Day-5 `(737,2414)` 误命中并完整保留三端真实全屏英雄揭示 TP 等价）；叠加 Wave 56.108 抗暴风雪联盟捐献 `quick_queue_daily_alliance_icon_v3`）
+│   ├── common_anchors.lua             # 532 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；Wave 56.110 Ops Wave 75：升级 `btn_login_gift_free_glow_16x9` 为跨动画相位/图标无关的左列免费右外缘金光（`0xFFEC92`, `tapOffset={-85,48}` 落正中 `x=280` 距 `史诗`/`US$0.99` `>480px/>755px`，Tier-2 全语料 **3/3 golden TP** 含 Day-3 双相位与 Day-1、**8/8 total TP**、**0/2,316 FP**）；叠加 Wave 56.109 `prompt_hero_continue_blue` 收紧 0/1,917 FP）
 │   ├── common_nav.lua                 # 全局打断与通用返回/导航（Wave 56.109 Ops Wave 74 / `ISS-df2a8fe1` `#147`：为全屏英雄/兵种揭示继续锚点 `prompt_hero_continue_purple`/`prompt_hero_continue_blue`/`prompt_troop_unlock_continue` 补齐 `not inSubscreen and not hasBottomNavHud and not hasTopBackArrow and not onBuildingSheet` 纵深护盾杜绝子屏劫持停滞；叠加 Wave 56.106 P0 竞技场零消费护盾与 `isArenaChallengeList`/`isArenaResultScreen`）
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（Wave 56.92 Ops Wave 57：`readDailySnapshot` 强制要求 `quick_queue_arena_icon` 与 `quick_queue_arena_go_red` 同行 (`<=95*sy`) 根治 720p 下滑后非竞技场行误撞竞技场；叠加 Wave 56.86 `classifyBuilder1State` 与 Wave 56.84 `scrollDailyTabDown`）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语（Wave 56.106：`exitFormation` 接入 `nav.isArenaChallengeList`）
@@ -19,7 +19,7 @@
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费领奖原语（Wave 56.86 在 `isEventHubScreen` 接入三端页签无关标题 `events_regular_title_3res` 并显式排除 `探险竞技场` 等非活动子屏，根治 720p/16:9 横滑后 Tab-1 `日历` 离屏导致的活动中心脱识；含 Wave 56.82 比例横滑与 Wave 56.77 P0 付费盾）
 │   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语（Wave 56.92 `ISS-542a9079`：`isCurrencyHazardPresent` 对正白名单联盟币确认窗 `alliance_shop_confirm_header`+`btn_alliance_shop_buy_coin` 放行 `btn_diamond_instant_yellow` 移交 `verifySlotCurrency`+`r.canSpend` 判裁，并新增 `state.selectCounts` 永禁二周期 `REPEATING_ACTION_LOOP`）
 │   ├── mod_autoloop.lua               # 「自循环」感知调度器（Wave 56.108 Ops Wave 73：① 在既有 `w61` 表内实现通用设备节奏感知（Pace-Aware）晚切片门控 `evalPaceBudget`（0 新增顶层局部变量，`sliceWindowSec=90`，`curRd>=4 && elapsed>=12` 时实测 `estSecPerRound=clamp(elapsed/curRd,1.5,8.0)`），全覆盖全部主城新派发、`inspectOpenQuickQueueHandoff`、`qq_daily_sweep`（含 `arena`/`alliance` `35s` 晚切片短冷）与 `autoloop_standby_wake`（`68s/6rd` + 候选分级门控），严禁门控 `*_resume` 恢复分支；分层收紧阈值：`research(36s/12rd)`、`explore推图(42s/12rd)`、`intel(56s/9rd)`、`gather(56s/8rd)`、`hero(60s/8rd)`、`events/周期流(62s/7rd)`、`city_queue(64s/7rd)`、`quick_modal(68s/6rd)`、`fast_hud(74s/4rd)`；② 共享中段让行 `w61.shouldYieldMidFlow` 统一接入 `mod_hero(72s/4.5rd)`、`mod_intel(68s/4.5rd)`、`mod_daily.registerEventsFlow(72s/4.0rd)` 与 `mod_research(68s/6.0rd)`，所有让行统一落短冷 `45s` 不中毒空访锁；③ `sQqDailyAct` Priority 3d 优先匹配 `quick_queue_daily_alliance_icon_v3→v2→v1`；支持 `rt.getSoloModule()` 60 大离线回归单测套件 452 场景六组合 100% 全绿）
-│   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.103 Ops Wave 68 / `mumu1` `53fb`/`e15e`：`alliance.chest` 空访接入 `alliance_chest_empty_streak` `{1800,3600,5400}` 阶梯退避并同步透传 `alliance_gated_standby_streak` 升频冷却至 `alliance_pipeline`，任意联盟有效产出立即清零双连击；叠加 Wave 56.99 非死锁 `dismissWarehouseModal` 与 12h 超时退避）
+│   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.110 Ops Wave 75 / `mumu2_20261210_071707_4293`：`loop_alliance_action` 新增 `st.allianceOpened`/`st.cityHudWaitTicks`/`st.reenterRetries`（0 新增局部变量），若点「联盟」后遇里程碑现金包等全局打断退回主城连续 `>=2` 拍，有界回弹 `sEnter` 重试（`<2` 次，发 `alliance_reenter_after_interrupt`）消除假空访（`1E`），耗尽重试即刻 `reenterExhausted=true` 退窗防死循环；叠加 Wave 56.103 阶梯退避与 Wave 56.99 非死锁关窗）
 │   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.107 Ops Wave 72：`recordQueueFullBackoff` 在 `base>=600` 升级至 `{1.5,3.0,4.5,6.0}` 上限 `3600s`（`900→1800→2700→3600s`，`base<600` 保持不变）；叠加 Wave 56.106 慢云雾 `maxEnterTicks 7→12` 与 `sExit→sEnter` 单次恢复）
 │   ├── mod_hero_equip.lua             # M_hero Lv.15+ 英雄装备（`快速穿戴`/`专属装备激活`/免费经验强化，严禁 `一键脱下` 与 `前往获取`，完整兼容 Lv.<15 `equip_tab_padlock_lv15` 6h 退避）与特训营共鸣模块（Wave 56.52 + Wave 56.65 `ISS-bc51e6f5`）
 │   ├── mod_ranked_events.lua          # N_ranked_events 周期冲榜（最强王国/发展冲刺）与转盘免费领奖模块（Wave 56.86 完整对齐 `shared_event_claim.stepClaim` 返回码 `tab_switched`/`tab_swiped`/`dismissed_banner`/`paid_hazard_skipped`/`event_claim_done`/`event_claim_empty`，全扫无免费项规范上报 `reason="no_claimable"` 并回写 `>=2h` 联动退避，保留 `duration_cap` 与超时未掩盖）
@@ -52,7 +52,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY` + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.109 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.109 / Ops Wave 74：`ISS-df2a8fe1` `#147` 根治 `登录好礼` Day-5 `prompt_hero_continue_blue` 误命中停滞（锚点收紧 `0/1,917 FP` + `common_nav` 纵深护盾）与开窗稳帧/有界校验连领；532 锚点，61/61 套件 458/458 场景全绿，`crossSliceGlobalCount = 0`, `undefinedGlobalReadCount = 0`, `policyHash: 739f3b0ac8b1a6f3`）
+    ├── whiteout-autoloop/             # v1.50.110 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.110 / Ops Wave 75：`mod_alliance` 弹窗打断后主城有界重入恢复消除假空访 + 跨相位无损 `btn_login_gift_free_glow_16x9`（3/3 golden TP, 0/2,316 FP）+ 补齐 11 个独立离线套件达成 43/43 全模块覆盖；532 锚点，73/73 套件 489/489 场景全绿，`crossSliceGlobalCount = 0`, `undefinedGlobalReadCount = 0`, `policyHash: 739f3b0ac8b1a6f3`）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -64,7 +64,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.109`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.110`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `自循环.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

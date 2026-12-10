@@ -1,0 +1,175 @@
+{
+  "moduleId": "checkin",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "login_gifts_cash_pack_099",
+      "panel": "ui_panel_login_gifts",
+      "rect": [1035, 685, 1375, 815],
+      "states": ["loop_checkin_claim"],
+      "reason": "P0 US$0.99 paid epic pass button on 登录好礼"
+    },
+    {
+      "name": "login_gifts_paid_epic_column",
+      "panel": "ui_panel_login_gifts",
+      "rect": [760, 1100, 1340, 2520],
+      "states": ["loop_checkin_claim"],
+      "reason": "P0 right-side paid 史诗 column on 登录好礼"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "checkin_happy_path_phase_invariant_day3_free_glow_claim_16x9",
+      "description": "City HUD signal_hud_7day_calendar_red opens 登录好礼 -> absorbs post-open settle beat -> taps phase-invariant Day-3 FREE glow at (365,1612) -> tap lands at (280,1660) (>480px clear of paid 史诗 and >755px clear of US$0.99!) -> exits cleanly via < arrow emitting daily_checkin_done (claimed=1, reason='claimed').",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_claimed", "daily_checkin_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 1 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x11C5F9", "offsets": "46|-13|0xFF1E1F,-47|79|0xF7F1BF,46|92|0x636475,35|40|0xC7956F,-24|40|0xA25735", "x": 1340, "y": 832 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0xFFEC92", "offsets": "23|96|0x3C5978,11|-57|0x5A5E71,23|39|0x525D74,0|-19|0xFFF292,11|20|0x6D656E,23|77|0x485B75", "x": 365, "y": 1612 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checkin_paid_only_or_already_claimed_backs_out_zero_spend",
+      "description": "When 登录好礼 has 0 unclaimed FREE glows (paid 史诗 / US$0.99 only), loop_checkin_claim never taps paid columns -> backs out via < arrow emitting daily_checkin_done (claimed=0, reason='already_claimed') + checkin_empty_visit_backoff.",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_done", "checkin_empty_visit_backoff"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 0 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "already_claimed" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "daily_checkin_claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x11C5F9", "offsets": "46|-13|0xFF1E1F,-47|79|0xF7F1BF,46|92|0x636475,35|40|0xC7956F,-24|40|0xA25735", "x": 1340, "y": 832 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "checkin_classic_7day_banner_free_green_claim",
+      "description": "Classic 7-day check-in banner (checkin_7day_banner + btn_7day_claim_green) claims FREE green reward and exits cleanly to City HUD.",
+      "screenWidth": 1440,
+      "screenHeight": 3200,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "daily",
+          "maxCycles": 1,
+          "maxRounds": 18
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_claimed", "daily_checkin_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 1 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 },
+            { "mainColor": "0xFD1E1E", "offsets": "-100|114|0x89ABF3,0|114|0x525559,-43|71|0xFBCCAC,-100|43|0xCEF6FF,-43|100|0xC0733A", "x": 1330, "y": 800 },
+            { "mainColor": "0xE8955B", "offsets": "-25|-72|0x5CCBE8,17|-36|0x1F1C20,26|-72|0x368BBA,-25|-36|0x7E534C,9|-18|0xF8D7BF", "x": 1320, "y": 800 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xFBC72E", "offsets": "155|-112|0x2194D6,124|16|0x0D0E10,-93|-96|0xF1F1F1,31|-112|0xACACAC,-93|-16|0xA88520", "x": 415, "y": 1130 },
+            { "mainColor": "0x26B857", "offsets": "-41|-66|0xFEFEFE,164|-88|0x25B756,41|-33|0x111E14,-164|0|0x25B756,-41|-22|0x818481", "x": 720, "y": 2515 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xFBC72E", "offsets": "155|-112|0x2194D6,124|16|0x0D0E10,-93|-96|0xF1F1F1,31|-112|0xACACAC,-93|-16|0xA88520", "x": 415, "y": 1130 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 3025 }
+          ]
+        }
+      ]
+    }
+  ]
+}
