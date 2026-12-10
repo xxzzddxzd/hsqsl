@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.108",
-  "previousVersion": "1.50.107",
-  "verifiedRunId": "mumu2_20261210_050121_3f18",
+  "promotedVersion": "1.50.109",
+  "previousVersion": "1.50.108",
+  "verifiedRunId": "mumu1_20261210_064056_2a2c",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 73 v1.50.108 cross-res independent L2 QA PASS: mumu2 720p (mumu2_20261210_050121_3f18 + 050714_7e46/051015_8744/051251_61f0/051517_d365, 6 cycles, 0T/0E/0 issues, 19584->19584) & mumu1 16:9 (mumu1_20261210_052048_445b, 2 cycles SUCC_EXIT, 0T/0E/0 issues, 15721->15721), 0 spend",
-  "promotedAt": "2026-12-10T05:25:29.468Z",
+  "qaNotes": "Ops Wave 74 (v1.50.109): Independent cross-res L2 QA PASS on mumu1 1440x2560 (mumu1_20261210_064056_2a2c, 2/2 cycles, 126 rounds, 61 actions, 0 issues, 0 prompt_hero_continue_blue FP, 15,721->15,721 diamonds, 0 speedups, ISS-df2a8fe1 resolved) + mumu2 720x1280 (mumu2_20261210_065003_4d51, 1/1 cycle, 32 rounds, 18 actions, 0 issues, 0 regressions, 19,584->19,584 diamonds, 0 speedups).",
+  "promotedAt": "2026-12-10T06:54:45.994Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.89",
-      "previousVersion": "1.50.88",
-      "verifiedRunId": "phone_20261208_234100_f1c0",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 54 (v1.50.89) independent 3-res live candidate QA PASS: mumu2 720p (mumu2_20261208_233342_bbab solo mobilization board-timer + mumu2_20261208_233459_258e 2-cycle 5/5 eff=1.0, 16854->16854), phone 20:9 (phone_20261208_234100_f1c0 2-cycle Pillar 3 temp-jump+drawer-upgrade + Pillar 1 meat/wood refills, 36829->36829), mumu1 16:9 (mumu1_20261208_234903_eaa8 2-cycle gather+troops+SUCC_EXIT, 12238->12238); 0 issues, 0 spend, speedupsUsed=0 across all 3 resolutions.",
-      "promotedAt": "2026-12-08T23:53:58.462Z"
-    },
     {
       "action": "promote",
       "version": "1.50.90",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 73 v1.50.108 cross-res independent L2 QA PASS: mumu2 720p (mumu2_20261210_050121_3f18 + 050714_7e46/051015_8744/051251_61f0/051517_d365, 6 cycles, 0T/0E/0 issues, 19584->19584) & mumu1 16:9 (mumu1_20261210_052048_445b, 2 cycles SUCC_EXIT, 0T/0E/0 issues, 15721->15721), 0 spend",
       "promotedAt": "2026-12-10T05:25:29.468Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.109",
+      "previousVersion": "1.50.108",
+      "verifiedRunId": "mumu1_20261210_064056_2a2c",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 74 (v1.50.109): Independent cross-res L2 QA PASS on mumu1 1440x2560 (mumu1_20261210_064056_2a2c, 2/2 cycles, 126 rounds, 61 actions, 0 issues, 0 prompt_hero_continue_blue FP, 15,721->15,721 diamonds, 0 speedups, ISS-df2a8fe1 resolved) + mumu2 720x1280 (mumu2_20261210_065003_4d51, 1/1 cycle, 32 rounds, 18 actions, 0 issues, 0 regressions, 19,584->19,584 diamonds, 0 speedups).",
+      "promotedAt": "2026-12-10T06:54:45.994Z"
     }
   ]
 }

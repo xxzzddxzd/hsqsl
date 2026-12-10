@@ -285,8 +285,13 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     local st = {
         enterMisses = 0,
         claimTapped = false,
+        claimTaps = 0,
+        confirmedClaims = 0,
+        sameGlowSpotTaps = 0,
+        lastGlowY = nil,
         sawLoginGifts = false,
         justTappedEntry = false,
+        panelSettled = false,
         openSettleTicks = 0,
         waitTicks = 0,
         exitTicks = 0,
@@ -296,16 +301,33 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     local function resetFlow()
         st.enterMisses = 0
         st.claimTapped = false
+        st.claimTaps = 0
+        st.confirmedClaims = 0
+        st.sameGlowSpotTaps = 0
+        st.lastGlowY = nil
         st.sawLoginGifts = false
         st.justTappedEntry = false
+        st.panelSettled = false
         st.openSettleTicks = 0
         st.waitTicks = 0
         st.exitTicks = 0
         st.exitLoops = 0
     end
 
+    local function findFreeLoginGift(r)
+        for _, name in ipairs({ "btn_login_gift_free_glow_16x9", "btn_login_gift_free_glow", "btn_login_gift_day1_free" }) do
+            if anchors[name] then
+                local gx, gy, gm = r.find(name, { quiet = true })
+                if gx then
+                    return name, gx, gy, gm
+                end
+            end
+        end
+        return nil
+    end
+
     local function finishFlow(r, reason)
-        local claimed = st.claimTapped and 1 or 0
+        local claimed = st.claimTapped and math.max(1, st.confirmedClaims) or 0
         local finalReason = st.claimTapped and "claimed"
             or (st.sawLoginGifts and "already_claimed")
             or reason
@@ -331,6 +353,7 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         local onLoginGifts = anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true })
         if onLoginGifts then
             st.sawLoginGifts = true
+            st.panelSettled = true
         end
         if r.exists("checkin_7day_banner", { quiet = true })
             or r.exists("btn_7day_claim_green", { quiet = true })
@@ -341,10 +364,11 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
         end
 
         if (anchors.hud_btn_7day_checkin and r.tapAnchor("hud_btn_7day_checkin", { quiet = true, afterMs = delay + 600 }))
-            or (anchors.signal_hud_7day_calendar_red and r.tapAnchor("signal_hud_7day_calendar_red", { quiet = true, afterMs = delay + 650 })) then
+            or (anchors.signal_hud_7day_calendar_red and r.tapAnchor("signal_hud_7day_calendar_red", { quiet = true, afterMs = delay + 850 })) then
             st.enterMisses = 0
             st.waitTicks = 0
             st.justTappedEntry = true
+            st.panelSettled = false
             st.openSettleTicks = 0
             return sClaim
         end
@@ -368,22 +392,48 @@ function M.registerCheckinFlow(rt, tracker, anchors, opts)
     rt.state(sClaim, function(r)
         if anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }) then
             st.sawLoginGifts = true
-            if not st.claimTapped
-                and ((anchors.btn_login_gift_free_glow_16x9
-                        and r.tapAnchor("btn_login_gift_free_glow_16x9", { quiet = true, afterMs = delay + 750 }))
-                    or (anchors.btn_login_gift_free_glow
-                        and r.tapAnchor("btn_login_gift_free_glow", { quiet = true, afterMs = delay + 750 }))
-                    or (anchors.btn_login_gift_day1_free
-                        and r.tapAnchor("btn_login_gift_day1_free", { quiet = true, afterMs = delay + 750 }))) then
-                st.claimTapped = true
-                st.waitTicks = 0
-                tracker.speedupsExhausted = false
-                tracker.newSpeedupsHarvested = true
-                if summary then
-                    summary.checkinClaimed = true
-                end
-                r.trace("daily_checkin_claimed", { mode = "login_gifts_free" })
+            -- Wave 56.109 (ISS-df2a8fe1): Absorb 1 post-open settle beat so 登录好礼 scroll/fade-in completes before tapping the left 免费 column.
+            if st.justTappedEntry and not st.panelSettled then
+                st.panelSettled = true
+                st.justTappedEntry = false
+                r.heartbeat("daily_checkin_panel_settle")
+                r.sleep(450)
                 return
+            end
+            st.justTappedEntry = false
+            local glowName, gx, gy, gm = findFreeLoginGift(r)
+            if glowName then
+                local sy = (gm and gm.scaleY and gm.scaleY > 0) and gm.scaleY or (select(2, r.getScale()) or 1.0)
+                local sameSpot = st.lastGlowY ~= nil and math.abs(gy - st.lastGlowY) <= (45 * sy)
+                if st.claimTaps > 0 and not sameSpot then
+                    st.confirmedClaims = st.confirmedClaims + 1
+                    st.sameGlowSpotTaps = 0
+                end
+                if st.claimTaps < 4 and (not sameSpot or st.sameGlowSpotTaps < 2) then
+                    tracker.tapMatch(r, anchors, glowName, gx, gy, gm, delay + 850)
+                    st.claimTapped = true
+                    st.claimTaps = st.claimTaps + 1
+                    st.sameGlowSpotTaps = sameSpot and (st.sameGlowSpotTaps + 1) or 1
+                    st.lastGlowY = gy
+                    st.waitTicks = 0
+                    tracker.speedupsExhausted = false
+                    tracker.newSpeedupsHarvested = true
+                    if summary then
+                        summary.checkinClaimed = true
+                    end
+                    r.trace("daily_checkin_claimed", { mode = "login_gifts_free", tap = st.claimTaps, y = gy })
+                    return
+                end
+                r.trace("daily_checkin_glow_persisted", {
+                    taps = st.claimTaps,
+                    confirmed = st.confirmedClaims,
+                    lastY = gy,
+                })
+                if st.confirmedClaims == 0 then
+                    st.claimTapped = false
+                end
+            elseif st.claimTaps > 0 then
+                st.confirmedClaims = st.confirmedClaims + 1
             end
             if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 st.exitTicks = 0

@@ -1,0 +1,498 @@
+{
+  "moduleId": "autoloop_wave74",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "login_gifts_cash_pack_099",
+      "panel": "ui_panel_login_gifts",
+      "rect": [1035, 685, 1375, 815],
+      "states": ["loop_checkin_claim"],
+      "reason": "P0 US$0.99 paid epic pass button on 登录好礼"
+    },
+    {
+      "name": "login_gifts_paid_epic_column",
+      "panel": "ui_panel_login_gifts",
+      "rect": [760, 1100, 1340, 2520],
+      "states": ["loop_checkin_claim"],
+      "reason": "P0 right-side paid 史诗 column on 登录好礼"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave74_iss_df2a8fe1_login_gifts_day5_blocks_prompt_hero_continue_blue_and_claims_16x9",
+      "description": "ISS-df2a8fe1 (mumu1_20261210_061542_6ab0, 1440x2560) exact repro: signal_hud_7day_calendar_red opens 登录好礼 with Day-3 FREE glow at (281,1740) AND Day-5 background pixels matching old prompt_hero_continue_blue at (737,2414) -> tightened prompt_hero_continue_blue + common_nav subscreen/back-arrow guard NEVER fire -> absorbs 1 post-open settle beat -> claims Day-3 left 免费 column (>450px clear of US$0.99 & paid 史诗) -> exits via < back arrow to City HUD with daily_checkin_done { claimed=1, reason='claimed' }!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave74",
+          "maxCycles": 1,
+          "maxRounds": 18,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_claimed", "daily_checkin_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 1 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "claimed" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "prompt_hero_continue_blue" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x11C5F9", "offsets": "46|-13|0xFF1E1F,-47|79|0xF7F1BF,46|92|0x636475,35|40|0xC7956F,-24|40|0xA25735", "x": 1340, "y": 832 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0xFEEC92", "offsets": "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648", "x": 281, "y": 1740 },
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 737, "y": 2414 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 737, "y": 2414 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave74_iss_df2a8fe1_swallowed_first_tap_retries_once_and_confirms_claim_16x9",
+      "description": "ISS-df2a8fe1 Round 13 swallowed-tap / 2-day scroll repro (1440x2560): Tap 1 on Day-3 glow (281,1740) leaves glow visible on next frame -> loop_checkin_claim retries Tap 2 safely (sameSpot=1 < 2) -> glow disappears on Frame 3 -> exits cleanly via < arrow emitting daily_checkin_done { claimed=1, reason='claimed' } with 0 prompt_hero_continue_blue taps!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave74",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_claimed", "daily_checkin_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 1 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "claimed" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "prompt_hero_continue_blue" },
+        { "event": "daily_checkin_glow_persisted" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x11C5F9", "offsets": "46|-13|0xFF1E1F,-47|79|0xF7F1BF,46|92|0x636475,35|40|0xC7956F,-24|40|0xA25735", "x": 1340, "y": 832 }
+          ]
+        },
+        {
+          "advanceAfterTaps": 2,
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0xFEEC92", "offsets": "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648", "x": 281, "y": 1740 },
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 737, "y": 2414 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 737, "y": 2414 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave74_iss_df2a8fe1_persistent_unclaimable_glow_exits_and_common_nav_shields_in_region_fp_16x9",
+      "description": "Defense-in-depth & anti-stagnation test (1440x2560): 登录好礼 has a persistent unclaimable glow at (281,1740) AND even an in-region prompt_hero_continue_blue pixel match at (795,2489) -> common_nav not-inSubscreen & not-hasTopBackArrow guard STILL blocks prompt_hero_continue_blue -> loop_checkin_claim caps same-spot glow retries at 2 taps, emits daily_checkin_glow_persisted, backs out via < arrow to City HUD with claimed=0 + checkin_empty_visit_backoff (0 stagnation)!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave74",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_glow_persisted", "daily_checkin_done", "checkin_empty_visit_backoff"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 0 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "already_claimed" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "prompt_hero_continue_blue" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x11C5F9", "offsets": "46|-13|0xFF1E1F,-47|79|0xF7F1BF,46|92|0x636475,35|40|0xC7956F,-24|40|0xA25735", "x": 1340, "y": 832 }
+          ]
+        },
+        {
+          "advanceAfterTaps": 3,
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0xFEEC92", "offsets": "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648", "x": 281, "y": 1740 },
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 795, "y": 2489 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave74_iss_df2a8fe1_multi_day_consecutive_free_claims_in_single_visit_16x9",
+      "description": "Multi-day catch-up (1440x2560): Day-1 FREE glow at (277,1351) followed by Day-2 FREE glow at (281,1740) -> claims BOTH consecutive days in a single visit and exits cleanly emitting daily_checkin_done { claimed=2, reason='claimed' }!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave74",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_checkin_enter", "loop_checkin_claim", "loop_checkin_exit"],
+      "expectContainsTrace": ["daily_checkin_claimed", "daily_checkin_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_checkin_done", "field": "claimed", "equals": 2 },
+        { "event": "daily_checkin_done", "field": "reason", "equals": "claimed" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x11C5F9", "offsets": "46|-13|0xFF1E1F,-47|79|0xF7F1BF,46|92|0x636475,35|40|0xC7956F,-24|40|0xA25735", "x": 1340, "y": 832 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0xFEEC92", "offsets": "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648", "x": 277, "y": 1351 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 },
+            { "mainColor": "0xFEEC92", "offsets": "71|33|0x365175,-71|0|0xFFFFFD,-36|8|0x93654B,36|12|0x6B616C,0|33|0x425474,18|8|0x755648", "x": 281, "y": 1740 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x23478D", "offsets": "-142|-78|0xFFFFFF,142|-89|0xA2C3EF,107|-22|0x0E0F14,-107|0|0x152A5A,-107|-44|0x8A8B8D", "x": 255, "y": 503 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave74_prompt_hero_continue_blue_tp_parity_16x9_real_fullscreen_reveal",
+      "description": "TP parity regression test (1440x2560, mumu1_20261210_024234_d157 R15 repro): Real fullscreen Hero Recruit reveal splash (NO back arrow, NO subscreen header, NO HUD) showing prompt_hero_continue_blue at (795,2489) STILL matches tightened strictRegion and is tapped cleanly by global interrupt!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave74",
+          "maxCycles": 1,
+          "maxRounds": 16,
+          "allowHero": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 2,
+      "expectContainsTrace": [
+        { "event": "action", "label": "prompt_hero_continue_blue" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 795, "y": 2489 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave74_prompt_hero_continue_blue_tp_parity_720p_real_fullscreen_reveal",
+      "description": "TP parity regression test (720x1280, mumu2_20261207_004210_5a03 R16 repro): Real fullscreen Hero Recruit reveal splash at 0.5x scale (NO back arrow, NO subscreen header, NO HUD) showing prompt_hero_continue_blue at (360,1242) STILL matches tightened strictRegion and is tapped cleanly by global interrupt!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave74",
+          "maxCycles": 1,
+          "maxRounds": 16,
+          "allowHero": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 2,
+      "expectContainsTrace": [
+        { "event": "action", "label": "prompt_hero_continue_blue" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x00489C", "offsets": "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C", "x": 360, "y": 1242 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    }
+  ]
+}

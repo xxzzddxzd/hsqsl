@@ -196,9 +196,13 @@ M.POPUPS = {
     prompt_hero_continue_blue = {
         mainColor = "0x00489C",
         offsets = "142|24|0xADB1B8,-142|8|0x8B95AF,107|-16|0x4265A2,-71|-32|0x01489B,-71|32|0x00489C",
-        region = { 496, 3056, 944, 3192 },
+        region = { 496, 3080, 944, 3167 },
         similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, -4 },
+        capture = { 1440, 3200 },
         attach = "bottom",
     },
     prompt_troop_unlock_continue = {

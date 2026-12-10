@@ -1078,10 +1078,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 return true
             end
         end
-        if r.tapAnchor("prompt_hero_continue_purple", { afterMs = delay + 350 })
-            or r.tapAnchor("prompt_hero_continue_blue", { afterMs = delay + 350 })
-            or (opts.anchors and opts.anchors.prompt_troop_unlock_continue
-                and r.tapAnchor("prompt_troop_unlock_continue", { quiet = true, afterMs = delay + 350 })) then
+        -- Wave 56.109 (ISS-df2a8fe1): Fullscreen hero/troop reveal overlays never coexist with subscreens, `<` back arrow, HUD, or building sheets.
+        if not inSubscreen and not hasBottomNavHud and not hasTopBackArrow and not onBuildingSheet
+            and (r.tapAnchor("prompt_hero_continue_purple", { afterMs = delay + 350 })
+                or r.tapAnchor("prompt_hero_continue_blue", { afterMs = delay + 350 })
+                or (opts.anchors and opts.anchors.prompt_troop_unlock_continue
+                    and r.tapAnchor("prompt_troop_unlock_continue", { quiet = true, afterMs = delay + 350 }))) then
             tracker.lastInterruptActionRound = tracker.totalRounds or 0
             tracker.resetStreak()
             tracker.noActionRounds = 0

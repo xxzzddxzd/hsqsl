@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.108（Wave 56.108 Ops Wave 73：通用设备节奏感知晚切片调度门控架构 + Hero/Intel 节奏感知中段预算让行 + 抗暴风雪下滑联盟捐献右内域锚点 quick_queue_daily_alliance_icon_v3（36/36 TP score=1.0 贯通 720p/16:9/20:9，0/2,033 + 3/3 TP 0/119 golden_corpus = 0.00% FP）；532 锚点、60/60 套件 452/452 场景六组合全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.108",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.109（Wave 56.109 Ops Wave 74 / ISS-df2a8fe1 #147：收紧 prompt_hero_continue_blue 锚点 0/2,044+0/1,917 FP + common_nav 全屏揭示纵深护盾 + mod_daily 登录好礼开窗稳帧与安全左列有界校验连领；532 锚点、61/61 套件 458/458 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.109",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.108（Wave 56.108 Ops Wave 73 candidate：532 锚点，60/60 套件 452/452 场景六组合全绿，0 消费）",
-    "successCondition": "Ops Wave 73 (v1.50.108): (1) Universal pace-aware hub late-slice dispatch gate inside existing w61 (0 new top-level locals, sliceWindowSec=90, estSecPerRound=clamp(elapsed/curRd,1.5,8.0) when curRd>=4 && elapsed>=12) covering ALL fresh City HUD dispatches (NEVER gating *_resume recovery), inspectOpenQuickQueueHandoff, qq_daily_sweep handoffs (hero/intel/arena/alliance, 35s retry cd), and standby_wake (68s/6rd + per-candidate tier checks) with tightened tiers research(36s/12rd), explore(42s/12rd), intel(56s/9rd), gather(56s/8rd), hero(60s/8rd), events/periodic(62s/7rd), city_queue(64s/7rd), quick_modal(68s/6rd), fast_hud(74s/4rd); (2) Shared pace-aware mid-flow yield w61.shouldYieldMidFlow wired to mod_hero (72s/4.5rd, sDetail top post-starup/story & before new subflows + sRecruit between pulls, 45s cd on all yields), mod_intel (68s/4.5rd, isolated sMap check after dispatched/claimed>0 -> intel_slice_budget_yield + 45s cd, 0 march-confirm changes), mod_daily.registerEventsFlow (72s/4.0rd), and mod_research (68s/6.0rd); (3) Frost-immune right-interior quick_queue_daily_alliance_icon_v3 (capture={1440,2560}, attach=left, region={88,800,106,1760}, similarity=90, minScore=0.95, strictRegion=true, fallback=false; 36/36 TP score=1.0 across 720x1280/1440x2560/1440x3200, 0/2,033 corpus FP + 3/3 TP 0/119 golden_corpus FP) prioritized v3->v2->v1 in sQqDailyAct. 532 anchors, 60/60 suites 452/452 scenarios PASS across all 6 matrices + candidate parity, crossSliceGlobalCount=0, undefinedGlobalReadCount=0, strictly zero spend (SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.109（Wave 56.109 Ops Wave 74 candidate：ISS-df2a8fe1 登录好礼防误命中停滞与稳帧校验修复，532 锚点，61/61 套件 458/458 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 74 (v1.50.109, ISS-df2a8fe1 / GH #147): (1) Tighten prompt_hero_continue_blue (region={496,3080,944,3167}, capture={1440,3200}, attach=bottom, strictRegion=true, minScore=0.95, fallback=false; 0/2,044 corpus + 0/1,917 monitor+golden_corpus FP, 0 ANCHOR_OFFSET_BOUNDS advisories, full 3-res TP parity phone (819,3129)/mumu1 (795,2489)/mumu2 (360,1242)); (2) Guard prompt_hero_continue_purple/blue and prompt_troop_unlock_continue in common_nav.lua global interrupt with not inSubscreen and not hasBottomNavHud and not hasTopBackArrow and not onBuildingSheet (0 new locals); (3) Harden mod_daily.registerCheckinFlow with delay+850 entry wait, 1-beat daily_checkin_panel_settle (450ms) on 登录好礼, verified safe left-column free glow claiming (<=2 same-spot / <=4 total taps, >450px clear of US$0.99 & paid 史诗), and fail-fast daily_checkin_glow_persisted backoff. 532 anchors, 61/61 suites 458/458 scenarios PASS, crossSliceGlobalCount=0, undefinedGlobalReadCount=0, strictly zero spend (SUCC_EXIT)."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1634,7 +1634,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796878562296,
+    "verifiedAt": 1796884701068,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1643,15 +1643,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1494455,
-      "uncompactedBytes": 2548856,
-      "savedBytes": 1054401,
-      "savedPct": 41.37,
-      "jsonPayloadBytes": 1495502,
+      "rawBytes": 1495745,
+      "uncompactedBytes": 2549973,
+      "savedBytes": 1054228,
+      "savedPct": 41.34,
+      "jsonPayloadBytes": 1496793,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 71.31,
+      "utilizationPct": 71.37,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1683,9 +1683,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261210_050121_3f18",
-    "promotedAt": "2026-12-10T05:25:29.468Z",
+    "verifiedRunId": "mumu1_20261210_064056_2a2c",
+    "promotedAt": "2026-12-10T06:54:45.994Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 73 v1.50.108 cross-res independent L2 QA PASS: mumu2 720p (mumu2_20261210_050121_3f18 + 050714_7e46/051015_8744/051251_61f0/051517_d365, 6 cycles, 0T/0E/0 issues, 19584->19584) & mumu1 16:9 (mumu1_20261210_052048_445b, 2 cycles SUCC_EXIT, 0T/0E/0 issues, 15721->15721), 0 spend"
+    "qaNotes": "Ops Wave 74 (v1.50.109): Independent cross-res L2 QA PASS on mumu1 1440x2560 (mumu1_20261210_064056_2a2c, 2/2 cycles, 126 rounds, 61 actions, 0 issues, 0 prompt_hero_continue_blue FP, 15,721->15,721 diamonds, 0 speedups, ISS-df2a8fe1 resolved) + mumu2 720x1280 (mumu2_20261210_065003_4d51, 1/1 cycle, 32 rounds, 18 actions, 0 issues, 0 regressions, 19,584->19,584 diamonds, 0 speedups)."
   }
 }
