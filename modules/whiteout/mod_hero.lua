@@ -766,6 +766,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.108 (Ops Wave 73): Yield cleanly to `sExit` between recruit pulls once >= 1 pull already ran
+        -- (strictly outside an open `使用确认` modal) so slow devices never truncate mid-reveal!
+        if (st.freeRecruits + st.keyRecruits) > 0 and not st.pendingKeyConfirm
+            and M.isOnRecruitScreen(r, anchors)
+            and type(shouldYieldForSliceBudget) == "function" and shouldYieldForSliceBudget(r) then
+            st.sliceBudgetYielded = true
+            st.recruitDone = true
+            st.levelUpDone = true
+            r.trace("hero_slice_budget_yield", {
+                phase = "recruit",
+                freeRecruits = st.freeRecruits,
+                keyRecruits = st.keyRecruits,
+                browsed = st.heroBrowseCount,
+                totalLevelUps = st.totalLevelUps,
+                totalSkillUps = st.totalSkillUps,
+                totalStarUps = st.totalStarUps,
+            })
+            st.exitTicks = 0
+            return sExit
+        end
+
         -- 1. Strictly green Free recruit button first (zero keys, zero diamonds!)
         if st.freeRecruits < maxFreeRecruits and r.exists("btn_recruit_free_green", { quiet = true }) then
             if r.tapAnchor("btn_recruit_free_green", { quiet = true, afterMs = delay + 1500 }) then
@@ -1050,6 +1071,37 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.108 (Ops Wave 73 / mumu2_20261210_040713_eedb): Mid-flow slice-budget yield on clean Hero Detail
+        -- (strictly outside open `获取更多` / Story / Star-Up / Skill / Shard-Reveal submodals) so right after
+        -- `hero_star_up_exit` or `hero_story_closed` — or before starting another subflow — we exit cleanly via `sExit`!
+        if not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r)
+            and type(shouldYieldForSliceBudget) == "function" and shouldYieldForSliceBudget(r) then
+            local hasPostSubflowOrAction = st.starUpChecked or st.storyChecked or st.skillChecked
+                or st.totalLevelUps > 0 or st.totalStarUps > 0 or st.totalSkillUps > 0
+                or st.storyClaimed > 0 or st.shardUnlocks > 0
+            local hasNextSubflowRed = (anchors.hero_levelup_red_dot and r.exists("hero_levelup_red_dot", { quiet = true }))
+                or (anchors.hero_starup_btn_red_dot and r.exists("hero_starup_btn_red_dot", { quiet = true }))
+                or (anchors.hero_starup_btn_red_dot_720p and r.exists("hero_starup_btn_red_dot_720p", { quiet = true }))
+                or (anchors.hero_detail_tab_skill_red and r.exists("hero_detail_tab_skill_red", { quiet = true }))
+                or (anchors.btn_hero_story_red and r.exists("btn_hero_story_red", { quiet = true }))
+                or (anchors.btn_hero_detail_recruit_blue and r.exists("btn_hero_detail_recruit_blue", { quiet = true }))
+            if hasPostSubflowOrAction or hasNextSubflowRed then
+                st.sliceBudgetYielded = true
+                closeSkillSubflow(r, "hero_slice_budget_yield")
+                r.trace("hero_slice_budget_yield", {
+                    phase = "detail",
+                    browsed = st.heroBrowseCount,
+                    totalLevelUps = st.totalLevelUps,
+                    totalSkillUps = st.totalSkillUps,
+                    totalStarUps = st.totalStarUps,
+                    storyClaimed = st.storyClaimed,
+                })
+                st.levelUpDone = true
+                st.exitTicks = 0
+                return sExit
+            end
+        end
+
         if not nav.isOnCityOrWorldHud(r, anchors)
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and st.shardUnlocks < 3
@@ -1255,6 +1307,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Wave 56.30 (ISS-95a27e01): Slow 720p (`mumu2`) takes 5-7s to render 3D Hero Detail (`c12d` r37->r43!);
         -- pace each wait tick with 450ms sleep and allow 9 ticks so Hero Detail always finishes loading!
         st.detailWait = st.detailWait + 1
+        if st.detailWait >= 2
+            and (st.starUpChecked or st.storyChecked or st.skillChecked
+                or st.totalStarUps > 0 or st.totalLevelUps > 0 or st.totalSkillUps > 0)
+            and type(shouldYieldForSliceBudget) == "function" and shouldYieldForSliceBudget(r) then
+            st.sliceBudgetYielded = true
+            closeSkillSubflow(r, "hero_slice_budget_yield")
+            r.trace("hero_slice_budget_yield", {
+                phase = "detail_wait",
+                browsed = st.heroBrowseCount,
+                totalLevelUps = st.totalLevelUps,
+                totalSkillUps = st.totalSkillUps,
+                totalStarUps = st.totalStarUps,
+                storyClaimed = st.storyClaimed,
+            })
+            st.levelUpDone = true
+            st.exitTicks = 0
+            return sExit
+        end
         r.heartbeat("hero_detail_wait")
         if st.detailWait >= 9 then
             closeSkillSubflow(r, "hero_detail_wait_timeout")

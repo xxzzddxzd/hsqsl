@@ -508,7 +508,7 @@ function M.register(rt, tracker, anchors, opts)
     local maxSliceExploreStageSec = tonumber(opts.maxSliceExploreStageSec) or 42
     local maxExploreNextStageSliceSec = tonumber(opts.maxExploreNextStageSliceSec) or 40
     local exploreLateDeferredTraced = false
-    local maxSlicePeriodicSec = tonumber(opts.maxSlicePeriodicSec) or 72
+    local maxSlicePeriodicSec = tonumber(opts.maxSlicePeriodicSec) or 62
     local periodicLateDeferredTraced = false
     local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function"
         and opts.getSliceElapsedSec
@@ -525,21 +525,26 @@ function M.register(rt, tracker, anchors, opts)
     local slicePeriodicBudgetEnabled = (opts.disableSlicePeriodicBudget ~= true)
         and (not soloMod or isAutoloopWave40Solo)
         and (maxSlicePeriodicSec > 0)
-    -- Wave 56.96 (Ops Wave 61) + Wave 56.104 (Ops Wave 69) + Wave 56.106 (Ops Wave 71) + Wave 56.107 (Ops Wave 72):
-    -- Compact slice-budget, currency-skip & defeat-restore state + helpers (single `w61` table local for strict
-    -- Lua 5.2 200-local hygiene!).
+    -- Wave 56.96 (Ops Wave 61) + Wave 56.104 (Ops Wave 69) + Wave 56.106 (Ops Wave 71) + Wave 56.107 (Ops Wave 72)
+    -- + Wave 56.108 (Ops Wave 73): Universal pace-aware hub dispatch gate & mid-flow slice-budget yield helpers
+    -- stored strictly inside existing `w61` table (0 new top-level locals for strict Lua 5.2 200-local hygiene!).
     local w61 = {
-        maxSliceIntelSec = tonumber(opts.maxSliceIntelSec) or 60,
+        sliceWindowSec = tonumber(opts.sliceWindowSec) or 90,
+        enablePaceBudget = (opts.enablePaceBudget == true),
+        maxSliceIntelSec = tonumber(opts.maxSliceIntelSec) or 56,
         minSliceIntelRemainRounds = tonumber(opts.minSliceIntelRemainRounds) or 15,
         maxSliceResearchSec = tonumber(opts.maxSliceResearchSec) or 36,
         minSliceResearchRemainRounds = tonumber(opts.minSliceResearchRemainRounds) or 18,
-        maxSliceGatherSec = tonumber(opts.maxSliceGatherSec) or 58,
+        maxSliceGatherSec = tonumber(opts.maxSliceGatherSec) or 56,
         minSliceGatherRemainRounds = tonumber(opts.minSliceGatherRemainRounds) or 15,
-        maxSliceQqDailySec = tonumber(opts.maxSliceQqDailySec) or 72,
-        maxSliceEventsSec = tonumber(opts.maxSliceEventsSec) or 66,
-        maxSliceVipSec = tonumber(opts.maxSliceVipSec) or 72,
-        maxSliceHeroSec = tonumber(opts.maxSliceHeroSec) or 64,
-        maxSliceStandbyWakeSec = tonumber(opts.maxSliceStandbyWakeSec) or 76,
+        maxSliceQqDailySec = tonumber(opts.maxSliceQqDailySec) or 68,
+        maxSliceEventsSec = tonumber(opts.maxSliceEventsSec) or 62,
+        maxSliceVipSec = tonumber(opts.maxSliceVipSec) or 68,
+        maxSliceHeroSec = tonumber(opts.maxSliceHeroSec) or 60,
+        maxSliceCityQueueSec = tonumber(opts.maxSliceCityQueueSec) or 64,
+        maxSliceQuickModalSec = tonumber(opts.maxSliceQuickModalSec) or 68,
+        maxSliceFastHudSec = tonumber(opts.maxSliceFastHudSec) or 74,
+        maxSliceStandbyWakeSec = tonumber(opts.maxSliceStandbyWakeSec) or 68,
         sliceMaxRounds = tonumber(opts.maxRounds) or 0,
         intelLateDeferredTraced = false,
         researchLateDeferredTraced = false,
@@ -549,45 +554,100 @@ function M.register(rt, tracker, anchors, opts)
         vipLateDeferredTraced = false,
         heroLateDeferredTraced = false,
         standbyWakeLateSuppressedTraced = false,
+        hubLateDeferredTraced = {},
         accelOpsCurrencySkippedTraced = false,
         restoredDefeatGuideSynced = false,
         sliceIntelBudgetEnabled = (opts.disableSliceIntelBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceIntelSec) or 60) > 0),
+            and ((tonumber(opts.maxSliceIntelSec) or 56) > 0),
         sliceResearchBudgetEnabled = (opts.disableSliceResearchBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
             and ((tonumber(opts.maxSliceResearchSec) or 36) > 0),
         sliceGatherBudgetEnabled = (opts.disableSliceGatherBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceGatherSec) or 58) > 0),
+            and ((tonumber(opts.maxSliceGatherSec) or 56) > 0),
         sliceEventsBudgetEnabled = (opts.disableSliceEventsBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceEventsSec) or 66) > 0),
+            and ((tonumber(opts.maxSliceEventsSec) or 62) > 0),
         sliceVipBudgetEnabled = (opts.disableSliceVipBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceVipSec) or 72) > 0),
+            and ((tonumber(opts.maxSliceVipSec) or 68) > 0),
         sliceHeroBudgetEnabled = (opts.disableSliceHeroBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceHeroSec) or 64) > 0),
+            and ((tonumber(opts.maxSliceHeroSec) or 60) > 0),
+        sliceCityQueueBudgetEnabled = (opts.disableSliceHubBudget ~= true)
+            and (opts.disableSliceCityQueueBudget ~= true)
+            and (not soloMod or isAutoloopWave40Solo)
+            and ((tonumber(opts.maxSliceCityQueueSec) or 64) > 0),
+        sliceQuickModalBudgetEnabled = (opts.disableSliceHubBudget ~= true)
+            and (opts.disableSliceQuickModalBudget ~= true)
+            and (not soloMod or isAutoloopWave40Solo)
+            and ((tonumber(opts.maxSliceQuickModalSec) or 68) > 0),
+        sliceFastHudBudgetEnabled = (opts.disableSliceHubBudget ~= true)
+            and (opts.disableSliceFastHudBudget ~= true)
+            and (not soloMod or isAutoloopWave40Solo)
+            and ((tonumber(opts.maxSliceFastHudSec) or 74) > 0),
         sliceStandbyWakeBudgetEnabled = (opts.disableSliceStandbyWakeBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceStandbyWakeSec) or 76) > 0),
+            and ((tonumber(opts.maxSliceStandbyWakeSec) or 68) > 0),
     }
+    w61.evalPaceBudget = function(maxSec, minRemainRounds, minNeedRounds, strictGt)
+        local curRd = tracker.totalRounds or 0
+        local elapsed = getSliceElapsedSec()
+        local windowSec = w61.sliceWindowSec or 90
+        local remSec = math.max(0, windowSec - elapsed)
+        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
+        local paceActive = (curRd >= 4) and (elapsed >= 12)
+            and ((opts.simulatedSliceElapsedSec == nil) or (w61.enablePaceBudget == true))
+        local estSecPerRound = paceActive and math.min(8.0, math.max(1.5, elapsed / curRd)) or 0
+        local estRounded = paceActive and (math.floor(estSecPerRound * 100 + 0.5) / 100) or 0
+        local needRounds = tonumber(minNeedRounds) or 0
+        local minRem = tonumber(minRemainRounds) or 0
+        local timeHit = strictGt and (elapsed > maxSec) or (elapsed >= maxSec)
+        local isLate = timeHit
+            or (w61.sliceMaxRounds >= 35 and minRem > 0 and remRounds < minRem)
+            or (paceActive and needRounds > 0 and remSec < (needRounds * estSecPerRound))
+        return isLate, elapsed, curRd, remSec, remRounds, estRounded, paceActive
+    end
+    w61.shouldYieldMidFlow = function(_r, hardSec, exitRounds)
+        local curRd = tracker.totalRounds or 0
+        local elapsed = getSliceElapsedSec()
+        if elapsed >= hardSec then
+            return true
+        end
+        local windowSec = w61.sliceWindowSec or 90
+        local remSec = math.max(0, windowSec - elapsed)
+        local paceActive = (curRd >= 4) and (elapsed >= 12)
+            and ((opts.simulatedSliceElapsedSec == nil) or (w61.enablePaceBudget == true))
+        if paceActive then
+            local estSecPerRound = math.min(8.0, math.max(1.5, elapsed / curRd))
+            if remSec <= (exitRounds * estSecPerRound) then
+                return true
+            end
+        end
+        if w61.sliceMaxRounds >= 35 and (w61.sliceMaxRounds - curRd) <= math.ceil(exitRounds) then
+            return true
+        end
+        return false
+    end
     local function checkIntelLateSlice(r, lane)
         if not w61.sliceIntelBudgetEnabled then
             return false
         end
-        local curRd = tracker.totalRounds or 0
-        local elapsed = getSliceElapsedSec()
-        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
-        local isLate = (elapsed >= w61.maxSliceIntelSec)
-            or (w61.sliceMaxRounds >= 35 and remRounds < w61.minSliceIntelRemainRounds)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceIntelSec, w61.minSliceIntelRemainRounds, 9)
         if isLate and lane and not w61.intelLateDeferredTraced then
             w61.intelLateDeferredTraced = true
             r.trace("intel_late_slice_deferred", {
+                module = "intel",
+                group = "intel",
+                lane = lane,
                 source = lane,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceIntelSec,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 9,
                 round = curRd,
                 remainRounds = remRounds,
             })
@@ -598,17 +658,20 @@ function M.register(rt, tracker, anchors, opts)
         if not w61.sliceResearchBudgetEnabled then
             return false
         end
-        local curRd = tracker.totalRounds or 0
-        local elapsed = getSliceElapsedSec()
-        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
-        local isLate = (elapsed >= w61.maxSliceResearchSec)
-            or (w61.sliceMaxRounds >= 35 and remRounds < w61.minSliceResearchRemainRounds)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceResearchSec, w61.minSliceResearchRemainRounds, 12)
         if isLate and lane and not w61.researchLateDeferredTraced then
             w61.researchLateDeferredTraced = true
             r.trace("research_late_slice_deferred", {
+                module = "research",
+                group = "research",
+                lane = lane,
                 source = lane,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceResearchSec,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 12,
                 round = curRd,
                 remainRounds = remRounds,
             })
@@ -619,17 +682,44 @@ function M.register(rt, tracker, anchors, opts)
         if not w61.sliceGatherBudgetEnabled then
             return false
         end
-        local curRd = tracker.totalRounds or 0
-        local elapsed = getSliceElapsedSec()
-        local remRounds = (w61.sliceMaxRounds >= 35) and math.max(0, w61.sliceMaxRounds - curRd) or 999
-        local isLate = (elapsed >= w61.maxSliceGatherSec)
-            or (w61.sliceMaxRounds >= 35 and remRounds < w61.minSliceGatherRemainRounds)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceGatherSec, w61.minSliceGatherRemainRounds, 8)
         if isLate and lane and not w61.gatherLateDeferredTraced then
             w61.gatherLateDeferredTraced = true
             r.trace("gather_late_slice_deferred", {
+                module = "gather",
+                group = "gather",
+                lane = lane,
                 source = lane,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceGatherSec,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 8,
+                round = curRd,
+                remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    w61.checkExploreLateSlice = function(r, source)
+        if not sliceExploreBudgetEnabled then
+            return false
+        end
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            maxSliceExploreStageSec, 12, 12, true)
+        if isLate and source and not exploreLateDeferredTraced then
+            exploreLateDeferredTraced = true
+            r.trace("explore_late_slice_deferred", {
+                module = "explore",
+                group = "explore",
+                lane = source,
+                source = source,
+                elapsedSec = elapsed,
+                limitSec = maxSliceExploreStageSec,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 12,
                 round = curRd,
                 remainRounds = remRounds,
             })
@@ -640,15 +730,22 @@ function M.register(rt, tracker, anchors, opts)
         if not slicePeriodicBudgetEnabled or (opts.disableSliceQqDailyBudget == true) or (w61.maxSliceQqDailySec or 0) <= 0 then
             return false
         end
-        local elapsed = getSliceElapsedSec()
-        local isLate = (elapsed >= w61.maxSliceQqDailySec)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceQqDailySec, 6, 6)
         if isLate and source and not w61.qqDailyLateDeferredTraced then
             w61.qqDailyLateDeferredTraced = true
             r.trace("qq_daily_late_slice_deferred", {
+                module = "qq_daily_sweep",
+                group = "quick_modal",
+                lane = source,
                 source = source,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceQqDailySec,
-                round = tracker.totalRounds or 0,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 6,
+                round = curRd,
+                remainRounds = remRounds,
             })
         end
         return isLate
@@ -657,15 +754,22 @@ function M.register(rt, tracker, anchors, opts)
         if not w61.sliceEventsBudgetEnabled then
             return false
         end
-        local elapsed = getSliceElapsedSec()
-        local isLate = (elapsed >= w61.maxSliceEventsSec)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceEventsSec, 7, 7)
         if isLate and source and not w61.eventsLateDeferredTraced then
             w61.eventsLateDeferredTraced = true
             r.trace("events_late_slice_deferred", {
+                module = "events",
+                group = "events",
+                lane = source,
                 source = source,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceEventsSec,
-                round = tracker.totalRounds or 0,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 7,
+                round = curRd,
+                remainRounds = remRounds,
             })
         end
         return isLate
@@ -674,15 +778,22 @@ function M.register(rt, tracker, anchors, opts)
         if not w61.sliceVipBudgetEnabled then
             return false
         end
-        local elapsed = getSliceElapsedSec()
-        local isLate = (elapsed >= w61.maxSliceVipSec)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceVipSec, 6, 6)
         if isLate and source and not w61.vipLateDeferredTraced then
             w61.vipLateDeferredTraced = true
             r.trace("vip_late_slice_deferred", {
+                module = "vip",
+                group = "quick_modal",
+                lane = source,
                 source = source,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceVipSec,
-                round = tracker.totalRounds or 0,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 6,
+                round = curRd,
+                remainRounds = remRounds,
             })
         end
         return isLate
@@ -691,33 +802,134 @@ function M.register(rt, tracker, anchors, opts)
         if not w61.sliceHeroBudgetEnabled then
             return false
         end
-        local elapsed = getSliceElapsedSec()
-        local isLate = (elapsed >= w61.maxSliceHeroSec)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceHeroSec, 8, 8)
         if isLate and source and not w61.heroLateDeferredTraced then
             w61.heroLateDeferredTraced = true
             r.trace("hero_late_slice_deferred", {
+                module = "hero",
+                group = "hero",
+                lane = source,
                 source = source,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceHeroSec,
-                round = tracker.totalRounds or 0,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 8,
+                round = curRd,
+                remainRounds = remRounds,
             })
         end
         return isLate
+    end
+    w61.checkPeriodicLateSlice = function(r, modName, lane)
+        if not slicePeriodicBudgetEnabled then
+            return false
+        end
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            maxSlicePeriodicSec, 7, 7)
+        if isLate and r and not periodicLateDeferredTraced then
+            periodicLateDeferredTraced = true
+            r.trace("periodic_late_slice_deferred", {
+                module = modName or "periodic",
+                group = "periodic",
+                lane = lane or "periodic",
+                elapsedSec = elapsed,
+                limitSec = maxSlicePeriodicSec,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 7,
+                round = curRd,
+                remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    w61.checkHubLateSlice = function(r, modName, group, lane)
+        if group == "periodic" then
+            return w61.checkPeriodicLateSlice(r, modName, lane)
+        end
+        local enabled, maxSec, needRounds = false, 0, 0
+        if group == "city_queue" then
+            enabled = w61.sliceCityQueueBudgetEnabled
+            maxSec = w61.maxSliceCityQueueSec
+            needRounds = 7
+        elseif group == "quick_modal" then
+            enabled = w61.sliceQuickModalBudgetEnabled
+            maxSec = w61.maxSliceQuickModalSec
+            needRounds = 6
+        elseif group == "fast_hud" then
+            enabled = w61.sliceFastHudBudgetEnabled
+            maxSec = w61.maxSliceFastHudSec
+            needRounds = 4
+        end
+        if not enabled then
+            return false
+        end
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            maxSec, needRounds, needRounds)
+        if isLate and r and not w61.hubLateDeferredTraced[group] then
+            w61.hubLateDeferredTraced[group] = true
+            r.trace("hub_late_slice_deferred", {
+                module = modName or group,
+                group = group,
+                lane = lane or "hub",
+                elapsedSec = elapsed,
+                limitSec = maxSec,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = needRounds,
+                round = curRd,
+                remainRounds = remRounds,
+            })
+        end
+        return isLate
+    end
+    w61.checkCandidateTierLateSlice = function(r, modKey, lane)
+        if modKey == "furnace" or modKey == "troops" or modKey == "alliance" or modKey == "guide" then
+            return w61.checkHubLateSlice(r, modKey, "city_queue", lane)
+        elseif modKey == "missions" or modKey == "checkin" or modKey == "bag"
+            or modKey == "chief_orders" or modKey == "harvest_feast" or modKey == "hospital" then
+            return w61.checkHubLateSlice(r, modKey, "quick_modal", lane)
+        elseif modKey == "survivors" or modKey == "mail" or modKey == "red_packet" then
+            return w61.checkHubLateSlice(r, modKey, "fast_hud", lane)
+        elseif modKey == "research" then
+            return w61.checkResearchLateSlice(r, lane)
+        elseif modKey == "intel" then
+            return checkIntelLateSlice(r, lane)
+        elseif modKey == "gather" then
+            return w61.checkGatherLateSlice(r, lane)
+        elseif modKey == "hero" then
+            return w61.checkHeroLateSlice(r, lane)
+        elseif modKey == "events" then
+            return w61.checkEventsLateSlice(r, lane)
+        elseif modKey == "vip" then
+            return w61.checkVipLateSlice(r, lane)
+        elseif modKey == "explore" then
+            return w61.checkExploreLateSlice(r, lane)
+        end
+        return false
     end
     w61.checkStandbyWakeLateSlice = function(r, modKey, prevRemSec)
         if not w61.sliceStandbyWakeBudgetEnabled then
             return false
         end
-        local elapsed = getSliceElapsedSec()
-        local isLate = (elapsed >= w61.maxSliceStandbyWakeSec)
+        local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
+            w61.maxSliceStandbyWakeSec, 6, 6)
         if isLate and r and not w61.standbyWakeLateSuppressedTraced then
             w61.standbyWakeLateSuppressedTraced = true
             r.trace("standby_wake_late_slice_suppressed", {
                 module = modKey or "unknown",
+                group = "standby_wake",
+                lane = "standby_wake",
                 prevRemSec = tonumber(prevRemSec) or 0,
                 elapsedSec = elapsed,
                 limitSec = w61.maxSliceStandbyWakeSec,
-                round = tracker.totalRounds or 0,
+                remSec = remSec,
+                estSecPerRound = estSec,
+                minNeedRounds = 6,
+                round = curRd,
+                remainRounds = remRounds,
                 standbyTicks = standbyTicks,
             })
         end
@@ -2161,17 +2373,11 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("events", math.max(900, math.floor(cdSec / 2)), cdSec)
             r.trace("events_claimed_backoff_reset", { claimed = claimedCount or 0, cooldownSec = cdSec })
         end,
-        shouldYieldForSliceBudget = function()
+        shouldYieldForSliceBudget = function(r)
             if not w61.sliceEventsBudgetEnabled then
                 return false
             end
-            if getSliceElapsedSec() >= 76 then
-                return true
-            end
-            if w61.sliceMaxRounds >= 35 and (w61.sliceMaxRounds - (tracker.totalRounds or 0)) <= 5 then
-                return true
-            end
-            return false
+            return w61.shouldYieldMidFlow(r, 72, 4.0)
         end,
         onSliceBudgetYield = function(r, reason, claimedCount)
             standbyWokenInSlice["events"] = true
@@ -2214,6 +2420,12 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
         marchConfirmBlockedSchedule = w62.INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE,
+        shouldYieldForSliceBudget = function(r)
+            if not w61.sliceIntelBudgetEnabled then
+                return false
+            end
+            return w61.shouldYieldMidFlow(r, 68, 4.5)
+        end,
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("intel", 750, 1500)
             if reason == "intel_all_claimed" then
@@ -2333,6 +2545,28 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("intel_world_switch_busy_cooldown", { cooldownSec = cdSec })
                 return
             end
+            -- Wave 56.108 (Ops Wave 73): Mid-flow slice-budget yield after >= 1 pin dispatched/claimed exits cleanly
+            -- to City HUD WITHOUT setting `intel_empty_until_ts`/`intel_cleared_until_ts`, using a short 45s cooldown
+            -- so the next slice finishes remaining pins cleanly from City HUD!
+            if reason == "intel_slice_budget_yield" then
+                standbyWokenInSlice["intel"] = true
+                nav.persistDelete(r, "intel_march_confirm_blocked_until_ts")
+                nav.persistDelete(r, "intel_march_confirm_blocked_streak")
+                tracker.lastIntelConfirmBlockedSec = 0
+                nav.persistDelete(r, "intel_empty_until_ts")
+                nav.persistDelete(r, "intel_cleared_until_ts")
+                tracker.intelEmptyUntilTs = nil
+                clearEmptyLock("intel", true)
+                clearCooldown("intel")
+                markCooldown("intel", 15, 45)
+                r.trace("intel_slice_budget_cooldown", {
+                    reason = reason,
+                    cooldownSec = 45,
+                    dispatched = meta.dispatched or 0,
+                    claimed = meta.claimed or 0,
+                })
+                return
+            end
             nav.persistDelete(r, "intel_march_confirm_blocked_until_ts")
             tracker.lastIntelConfirmBlockedSec = 0
             if meta.allPinsCleared or meta.staminaLow or meta.hasMorePotential
@@ -2401,29 +2635,22 @@ function M.register(rt, tracker, anchors, opts)
             end
             r.trace("hero_empty_visit_backoff", { reason = reason or "empty", cooldownSec = sec, streak = streak })
         end,
-        shouldYieldForSliceBudget = function()
+        shouldYieldForSliceBudget = function(r)
             if not w61.sliceHeroBudgetEnabled then
                 return false
             end
-            if getSliceElapsedSec() >= 76 then
-                return true
-            end
-            if w61.sliceMaxRounds >= 35 and (w61.sliceMaxRounds - (tracker.totalRounds or 0)) <= 5 then
-                return true
-            end
-            return false
+            return w61.shouldYieldMidFlow(r, 72, 4.5)
         end,
         onSliceBudgetYield = function(r, reason, stats)
             standbyWokenInSlice["hero"] = true
-            if type(stats) == "table" and stats.wasEmpty then
-                clearCooldown("hero")
-                markCooldown("hero", 15, 45)
-                if r then
-                    r.trace("hero_slice_budget_cooldown", {
-                        reason = reason or "hero_slice_budget_yield",
-                        cooldownSec = 45,
-                    })
-                end
+            clearCooldown("hero")
+            markCooldown("hero", 15, 45)
+            if r then
+                r.trace("hero_slice_budget_cooldown", {
+                    reason = reason or "hero_slice_budget_yield",
+                    cooldownSec = 45,
+                    wasEmpty = (type(stats) == "table" and stats.wasEmpty == true) or false,
+                })
             end
         end,
         nextState = hubState,
@@ -2846,7 +3073,8 @@ function M.register(rt, tracker, anchors, opts)
                 resetBusyStreak(r, "troops_busy_streak")
                 clearCooldown("troops")
                 if caller ~= "troops" and not tracker._qqHandoffVisited["troops"]
-                    and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops") then
+                    and allowTroops and isPolicyModuleEnabled(r, "troops") and not isEmptyLocked("troops")
+                    and not w61.checkHubLateSlice(r, "troops", "city_queue", "qq_open_handoff") then
                     r.trace("qq_open_handoff", { from = caller, to = "troops", busyReason = busyReason or "" })
                     return sQuickTroopsEnter
                 end
@@ -2871,7 +3099,8 @@ function M.register(rt, tracker, anchors, opts)
             resetBusyStreak(r, "research_busy_streak")
             if caller ~= "research" and not tracker._qqHandoffVisited["research"]
                 and allowResearch and isPolicyModuleEnabled(r, "research") and not isEmptyLocked("research")
-                and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked())) then
+                and not (isResearchPrereqLocked() and (b1BusyNow or isConstructionBusyLocked()))
+                and not w61.checkResearchLateSlice(r, "qq_open_handoff") then
                 clearCooldown("research")
                 r.trace("qq_open_handoff", { from = caller, to = "research", busyReason = busyReason or "" })
                 return sResearchEnter
@@ -2898,7 +3127,7 @@ function M.register(rt, tracker, anchors, opts)
                     from = caller,
                     remainingSec = prereqTrainRem,
                 })
-            else
+            elseif not w61.checkHubLateSlice(r, "furnace", "city_queue", "qq_open_handoff") then
                 r.trace("qq_open_handoff", { from = caller, to = "furnace", busyReason = busyReason or "" })
                 return sFurnaceClimb
             end
@@ -2906,7 +3135,8 @@ function M.register(rt, tracker, anchors, opts)
 
         -- 4. Live Tab 3 (`日常`) red dot while sidebar is ALREADY open -> sweep Daily red dots WITHOUT closing!
         if allowQqDaily and not tracker._qqHandoffVisited["qq_daily"] and not isQqDailyCooling()
-            and sharedQueue.hasDailyTabRedDot(r, anchors) then
+            and sharedQueue.hasDailyTabRedDot(r, anchors)
+            and not w61.checkQqDailyLateSlice(r, "qq_open_handoff") then
             tracker._qqHandoffVisited["qq_daily"] = true
             r.trace("qq_open_handoff", { from = caller, to = "qq_daily", busyReason = busyReason or "" })
             return sQqDailyAct
@@ -2941,6 +3171,8 @@ function M.register(rt, tracker, anchors, opts)
         sawGatedKnownRowRed = false,
         sawIntelLateDeferred = false,
         sawHeroLateDeferred = false,
+        sawArenaLateDeferred = false,
+        sawAllianceLateDeferred = false,
         gatedReason = nil,
         waitTicks = 0,
     }
@@ -2966,6 +3198,8 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.sawGatedKnownRowRed = false
         qqDaily.sawIntelLateDeferred = false
         qqDaily.sawHeroLateDeferred = false
+        qqDaily.sawArenaLateDeferred = false
+        qqDaily.sawAllianceLateDeferred = false
         qqDaily.gatedReason = nil
         qqDaily.waitTicks = 0
     end
@@ -3029,6 +3263,8 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.sawGatedKnownRowRed = false
             qqDaily.sawIntelLateDeferred = false
             qqDaily.sawHeroLateDeferred = false
+            qqDaily.sawArenaLateDeferred = false
+            qqDaily.sawAllianceLateDeferred = false
             qqDaily.gatedReason = nil
             qqDaily.waitTicks = 0
             return sQqDailyAct
@@ -3603,7 +3839,9 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
                 if arenaIconMatched then
-                    if allowArena and os.time() >= arenaHandoffUntil then
+                    local arenaCanHandoffBase = allowArena and os.time() >= arenaHandoffUntil
+                    local arenaLateForHandoff = arenaCanHandoffBase and w61.checkPeriodicLateSlice(r, "arena", "qq_daily_handoff")
+                    if arenaCanHandoffBase and not arenaLateForHandoff then
                         local c = qqDaily.claims
                         w62.resetQqDailyEmptyStreak(r)
                         resetQqDaily()
@@ -3615,7 +3853,15 @@ function M.register(rt, tracker, anchors, opts)
                         return sArenaEnter
                     else
                         qqDaily.sawGatedKnownRowRed = true
-                        qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                        if arenaLateForHandoff then
+                            qqDaily.sawArenaLateDeferred = true
+                            qqDaily.gatedReason = "arena_late_slice_deferred"
+                        elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
+                            and qqDaily.gatedReason ~= "hero_late_slice_deferred"
+                            and qqDaily.gatedReason ~= "arena_late_slice_deferred"
+                            and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
+                            qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                        end
                     end
                 else
                     topRowNonArenaGx, topRowNonArenaGy, topRowNonArenaGm = agx, agy, agm
@@ -3796,7 +4042,9 @@ function M.register(rt, tracker, anchors, opts)
                     local aix, aiy = findRowIconInBand(r, "quick_queue_arena_icon", gy, rowTol)
                     if aix and aiy then
                         matchedKnownRow = true
-                        if allowArena and os.time() >= arenaHandoffUntil then
+                        local arenaCanHandoffBase = allowArena and os.time() >= arenaHandoffUntil
+                        local arenaLateForHandoff = arenaCanHandoffBase and w61.checkPeriodicLateSlice(r, "arena", "qq_daily_handoff")
+                        if arenaCanHandoffBase and not arenaLateForHandoff then
                             local c = qqDaily.claims
                             w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
@@ -3808,15 +4056,24 @@ function M.register(rt, tracker, anchors, opts)
                             return sArenaEnter
                         else
                             qqDaily.sawGatedKnownRowRed = true
-                            qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                            if arenaLateForHandoff then
+                                qqDaily.sawArenaLateDeferred = true
+                                qqDaily.gatedReason = "arena_late_slice_deferred"
+                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "hero_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "arena_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
+                                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                            end
                         end
                     end
                 end
 
-                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — cross-res handshake v2 first, legacy v1 fallback strictly inside row band!)
+                -- 3d. Alliance Tech Donate (`联盟捐献 可捐献N/25` — frost-immune right-interior v3 first, v2/v1 fallback strictly inside row band!)
                 if not matchedKnownRow then
                     local allianceIconName = nil
                     for _, cand in ipairs({
+                        "quick_queue_daily_alliance_icon_v3",
                         "quick_queue_daily_alliance_icon_v2",
                         "quick_queue_daily_alliance_icon",
                     }) do
@@ -3828,10 +4085,13 @@ function M.register(rt, tracker, anchors, opts)
                     end
                     if allianceIconName then
                         matchedKnownRow = true
-                        if allowDaily and isPolicyModuleEnabled(r, "alliance")
+                        local allianceCanHandoffBase = allowDaily and isPolicyModuleEnabled(r, "alliance")
                             and not isPolicyCooldownActive(r, "alliance")
                             and not isPolicyCooldownActive(r, "alliance.tech_donate")
-                            and not isEmptyLocked("alliance") then
+                            and not isEmptyLocked("alliance")
+                        local allianceLateForHandoff = allianceCanHandoffBase
+                            and w61.checkHubLateSlice(r, "alliance", "city_queue", "qq_daily_handoff")
+                        if allianceCanHandoffBase and not allianceLateForHandoff then
                             local c = qqDaily.claims
                             w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
@@ -3842,11 +4102,19 @@ function M.register(rt, tracker, anchors, opts)
                             return sAllianceEnter
                         else
                             qqDaily.sawGatedKnownRowRed = true
-                            qqDaily.gatedReason = (not allowDaily and "daily_disabled")
-                                or (not isPolicyModuleEnabled(r, "alliance") and "alliance_policy_disabled")
-                                or (isPolicyCooldownActive(r, "alliance.tech_donate") and "alliance_tech_donate_cooldown")
-                                or (isPolicyCooldownActive(r, "alliance") and "alliance_policy_cooldown")
-                                or "alliance_empty_locked"
+                            if allianceLateForHandoff then
+                                qqDaily.sawAllianceLateDeferred = true
+                                qqDaily.gatedReason = "alliance_late_slice_deferred"
+                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "hero_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "arena_late_slice_deferred"
+                                and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
+                                qqDaily.gatedReason = (not allowDaily and "daily_disabled")
+                                    or (not isPolicyModuleEnabled(r, "alliance") and "alliance_policy_disabled")
+                                    or (isPolicyCooldownActive(r, "alliance.tech_donate") and "alliance_tech_donate_cooldown")
+                                    or (isPolicyCooldownActive(r, "alliance") and "alliance_policy_cooldown")
+                                    or "alliance_empty_locked"
+                            end
                         end
                     end
                 end
@@ -3876,8 +4144,12 @@ function M.register(rt, tracker, anchors, opts)
         local finalScrolls = qqDaily.scrollDownTries
         local unhandledRed = qqDaily.sawUnhandledRowRed == true
         local gatedKnownRowRed = qqDaily.sawGatedKnownRowRed == true
+        local anyLateHandoffDeferred = qqDaily.sawIntelLateDeferred or qqDaily.sawHeroLateDeferred
+            or qqDaily.sawArenaLateDeferred or qqDaily.sawAllianceLateDeferred
         local gatedReason = qqDaily.sawIntelLateDeferred and "intel_late_slice_deferred"
-            or (qqDaily.sawHeroLateDeferred and "hero_late_slice_deferred" or qqDaily.gatedReason)
+            or (qqDaily.sawHeroLateDeferred and "hero_late_slice_deferred"
+                or (qqDaily.sawArenaLateDeferred and "arena_late_slice_deferred"
+                    or (qqDaily.sawAllianceLateDeferred and "alliance_late_slice_deferred" or qqDaily.gatedReason)))
         local emptyStreak = 0
         if finalClaimed > 0 then
             w62.resetQqDailyEmptyStreak(r)
@@ -3885,10 +4157,10 @@ function M.register(rt, tracker, anchors, opts)
             emptyStreak = tonumber(nav.persistGet(r, "qq_daily_empty_streak")) or 0
         end
         local cdSec = finalClaimed > 0 and 900 or 1800
-        if finalClaimed == 0 and (qqDaily.sawIntelLateDeferred or qqDaily.sawHeroLateDeferred) then
-            -- Wave 56.104 (Ops Wave 69) + Wave 56.107 (Ops Wave 72): Avoid burning a 900s/1800s `qq_daily` cooldown
-            -- when Tab 3 `灯塔情报` or `招募` was deferred strictly by a late-slice guard; keep cooled for the rest
-            -- of this slice (35s) so it runs fresh immediately at the start of the next slice!
+        if finalClaimed == 0 and anyLateHandoffDeferred then
+            -- Wave 56.104 (Ops Wave 69) + Wave 56.107 (Ops Wave 72) + Wave 56.108 (Ops Wave 73): Avoid burning a
+            -- 900s/1800s `qq_daily` cooldown when Tab 3 `灯塔情报`/`招募`/`竞技场`/`联盟捐献` was deferred strictly
+            -- by a late-slice guard; keep cooled for 35s so it runs fresh immediately at the start of the next slice!
             cdSec = 35
         end
         -- Wave 56.94 (Ops Wave 59 / mumu1 afaa): Emit canonical `daily_standby` when only known gated rows
@@ -4085,17 +4357,11 @@ function M.register(rt, tracker, anchors, opts)
         onQuickQueueBusyHandoff = function(r, caller, busyReason)
             return inspectOpenQuickQueueHandoff(r, caller, busyReason)
         end,
-        shouldYieldForSliceBudget = function()
+        shouldYieldForSliceBudget = function(r)
             if not w61.sliceResearchBudgetEnabled then
                 return false
             end
-            if getSliceElapsedSec() >= 68 then
-                return true
-            end
-            if w61.sliceMaxRounds >= 35 and (w61.sliceMaxRounds - (tracker.totalRounds or 0)) <= 6 then
-                return true
-            end
-            return false
+            return w61.shouldYieldMidFlow(r, 68, 6.0)
         end,
         onSliceBudgetYield = function(r, reason)
             standbyWokenInSlice["research"] = true
@@ -5593,12 +5859,14 @@ function M.register(rt, tracker, anchors, opts)
                     or (anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
                     or (anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
                     or (anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
-                    or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))))) then
+                    or (anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true })))))
+            and not w61.checkHubLateSlice(r, "guide_urgent", "city_queue", "urgent") then
             return dispatchTo(r, "guide_urgent", "follow_guide", "guide", 2, 0)
         end
 
         -- Priority 0: Urgent Safe Resource Refill (ONLY if explicitly opted in via `allowBag=true`; default OFF per product policy!)
-        if allowBag and tracker.needResourceRefill and isReady("bag_refill") then
+        if allowBag and tracker.needResourceRefill and isReady("bag_refill")
+            and not w61.checkHubLateSlice(r, "bag_resource_refill", "quick_modal", "priority_0") then
             markCooldown("bag_refill", 25, 210)
             return dispatchTo(r, "bag_resource_refill", sBagAct, "bag", 10, 180)
         end
@@ -5610,7 +5878,8 @@ function M.register(rt, tracker, anchors, opts)
         -- persisted `>= 3600s` cooldown is clear, AND `hud_btn_chief_orders_red` red dot is verified active!
         if allowChiefOrders and allowFurnaceClimb
             and isPolicyModuleEnabled(r, "chief_orders") and isReady("chief_orders")
-            and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true }) then
+            and anchors.hud_btn_chief_orders_red and r.exists("hud_btn_chief_orders_red", { quiet = true })
+            and not w61.checkHubLateSlice(r, "chief_orders_rush_build", "quick_modal", "priority_0b") then
             local chiefCd = math.max(3600, resolvePolicyCooldownSec(r, "chief_orders", 3600))
             return dispatchTo(r, "chief_orders_rush_build", sChiefOrdersEnter, "chief_orders", math.max(1800, math.floor(chiefCd / 2)), chiefCd)
         end
@@ -5630,7 +5899,8 @@ function M.register(rt, tracker, anchors, opts)
             and not w62.isFurnacePrereqTrainingBusyLocked(r)
             and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
                 or nav.hasQuickQueueTab(r, anchors)
-                or not allowGuide) then
+                or not allowGuide)
+            and not w61.checkHubLateSlice(r, "furnace_climb", "city_queue", "priority_1") then
             return dispatchTo(r, "furnace_climb", sFurnaceClimb, "furnace", 25)
         end
 
@@ -5697,7 +5967,7 @@ function M.register(rt, tracker, anchors, opts)
                         remainingSec = troopsHoldRem,
                     })
                 end
-            else
+            elseif not w61.checkHubLateSlice(r, "quick_troops", "city_queue", "priority_1b") then
                 return dispatchTo(r, "quick_troops", sQuickTroopsEnter, "troops", 45)
             end
         end
@@ -5706,7 +5976,8 @@ function M.register(rt, tracker, anchors, opts)
         -- City Infirmary bandaged-soldier bubble is deterministically visible (0% overhead on healthy cities!).
         if allowHospital and isReady("hospital")
             and anchors.signal_city_hospital_wounded_bubble
-            and r.exists("signal_city_hospital_wounded_bubble", { quiet = true }) then
+            and r.exists("signal_city_hospital_wounded_bubble", { quiet = true })
+            and not w61.checkHubLateSlice(r, "hospital_heal", "quick_modal", "priority_1b") then
             return dispatchTo(r, "hospital_heal", sHospitalEnter, "hospital", 60, 300)
         end
 
@@ -5716,7 +5987,8 @@ function M.register(rt, tracker, anchors, opts)
         -- visit (even while workplace `+` sweep sits in 900s `survivors_no_vacancy_cooldown`)!
         local hasSurvivorArriveCard = anchors.signal_hud_survivor_arrive_card
             and r.exists("signal_hud_survivor_arrive_card", { quiet = true })
-        if allowSurvivors and hasSurvivorArriveCard and isReady("survivors_arrive") then
+        if allowSurvivors and hasSurvivorArriveCard and isReady("survivors_arrive")
+            and not w61.checkHubLateSlice(r, "survivors_arrival", "fast_hud", "priority_1b1") then
             markCooldown("survivors_arrive", 60, 180)
             clearEmptyLock("survivors", false)
             clearCooldown("survivors")
@@ -5742,7 +6014,8 @@ function M.register(rt, tracker, anchors, opts)
             and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r))
             and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
-                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true }))) then
+                    and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true })))
+            and not w61.checkHubLateSlice(r, "guide_chapter_priority", "city_queue", "priority_1c") then
             return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
@@ -5791,14 +6064,16 @@ function M.register(rt, tracker, anchors, opts)
         if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
             and ((anchors.signal_hud_missions_badge_v3 and r.exists("signal_hud_missions_badge_v3", { quiet = true }))
                 or (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
-                or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true }))) then
+                or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
+            and not w61.checkHubLateSlice(r, "missions", "quick_modal", "priority_2a") then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "missions", sMissionsEnter, "missions")
         end
 
         -- Priority 2b: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
         if allowDaily and isReady("red_packet")
-            and anchors.signal_hud_red_packet and r.exists("signal_hud_red_packet", { quiet = true }) then
+            and anchors.signal_hud_red_packet and r.exists("signal_hud_red_packet", { quiet = true })
+            and not w61.checkHubLateSlice(r, "red_packet", "fast_hud", "priority_2b") then
             return dispatchTo(r, "red_packet", sRedPacketEnter, "red_packet", 90)
         end
 
@@ -5806,14 +6081,16 @@ function M.register(rt, tracker, anchors, opts)
 
         if allowSurvivors and isReady("survivors")
             and ((anchors.signal_hud_survivor_vacant_glow and r.exists("signal_hud_survivor_vacant_glow", { quiet = true }))
-                or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true }))) then
+                or (anchors.signal_hud_survivor_vacant and r.exists("signal_hud_survivor_vacant", { quiet = true })))
+            and not w61.checkHubLateSlice(r, "survivors", "fast_hud", "priority_2b") then
             return dispatchTo(r, "survivors", sSurvivorsEnter, "survivors", 90, 240)
         end
 
         if allowDaily and isReady("mail")
             and ((anchors.signal_hud_mail_badge and r.exists("signal_hud_mail_badge", { quiet = true }))
                 or (anchors.signal_hud_mail_badge_v2 and r.exists("signal_hud_mail_badge_v2", { quiet = true }))
-                or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true }))) then
+                or (anchors.signal_hud_mail_badge_v3 and r.exists("signal_hud_mail_badge_v3", { quiet = true })))
+            and not w61.checkHubLateSlice(r, "mail", "fast_hud", "priority_2b") then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "mail", sMailEnter, "mail", 120)
         end
@@ -5826,13 +6103,15 @@ function M.register(rt, tracker, anchors, opts)
 
         if allowDaily and isReady("checkin")
             and ((anchors.signal_hud_7day_red and r.exists("signal_hud_7day_red", { quiet = true }))
-                or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true }))) then
+                or (anchors.signal_hud_7day_calendar_red and r.exists("signal_hud_7day_calendar_red", { quiet = true })))
+            and not w61.checkHubLateSlice(r, "checkin", "quick_modal", "priority_2b") then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "checkin", sCheckinEnter, "checkin")
         end
 
         if allowDaily and isReady("harvest_feast")
-            and anchors.signal_hud_harvest_feast_red and r.exists("signal_hud_harvest_feast_red", { quiet = true }) then
+            and anchors.signal_hud_harvest_feast_red and r.exists("signal_hud_harvest_feast_red", { quiet = true })
+            and not w61.checkHubLateSlice(r, "harvest_feast", "quick_modal", "priority_2b") then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "harvest_feast", sHarvestFeastEnter, "harvest_feast", 120)
         end
@@ -5843,7 +6122,8 @@ function M.register(rt, tracker, anchors, opts)
         -- + `modAlliance.hasAnyDueSubflow` (red dot OR genuinely due scheduled subflow ONLY!).
         if allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
             and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
-            and select(1, modAlliance.hasAnyDueSubflow(r, anchors)) then
+            and select(1, modAlliance.hasAnyDueSubflow(r, anchors))
+            and not w61.checkHubLateSlice(r, "alliance", "city_queue", "priority_2c") then
             return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
         end
 
@@ -5892,7 +6172,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if allowBag and allowDaily and isReady("bag")
-            and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true }) then
+            and anchors.signal_hud_bag_red and r.exists("signal_hud_bag_red", { quiet = true })
+            and not w61.checkHubLateSlice(r, "bag", "quick_modal", "priority_2d") then
             tracker.speedupsExhausted = false
             return dispatchTo(r, "bag", sBagAct, "bag")
         end
@@ -5949,33 +6230,28 @@ function M.register(rt, tracker, anchors, opts)
         -- Main / Chapter / Building Quest progression (teleports directly to Embassy/Furnace/prereq buildings!)
         if allowGuide and not exploreDefeatLocked and isReady("guide")
             and (not guideBlockedOnMarchFull or hasVisibleClaimableQuestReward(r))
-            and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r)) then
+            and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r))
+            and not w61.checkHubLateSlice(r, "guide_progress", "city_queue", "priority_2f") then
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
 
         local explorePolicyEnabled, _, _, exploreAllowStagePush = modExplore.readExplorePolicy(r)
         local exploreChestReady = isExploreChestReady()
-        local sliceElapsedNow = sliceExploreBudgetEnabled and getSliceElapsedSec() or 0
-        local exploreLateSlice = sliceExploreBudgetEnabled and (sliceElapsedNow > maxSliceExploreStageSec)
         if allowExplore and explorePolicyEnabled and not exploreDefeatLocked and exploreChestReady and isReady("explore")
-            and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) then
+            and anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true })
+            and not w61.checkHubLateSlice(r, "explore_red", "fast_hud", "priority_2g") then
             return dispatchTo(r, "explore_red", sExpEnter, "explore")
         end
 
         if allowExplore and explorePolicyEnabled and not exploreDefeatLocked and (exploreAllowStagePush or exploreChestReady) and isReady("explore")
             and anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) then
-            -- Wave 56.86 (Ops Wave 51 / mumu2 truncatedTail fix): Never launch a 40-55s Exploration stage push
-            -- past 42s into a 90s slice; defer cleanly so it launches fresh early in the next slice with full headroom!
-            if exploreLateSlice and not exploreChestReady then
-                if not exploreLateDeferredTraced then
-                    exploreLateDeferredTraced = true
-                    r.trace("explore_late_slice_deferred", {
-                        source = "primary_dispatch",
-                        elapsedSec = sliceElapsedNow,
-                        limitSec = maxSliceExploreStageSec,
-                    })
+            -- Wave 56.86 (Ops Wave 51 / mumu2 truncatedTail fix) + Wave 56.108 (Ops Wave 73): Never launch a 40-55s
+            -- Exploration stage push past 42s (or <12 pace-adjusted rounds) into a 90s slice; defer cleanly!
+            if not exploreChestReady then
+                if not w61.checkExploreLateSlice(r, "primary_dispatch") then
+                    return dispatchTo(r, "explore", sExpEnter, "explore")
                 end
-            else
+            elseif not w61.checkHubLateSlice(r, "explore", "fast_hud", "primary_dispatch") then
                 return dispatchTo(r, "explore", sExpEnter, "explore")
             end
         end
@@ -5984,91 +6260,67 @@ function M.register(rt, tracker, anchors, opts)
         -- productively climb the Great Furnace / City buildings instead of idling!
         if allowFurnaceClimb and isReady("furnace") and not isConstructionBusyLocked()
             and not w62.isFurnacePrereqTrainingBusyLocked(r)
-            and (exploreDefeatLocked or (not isReady("guide") and not isReady("explore"))) then
+            and (exploreDefeatLocked or (not isReady("guide") and not isReady("explore")))
+            and not w61.checkHubLateSlice(r, "furnace_post_defeat_growth", "city_queue", "post_defeat") then
             return dispatchTo(r, "furnace_post_defeat_growth", sFurnaceClimb, "furnace", 25)
         end
 
-        -- Wave 56.42 (ISS-e08d9c03): Exploration / Expedition Arena daily free challenges (low priority below core F25 pillars;
-        -- Quick-Queue gated so Lv.1-6 has 0 overhead, self-gates on Tab 3 `日常` red dot, and locks >=6h when 0/5 or locked!).
-        if allowArena and isReady("arena") and nav.hasQuickQueueTab(r, anchors) then
+        -- Wave 56.42 (ISS-e08d9c03) + Wave 56.108 (Ops Wave 73): All periodic low-priority subflows below are
+        -- uniformly gated by pace-aware `w61.checkPeriodicLateSlice` (`maxSlicePeriodicSec=62`, `minNeedRounds=7`).
+        if allowArena and isReady("arena") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "arena", "periodic") then
             return dispatchTo(r, "arena", sArenaEnter, "arena", 1800, 3600)
         end
 
         -- Wave 56.49 (N_store / ISS-6ab1341b): Nomadic Merchant (`游荡商人`) free refresh & basic-resource trades
-        -- (low priority below core F25 pillars, Quick-Queue gated so Lv.1-6 has 0 overhead, >= 4h cooldown!).
-        if allowStore and isReady("store") and nav.hasQuickQueueTab(r, anchors) then
+        if allowStore and isReady("store") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "store", "periodic") then
             return dispatchTo(r, "store", sStoreEnter, "store", 1800, 14400)
         end
 
         -- Wave 56.52 (M_hero / ISS-1ab453ba): Periodic low-priority Drill Camp / Hero Gear check (>= 4h cooldown!).
-        if allowHeroEquip and isReady("hero_equip") and nav.hasQuickQueueTab(r, anchors) then
+        if allowHeroEquip and isReady("hero_equip") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "hero_equip", "periodic") then
             return dispatchTo(r, "hero_equip", sHeroEquipEnter, "hero_equip", 1800, 14400)
         end
 
-        -- Wave 56.53 + Wave 56.77 (N_ranked_events / ISS-bac21c24): Low-overhead periodic Ranked Events / Milestones
-        -- check (>= 3h cooldown); NEVER re-enter shared Regular Events Hub while `regular_events` is on empty/paid backoff!
+        -- Wave 56.53 + Wave 56.77 + Wave 56.108 (N_ranked_events): Low-overhead periodic Ranked Events / Milestones
         if allowRankedEvents and isPolicyModuleEnabled(r, "events") and isReady("ranked_events")
             and not isEmptyLocked("events") and not isPolicyCooldownActive(r, "events")
             and not isEventHubBackoffLocked(r)
-            and nav.hasQuickQueueTab(r, anchors) then
+            and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "ranked_events", "periodic") then
             return dispatchTo(r, "ranked_events", sRankedEventsEnter, "ranked_events", 1200, 10800)
         end
 
-        -- Wave 56.88 (Ops Wave 53 / mumu2_204325): Late-slice periodic Alliance budget guard (`elapsedSec < 72s` in a
-        -- 90s slice) prevents kicking off 4-step periodic Alliance subflows (`auto_rally`, `bank_embassy`, `trap_joy`,
-        -- `merc_duel`, `mobilization`) with <18s remaining where slice EOF would cut off `sExit -> finish()`!
-        local periodicElapsedNow = slicePeriodicBudgetEnabled and getSliceElapsedSec() or 0
-        local periodicLateSlice = slicePeriodicBudgetEnabled and (periodicElapsedNow >= maxSlicePeriodicSec)
-        local function deferLatePeriodic(r, modName)
-            if not periodicLateDeferredTraced then
-                periodicLateDeferredTraced = true
-                r.trace("periodic_late_slice_deferred", {
-                    module = modName,
-                    elapsedSec = periodicElapsedNow,
-                    limitSec = maxSlicePeriodicSec,
-                })
-            end
-        end
-
         -- Wave 56.54 (N_auto_rally / ISS-6639e52a): Low-overhead 7.5h periodic Auto-Join Rally activation/renewal!
-        if allowAutoRally and isReady("auto_rally") and nav.hasQuickQueueTab(r, anchors) then
-            if periodicLateSlice then
-                deferLatePeriodic(r, "auto_rally")
-            else
-                return dispatchTo(r, "auto_rally", sAutoRallyEnter, "auto_rally", 2400, 27000)
-            end
+        if allowAutoRally and isReady("auto_rally") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "auto_rally", "periodic") then
+            return dispatchTo(r, "auto_rally", sAutoRallyEnter, "auto_rally", 2400, 27000)
         end
 
         -- Wave 56.55 (N_bank_embassy / ISS-d7e35e8d): Low-overhead 4h periodic Embassy Help & Daily Todo green checkmarks!
-        if allowBankEmbassy and isReady("bank_embassy") and nav.hasQuickQueueTab(r, anchors) then
-            if periodicLateSlice then
-                deferLatePeriodic(r, "bank_embassy")
-            else
-                return dispatchTo(r, "bank_embassy", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
-            end
+        if allowBankEmbassy and isReady("bank_embassy") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "bank_embassy", "periodic") then
+            return dispatchTo(r, "bank_embassy", sBankEmbassyEnter, "bank_embassy", 1800, 14400)
         end
 
         -- Wave 56.56 (N_player / ISS-6f2cc729): Low-overhead 6h periodic Chief Profile & Gear check!
-        if allowPlayer and isReady("player") and nav.hasQuickQueueTab(r, anchors) then
+        if allowPlayer and isReady("player") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "player", "periodic") then
             return dispatchTo(r, "player", sPlayerEnter, "player", 2400, 21600)
         end
 
         -- Wave 56.58 (N_trap_joy / ISS-40ad78c1): Low-overhead 3h periodic Bear Trap & Crazy Joe check!
-        if allowTrapJoy and isReady("trap_joy") and nav.hasQuickQueueTab(r, anchors) then
-            if periodicLateSlice then
-                deferLatePeriodic(r, "trap_joy")
-            else
-                return dispatchTo(r, "trap_joy", sTrapJoyEnter, "trap_joy", 1200, 10800)
-            end
+        if allowTrapJoy and isReady("trap_joy") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "trap_joy", "periodic") then
+            return dispatchTo(r, "trap_joy", sTrapJoyEnter, "trap_joy", 1200, 10800)
         end
 
         -- Wave 56.59 (N_merc_duel / ISS-fd177f37): Low-overhead 3h periodic Mercenary & Alliance Duel check!
-        if allowMercDuel and isReady("merc_duel") and nav.hasQuickQueueTab(r, anchors) then
-            if periodicLateSlice then
-                deferLatePeriodic(r, "merc_duel")
-            else
-                return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
-            end
+        if allowMercDuel and isReady("merc_duel") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "merc_duel", "periodic") then
+            return dispatchTo(r, "merc_duel", sMercDuelEnter, "merc_duel", 1200, 10800)
         end
 
         -- Wave 56.60 (N_accel_ops / ISS-ae4942b2) + Wave 56.96 (Ops Wave 61 / ESC-143):
@@ -6089,52 +6341,51 @@ function M.register(rt, tracker, anchors, opts)
                         gated = true,
                     })
                 end
-            else
+            elseif not w61.checkPeriodicLateSlice(r, "accel_ops", "periodic") then
                 return dispatchTo(r, "accel_ops", sAccelOpsEnter, "accel_ops", 900, 1800)
             end
         end
 
         -- Wave 56.61 (N_favorites / ISS-d710ef55): Low-overhead 4h periodic Wilderness Bookmarks (`收藏夹`) check!
-        if allowFavorites and isReady("favorites") and worldUnlocked and not wildernessLocked and nav.hasQuickQueueTab(r, anchors) then
+        if allowFavorites and isReady("favorites") and worldUnlocked and not wildernessLocked and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "favorites", "periodic") then
             return dispatchTo(r, "favorites", sFavoritesEnter, "favorites", 1800, 14400)
         end
 
         -- Wave 56.62 (N_macro_plan / ISS-20d3cdcd): Low-overhead 45m–60m cross-day Event Center & Calendar strategy sync
-        -- (Quick-Queue gated with `rt.persist` policy/cooldown so core F25 loops never stall or starve!).
-        if allowMacroPlan and isReady("macro_plan") and nav.hasQuickQueueTab(r, anchors) then
+        if allowMacroPlan and isReady("macro_plan") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "macro_plan", "periodic") then
             return dispatchTo(r, "macro_plan", sMacroPlanEnter, "macro_plan", 1350, 2700)
         end
 
         -- Wave 56.63 (N_trials / ISS-34fee430): Low-overhead 4h Endless Trial (`无尽试炼`) free rewards & trial check!
-        if allowTrials and isReady("trials") and nav.hasQuickQueueTab(r, anchors) then
+        if allowTrials and isReady("trials") and nav.hasQuickQueueTab(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "trials", "periodic") then
             return dispatchTo(r, "trials", sTrialsEnter, "trials", 1800, 14400)
         end
 
-        -- Wave 56.78 + Wave 56.80 (Ops Wave 43/45 / N_rank): Low-overhead 12h daily Leaderboard Free Like (`排行榜每日免费点赞`, 0 paid controls)!
+        -- Wave 56.78 + Wave 56.80 (Ops Wave 43/45 / N_rank): Low-overhead 12h daily Leaderboard Free Like
         if allowRank and isReady("rank") and not modRank.isOnDailyCooldown(r)
-            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)) then
+            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r))
+            and not w61.checkPeriodicLateSlice(r, "rank", "periodic") then
             return dispatchTo(r, "rank", sRankEnter, "rank", 3600, 43200)
         end
 
-        -- Wave 56.78 (Ops Wave 43 / N_truck): HUD self-gated Truck Escort (`商队护送 / 雪原商路`, 0 taps on lower-Lv accounts without Truck icon)!
-        if allowTruck and isReady("truck") and not modTruck.isOnCooldown(r) and modTruck.hasHudTruckEntry(r, anchors) then
+        -- Wave 56.78 (Ops Wave 43 / N_truck): HUD self-gated Truck Escort (`商队护送 / 雪原商路`)
+        if allowTruck and isReady("truck") and not modTruck.isOnCooldown(r) and modTruck.hasHudTruckEntry(r, anchors)
+            and not w61.checkPeriodicLateSlice(r, "truck", "periodic") then
             return dispatchTo(r, "truck", sTruckEnter, "truck", 1800, 14400)
         end
 
-        -- Wave 56.87 (Ops Wave 52 / N_mobilization): Independent 3h/4h Alliance Mobilization milestone claim & whitelisted
-        -- safe task acceptance (NEVER gated by `regular_events` `isEventHubBackoffLocked`; uses red-dot-free `hud_btn_events_regular`
-        -- first so blizzard 720p HUDs and task-only visits enter reliably!).
+        -- Wave 56.87 (Ops Wave 52 / N_mobilization): Independent 3h/4h Alliance Mobilization milestone claim & safe tasks
         if allowMobilization and isPolicyModuleEnabled(r, "mobilization")
             and isReady("mobilization") and not modMobilization.isOnCooldown(r)
             and (type(r.shouldRun) ~= "function" or select(1, r.shouldRun("mobilization", { quiet = true })))
             and select(1, modMobilization.findEventsHubEntry(r, anchors))
             and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)
-                or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }))) then
-            if periodicLateSlice then
-                deferLatePeriodic(r, "mobilization")
-            else
-                return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
-            end
+                or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
+            and not w61.checkPeriodicLateSlice(r, "mobilization", "periodic") then
+            return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
         end
 
         -- 3. Idle / Cycle Watch
@@ -6167,6 +6418,10 @@ function M.register(rt, tracker, anchors, opts)
                     return
                 end
                 if allowed and eligible and not isReady(key) and not isEmptyLocked(key) then
+                    if (key == "guide" or key == "furnace" or key == "troops" or key == "alliance")
+                        and w61.checkHubLateSlice(r, key, "city_queue", "standby_wake") then
+                        return
+                    end
                     local remSec = getPersistCooldownRemaining(key)
                     local remRounds = math.max(0, (cooldowns[key] or 0) - currentRound())
                     local score = remSec > 0 and remSec or (remRounds * 2)
@@ -6250,20 +6505,16 @@ function M.register(rt, tracker, anchors, opts)
                 and not w61.checkHeroLateSlice(r, "standby_wake"), true)
             local exploreStandbyEligible = anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) or false
             local hasExploreRedDot = anchors.signal_hud_explore_red and r.exists("signal_hud_explore_red", { quiet = true }) or false
-            if exploreStandbyEligible and exploreLateSlice and not (exploreChestReady and hasExploreRedDot) then
+            local exploreStandbyAllowed = allowExplore and explorePolicyEnabled and not exploreDefeatLocked
+                and (exploreAllowStagePush or exploreChestReady)
+            if exploreStandbyAllowed and exploreStandbyEligible
+                and not standbyWokenInSlice["explore"] and not isPolicyCooldownActive(r, "explore")
+                and not isReady("explore") and not isEmptyLocked("explore")
+                and not (exploreChestReady and hasExploreRedDot)
+                and w61.checkExploreLateSlice(r, "standby_wake") then
                 exploreStandbyEligible = false
-                if not exploreLateDeferredTraced then
-                    exploreLateDeferredTraced = true
-                    r.trace("explore_late_slice_deferred", {
-                        source = "standby_wake",
-                        elapsedSec = sliceElapsedNow,
-                        limitSec = maxSliceExploreStageSec,
-                    })
-                end
             end
-            consider("explore", allowExplore and explorePolicyEnabled and not exploreDefeatLocked
-                and (exploreAllowStagePush or exploreChestReady),
-                exploreStandbyEligible)
+            consider("explore", exploreStandbyAllowed, exploreStandbyEligible)
             if not wildernessLocked and worldUnlocked then
                 -- Wave 56.98 (Ops Wave 63): Short-circuit `checkIntelLateSlice(r, "standby_wake")` BEFORE evaluating it
                 -- whenever `intel` is already policy-disabled/cooling/ready/empty-locked/stamina-low/confirm-blocked/woken,
@@ -6329,7 +6580,8 @@ function M.register(rt, tracker, anchors, opts)
                     return a.key < b.key
                 end)
                 local pick = candidates[1]
-                if w61.checkStandbyWakeLateSlice(r, pick.key, pick.remSec) then
+                if w61.checkStandbyWakeLateSlice(r, pick.key, pick.remSec)
+                    or w61.checkCandidateTierLateSlice(r, pick.key, "standby_wake") then
                     standbyWakeSuppressed = true
                 else
                     local ticksWaited = standbyTicks

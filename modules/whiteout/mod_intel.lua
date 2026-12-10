@@ -64,6 +64,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local onEmptyVisit = opts.onEmptyVisit
     local onQueueFull = opts.onQueueFull
     local onFinish = opts.onFinish
+    local shouldYieldForSliceBudget = opts.shouldYieldForSliceBudget
     local marchConfirmSchedule = (type(opts.marchConfirmBlockedSchedule) == "table" and #opts.marchConfirmBlockedSchedule > 0)
         and opts.marchConfirmBlockedSchedule
         or DEFAULT_MARCH_CONFIRM_BLOCKED_SCHEDULE
@@ -616,6 +617,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
         if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
+            st.exitTicks = 0
+            return sExit
+        end
+        -- Wave 56.108 (Ops Wave 73 / mumu2 041147_9913 & 041526_af01): After >= 1 pin is already dispatched/claimed,
+        -- yield cleanly to `sExit` BEFORE reopening Intel Map for pin #2 when slice budget / device pace is nearly
+        -- exhausted, preventing World Map truncations & cross-slice `intel` domino loops!
+        if (st.dispatched > 0 or st.claimed > 0)
+            and type(shouldYieldForSliceBudget) == "function"
+            and shouldYieldForSliceBudget(r) then
+            r.trace("intel_slice_budget_yield", {
+                phase = "map",
+                dispatched = st.dispatched,
+                claimed = st.claimed,
+            })
+            st.exitReason = "intel_slice_budget_yield"
             st.exitTicks = 0
             return sExit
         end

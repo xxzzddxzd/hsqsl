@@ -5241,6 +5241,23 @@ M.ARENA = {
         capture = { 720, 1280 },
         attach = "left",
     },
+    -- Wave 56.108 (Ops Wave 73 / mumu2 720p scrolled blizzard frost fix): Frost-immune right-interior Alliance Tech
+    -- Donate (`联盟捐献`) handshake icon extracted strictly inside unfrosted x>=85 (@1440x2560 / x>=42 @720x1280,
+    -- avoiding x<=38 blizzard icicles on scrolled y=433 rows while covering scrolled y=433/505 and unscrolled y=791/1585).
+    -- Tier-2 full-corpus verified: 36/36 TP (score=1.0) across 720x1280, 1440x2560 & 1440x3200, 0/2,033 corpus FP +
+    -- 3/3 TP 0/119 golden_corpus FP (0.00% FP across 2,191 lossless PNGs).
+    quick_queue_daily_alliance_icon_v3 = {
+        mainColor = "0x4382D5",
+        offsets = "4|-38|0xFFFFFF,-7|-25|0x97BAE9,19|-44|0x4F87D7,15|0|0x83AAE3,8|-44|0xD3E0F5,-7|-38|0x6094DA,0|6|0x4481D5,-3|6|0x4481D5,12|-38|0xB7CFEF,4|0|0x4885D6",
+        region = { 88, 800, 106, 1760 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 720, -23 },
+        capture = { 1440, 2560 },
+        attach = "left",
+    },
     -- Top-center Arena Season Emblem over fiery orange `arena_single_bg_001` banner (CJK-font-independent screen marker for both `探险竞技场` & `万国远征竞技场`).
     arena_main_banner_marker = {
         mainColor = "0xDE5E1B",

@@ -9,7 +9,7 @@
   "scenarios": [
     {
       "name": "wave72_p1a_events_late_slice_deferred_16x9",
-      "description": "Ops Wave 72 Pillar 1A (mumu1_20261210_013754_a778#c2 repro, 1440x2560): At simulatedSliceElapsedSec=68 (>= maxSliceEventsSec=66), autoloop_hub defers events at Priority 2d cleanly via events_late_slice_deferred { source='priority_2d', elapsedSec=68, limitSec=66 } with 0 taps and NEVER dispatches loop_events_enter!",
+      "description": "Ops Wave 72 Pillar 1A (updated Ops Wave 73 tightened 62s default, mumu1_20261210_013754_a778#c2 repro, 1440x2560): At simulatedSliceElapsedSec=68 (>= maxSliceEventsSec=62), autoloop_hub defers events at Priority 2d cleanly via events_late_slice_deferred { source='priority_2d', elapsedSec=68, limitSec=62 } with 0 taps and NEVER dispatches loop_events_enter!",
       "screenWidth": 1440,
       "screenHeight": 2560,
       "dryCommit": false,
@@ -65,7 +65,7 @@
       "expectTraceFieldEquals": [
         { "event": "events_late_slice_deferred", "field": "source", "equals": "priority_2d" },
         { "event": "events_late_slice_deferred", "field": "elapsedSec", "equals": 68 },
-        { "event": "events_late_slice_deferred", "field": "limitSec", "equals": 66 }
+        { "event": "events_late_slice_deferred", "field": "limitSec", "equals": 62 }
       ],
       "expectForbiddenTrace": [
         { "event": "autoloop_dispatch", "module": "events" }
@@ -83,7 +83,7 @@
     },
     {
       "name": "wave72_p1b_vip_late_slice_deferred_standby_720p",
-      "description": "Ops Wave 72 Pillar 1B (mumu2_20261210_013707_051d#c1 repro, 720x1280): With al_cd_vip (+148s) cooling and simulatedSliceElapsedSec=74 (>= maxSliceVipSec=72, < maxSliceStandbyWakeSec=76), autoloop_standby_wake evaluates consider('vip') after 6 standby ticks and defers cleanly via vip_late_slice_deferred { source='standby_wake', elapsedSec=74, limitSec=72 } with 0 taps and ZERO autoloop_standby_wake!",
+      "description": "Ops Wave 72 Pillar 1B (updated Ops Wave 73 tightened 68s default, mumu2_20261210_013707_051d#c1 repro, 720x1280): With al_cd_vip (+148s) cooling and simulatedSliceElapsedSec=74 (>= maxSliceVipSec=68), autoloop_standby_wake evaluates consider('vip') after 6 standby ticks and defers cleanly via vip_late_slice_deferred { source='standby_wake', elapsedSec=74, limitSec=68 } with 0 taps and ZERO autoloop_standby_wake!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "dryCommit": false,
@@ -140,7 +140,7 @@
       "expectTraceFieldEquals": [
         { "event": "vip_late_slice_deferred", "field": "source", "equals": "standby_wake" },
         { "event": "vip_late_slice_deferred", "field": "elapsedSec", "equals": 74 },
-        { "event": "vip_late_slice_deferred", "field": "limitSec", "equals": 72 }
+        { "event": "vip_late_slice_deferred", "field": "limitSec", "equals": 68 }
       ],
       "expectForbiddenTrace": [
         { "event": "autoloop_standby_wake" },
@@ -159,7 +159,7 @@
     },
     {
       "name": "wave72_p1c_standby_wake_late_slice_suppressed_720p",
-      "description": "Ops Wave 72 Pillar 1C (global standby wake guard >=76s, 720x1280): With al_cd_mail (+120s) cooling and signal_hud_mail_badge visible at simulatedSliceElapsedSec=80 (>= maxSliceStandbyWakeSec=76), autoloop_standby_wake suppresses cooldown-clearing wake once via standby_wake_late_slice_suppressed { module='mail', elapsedSec=80, limitSec=76 } with 0 taps and ZERO autoloop_standby_wake!",
+      "description": "Ops Wave 72 Pillar 1C (updated Ops Wave 73 tightened 68s default, global standby wake guard >=68s, 720x1280): With al_cd_mail (+120s) cooling and signal_hud_mail_badge visible at simulatedSliceElapsedSec=80 (>= maxSliceStandbyWakeSec=68), autoloop_standby_wake suppresses cooldown-clearing wake once via standby_wake_late_slice_suppressed { module='mail', elapsedSec=80, limitSec=68 } with 0 taps and ZERO autoloop_standby_wake!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "dryCommit": false,
@@ -216,7 +216,7 @@
       "expectTraceFieldEquals": [
         { "event": "standby_wake_late_slice_suppressed", "field": "module", "equals": "mail" },
         { "event": "standby_wake_late_slice_suppressed", "field": "elapsedSec", "equals": 80 },
-        { "event": "standby_wake_late_slice_suppressed", "field": "limitSec", "equals": 76 }
+        { "event": "standby_wake_late_slice_suppressed", "field": "limitSec", "equals": 68 }
       ],
       "expectForbiddenTrace": [
         { "event": "autoloop_standby_wake" },
@@ -235,7 +235,7 @@
     },
     {
       "name": "wave72_p1d_hero_late_slice_deferred_qq_daily_handoff_720p",
-      "description": "Ops Wave 72 Pillar 1D (qq_daily_handoff -> hero late-slice guard, 720x1280): At simulatedSliceElapsedSec=66 (>= maxSliceHeroSec=64, < maxSliceQqDailySec=72), qq_daily_sweep opens Tab 3 日常, sees 高级招募 red-dot row -> defers handoff via hero_late_slice_deferred { source='qq_daily_handoff', elapsedSec=66, limitSec=64 } and exits cleanly with qq_daily_sweep_done { reason='daily_standby', gatedReason='hero_late_slice_deferred', cooldownSec=35 } without launching loop_hero_enter!",
+      "description": "Ops Wave 72 Pillar 1D (updated Ops Wave 73 tightened 60s hero / 68s qq_daily defaults, qq_daily_handoff -> hero late-slice guard, 720x1280): At simulatedSliceElapsedSec=66 (>= maxSliceHeroSec=60, < maxSliceQqDailySec=68), qq_daily_sweep opens Tab 3 日常, sees 高级招募 red-dot row -> defers handoff via hero_late_slice_deferred { source='qq_daily_handoff', elapsedSec=66, limitSec=60 } and exits cleanly with qq_daily_sweep_done { reason='daily_standby', gatedReason='hero_late_slice_deferred', cooldownSec=35 } without launching loop_hero_enter!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "dryCommit": false,
@@ -293,7 +293,7 @@
       "expectTraceFieldEquals": [
         { "event": "hero_late_slice_deferred", "field": "source", "equals": "qq_daily_handoff" },
         { "event": "hero_late_slice_deferred", "field": "elapsedSec", "equals": 66 },
-        { "event": "hero_late_slice_deferred", "field": "limitSec", "equals": 64 },
+        { "event": "hero_late_slice_deferred", "field": "limitSec", "equals": 60 },
         { "event": "qq_daily_sweep_done", "field": "reason", "equals": "daily_standby" },
         { "event": "qq_daily_sweep_done", "field": "gatedReason", "equals": "hero_late_slice_deferred" },
         { "event": "qq_daily_sweep_done", "field": "cooldownSec", "equals": 35 }

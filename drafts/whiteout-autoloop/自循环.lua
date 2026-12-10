@@ -1,11 +1,9 @@
--- whiteout-autoloop v1.50.107 (com.gof.global — 寒霜启示录-自循环)
+-- whiteout-autoloop v1.50.108 (com.gof.global — 寒霜启示录-自循环)
 -- Screen-aware intelligent dispatcher & Furnace-First zero-spend loop built on gmRuntime v2.6.0 + whiteout/* library.
--- Wave 56.107 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 72 (5-pillar reliability & tail-truncation elimination + Pillar 2C/2D VIP2 Addendum — 531 anchors, `59/59` suites `440/440` scenarios PASS across all 6 matrices, `crossSliceGlobalCount = 0`, `undefinedGlobalReadCount = 0`, ZERO spend!):
--- (1) [Pillar 1 — Eliminate Remaining Mid-Slice Tail Truncations (`mod_autoloop.lua` + `mod_daily.lua` + `mod_hero.lua`)] Add `w61` late-slice budget guards (`maxSliceEventsSec=66`, `maxSliceVipSec=72`, `maxSliceHeroSec=64`, `maxSliceStandbyWakeSec=76`, 0 new top-level locals) gating Priority 2b/2c2/2d, `qq_daily_handoff -> hero`, and `autoloop_standby_wake` (`standby_wake_late_slice_suppressed`), plus clean mid-flow `shouldYieldForSliceBudget` (`>=76s` or `<=5` rounds remaining) inside `mod_daily.registerEventsFlow` (`events_slice_budget_yield`) and `mod_hero.registerFlow` (`hero_slice_budget_yield`) using short 45s cooldown when 0 actions occurred.
--- (2) [Pillar 2 + 2C/2D Addendum — Active Gold `V VIP2` Detection, Free Daily VIP Chest & Paid-Dot Cooldown (`common_anchors.lua` + `mod_daily.lua` + `mod_autoloop.lua`)] Extract lossless digit-/red-dot-agnostic `hud_btn_vip_active_gold` (`capture={720,1280}`, `attach="top"`, `strictRegion=true`, `minScore=0.95`, `fallback=false`), tighten `hud_btn_vip` (`similarity=92`, `strictRegion=true`, `minScore=0.95`, `fallback=false`, eliminating `y=135` roof FP), chain `hud_btn_vip -> hud_btn_vip_active_gold -> signal_hud_vip_red` in `registerVipFlow`; add lossless free daily VIP chest anchor `btn_vip_daily_free_chest_green` (`capture={720,1280}`, `attach="bottom_right"`, `strictRegion=true`, `minScore=0.95`, `fallback=false`, `y2=815` >=190px above `US$9.99` `BtnBuy` at 720p, 0 FP) guarded by `isVipSpendHazardOpen`, safe bottom-left `(120,3060,attach="bottom")` `prompt_tap_to_exit` reward-banner dismissal (`daily_vip_dismiss_reward_banner`), canonical `daily_vip_done` telemetry, `vip_daily_claimed_cooldown` (`14400s` persisted `vip_daily_claimed_until_ts` gating Priority 2b & `standby_wake` + `qaExtraLocks.vip`), and `EMPTY_BACKOFF_SCHEDULE.vip = {3600, 7200, 14400}`.
--- (3) [Pillar 3 — `qq_daily_handoff -> hero` Drawer-Close Settle Race (`mod_hero.lua` + `mod_autoloop.lua`)] Close lingering Quick-Queue drawer in `mod_hero` `sEnter` without burning `enterMisses` (`hero_enter_close_quick_queue`, `<3`), add `signal_hud_hero_red` fallback, pace City HUD settle (`450ms` sleep up to 4/5 ticks instead of premature `enterMisses>=2` skip), and extend `qq_daily_handoff -> hero` `closeQuickQueue` to `delay+550`.
--- (4) [Pillar 4 — Streak-Scaled Explore Defeat Unlock (`mod_autoloop.lua` `w62`)] Require streak-scaled persisted cumulative combat-power upgrade pts (`explore_defeat_upgrade_pts`: 2/5/8/12 pts for streak 1/2/3/4+, Star/Gear=3, Skill=2, Level=1) before clearing active `explore_defeat_until_ts`, and keep `explore_defeat_streak` unchanged on `hero_upgraded` unlock (resetting ONLY on actual `victory`).
--- (5) [Pillar 5 — Escalate Sustained `march_queue_full` Streaks (`mod_autoloop.lua` + `mod_gather.lua`)] Escalate unified Lv.5+ `march_queue_full` tiers to `{900, 1800, 2700, 3600}` (`15m->30m->45m->60m`, preserving fast 900s streak=1 & `base<600` unchanged) and guard `qq_daily_handoff -> intel` when `intel_march_queue_full_streak >= 1` and `not isReady("intel")`; preserves `gmide.economy.json` (`c5a10bf7912a70a1b4de9b2e611997f876e4ad241ca4ce7ec455e617353373c3`) and `gmide.conditions.json` (`739f3b0ac8b1a6f3`) verbatim.
+-- Wave 56.108 (`1440x3200` + `1440x2560` + `720x1280`): Ops Wave 73 (Universal Pace-Aware Slice-Budget Architecture, Hero/Intel Mid-Flow Budget Yields & Frost-Immune Scrolled Alliance Donate Anchor — 532 anchors, `60/60` suites `452/452` scenarios PASS across all 6 matrices, `crossSliceGlobalCount = 0`, `undefinedGlobalReadCount = 0`, ZERO spend!):
+-- (1) [Pillar 1 — Universal Pace-Aware Hub Late-Slice Dispatch Gate (`mod_autoloop.lua` `w61`, 0 new top-level locals)] Add `w61.evalPaceBudget` (`sliceWindowSec=90`, observing real device pace `estSecPerRound=clamp(elapsed/curRd, 1.5, 8.0)` once `curRd>=4` & `elapsed>=12`) gating ALL fresh City HUD dispatches (NEVER gating `*_resume` recovery dispatches), `inspectOpenQuickQueueHandoff`, `qq_daily_sweep` handoffs (`hero`/`intel`/`arena`/`alliance`, 35s retry cooldown), and `autoloop_standby_wake` (`maxSliceStandbyWakeSec=68`, `minNeedRounds=6` + per-candidate tier checks): `research` (36s/12rd), `explore` push (42s/12rd), `intel` (56s/9rd), `gather` (56s/8rd), `hero` (60s/8rd), `events` & periodic subflows (`ranked_events`/`macro_plan`/`mobilization`/`trap_joy`/`auto_rally`/`bank_embassy`/`merc_duel`/`arena`/`store`/`hero_equip`/`player`/`favorites`/`trials`/`rank`/`truck`/`accel_ops`, 62s/7rd), `city_queue` (`furnace`/`quick_troops`/`alliance`/`guide`, 64s/7rd), `quick_modal` (`chief_orders`/`qq_daily_sweep`/`vip`/`missions`/`checkin`/`harvest_feast`/`bag`/`hospital`, 68s/6rd), and `fast_hud` (`survivors_arrival`/`survivors`/`mail`/`red_packet`/`explore_red`, 74s/4rd), deduplicating `hub_late_slice_deferred` / `<mod>_late_slice_deferred` once per group per slice.
+-- (2) [Pillar 2 — Pace-Aware Mid-Flow Yield Checkpoints (`mod_autoloop.lua` + `mod_hero.lua` + `mod_intel.lua`)] Add shared `w61.shouldYieldMidFlow(r, hardSec, exitRounds)` wired to `mod_hero` (`72s/4.5rd`: clean Hero Detail yield right after `hero_star_up_exit`/`hero_story_closed` or before new subflows + between recruit pulls, 45s short cooldown on all yields), `mod_intel` (`68s/4.5rd`: isolated `sMap` check after `dispatched>0 or claimed>0` yielding cleanly to `sExit` with `intel_slice_budget_yield` + 45s short cooldown without touching any march-confirm logic), `mod_daily.registerEventsFlow` (`72s/4.0rd`), and `mod_research` (`68s/6.0rd`).
+-- (3) [Pillar 3 — Frost-Immune Scrolled `联盟捐献` Quick-Queue Daily Icon (`common_anchors.lua` + `mod_autoloop.lua`)] Extract lossless right-interior `quick_queue_daily_alliance_icon_v3` (`capture={1440,2560}`, `attach="left"`, `region={88,800,106,1760}`, `similarity=90`, `minScore=0.95`, `strictRegion=true`, `fallback=false`; Tier-2 verified 36/36 TP score=1.0 across 720x1280/1440x2560/1440x3200, 0/2,033 corpus FP + 3/3 TP 0/119 `golden_corpus` FP = 0.00% FP across 2,191 lossless PNGs) and prioritize `v3 -> v2 -> v1` in `sQqDailyAct` Priority 3d; preserves `gmide.economy.json` (`c5a10bf7912a70a1b4de9b2e611997f876e4ad241ca4ce7ec455e617353373c3`) and `gmide.conditions.json` (`739f3b0ac8b1a6f3`) verbatim.
 
 local buildGmRuntime = require("gmRuntime")
 local A = require("whiteout.common_anchors")
@@ -47,6 +45,8 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     furnaceClimbSteps = PARAMS.furnaceClimbSteps,
     maxExploreBattles = PARAMS.maxExploreBattles,
     maxRounds = MAX_ROUNDS,
+    sliceWindowSec = PARAMS.sliceWindowSec,
+    enablePaceBudget = PARAMS.enablePaceBudget,
     maxSliceExploreStageSec = PARAMS.maxSliceExploreStageSec,
     maxExploreNextStageSliceSec = PARAMS.maxExploreNextStageSliceSec,
     maxSlicePeriodicSec = PARAMS.maxSlicePeriodicSec,
@@ -60,8 +60,15 @@ local entryState = modAutoloop.register(rt, tracker, ANCHORS, {
     maxSliceEventsSec = PARAMS.maxSliceEventsSec,
     maxSliceVipSec = PARAMS.maxSliceVipSec,
     maxSliceHeroSec = PARAMS.maxSliceHeroSec,
+    maxSliceCityQueueSec = PARAMS.maxSliceCityQueueSec,
+    maxSliceQuickModalSec = PARAMS.maxSliceQuickModalSec,
+    maxSliceFastHudSec = PARAMS.maxSliceFastHudSec,
     maxSliceStandbyWakeSec = PARAMS.maxSliceStandbyWakeSec,
     simulatedSliceElapsedSec = PARAMS.simulatedSliceElapsedSec,
+    disableSliceHubBudget = PARAMS.disableSliceHubBudget,
+    disableSliceCityQueueBudget = PARAMS.disableSliceCityQueueBudget,
+    disableSliceQuickModalBudget = PARAMS.disableSliceQuickModalBudget,
+    disableSliceFastHudBudget = PARAMS.disableSliceFastHudBudget,
     disableSliceExploreBudget = PARAMS.disableSliceExploreBudget,
     disableSlicePeriodicBudget = PARAMS.disableSlicePeriodicBudget,
     disableSliceIntelBudget = PARAMS.disableSliceIntelBudget,

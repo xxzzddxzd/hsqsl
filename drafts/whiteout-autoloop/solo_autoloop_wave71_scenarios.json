@@ -914,7 +914,7 @@
     },
     {
       "name": "wave71_p2c_qq_daily_late_slice_deferred_720p",
-      "description": "Ops Wave 71 Pillar 2C (mumu2_20261210_004359_2929 720x1280 late-slice guard): At simulatedSliceElapsedSec=75 (>=72s maxSliceQqDailySec default), autoloop_hub defers qq_daily_sweep cleanly via qq_daily_late_slice_deferred(elapsedSec=75, limitSec=72, source=priority_1b2) with 0 taps and NEVER enters loop_qq_daily_enter!",
+      "description": "Ops Wave 71 Pillar 2C (updated Ops Wave 73 tightened 68s default, mumu2_20261210_004359_2929 720x1280 late-slice guard): At simulatedSliceElapsedSec=75 (>=68s maxSliceQqDailySec default), autoloop_hub defers qq_daily_sweep cleanly via qq_daily_late_slice_deferred(elapsedSec=75, limitSec=68, source=priority_1b2) with 0 taps and NEVER enters loop_qq_daily_enter!",
       "screenWidth": 720,
       "screenHeight": 1280,
       "dryCommit": false,
@@ -969,7 +969,7 @@
       "expectContainsTrace": ["qq_daily_late_slice_deferred"],
       "expectTraceFieldEquals": [
         { "event": "qq_daily_late_slice_deferred", "field": "elapsedSec", "equals": 75 },
-        { "event": "qq_daily_late_slice_deferred", "field": "limitSec", "equals": 72 },
+        { "event": "qq_daily_late_slice_deferred", "field": "limitSec", "equals": 68 },
         { "event": "qq_daily_late_slice_deferred", "field": "source", "equals": "priority_1b2" }
       ],
       "expectForbiddenTrace": [
