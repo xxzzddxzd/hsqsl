@@ -221,7 +221,7 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
                 source = "hospital",
             })
             if gmHandled then
-                if gmOutcome == "empty" then
+                if gmOutcome == "empty" or gmOutcome == "close_stuck" then
                     tracker.getMoreExhausted = false
                     st.shortageHit = true
                     st.exitReason = "resource_shortage"
@@ -234,6 +234,8 @@ function M.registerHospitalFlow(rt, tracker, anchors, opts)
                 st.actTicks = 0
                 return
             end
+        else
+            modCityOps.resetGetMoreVisitState(tracker)
         end
 
         if not nav.isOnCityOrWorldHud(r, anchors)

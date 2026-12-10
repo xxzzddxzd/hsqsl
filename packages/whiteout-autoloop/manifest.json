@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.110（Wave 56.110 Ops Wave 75：mod_alliance 弹窗打断后主城有界重入恢复消除 mumu2 假空访 + 跨相位无损 btn_login_gift_free_glow_16x9（3/3 golden TP, 8/8 total TP, 0/2,316 FP）+ 补齐 11 个独立离线套件达成 43/43 全模块覆盖；532 锚点、73/73 套件 489/489 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.110",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.111（Wave 56.111 Ops Wave 76 / ISS-e3aaa6d8 #152：跨单/多签零误判 get_more_bar_satisfied_green（12/12 TP, 0/2,044 FP）+ 非重置粘性关窗锁与 key:back 逐级升级快退 + btn_building_radial_train 1 拍稳帧防连点落兵营木材钮；532 锚点、74/74 套件 494/494 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.111",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.110（Wave 56.110 Ops Wave 75 candidate：联盟弹窗打断主城重入恢复 + 跨相位 Day-3 登录好礼金光 + 43/43 独立离线单测覆盖，532 锚点，73/73 套件 489/489 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 75 (v1.50.110): (1) mod_alliance.lua post-interrupt City-HUD re-entry recovery (st.allianceOpened, st.cityHudWaitTicks >= 2 -> bounded reenterRetries < 2 emitting alliance_reenter_after_interrupt, clean reenterExhausted exit, 0 new locals) fixing mumu2_20261210_071707_4293 1E empty visit; (2) common_anchors.lua phase-invariant & icon-agnostic btn_login_gift_free_glow_16x9 (mainColor=0xFFEC92, region={160,1140,420,2480}, capture={1440,2560}, attach=top_left, strictRegion=true, minScore=0.95, fallback=false, tapOffset={-85,48} -> dead-center x=280 >480px clear of paid 史诗 & >755px clear of US$0.99; Tier-2 3/3 golden TP across Day-3 hit/miss & Day-1, 8/8 total TP, 0/2,316 FP across 20:9/16:9/720p); (3) 11 new standalone solo suites (furnace/bag/arena/missions/checkin/vip/harvest_feast/red_packet/hospital/mail/nav) + solo_autoloop_wave75_scenarios.json reaching 43/43 (100%) dashboard module coverage (73/73 suites, 489/489 scenarios PASS, 0 bloat in mod_autoloop.lua, strictly zero spend, SUCC_EXIT)."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.111（Wave 56.111 Ops Wave 76 candidate：ISS-e3aaa6d8 获取更多单签满条识别 + 粘性关窗锁与 key:back 升级 + 兵营轮盘训兵 1 拍稳帧，532 锚点，74/74 套件 494/494 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 76 (v1.50.111 / ISS-e3aaa6d8 / hsqsl#152): (1) common_anchors.lua upgraded get_more_bar_satisfied_green (mainColor=0x1CC145 bar+refresh co-anchor, region={1145,480,1255,865}, capture={1440,2560}, attach=center, strictRegion=true, minScore=0.96, fallback=false; Tier-2 12/12 TP across single-tab & 2/3/4-tab on 20:9/16:9/720p, 0/2,044 FP, 0 FP on Row-1 使用 & 93% partial Coal bar) + explicit capture={1440,3200} on modal_get_more_close_x; (2) mod_city_ops.lua + mod_research.lua + mod_hospital.lua added M.resetGetMoreVisitState (resets ONLY after modal_get_more_header confirmed absent / round gap), sticky close-latch (tracker.getMoreClosingReason/getMoreCloseAttempts -> 0 extra box burn if close-X misses, auto key:back -> key_back_retry -> fail-fast get_more_close_stuck_abort, immediate key:back if close-X absent, consecutive visit_cap ceiling >=2); (3) loop_quick_troops_train 1-round settle guard on btn_building_radial_train (barracks_radial_train_settle, radialTrainTries < 2, afterMs=delay+950) preventing Wood cost button mistap; 74/74 suites 494/494 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1634,7 +1634,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796889623091,
+    "verifiedAt": 1796895672967,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1643,15 +1643,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1286226,
-      "uncompactedBytes": 2553310,
-      "savedBytes": 1267084,
-      "savedPct": 49.63,
-      "jsonPayloadBytes": 1287172,
+      "rawBytes": 1288726,
+      "uncompactedBytes": 2560067,
+      "savedBytes": 1271341,
+      "savedPct": 49.66,
+      "jsonPayloadBytes": 1289673,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 61.38,
+      "utilizationPct": 61.5,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1683,9 +1683,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261210_081024_06d0",
-    "promotedAt": "2026-12-10T08:15:42.097Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 75 (v1.50.110): Independent cross-res L2 QA PASS on mumu2 720x1280 (mumu2_20261210_080339_328c, 2/2 cycles, 66 rounds, 37 actions, 2/2 100% eff visits, 0 issues, 0 ESC-198 compacted bytecode regressions, 19,584->19,584 diamonds, 0 speedups) & mumu1 1440x2560 (mumu1_20261210_081024_06d0, 2/2 cycles, 76 rounds, 32 actions, 1/1 100% eff research start + alliance help, 0 issues, 0 ESC-198 compacted bytecode regressions, 15,721->15,721 diamonds, 0 speedups). First live release with Wave 105 ESC-198 compacted bundle (1,286,226 B, 61.38% ok)."
+    "verifiedRunId": "mumu1_20261210_094754_fa6d",
+    "promotedAt": "2026-12-10T10:06:10.246Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 76 v1.50.111 Full-Track Independent L2 QA PASS: mumu1 1440x2560 live repro-fix (mumu1_20261210_094324_f248) + 2/2 clean confirm (mumu1_20261210_094754_fa6d, 15721->15721) + mumu2 720x1280 cross-res (mumu2_20261210_095414_5b04 + mumu2_20261210_095932_97e1 live 720p troopsTrained=1 + mumu2_20261210_100224_86e6, 19634->19634); 0 spend, ISS-e3aaa6d8 resolved."
   }
 }

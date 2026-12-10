@@ -52,15 +52,28 @@ local function resolveBagCratePolicy(crateAnchor)
     return nodeId, edgeId
 end
 
--- Wave 56.89 (Ops Wave 54): Shared toast-immune multi-tab `获取更多` (`modal_get_more_header`) zero-spend refill helper.
--- Used by `mod_city_ops`, `mod_research`, `mod_hospital`, and troop training (`quick_troops`) so all callers share
--- identical 2/3/4-tab shortage switching, full-tab early exit, and strict P0 zero-diamond guards!
--- Returns: handled (bool), outcome ("switched_tab"|"all_satisfied"|"refilled"|"visit_cap"|"empty"|nil)
+-- Wave 56.111 (Ops Wave 76 / ISS-e3aaa6d8): Reset `获取更多` visit counters & sticky close-latch ONLY when
+-- `modal_get_more_header` is confirmed absent (or after a multi-round gap) — NEVER before close verification!
+function M.resetGetMoreVisitState(tracker)
+    if type(tracker) ~= "table" then return end
+    tracker.getMoreUsesInVisit = 0
+    tracker.getMoreBatchUsesInVisit = 0
+    tracker.getMoreTabSwitchesInVisit = 0
+    tracker.getMoreEmptyTabSwitches = 0
+    tracker.getMoreClosingReason = nil
+    tracker.getMoreCloseAttempts = 0
+    tracker._getMoreLastSeenRound = nil
+end
+
+-- Wave 56.89 (Ops Wave 54) + Wave 56.111 (Ops Wave 76 / ISS-e3aaa6d8 / hsqsl#152): Shared toast-immune multi-tab
+-- `获取更多` (`modal_get_more_header`) zero-spend refill helper. Used by `mod_city_ops`, `mod_research`, `mod_hospital`,
+-- and troop training (`quick_troops`) so all callers share identical 1/2/3/4-tab shortage switching, full-tab early
+-- exit, sticky close-latch + `key("back")` escalation (ZERO extra box burn if close-X misses!), and P0 zero-diamond guards!
+-- Returns: handled (bool), outcome ("switched_tab"|"all_satisfied"|"refilled"|"visit_cap"|"empty"|"closing_retry"|"close_stuck"|nil)
 function M.tryGetMoreRefillStep(r, tracker, anchors, summary, opts)
     opts = opts or {}
     if not (anchors and anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true })) then
-        tracker.getMoreTabSwitchesInVisit = 0
-        tracker.getMoreEmptyTabSwitches = 0
+        M.resetGetMoreVisitState(tracker)
         return false, nil
     end
 
@@ -72,12 +85,70 @@ function M.tryGetMoreRefillStep(r, tracker, anchors, summary, opts)
     local maxSmallUses = tonumber(opts.maxSmallUses) or 12
     local emitResearchEvent = opts.emitResearchEvent == true
 
+    local curRound = (type(r.getRound) == "function" and r.getRound()) or (tracker.totalRounds or 0)
+    local prevSeenRound = tracker._getMoreLastSeenRound
+    if prevSeenRound ~= nil and (curRound - prevSeenRound) > 1 then
+        M.resetGetMoreVisitState(tracker)
+    end
+    tracker._getMoreLastSeenRound = curRound
+
     -- Roll back optimistic `cityUpgradesStarted` if tapping `升级` popped `获取更多` shortage.
     if tracker._pendingUpgradeConfirm then
         tracker._pendingUpgradeConfirm = false
         if summary and (summary.cityUpgradesStarted or 0) > 0 then
             summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
         end
+    end
+
+    -- Sticky Close-Latch (Wave 56.111 / ISS-e3aaa6d8): Once a close was initiated (`all_satisfied`, `visit_cap`,
+    -- or `empty`) and `modal_get_more_header` remained continuously open on the next round, NEVER reset visit counters
+    -- or spend another resource box! Escalate directly to Android `key("back")` and fail-fast abort if still stuck.
+    if tracker.getMoreClosingReason then
+        local closingReason = tracker.getMoreClosingReason
+        local closeAttempts = tracker.getMoreCloseAttempts or 1
+        local usedInVisit = tracker.getMoreUsesInVisit or 0
+        r.resetStagnation()
+        tracker.resetStreak()
+        if closeAttempts < 3 then
+            local nextAttempt = closeAttempts + 1
+            tracker.getMoreCloseAttempts = nextAttempt
+            local via = (nextAttempt == 2) and "key_back" or "key_back_retry"
+            r.key("back", { afterMs = delay + ((nextAttempt == 2) and 750 or 900) })
+            r.trace("get_more_close_escalate", {
+                source = source,
+                reason = closingReason,
+                via = via,
+                attempt = nextAttempt,
+                usedInVisit = usedInVisit,
+            })
+            tracker.lastCityOpsAction = "get_more_close_retry"
+            return true, "closing_retry"
+        end
+        r.trace("get_more_close_stuck_abort", {
+            source = source,
+            reason = closingReason,
+            attempts = closeAttempts,
+            usedInVisit = usedInVisit,
+        })
+        M.resetGetMoreVisitState(tracker)
+        tracker.getMoreExhausted = true
+        tracker.needResourceRefill = true
+        tracker.lastCityOpsAction = "get_more_close_empty"
+        return true, "close_stuck"
+    end
+
+    local function performInitialClose(reason)
+        local closedVia = "modal_get_more_close_x"
+        if not (anchors.modal_get_more_close_x
+            and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 550 })) then
+            closedVia = "key_back"
+            r.key("back", { afterMs = delay + 650 })
+        end
+        tracker.getMoreClosingReason = reason
+        tracker.getMoreCloseAttempts = 1
+        tracker.resetStreak()
+        r.resetStagnation()
+        return closedVia
     end
 
     local detectedShortage = nil
@@ -92,7 +163,7 @@ function M.tryGetMoreRefillStep(r, tracker, anchors, summary, opts)
     end
 
     -- Toast-immune active-tab satisfaction check:
-    -- 1. Right-end solid green bar (`get_more_bar_satisfied_green`), OR
+    -- 1. Right-end solid green bar + adjacent refresh icon (`get_more_bar_satisfied_green`), OR
     -- 2. Inactive sibling tab has a red dot (`get_more_tab_red_dot_inactive`) while active tab red dot
     --    (`get_more_tab_red_dot_active`) has cleared (100% immune to `您已获得...` grey toast over the bar!).
     local hasFullGreenBar = anchors.get_more_bar_satisfied_green
@@ -148,23 +219,17 @@ function M.tryGetMoreRefillStep(r, tracker, anchors, summary, opts)
         if trySwitchSiblingTab(hasFullGreenBar and "active_bar_full" or "active_red_dot_cleared", false) then
             return true, "switched_tab"
         end
-        if anchors.modal_get_more_close_x
-            and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
-            tracker.getMoreUsesInVisit = 0
-            tracker.getMoreBatchUsesInVisit = 0
-            tracker.getMoreTabSwitchesInVisit = 0
-            tracker.getMoreEmptyTabSwitches = 0
-            tracker.resetStreak()
-            r.resetStagnation()
-            r.trace("get_more_all_satisfied", {
-                source = source,
-                resource = detectedShortage or "unknown",
-                tabSwitches = tabSwitches,
-            })
-            tracker.lastCityOpsAction = "get_more_all_satisfied"
-            return true, "all_satisfied"
-        end
-        return false, nil
+        local closedVia = performInitialClose("all_satisfied")
+        tracker.getMoreVisitCapStreak = 0
+        tracker._getMoreCapStreakRound = nil
+        r.trace("get_more_all_satisfied", {
+            source = source,
+            resource = detectedShortage or "unknown",
+            tabSwitches = tabSwitches,
+            via = closedVia ~= "modal_get_more_close_x" and closedVia or nil,
+        })
+        tracker.lastCityOpsAction = "get_more_all_satisfied"
+        return true, "all_satisfied"
     end
 
     -- 2. Active tab is STILL SHORT -> strictly zero-spend green-only refill (`×N` batch -> `使用`), gated via `r.commitSpend`.
@@ -285,29 +350,48 @@ function M.tryGetMoreRefillStep(r, tracker, anchors, summary, opts)
         or (anchors.btn_get_more_use_green_large and r.exists("btn_get_more_use_green_large", { quiet = true }))
         or (anchors.btn_get_more_use_green and r.exists("btn_get_more_use_green", { quiet = true }))
     )
-    if anchors.modal_get_more_close_x
-        and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 300 }) then
-        tracker.getMoreUsesInVisit = 0
-        tracker.getMoreBatchUsesInVisit = 0
-        tracker.getMoreTabSwitchesInVisit = 0
-        tracker.getMoreEmptyTabSwitches = 0
-        tracker.resetStreak()
-        if stillHasGreenBags then
-            r.trace("city_ops_get_more_visit_cap", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses, stillHasGreenBags = true })
-            tracker.lastCityOpsAction = "progress"
-            return true, "visit_cap"
-        else
-            if policyDeniedBox then
-                r.trace("city_ops_get_more_policy_denied", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
-            end
-            r.trace("city_ops_get_more_close_empty", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses, policyDenied = policyDeniedBox })
+    if stillHasGreenBags then
+        local prevCapRound = tracker._getMoreCapStreakRound
+        local capStreak = (prevCapRound ~= nil and (curRound - prevCapRound) <= 30)
+            and ((tracker.getMoreVisitCapStreak or 0) + 1) or 1
+        tracker.getMoreVisitCapStreak = capStreak
+        tracker._getMoreCapStreakRound = curRound
+        local capExhausted = capStreak >= 2
+        local closedVia = performInitialClose(capExhausted and "visit_cap_exhausted" or "visit_cap")
+        r.trace("city_ops_get_more_visit_cap", {
+            source = source,
+            usedInVisit = getMoreUses,
+            batchUsesInVisit = batchUses,
+            stillHasGreenBags = true,
+            capStreak = capStreak,
+            exhausted = capExhausted or nil,
+            via = closedVia ~= "modal_get_more_close_x" and closedVia or nil,
+        })
+        if capExhausted then
             tracker.getMoreExhausted = true
             tracker.needResourceRefill = true
             tracker.lastCityOpsAction = "get_more_close_empty"
             return true, "empty"
         end
+        tracker.lastCityOpsAction = "progress"
+        return true, "visit_cap"
     end
-    return false, nil
+
+    local closedVia = performInitialClose("empty")
+    if policyDeniedBox then
+        r.trace("city_ops_get_more_policy_denied", { source = source, usedInVisit = getMoreUses, batchUsesInVisit = batchUses })
+    end
+    r.trace("city_ops_get_more_close_empty", {
+        source = source,
+        usedInVisit = getMoreUses,
+        batchUsesInVisit = batchUses,
+        policyDenied = policyDeniedBox,
+        via = closedVia ~= "modal_get_more_close_x" and closedVia or nil,
+    })
+    tracker.getMoreExhausted = true
+    tracker.needResourceRefill = true
+    tracker.lastCityOpsAction = "get_more_close_empty"
+    return true, "empty"
 end
 
 -- Executes one atomic Lv.7+ city building upgrade / prerequisite climb / troop training step if visible.
@@ -325,8 +409,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         return true
     else
         tracker._pendingUpgradeConfirm = false
-        tracker.getMoreUsesInVisit = 0
-        tracker.getMoreBatchUsesInVisit = 0
+        M.resetGetMoreVisitState(tracker)
     end
 
     -- 1. Inside Barracks training screen: start blue Training ONLY when idle (NEVER when `barracks_training_progress_bar` is visible!)
@@ -1501,6 +1584,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
             st.trainVerifyTicks = 0
             st.tierSelected = false
             st.tierStripSwiped = false
+            st.radialTrainTappedSettle = false
+            st.radialTrainTries = 0
             return sTrain
         end
 
@@ -1541,6 +1626,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 st.trainVerifyTicks = 0
                 st.tierSelected = false
                 st.tierStripSwiped = false
+                st.radialTrainTappedSettle = false
+                st.radialTrainTries = 0
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("quick_troops_collect_done", { visit = st.trainedThisVisit + 1 })
                 return sTrain
@@ -1559,6 +1646,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                     st.trainVerifyTicks = 0
                     st.tierSelected = false
                     st.tierStripSwiped = false
+                    st.radialTrainTappedSettle = false
+                    st.radialTrainTries = 0
                     tracker.cameraCenteredOnFurnace = false
                     r.trace("quick_troops_jump_marksman_fallback", { visit = st.trainedThisVisit + 1 })
                     return sTrain
@@ -1602,6 +1691,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 st.trainVerifyTicks = 0
                 st.tierSelected = false
                 st.tierStripSwiped = false
+                st.radialTrainTappedSettle = false
+                st.radialTrainTries = 0
                 tracker.cameraCenteredOnFurnace = false
                 r.trace("quick_troops_jump_idle", { visit = st.trainedThisVisit + 1 })
                 return sTrain
@@ -1689,6 +1780,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
         if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
             st.trainTapped = false
             st.trainVerifyTicks = 0
+            st.radialTrainTappedSettle = false
+            st.radialTrainTries = 0
             if M.tryCityUpgradeStep(r, tracker, anchors, summary, { skipTrain = true, getMoreSource = "quick_troops" }) then
                 if tracker.lastCityOpsAction == "get_more_close_empty" then
                     tracker.getMoreExhausted = false
@@ -1705,6 +1798,8 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 st.ticks = 0
                 return
             end
+        else
+            M.resetGetMoreVisitState(tracker)
         end
 
         if not nav.isOnCityOrWorldHud(r, anchors)
@@ -1805,11 +1900,30 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
 
         local hasTopBackArrow = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
-        if not hasTopBackArrow and anchors.btn_building_radial_train
-            and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 650 }) then
-            st.ticks = 0
-            st.barracksNoBtnTicks = 0
-            return
+        if onBarracksNow or hasTopBackArrow then
+            st.radialTrainTappedSettle = false
+            st.radialTrainTries = 0
+        end
+        -- Wave 56.111 (Ops Wave 76 / ISS-e3aaa6d8): 1-round post-tap settle guard on `btn_building_radial_train`!
+        -- On 1440x2560 & 720x1280, `btn_building_radial_train` (`(987,1713)` / `(494,859)`) shares exact screen
+        -- coordinates with the Barracks `木材` cost button; blind consecutive double-taps during Barracks fade-in
+        -- landed on `木材` and popped an already-full single-tab `获取更多 (木材)` modal!
+        if not hasTopBackArrow and not onBarracksNow and anchors.btn_building_radial_train
+            and r.exists("btn_building_radial_train", { quiet = true }) then
+            if st.radialTrainTappedSettle then
+                st.radialTrainTappedSettle = false
+                r.heartbeat("barracks_radial_train_settle")
+                r.sleep(650)
+                return
+            end
+            if (st.radialTrainTries or 0) < 2
+                and r.tapAnchor("btn_building_radial_train", { quiet = true, afterMs = delay + 950 }) then
+                st.radialTrainTappedSettle = true
+                st.radialTrainTries = (st.radialTrainTries or 0) + 1
+                st.ticks = 0
+                st.barracksNoBtnTicks = 0
+                return
+            end
         end
 
         -- Unbuilt Barracks empty-plot `建造` CTA (e.g. `矛兵营` 1s build unlocked at Furnace Lv.9)
@@ -2919,6 +3033,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.missTicks = 0
                 return
             end
+        else
+            M.resetGetMoreVisitState(tracker)
         end
 
         if not nav.isOnCityOrWorldHud(r, anchors)

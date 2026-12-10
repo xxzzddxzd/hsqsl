@@ -916,7 +916,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 emitResearchEvent = true,
             })
             if gmHandled then
-                if gmOutcome == "empty" then
+                if gmOutcome == "empty" or gmOutcome == "close_stuck" then
                     tracker.getMoreExhausted = false
                     tracker.needResourceRefill = true
                     r.trace("research_resource_shortage", {
@@ -932,6 +932,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 end
                 return
             end
+        else
+            modCityOps.resetGetMoreVisitState(tracker)
         end
 
         if not nav.isOnCityOrWorldHud(r, anchors)

@@ -4255,6 +4255,7 @@ M.CITY_OPS = {
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, -21 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     -- Wave 56.29 (ISS-cb46ce65): Shortage-resource icon anchors inside `获取更多` (`modal_get_more_header`) to drive
@@ -4332,15 +4333,23 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.111 (Ops Wave 76 / ISS-e3aaa6d8 / hsqsl#152): Cross-layout (`1-tab` + `2/3/4-tab`) & toast-immune
+    -- `获取更多` satisfied-bar anchor extracted via `anchor_extract` from lossless `mumu1` `1440x2560` PNGs.
+    -- Anchors the bright green right tip of the progress bar (`0x1CC145`) jointly with its dark-grey lower border
+    -- (`-33|26|0x5C7389`) AND the adjacent right-side `🔄` refresh button (`100|6|0xFFFFFF`, `67|26|0x89A4D6`,
+    -- `100|-26|0x7C91BA`, `50|-19|0xC5D5ED`). Widened `y={480..865}` (`1440x2560` center) covers BOTH single-tab
+    -- (`y=543` @16:9 / `272` @720p / `~930` @20:9) and multi-tab (`y=740` @16:9 / `370` @720p / `1130` @20:9),
+    -- while tight `x={1145..1255}` + `🔄` co-anchor eliminates false-hits on Row-1 green `使用` (`(1271,790)`) AND
+    -- partially-filled bars (`clean_62dc49eabe.png` 93% Coal at `x=516`).
     get_more_bar_satisfied_green = {
-        mainColor = "0x1CBF47",
-        offsets = "62|32|0xD3DFEF,62|-32|0x5A7586,-63|-32|0x3F956B,-63|24|0x1CC145,-32|8|0x30C250,31|16|0x1CC145",
-        region = { 1000, 620, 1300, 890 },
+        mainColor = "0x1CC145",
+        offsets = "100|6|0xFFFFFF,67|26|0x89A4D6,-33|26|0x5C7389,50|-19|0xC5D5ED,-33|-26|0x1CC145,100|-26|0x7C91BA,0|-26|0x1CC145",
+        region = { 1145, 480, 1255, 865 },
         similarity = 90,
-        minScore = 0.95,
+        minScore = 0.96,
         fallback = false,
         strictRegion = true,
-        tapOffset = { -8, 0 },
+        tapOffset = { 0, 0 },
         capture = { 1440, 2560 },
         attach = "center",
     },
