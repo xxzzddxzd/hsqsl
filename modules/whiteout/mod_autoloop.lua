@@ -1254,6 +1254,13 @@ function M.register(rt, tracker, anchors, opts)
             setEmptyStreak("arena", 0)
             nav.persistSet(rt, "wave5692_w57_mail_missions_qq_migrated_v2", "1")
         end
+        -- Wave 56.115 (Ops Wave 80 / mumu1:ISS-d12dbb9e): One-shot live migration clears stale orphaned
+        -- `qq_daily_checked_until_ts` (e.g. from pre-fix 1800s standby / mid-run TCP drop) ONCE on upgrade to v1.50.115!
+        if (not isAutoloopWave40Solo) and (not soloMod)
+            and nav.persistGet(rt, "wave56115_qq_daily_migrated") ~= "1" then
+            nav.persistDelete(rt, "qq_daily_checked_until_ts")
+            nav.persistSet(rt, "wave56115_qq_daily_migrated", "1")
+        end
     end
 
     local function currentRound()
@@ -1609,6 +1616,14 @@ function M.register(rt, tracker, anchors, opts)
         for i = 1, #expired do
             setPersistedCooldown(expired[i], nil)
         end
+        local qqDailyUntil = tonumber(nav.persistGet(rt, "qq_daily_checked_until_ts"))
+        if type(qqDailyUntil) == "number" then
+            if qqDailyUntil > nowTs then
+                active["qq_daily"] = qqDailyUntil - nowTs
+            else
+                nav.persistDelete(rt, "qq_daily_checked_until_ts")
+            end
+        end
         if next(active) ~= nil then
             restoredPersistedSummary = active
         end
@@ -1652,6 +1667,12 @@ function M.register(rt, tracker, anchors, opts)
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
         GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC = 14400,
         ALLIANCE_GATED_STANDBY_SCHEDULE = { 1800, 3600, 5400 },
+        QQ_DAILY_TRANSIENT_GATES = {
+            march_queue_full = true,
+            intel_march_confirm_blocked = true,
+            intel_stamina_low = true,
+            arena_handoff_cooldown = true,
+        },
     }
     w62.getExploreDefeatRequiredUpgradePts = function(streak)
         local s = math.max(1, math.floor(tonumber(streak) or 1))
@@ -1701,6 +1722,32 @@ function M.register(rt, tracker, anchors, opts)
     end
     w62.resetQqDailyEmptyStreak = function(r)
         nav.persistDelete(r or rt, "qq_daily_empty_streak")
+    end
+    w62.addQqDailyGatedReason = function(qd, reason)
+        if not qd or type(reason) ~= "string" or reason == "" then
+            return
+        end
+        if type(qd.gatedReasons) ~= "table" then
+            qd.gatedReasons = {}
+        end
+        for i = 1, #qd.gatedReasons do
+            if qd.gatedReasons[i] == reason then
+                return
+            end
+        end
+        qd.gatedReasons[#qd.gatedReasons + 1] = reason
+        qd.gatedReason = table.concat(qd.gatedReasons, ",")
+    end
+    w62.hasTransientQqDailyGate = function(reasons)
+        if type(reasons) ~= "table" then
+            return false
+        end
+        for i = 1, #reasons do
+            if w62.QQ_DAILY_TRANSIENT_GATES[reasons[i]] then
+                return true
+            end
+        end
+        return false
     end
     w62.isGuideQuestNeedsBuilder = function()
         local untilTs = tonumber(nav.persistGet(rt, "guide_quest_needs_builder_until_ts"))
@@ -3188,6 +3235,7 @@ function M.register(rt, tracker, anchors, opts)
         sawArenaLateDeferred = false,
         sawAllianceLateDeferred = false,
         gatedReason = nil,
+        gatedReasons = {},
         waitTicks = 0,
     }
     local function resetQqDaily()
@@ -3218,6 +3266,7 @@ function M.register(rt, tracker, anchors, opts)
         qqDaily.sawArenaLateDeferred = false
         qqDaily.sawAllianceLateDeferred = false
         qqDaily.gatedReason = nil
+        qqDaily.gatedReasons = {}
         qqDaily.waitTicks = 0
     end
 
@@ -3289,6 +3338,7 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.sawArenaLateDeferred = false
             qqDaily.sawAllianceLateDeferred = false
             qqDaily.gatedReason = nil
+            qqDaily.gatedReasons = {}
             qqDaily.waitTicks = 0
             return sQqDailyAct
         end
@@ -3321,7 +3371,7 @@ function M.register(rt, tracker, anchors, opts)
         else
             emptyStreak = tonumber(nav.persistGet(r, "qq_daily_empty_streak")) or 0
         end
-        local cdSec = prevClaims > 0 and 900 or 300
+        local cdSec = prevClaims > 0 and 600 or 300
         nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
         r.trace("qq_daily_sweep_done", {
             claimed = prevClaims,
@@ -3507,7 +3557,7 @@ function M.register(rt, tracker, anchors, opts)
                     return sQqDailyEnter
                 end
                 local effectiveClaimed = qqDaily.claims
-                local cdSec, emptyStreak = 900, 0
+                local cdSec, emptyStreak = 600, 0
                 if effectiveClaimed > 0 then
                     w62.resetQqDailyEmptyStreak(r)
                 else
@@ -3568,7 +3618,7 @@ function M.register(rt, tracker, anchors, opts)
                         return
                     else
                         local effectiveClaimed = qqDaily.claims
-                        local cdSec, emptyStreak = 900, 0
+                        local cdSec, emptyStreak = 600, 0
                         if effectiveClaimed > 0 then
                             w62.resetQqDailyEmptyStreak(r)
                         else
@@ -3653,7 +3703,7 @@ function M.register(rt, tracker, anchors, opts)
                 clearCooldown("explore")
                 nav.persistDelete(r, "explore_chest_empty_until_ts")
                 tracker.qqExploreChestCapped = true
-                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                 r.trace("qq_daily_handoff", { target = "explore", claimed = confirmed })
                 return sExpEnter
             end
@@ -3674,7 +3724,7 @@ function M.register(rt, tracker, anchors, opts)
                         w62.resetQqDailyEmptyStreak(r)
                         resetQqDaily()
                         clearCooldown("missions")
-                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                         r.trace("qq_daily_handoff", { target = "missions", claimed = confirmed })
                         return sMissionsEnter
                     end
@@ -3685,10 +3735,10 @@ function M.register(rt, tracker, anchors, opts)
                     end
                     w62.resetQqDailyEmptyStreak(r)
                     resetQqDaily()
-                    nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                    nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                     r.trace("qq_daily_sweep_done", {
                         claimed = confirmed,
-                        cooldownSec = 900,
+                        cooldownSec = 600,
                         reason = "claimed",
                         closedSubscreen = "missions_empty",
                     })
@@ -3699,7 +3749,7 @@ function M.register(rt, tracker, anchors, opts)
                 -- 活跃激励 / Warehouse), back out cleanly and escalate 0-claim backoff (900->1800->3600s)!
                 if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
                     local confirmed = qqDaily.claims
-                    local cdSec, emptyStreak = 900, 0
+                    local cdSec, emptyStreak = 600, 0
                     if confirmed > 0 then
                         w62.resetQqDailyEmptyStreak(r)
                     else
@@ -3747,7 +3797,7 @@ function M.register(rt, tracker, anchors, opts)
                     local isTall20x9 = (shortSide > 0 and (longSide / shortSide) >= 1.9)
                     local backY = isTall20x9 and 205 or 80
                     local confirmed = qqDaily.claims
-                    local cdSec, emptyStreak = 900, 0
+                    local cdSec, emptyStreak = 600, 0
                     if confirmed > 0 then
                         w62.resetQqDailyEmptyStreak(r)
                     else
@@ -3806,7 +3856,7 @@ function M.register(rt, tracker, anchors, opts)
                     return sQqDailyEnter
                 end
             end
-            local cdSec, emptyStreak = 900, 0
+            local cdSec, emptyStreak = 600, 0
             if confirmed > 0 then
                 w62.resetQqDailyEmptyStreak(r)
             else
@@ -3893,19 +3943,15 @@ function M.register(rt, tracker, anchors, opts)
                         clearEmptyLock("arena", true)
                         clearCooldown("arena")
                         nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                         r.trace("qq_daily_handoff", { target = "arena", claimed = c })
                         return sArenaEnter
                     else
                         qqDaily.sawGatedKnownRowRed = true
                         if arenaLateForHandoff then
                             qqDaily.sawArenaLateDeferred = true
-                            qqDaily.gatedReason = "arena_late_slice_deferred"
-                        elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
-                            and qqDaily.gatedReason ~= "hero_late_slice_deferred"
-                            and qqDaily.gatedReason ~= "arena_late_slice_deferred"
-                            and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
-                            qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                        else
+                            w62.addQqDailyGatedReason(qqDaily, (not allowArena and "arena_disabled") or "arena_handoff_cooldown")
                         end
                     end
                 else
@@ -4011,7 +4057,7 @@ function M.register(rt, tracker, anchors, opts)
                         resetQqDaily()
                         clearCooldown("hero")
                         clearCooldown("hero_recruit")
-                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                         nav.closeQuickQueue(r, anchors, delay + 550)
                         r.trace("qq_daily_handoff", { target = "hero", claimed = c, icon = recruitIconName })
                         return sHeroEnter
@@ -4019,12 +4065,10 @@ function M.register(rt, tracker, anchors, opts)
                         qqDaily.sawGatedKnownRowRed = true
                         if heroLateForHandoff then
                             qqDaily.sawHeroLateDeferred = true
-                            qqDaily.gatedReason = "hero_late_slice_deferred"
-                        elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
-                            and qqDaily.gatedReason ~= "hero_late_slice_deferred" then
-                            qqDaily.gatedReason = (not allowHero and "hero_disabled")
+                        else
+                            w62.addQqDailyGatedReason(qqDaily, (not allowHero and "hero_disabled")
                                 or (not isPolicyModuleEnabled(r, "hero") and "hero_policy_disabled")
-                                or "hero_empty_locked"
+                                or "hero_empty_locked")
                         end
                     end
                 end
@@ -4062,7 +4106,7 @@ function M.register(rt, tracker, anchors, opts)
                             tracker.intelEmptyUntilTs = nil
                             clearEmptyLock("intel", true)
                             clearCooldown("intel")
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                             nav.closeQuickQueue(r, anchors, delay + 350)
                             tracker.intelRanThisSlice = true
                             r.trace("qq_daily_handoff", { target = "intel", claimed = c, icon = intelIconName })
@@ -4071,15 +4115,14 @@ function M.register(rt, tracker, anchors, opts)
                             qqDaily.sawGatedKnownRowRed = true
                             if intelLateForHandoff then
                                 qqDaily.sawIntelLateDeferred = true
-                                qqDaily.gatedReason = "intel_late_slice_deferred"
-                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "hero_late_slice_deferred" then
-                                qqDaily.gatedReason = (not allowIntel and "intel_disabled")
+                            else
+                                w62.addQqDailyGatedReason(qqDaily, (not allowIntel and "intel_disabled")
                                     or (not isPolicyModuleEnabled(r, "intel") and "intel_policy_disabled")
                                     or (isWildernessLocked() and "wilderness_locked")
-                                    or ((isMarchQueueFullLocked() or intelQueueFullCooling) and "march_queue_full")
+                                    or (isMarchQueueFullLocked() and "march_queue_full")
                                     or (isIntelMarchConfirmBlocked() and "intel_march_confirm_blocked")
-                                    or "intel_stamina_low"
+                                    or (intelQueueFullCooling and "march_queue_full")
+                                    or "intel_stamina_low")
                             end
                         end
                     end
@@ -4114,7 +4157,7 @@ function M.register(rt, tracker, anchors, opts)
                             w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
                             clearCooldown("alliance")
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                             nav.closeQuickQueue(r, anchors, delay + 350)
                             r.trace("qq_daily_handoff", { target = "alliance", claimed = c, icon = allianceIconName })
                             return sAllianceEnter
@@ -4122,16 +4165,12 @@ function M.register(rt, tracker, anchors, opts)
                             qqDaily.sawGatedKnownRowRed = true
                             if allianceLateForHandoff then
                                 qqDaily.sawAllianceLateDeferred = true
-                                qqDaily.gatedReason = "alliance_late_slice_deferred"
-                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "hero_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "arena_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
-                                qqDaily.gatedReason = (not allowDaily and "daily_disabled")
+                            else
+                                w62.addQqDailyGatedReason(qqDaily, (not allowDaily and "daily_disabled")
                                     or (not isPolicyModuleEnabled(r, "alliance") and "alliance_policy_disabled")
                                     or (isPolicyCooldownActive(r, "alliance.tech_donate") and "alliance_tech_donate_cooldown")
                                     or (isPolicyCooldownActive(r, "alliance") and "alliance_policy_cooldown")
-                                    or "alliance_empty_locked"
+                                    or "alliance_empty_locked")
                             end
                         end
                     end
@@ -4151,19 +4190,15 @@ function M.register(rt, tracker, anchors, opts)
                             clearEmptyLock("arena", true)
                             clearCooldown("arena")
                             nav.persistSet(r, "arena_qq_handoff_until_ts", os.time() + 600)
-                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 900)
+                            nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                             r.trace("qq_daily_handoff", { target = "arena", claimed = c })
                             return sArenaEnter
                         else
                             qqDaily.sawGatedKnownRowRed = true
                             if arenaLateForHandoff then
                                 qqDaily.sawArenaLateDeferred = true
-                                qqDaily.gatedReason = "arena_late_slice_deferred"
-                            elseif qqDaily.gatedReason ~= "intel_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "hero_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "arena_late_slice_deferred"
-                                and qqDaily.gatedReason ~= "alliance_late_slice_deferred" then
-                                qqDaily.gatedReason = (not allowArena and "arena_disabled") or "arena_handoff_cooldown"
+                            else
+                                w62.addQqDailyGatedReason(qqDaily, (not allowArena and "arena_disabled") or "arena_handoff_cooldown")
                             end
                         end
                     end
@@ -4221,12 +4256,18 @@ function M.register(rt, tracker, anchors, opts)
         else
             emptyStreak = tonumber(nav.persistGet(r, "qq_daily_empty_streak")) or 0
         end
-        local cdSec = finalClaimed > 0 and 900 or 1800
-        if finalClaimed == 0 and anyLateHandoffDeferred then
-            -- Wave 56.104 (Ops Wave 69) + Wave 56.107 (Ops Wave 72) + Wave 56.108 (Ops Wave 73): Avoid burning a
-            -- 900s/1800s `qq_daily` cooldown when Tab 3 `灯塔情报`/`招募`/`竞技场`/`联盟捐献` was deferred strictly
-            -- by a late-slice guard; keep cooled for 35s so it runs fresh immediately at the start of the next slice!
+        -- Wave 56.115 (Ops Wave 80 / mumu1:ISS-d12dbb9e):
+        --   - `claimed > 0`: `600s` (10m, safely below 900s `QUICK_QUEUE_DAILY_RED_DOT_PERSISTENT` floor!).
+        --   - `claimed == 0` & late-slice deferred: `35s` (fresh start next slice).
+        --   - `claimed == 0` & transient known gate (`march_queue_full`/`intel_march_confirm_blocked`/`arena_handoff_cooldown`/`intel_stamina_low`): `900s` (15m).
+        --   - Pure policy-gated / 0-daily-red-dot / unhandled-red standby: `1800s` (30m).
+        local cdSec = 1800
+        if finalClaimed > 0 then
+            cdSec = 600
+        elseif anyLateHandoffDeferred then
             cdSec = 35
+        elseif gatedKnownRowRed and not unhandledRed and w62.hasTransientQqDailyGate(qqDaily.gatedReasons) then
+            cdSec = 900
         end
         -- Wave 56.94 (Ops Wave 59 / mumu1 afaa): Emit canonical `daily_standby` when only known gated rows
         -- (`gatedKnownRowRed=true`, `unhandledRowRed=false`) remain, preserving `gatedKnownRowRed` & `gatedReason`
@@ -4609,10 +4650,60 @@ function M.register(rt, tracker, anchors, opts)
         returnState = hubState,
         budgetRounds = guideBudgetRounds,
         summary = summary,
+        shouldDeferExploreHub = function(r)
+            if not allowExplore then
+                return true, "explore_disabled"
+            end
+            if not isPolicyModuleEnabled(r, "explore") or not select(1, modExplore.readExplorePolicy(r)) then
+                return true, "explore_policy_disabled"
+            end
+            if isExploreDefeatLocked() then
+                return true, "explore_defeat_locked"
+            end
+            if w61.checkExploreLateSlice(r, "guide_explore_hub") then
+                return true, "explore_late_slice_deferred"
+            end
+            return false, nil
+        end,
         onConstructionBusy = function(r)
             markConstructionBusy(r, "guide_construction_busy", nil, { fromGuide = true })
         end,
         onYield = function(r, reason)
+            if reason == "explore_hub_handoff" then
+                w62.clearGuideQuestNeedsBuilder(r)
+                local prevNeedExploreUntil = tonumber(nav.persistGet(r, "guide_quest_needs_explore_until_ts")) or 0
+                local targetNeedExploreUntil = os.time() + w62.GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC
+                if targetNeedExploreUntil > prevNeedExploreUntil then
+                    nav.persistSet(r, "guide_quest_needs_explore_until_ts", targetNeedExploreUntil)
+                end
+                clearEmptyLock("explore", true)
+                clearCooldown("explore")
+                markCooldown("guide", 30, 60)
+                r.trace("guide_explore_hub_handoff_dispatch", { guideCooldownSec = 60 })
+                return
+            end
+            if reason == "explore_hub_late_deferred" then
+                w62.clearGuideQuestNeedsBuilder(r)
+                local prevNeedExploreUntil = tonumber(nav.persistGet(r, "guide_quest_needs_explore_until_ts")) or 0
+                local targetNeedExploreUntil = os.time() + w62.GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC
+                if targetNeedExploreUntil > prevNeedExploreUntil then
+                    nav.persistSet(r, "guide_quest_needs_explore_until_ts", targetNeedExploreUntil)
+                end
+                markCooldown("guide", 18, 35)
+                r.trace("guide_explore_hub_deferred_cooldown", { reason = reason, cooldownSec = 35 })
+                return
+            end
+            if reason == "explore_hub_disabled" then
+                w62.clearGuideQuestNeedsBuilder(r)
+                local prevNeedExploreUntil = tonumber(nav.persistGet(r, "guide_quest_needs_explore_until_ts")) or 0
+                local targetNeedExploreUntil = os.time() + w62.GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC
+                if targetNeedExploreUntil > prevNeedExploreUntil then
+                    nav.persistSet(r, "guide_quest_needs_explore_until_ts", targetNeedExploreUntil)
+                end
+                markCooldown("guide", 150, 300)
+                r.trace("guide_explore_hub_deferred_cooldown", { reason = reason, cooldownSec = 300 })
+                return
+            end
             if reason == "explore_defeat_cooldown" or reason == "explore_defeat_yield" then
                 w62.clearGuideQuestNeedsBuilder(r)
                 if not isExploreDefeatLocked() and exploreDefeatCooldownSec > 0 then
@@ -5286,9 +5377,11 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
         )
-        -- Wave 56.91 (Ops Wave 56 / Pillar 3): Defense-in-depth Arena/Explore exclusion so Arena Hub / Arena Challenge
-        -- List / Explore Hub can NEVER match `onHeroScreen` or falsely dispatch `hero_resume`!
+        -- Wave 56.91 (Ops Wave 56 / Pillar 3) + Wave 56.115 (Ops Wave 80 / mumu2_20261210_152539_3be2):
+        -- Defense-in-depth Arena/Explore exclusion (`onExploreUiQuick` includes `小队设置`, Explore Hub & Live Combat!)
+        -- so Arena Hub / Challenge List / Explore Hub / `小队设置` can NEVER match `onHeroScreen` or dispatch `hero_resume`!
         local onArenaOrExploreHeader = onArenaScreenQuick
+            or onExploreUiQuick
             or (checkCitySubscreen and (
                 (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
                 or nav.isArenaChallengeList(r, anchors)
@@ -5321,7 +5414,7 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
         if not onWorldMapHud and not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
-            and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
+            and not onExploreUiQuick and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
             and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
@@ -5437,6 +5530,7 @@ function M.register(rt, tracker, anchors, opts)
             and nav.isArenaChallengeList(r, anchors)
         local onArenaSubscreen = checkCitySubscreen and not onRegularEventsQuick and (
             onArenaScreenQuick
+            or (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
             or onArenaChallengeListNow
             or (anchors.arena_slg_formation_marker and r.exists("arena_slg_formation_marker", { quiet = true }))
         )
@@ -5464,11 +5558,54 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
-        if onTeamSetup and checkCitySubscreen and not onChatScreen and not tracker.inArenaFlow
-            and not onArenaScreenQuick and not onArenaSubscreen
-            and allowExplore and isPolicyModuleEnabled(r, "explore") and not exploreDefeatLocked then
-            r.resetStagnation()
-            return dispatchTo(r, "explore_resume", sExpEnter, "explore")
+        -- Wave 56.115 (Ops Wave 80 / mumu2:ISS-d58f2cde): Unified Explore Hub & Team Setup (`小队设置`) subscreen
+        -- recognition right after `onArenaSubscreen` (so Arena Hub / Challenge List / SLG Formation always take priority!).
+        --   - When `exploreDefeatLocked` or Explore disabled: exit cleanly via `<` (`explore_defeat_exit` / `explore_disabled_exit`).
+        --   - When already on `小队设置` (`onTeamSetup`): dispatch directly to `loop_exp_deploy` (`explore_deploy_resume`)
+        --     unless late-slice deferred (`explore_deploy_late_deferred_exit`).
+        --   - When on Explore Hub (`explore_hub_header*` / `btn_explore_battle`): dispatch directly to `loop_exp_hub`
+        --     (`explore_hub_resume`) WITHOUT closing Explore Hub so `mod_exploration` handles Idle Chest + Stage Push +
+        --     unified defeat-streak sync; exit cleanly via `<` if late-slice deferred (`explore_hub_late_deferred_exit`).
+        if onExploreUiQuick and checkCitySubscreen and not onChatScreen and not onBarracksSubscreen
+            and not tracker.inArenaFlow and not onArenaScreenQuick and not onArenaSubscreen then
+            local explorePolEnabledNow = isPolicyModuleEnabled(r, "explore")
+                and select(1, modExplore.readExplorePolicy(r))
+            if exploreDefeatLocked or not allowExplore or not explorePolEnabledNow then
+                r.resetStagnation()
+                local exitReason = exploreDefeatLocked and "explore_defeat_exit" or "explore_disabled_exit"
+                if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = exitReason }) then
+                    r.key("back", { afterMs = tracker.actionDelayMs + 650 })
+                end
+                r.trace(exitReason, {
+                    onTeamSetup = onTeamSetup,
+                    defeatLocked = exploreDefeatLocked,
+                    allowExplore = allowExplore,
+                    policyEnabled = explorePolEnabledNow,
+                })
+                return
+            elseif onTeamSetup then
+                if w61.checkExploreLateSlice(r, "explore_deploy_resume") then
+                    r.resetStagnation()
+                    if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "explore_deploy_late_deferred_exit" }) then
+                        r.key("back", { afterMs = tracker.actionDelayMs + 650 })
+                    end
+                    r.trace("explore_deploy_late_deferred_exit", {})
+                    return
+                end
+                r.resetStagnation()
+                return dispatchTo(r, "explore_deploy_resume", "loop_exp_deploy", "explore")
+            else
+                if w61.checkExploreLateSlice(r, "explore_hub_resume") then
+                    r.resetStagnation()
+                    if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "explore_hub_late_deferred_exit" }) then
+                        r.key("back", { afterMs = tracker.actionDelayMs + 650 })
+                    end
+                    r.trace("explore_hub_late_deferred_exit", {})
+                    return
+                end
+                r.resetStagnation()
+                return dispatchTo(r, "explore_hub_resume", "loop_exp_hub", "explore")
+            end
         end
         -- Wave 56.13 (ISS-3f873082) + Wave 56.88 (Ops Wave 53 / mumu2_205439): When ALREADY on an open Daily Missions
         -- modal (`missions_header_daily` / `missions_tab_daily_active`), resume `loop_missions_claim` ONLY when `missions`
@@ -6080,6 +6217,10 @@ function M.register(rt, tracker, anchors, opts)
             and ((not isGuideExploreBlocked() and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
                 or (not exploreDefeatLocked and not nav.hasQuickQueueTab(r, anchors)
                     and anchors.quest_tracker_banner and r.exists("quest_tracker_banner", { quiet = true })))
+            and not (w62.isGuideQuestNeedsExplore() and not hasVisibleClaimableQuestReward(r)
+                and allowExplore and isPolicyModuleEnabled(r, "explore")
+                and select(1, modExplore.readExplorePolicy(r)) and not exploreDefeatLocked
+                and w61.checkExploreLateSlice(r, "guide_chapter_priority"))
             and not w61.checkHubLateSlice(r, "guide_chapter_priority", "city_queue", "priority_1c") then
             return dispatchTo(r, "guide_chapter_priority", "follow_guide", "guide", guideCooldownRounds, 0)
         end
@@ -6296,6 +6437,10 @@ function M.register(rt, tracker, anchors, opts)
         if allowGuide and not exploreDefeatLocked and isReady("guide")
             and (not guideBlockedOnMarchFull or hasVisibleClaimableQuestReward(r))
             and (not isGuideConstructionBusyLocked() or hasVisibleClaimableQuestReward(r))
+            and not (w62.isGuideQuestNeedsExplore() and not hasVisibleClaimableQuestReward(r)
+                and allowExplore and isPolicyModuleEnabled(r, "explore")
+                and select(1, modExplore.readExplorePolicy(r))
+                and w61.checkExploreLateSlice(r, "guide_chapter_priority"))
             and not w61.checkHubLateSlice(r, "guide_progress", "city_queue", "priority_2f") then
             return dispatchTo(r, "guide_progress", "follow_guide", "guide", guideCooldownRounds, 0)
         end
@@ -6513,7 +6658,12 @@ function M.register(rt, tracker, anchors, opts)
             local claimableQuestReward = hasVisibleClaimableQuestReward(r)
             consider("guide", allowGuide and isPolicyModuleEnabled(r, "guide") and guideDefeatAllowed
                 and (not guideConstructionBlocked or claimableQuestReward)
-                and (not guideMarchBlocked or claimableQuestReward), guideEligible)
+                and (not guideMarchBlocked or claimableQuestReward)
+                and not (w62.isGuideQuestNeedsExplore() and not claimableQuestReward
+                    and allowExplore and explorePolicyEnabled and not exploreDefeatLocked
+                    and not standbyWokenInSlice["guide"] and not isPolicyCooldownActive(r, "guide")
+                    and not isReady("guide") and not isEmptyLocked("guide")
+                    and w61.checkExploreLateSlice(r, "guide_chapter_priority")), guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked
                 and not w62.isFurnacePrereqTrainingBusyLocked(r), furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research")

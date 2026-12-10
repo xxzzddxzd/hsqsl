@@ -371,12 +371,20 @@ function M.register(rt, tracker, anchors, opts)
         --   • If live OCR proves `usedMarches >= maxCap` (e.g. `2/2`), persist `guide_world_quest_needs_march_until_ts`
         --     (so `world_gather` reserves 1 slot when a gather returns), return to City, and yield `march_queue_full`.
         --   • Genuine in-flight `tracker.marchQueueFull` (from `modal_march_queue_full_header` in THIS visit) ALWAYS aborts!
-        local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
-            or (anchors.btn_world_beast_attack_orange
-                and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
-                and r.exists("btn_world_beast_attack_orange", { quiet = true }))
-            or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-            or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true }))
+        -- Wave 56.115 (Ops Wave 80 / mumu2_20261210_152539_3be2): World Search drawer NEVER has a top-left `<`
+        -- back arrow or Exploration UI (`小队设置` / Explore Hub), preventing `btn_world_search_blue` FP on blue
+        -- `一键上阵` (`btn_explore_quick_deploy`) from firing bogus `guide_march_queue_full_yield`!
+        local onWorldBeastSearchUi = (not hasTopBackArrowGuide)
+            and (not modExplore.isActive(r, anchors, tracker))
+            and not (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+            and not (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            and not (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+            and ((anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
+                or (anchors.btn_world_beast_attack_orange
+                    and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                    and r.exists("btn_world_beast_attack_orange", { quiet = true }))
+                or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+                or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true })))
         local onWorldMapNow = anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
         if (onWorldMapNow or onWorldBeastSearchUi) and not tracker.marchQueueFull
             and not tracker._guideWorldMarchSent and not tracker._guideMarchRatioChecked
@@ -631,6 +639,52 @@ function M.register(rt, tracker, anchors, opts)
             tracker.resetStreak()
             tracker.noActionRounds = 0
             return exploreState
+        end
+
+        -- Priority 3b1 (Wave 56.115 / Ops Wave 80 / mumu2:ISS-d58f2cde): Explore Hub (`探险`) opened via
+        -- `quest_scroll_icon` without `tutorial_hand_dl` (when `exploreDefeatCooling == false`)!
+        -- In autoloop mode (`returnState`), check `opts.shouldDeferExploreHub(r)`:
+        --   - Deferred (disabled / defeat-locked / late-slice): tap `<` ONCE via `nav.tapBackArrowOrKey` and yield
+        --     `explore_hub_late_deferred` or `explore_hub_disabled` (0 recovery bounces!).
+        --   - Allowed: DO NOT close Explore Hub; hand off cleanly (`explore_hub_handoff`) so `autoloop_hub` resumes
+        --     `loop_exp_hub` directly (Idle Chest + Stage Push + unified defeat-streak tracking)!
+        -- In standalone guide mode (`not returnState`): tap `btn_explore_battle` (streak < 3) to enter `小队设置`.
+        if not nav.isArenaScreen(r, anchors) and (
+            (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+            or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+            or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+        ) then
+            nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
+            consecutiveRecoveryBounces = 0
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
+            if returnState then
+                local deferHub, deferReason = false, nil
+                if type(opts.shouldDeferExploreHub) == "function" then
+                    deferHub, deferReason = opts.shouldDeferExploreHub(r)
+                end
+                r.resetStagnation()
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                if deferHub then
+                    if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "guide_explore_hub_deferred_exit" }) then
+                        r.key("back", { afterMs = delay + 650 })
+                    end
+                    r.trace("guide_explore_hub_deferred", { reason = deferReason or "explore_disabled" })
+                    return maybeYield(r, deferReason == "explore_late_slice_deferred"
+                        and "explore_hub_late_deferred" or "explore_hub_disabled")
+                end
+                r.trace("guide_explore_hub_handoff", {})
+                return maybeYield(r, "explore_hub_handoff")
+            end
+            if anchors.btn_explore_battle then
+                px, py, m = r.find("btn_explore_battle", { quiet = true })
+                if px and not (tracker.isSameSpot("btn_explore_battle", px, py) and tracker.streak >= 3) then
+                    r.resetStagnation()
+                    tracker.tapMatch(r, anchors, "btn_explore_battle", px, py, m, delay + 750)
+                    return
+                end
+            end
         end
 
         -- Priority 3b2: Wave 56.5 (ISS-2ffe93b8) — Lighthouse Intel screen (`情报`) opened via quest scroll (`完成3项情报`)!

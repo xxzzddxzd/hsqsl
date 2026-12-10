@@ -496,7 +496,8 @@
       "expectTraceFieldEquals": [
         { "event": "qq_daily_sweep_done", "field": "reason", "equals": "daily_standby" },
         { "event": "qq_daily_sweep_done", "field": "gatedKnownRowRed", "equals": true },
-        { "event": "qq_daily_sweep_done", "field": "gatedReason", "equals": "march_queue_full" },
+        { "event": "qq_daily_sweep_done", "field": "gatedReason", "equals": "alliance_tech_donate_cooldown,march_queue_full" },
+        { "event": "qq_daily_sweep_done", "field": "cooldownSec", "equals": 900 },
         { "event": "qq_daily_sweep_done", "field": "unhandledRowRed", "equals": false }
       ],
       "expectForbiddenTrace": [

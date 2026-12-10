@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.114（Wave 56.114 Ops Wave 79 / mumu1:ISS-275cc162 + mumu1:ISS-f9f9ddb8 + mumu2:ISS-4b70ee97：重采 12 点霜冻免疫盾剑内核 quick_queue_arena_icon（32/32 TP, 0/2,093 + 0/124 golden = 0.00% FP 跨 2,249 PNG）+ Priority 3 联盟严先于竞技场且竞技场限 scrollDownTries==0 + shared_queue 同行联盟互斥 + mod_arena 1 拍 arena_enter_settle 稳帧 + mod_guide 含 < 返回箭头子屏立断云雾稳帧 + recordExploreDefeat 对 guide_explore_hook 战败强制落盘同步 guide_explore_blocked_until_ts & guide_quest_needs_explore_until_ts；534 锚点、77/77 套件 510/510 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.114",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.115（Wave 56.115 Ops Wave 80 / mumu2:ISS-d58f2cde + mumu1:ISS-d12dbb9e：探险晚切片主线防漏派 + follow_guide Priority 3b1 无手势探险大厅零闭窗交接 loop_exp_hub / 晚切片单 < 退 35s + autoloop_hub 统一 onExploreUiQuick 直入 loop_exp_deploy/loop_exp_hub + 小队设置排斥 btn_world_search_blue 与 hero_list_header 双误判 + autoloop_cooldowns_restored.qq_daily + 情报 gatedReason 优先级修正与多行逗号保真 + qq_daily 600s/900s/35s/1800s 冷却分级 + 一次性 wave56115_qq_daily_migrated；534 锚点、78/78 套件 520/520 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
+  "version": "1.50.115",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.114（Wave 56.114 Ops Wave 79 candidate：ISS-275cc162 + ISS-f9f9ddb8 + ISS-4b70ee97 三项联合根治，534 锚点，77/77 套件 510/510 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 79 (v1.50.114 / ISS-275cc162 + ISS-f9f9ddb8 + ISS-4b70ee97): (1) Hardened 12-point frost-clear Shield+Sword quick_queue_arena_icon (mainColor=0x4080D4, sim=92, Tier-2 27/27 + 5/5 golden = 32/32 TP score=1.0, 0/2,093 + 0/124 golden = 0.00% FP across 2,249 PNGs rejecting scrolled Alliance & Tab 2), reordered Priority 3 Alliance before Arena (scrollDownTries==0), added Alliance row-band mutual-exclusion in shared_queue.readDailySnapshot, added 1-tick arena_enter_settle grace in mod_arena sHub; (2) Added hasTopBackArrowGuide breakout in mod_guide _guideAwaitingTransition (0 new locals, 0 cloud-settle stall on subscreens); (3) Updated recordExploreDefeat for guide_explore_hook/guide_explore_hook_post_interrupt defeats to always sync guide_explore_blocked_until_ts & guide_quest_needs_explore_until_ts (guideSynced=true); 77/77 suites 510/510 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.115（Wave 56.115 Ops Wave 80 candidate：mumu2:ISS-d58f2cde + mumu1:ISS-d12dbb9e 联合根治，534 锚点，78/78 套件 520/520 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 80 (v1.50.115 / mumu2:ISS-d58f2cde + mumu1:ISS-d12dbb9e): (1A) Deferred guide_chapter_priority/guide_progress/standby guide when guide_quest_needs_explore_until_ts active and checkExploreLateSlice fires; added follow_guide Priority 3b1 Explore Hub handoff (explore_hub_handoff -> loop_exp_hub without closing) & 1-tap < exit (35s/300s, 0 recovery bounces) on deferred/disabled; unified autoloop_hub onExploreUiQuick direct resume into loop_exp_deploy/loop_exp_hub or clean < exit; (1B) Guarded mod_guide Priority 0e onWorldBeastSearchUi against back-arrow & Exploration UI (blocking btn_world_search_blue FP on 小队设置) and added onExploreUiQuick to autoloop_hub onArenaOrExploreHeader (blocking hero_list_header FP -> hero_resume); (2) Exposed autoloop_cooldowns_restored.qq_daily, reordered Intel gatedReason (isIntelMarchConfirmBlocked before stale intelQueueFullCooling) with multi-row comma-join preservation (w62.addQqDailyGatedReason), tuned qq_daily cooldowns (claimed/handoff=600s, transient=900s, late-slice=35s, pure-policy=1800s), and added one-shot wave56115_qq_daily_migrated; 78/78 suites 520/520 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1649,15 +1649,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1293485,
-      "uncompactedBytes": 2573005,
-      "savedBytes": 1279520,
-      "savedPct": 49.73,
-      "jsonPayloadBytes": 1294434,
+      "rawBytes": 1298413,
+      "uncompactedBytes": 2585103,
+      "savedBytes": 1286690,
+      "savedPct": 49.77,
+      "jsonPayloadBytes": 1299365,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 61.72,
+      "utilizationPct": 61.96,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1689,9 +1689,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261210_141329_9793",
-    "promotedAt": "2026-12-10T14:36:14.552Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 79 v1.50.114 independent cross-res Full-Track L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_140603_0ccb + mumu1_20261210_141329_9793, 0 issues, 15,721->15,721 diamonds, ISS-275cc162 & ISS-f9f9ddb8 resolved) & mumu2 720x1280 frost (mumu2_20261210_142211_7b17 + mumu2_20261210_142744_057a, 0 issues, 20,483->20,483 diamonds, ISS-4b70ee97 resolved). 0 spend."
+    "verifiedRunId": "mumu2_20261210_163200_0704",
+    "promotedAt": "2026-12-10T16:50:51.060Z",
+    "promotedBy": "l2-qa (c14dd785)",
+    "qaNotes": "Ops Wave 80 (v1.50.115) independent Full-Track cross-res L2 QA PASS: mumu2 720x1280 (mumu2_20261210_155609_1b75 2/2 70r/40a + mumu2_20261210_162524_f72d C1 live 900s comma-joined gatedReason=alliance_tech_donate_cooldown,march_queue_full + mumu2_20261210_163200_0704 2/2 74r/32a live Fix 1A guide_explore_hub_handoff->loop_exp_hub->loop_exp_deploy->defeat guideSynced=true & Cycle 2 autoloop_cooldowns_restored.qq_daily=350, 0 FP on btn_world_search_blue/hero_list_header, 0 issues, 20,483->20,483 diamonds, ISS-d58f2cde resolved, golden corpus qa_verified_6b0f59554b.png) & mumu1 1440x2560 (mumu1_20261210_164429_2089 2/2 59r/4a live one-shot wave56115_qq_daily_migrated clearing stale 1800s lock -> qq_daily_sweep 900s tier -> Cycle 2 autoloop_cooldowns_restored.qq_daily=814, 0 issues, 15,721->15,721 diamonds, ISS-d12dbb9e resolved, golden corpus qa_verified_c7b5a54296.png); 0 cash/diamond/speedup/alliance-coin spend, 534 anchors, 78/78 suites 520/520 scenarios PASS, 43/43 Dashboard parity."
   }
 }
