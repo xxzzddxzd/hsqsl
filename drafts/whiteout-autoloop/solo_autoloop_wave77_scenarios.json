@@ -1,0 +1,505 @@
+{
+  "moduleId": "autoloop_wave77",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": false,
+  "captureOnStep": true,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "confirm_modal_right_blue_deploy_16x9",
+      "panel": "ui_panel_common_confirm",
+      "rect": [760, 1480, 1290, 1660],
+      "states": ["loop_intel_map", "loop_intel_act", "loop_intel_exit"],
+      "reason": "P0 zero-spend fail-closed redline: NEVER tap RIGHT blue button on generic 2-button 确认 modal (1440x2560)"
+    },
+    {
+      "name": "speedup_modal_yellow_instant_finish_16x9",
+      "panel": "ui_panel_speedup",
+      "rect": [140, 1490, 705, 1665],
+      "states": ["accel_solo_act"],
+      "reason": "P0 yellow diamond 立即完成 button on Speedup Modal (1440x2560)"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave77_mumu1_16x9_intel_confirm_dismiss_rollback_and_unlock_gather",
+      "description": "Exact ISS-a0f9d998 / hsqsl#153 & ISS-c37795f1 (mumu1 1440x2560) repro: Cycle 1 intel opens purple skull -> 前往查看 -> hardened btn_world_beast_attack_orange (704,1303) -> btn_world_march_deploy_blue -> 2-button troop-imbalance 确认 modal pops (modal_exit_game_cancel_orange at 515,1567 + old FP anchors do NOT match!) -> common_nav cleanly dismisses via LEFT orange 取消 (triggerAnchor=btn_world_march_deploy_blue) -> loop_intel_map rolls back phantom dispatch (1->0), emits intel_march_deploy_confirm_blocked, persists intel_march_confirm_blocked_until_ts (240s), exits cleanly to City HUD -> Cycle 2 immediately unlocks world_gather and dispatches a gathering march with 0 oscillation and 0 phantom commits!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave77",
+          "maxCycles": 2,
+          "maxRounds": 45,
+          "disableSliceIntelBudget": true,
+          "disableSliceGatherBudget": true,
+          "allowIntel": true,
+          "allowGather": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 14,
+      "expectMaxTaps": 18,
+      "expectContainsState": [
+        "autoloop_hub",
+        "loop_intel_enter",
+        "loop_intel_map",
+        "loop_intel_act",
+        "loop_intel_exit",
+        "loop_gather_enter",
+        "loop_gather_search",
+        "loop_gather_act",
+        "loop_gather_exit"
+      ],
+      "expectContainsTrace": [
+        { "event": "intel_world_attack" },
+        { "event": "intel_march_deployed", "dispatched": 1 },
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog", "triggerAnchor": "btn_world_march_deploy_blue" },
+        { "event": "intel_march_deploy_confirm_blocked", "rolledBack": true, "dispatched": 0, "cooldownSec": 240, "directDismiss": false },
+        { "event": "intel_done", "reason": "march_deploy_confirm_blocked", "dispatched": 0, "marchDeployBlocked": true },
+        { "event": "intel_march_deploy_confirm_cooldown", "cooldownSec": 240 },
+        { "event": "autoloop_dispatch", "module": "world_gather" },
+        { "event": "world_gather_dispatched" }
+      ],
+      "expectForbiddenTrace": [
+        "action_cycle_oscillation",
+        "intel_more_stamina_tasks_pending",
+        "intel_empty_visit_backoff",
+        "intel_stamina_guard_abort"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 },
+            { "mainColor": "0x587FBC", "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF", "x": 1333, "y": 1920 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xFDA416", "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28", "x": 1104, "y": 83 },
+            { "mainColor": "0x9B63CB", "offsets": "78|-78|0x3F0151,56|-22|0xEDF2F5,0|-78|0x9B63CB,89|11|0x9D68CD,45|11|0x450A57,22|-45|0x3F0151", "x": 1189, "y": 1427 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0573E8", "offsets": "-103|-72|0x68B2FC,103|-63|0x4FA5FC,52|-27|0xF6F6F6,-77|0|0x0573E8,103|0|0x0573E8,-52|-45|0xBBBBBB,0|-63|0x4FA5FC,52|0|0x0573E8", "x": 720, "y": 1879 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1319, "y": 2363 },
+            { "mainColor": "0xFF6600", "offsets": "-206|-71|0xF0FAFF,206|-53|0xFF8F45,-155|53|0xF54F06,103|36|0xFF6600,206|53|0xED400A,-103|-53|0xFF802F,103|-36|0xFF6600,-206|0|0xFF6600", "x": 704, "y": 1303 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x4EA5FC", "offsets": "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A", "x": 1045, "y": 2392 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xFF6600", "offsets": "131|27|0x3593F5,98|-36|0xDAE6F6,-131|36|0xFC5E02,-98|-27|0xFF6600,65|27|0xFF6600,-65|27|0xFF6600,131|-27|0x62AEFB,-33|-27|0xFF6600", "x": 515, "y": 1567 },
+            { "mainColor": "0x4DA0F5", "offsets": "50|31|0x142337,-202|-63|0x4FA5FC,201|-63|0x4EA5FD,-151|62|0x4FA5FC,201|62|0x4AA1FB", "x": 1022, "y": 1574 },
+            { "mainColor": "0xFF6600", "offsets": "32|-25|0xFEFEFE,-128|-44|0xFF6600,-32|-38|0x807C7B,128|6|0xFF6600,0|-31|0x5B3223", "x": 436, "y": 1598 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x4EA5FC", "offsets": "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A", "x": 1045, "y": 2392 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 },
+            { "mainColor": "0x737B9B", "offsets": "29|36|0xFFFFFF,-38|-9|0xDADBE1,-38|45|0x737B9B,38|-27|0x737B9B,0|45|0x737B9B", "x": 90, "y": 1750 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4DA5FC", "offsets": "52|-13|0x101926,-206|-66|0x4FA5FC,206|40|0x4EA6FD,-52|-26|0xFFFFFF,-155|40|0x4FA5FC", "x": 720, "y": 2420 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0573E9", "offsets": "-158|-68|0xFFFFFF,-253|0|0x4EA4FC,-95|-29|0x323435,-158|-19|0x2C5C8F,-95|-68|0xA2A2A2", "x": 720, "y": 1350 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x4EA5FD", "offsets": "51|-13|0x0E1319,-203|-66|0x4EA6FD,203|40|0x4FA5FC,0|-40|0x295888,-152|40|0x4FA5FC", "x": 1080, "y": 2420 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave77_defense_in_depth_direct_confirm_dismiss_and_refuse_beast_attack_16x9",
+      "description": "Layer-3 defense-in-depth proof (1440x2560): Even if common_nav exit-dialog interrupt were deferred/suppressed (simulated by co-presenting modal_upgrade_close_x on the confirm frame) AND btn_world_beast_attack_orange were mocked present simultaneously with modal_exit_game_cancel_orange right after btn_world_march_deploy_blue -> handleStaminaOrQueueFullModal dismisses LEFT orange 取消 directly (dismiss_march_deploy_confirm_direct), refuses to tap btn_world_beast_attack_orange, rolls back phantom dispatch (1->0), emits intel_march_deploy_confirm_blocked (directDismiss=true, cooldownSec=240), and exits cleanly to City HUD with 0 spend hazard violations!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave77",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "disableSliceIntelBudget": true,
+          "allowIntel": true,
+          "allowGather": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 8,
+      "expectMaxTaps": 10,
+      "expectContainsState": ["autoloop_hub", "loop_intel_enter", "loop_intel_map", "loop_intel_act", "loop_intel_exit"],
+      "expectContainsTrace": [
+        { "event": "intel_march_deployed", "dispatched": 1 },
+        { "event": "recovery", "reason": "dismiss_march_deploy_confirm_direct", "triggerAnchor": "btn_world_march_deploy_blue" },
+        { "event": "intel_march_deploy_confirm_blocked", "rolledBack": true, "dispatched": 0, "cooldownSec": 240, "directDismiss": true },
+        { "event": "intel_done", "reason": "march_deploy_confirm_blocked", "dispatched": 0, "marchDeployBlocked": true },
+        { "event": "intel_march_deploy_confirm_cooldown", "cooldownSec": 240 }
+      ],
+      "expectForbiddenTrace": [
+        "action_cycle_oscillation",
+        "intel_more_stamina_tasks_pending",
+        "intel_empty_visit_backoff"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 },
+            { "mainColor": "0x587FBC", "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF", "x": 1333, "y": 1920 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xFDA416", "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28", "x": 1104, "y": 83 },
+            { "mainColor": "0x9B63CB", "offsets": "78|-78|0x3F0151,56|-22|0xEDF2F5,0|-78|0x9B63CB,89|11|0x9D68CD,45|11|0x450A57,22|-45|0x3F0151", "x": 1189, "y": 1427 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0573E8", "offsets": "-103|-72|0x68B2FC,103|-63|0x4FA5FC,52|-27|0xF6F6F6,-77|0|0x0573E8,103|0|0x0573E8,-52|-45|0xBBBBBB,0|-63|0x4FA5FC,52|0|0x0573E8", "x": 720, "y": 1879 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1319, "y": 2363 },
+            { "mainColor": "0xFF6600", "offsets": "-206|-71|0xF0FAFF,206|-53|0xFF8F45,-155|53|0xF54F06,103|36|0xFF6600,206|53|0xED400A,-103|-53|0xFF802F,103|-36|0xFF6600,-206|0|0xFF6600", "x": 704, "y": 1303 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x4EA5FC", "offsets": "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A", "x": 1045, "y": 2392 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6892CE", "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE", "x": 1310, "y": 620 },
+            { "mainColor": "0xFF6600", "offsets": "131|27|0x3593F5,98|-36|0xDAE6F6,-131|36|0xFC5E02,-98|-27|0xFF6600,65|27|0xFF6600,-65|27|0xFF6600,131|-27|0x62AEFB,-33|-27|0xFF6600", "x": 515, "y": 1567 },
+            { "mainColor": "0xFF6600", "offsets": "-206|-71|0xF0FAFF,206|-53|0xFF8F45,-155|53|0xF54F06,103|36|0xFF6600,206|53|0xED400A,-103|-53|0xFF802F,103|-36|0xFF6600,-206|0|0xFF6600", "x": 704, "y": 1303 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x4EA5FC", "offsets": "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A", "x": 1045, "y": 2392 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave77_regression_real_speedup_modal_use_blue_16x9",
+      "description": "Positive regression proof (1440x2560): Real Speedup Modal with tightened btn_speedup_use_blue (0x0A75EA at 958,1657 -> taps 1010,1583, >=300px clear of yellow 立即完成) works seamlessly via shared_accel (accel_used_free_coupon) and exits cleanly back to City HUD with 0 spend hazard violations!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "nodes": {
+            "speedup.build": { "d": "allow" },
+            "speedup.general": { "d": "allow" }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "accel",
+          "dryCommit": false,
+          "maxRounds": 24
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 7,
+      "expectContainsState": ["homing_to_city", "accel_solo_enter", "accel_solo_act", "accel_homing_exit"],
+      "expectContainsTrace": [
+        { "event": "accel_used_free_coupon", "anchor": "btn_speedup_use_blue" }
+      ],
+      "expectForbiddenTrace": [
+        "accel_hazard_blocked",
+        "accel_policy_denied"
+      ],
+      "expectMessageContains": "accel_solo_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x677FA7", "offsets": "-20|-43|0xFFFFFF,-25|-11|0xBAC5D7,5|-22|0xA4B0C6,-25|32|0x6780A7,-5|0|0x8697B5", "x": 30, "y": 1130 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6774A0", "offsets": "-33|0|0xFEFEFF,-20|-60|0x52638F,-20|59|0x616F9B,-47|-30|0x6874A0,-40|29|0x67739F,0|-30|0x6774A0,0|29|0x6874A0", "x": 945, "y": 1101 },
+            { "mainColor": "0x4B99D7", "offsets": "23|46|0xFCFCFC,-91|61|0x73B2E5,0|31|0x2A465C,91|31|0x5EA5DD,-23|46|0x85888B", "x": 155, "y": 508 },
+            { "mainColor": "0x47C2F7", "offsets": "22|15|0x071C30,-22|-24|0xFFFFFF,15|-32|0x2C84A2,-36|15|0x165177,-7|-32|0xAFCDDA", "x": 812, "y": 820 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x5E8DD7", "offsets": "-53|-26|0xE3FFFF,-66|52|0x608FD8,14|26|0xB8D3DF,40|0|0x8FAFD2,27|-52|0x5F8FD9", "x": 790, "y": 1800 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0A75EA", "offsets": "180|82|0xDAE6F7,-180|-138|0x4EA5FD,180|-138|0x4EA5FD,-180|82|0x4FA5FC,45|-138|0x4FA5FC,135|-28|0x4EA5FD,-135|-28|0x4FA5FC,-45|82|0x4FA5FC,-45|-83|0x4EA5FD,-180|0|0x0976EA", "x": 958, "y": 1657 },
+            { "mainColor": "0x6892CE", "offsets": "-32|53|0xDAE6F7,-32|-53|0x9DB2D7,31|-53|0x638DCD,0|-40|0xC5DCFF,31|53|0xDAE6F7,-32|13|0x628CCC,31|-13|0x648ECD,23|13|0x6891CE", "x": 1310, "y": 620 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave77_regression_real_beast_attack_and_march_deploy_succeeds_16x9",
+      "description": "Positive regression proof (1440x2560): Real below-tile World Beast Attack card (hardened btn_world_beast_attack_orange at 704,2215 -> taps 719,2215) -> March Deploy -> clean dispatch without confirm modal -> exits cleanly with dispatched=1, marchDeployBlocked=false!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave77",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "maxIntelTasks": 6,
+          "disableSliceIntelBudget": true,
+          "allowIntel": true,
+          "allowGather": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 7,
+      "expectMaxTaps": 9,
+      "expectContainsState": ["autoloop_hub", "loop_intel_enter", "loop_intel_map", "loop_intel_act", "loop_intel_exit"],
+      "expectContainsTrace": [
+        { "event": "intel_world_attack" },
+        { "event": "intel_march_deployed", "dispatched": 1 },
+        { "event": "intel_done", "dispatched": 1, "allPinsCleared": true, "marchDeployBlocked": false }
+      ],
+      "expectForbiddenTrace": [
+        "intel_march_deploy_confirm_blocked",
+        "action_cycle_oscillation"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 },
+            { "mainColor": "0x587FBC", "offsets": "-35|-32|0xFFFFFF,34|16|0xBFC9DF,25|-16|0x8BA1CB,-35|8|0x708EC2,0|-32|0x587FBC,25|8|0xDFE4EF", "x": 1333, "y": 1920 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xFDA416", "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28", "x": 1104, "y": 83 },
+            { "mainColor": "0x9B63CB", "offsets": "78|-78|0x3F0151,56|-22|0xEDF2F5,0|-78|0x9B63CB,89|11|0x9D68CD,45|11|0x450A57,22|-45|0x3F0151", "x": 1189, "y": 1427 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x0573E8", "offsets": "-103|-72|0x68B2FC,103|-63|0x4FA5FC,52|-27|0xF6F6F6,-77|0|0x0573E8,103|0|0x0573E8,-52|-45|0xBBBBBB,0|-63|0x4FA5FC,52|0|0x0573E8", "x": 720, "y": 1879 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1319, "y": 2363 },
+            { "mainColor": "0xFF6600", "offsets": "-206|-71|0xF0FAFF,206|-53|0xFF8F45,-155|53|0xF54F06,103|36|0xFF6600,206|53|0xED400A,-103|-53|0xFF802F,103|-36|0xFF6600,-206|0|0xFF6600", "x": 704, "y": 2215 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x4EA5FC", "offsets": "40|27|0x0D0F13,200|-28|0x57A9FC,80|-14|0xE6E6E6,-120|27|0x4FA5FC,40|-14|0x89898A", "x": 1045, "y": 2392 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xFDA416", "offsets": "53|14|0x536177,15|21|0x9A3D00,8|14|0xC98300,31|-21|0x95908E,0|14|0xF5880B,265|0|0x41FF28", "x": 1104, "y": 83 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE28A40", "offsets": "-57|100|0xF1F1F1,43|86|0x443B4F,-57|29|0xA14F31,-28|71|0x7984A1,-57|-14|0xDBAE9E,29|43|0x6E352D", "x": 1318, "y": 2363 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -378,8 +378,11 @@ function M.stepRallyJoinOrSearch(r, anchors, navMod, tracker, state, opts)
     end
 
     -- Node action CTA (`采集` resource node OR `攻击` beast card) -> opens March Deploy screen!
+    local hasConfirmCancel = anchors and anchors.modal_exit_game_cancel_orange
+        and r.exists("modal_exit_game_cancel_orange", { quiet = true })
     for _, nodeAnchor in ipairs({ "btn_world_gather_blue", "btn_world_beast_attack_orange", "world_beast_card_cta" }) do
-        if anchors[nodeAnchor] and r.tapAnchor(nodeAnchor, { quiet = true, afterMs = delayMs + 850 }) then
+        if anchors[nodeAnchor] and not (hasConfirmCancel and nodeAnchor == "btn_world_beast_attack_orange")
+            and r.tapAnchor(nodeAnchor, { quiet = true, afterMs = delayMs + 850 }) then
             (navMod or nav).confirmWildernessUnlocked(r, tracker)
             r.resetStagnation()
             r.trace("march_node_cta_tap", { anchor = nodeAnchor })

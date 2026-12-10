@@ -372,7 +372,9 @@ function M.register(rt, tracker, anchors, opts)
         --     (so `world_gather` reserves 1 slot when a gather returns), return to City, and yield `march_queue_full`.
         --   • Genuine in-flight `tracker.marchQueueFull` (from `modal_march_queue_full_header` in THIS visit) ALWAYS aborts!
         local onWorldBeastSearchUi = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
-            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
+            or (anchors.btn_world_beast_attack_orange
+                and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
             or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true }))
         local onWorldMapNow = anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false

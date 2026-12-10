@@ -3438,12 +3438,21 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.112 (Ops Wave 77 / ISS-a0f9d998 #153): Hardened Speedup Modal `使用` button co-anchored with
+    -- centered `一键使用` top (`-180|82`, `-45|82`) & right-side pale-blue modal surround (`180|82|0xDAE6F7`,
+    -- strictly clear of MIUI KM bubble `x<=1163`). Eliminates 100% of 2-button `确认`/`确认退出游戏`/`提示`/`无网络`/
+    -- `专属任务`/`穿戴列表` FPs that defeated `common_nav` exit-dialog guard at `(1022,1575)`.
+    -- Tier-2 full-corpus verified 4/4 TP (20:9 + 16:9, score=1.0), 0/2,081 FP (0.00% FP) + 0/3 confirm modal FP!
     btn_speedup_use_blue = {
-        mainColor = "0x4DA0F5",
-        offsets = "50|31|0x142337,-202|-63|0x4FA5FC,201|-63|0x4EA5FD,-151|62|0x4FA5FC,201|62|0x4AA1FB",
-        region = { 706, 1861, 1319, 2084 },
-        similarity = 88,
-        tapOffset = { 0, 0 },
+        mainColor = "0x0A75EA",
+        offsets = "180|82|0xDAE6F7,-180|-138|0x4EA5FD,180|-138|0x4EA5FD,-180|82|0x4FA5FC,45|-138|0x4FA5FC,135|-28|0x4EA5FD,-135|-28|0x4FA5FC,-45|82|0x4FA5FC,-45|-83|0x4EA5FD,-180|0|0x0976EA",
+        region = { 780, 1800, 1140, 2150 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 52, -74 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     btn_upgrade_bottom_right_blue = {
@@ -3763,12 +3772,21 @@ M.CITY_OPS = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.112 (Ops Wave 77 / ISS-a0f9d998 #153 / ISS-c37795f1): Hardened centered World/Intel Beast Attack `攻击`
+    -- orange CTA (`x ∈ [630,810]` strictRegion centered at `x≈705`, co-anchored with upper pale card `-206|-71|0xF0FAFF`,
+    -- top-right glossy bevel `206|-53|0xFF8F45` & bottom-right bevel `206|53|0xED400A` strictly clear of variable stamina
+    -- digits). Eliminates 100% of LEFT orange `取消`/`刷新任务` confirm-modal FPs (`x≈436`) and paid-pack banner FPs!
+    -- Tier-2 full-corpus verified 10/10 TP across 20:9 + 16:9 + 720p (above- & below-tile cards, score=1.0), 0/2,075 FP (0.00% FP)!
     btn_world_beast_attack_orange = {
         mainColor = "0xFF6600",
-        offsets = "32|-25|0xFEFEFE,-128|-44|0xFF6600,-32|-38|0x807C7B,128|6|0xFF6600,0|-31|0x5B3223",
-        region = { 440, 1250, 1000, 2720 },
-        similarity = 88,
-        tapOffset = { 0, 9 },
+        offsets = "-206|-71|0xF0FAFF,206|-53|0xFF8F45,-155|53|0xF54F06,103|36|0xFF6600,206|53|0xED400A,-103|-53|0xFF802F,103|-36|0xFF6600,-206|0|0xFF6600",
+        region = { 630, 1450, 810, 2680 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 15, 0 },
+        capture = { 1440, 3200 },
         attach = "center",
     },
     btn_world_march_deploy_blue = {

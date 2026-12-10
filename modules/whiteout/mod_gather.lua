@@ -578,7 +578,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         -- Already on Resource/Beast card or March Deploy (strictly excluding Barracks via `shared_march`!)
         if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
-            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }))
+            or (anchors.btn_world_beast_attack_orange
+                and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                and r.exists("btn_world_beast_attack_orange", { quiet = true }))
             or sharedMarch.isMarchDeployScreen(r, anchors) then
             nav.confirmWildernessUnlocked(r, tracker)
             st.reachedWorld = true
@@ -735,7 +737,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
     rt.state(sSearch, function(r)
         if (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
-            or (anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true })) then
+            or (anchors.btn_world_beast_attack_orange
+                and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                and r.exists("btn_world_beast_attack_orange", { quiet = true })) then
             st.actTicks = 0
             return sAct
         end
@@ -1035,8 +1039,10 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         -- 2. Resource Mine Card (`采集`) OR Beast Attack Card (`攻击`)
         if not st.gatherTapped then
+            local hasConfirmCancel = anchors.modal_exit_game_cancel_orange
+                and r.exists("modal_exit_game_cancel_orange", { quiet = true })
             for _, cardAnchor in ipairs({ "btn_world_gather_blue", "btn_world_beast_attack_orange", "world_beast_card_cta" }) do
-                if anchors[cardAnchor] then
+                if anchors[cardAnchor] and not (hasConfirmCancel and cardAnchor == "btn_world_beast_attack_orange") then
                     local px, py, m = r.find(cardAnchor, { quiet = true })
                     if px then
                         r.resetStagnation()

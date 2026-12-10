@@ -298,6 +298,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function hasActiveTaskUi(r)
+        local confirmModalVisible = anchors.modal_exit_game_cancel_orange
+            and r.exists("modal_exit_game_cancel_orange", { quiet = true })
         local keys = {
             "btn_intel_goto_view_blue",
             "btn_intel_goto_view_blue_720p",
@@ -314,7 +316,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         }
         for i = 1, #keys do
             local k = keys[i]
-            if anchors[k] and r.exists(k, { quiet = true }) then
+            if not (confirmModalVisible and (k == "btn_world_beast_attack_orange" or k == "world_beast_card_cta"))
+                and anchors[k] and r.exists(k, { quiet = true }) then
                 return true
             end
         end
@@ -357,12 +360,28 @@ function M.registerFlow(rt, tracker, anchors, opts)
     -- the unconfirmed dispatch, persists `intel_stamina_low_until_ts` + `intel_cleared_until_ts` (1800s),
     -- safely closes the modal (0 spend!), and exits in 1 shot!
     local function handleStaminaOrQueueFullModal(r)
-        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4):
+        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4)
+        -- + Wave 56.112 (Ops Wave 77 / ISS-a0f9d998):
         -- If `btn_world_march_deploy_blue` popped a 2-button confirmation dialog (`modal_exit_game_cancel_orange`,
-        -- e.g. low troop power while March #1 is out) and global interrupt safely dismissed it via LEFT orange `取消`,
-        -- roll back the phantom dispatch and exit cleanly with escalating `rt.persist` backoff (`240->480->720->900s`)!
-        if (tracker.marchDeployConfirmDismisses or 0) >= 1 and not st.marchDeployBlocked then
+        -- e.g. low troop power / insufficient lancers), either global interrupt already dismissed it via LEFT orange
+        -- `取消` OR belt-and-suspenders fallback dismisses LEFT orange `取消` directly here (STRICTLY NEVER right blue!).
+        -- Always rolls back phantom dispatch and exits cleanly with escalating `rt.persist` backoff (`240->480->720->900s`)!
+        local confirmModalDirect = (not st.marchDeployBlocked)
+            and st.lastDispatchType == "march"
+            and (getCurrentRound(r) - (st.lastDispatchRound or -99)) <= 4
+            and anchors.modal_exit_game_cancel_orange
+            and r.exists("modal_exit_game_cancel_orange", { quiet = true })
+        if ((tracker.marchDeployConfirmDismisses or 0) >= 1 or confirmModalDirect) and not st.marchDeployBlocked then
             local triggerAnchor = tracker.lastMarchConfirmAnchor or "btn_world_march_deploy_blue"
+            if confirmModalDirect and (tracker.marchDeployConfirmDismisses or 0) < 1 then
+                if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
+                    tracker._exitDialogSettleRound = tracker.totalRounds or 0
+                    r.trace("recovery", {
+                        reason = "dismiss_march_deploy_confirm_direct",
+                        triggerAnchor = triggerAnchor,
+                    })
+                end
+            end
             tracker.marchDeployConfirmDismisses = 0
             tracker.lastMarchConfirmAnchor = nil
             local rolledBack = rollbackUnconfirmedDispatch(r, 4)
@@ -382,6 +401,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 cooldownSec = cdSec,
                 streak = nextStreak,
                 triggerAnchor = triggerAnchor,
+                directDismiss = confirmModalDirect == true,
             })
             return true
         end
@@ -930,7 +950,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         -- 3. Beast / World Target Card (`攻击` orange / `前往` blue CTA)
-        if anchors.btn_world_beast_attack_orange then
+        -- Wave 56.112 (Ops Wave 77 / ISS-a0f9d998): Belt-and-suspenders guard — NEVER tap `btn_world_beast_attack_orange`
+        -- while a 2-button confirm modal (`modal_exit_game_cancel_orange`) is visible!
+        if anchors.btn_world_beast_attack_orange
+            and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true })) then
             local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
