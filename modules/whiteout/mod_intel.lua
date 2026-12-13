@@ -1257,7 +1257,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        if anchors.intel_battle_victory_banner
+        if not nav.isOnCityOrWorldHud(r, anchors)
+            and not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.intel_battle_victory_banner
             and r.tapAnchor("intel_battle_victory_banner", { quiet = true, afterMs = delay + 750 }) then
             st.combatWait = 0
             st.actTicks = 0

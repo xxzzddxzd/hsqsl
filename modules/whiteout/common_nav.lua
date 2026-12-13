@@ -1265,10 +1265,18 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             }) then
             return true
         end
-        -- Wave 55.3: do NOT intercept `intel_battle_victory_banner` while `tracker.inExploreCombat == true`
-        -- so `mod_exploration.lua` handles victory cleanly (`explore_battle_win` + `btn_explore_next_stage`/`btn_explore_return_city`)
-        -- and never misclassifies a win as `combat_returned_city_no_victory`!
-        if not tracker.inExploreCombat and opts.anchors and opts.anchors.intel_battle_victory_banner
+        -- Wave 55.3 + Wave 56.117 (Ops Wave 82 / mumu1_20261213_082813_ffe5 R48):
+        -- 1. Do NOT intercept `intel_battle_victory_banner` while `tracker.inExploreCombat == true`
+        --    so `mod_exploration.lua` handles victory cleanly (`explore_battle_win` + `btn_explore_next_stage`/`btn_explore_return_city`)
+        --    and never misclassifies a win as `combat_returned_city_no_victory`!
+        -- 2. A genuine dimmed full-screen Intel/Adventure Victory overlay NEVER coexists with City/World HUD
+        --    (`onCityOrWorldHud`/`hasBottomNavHud`/`hasCityBtn`/`hasWorldBtn`), top-left `<` back arrow
+        --    (`hasTopBackArrow`), subscreens (`inSubscreen`), Hero Detail (`onHeroDetail`), or Building Sheets
+        --    (`onBuildingSheet`) — eliminates 16:9 City Cookhouse roof FP at `(759,935)`!
+        if not tracker.inExploreCombat
+            and not onCityOrWorldHud and not hasBottomNavHud and not hasCityBtn and not hasWorldBtn
+            and not hasTopBackArrow and not inSubscreen and not onHeroDetail and not onBuildingSheet
+            and opts.anchors and opts.anchors.intel_battle_victory_banner
             and r.exists("intel_battle_victory_banner", { quiet = true }) then
             tracker.lastExploreVictoryAt = os.time()
             if opts.anchors.btn_explore_return_city

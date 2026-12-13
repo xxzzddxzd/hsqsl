@@ -6440,6 +6440,21 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "survivors_arrival", sSurvivorsEnter, "survivors", 60, 180)
         end
 
+        -- Priority 1b1b (Wave 56.117 / Ops Wave 82 / mumu2:ISS-b61d58c8): Fast signal-gated City HUD Missions modal
+        -- (`signal_hud_missions_badge_v3`/`v1`/`v2`, ~5-8 rounds / 10-18s) MUST preempt heavy multi-step
+        -- `qq_daily_sweep` (-> `hero`, ~65-75s) and World-Map `gather`/`intel` fairness (`intel_deadlock_wake_for_gather`,
+        -- ~65-80s across 5-8 consecutive slices!) so persistent Quest Scroll red badges are NEVER starved into
+        -- `hub_late_slice_deferred` for 30m+; leaves ~70s in the SAME slice for `qq_daily_sweep`/`intel` and incurs
+        -- 0% overhead when the badge is absent or cooling (180s / 1800s+ empty backoff).
+        if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
+            and ((anchors.signal_hud_missions_badge_v3 and r.exists("signal_hud_missions_badge_v3", { quiet = true }))
+                or (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
+                or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
+            and not w61.checkHubLateSlice(r, "missions", "quick_modal", "priority_1b1b") then
+            tracker.speedupsExhausted = false
+            return dispatchTo(r, "missions", sMissionsEnter, "missions")
+        end
+
         -- Priority 1b2 (Wave 56.84 / Ops Wave 49 / ISS-17f135a6): When Tab 1 (`城镇`) queues are all busy/cooling yet
         -- `hud_quick_queue_tab_red` stays lit and `qq_daily_sweep` is off cooldown, sweep Tab 3 (`日常`) proactively
         -- (including below-the-fold `每日活跃激励 可领取` & `灯塔情报` red dots!) BEFORE gather fairness / low-priority modules!
@@ -6510,14 +6525,7 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
-        if allowDaily and isPolicyModuleEnabled(r, "missions") and isReady("missions")
-            and ((anchors.signal_hud_missions_badge_v3 and r.exists("signal_hud_missions_badge_v3", { quiet = true }))
-                or (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
-                or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
-            and not w61.checkHubLateSlice(r, "missions", "quick_modal", "priority_2a") then
-            tracker.speedupsExhausted = false
-            return dispatchTo(r, "missions", sMissionsEnter, "missions")
-        end
+        -- (Wave 56.117 / mumu2:ISS-b61d58c8: signal-gated `missions` promoted to Priority 1b1b above `qq_daily_sweep` & `intel`/`gather` fairness.)
 
         -- Priority 2b: Fast City HUD Reward Claims (Alliance Red Packets, Mail, VIP Daily Points, 7-Day Login Gifts `登录好礼`)
         if allowDaily and isReady("red_packet")
@@ -6920,7 +6928,8 @@ function M.register(rt, tracker, anchors, opts)
                 and not w61.checkResearchLateSlice(r, "standby_wake"), hasQQ)
             consider("troops", allowTroops and isPolicyModuleEnabled(r, "troops") and not troopsBusyLocked, hasQQ)
             consider("missions", allowDaily and isPolicyModuleEnabled(r, "missions"),
-                (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
+                (anchors.signal_hud_missions_badge_v3 and r.exists("signal_hud_missions_badge_v3", { quiet = true }))
+                    or (anchors.signal_hud_missions_badge and r.exists("signal_hud_missions_badge", { quiet = true }))
                     or (anchors.signal_hud_missions_badge_v2 and r.exists("signal_hud_missions_badge_v2", { quiet = true })))
             consider("survivors", allowSurvivors,
                 (anchors.signal_hud_survivor_arrive_card and r.exists("signal_hud_survivor_arrive_card", { quiet = true }))
