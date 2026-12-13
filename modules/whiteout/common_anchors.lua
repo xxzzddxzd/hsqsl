@@ -4767,21 +4767,27 @@ M.INTEL = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Cap ALL legacy 20:9 `intel_pin_*` anchors at `y2=2360` with
+    -- `strictRegion=true, fallback=false, minScore=0.95` so cross-res `attach="center"` mapping onto 720p (`y2=1020`)
+    -- and 16:9 (`y2=2040`) stays strictly ABOVE the bottom Searchlight XP bar `[7] 87/90` (`y=1044..1110` @ 720p)!
     intel_pin_green_tent = {
         mainColor = "0x26610A",
         offsets = "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
-        region = { 80, 580, 1360, 2520 },
+        region = { 80, 580, 1360, 2360 },
         similarity = 85,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 18, -8 },
         capture = { 1440, 3200 },
         attach = "center",
     },
-    -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c): Tightened 7-point interior grey swords pin capped strictly above bottom
-    -- Searchlight bar (`y2=2520`, eliminating searchlight bar & `探照灯` popup FPs while hitting 20:9 + 720p grey swords!).
+    -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c) + Wave 56.118: Tightened 7-point interior grey swords pin capped strictly
+    -- above bottom Searchlight bar (`y2=2360`, 0% Searchlight XP bar FP on 720p/16:9 while hitting 20:9 + 720p pins!).
     intel_pin_grey_swords = {
         mainColor = "0xFFFFFF",
         offsets = "-28|28|0x505356,-28|-28|0xFFFFFF,28|-21|0x4F5356,28|14|0x4F5357,0|28|0x505356,-28|0|0xFFFFFF,-7|-21|0xFFFFFF",
-        region = { 80, 580, 1360, 2520 },
+        region = { 80, 580, 1360, 2360 },
         similarity = 95,
         minScore = 0.98,
         fallback = false,
@@ -4867,11 +4873,16 @@ M.INTEL = {
         tapOffset = { 36, -29 },
         attach = "center",
     },
+    -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Tightened `y2=2360` + `sim=90, minScore=0.95, strictRegion=true`
+    -- strictly above bottom Searchlight XP bar `[7] 87/90` (`y=1044..1110` @ 720p), eliminating `(218, 1077)` FP!
     intel_pin_green_skull = {
         mainColor = "0x27610A",
         offsets = "-38|-16|0xEEF2F6,10|24|0x809C79,29|-16|0xBCC9C1,19|16|0x578046,-10|24|0x447131",
-        region = { 80, 580, 1360, 2520 },
-        similarity = 86,
+        region = { 80, 580, 1360, 2360 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, -3 },
         capture = { 1440, 3200 },
         attach = "center",
@@ -4879,18 +4890,21 @@ M.INTEL = {
     intel_pin_grey_skull = {
         mainColor = "0xEEF3F6",
         offsets = "36|-32|0x4F5255,9|32|0x9CA1A3,0|-32|0xC3C7CA,-37|16|0x818588,-19|32|0x6D7275",
-        region = { 80, 580, 1360, 2520 },
-        similarity = 88,
+        region = { 80, 580, 1360, 2360 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { -1, 6 },
         capture = { 1440, 3200 },
         attach = "center",
     },
-    -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c): Tightened `intel_pin_grey_tent` (`sim=96, minScore=0.98, y2=2520`)
-    -- strictly above bottom Searchlight bar; verified 4/4 real Grey Tent TP, 0/1,698 non-target FP (0.00% FP, 0 on `探照灯` popup!).
+    -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c) + Wave 56.118: Tightened `intel_pin_grey_tent` (`sim=96, minScore=0.98, y2=2360`)
+    -- strictly above bottom Searchlight bar; verified 4/4 real Grey Tent TP, 0% FP on Searchlight XP bar & `探照灯` popup!
     intel_pin_grey_tent = {
         mainColor = "0xFFFFFF",
         offsets = "-37|-28|0x505357,-37|21|0xA0A1A3,18|28|0xD3D3D4,9|-28|0x7E7F81,36|0|0xB6B6B7",
-        region = { 80, 580, 1360, 2520 },
+        region = { 80, 580, 1360, 2360 },
         similarity = 96,
         minScore = 0.98,
         fallback = false,
@@ -4902,8 +4916,11 @@ M.INTEL = {
     intel_pin_green_swords = {
         mainColor = "0x26610A",
         offsets = "-36|57|0xFDFDFD,-9|29|0xA0B19C,36|57|0x5F7D58,9|19|0xCFD7CD,-18|47|0x42702F",
-        region = { 80, 580, 1360, 2520 },
+        region = { 80, 580, 1360, 2360 },
         similarity = 86,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, 36 },
         capture = { 1440, 3200 },
         attach = "center",
@@ -4911,8 +4928,11 @@ M.INTEL = {
     intel_pin_blue_skull = {
         mainColor = "0x47A0FF",
         offsets = "75|-75|0x154192,9|-66|0xEDF3F7,56|-19|0x5571A9,47|-56|0xA2B1CD,28|-9|0x7886AF",
-        region = { 80, 580, 1360, 2520 },
+        region = { 80, 580, 1360, 2360 },
         similarity = 86,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 37, -35 },
         capture = { 1440, 3200 },
         attach = "center",
@@ -5067,6 +5087,22 @@ M.INTEL = {
         tapOffset = { -15, 798 },
         capture = { 720, 1280 },
         attach = "center",
+    },
+    -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): March Formation red warning text `本次出征胜算较低` strictly below
+    -- the 3 hero portraits (`y=520..575` @ 720p, `attach="top"`, lossless projection `w83_mumu2_forensic_05_march_screen.png`).
+    -- Prevents infinite unwinnable suicide-march loops on over-level Intel bosses (`305k vs 454k` `新手悬赏：16号`);
+    -- 0% FP on green `本次出征胜券在握` (`w81_mumu2_06_march_deploy.png`, `issue_e0dff5460e.png`) and full corpus!
+    march_low_win_chance_red = {
+        mainColor = "0xF85A50",
+        offsets = "0|5|0xF65A50,0|9|0xF65A50,-10|0|0xF85A50,30|0|0xF15851,50|0|0xED5751,-60|5|0xF85950,0|-17|0x0D315F,0|19|0x0D315F,-40|-17|0x0D315F,50|19|0x0D315F",
+        region = { 260, 520, 450, 575 },
+        similarity = 88,
+        minScore = 0.90,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 720, 1280 },
+        attach = "top",
     },
 }
 

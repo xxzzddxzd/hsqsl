@@ -40,6 +40,7 @@ local PIN_DISPATCH_ORDER = {
 }
 
 local DEFAULT_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 }
+local DEFAULT_UNWINNABLE_SCHEDULE = { 1800, 3600, 7200 }
 
 local function readMarchQueueFullCooldownSec(r, opts)
     opts = opts or {}
@@ -80,6 +81,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
     local marchConfirmSchedule = (type(opts.marchConfirmBlockedSchedule) == "table" and #opts.marchConfirmBlockedSchedule > 0)
         and opts.marchConfirmBlockedSchedule
         or DEFAULT_MARCH_CONFIRM_BLOCKED_SCHEDULE
+    local unwinnableSchedule = (type(opts.unwinnableSchedule) == "table" and #opts.unwinnableSchedule > 0)
+        and opts.unwinnableSchedule
+        or DEFAULT_UNWINNABLE_SCHEDULE
     local maxTasks = tonumber(opts.maxTasks) or 6
     local delay = tracker.actionDelayMs
 
@@ -146,6 +150,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         confirmPinSkipReopenTries = 0,
         suppressWorldCardReentry = false,
         worldCardDismissReopenTries = 0,
+        unwinnableSkipped = 0,
+        pendingUnwinnablePinSkip = false,
+        unwinnableBackTries = 0,
+        unwinnableReopenTries = 0,
+        onlyUnwinnablePins = false,
+        unwinnableCooldownSec = 0,
+        unwinnableStreak = 0,
     }
 
     local function resetFlow()
@@ -206,6 +217,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.confirmPinSkipReopenTries = 0
         st.suppressWorldCardReentry = false
         st.worldCardDismissReopenTries = 0
+        st.unwinnableSkipped = 0
+        st.pendingUnwinnablePinSkip = false
+        st.unwinnableBackTries = 0
+        st.unwinnableReopenTries = 0
+        st.onlyUnwinnablePins = false
+        st.unwinnableCooldownSec = 0
+        st.unwinnableStreak = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
         tracker.marchDeployConfirmDismisses = 0
@@ -255,12 +273,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             and not isWorldSwitchBusy
             and not st.staminaLow
             and not st.marchQueueFull
-            and not st.marchDeployBlocked)
+            and not st.marchDeployBlocked
+            and not st.onlyUnwinnablePins)
         local hasMorePotential = (st.tasksDone >= maxTasks
             and not st.allPinsCleared
             and not st.staminaLow
             and not st.marchQueueFull
             and not st.marchDeployBlocked
+            and not st.onlyUnwinnablePins
             and not isWildernessLocked
             and not isWorldSwitchBusy)
         local cleanWithoutConfirmBlock = (not st.marchDeployBlocked)
@@ -270,6 +290,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if cleanWithoutConfirmBlock then
             nav.persistDelete(r, "intel_march_confirm_blocked_streak")
         end
+        if (not st.onlyUnwinnablePins) and (st.unwinnableSkipped or 0) == 0
+            and (st.claimed > 0 or st.dispatched > 0) then
+            nav.persistDelete(r, "intel_unwinnable_streak")
+            nav.persistDelete(r, "intel_unwinnable_until_ts")
+        end
         local finishMeta = {
             claimed = st.claimed,
             dispatched = st.dispatched,
@@ -278,10 +303,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
             marchDeployBlocked = st.marchDeployBlocked,
             marchDeployBlockedCooldownSec = st.marchDeployBlockedCooldownSec,
             marchDeployBlockedStreak = st.marchDeployBlockedStreak,
+            onlyUnwinnablePins = st.onlyUnwinnablePins,
+            unwinnableSkipped = st.unwinnableSkipped,
+            unwinnableCooldownSec = st.unwinnableCooldownSec,
+            unwinnableStreak = st.unwinnableStreak,
             allPinsCleared = st.allPinsCleared,
             featureAbsent = st.featureAbsent,
             hasMorePotential = hasMorePotential,
-            cooldownSec = st.marchDeployBlocked and st.marchDeployBlockedCooldownSec or st.queueFullCooldownSec,
+            cooldownSec = st.onlyUnwinnablePins and st.unwinnableCooldownSec
+                or (st.marchDeployBlocked and st.marchDeployBlockedCooldownSec or st.queueFullCooldownSec),
         }
         st.doneCommitted = true
         st.committedReason = finalReason
@@ -292,6 +322,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             staminaLow = st.staminaLow,
             marchQueueFull = st.marchQueueFull,
             marchDeployBlocked = st.marchDeployBlocked,
+            onlyUnwinnablePins = st.onlyUnwinnablePins,
+            unwinnableSkipped = st.unwinnableSkipped,
             allPinsCleared = st.allPinsCleared,
             hasMorePotential = hasMorePotential,
         })
@@ -318,10 +350,15 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     marchDeployBlocked = st.marchDeployBlocked,
                     marchDeployBlockedCooldownSec = st.marchDeployBlockedCooldownSec,
                     marchDeployBlockedStreak = st.marchDeployBlockedStreak,
+                    onlyUnwinnablePins = st.onlyUnwinnablePins,
+                    unwinnableSkipped = st.unwinnableSkipped,
+                    unwinnableCooldownSec = st.unwinnableCooldownSec,
+                    unwinnableStreak = st.unwinnableStreak,
                     allPinsCleared = st.allPinsCleared,
                     featureAbsent = st.featureAbsent,
                     hasMorePotential = false,
-                    cooldownSec = st.marchDeployBlocked and st.marchDeployBlockedCooldownSec or st.queueFullCooldownSec,
+                    cooldownSec = st.onlyUnwinnablePins and st.unwinnableCooldownSec
+                        or (st.marchDeployBlocked and st.marchDeployBlockedCooldownSec or st.queueFullCooldownSec),
                 })
             end
         end
@@ -410,6 +447,41 @@ function M.registerFlow(rt, tracker, anchors, opts)
             triggerAnchor = info.triggerAnchor or "btn_world_march_deploy_blue",
             directDismiss = info.directDismiss == true,
         })
+    end
+
+    -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Commit escalating unwinnable-only Intel lock
+    -- (`1800 -> 3600 -> 7200s`) AND unlock `world_gather` (`intel_cleared_until_ts`) BEFORE `sExit` so an
+    -- over-level Intel boss (`本次出征胜算较低`) NEVER causes a suicide-march or cross-slice macro loop!
+    local function commitUnwinnableOnly(r)
+        st.pendingUnwinnablePinSkip = false
+        local prevStreak = tonumber(nav.persistGet(r, "intel_unwinnable_streak")) or 0
+        local nextStreak = prevStreak + 1
+        nav.persistSet(r, "intel_unwinnable_streak", nextStreak)
+        local cdSec = unwinnableSchedule[math.min(nextStreak, #unwinnableSchedule)] or 1800
+        local untilTs = os.time() + cdSec
+        st.onlyUnwinnablePins = true
+        st.exitReason = "intel_only_unwinnable_pins"
+        st.unwinnableCooldownSec = cdSec
+        st.unwinnableStreak = nextStreak
+        nav.persistSet(r, "intel_unwinnable_until_ts", untilTs)
+        local curCleared = tonumber(nav.persistGet(r, "intel_cleared_until_ts")) or 0
+        if untilTs > curCleared then
+            nav.persistSet(r, "intel_cleared_until_ts", untilTs)
+        end
+        r.trace("intel_only_unwinnable_pins", {
+            skipped = st.unwinnableSkipped or 0,
+            claimed = st.claimed,
+            dispatched = st.dispatched,
+            cooldownSec = cdSec,
+            streak = nextStreak,
+        })
+        r.trace("intel_stamina_tasks_cleared", {
+            reason = "only_unwinnable_pins",
+            claimed = st.claimed,
+            dispatched = st.dispatched,
+            clearedTtlSec = cdSec,
+        })
+        commitIntelDoneOnce(r, "intel_only_unwinnable_pins")
     end
 
     -- Wave 56.83 (Ops Wave 48 / ISS-2831f785): Shared zero-diamond stamina & march-queue-full modal guard
@@ -547,7 +619,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
-        if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.tasksDone >= maxTasks then
+        if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.onlyUnwinnablePins or st.tasksDone >= maxTasks then
             st.exitTicks = 0
             return sExit
         end
@@ -702,22 +774,29 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return sExit
         end
-        if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
+        if st.staminaLow or st.marchQueueFull or st.marchDeployBlocked or st.onlyUnwinnablePins or st.tasksDone >= maxTasks or st.attempts >= (maxTasks * 2 + 2) then
             st.exitTicks = 0
             return sExit
         end
-        -- Wave 56.108 (Ops Wave 73 / mumu2 041147_9913 & 041526_af01): After >= 1 pin is already dispatched/claimed,
+        -- Wave 56.108 + Wave 56.118 (Ops Wave 73 & 83 / mumu2:ISS-8023b03c): After >= 1 pin is dispatched/claimed/skipped,
         -- yield cleanly to `sExit` BEFORE reopening Intel Map for pin #2 when slice budget / device pace is nearly
-        -- exhausted, preventing World Map truncations & cross-slice `intel` domino loops!
-        if (st.dispatched > 0 or st.claimed > 0)
+        -- exhausted, AND pre-commit `intel_done` BEFORE `sExit` so slow 720p cloud-wipe cutoffs can never drop cooldowns!
+        if (st.dispatched > 0 or st.claimed > 0 or (st.unwinnableSkipped or 0) > 0 or (st.noCardBounces or 0) > 0)
             and type(shouldYieldForSliceBudget) == "function"
             and shouldYieldForSliceBudget(r) then
             r.trace("intel_slice_budget_yield", {
                 phase = "map",
                 dispatched = st.dispatched,
                 claimed = st.claimed,
+                unwinnableSkipped = st.unwinnableSkipped or 0,
             })
-            st.exitReason = "intel_slice_budget_yield"
+            if st.claimed == 0 and st.dispatched == 0 and (st.unwinnableSkipped or 0) > 0 then
+                commitUnwinnableOnly(r)
+            else
+                st.exitReason = "intel_slice_budget_yield"
+                commitIntelDoneOnce(r, "intel_slice_budget_yield")
+            end
+            st.pendingUnwinnablePinSkip = false
             st.exitTicks = 0
             return sExit
         end
@@ -758,6 +837,49 @@ function M.registerFlow(rt, tracker, anchors, opts)
             commitConfirmBlocked(r)
             st.exitTicks = 0
             return sExit
+        end
+
+        -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): After blacklisting an unwinnable (`本次出征胜算较低`)
+        -- March Formation pin and backing out via `<`, reopen Intel Map ONCE to check for other winnable pins!
+        if st.pendingUnwinnablePinSkip then
+            if nav.isIntelScreen(r, anchors) then
+                st.pendingUnwinnablePinSkip = false
+            elseif anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+                if (st.unwinnableReopenTries or 0) < 1 then
+                    st.unwinnableReopenTries = (st.unwinnableReopenTries or 0) + 1
+                    st.intelOpenSettleTicks = 0
+                    r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+                    r.trace("intel_unwinnable_pin_skip_reopen", {
+                        skipCount = #st.skipCoords,
+                        skipped = st.unwinnableSkipped or 0,
+                    })
+                    return
+                end
+                if st.intelOpenSettleTicks < 3 then
+                    st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
+                    r.heartbeat("intel_map_open_settle")
+                    r.sleep(500)
+                    return
+                end
+                st.pendingUnwinnablePinSkip = false
+                if st.claimed == 0 and st.dispatched == 0 then
+                    commitUnwinnableOnly(r)
+                end
+                st.exitTicks = 0
+                return sExit
+            elseif (st.unwinnableBackTries or 0) < 3
+                and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                st.unwinnableBackTries = (st.unwinnableBackTries or 0) + 1
+                nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "intel_unwinnable_march_back", verifiedBackArrow = true })
+                return
+            else
+                st.pendingUnwinnablePinSkip = false
+                if st.claimed == 0 and st.dispatched == 0 then
+                    commitUnwinnableOnly(r)
+                end
+                st.exitTicks = 0
+                return sExit
+            end
         end
 
         -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-50716ee1): Anti-ping-pong guard after `intel_world_attack_no_deploy`!
@@ -947,6 +1069,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             streak = queueFullStreak,
                             rolledBack = false,
                             source = "silent_world_attack_no_deploy",
+                        })
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
+                if (st.unwinnableSkipped or 0) > 0 then
+                    if st.claimed == 0 and st.dispatched == 0 then
+                        commitUnwinnableOnly(r)
+                    else
+                        local clearedTtl = 1500
+                        nav.persistSet(r, "intel_cleared_until_ts", os.time() + clearedTtl)
+                        r.trace("intel_stamina_tasks_cleared", {
+                            reason = "remaining_pins_unwinnable",
+                            claimed = st.claimed,
+                            dispatched = st.dispatched,
+                            unwinnableSkipped = st.unwinnableSkipped,
+                            clearedTtlSec = clearedTtl,
                         })
                     end
                     st.exitTicks = 0
@@ -1199,11 +1338,50 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 4. World March Deploy (`出征` blue button — zero diamond stamina buy)
+        -- 4. World March Deploy (`出征` blue button — zero diamond stamina buy, and NEVER suicide into red `本次出征胜算较低`!)
         if anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true }) then
             local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
+                -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Abort before deploying whenever March Formation shows
+                -- red `本次出征胜算较低` (`march_low_win_chance_red`, e.g. 305k vs 454k `新手悬赏：16号`), saving troops
+                -- & stamina, blacklisting the pin, and checking any remaining winnable pins on the Intel Map!
+                if anchors.march_low_win_chance_red and r.exists("march_low_win_chance_red", { quiet = true }) then
+                    r.resetStagnation()
+                    local skipX, skipY = st.lastPinX, st.lastPinY
+                    if st.lastPinX > 0 then
+                        st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                        st.lastPinX = -1
+                        st.lastPinY = -1
+                    end
+                    st.unwinnableSkipped = (st.unwinnableSkipped or 0) + 1
+                    st.actTicks = 0
+                    st.gotoViewTappedOnce = false
+                    st.gotoViewSettleTicks = 0
+                    st.awaitingWorldCard = false
+                    st.postGotoViewWaitTicks = 0
+                    st.awaitingMarchDeploy = false
+                    st.postAttackWaitTicks = 0
+                    st.unwinnableBackTries = 1
+                    st.unwinnableReopenTries = 0
+                    st.intelOpenSettleTicks = 0
+                    r.trace("intel_march_low_win_chance_skip", {
+                        pinX = skipX,
+                        pinY = skipY,
+                        skipped = st.unwinnableSkipped,
+                        skipCount = #st.skipCoords,
+                        claimed = st.claimed,
+                        dispatched = st.dispatched,
+                    })
+                    nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "intel_unwinnable_march_back", verifiedBackArrow = true })
+                    if st.unwinnableSkipped >= 3 and st.claimed == 0 and st.dispatched == 0 then
+                        commitUnwinnableOnly(r)
+                        st.exitTicks = 0
+                        return sExit
+                    end
+                    st.pendingUnwinnablePinSkip = true
+                    return sMap
+                end
                 r.resetStagnation()
                 st.actTicks = 0
                 st.gotoViewTappedOnce = false
@@ -1213,6 +1391,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.awaitingMarchDeploy = false
                 st.postAttackWaitTicks = 0
                 st.pendingConfirmPinSkip = nil
+                st.pendingUnwinnablePinSkip = false
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1

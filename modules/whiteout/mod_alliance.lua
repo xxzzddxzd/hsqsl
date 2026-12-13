@@ -254,6 +254,11 @@ function M.hasAnyDueSubflow(r, anchors)
 
     local hasHudRed = anchors and anchors.signal_hud_alliance_red
         and r.exists("signal_hud_alliance_red", { quiet = true }) or false
+    -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-179dad76): The floating green Alliance Help handshake bubble
+    -- (`btn_city_embassy_help_bubble`, e.g. `12` helps waiting) + chest icon frequently overlaps and physically
+    -- occludes `signal_hud_alliance_red` on `720x1280` City HUD; treat it as an equivalent hot City HUD signal!
+    local hasHelpBubble = anchors and anchors.btn_city_embassy_help_bubble
+        and r.exists("btn_city_embassy_help_bubble", { quiet = true }) or false
 
     local chestDue = isPolicyModuleEnabled(r, "alliance.chest") and not isPolicyCooldownActive(r, "alliance.chest")
     local helpDue = isPolicyModuleEnabled(r, "alliance.help") and not isPolicyCooldownActive(r, "alliance.help")
@@ -268,6 +273,9 @@ function M.hasAnyDueSubflow(r, anchors)
 
     if hasHudRed and (chestDue or helpDue or techDue) then
         return true, "hud_red_badge"
+    end
+    if hasHelpBubble and (helpDue or chestDue or techDue) then
+        return true, "hud_help_bubble"
     end
     if shopDue then
         return true, "shop_window_due"

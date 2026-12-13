@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.117（Wave 56.117 Ops Wave 82 / mumu2:ISS-b61d58c8 MISSIONS_RED_DOT_PERSISTENT + mumu1 intel_battle_victory_banner 主城 HUD 防误触加固：将信号门控快领主城任务弹窗 missions 提权至 Priority 1b1b（严先于 qq_daily_sweep/主线/gather/intel 公平通道并保留 68s/6rd 晚切片守卫）+ 待机唤醒 signal_hud_missions_badge_v3 一致性 + common_nav.lua/mod_intel.lua 对 intel_battle_victory_banner 排斥主城/野外 HUD、底栏、< 返回箭头与子屏消除 16:9 厨房屋顶 (759,935) FP；542 锚点、80/80 套件 542/542 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
-  "version": "1.50.117",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.118（Wave 56.118 Ops Wave 83 / mumu2:ISS-8023b03c CROSS_SLICE_MACRO_LOOP::loop_intel_exit::intel_pin_green_skull + mumu2:ISS-179dad76 LOW_DISPATCH_COVERAGE::alliance：① 新增无损 march_low_win_chance_red 识别出征页红字『本次出征胜算较低』拦截不可胜自杀出征、拉黑重扫并在仅余不可胜钉时预落盘 1800->3600->7200s intel_unwinnable_until_ts + 解锁 world_gather；② 7 枚历史 20:9 intel_pin_* 封顶 y2=2360 + strictRegion=true 彻底消除底部探照灯绿条 [7] 87/90 (218,1077) FP；③ 情报中段让行收紧 50s/9.0rd 预提交 intel_done + 跨切片 intel_deadlock_wake_for_gather 限 <=2/600s 抑循环守卫；④ mod_alliance.hasAnyDueSubflow 增补主城握手气泡 btn_city_embassy_help_bubble 并提权热信号/滞后 alliance 至 Priority 1b1c 终结连续 15 趟饿死；543 锚点、81/81 套件 551/551 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
+  "version": "1.50.118",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.117（Wave 56.117 Ops Wave 82 candidate：mumu2:ISS-b61d58c8 missions Priority 1b1b 提权与待机 v3 一致性 + mumu1 intel_battle_victory_banner 主城/子屏防误触加固，542 锚点，80/80 套件 542/542 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 82 (v1.50.117): (1) mumu2:ISS-b61d58c8 promote signal-gated fast City-HUD missions (signal_hud_missions_badge_v3/v1/v2, ~5-8rd) from Priority 2a to Priority 1b1b (after survivors_arrival, before qq_daily_sweep, guide_chapter_priority & gather/intel fairness) retaining quick_modal 68s/6rd late-slice guard + add signal_hud_missions_badge_v3 parity to standby wake consider(\"missions\"); (2) mumu1_20261213_082813_ffe5 R48 guard intel_battle_victory_banner in common_nav.lua installGlobalInterrupts against onCityOrWorldHud/hasBottomNavHud/hasCityBtn/hasWorldBtn/hasTopBackArrow/inSubscreen/onHeroDetail/onBuildingSheet (and mod_intel.lua sAct against isOnCityOrWorldHud & btn_top_left_back_arrow), eliminating 16:9 City Cookhouse roof FPs while preserving genuine victory dismissal; 80/80 suites 542/542 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.118（Wave 56.118 Ops Wave 83 candidate：mumu2:ISS-8023b03c 不可胜出征红字拦截/探照灯绿条FP根除/50s让行预提交/跨切片唤醒熔断 + mumu2:ISS-179dad76 alliance 握手气泡与 Priority 1b1c 反饿死提权，543 锚点，81/81 套件 551/551 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 83 (v1.50.118): (1) mumu2:ISS-8023b03c add lossless march_low_win_chance_red (2/2 TP, 0/1,128 FP) guarding btn_world_march_deploy_blue against red 本次出征胜算较低 unwinnable marches -> blacklist + reopen Intel -> commit escalating 1800->3600->7200s intel_unwinnable_until_ts + intel_cleared_until_ts unlocking world_gather; cap 7 legacy 20:9 intel_pin_* anchors at y2=2360 + strictRegion=true (intel_pin_green_skull 2/2 TP, 0/1,128 FP eliminating Searchlight XP bar [7] 87/90 FP at (218,1077)); tighten Intel yield 58s/7.5rd -> 50s/9.0rd with pre-exit intel_done commit; cap cross-slice intel_deadlock_wake_for_gather at <=2/600s (intel_deadlock_wake_suppressed); (2) mumu2:ISS-179dad76 add btn_city_embassy_help_bubble ('hud_help_bubble') to mod_alliance.hasAnyDueSubflow and promote hot-signal/deferred/overdue alliance to Priority 1b1c (after missions, before qq_daily_sweep/guide/gather-intel fairness) while preserving policy/economy/gated_standby/64s late-slice gates; 81/81 suites 551/551 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1393,6 +1393,9 @@
     "intel_battle_victory_banner": {
       "bundled": true
     },
+    "march_low_win_chance_red": {
+      "bundled": true
+    },
     "hospital_screen_marker": {
       "bundled": true
     },
@@ -1664,7 +1667,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797152473347,
+    "verifiedAt": 1797156739971,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1673,15 +1676,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1320573,
-      "uncompactedBytes": 2632499,
-      "savedBytes": 1311926,
-      "savedPct": 49.84,
-      "jsonPayloadBytes": 1321538,
+      "rawBytes": 1330589,
+      "uncompactedBytes": 2654708,
+      "savedBytes": 1324119,
+      "savedPct": 49.88,
+      "jsonPayloadBytes": 1331559,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 63.02,
+      "utilizationPct": 63.49,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1713,9 +1716,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261213_090359_20ad",
-    "promotedAt": "2026-12-13T09:17:16.615Z",
-    "promotedBy": "l2-qa (ed15cf8f)",
-    "qaNotes": "Dual-res Independent L2 QA PASS: mumu2 (720x1280) mumu2_20261213_090359_20ad (2/2, 58r/27a, 3/3 S, Priority 1b1b missions dispatched on R5 via signal_hud_missions_badge_v3 -> missionsClaimed=2 -> Quest Scroll red badge cleared to 0, ISS-b61d58c8 resolved, diamonds 22,091->22,091) + mumu1 (1440x2560) mumu1_20261213_091157_1179 (2/2, 66r/3a, 1/1 S mail, 0 intel_battle_victory_banner FP across 66 City HUD rounds + Mail subscreen, 0 false Priority 1b1b triggers, diamonds 18,063->18,063). 0 cash/diamond/speedup/alliance-coin spend."
+    "verifiedRunId": "mumu2_20261213_101427_0cdb",
+    "promotedAt": "2026-12-13T10:27:11.840Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Wave 83 v1.50.118 verified across mumu2 (mumu2_20261213_101427_0cdb, mumu2_20261213_101926_75a6) & mumu1 (mumu1_20261213_102400_c330); 0 spend, 0 issues, ISS-8023b03c & ISS-179dad76 resolved."
   }
 }

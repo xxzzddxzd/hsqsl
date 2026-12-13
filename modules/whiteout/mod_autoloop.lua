@@ -1514,6 +1514,11 @@ function M.register(rt, tracker, anchors, opts)
                         "intel_empty_until_ts",
                         "intel_cleared_until_ts",
                         "intel_stamina_low_until_ts",
+                        "intel_unwinnable_until_ts",
+                        "intel_unwinnable_streak",
+                        "intel_deadlock_wake_streak",
+                        "intel_deadlock_wake_last_ts",
+                        "intel_deadlock_wake_cooldown_until_ts",
                         "intel_march_confirm_blocked_until_ts",
                         "intel_march_confirm_blocked_streak",
                         "intel_march_queue_full_streak",
@@ -1561,6 +1566,8 @@ function M.register(rt, tracker, anchors, opts)
                         "alliance_apply_ts",
                         "alliance_gated_standby_streak",
                         "alliance_chest_empty_streak",
+                        "last_alliance_dispatch_ts",
+                        "alliance_late_deferred_ts",
                         "shop_last_done_ts",
                         "shop_last_empty_ts",
                     },
@@ -1719,6 +1726,7 @@ function M.register(rt, tracker, anchors, opts)
         FURNACE_PREREQ_TRAINING_BUSY_SCHEDULE_DENIED = { 300, 600, 900, 1200 },
         INTEL_MARCH_QUEUE_FULL_SCHEDULE = { 900, 1800, 2700, 3600 },
         INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 },
+        INTEL_UNWINNABLE_SCHEDULE = { 1800, 3600, 7200 },
         EXPLORE_DEFEAT_UPGRADE_PTS_BY_STREAK = { 2, 5, 8, 12 },
         QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
@@ -1731,6 +1739,57 @@ function M.register(rt, tracker, anchors, opts)
             arena_handoff_cooldown = true,
         },
     }
+    -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Unwinnable Intel lock + bounded deadlock-wake anti-loop helpers.
+    w62.isIntelUnwinnableLocked = function(r)
+        local untilTs = tonumber(nav.persistGet(r or rt, "intel_unwinnable_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(r or rt, "intel_unwinnable_until_ts")
+        end
+        return false
+    end
+    w62.isIntelDeadlockWakeCooling = function(r)
+        local untilTs = tonumber(nav.persistGet(r or rt, "intel_deadlock_wake_cooldown_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(r or rt, "intel_deadlock_wake_cooldown_until_ts")
+        end
+        return false
+    end
+    w62.tryConsumeIntelDeadlockWake = function(r, lane)
+        local nowTs = os.time()
+        local lastTs = tonumber(nav.persistGet(r or rt, "intel_deadlock_wake_last_ts")) or 0
+        local prevStreak = ((nowTs - lastTs) <= 600)
+            and (tonumber(nav.persistGet(r or rt, "intel_deadlock_wake_streak")) or 0)
+            or 0
+        if prevStreak >= 2 then
+            local cdSec = 600
+            nav.persistSet(r or rt, "intel_deadlock_wake_cooldown_until_ts", nowTs + cdSec)
+            nav.persistDelete(r or rt, "intel_deadlock_wake_streak")
+            nav.persistDelete(r or rt, "intel_deadlock_wake_last_ts")
+            if r and type(r.trace) == "function" then
+                r.trace("intel_deadlock_wake_suppressed", {
+                    lane = lane or "unknown",
+                    streak = prevStreak,
+                    cooldownSec = cdSec,
+                    reason = "repeated_wake_without_clear",
+                })
+            end
+            return false, prevStreak
+        end
+        nav.persistSet(r or rt, "intel_deadlock_wake_streak", prevStreak + 1)
+        nav.persistSet(r or rt, "intel_deadlock_wake_last_ts", nowTs)
+        return true, prevStreak + 1
+    end
+    w62.resetIntelDeadlockWakeState = function(r)
+        nav.persistDelete(r or rt, "intel_deadlock_wake_streak")
+        nav.persistDelete(r or rt, "intel_deadlock_wake_last_ts")
+        nav.persistDelete(r or rt, "intel_deadlock_wake_cooldown_until_ts")
+    end
     w62.getExploreDefeatRequiredUpgradePts = function(streak)
         local s = math.max(1, math.floor(tonumber(streak) or 1))
         local tbl = w62.EXPLORE_DEFEAT_UPGRADE_PTS_BY_STREAK
@@ -2195,7 +2254,7 @@ function M.register(rt, tracker, anchors, opts)
         if not allowIntel or not isPolicyModuleEnabled(rt, "intel") then
             return true
         end
-        if isEmptyLocked("intel") or isIntelEmptyLocked() or isIntelStaminaLow() then
+        if isEmptyLocked("intel") or isIntelEmptyLocked() or isIntelStaminaLow() or w62.isIntelUnwinnableLocked(rt) then
             return true
         end
         local clearedUntil = tonumber(nav.persistGet(rt, "intel_cleared_until_ts"))
@@ -2227,6 +2286,9 @@ function M.register(rt, tracker, anchors, opts)
         if isIntelClearedForGather() then
             return false, false
         end
+        if w62.isIntelDeadlockWakeCooling(r) and not isReady("intel") then
+            return false, false
+        end
         -- Wave 56.101 + Wave 56.116 (Ops Wave 66 & 81): Same-slice gather unblock right after `intel` hit
         -- `march_deploy_confirm_blocked`, PLUS cross-slice gather unblock on sustained confirm-block (`streak >= 3`)
         -- so `world_gather` is never permanently starved across slices during repeated unrecognized confirm modals!
@@ -2239,10 +2301,10 @@ function M.register(rt, tracker, anchors, opts)
         return true, false
     end
 
-    -- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): When `world_gather` is ready & deferred because `intel_cleared_until_ts`
-    -- is unset, NEVER let a stale generic `al_cd_intel` deadlock BOTH `intel` and `world_gather` — while strictly honoring
-    -- `intel_empty_until_ts` (7200s verified-empty Intel cadence), `intel_stamina_low_until_ts`, and `intel_march_confirm_blocked_until_ts`
-    -- so gather deferral never wakes a confirmed-empty, stamina-depleted, or march-confirm-blocked Intel map prematurely!
+    -- Wave 56.80 + Wave 56.83 + Wave 56.118 (Ops Wave 45, 48 & 83): When `world_gather` is ready & deferred because
+    -- `intel_cleared_until_ts` is unset, NEVER let a stale generic `al_cd_intel` deadlock BOTH `intel` and `world_gather`
+    -- — while strictly honoring `intel_empty_until_ts`, `intel_stamina_low_until_ts`, `intel_march_confirm_blocked_until_ts`,
+    -- `intel_unwinnable_until_ts`, and `intel_deadlock_wake_cooldown_until_ts`!
     local function canWakeIntelForGatherDeferral(r)
         return allowIntel and isPolicyModuleEnabled(r, "intel")
             and not isEmptyLocked("intel")
@@ -2250,6 +2312,8 @@ function M.register(rt, tracker, anchors, opts)
             and not isPolicyCooldownActive(r, "intel")
             and not isIntelStaminaLow()
             and not isIntelMarchConfirmBlocked()
+            and not w62.isIntelUnwinnableLocked(r)
+            and not w62.isIntelDeadlockWakeCooling(r)
     end
 
     -- Wave 56.67 (Ops Wave 32 / ISS-7e6af9af EXPLORE_DEFEAT_CHURN & IDLE_REWARD_OVERCLAIM):
@@ -2623,13 +2687,14 @@ function M.register(rt, tracker, anchors, opts)
         prefix = "loop_intel",
         maxTasks = tonumber(opts.maxIntelTasks) or 6,
         marchConfirmBlockedSchedule = w62.INTEL_MARCH_CONFIRM_BLOCKED_SCHEDULE,
+        unwinnableSchedule = w62.INTEL_UNWINNABLE_SCHEDULE,
         shouldYieldForSliceBudget = function(r)
             if not w61.sliceIntelBudgetEnabled then
                 return false
             end
-            -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-50716ee1): Yield 10s earlier (`58s` hard cutoff / `7.5` pace rounds)
-            -- so slow 720p `loop_intel_exit` (`<` + `hud_city_btn` + 5-tick cloud return ~12-16s) ALWAYS finishes cleanly!
-            return w61.shouldYieldMidFlow(r, 58, 7.5)
+            -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Yield at `50s` hard cutoff / `9.0` pace rounds
+            -- so slow 720p `loop_intel_exit` (`<` + `hud_city_btn` + 5-tick cloud return ~18-26s) ALWAYS finishes cleanly!
+            return w61.shouldYieldMidFlow(r, 50, 9.0)
         end,
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("intel", 750, 1500)
@@ -2708,6 +2773,40 @@ function M.register(rt, tracker, anchors, opts)
             if (meta.dispatched or 0) > 0 or (meta.claimed or 0) > 0 then
                 nav.persistDelete(r, "intel_march_queue_full_streak")
                 nav.persistDelete(r, "gather_queue_full_streak")
+            end
+            if meta.allPinsCleared or meta.staminaLow or meta.onlyUnwinnablePins or meta.featureAbsent
+                or (reason ~= "intel_exit_blocked" and reason ~= "intel_exit_timeout"
+                    and ((meta.dispatched or 0) > 0 or (meta.claimed or 0) > 0)) then
+                w62.resetIntelDeadlockWakeState(r)
+            end
+            -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): When Intel Map only contains unwinnable bosses
+            -- (`本次出征胜算较低`), sync escalating `intel_unwinnable_until_ts` + `intel_cleared_until_ts` + `al_cd_intel`
+            -- (`1800 -> 3600 -> 7200s`) so `world_gather` immediately unlocks and `intel` never loops!
+            if reason == "intel_only_unwinnable_pins" or meta.onlyUnwinnablePins then
+                local streak = tonumber(meta.unwinnableStreak)
+                    or tonumber(nav.persistGet(r, "intel_unwinnable_streak")) or 1
+                local sched = w62.INTEL_UNWINNABLE_SCHEDULE
+                local cdSec = tonumber(meta.unwinnableCooldownSec)
+                    or (sched[math.min(math.max(1, streak), #sched)] or 1800)
+                local lockUntil = os.time() + cdSec
+                nav.persistSet(r, "intel_unwinnable_until_ts", lockUntil)
+                local curCleared = tonumber(nav.persistGet(r, "intel_cleared_until_ts")) or 0
+                if lockUntil > curCleared then
+                    nav.persistSet(r, "intel_cleared_until_ts", lockUntil)
+                end
+                markCooldown("intel", math.max(900, math.floor(cdSec / 2)), cdSec)
+                if persistCooldowns then
+                    setPersistedCooldown("intel", lockUntil)
+                end
+                standbyWokenInSlice["intel"] = true
+                r.trace("intel_unwinnable_cooldown", {
+                    cooldownSec = cdSec,
+                    streak = streak,
+                    skipped = meta.unwinnableSkipped or 0,
+                    claimed = meta.claimed or 0,
+                    dispatched = meta.dispatched or 0,
+                })
+                return
             end
             -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4):
             -- Sync escalating confirm-block backoff (`240->480->720->900s`) when `出征` pops a 2-button
@@ -4325,6 +4424,7 @@ function M.register(rt, tracker, anchors, opts)
                             and not intelQueueFullCooling
                             and not isIntelStaminaLow()
                             and not isIntelMarchConfirmBlocked()
+                            and not w62.isIntelUnwinnableLocked(r)
                         local intelLateForHandoff = intelCanHandoffBase and checkIntelLateSlice(r, "qq_daily_handoff")
                         if intelCanHandoffBase and not intelLateForHandoff then
                             local c = qqDaily.claims
@@ -4350,6 +4450,7 @@ function M.register(rt, tracker, anchors, opts)
                                     or (isWildernessLocked() and "wilderness_locked")
                                     or (isMarchQueueFullLocked() and "march_queue_full")
                                     or (isIntelMarchConfirmBlocked() and "intel_march_confirm_blocked")
+                                    or (w62.isIntelUnwinnableLocked(r) and "intel_only_unwinnable_pins")
                                     or (intelQueueFullCooling and "march_queue_full")
                                     or "intel_stamina_low")
                             end
@@ -4386,6 +4487,8 @@ function M.register(rt, tracker, anchors, opts)
                             w62.resetQqDailyEmptyStreak(r)
                             resetQqDaily()
                             clearCooldown("alliance")
+                            nav.persistDelete(r, "alliance_late_deferred_ts")
+                            nav.persistSet(r, "last_alliance_dispatch_ts", os.time())
                             nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
                             nav.closeQuickQueue(r, anchors, delay + 350)
                             r.trace("qq_daily_handoff", { target = "alliance", claimed = c, icon = allianceIconName })
@@ -6015,6 +6118,8 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
                 or nav.isAllianceTechScreen(r, anchors)
                 or (anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))) then
+            nav.persistDelete(r, "alliance_late_deferred_ts")
+            nav.persistSet(r, "last_alliance_dispatch_ts", os.time())
             return dispatchTo(r, "alliance_resume", sAllianceEnter, "alliance", 120)
         elseif checkCitySubscreen and not inBuildingDrawer and modAlliance.isWarehouseModalOpen(r, anchors) then
             modAlliance.dismissWarehouseModal(r, anchors, tracker, tracker.actionDelayMs)
@@ -6356,6 +6461,7 @@ function M.register(rt, tracker, anchors, opts)
             if deferGatherForStamina then
                 local intelReadyNow = isReady("intel") and not isIntelMarchConfirmBlocked()
                     and not isIntelEmptyLocked() and not isIntelStaminaLow()
+                    and not w62.isIntelUnwinnableLocked(r)
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "shortage_wake",
                     reason = "stamina_tasks_pending",
@@ -6368,9 +6474,16 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 elseif canWakeIntelForGatherDeferral(r) then
                     if not checkIntelLateSlice(r, "shortage_wake") then
-                        clearCooldown("intel")
-                        r.trace("intel_deadlock_wake_for_gather", { lane = "shortage_wake", reason = "stale_intel_cd_without_cleared_marker" })
-                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                        local wakeOk, wakeStreak = w62.tryConsumeIntelDeadlockWake(r, "shortage_wake")
+                        if wakeOk then
+                            clearCooldown("intel")
+                            r.trace("intel_deadlock_wake_for_gather", {
+                                lane = "shortage_wake",
+                                reason = "stale_intel_cd_without_cleared_marker",
+                                streak = wakeStreak,
+                            })
+                            return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                        end
                     end
                 end
             else
@@ -6455,6 +6568,34 @@ function M.register(rt, tracker, anchors, opts)
             return dispatchTo(r, "missions", sMissionsEnter, "missions")
         end
 
+        -- Priority 1b1c (Wave 56.118 / Ops Wave 83 / mumu2:ISS-179dad76): Core F25 Alliance pillar anti-starvation —
+        -- promote signal-gated (`signal_hud_alliance_red` OR floating `btn_city_embassy_help_bubble` that can occlude
+        -- the red dot!) OR previously deferred/overdue (`alliance_late_deferred_ts` set or `>= 1800s` since
+        -- `last_alliance_dispatch_ts`) Alliance visits ahead of heavy `qq_daily_sweep` & `gather`/`intel` fairness
+        -- so Alliance is NEVER starved into `hub_late_slice_deferred` for 15+ consecutive slices! Strictly preserves
+        -- `isPolicyModuleEnabled`, `isReady("alliance")`, `hasAnyDueSubflow` (`gated_standby` + economy), and late-slice gate.
+        if allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
+            and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true }) then
+            local allianceDueNow, allianceDueReason = modAlliance.hasAnyDueSubflow(r, anchors)
+            if allianceDueNow then
+                local allianceDeferredTs = tonumber(nav.persistGet(r, "alliance_late_deferred_ts"))
+                local lastAllianceTs = tonumber(nav.persistGet(r, "last_alliance_dispatch_ts"))
+                local allianceOverdue = (type(allianceDeferredTs) == "number" and allianceDeferredTs > 0)
+                    or (type(lastAllianceTs) == "number" and (os.time() - lastAllianceTs) >= 1800)
+                local allianceSignalHot = (allianceDueReason == "hud_red_badge")
+                    or (allianceDueReason == "hud_help_bubble")
+                if allianceSignalHot or allianceOverdue then
+                    if not w61.checkHubLateSlice(r, "alliance", "city_queue", "priority_1b1c") then
+                        nav.persistDelete(r, "alliance_late_deferred_ts")
+                        nav.persistSet(r, "last_alliance_dispatch_ts", os.time())
+                        return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
+                    else
+                        nav.persistSet(r, "alliance_late_deferred_ts", os.time())
+                    end
+                end
+            end
+        end
+
         -- Priority 1b2 (Wave 56.84 / Ops Wave 49 / ISS-17f135a6): When Tab 1 (`城镇`) queues are all busy/cooling yet
         -- `hud_quick_queue_tab_red` stays lit and `qq_daily_sweep` is off cooldown, sweep Tab 3 (`日常`) proactively
         -- (including below-the-fold `每日活跃激励 可领取` & `灯塔情报` red dots!) BEFORE gather fairness / low-priority modules!
@@ -6493,6 +6634,7 @@ function M.register(rt, tracker, anchors, opts)
             if deferGatherForStamina then
                 local intelReadyNow = isReady("intel") and not isIntelMarchConfirmBlocked()
                     and not isIntelEmptyLocked() and not isIntelStaminaLow()
+                    and not w62.isIntelUnwinnableLocked(r)
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "fairness",
                     reason = "stamina_tasks_pending",
@@ -6505,9 +6647,16 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 elseif canWakeIntelForGatherDeferral(r) then
                     if not checkIntelLateSlice(r, "fairness") then
-                        clearCooldown("intel")
-                        r.trace("intel_deadlock_wake_for_gather", { lane = "fairness", reason = "stale_intel_cd_without_cleared_marker" })
-                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                        local wakeOk, wakeStreak = w62.tryConsumeIntelDeadlockWake(r, "fairness")
+                        if wakeOk then
+                            clearCooldown("intel")
+                            r.trace("intel_deadlock_wake_for_gather", {
+                                lane = "fairness",
+                                reason = "stale_intel_cd_without_cleared_marker",
+                                streak = wakeStreak,
+                            })
+                            return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                        end
                     end
                 end
             else
@@ -6579,9 +6728,14 @@ function M.register(rt, tracker, anchors, opts)
         -- + `modAlliance.hasAnyDueSubflow` (red dot OR genuinely due scheduled subflow ONLY!).
         if allowDaily and isPolicyModuleEnabled(r, "alliance") and isReady("alliance")
             and anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
-            and select(1, modAlliance.hasAnyDueSubflow(r, anchors))
-            and not w61.checkHubLateSlice(r, "alliance", "city_queue", "priority_2c") then
-            return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
+            and select(1, modAlliance.hasAnyDueSubflow(r, anchors)) then
+            if not w61.checkHubLateSlice(r, "alliance", "city_queue", "priority_2c") then
+                nav.persistDelete(r, "alliance_late_deferred_ts")
+                nav.persistSet(r, "last_alliance_dispatch_ts", os.time())
+                return dispatchTo(r, "alliance", sAllianceEnter, "alliance", 120)
+            else
+                nav.persistSet(r, "alliance_late_deferred_ts", os.time())
+            end
         end
 
         -- Priority 2c2: Hero Hall Free & Owned-Key Recruits + Red-Dot Level-Ups (anti-bounce cooldown on empty recruit!)
@@ -6647,7 +6801,8 @@ function M.register(rt, tracker, anchors, opts)
         -- stamina tasks are cleared/depleted (Wave 56.79 / ISS-0f8fdb46); Wave 56.96 adds late-slice guard (`intel_late_slice_deferred`)!
         if allowIntel and isReady("intel") and worldUnlocked and not wildernessLocked
             and not marchQueueFullLocked and not isIntelMarchConfirmBlocked()
-            and not isIntelEmptyLocked() and not isIntelStaminaLow() then
+            and not isIntelEmptyLocked() and not isIntelStaminaLow()
+            and not w62.isIntelUnwinnableLocked(r) then
             if not checkIntelLateSlice(r, "priority_2e") then
                 return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
             end
@@ -6657,6 +6812,7 @@ function M.register(rt, tracker, anchors, opts)
             if deferGatherForStamina then
                 local intelReadyNow = isReady("intel") and not isIntelMarchConfirmBlocked()
                     and not isIntelEmptyLocked() and not isIntelStaminaLow()
+                    and not w62.isIntelUnwinnableLocked(r)
                 r.trace("gather_deferred_for_stamina_tasks", {
                     lane = "priority_2e",
                     reason = "stamina_tasks_pending",
@@ -6669,9 +6825,16 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 elseif canWakeIntelForGatherDeferral(r) then
                     if not checkIntelLateSlice(r, "priority_2e") then
-                        clearCooldown("intel")
-                        r.trace("intel_deadlock_wake_for_gather", { lane = "priority_2e", reason = "stale_intel_cd_without_cleared_marker" })
-                        return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                        local wakeOk, wakeStreak = w62.tryConsumeIntelDeadlockWake(r, "priority_2e")
+                        if wakeOk then
+                            clearCooldown("intel")
+                            r.trace("intel_deadlock_wake_for_gather", {
+                                lane = "priority_2e",
+                                reason = "stale_intel_cd_without_cleared_marker",
+                                streak = wakeStreak,
+                            })
+                            return dispatchTo(r, "intel", sIntelEnter, "intel", 150)
+                        end
                     end
                 end
             else
@@ -6989,6 +7152,7 @@ function M.register(rt, tracker, anchors, opts)
                 consider("intel", allowIntel and isPolicyModuleEnabled(r, "intel")
                     and not marchQueueFullLocked
                     and not isIntelMarchConfirmBlocked()
+                    and not w62.isIntelUnwinnableLocked(r)
                     and not standbyWokenInSlice["intel"]
                     and not isPolicyCooldownActive(r, "intel")
                     and not isReady("intel")

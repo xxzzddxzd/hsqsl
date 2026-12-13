@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.117",
-  "previousVersion": "1.50.116",
-  "verifiedRunId": "mumu2_20261213_090359_20ad",
-  "verifiedBy": "l2-qa (ed15cf8f)",
-  "qaNotes": "Dual-res Independent L2 QA PASS: mumu2 (720x1280) mumu2_20261213_090359_20ad (2/2, 58r/27a, 3/3 S, Priority 1b1b missions dispatched on R5 via signal_hud_missions_badge_v3 -> missionsClaimed=2 -> Quest Scroll red badge cleared to 0, ISS-b61d58c8 resolved, diamonds 22,091->22,091) + mumu1 (1440x2560) mumu1_20261213_091157_1179 (2/2, 66r/3a, 1/1 S mail, 0 intel_battle_victory_banner FP across 66 City HUD rounds + Mail subscreen, 0 false Priority 1b1b triggers, diamonds 18,063->18,063). 0 cash/diamond/speedup/alliance-coin spend.",
-  "promotedAt": "2026-12-13T09:17:16.615Z",
+  "promotedVersion": "1.50.118",
+  "previousVersion": "1.50.117",
+  "verifiedRunId": "mumu2_20261213_101427_0cdb",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Wave 83 v1.50.118 verified across mumu2 (mumu2_20261213_101427_0cdb, mumu2_20261213_101926_75a6) & mumu1 (mumu1_20261213_102400_c330); 0 spend, 0 issues, ISS-8023b03c & ISS-179dad76 resolved.",
+  "promotedAt": "2026-12-13T10:27:11.840Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.98",
-      "previousVersion": "1.50.97",
-      "verifiedRunId": "mumu2_20261209_153533_2a75",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 63 (v1.50.98) verified on mumu2 720x1280: 2-cycle autoloop mumu2_20261209_153533_2a75 (85 rounds, 62 actions, 0 issues, 0 spend, 18875 diamonds unchanged) + direct live solo intel repro mumu2_20261209_154022_fbfa (modal_exit_game_cancel_orange -> intel_march_deploy_confirm_blocked rollback=true, 0 period-2 bounce, SUCC_EXIT, 0 spend)",
-      "promotedAt": "2026-12-09T15:44:43.149Z"
-    },
     {
       "action": "promote",
       "version": "1.50.99",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa (ed15cf8f)",
       "qaNotes": "Dual-res Independent L2 QA PASS: mumu2 (720x1280) mumu2_20261213_090359_20ad (2/2, 58r/27a, 3/3 S, Priority 1b1b missions dispatched on R5 via signal_hud_missions_badge_v3 -> missionsClaimed=2 -> Quest Scroll red badge cleared to 0, ISS-b61d58c8 resolved, diamonds 22,091->22,091) + mumu1 (1440x2560) mumu1_20261213_091157_1179 (2/2, 66r/3a, 1/1 S mail, 0 intel_battle_victory_banner FP across 66 City HUD rounds + Mail subscreen, 0 false Priority 1b1b triggers, diamonds 18,063->18,063). 0 cash/diamond/speedup/alliance-coin spend.",
       "promotedAt": "2026-12-13T09:17:16.615Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.118",
+      "previousVersion": "1.50.117",
+      "verifiedRunId": "mumu2_20261213_101427_0cdb",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Wave 83 v1.50.118 verified across mumu2 (mumu2_20261213_101427_0cdb, mumu2_20261213_101926_75a6) & mumu1 (mumu1_20261213_102400_c330); 0 spend, 0 issues, ISS-8023b03c & ISS-179dad76 resolved.",
+      "promotedAt": "2026-12-13T10:27:11.840Z"
     }
   ]
 }
