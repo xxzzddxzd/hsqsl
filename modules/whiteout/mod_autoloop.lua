@@ -126,6 +126,8 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
     "explore_hub_header",
     "explore_hub_header_720p",
     "explore_idle_chest_720p",
+    "explore_idle_chest_full",
+    "explore_idle_chest_pill_green",
     "btn_explore_battle",
     "btn_explore_quick_deploy",
     "btn_explore_fight_start",
@@ -1261,6 +1263,61 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistDelete(rt, "qq_daily_checked_until_ts")
             nav.persistSet(rt, "wave56115_qq_daily_migrated", "1")
         end
+        -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-0ddea134 + mumu2:ISS-1e6f5d4b): One-shot live migration v2 clears
+        -- stale pre-fix `qq_daily` (`unhandled_todo_subscreen` / occluded `explore_chest_empty` backoff),
+        -- `explore_chest_empty_until_ts`, and `intel` (`march_deploy_confirm_blocked` streak + `al_cd_intel`) locks
+        -- ONCE on upgrade so live devices immediately verify Fix 1, Fix 2 & Fix 3!
+        if (((not isAutoloopWave40Solo) and (not soloMod)) or opts.testWave56116Migration == true)
+            and nav.persistGet(rt, "wave56116_qq_intel_migrated_v2") ~= "1" then
+            local nowMig = os.time()
+            local qqCheckedUntil = tonumber(nav.persistGet(rt, "qq_daily_checked_until_ts")) or 0
+            local qqCdUntil = tonumber(persistedCooldowns["qq_daily"])
+                or tonumber(nav.persistGet(rt, "al_cd_qq_daily")) or 0
+            local qqStreakPrev = tonumber(nav.persistGet(rt, "qq_daily_empty_streak")) or 0
+            local clearedQqDaily = false
+            if qqCheckedUntil > nowMig or qqCdUntil > nowMig or qqStreakPrev > 0 then
+                nav.persistDelete(rt, "qq_daily_checked_until_ts")
+                nav.persistDelete(rt, "qq_daily_empty_streak")
+                setPersistedCooldown("qq_daily", nil)
+                setEmptyUntil("qq_daily", nil)
+                setEmptyStreak("qq_daily", 0)
+                clearedQqDaily = true
+            end
+            local exploreChestEmptyUntil = tonumber(nav.persistGet(rt, "explore_chest_empty_until_ts")) or 0
+            local clearedExploreChestEmpty = false
+            if exploreChestEmptyUntil > nowMig then
+                nav.persistDelete(rt, "explore_chest_empty_until_ts")
+                clearedExploreChestEmpty = true
+            end
+            local intelConfirmUntil = tonumber(nav.persistGet(rt, "intel_march_confirm_blocked_until_ts")) or 0
+            local intelConfirmStreak = tonumber(nav.persistGet(rt, "intel_march_confirm_blocked_streak")) or 0
+            local intelCdUntil = tonumber(persistedCooldowns["intel"])
+                or tonumber(nav.persistGet(rt, "al_cd_intel")) or 0
+            local clearedIntelConfirm = false
+            if intelConfirmUntil > nowMig or intelConfirmStreak > 0 or intelCdUntil > nowMig then
+                nav.persistDelete(rt, "intel_march_confirm_blocked_until_ts")
+                nav.persistDelete(rt, "intel_march_confirm_blocked_streak")
+                setPersistedCooldown("intel", nil)
+                setEmptyUntil("intel", nil)
+                setEmptyStreak("intel", 0)
+                clearedIntelConfirm = true
+            end
+            nav.persistSet(rt, "wave56116_qq_intel_migrated", "1")
+            nav.persistSet(rt, "wave56116_qq_intel_migrated_v2", "1")
+            if type(rt.trace) == "function" then
+                rt.trace("wave56116_stale_locks_migrated", {
+                    version = "v2",
+                    clearedQqDaily = clearedQqDaily,
+                    clearedExploreChestEmpty = clearedExploreChestEmpty,
+                    clearedIntelConfirm = clearedIntelConfirm,
+                    prevQqRemainingSec = qqCheckedUntil > nowMig and (qqCheckedUntil - nowMig) or 0,
+                    prevExploreChestEmptySec = exploreChestEmptyUntil > nowMig and (exploreChestEmptyUntil - nowMig) or 0,
+                    prevIntelConfirmRemainingSec = intelConfirmUntil > nowMig and (intelConfirmUntil - nowMig) or 0,
+                    prevIntelCdRemainingSec = intelCdUntil > nowMig and (intelCdUntil - nowMig) or 0,
+                    prevIntelConfirmStreak = intelConfirmStreak,
+                })
+            end
+        end
     end
 
     local function currentRound()
@@ -1786,6 +1843,93 @@ function M.register(rt, tracker, anchors, opts)
         nav.persistDelete(r or rt, "alliance_gated_standby_streak")
         nav.persistDelete(r or rt, "alliance_chest_empty_streak")
     end
+    -- Wave 56.116 (Ops Wave 81): Cross-slice Arena combat ownership + QQ Explore idle-chest helpers (0 new closure locals!).
+    w62.sArenaCombat = nil
+    w62.isArenaCombatActive = function(r)
+        local untilTs = tonumber(nav.persistGet(r or rt, "arena_combat_active_until_ts"))
+        if type(untilTs) == "number" then
+            if os.time() < untilTs then
+                return true
+            end
+            nav.persistDelete(r or rt, "arena_combat_active_until_ts")
+        end
+        return false
+    end
+    w62.findQqExploreIdleChest = function(r, anc)
+        if not anc or (anc.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true })) then
+            return nil
+        end
+        for _, k in ipairs({
+            "explore_idle_chest_pill_green",
+            "explore_idle_chest_full",
+            "explore_idle_chest",
+            "explore_idle_chest_720p",
+        }) do
+            if anc[k] and r.exists(k, { quiet = true }) then
+                return k
+            end
+        end
+        return nil
+    end
+    -- Wave 56.116 (Ops Wave 81 / mumu1_20261213_075441_e4b0): When jumping from Quick-Queue `探险挂机收益`,
+    -- a bouncing `tutorial_hand_dr` physically occludes the idle chest / `领取` pill (`(1082..1114, 1539..1571)` +
+    -- `{+150,+180}` = `(1232..1264, 1719..1751)`). Match strictly inside the right-side idle-chest quadrant
+    -- (`tx >= 0.62*W`, `0.50*H <= ty <= 0.78*H` — strictly separated from bottom-center `btn_explore_battle` at `y≈0.92*H`).
+    w62.findQqExploreIdleChestHand = function(r, anc)
+        if not anc or (anc.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true })) then
+            return nil, nil, nil, nil
+        end
+        local devW, devH = 1440, 2560
+        if type(getScreenSize) == "function" then
+            local sw, sh = getScreenSize()
+            if tonumber(sw) and tonumber(sw) > 0 and tonumber(sh) and tonumber(sh) > 0 then
+                devW, devH = tonumber(sw), tonumber(sh)
+            end
+        end
+        local sx, sy = r.getScale()
+        for _, hk in ipairs({ "tutorial_hand_dr", "tutorial_hand_dl" }) do
+            local spec = anc[hk]
+            if spec then
+                local hx, hy, hm = r.find(hk, { quiet = true })
+                if hx and hy then
+                    local hsx = (hm and hm.scaleX) or sx or 1
+                    local hsy = (hm and hm.scaleY) or sy or 1
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx = hx + ox * hsx
+                    local ty = hy + oy * hsy
+                    if tx >= devW * 0.62 and ty >= devH * 0.50 and ty <= devH * 0.78 then
+                        return hk, hx, hy, hm
+                    end
+                end
+            end
+        end
+        return nil, nil, nil, nil
+    end
+    w62.resetQqDailyReopenFields = function(qd)
+        qd.openTries = 0
+        qd.enterWaitTicks = 0
+        qd.openSettleTicks = 0
+        qd.switchTries = 0
+        qd.scrollDownTries = 0
+        qd.warehouseHandTapped = false
+        qd.warehouseDismissTicks = 0
+        qd.cityTodoSettleTicks = 0
+        qd.activityClaimed = false
+        qd.activitySettleTicks = 0
+        qd.activityDismissTicks = 0
+        qd.feastClaimed = false
+        qd.feastSettleTicks = 0
+        qd.exploreChestClaimed = false
+        qd.exploreChestDone = false
+        qd.exploreChestOpenTries = 0
+        qd.exploreChestSettleTicks = 0
+        qd.exploreDismissTicks = 0
+        qd.unhandledBackSettleTicks = 0
+        qd.themedSettleTicks = 0
+        qd.rowIconSettleScroll = -1
+        qd.rowIconSettleCount = 0
+    end
     local function advanceBusyStreak(r, streakKey, schedule, resetFirst)
         local prev = resetFirst and 0 or (tonumber(nav.persistGet(r or rt, streakKey)) or 0)
         local nextStreak = prev + 1
@@ -2083,13 +2227,14 @@ function M.register(rt, tracker, anchors, opts)
         if isIntelClearedForGather() then
             return false, false
         end
-        -- Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4): Zero-Inversion Same-Slice Gather Unblock!
-        -- When `intel` ALREADY ran first in THIS slice (`tracker.intelRanThisSlice == true`) and exited via
-        -- `march_deploy_confirm_blocked` (troop-deficit confirm modal on combat intel), unlock `world_gather`
-        -- right after `intel` in this SAME slice (`firstIntelIndex < firstGatherDispatchIndex` -> `intelBeforeGather=true`,
-        -- `gatherBeforeIntel=false`), while keeping `world_gather` safely deferred on subsequent slices!
-        if tracker.intelRanThisSlice == true and isIntelMarchConfirmBlocked() then
-            return false, true
+        -- Wave 56.101 + Wave 56.116 (Ops Wave 66 & 81): Same-slice gather unblock right after `intel` hit
+        -- `march_deploy_confirm_blocked`, PLUS cross-slice gather unblock on sustained confirm-block (`streak >= 3`)
+        -- so `world_gather` is never permanently starved across slices during repeated unrecognized confirm modals!
+        if isIntelMarchConfirmBlocked() then
+            local confirmStreak = tonumber(nav.persistGet(r or rt, "intel_march_confirm_blocked_streak")) or 0
+            if tracker.intelRanThisSlice == true or confirmStreak >= 3 then
+                return false, true
+            end
         end
         return true, false
     end
@@ -2482,7 +2627,9 @@ function M.register(rt, tracker, anchors, opts)
             if not w61.sliceIntelBudgetEnabled then
                 return false
             end
-            return w61.shouldYieldMidFlow(r, 68, 4.5)
+            -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-50716ee1): Yield 10s earlier (`58s` hard cutoff / `7.5` pace rounds)
+            -- so slow 720p `loop_intel_exit` (`<` + `hud_city_btn` + 5-tick cloud return ~12-16s) ALWAYS finishes cleanly!
+            return w61.shouldYieldMidFlow(r, 58, 7.5)
         end,
         onEmptyVisit = function(r, reason)
             local sec, streak = markEmptyBackoff("intel", 750, 1500)
@@ -3224,6 +3371,12 @@ function M.register(rt, tracker, anchors, opts)
         activityDismissTicks = 0,
         feastClaimed = false,
         feastSettleTicks = 0,
+        exploreChestClaimed = false,
+        exploreChestDone = false,
+        exploreChestOpenTries = 0,
+        exploreChestSettleTicks = 0,
+        exploreDismissTicks = 0,
+        unhandledBackSettleTicks = 0,
         themedSettleTicks = 0,
         rowIconSettleScroll = -1,
         rowIconSettleCount = 0,
@@ -3239,25 +3392,10 @@ function M.register(rt, tracker, anchors, opts)
         waitTicks = 0,
     }
     local function resetQqDaily()
-        qqDaily.openTries = 0
-        qqDaily.enterWaitTicks = 0
-        qqDaily.openSettleTicks = 0
-        qqDaily.switchTries = 0
-        qqDaily.scrollDownTries = 0
+        w62.resetQqDailyReopenFields(qqDaily)
         qqDaily.todoTaps = 0
         qqDaily.claims = 0
-        qqDaily.warehouseHandTapped = false
-        qqDaily.warehouseDismissTicks = 0
-        qqDaily.cityTodoSettleTicks = 0
         qqDaily.instantReopenDone = false
-        qqDaily.activityClaimed = false
-        qqDaily.activitySettleTicks = 0
-        qqDaily.activityDismissTicks = 0
-        qqDaily.feastClaimed = false
-        qqDaily.feastSettleTicks = 0
-        qqDaily.themedSettleTicks = 0
-        qqDaily.rowIconSettleScroll = -1
-        qqDaily.rowIconSettleCount = 0
         qqDaily.reopenAfterTodo = 0
         qqDaily.sawUnhandledRowRed = false
         qqDaily.sawGatedKnownRowRed = false
@@ -3310,27 +3448,12 @@ function M.register(rt, tracker, anchors, opts)
 
     rt.state(sQqDailyEnter, function(r)
         if nav.isQuickQueueOpen(r, anchors) then
-            qqDaily.openTries = 0
-            qqDaily.enterWaitTicks = 0
-            qqDaily.openSettleTicks = 0
-            qqDaily.switchTries = 0
-            qqDaily.scrollDownTries = 0
+            w62.resetQqDailyReopenFields(qqDaily)
             if qqDaily.reopenAfterTodo == 0 then
                 qqDaily.todoTaps = 0
                 qqDaily.claims = 0
                 qqDaily.instantReopenDone = false
             end
-            qqDaily.warehouseHandTapped = false
-            qqDaily.warehouseDismissTicks = 0
-            qqDaily.cityTodoSettleTicks = 0
-            qqDaily.activityClaimed = false
-            qqDaily.activitySettleTicks = 0
-            qqDaily.activityDismissTicks = 0
-            qqDaily.feastClaimed = false
-            qqDaily.feastSettleTicks = 0
-            qqDaily.themedSettleTicks = 0
-            qqDaily.rowIconSettleScroll = -1
-            qqDaily.rowIconSettleCount = 0
             qqDaily.sawUnhandledRowRed = false
             qqDaily.sawGatedKnownRowRed = false
             qqDaily.sawIntelLateDeferred = false
@@ -3484,20 +3607,7 @@ function M.register(rt, tracker, anchors, opts)
             if taps > 0 and nav.isInCity(r, anchors) and qqDaily.warehouseHandTapped
                 and qqDaily.reopenAfterTodo < 3 and nav.hasQuickQueueRedDot(r, anchors) then
                 qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
-                qqDaily.openTries = 0
-                qqDaily.enterWaitTicks = 0
-                qqDaily.openSettleTicks = 0
-                qqDaily.switchTries = 0
-                qqDaily.scrollDownTries = 0
-                qqDaily.warehouseHandTapped = false
-                qqDaily.warehouseDismissTicks = 0
-                qqDaily.cityTodoSettleTicks = 0
-                qqDaily.activityDismissTicks = 0
-                qqDaily.feastClaimed = false
-                qqDaily.feastSettleTicks = 0
-                qqDaily.themedSettleTicks = 0
-                qqDaily.rowIconSettleScroll = -1
-                qqDaily.rowIconSettleCount = 0
+                w62.resetQqDailyReopenFields(qqDaily)
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_warehouse", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                 return sQqDailyEnter
@@ -3536,22 +3646,7 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 if qqDaily.activityClaimed and qqDaily.reopenAfterTodo < 3 then
                     qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
-                    qqDaily.openTries = 0
-                    qqDaily.enterWaitTicks = 0
-                    qqDaily.openSettleTicks = 0
-                    qqDaily.switchTries = 0
-                    qqDaily.scrollDownTries = 0
-                    qqDaily.warehouseHandTapped = false
-                    qqDaily.warehouseDismissTicks = 0
-                    qqDaily.cityTodoSettleTicks = 0
-                    qqDaily.activityClaimed = false
-                    qqDaily.activitySettleTicks = 0
-                    qqDaily.activityDismissTicks = 0
-                    qqDaily.feastClaimed = false
-                    qqDaily.feastSettleTicks = 0
-                    qqDaily.themedSettleTicks = 0
-                    qqDaily.rowIconSettleScroll = -1
-                    qqDaily.rowIconSettleCount = 0
+                    w62.resetQqDailyReopenFields(qqDaily)
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_activity", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                     return sQqDailyEnter
@@ -3669,43 +3764,179 @@ function M.register(rt, tracker, anchors, opts)
             if taps > 0 and nav.isInCity(r, anchors) and qqDaily.feastClaimed
                 and qqDaily.reopenAfterTodo < 3 and nav.hasQuickQueueRedDot(r, anchors) then
                 qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
-                qqDaily.openTries = 0
-                qqDaily.enterWaitTicks = 0
-                qqDaily.openSettleTicks = 0
-                qqDaily.switchTries = 0
-                qqDaily.scrollDownTries = 0
-                qqDaily.warehouseHandTapped = false
-                qqDaily.warehouseDismissTicks = 0
-                qqDaily.cityTodoSettleTicks = 0
-                qqDaily.activityClaimed = false
-                qqDaily.activitySettleTicks = 0
-                qqDaily.activityDismissTicks = 0
-                qqDaily.feastClaimed = false
-                qqDaily.feastSettleTicks = 0
-                qqDaily.themedSettleTicks = 0
-                qqDaily.rowIconSettleScroll = -1
-                qqDaily.rowIconSettleCount = 0
+                w62.resetQqDailyReopenFields(qqDaily)
                 r.resetStagnation()
                 r.trace("qq_daily_reopen_after_feast", { claims = qqDaily.claims, reopen = qqDaily.reopenAfterTodo })
                 return sQqDailyEnter
             end
-            -- Wave 56.80 + Wave 56.102 (Ops Wave 67 / mumu2 193755_2821): Tapping `btn_qq_daily_todo_claim_green`
-            -- on `探险挂机收益 已达上限` jumps straight to Explore Hub; hand off directly into `sExpEnter` (fixing
-            -- undeclared global typo `sExploreEnter`!) and arm ephemeral `tracker.qqExploreChestCapped = true` + clear
-            -- stale `explore_chest_empty_until_ts` so VIP1 7h-capped chests harvest cleanly instead of skipping on 8h!
-            if taps > 0 and allowExplore and isPolicyModuleEnabled(r, "explore")
-                and not nav.isArenaScreen(r, anchors)
-                and ((anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
-                    or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))) then
-                local confirmed = math.max(qqDaily.claims, taps)
-                w62.resetQqDailyEmptyStreak(r)
-                resetQqDaily()
-                clearCooldown("explore")
-                nav.persistDelete(r, "explore_chest_empty_until_ts")
-                tracker.qqExploreChestCapped = true
-                nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
-                r.trace("qq_daily_handoff", { target = "explore", claimed = confirmed })
-                return sExpEnter
+            -- Wave 56.80 + Wave 56.102 + Wave 56.116 (Ops Wave 67 & 81 / mumu1:ISS-0ddea134): Tapping
+            -- `btn_qq_daily_todo_claim_green` on `探险挂机收益 已达上限` opens Explore Hub (`< 探险`).
+            -- NEVER gate free idle-chest collection on `allowExplore` / defeat cooldown!
+            --   - When `allowExplore` & `isPolicyModuleEnabled("explore")` & NOT defeat-locked (fresh arrival):
+            --     preserve clean handoff into `sExpEnter` (`tracker.qqExploreChestCapped = true`).
+            --   - Otherwise (defeat-locked / disabled / inline claim in progress): claim the FREE idle chest
+            --     DIRECTLY INLINE (`explore_idle_chest_pill_green` / `explore_idle_chest_full` / `explore_idle_chest*`
+            --     -> `btn_explore_claim_chest`), NEVER tapping `btn_explore_battle`, exit via `<`, and reopen
+            --     Quick-Queue (`sQqDailyEnter`) so `仓库补给` & `丰盛的招待` are claimed in the SAME sweep!
+            if taps > 0 and not nav.isArenaScreen(r, anchors)
+                and not (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true })) then
+                if anchors.btn_explore_claim_chest
+                    and r.tapAnchor("btn_explore_claim_chest", { quiet = true, afterMs = delay + 700 }) then
+                    qqDaily.exploreChestClaimed = true
+                    qqDaily.exploreChestDone = true
+                    qqDaily.exploreChestSettleTicks = 0
+                    qqDaily.exploreDismissTicks = 0
+                    qqDaily.claims = qqDaily.claims + 1
+                    summary.exploreChestClaimed = true
+                    summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + 1
+                    nav.persistSet(r, "explore_last_chest_ts", os.time())
+                    nav.persistDelete(r, "explore_chest_empty_until_ts")
+                    r.resetStagnation()
+                    r.trace("explore_chest_claimed", { source = "qq_daily" })
+                    r.trace("qq_daily_explore_chest_claimed", { claims = qqDaily.claims })
+                    r.trace("qq_daily_todo_claimed", { count = qqDaily.claims, source = "explore_idle_chest" })
+                    return
+                end
+                if (qqDaily.exploreChestOpenTries or 0) > 0 and anchors.modal_close_x_upper
+                    and nav.dismissModalCloseX(r, tracker, anchors, "modal_close_x_upper", {
+                        reason = "qq_daily_close_explore_chest_modal",
+                        afterMs = delay + 750,
+                    }) then
+                    qqDaily.exploreChestDone = true
+                    return
+                end
+                local qqChestAnchorNow = w62.findQqExploreIdleChest(r, anchors)
+                local onExploreHubForQq = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                    or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+                    or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+                    or (qqChestAnchorNow ~= nil)
+                if onExploreHubForQq then
+                    if allowExplore and isPolicyModuleEnabled(r, "explore") and not isExploreDefeatLocked()
+                        and not qqDaily.exploreChestClaimed and not qqDaily.exploreChestDone
+                        and (qqDaily.exploreChestOpenTries or 0) == 0 then
+                        local confirmed = math.max(qqDaily.claims, taps)
+                        w62.resetQqDailyEmptyStreak(r)
+                        resetQqDaily()
+                        clearCooldown("explore")
+                        nav.persistDelete(r, "explore_chest_empty_until_ts")
+                        tracker.qqExploreChestCapped = true
+                        nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + 600)
+                        r.trace("qq_daily_handoff", { target = "explore", claimed = confirmed })
+                        return sExpEnter
+                    end
+                    if not qqDaily.exploreChestClaimed and not qqDaily.exploreChestDone then
+                        if qqChestAnchorNow then
+                            if (qqDaily.exploreChestOpenTries or 0) >= 1 and (qqDaily.exploreChestSettleTicks or 0) < 1 then
+                                qqDaily.exploreChestSettleTicks = (qqDaily.exploreChestSettleTicks or 0) + 1
+                                r.heartbeat("qq_daily_explore_chest_settle")
+                                r.sleep(550)
+                                return
+                            end
+                            if (qqDaily.exploreChestOpenTries or 0) < 2 then
+                                qqDaily.exploreChestOpenTries = (qqDaily.exploreChestOpenTries or 0) + 1
+                                qqDaily.exploreChestSettleTicks = 0
+                                r.tapAnchor(qqChestAnchorNow, { quiet = true, afterMs = delay + 850 })
+                                r.resetStagnation()
+                                r.trace("qq_daily_explore_chest_open", {
+                                    anchor = qqChestAnchorNow,
+                                    tries = qqDaily.exploreChestOpenTries,
+                                })
+                                return
+                            else
+                                qqDaily.exploreChestDone = true
+                            end
+                        else
+                            local handKey, hx, hy, hm = w62.findQqExploreIdleChestHand(r, anchors)
+                            if handKey then
+                                if (qqDaily.exploreChestOpenTries or 0) >= 1 and (qqDaily.exploreChestSettleTicks or 0) < 1 then
+                                    qqDaily.exploreChestSettleTicks = (qqDaily.exploreChestSettleTicks or 0) + 1
+                                    r.heartbeat("qq_daily_explore_chest_settle")
+                                    r.sleep(550)
+                                    return
+                                end
+                                if (qqDaily.exploreChestOpenTries or 0) < 2 then
+                                    qqDaily.exploreChestOpenTries = (qqDaily.exploreChestOpenTries or 0) + 1
+                                    qqDaily.exploreChestSettleTicks = 0
+                                    tracker.tapMatch(r, anchors, handKey, hx, hy, hm, delay + 850)
+                                    r.resetStagnation()
+                                    r.trace("qq_daily_explore_chest_tap_hand", {
+                                        anchor = handKey,
+                                        x = hx,
+                                        y = hy,
+                                        tries = qqDaily.exploreChestOpenTries,
+                                    })
+                                    return
+                                else
+                                    qqDaily.exploreChestDone = true
+                                end
+                            elseif (qqDaily.exploreChestSettleTicks or 0) < 1 then
+                                qqDaily.exploreChestSettleTicks = (qqDaily.exploreChestSettleTicks or 0) + 1
+                                r.heartbeat("qq_daily_explore_chest_retry")
+                                r.sleep(450)
+                                return
+                            else
+                                qqDaily.exploreChestDone = true
+                                nav.persistSet(r, "explore_chest_empty_until_ts", os.time() + 1800)
+                            end
+                        end
+                    end
+                    tracker.lastQqDailyExitRound = currentRound()
+                    if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "qq_daily_exit_explore_hub" }) then
+                        r.key("back", { afterMs = delay + 650 })
+                    end
+                    if qqDaily.exploreChestClaimed and qqDaily.reopenAfterTodo < 3 then
+                        qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
+                        w62.resetQqDailyReopenFields(qqDaily)
+                        r.resetStagnation()
+                        r.trace("qq_daily_reopen_after_explore_chest", {
+                            claims = qqDaily.claims,
+                            reopen = qqDaily.reopenAfterTodo,
+                        })
+                        return sQqDailyEnter
+                    end
+                    local effectiveClaimed = qqDaily.claims
+                    local cdSec, emptyStreak = 600, 0
+                    if effectiveClaimed > 0 then
+                        w62.resetQqDailyEmptyStreak(r)
+                    else
+                        cdSec, emptyStreak = w62.advanceQqDailyEmptyCooldown(r)
+                    end
+                    resetQqDaily()
+                    nav.persistSet(r, "qq_daily_checked_until_ts", os.time() + cdSec)
+                    r.trace("qq_daily_sweep_done", {
+                        claimed = effectiveClaimed,
+                        cooldownSec = cdSec,
+                        emptyStreak = emptyStreak,
+                        reason = effectiveClaimed > 0 and "claimed" or "explore_chest_empty",
+                    })
+                    return hubState
+                end
+                if qqDaily.exploreChestClaimed and not nav.isInCity(r, anchors)
+                    and (qqDaily.exploreDismissTicks or 0) < 2 then
+                    qqDaily.exploreDismissTicks = (qqDaily.exploreDismissTicks or 0) + 1
+                    r.tap(720, 450, {
+                        attach = "top",
+                        label = "qq_daily_explore_reward_dismiss",
+                        afterMs = delay + 550,
+                    })
+                    r.resetStagnation()
+                    r.trace("qq_daily_explore_reward_dismissed", {
+                        claims = qqDaily.claims,
+                        ticks = qqDaily.exploreDismissTicks,
+                    })
+                    return
+                end
+            end
+            if taps > 0 and nav.isInCity(r, anchors) and qqDaily.exploreChestClaimed
+                and qqDaily.reopenAfterTodo < 3 and nav.hasQuickQueueRedDot(r, anchors) then
+                qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
+                w62.resetQqDailyReopenFields(qqDaily)
+                r.resetStagnation()
+                r.trace("qq_daily_reopen_after_explore_chest", {
+                    claims = qqDaily.claims,
+                    reopen = qqDaily.reopenAfterTodo,
+                })
+                return sQqDailyEnter
             end
             -- Wave 56.88 (Ops Wave 53 / mumu2_205439): Tapping `btn_qq_daily_todo_claim_green` on `每日活跃激励` jumps
             -- straight onto `missions_header_daily` even when all mission rows are already claimed! Hand off ONLY if a
@@ -3744,10 +3975,16 @@ function M.register(rt, tracker, anchors, opts)
                     })
                     return hubState
                 end
-                -- Wave 56.92 + Wave 56.99 (Ops Wave 57/64 no-phantom-claim + escalating 0-claim backoff): If tapping a
-                -- green todo checkmark jumped into an unrecognized subscreen with `<` back arrow (NOT Explore / Missions /
-                -- 活跃激励 / Warehouse), back out cleanly and escalate 0-claim backoff (900->1800->3600s)!
+                -- Wave 56.92 + Wave 56.99 + Wave 56.116 (Ops Wave 57/64/81): Absorb 1 bounded fade-in settle tick
+                -- (matching `themedSettleTicks`) BEFORE dismissing an unrecognized subscreen with `<` back arrow so
+                -- slow subscreen transitions never falsely bail into `unhandled_todo_subscreen`!
                 if anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                    if (qqDaily.unhandledBackSettleTicks or 0) < 1 then
+                        qqDaily.unhandledBackSettleTicks = (qqDaily.unhandledBackSettleTicks or 0) + 1
+                        r.heartbeat("qq_daily_subscreen_settle")
+                        r.sleep(500)
+                        return
+                    end
                     local confirmed = qqDaily.claims
                     local cdSec, emptyStreak = 600, 0
                     if confirmed > 0 then
@@ -3822,7 +4059,8 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 tracker.lastQqDailyExitRound = currentRound()
             end
-            local confirmed = (taps > 0 and nav.isInCity(r, anchors) and not qqDaily.feastClaimed)
+            local confirmed = (taps > 0 and nav.isInCity(r, anchors)
+                and not qqDaily.feastClaimed and not qqDaily.exploreChestClaimed)
                 and math.max(qqDaily.claims, taps) or qqDaily.claims
             if confirmed > qqDaily.claims then
                 summary.bankEmbassyActions = (summary.bankEmbassyActions or 0) + (confirmed - qqDaily.claims)
@@ -3832,22 +4070,7 @@ function M.register(rt, tracker, anchors, opts)
                     and nav.hasQuickQueueRedDot(r, anchors) then
                     qqDaily.instantReopenDone = true
                     qqDaily.reopenAfterTodo = qqDaily.reopenAfterTodo + 1
-                    qqDaily.openTries = 0
-                    qqDaily.enterWaitTicks = 0
-                    qqDaily.openSettleTicks = 0
-                    qqDaily.switchTries = 0
-                    qqDaily.scrollDownTries = 0
-                    qqDaily.warehouseHandTapped = false
-                    qqDaily.warehouseDismissTicks = 0
-                    qqDaily.cityTodoSettleTicks = 0
-                    qqDaily.activityClaimed = false
-                    qqDaily.activitySettleTicks = 0
-                    qqDaily.activityDismissTicks = 0
-                    qqDaily.feastClaimed = false
-                    qqDaily.feastSettleTicks = 0
-                    qqDaily.themedSettleTicks = 0
-                    qqDaily.rowIconSettleScroll = -1
-                    qqDaily.rowIconSettleCount = 0
+                    w62.resetQqDailyReopenFields(qqDaily)
                     r.resetStagnation()
                     r.trace("qq_daily_reopen_after_instant", {
                         claims = qqDaily.claims,
@@ -3907,6 +4130,12 @@ function M.register(rt, tracker, anchors, opts)
             qqDaily.activitySettleTicks = 0
             qqDaily.feastClaimed = false
             qqDaily.feastSettleTicks = 0
+            qqDaily.exploreChestClaimed = false
+            qqDaily.exploreChestDone = false
+            qqDaily.exploreChestOpenTries = 0
+            qqDaily.exploreChestSettleTicks = 0
+            qqDaily.exploreDismissTicks = 0
+            qqDaily.unhandledBackSettleTicks = 0
             qqDaily.themedSettleTicks = 0
             qqDaily.waitTicks = 0
             r.resetStagnation()
@@ -4340,9 +4569,12 @@ function M.register(rt, tracker, anchors, opts)
         summary = summary,
     })
 
-    sArenaEnter, sArenaHub = modArena.registerArenaFlow(rt, tracker, anchors, {
+    sArenaEnter, sArenaHub, w62.sArenaCombat = modArena.registerArenaFlow(rt, tracker, anchors, {
         prefix = "loop_arena",
         maxBattles = tonumber(opts.maxArenaBattles) or 2,
+        getSliceElapsedSec = (not (opts.disableSlicePeriodicBudget == true or opts.disableSliceHubBudget == true))
+            and getSliceElapsedSec or nil,
+        maxNextBattleSliceSec = tonumber(opts.maxArenaNextBattleSliceSec) or 45,
         onDailyDone = function(r, reason)
             markCooldown("arena", 3600, 21600)
             setEmptyUntil("arena", os.time() + 21600)
@@ -4360,6 +4592,7 @@ function M.register(rt, tracker, anchors, opts)
         nextState = hubState,
         summary = summary,
     })
+    tracker.hasArenaCombatResume = (w62.sArenaCombat ~= nil)
 
     local sStoreEnter = modStore.registerStoreFlow(rt, tracker, anchors, {
         prefix = "loop_store",
@@ -5322,6 +5555,16 @@ function M.register(rt, tracker, anchors, opts)
                 r.fail("autoloop_quick_queue_close_stuck (never sending key:back on City HUD)", { screenshot = true })
                 return
             end
+        end
+
+        -- Wave 56.116 (Ops Wave 81): Cross-slice Arena live-combat / result-screen ownership MUST preempt
+        -- `explore_live_combat_resume` whenever persisted `arena_combat_active_until_ts` is active (Arena & Exploration
+        -- share `explore_combat_pause_btn` / `explore_combat_auto_btn`), crediting canonical `arena_battle_done` under
+        -- `group="arena"` instead of an empty `explore_done(reason="returned_to_arena")` visit!
+        if checkCitySubscreen and not onGetMoreModal and w62.sArenaCombat and w62.isArenaCombatActive(r)
+            and (modExplore.isInLiveCombat(r, anchors) or select(1, nav.isArenaResultScreen(r, anchors))) then
+            tracker.inArenaFlow = true
+            return dispatchTo(r, "arena_live_combat_resume", w62.sArenaCombat, "arena", false)
         end
 
         -- Wave 54 (ISS-83690de1) + Wave 56.21 (ISS-5b2fb3fc): Active Exploration Combat (`explore_combat_pause_btn` /

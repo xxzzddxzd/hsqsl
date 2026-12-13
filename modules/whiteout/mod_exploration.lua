@@ -446,7 +446,49 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if anchors and anchors.explore_idle_chest_full and r.exists("explore_idle_chest_full", { quiet = true }) then
             return "explore_idle_chest_full"
         end
+        -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-0ddea134): Static green `领取` pill immune to chest bounce/snowflake halo.
+        if anchors and anchors.explore_idle_chest_pill_green
+            and not isGetMoreModalPresent(r, anchors)
+            and r.exists("explore_idle_chest_pill_green", { quiet = true }) then
+            return "explore_idle_chest_pill_green"
+        end
         return nil
+    end
+
+    -- Wave 56.116 (Ops Wave 81 / mumu1_20261213_075441_e4b0): When jumping from Quick-Queue `探险挂机收益`,
+    -- the game spawns a bouncing `tutorial_hand_dr` directly over the idle chest / `领取` pill, occluding all
+    -- `explore_idle_chest*` anchors! Match it ONLY in the strict right-side idle-chest quadrant
+    -- (`tx >= 0.62*W`, `0.50*H <= ty <= 0.78*H` — strictly separated from bottom-center `btn_explore_battle`).
+    local function findExploreIdleChestHand(r)
+        if not anchors or isGetMoreModalPresent(r, anchors) then
+            return nil, nil, nil, nil
+        end
+        local devW, devH = 1440, 2560
+        if type(getScreenSize) == "function" then
+            local sw, sh = getScreenSize()
+            if tonumber(sw) and tonumber(sw) > 0 and tonumber(sh) and tonumber(sh) > 0 then
+                devW, devH = tonumber(sw), tonumber(sh)
+            end
+        end
+        local sx, sy = r.getScale()
+        for _, hk in ipairs({ "tutorial_hand_dr", "tutorial_hand_dl" }) do
+            local spec = anchors[hk]
+            if spec then
+                local hx, hy, hm = r.find(hk, { quiet = true })
+                if hx and hy then
+                    local hsx = (hm and hm.scaleX) or sx or 1
+                    local hsy = (hm and hm.scaleY) or sy or 1
+                    local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                    local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                    local tx = hx + ox * hsx
+                    local ty = hy + oy * hsy
+                    if tx >= devW * 0.62 and ty >= devH * 0.50 and ty <= devH * 0.78 then
+                        return hk, hx, hy, hm
+                    end
+                end
+            end
+        end
+        return nil, nil, nil, nil
     end
 
     -- Wave 56.67 + Wave 56.74 + Wave 56.87: Persist `explore_last_chest_ts` & short `explore_chest_empty_until_ts` (1800s)
@@ -758,20 +800,42 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         elseif not st.chestDone and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })) then
+            local handKey, hx, hy, hm = findExploreIdleChestHand(r)
+            if handKey then
+                st.chestMissTicks = 0
+                if st.chestOpenTries >= 1 and st.chestSettleTicks < 1 then
+                    st.chestSettleTicks = st.chestSettleTicks + 1
+                    r.heartbeat("explore_chest_settle")
+                    r.sleep(550)
+                    return
+                end
+                if st.chestOpenTries < 2 then
+                    st.chestOpenTries = st.chestOpenTries + 1
+                    st.chestSettleTicks = 0
+                    st.hubWait = 0
+                    tracker.tapMatch(r, anchors, handKey, hx, hy, hm, delay + 850)
+                    r.trace("explore_chest_tap_hand", { anchor = handKey, x = hx, y = hy, tries = st.chestOpenTries })
+                    return
+                else
+                    st.chestDone = true
+                end
+            end
             -- Wave 56.87 (Ops Wave 52): Wait 1 settle tick (~450ms) before concluding `explore_chest_empty` so a
             -- momentary chest bounce/sparkle sweep frame never drops a ready idle chest!
-            if st.chestMissTicks < 1 then
+            if not st.chestDone and st.chestMissTicks < 1 then
                 st.chestMissTicks = st.chestMissTicks + 1
                 r.heartbeat("explore_chest_retry")
                 r.sleep(450)
                 return
             end
-            st.chestDone = true
-            if tracker then
-                tracker.qqExploreChestCapped = nil
+            if not st.chestDone then
+                st.chestDone = true
+                if tracker then
+                    tracker.qqExploreChestCapped = nil
+                end
+                nav.persistSet(r, "explore_chest_empty_until_ts", os.time() + 1800)
+                r.trace("explore_chest_empty", { backoffSec = 1800 })
             end
-            nav.persistSet(r, "explore_chest_empty_until_ts", os.time() + 1800)
-            r.trace("explore_chest_empty", { backoffSec = 1800 })
         end
 
         -- 4. After idle chest phase: exit cleanly on tick 1 if chestOnly, allowStagePush == false, defeat cooldown active,

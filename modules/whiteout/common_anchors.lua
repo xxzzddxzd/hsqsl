@@ -18,6 +18,36 @@ M.POPUPS = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-1e6f5d4b): Zero-spend troop-ratio confirmation modal right blue `出征` CTA
+    -- (`w81_mumu2_07_confirm_modal.png`, co-anchored with LEFT orange `取消` rim `-92|38|0xB81808` + bright pale
+    -- `今日不再提示！` band `-92|-62`, `-23|-62`, `46|-62` `0xDAE6F6` + blue `出征` interior; strictly rejects `无网络`
+    -- `重新连接` AND `确认退出游戏吗?` `确定` at `sim=94`, 4/4 TP across 720p & 1440p; 0 spend/diamond overlap).
+    modal_march_troop_ratio_confirm_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "-92|-62|0xDAE6F6,-92|38|0xB81808,92|0|0x4FA5FC,-46|38|0x3B98F6,46|38|0x4FA5FC,46|-62|0xDAE6F6,46|0|0x4FA5FC,-23|-62|0xDAE6F6",
+        region = { 330, 700, 530, 815 },
+        similarity = 96,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 82, 30 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-1e6f5d4b): Unchecked `[ ] 今日不再提示！` checkbox square on troop-ratio confirm modal
+    -- (`w81_mumu2_07_confirm_modal.png`, tight rounded-box + pale card corners, 2nd factor verification & daily prompt suppression).
+    modal_march_troop_ratio_dont_remind_box = {
+        mainColor = "0x94B2C4",
+        offsets = "20|-17|0xDAE6F6,-20|-13|0x839EAF,10|13|0x86A8C0,-20|17|0xDAE6F6,0|-17|0x94B2C4,-20|0|0x8AA6B7,-5|13|0x94B2C4",
+        region = { 240, 682, 316, 746 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -3, 0 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
     webview_customer_support_top = {
         mainColor = "0x34C759",
         offsets = "62|-18|0xFFFFFF,-63|-31|0x000000,-32|-12|0xA2A9B0,-63|0|0x55595C,31|0|0x38C85C,15|-31|0x34C759",
@@ -2370,6 +2400,22 @@ M.EXPLORATION = {
         capture = { 1440, 2560 },
         attach = "bottom_right",
     },
+    -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-0ddea134): Static green `领取` pill on Explore Hub idle chest
+    -- (hardened strictly in lower pill `y=1721..1767` with `localGradient<=13` from `w81_qa_mumu1_qq_explore_hand.png`,
+    -- `w81_qa_mumu1_explore_live.png`, `w81_mumu1_04_todo_subscreen_b.png`, `qa_verified_8dbaaf30f7.png`; immune to chest
+    -- bounce, upper sparkle glow `y=1694`, and font AA edges; strictly gated under Explore Hub context).
+    explore_idle_chest_pill_green = {
+        mainColor = "0x25B756",
+        offsets = "-44|-17|0xFEFEFE,89|6|0x06851F,67|-40|0x25B756,-89|-40|0x25B756,-89|6|0x25B756,44|6|0x25B756,0|-40|0x25B355",
+        region = { 1094, 1696, 1345, 1796 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -25 },
+        capture = { 1440, 2560 },
+        attach = "bottom_right",
+    },
     btn_explore_claim_chest = {
         mainColor = "0x26B857",
         offsets = "44|-47|0xFEFEFE,-178|-81|0x25B756,178|11|0x26B857,-44|-70|0x7F8781,0|-70|0x10401D",
@@ -4707,6 +4753,20 @@ M.INTEL = {
         capture = { 1440, 2560 },
         attach = "center",
     },
+    -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-94b1cce3): Completed Intel green checkmark `✓` on flaming orange/gold/high-tier
+    -- pins (`w81_mumu1_06_intel_map.png`, strictly inside white-rimmed green badge, 0% FP on World Map green toggles).
+    intel_pin_completed_check_v2 = {
+        mainColor = "0x47BF2F",
+        offsets = "-26|-6|0xFFFFFF,26|26|0xD0B5B1,-6|13|0x2D7D1D,13|-13|0x44BD2B,-6|-26|0xF7F2E5,-13|0|0x45BC2A,13|-6|0x52BE39",
+        region = { 80, 350, 1360, 2160 },
+        similarity = 92,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -61, 46 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
     intel_pin_green_tent = {
         mainColor = "0x26610A",
         offsets = "36|-48|0xFFFFFF,36|7|0x9AAE92,0|-27|0x55794A,9|-20|0xD1D6D1,18|-48|0x6C8863",
@@ -4942,6 +5002,57 @@ M.INTEL = {
         fallback = false,
         strictRegion = true,
         tapOffset = { -44, -33 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-94b1cce3): Clock-badge-immune high-tier Intel pins (Gold Crossed Swords,
+    -- Blue Crossed Swords v2, Purple Tent, Purple Skull v2) matching BOTH `<2h` red-clock pins (`w81_mumu1_06_intel_map.png`)
+    -- AND standard pins (`w81_mumu2_03_intel_map.png`).
+    intel_pin_gold_swords = {
+        mainColor = "0xFDB653",
+        offsets = "63|-54|0x834E0C,18|-63|0xFFFFFF,63|9|0xFAB75B,-9|-36|0x844F0C,36|9|0x8A5618,54|-18|0x844F0D,-9|-9|0xFCB653",
+        region = { 100, 350, 1340, 2160 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 36, -24 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    intel_pin_blue_swords_v2 = {
+        mainColor = "0x47A0FF",
+        offsets = "63|-54|0x154192,9|-72|0xFFFFFF,54|0|0x194392,63|-72|0xCFCECF,-9|-36|0x154192,27|-18|0x154192,-9|0|0x48A0FF",
+        region = { 100, 350, 1340, 2160 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 34, -34 },
+        capture = { 1440, 2560 },
+        attach = "center",
+    },
+    intel_pin_purple_tent = {
+        mainColor = "0x9C65CB",
+        offsets = "40|-35|0x3F0151,20|-20|0xFFFFFF,40|0|0x9C65CB,5|-40|0x3F0151,20|0|0x410453,0|-20|0x3F0151,35|-10|0x3F0151",
+        region = { 40, 175, 680, 1080 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 21, -19 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    intel_pin_purple_skull_v2 = {
+        mainColor = "0x9B63CB",
+        offsets = "72|-45|0x3F0151,18|-54|0xEDF2F5,54|9|0x420554,27|9|0x410454,0|-27|0x3F0151,72|-18|0x3F0151,9|9|0x9C65CC",
+        region = { 100, 350, 1340, 2160 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 45, -23 },
         capture = { 1440, 2560 },
         attach = "center",
     },

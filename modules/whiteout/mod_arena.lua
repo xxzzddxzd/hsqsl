@@ -21,6 +21,8 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
     local nextState = opts.nextState
     local summary = opts.summary
     local maxBattles = tonumber(opts.maxBattles) or 2
+    local getSliceElapsedSec = type(opts.getSliceElapsedSec) == "function" and opts.getSliceElapsedSec or nil
+    local maxNextBattleSliceSec = tonumber(opts.maxNextBattleSliceSec) or 45
     local onDailyDone = opts.onDailyDone
     local onLocked = opts.onLocked
     local onEmptyVisit = opts.onEmptyVisit
@@ -50,11 +52,15 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         locked = false,
         fromQqDailyEnter = false,
         enterSettleTicks = 0,
+        resumedCombat = false,
         exitReason = nil,
         form = { quickDeployed = false, presetTapped = false, waitTicks = 0 },
     }
 
     local function enterCombatCritical(r)
+        if r then
+            nav.persistSet(r, "arena_combat_active_until_ts", os.time() + 180)
+        end
         if not st.inCombatCritical and r and type(r.beginCritical) == "function" then
             st.inCombatCritical = true
             r.beginCritical("arena_combat")
@@ -62,10 +68,24 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
     end
 
     local function leaveCombatCritical(r)
+        if r then
+            nav.persistDelete(r, "arena_combat_active_until_ts")
+        end
         if st.inCombatCritical and r and type(r.endCritical) == "function" then
             st.inCombatCritical = false
             r.endCritical("arena_combat")
         end
+    end
+
+    local function shouldYieldNextBattleForSlice()
+        if st.battlesThisVisit < 1 or not getSliceElapsedSec then
+            return false, nil
+        end
+        local elapsed = tonumber(getSliceElapsedSec())
+        if elapsed ~= nil and elapsed > maxNextBattleSliceSec then
+            return true, elapsed
+        end
+        return false, elapsed
     end
 
     local function resetFlow(r)
@@ -87,6 +107,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         st.locked = false
         st.fromQqDailyEnter = false
         st.enterSettleTicks = 0
+        st.resumedCombat = false
         st.exitReason = nil
         st.form.quickDeployed = false
         st.form.presetTapped = false
@@ -315,7 +336,17 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             st.fromQqDailyEnter = false
             nav.persistSet(r, "arena_ever_unlocked", true)
             st.challengeTaps = 0
-            if st.battlesThisVisit >= maxBattles then
+            local lateNextList, lateListElapsed = shouldYieldNextBattleForSlice()
+            if st.battlesThisVisit >= maxBattles or lateNextList then
+                if lateNextList and st.battlesThisVisit < maxBattles then
+                    r.trace("arena_next_battle_slice_yield", {
+                        source = "challenge_list",
+                        elapsedSec = lateListElapsed,
+                        limitSec = maxNextBattleSliceSec,
+                        battles = st.battlesThisVisit,
+                        maxBattles = maxBattles,
+                    })
+                end
                 if anchors.modal_upgrade_close_x then
                     nav.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
                         reason = "arena_close_challenge_list",
@@ -387,7 +418,17 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         if isArenaHub(r) then
             st.fromQqDailyEnter = false
             nav.persistSet(r, "arena_ever_unlocked", true)
-            if st.battlesThisVisit >= maxBattles then
+            local lateNextHub, lateHubElapsed = shouldYieldNextBattleForSlice()
+            if st.battlesThisVisit >= maxBattles or lateNextHub then
+                if lateNextHub and st.battlesThisVisit < maxBattles then
+                    r.trace("arena_next_battle_slice_yield", {
+                        source = "arena_hub",
+                        elapsedSec = lateHubElapsed,
+                        limitSec = maxNextBattleSliceSec,
+                        battles = st.battlesThisVisit,
+                        maxBattles = maxBattles,
+                    })
+                end
                 st.exitReason = "battles_complete"
                 st.exitTicks = 0
                 return sExit
@@ -545,10 +586,19 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
 
     rt.state(sCombat, function(r)
         tracker.inArenaFlow = true
+        if st.battlesThisVisit == 0 and not st.resumedCombat then
+            st.resumedCombat = true
+        end
 
         local onCombatArenaResult, combatOutcome = nav.isArenaResultScreen(r, anchors)
         if onCombatArenaResult then
             leaveCombatCritical(r)
+            if st.resumedCombat and st.battlesThisVisit == 0 then
+                st.battlesThisVisit = 1
+                if summary then
+                    summary.arenaBattles = (summary.arenaBattles or 0) + 1
+                end
+            end
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 650 })
             st.combatTicks = 0
             st.hubTicks = 0
@@ -557,9 +607,20 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
             r.trace("arena_battle_done", {
                 battle = st.battlesThisVisit,
                 outcome = combatOutcome,
+                resumed = st.resumedCombat == true,
                 total = summary and summary.arenaBattles or st.battlesThisVisit,
             })
-            if st.battlesThisVisit >= maxBattles then
+            local lateNextRes, lateResElapsed = shouldYieldNextBattleForSlice()
+            if st.battlesThisVisit >= maxBattles or st.resumedCombat or lateNextRes then
+                if lateNextRes and not st.resumedCombat and st.battlesThisVisit < maxBattles then
+                    r.trace("arena_next_battle_slice_yield", {
+                        source = "combat_result",
+                        elapsedSec = lateResElapsed,
+                        limitSec = maxNextBattleSliceSec,
+                        battles = st.battlesThisVisit,
+                        maxBattles = maxBattles,
+                    })
+                end
                 st.exitReason = "battles_complete"
                 st.exitTicks = 0
                 return sExit
@@ -570,15 +631,32 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         if isArenaHub(r)
             or nav.isArenaChallengeList(r, anchors) then
             leaveCombatCritical(r)
+            if st.resumedCombat and st.battlesThisVisit == 0 then
+                st.battlesThisVisit = 1
+                if summary then
+                    summary.arenaBattles = (summary.arenaBattles or 0) + 1
+                end
+            end
             st.combatTicks = 0
             st.hubTicks = 0
             st.quickDeployed = false
             r.trace("arena_battle_done", {
                 battle = st.battlesThisVisit,
                 source = "returned_to_hub",
+                resumed = st.resumedCombat == true,
                 total = summary and summary.arenaBattles or st.battlesThisVisit,
             })
-            if st.battlesThisVisit >= maxBattles then
+            local lateNextBack, lateBackElapsed = shouldYieldNextBattleForSlice()
+            if st.battlesThisVisit >= maxBattles or st.resumedCombat or lateNextBack then
+                if lateNextBack and not st.resumedCombat and st.battlesThisVisit < maxBattles then
+                    r.trace("arena_next_battle_slice_yield", {
+                        source = "combat_returned_hub",
+                        elapsedSec = lateBackElapsed,
+                        limitSec = maxNextBattleSliceSec,
+                        battles = st.battlesThisVisit,
+                        maxBattles = maxBattles,
+                    })
+                end
                 st.exitReason = "battles_complete"
                 st.exitTicks = 0
                 return sExit
@@ -589,6 +667,12 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         if nav.isInCity(r, anchors) then
             leaveCombatCritical(r)
             return finish(r, st.battlesThisVisit > 0 and "battles_complete" or "returned_to_city")
+        end
+
+        if not st.inCombatCritical
+            and ((anchors.explore_combat_pause_btn and r.exists("explore_combat_pause_btn", { quiet = true }))
+                or (anchors.explore_combat_auto_btn and r.exists("explore_combat_auto_btn", { quiet = true }))) then
+            enterCombatCritical(r)
         end
 
         if st.combatTicks < 24 then
@@ -663,7 +747,7 @@ function M.registerArenaFlow(rt, tracker, anchors, opts)
         end
     end)
 
-    return sEnter, sHub
+    return sEnter, sHub, sCombat
 end
 
 return M

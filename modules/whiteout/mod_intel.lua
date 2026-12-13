@@ -8,13 +8,25 @@ local nav = require("whiteout.common_nav")
 
 local M = {}
 
--- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): Prioritize high-tier Gold Fire Skull, Gold Tent, Purple Skull,
--- Blue Swords, Blue Tent, and 16:9/720p Blue/Green Skulls alongside baseline 20:9 pins!
+-- Wave 56.80 + Wave 56.83 + Wave 56.116 (Ops Wave 45, 48 & 81): Prioritize zero-march Adventure crossed-swords
+-- (`gold_swords`, `blue_swords_v2`) alongside high-tier Gold/Purple/Blue pins, including clock-badge-immune v2 pins!
+local SWORDS_PIN_ORDER = {
+    "intel_pin_gold_swords",
+    "intel_pin_blue_swords_v2",
+    "intel_pin_blue_swords",
+    "intel_pin_green_swords",
+    "intel_pin_grey_swords",
+}
+
 local PIN_DISPATCH_ORDER = {
     "intel_pin_gold_skull",
     "intel_pin_gold_tent",
-    "intel_pin_purple_skull",
+    "intel_pin_gold_swords",
+    "intel_pin_blue_swords_v2",
     "intel_pin_blue_swords",
+    "intel_pin_purple_skull",
+    "intel_pin_purple_skull_v2",
+    "intel_pin_purple_tent",
     "intel_pin_blue_tent",
     "intel_pin_green_tent",
     "intel_pin_grey_tent",
@@ -122,6 +134,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
         lastWorldSwitchInterruptRound = 0,
         interruptRetries = 0,
         reachedWorld = false,
+        gotoViewTappedOnce = false,
+        gotoViewSettleTicks = 0,
+        awaitingMarchDeploy = false,
+        postAttackWaitTicks = 0,
+        silentAttackDropCount = 0,
+        preferSwordsOnly = false,
+        pendingConfirmPinSkip = nil,
+        confirmPinSkipCount = 0,
+        confirmPinSkipBackTries = 0,
+        confirmPinSkipReopenTries = 0,
+        suppressWorldCardReentry = false,
+        worldCardDismissReopenTries = 0,
     }
 
     local function resetFlow()
@@ -170,6 +194,18 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.lastWorldSwitchInterruptRound = 0
         st.interruptRetries = 0
         st.reachedWorld = false
+        st.gotoViewTappedOnce = false
+        st.gotoViewSettleTicks = 0
+        st.awaitingMarchDeploy = false
+        st.postAttackWaitTicks = 0
+        st.silentAttackDropCount = 0
+        st.preferSwordsOnly = false
+        st.pendingConfirmPinSkip = nil
+        st.confirmPinSkipCount = 0
+        st.confirmPinSkipBackTries = 0
+        st.confirmPinSkipReopenTries = 0
+        st.suppressWorldCardReentry = false
+        st.worldCardDismissReopenTries = 0
         tracker.inWildernessEntry = false
         tracker.wildernessModalJustClosed = false
         tracker.marchDeployConfirmDismisses = 0
@@ -353,19 +389,42 @@ function M.registerFlow(rt, tracker, anchors, opts)
         return true
     end
 
+    local function commitConfirmBlocked(r, info)
+        info = info or st.pendingConfirmPinSkip or {}
+        st.pendingConfirmPinSkip = nil
+        local prevStreak = tonumber(nav.persistGet(r, "intel_march_confirm_blocked_streak")) or 0
+        local nextStreak = prevStreak + 1
+        nav.persistSet(r, "intel_march_confirm_blocked_streak", nextStreak)
+        local cdSec = marchConfirmSchedule[math.min(nextStreak, #marchConfirmSchedule)] or 240
+        st.marchDeployBlocked = true
+        st.exitReason = "march_deploy_confirm_blocked"
+        st.marchDeployBlockedCooldownSec = cdSec
+        st.marchDeployBlockedStreak = nextStreak
+        nav.persistSet(r, "intel_march_confirm_blocked_until_ts", os.time() + cdSec)
+        r.trace("intel_march_deploy_confirm_blocked", {
+            rolledBack = info.rolledBack == true,
+            dispatched = st.dispatched,
+            claimed = st.claimed,
+            cooldownSec = cdSec,
+            streak = nextStreak,
+            triggerAnchor = info.triggerAnchor or "btn_world_march_deploy_blue",
+            directDismiss = info.directDismiss == true,
+        })
+    end
+
     -- Wave 56.83 (Ops Wave 48 / ISS-2831f785): Shared zero-diamond stamina & march-queue-full modal guard
     -- called at the TOP of `sMap`, `sAct`, AND `sExit` (before `nav.tryBackOrClose` in `sExit`) so a
     -- `modal_get_more_header` ("获取更多体力", e.g. 2 stamina < 12) or `modal_march_queue_full_header`
     -- triggered immediately after tapping `btn_intel_rescue_green`/`btn_world_march_deploy_blue` rolls back
     -- the unconfirmed dispatch, persists `intel_stamina_low_until_ts` + `intel_cleared_until_ts` (1800s),
     -- safely closes the modal (0 spend!), and exits in 1 shot!
-    local function handleStaminaOrQueueFullModal(r)
-        -- Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36) + Wave 56.101 (Ops Wave 66 / mumu2 ISS-f480eae4)
-        -- + Wave 56.112 (Ops Wave 77 / ISS-a0f9d998):
-        -- If `btn_world_march_deploy_blue` popped a 2-button confirmation dialog (`modal_exit_game_cancel_orange`,
-        -- e.g. low troop power / insufficient lancers), either global interrupt already dismissed it via LEFT orange
-        -- `取消` OR belt-and-suspenders fallback dismisses LEFT orange `取消` directly here (STRICTLY NEVER right blue!).
-        -- Always rolls back phantom dispatch and exits cleanly with escalating `rt.persist` backoff (`240->480->720->900s`)!
+    local function handleStaminaOrQueueFullModal(r, fromExit)
+        -- Wave 56.98 + Wave 56.101 + Wave 56.112 + Wave 56.116 (Ops Wave 81 / mumu2:ISS-1e6f5d4b):
+        -- If `btn_world_march_deploy_blue` popped an UNRECOGNIZED 2-button confirmation dialog (`modal_exit_game_cancel_orange`,
+        -- where the zero-spend troop-ratio blue `出征` anchor did NOT match), global interrupt (or belt-and-suspenders direct
+        -- dismiss) cancelled it via LEFT orange `取消` (STRICTLY NEVER tapping an unverified right button!). Roll back phantom
+        -- dispatch, blacklist `(lastPinX, lastPinY)`, and allow 1 bounded pin-skip reopen to try remaining non-blocked pins
+        -- (completed `✓` / Adventure swords / Rescue tents) before committing `march_deploy_confirm_blocked`!
         local confirmModalDirect = (not st.marchDeployBlocked)
             and st.lastDispatchType == "march"
             and (getCurrentRound(r) - (st.lastDispatchRound or -99)) <= 4
@@ -385,24 +444,31 @@ function M.registerFlow(rt, tracker, anchors, opts)
             tracker.marchDeployConfirmDismisses = 0
             tracker.lastMarchConfirmAnchor = nil
             local rolledBack = rollbackUnconfirmedDispatch(r, 4)
-            local prevStreak = tonumber(nav.persistGet(r, "intel_march_confirm_blocked_streak")) or 0
-            local nextStreak = prevStreak + 1
-            nav.persistSet(r, "intel_march_confirm_blocked_streak", nextStreak)
-            local cdSec = marchConfirmSchedule[math.min(nextStreak, #marchConfirmSchedule)] or 240
-            st.marchDeployBlocked = true
-            st.exitReason = "march_deploy_confirm_blocked"
-            st.marchDeployBlockedCooldownSec = cdSec
-            st.marchDeployBlockedStreak = nextStreak
-            nav.persistSet(r, "intel_march_confirm_blocked_until_ts", os.time() + cdSec)
-            r.trace("intel_march_deploy_confirm_blocked", {
+            if st.lastPinX > 0 then
+                st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                st.lastPinX = -1
+                st.lastPinY = -1
+            end
+            local info = {
                 rolledBack = rolledBack,
-                dispatched = st.dispatched,
-                claimed = st.claimed,
-                cooldownSec = cdSec,
-                streak = nextStreak,
                 triggerAnchor = triggerAnchor,
                 directDismiss = confirmModalDirect == true,
-            })
+            }
+            if (not fromExit) and (not confirmModalDirect)
+                and (st.confirmPinSkipCount or 0) < 1
+                and st.tasksDone < maxTasks then
+                st.confirmPinSkipCount = (st.confirmPinSkipCount or 0) + 1
+                st.confirmPinSkipBackTries = 0
+                st.confirmPinSkipReopenTries = 0
+                st.pendingConfirmPinSkip = info
+                r.trace("intel_confirm_pin_skipped", {
+                    rolledBack = rolledBack,
+                    skipCount = #st.skipCoords,
+                    triggerAnchor = triggerAnchor,
+                })
+                return false
+            end
+            commitConfirmBlocked(r, info)
             return true
         end
         local queueFullModalVisible = anchors.modal_march_queue_full_header
@@ -656,8 +722,88 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
+        -- Wave 56.116 (Ops Wave 81): After blacklisting a confirm-blocked pin, back out of March Deploy (`<`) ->
+        -- World Map -> reopen Intel Map (`hud_world_btn_intel`) to try remaining non-blocked pins (or commit
+        -- `march_deploy_confirm_blocked` immediately if `hud_world_btn_intel` is unavailable).
+        if st.pendingConfirmPinSkip and not nav.isIntelScreen(r, anchors) then
+            if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+                if (st.confirmPinSkipReopenTries or 0) < 1 then
+                    st.confirmPinSkipReopenTries = (st.confirmPinSkipReopenTries or 0) + 1
+                    st.intelOpenSettleTicks = 0
+                    r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+                    r.trace("intel_confirm_pin_skip_reopen", { skipCount = #st.skipCoords })
+                    return
+                end
+                if st.intelOpenSettleTicks < 3 then
+                    st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
+                    r.heartbeat("intel_map_open_settle")
+                    r.sleep(500)
+                    return
+                end
+                commitConfirmBlocked(r)
+                st.exitTicks = 0
+                return sExit
+            end
+            if anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) then
+                commitConfirmBlocked(r)
+                st.exitTicks = 0
+                return sExit
+            end
+            if (st.confirmPinSkipBackTries or 0) < 2
+                and anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }) then
+                st.confirmPinSkipBackTries = (st.confirmPinSkipBackTries or 0) + 1
+                nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "intel_confirm_pin_skip_back", verifiedBackArrow = true })
+                return
+            end
+            commitConfirmBlocked(r)
+            st.exitTicks = 0
+            return sExit
+        end
+
+        -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-50716ee1): Anti-ping-pong guard after `intel_world_attack_no_deploy`!
+        -- Never re-enter `sAct` on a still-open `btn_world_beast_attack_orange` World target card; instead dismiss/reopen
+        -- Intel Map cleanly via `hud_world_btn_intel` (or safe World snow tap) until `nav.isIntelScreen` is confirmed!
+        if st.suppressWorldCardReentry then
+            if nav.isIntelScreen(r, anchors) then
+                st.suppressWorldCardReentry = false
+                st.worldCardDismissReopenTries = 0
+            elseif anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+                if (st.worldCardDismissReopenTries or 0) < 2 then
+                    st.worldCardDismissReopenTries = (st.worldCardDismissReopenTries or 0) + 1
+                    st.intelOpenSettleTicks = 0
+                    r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+                    tracker.resetStreak()
+                    r.trace("intel_reopen_after_no_deploy", { tries = st.worldCardDismissReopenTries })
+                    return
+                end
+                if st.intelOpenSettleTicks < 3 then
+                    st.intelOpenSettleTicks = st.intelOpenSettleTicks + 1
+                    r.heartbeat("intel_map_open_settle")
+                    r.sleep(500)
+                    return
+                end
+                st.suppressWorldCardReentry = false
+                st.exitTicks = 0
+                return sExit
+            elseif anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }) then
+                if (st.worldCardDismissReopenTries or 0) < 2 then
+                    st.worldCardDismissReopenTries = (st.worldCardDismissReopenTries or 0) + 1
+                    r.tap(200, 360, { attach = "top_left", label = "intel_dismiss_world_card", afterMs = delay + 650 })
+                    tracker.resetStreak()
+                    r.trace("intel_dismiss_world_card_after_no_deploy", { tries = st.worldCardDismissReopenTries })
+                    return
+                end
+                st.suppressWorldCardReentry = false
+                st.exitTicks = 0
+                return sExit
+            else
+                st.suppressWorldCardReentry = false
+                st.worldCardDismissReopenTries = 0
+            end
+        end
+
         -- Transitioned to Intel modal / Rescue card / March / Battle
-        if hasActiveTaskUi(r) then
+        if (not st.suppressWorldCardReentry) and hasActiveTaskUi(r) then
             nav.confirmWildernessUnlocked(r, tracker)
             st.reachedWorld = true
             st.actTicks = 0
@@ -695,24 +841,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sAct
             end
 
-            -- Priority 1: Claim any completed Intel pin (white circle + green checkmark)
-            if anchors.intel_pin_completed_check then
-                local px, py, m = r.find("intel_pin_completed_check", { quiet = true })
-                if px and not (tracker.isSameSpot("intel_pin_completed_check", px, py) and tracker.streak >= 3) then
-                    r.resetStagnation()
-                    st.mapMissTicks = 0
-                    tracker.intelEmptyUntilTs = nil
-                    nav.persistDelete(r, "intel_empty_until_ts")
-                    tracker.tapMatch(r, anchors, "intel_pin_completed_check", px, py, m, delay + 750)
-                    st.claimed = st.claimed + 1
-                    st.tasksDone = st.tasksDone + 1
-                    tracker.speedupsExhausted = false
-                    tracker.newSpeedupsHarvested = true
-                    if summary then
-                        summary.intelClaimed = (summary.intelClaimed or 0) + 1
+            -- Priority 1: Claim any completed Intel pin (white circle + green checkmark, incl. flaming-orange v2!)
+            for _, checkKey in ipairs({ "intel_pin_completed_check", "intel_pin_completed_check_v2" }) do
+                if anchors[checkKey] then
+                    local px, py, m = r.find(checkKey, { quiet = true })
+                    if px and not (tracker.isSameSpot(checkKey, px, py) and tracker.streak >= 3) then
+                        r.resetStagnation()
+                        st.mapMissTicks = 0
+                        st.pendingConfirmPinSkip = nil
+                        tracker.intelEmptyUntilTs = nil
+                        nav.persistDelete(r, "intel_empty_until_ts")
+                        tracker.tapMatch(r, anchors, checkKey, px, py, m, delay + 750)
+                        st.claimed = st.claimed + 1
+                        st.tasksDone = st.tasksDone + 1
+                        tracker.speedupsExhausted = false
+                        tracker.newSpeedupsHarvested = true
+                        if summary then
+                            summary.intelClaimed = (summary.intelClaimed or 0) + 1
+                        end
+                        r.trace("intel_claim_pin", { claimed = st.claimed, anchor = checkKey, x = px, y = py })
+                        return
                     end
-                    r.trace("intel_claim_pin", { claimed = st.claimed, x = px, y = py })
-                    return
                 end
             end
 
@@ -728,9 +877,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sExit
             end
 
-            -- Priority 2: Tap next unskipped Intel pin (Green Tent rescue first, then Grey Swords battle)
-            for i = 1, #PIN_DISPATCH_ORDER do
-                local pinName = PIN_DISPATCH_ORDER[i]
+            -- Priority 2: Tap next unskipped Intel pin (prefers zero-march Adventure crossed-swords when silent queue-full hit!)
+            local pinOrder = st.preferSwordsOnly and SWORDS_PIN_ORDER or PIN_DISPATCH_ORDER
+            for i = 1, #pinOrder do
+                local pinName = pinOrder[i]
                 if anchors[pinName] then
                     local px, py, m = r.find(pinName, { quiet = true })
                     if px and not isSkippedPin(px, py) then
@@ -745,8 +895,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             st.lastPinY = py
                             st.attempts = st.attempts + 1
                             st.pinOpenSettleTicks = 0
+                            st.gotoViewTappedOnce = false
+                            st.gotoViewSettleTicks = 0
                             st.awaitingWorldCard = false
                             st.postGotoViewWaitTicks = 0
+                            st.awaitingMarchDeploy = false
+                            st.postAttackWaitTicks = 0
+                            st.suppressWorldCardReentry = false
+                            st.worldCardDismissReopenTries = 0
                             st.headerFallbackStep = 0
                             tracker.tapMatch(r, anchors, pinName, px, py, m, delay + 900)
                             st.actTicks = 0
@@ -757,11 +913,45 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 end
             end
 
-            -- No more claimable or dispatchable pins visible on Intel map -> stamina Intel tasks 100% cleared!
-            -- Wave 56.79 (ISS-0f8fdb46 / hsqsl#99): Persist `intel_cleared_until_ts` (1500s) even when `claimed+dispatched>0`
-            -- earlier in this visit so `world_gather` immediately unlocks ONLY AFTER all stamina Intel tasks finish!
+            -- No more claimable or dispatchable pins visible on Intel map -> check pending confirm-block / silent queue-full first!
             st.mapMissTicks = st.mapMissTicks + 1
             if st.mapMissTicks >= 2 then
+                if st.pendingConfirmPinSkip and st.claimed == 0 and st.dispatched == 0 then
+                    commitConfirmBlocked(r)
+                    st.exitTicks = 0
+                    return sExit
+                end
+                if st.preferSwordsOnly then
+                    if st.claimed == 0 and st.dispatched == 0 then
+                        local fullSec = readMarchQueueFullCooldownSec(r, opts)
+                        local queueFullStreak = nil
+                        if type(onQueueFull) == "function" then
+                            local escalatedSec, escalatedStreak = onQueueFull(r, fullSec, "march_queue_full")
+                            if tonumber(escalatedSec) and tonumber(escalatedSec) > 0 then
+                                fullSec = math.max(fullSec, math.floor(tonumber(escalatedSec)))
+                            end
+                            if tonumber(escalatedStreak) and tonumber(escalatedStreak) > 0 then
+                                queueFullStreak = math.floor(tonumber(escalatedStreak))
+                            end
+                        end
+                        local targetUntil = os.time() + fullSec
+                        local prevUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0
+                        if targetUntil > prevUntil then
+                            nav.persistSet(r, "march_queue_full_until_ts", targetUntil)
+                        end
+                        st.marchQueueFull = true
+                        st.exitReason = "march_queue_full"
+                        st.queueFullCooldownSec = fullSec
+                        r.trace("intel_march_queue_full_exit", {
+                            cooldownSec = fullSec,
+                            streak = queueFullStreak,
+                            rolledBack = false,
+                            source = "silent_world_attack_no_deploy",
+                        })
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
                 st.allPinsCleared = true
                 -- Wave 56.83 (Ops Wave 48): Verified 0-pin empty Intel map follows an 8h refresh cadence
                 -- (while Quick-Queue Tab 3 `日常` red dot still clears `intel_cleared_until_ts` & `intel_empty_until_ts`
@@ -868,12 +1058,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if anchors[gotoKey] then
                     local px, py, m = r.find(gotoKey, { quiet = true })
                     if px and not (tracker.isSameSpot(gotoKey, px, py) and tracker.streak >= 3) then
+                        -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-94b1cce3): Absorb 1 settle tick after tapping
+                        -- `btn_intel_goto_view_blue` so slow camera pan transitions never double-tap `goto_view`
+                        -- or tap through onto the transitioning World Map!
+                        if st.gotoViewTappedOnce and (st.gotoViewSettleTicks or 0) < 1 then
+                            st.gotoViewSettleTicks = (st.gotoViewSettleTicks or 0) + 1
+                            r.heartbeat("intel_goto_view_settle")
+                            r.sleep(500)
+                            return
+                        end
                         r.resetStagnation()
                         st.actTicks = 0
                         st.pinOpenSettleTicks = 0
                         st.fromTutorialHand = false
+                        st.gotoViewTappedOnce = true
+                        st.gotoViewSettleTicks = 0
                         st.awaitingWorldCard = true
                         st.postGotoViewWaitTicks = 0
+                        st.awaitingMarchDeploy = false
+                        st.postAttackWaitTicks = 0
                         st.headerFallbackStep = 0
                         tracker.tapMatch(r, anchors, gotoKey, px, py, m, delay + 1150)
                         r.trace("intel_goto_view", { anchor = gotoKey })
@@ -915,8 +1118,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.actTicks = 0
                     st.pinOpenSettleTicks = 0
                     st.fromTutorialHand = false
+                    st.gotoViewTappedOnce = false
+                    st.gotoViewSettleTicks = 0
                     st.awaitingWorldCard = false
                     st.postGotoViewWaitTicks = 0
+                    st.awaitingMarchDeploy = false
+                    st.postAttackWaitTicks = 0
+                    st.pendingConfirmPinSkip = nil
                     st.lastPinX = -1
                     st.lastPinY = -1
                     tracker.tapMatch(r, anchors, rescueKey, px, py, m, delay + 1150)
@@ -939,8 +1147,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_intel_explore_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.gotoViewTappedOnce = false
+                st.gotoViewSettleTicks = 0
                 st.awaitingWorldCard = false
                 st.postGotoViewWaitTicks = 0
+                st.awaitingMarchDeploy = false
+                st.postAttackWaitTicks = 0
                 st.lastPinX = -1
                 st.lastPinY = -1
                 tracker.tapMatch(r, anchors, "btn_intel_explore_blue", px, py, m, delay + 1000)
@@ -958,8 +1170,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.gotoViewTappedOnce = false
+                st.gotoViewSettleTicks = 0
                 st.awaitingWorldCard = false
                 st.postGotoViewWaitTicks = 0
+                st.awaitingMarchDeploy = true
+                st.postAttackWaitTicks = 0
                 tracker.tapMatch(r, anchors, "btn_world_beast_attack_orange", px, py, m, delay + 800)
                 r.trace("intel_world_attack", {})
                 return
@@ -971,8 +1187,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("world_beast_card_cta", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.gotoViewTappedOnce = false
+                st.gotoViewSettleTicks = 0
                 st.awaitingWorldCard = false
                 st.postGotoViewWaitTicks = 0
+                st.awaitingMarchDeploy = true
+                st.postAttackWaitTicks = 0
                 tracker.tapMatch(r, anchors, "world_beast_card_cta", px, py, m, delay + 800)
                 r.trace("intel_world_card_cta", {})
                 return
@@ -986,8 +1206,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.actTicks = 0
+                st.gotoViewTappedOnce = false
+                st.gotoViewSettleTicks = 0
                 st.awaitingWorldCard = false
                 st.postGotoViewWaitTicks = 0
+                st.awaitingMarchDeploy = false
+                st.postAttackWaitTicks = 0
+                st.pendingConfirmPinSkip = nil
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1
@@ -1006,6 +1231,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }) then
             st.combatWait = 0
             st.actTicks = 0
+            st.awaitingMarchDeploy = false
+            st.postAttackWaitTicks = 0
             if not st.quickDeployed and anchors.btn_explore_quick_deploy
                 and r.tapAnchor("btn_explore_quick_deploy", { quiet = true, afterMs = delay + 450 }) then
                 st.quickDeployed = true
@@ -1017,6 +1244,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if px and not (tracker.isSameSpot("btn_explore_fight_start", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
                 st.quickDeployed = false
+                st.pendingConfirmPinSkip = nil
                 st.combatWait = 24
                 tracker.tapMatch(r, anchors, "btn_explore_fight_start", px, py, m, delay + 2000)
                 st.dispatched = st.dispatched + 1
@@ -1110,6 +1338,51 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
             st.awaitingWorldCard = false
             st.postGotoViewWaitTicks = 0
+            -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-94b1cce3): After tapping `btn_world_beast_attack_orange`,
+            -- absorb up to 3 settle ticks (~1.5s) for March Formation (`btn_world_march_deploy_blue`) to render;
+            -- if bare World Map persists with 0 deploy & 0 modal (silent `行军 3/3` full toast), blacklist this
+            -- march pin and switch to zero-march Adventure crossed-swords preference!
+            if st.awaitingMarchDeploy then
+                if (st.postAttackWaitTicks or 0) < 3 then
+                    st.postAttackWaitTicks = (st.postAttackWaitTicks or 0) + 1
+                    r.heartbeat("intel_march_deploy_wait")
+                    r.sleep(500)
+                    return
+                end
+                st.awaitingMarchDeploy = false
+                st.postAttackWaitTicks = 0
+                st.silentAttackDropCount = (st.silentAttackDropCount or 0) + 1
+                st.preferSwordsOnly = true
+                st.suppressWorldCardReentry = true
+                st.worldCardDismissReopenTries = 0
+                st.intelOpenSettleTicks = 0
+                r.trace("intel_world_attack_no_deploy", {
+                    pinX = st.lastPinX,
+                    pinY = st.lastPinY,
+                    drops = st.silentAttackDropCount,
+                })
+                if st.lastPinX > 0 then
+                    st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                    st.lastPinX = -1
+                    st.lastPinY = -1
+                end
+                -- Wave 56.116 (mumu2:ISS-50716ee1): If the World target card (`btn_world_beast_attack_orange`)
+                -- stayed open after a full-queue toast, dismiss/reopen Intel Map immediately before entering `sMap`!
+                if anchors.btn_world_beast_attack_orange and r.exists("btn_world_beast_attack_orange", { quiet = true }) then
+                    if anchors.hud_world_btn_intel and r.exists("hud_world_btn_intel", { quiet = true }) then
+                        st.worldCardDismissReopenTries = 1
+                        r.tapAnchor("hud_world_btn_intel", { quiet = true, afterMs = delay + 950 })
+                        tracker.resetStreak()
+                        r.trace("intel_reopen_after_no_deploy", { tries = 1, fromAct = true })
+                    else
+                        st.worldCardDismissReopenTries = 1
+                        r.tap(200, 360, { attach = "top_left", label = "intel_dismiss_world_card", afterMs = delay + 650 })
+                        tracker.resetStreak()
+                        r.trace("intel_dismiss_world_card_after_no_deploy", { tries = 1, fromAct = true })
+                    end
+                end
+                return sMap
+            end
             st.actTicks = st.actTicks + 1
             if st.actTicks < 2 then
                 r.sleep(450)
@@ -1159,7 +1432,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.cityReturnSettleTicks = 0
             return finishFlow(r, st.exitReason or "intel_complete")
         end
-        if handleStaminaOrQueueFullModal(r) then
+        if handleStaminaOrQueueFullModal(r, true) then
             st.exitTicks = 0
             return
         end

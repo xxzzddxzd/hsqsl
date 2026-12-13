@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.115",
-  "previousVersion": "1.50.114",
-  "verifiedRunId": "mumu2_20261210_163200_0704",
-  "verifiedBy": "l2-qa (c14dd785)",
-  "qaNotes": "Ops Wave 80 (v1.50.115) independent Full-Track cross-res L2 QA PASS: mumu2 720x1280 (mumu2_20261210_155609_1b75 2/2 70r/40a + mumu2_20261210_162524_f72d C1 live 900s comma-joined gatedReason=alliance_tech_donate_cooldown,march_queue_full + mumu2_20261210_163200_0704 2/2 74r/32a live Fix 1A guide_explore_hub_handoff->loop_exp_hub->loop_exp_deploy->defeat guideSynced=true & Cycle 2 autoloop_cooldowns_restored.qq_daily=350, 0 FP on btn_world_search_blue/hero_list_header, 0 issues, 20,483->20,483 diamonds, ISS-d58f2cde resolved, golden corpus qa_verified_6b0f59554b.png) & mumu1 1440x2560 (mumu1_20261210_164429_2089 2/2 59r/4a live one-shot wave56115_qq_daily_migrated clearing stale 1800s lock -> qq_daily_sweep 900s tier -> Cycle 2 autoloop_cooldowns_restored.qq_daily=814, 0 issues, 15,721->15,721 diamonds, ISS-d12dbb9e resolved, golden corpus qa_verified_c7b5a54296.png); 0 cash/diamond/speedup/alliance-coin spend, 534 anchors, 78/78 suites 520/520 scenarios PASS, 43/43 Dashboard parity.",
-  "promotedAt": "2026-12-10T16:50:51.060Z",
+  "promotedVersion": "1.50.116",
+  "previousVersion": "1.50.115",
+  "verifiedRunId": "mumu2_20261213_083611_f366",
+  "verifiedBy": "l2-qa (cb92fb53)",
+  "qaNotes": "Wave 81 (v1.50.116) cross-resolution independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261213_082813_ffe5: 2/2, 0 issues, 3/3 S visits, qq_daily_explore_chest_tap_hand -> explore_chest_claimed -> qq_daily_handoff(hero), diamonds 18,063->18,063, ISS-0ddea134 & ISS-94b1cce3 resolved; + e4b0 live intel_pin_completed_check_v2 claim + single-tap intel_goto_view) & mumu2 720x1280 (mumu2_20261213_081450_fbd6: live march_troop_ratio_dont_remind_checked + march_troop_ratio_confirm_deploy -> real march deployed; mumu2_20261213_083611_f366: 2/2, 0 issues, 2/2 single-tap intel_goto_view -> Beast march deploy + Wave 81 intel_pin_gold_swords Adventure victory, 0 ping-pong, 0 STUCK_IN_EXIT_STATE, diamonds 22,091->22,091, ISS-50716ee1 resolved). 79/79 solo suites 535/535 scenarios PASS, 542 anchors, 1,320,263 B, 0 spend.",
+  "promotedAt": "2026-12-13T08:43:27.768Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.96",
-      "previousVersion": "1.50.95",
-      "verifiedRunId": "mumu1_20261209_132052_19b8",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Independent L2 QA PASS across 16:9 mumu1 (mumu1_20261209_132052_19b8, 2 cycles, +2050 diamonds, 0 issues, ISS-5a85aa0f resolved) and 20:9 phone (phone_20261209_132718_cf02, 1 cycle, 100% effectiveVisitRate, 0 diamond drop, 0 speedups).",
-      "promotedAt": "2026-12-09T13:30:45.670Z"
-    },
     {
       "action": "promote",
       "version": "1.50.97",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa (c14dd785)",
       "qaNotes": "Ops Wave 80 (v1.50.115) independent Full-Track cross-res L2 QA PASS: mumu2 720x1280 (mumu2_20261210_155609_1b75 2/2 70r/40a + mumu2_20261210_162524_f72d C1 live 900s comma-joined gatedReason=alliance_tech_donate_cooldown,march_queue_full + mumu2_20261210_163200_0704 2/2 74r/32a live Fix 1A guide_explore_hub_handoff->loop_exp_hub->loop_exp_deploy->defeat guideSynced=true & Cycle 2 autoloop_cooldowns_restored.qq_daily=350, 0 FP on btn_world_search_blue/hero_list_header, 0 issues, 20,483->20,483 diamonds, ISS-d58f2cde resolved, golden corpus qa_verified_6b0f59554b.png) & mumu1 1440x2560 (mumu1_20261210_164429_2089 2/2 59r/4a live one-shot wave56115_qq_daily_migrated clearing stale 1800s lock -> qq_daily_sweep 900s tier -> Cycle 2 autoloop_cooldowns_restored.qq_daily=814, 0 issues, 15,721->15,721 diamonds, ISS-d12dbb9e resolved, golden corpus qa_verified_c7b5a54296.png); 0 cash/diamond/speedup/alliance-coin spend, 534 anchors, 78/78 suites 520/520 scenarios PASS, 43/43 Dashboard parity.",
       "promotedAt": "2026-12-10T16:50:51.060Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.116",
+      "previousVersion": "1.50.115",
+      "verifiedRunId": "mumu2_20261213_083611_f366",
+      "verifiedBy": "l2-qa (cb92fb53)",
+      "qaNotes": "Wave 81 (v1.50.116) cross-resolution independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261213_082813_ffe5: 2/2, 0 issues, 3/3 S visits, qq_daily_explore_chest_tap_hand -> explore_chest_claimed -> qq_daily_handoff(hero), diamonds 18,063->18,063, ISS-0ddea134 & ISS-94b1cce3 resolved; + e4b0 live intel_pin_completed_check_v2 claim + single-tap intel_goto_view) & mumu2 720x1280 (mumu2_20261213_081450_fbd6: live march_troop_ratio_dont_remind_checked + march_troop_ratio_confirm_deploy -> real march deployed; mumu2_20261213_083611_f366: 2/2, 0 issues, 2/2 single-tap intel_goto_view -> Beast march deploy + Wave 81 intel_pin_gold_swords Adventure victory, 0 ping-pong, 0 STUCK_IN_EXIT_STATE, diamonds 22,091->22,091, ISS-50716ee1 resolved). 79/79 solo suites 535/535 scenarios PASS, 542 anchors, 1,320,263 B, 0 spend.",
+      "promotedAt": "2026-12-13T08:43:27.768Z"
     }
   ]
 }

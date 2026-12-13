@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.115（Wave 56.115 Ops Wave 80 / mumu2:ISS-d58f2cde + mumu1:ISS-d12dbb9e：探险晚切片主线防漏派 + follow_guide Priority 3b1 无手势探险大厅零闭窗交接 loop_exp_hub / 晚切片单 < 退 35s + autoloop_hub 统一 onExploreUiQuick 直入 loop_exp_deploy/loop_exp_hub + 小队设置排斥 btn_world_search_blue 与 hero_list_header 双误判 + autoloop_cooldowns_restored.qq_daily + 情报 gatedReason 优先级修正与多行逗号保真 + qq_daily 600s/900s/35s/1800s 冷却分级 + 一次性 wave56115_qq_daily_migrated；534 锚点、78/78 套件 520/520 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、policyHash 739f3b0ac8b1a6f3、0 消费）。",
-  "version": "1.50.115",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.116（Wave 56.116 Ops Wave 81 / mumu1:ISS-0ddea134 + mumu2:ISS-1e6f5d4b + mumu1:ISS-94b1cce3 + mumu2:ISS-50716ee1 + exploration 60%->100%：战败锁期间 qq_daily 内联免费领探险挂机收益宝箱（含下半部抗光晕 explore_idle_chest_pill_green 与右象限 tutorial_hand_dr 遮挡兜底）并重开连扫仓库补给/丰盛的招待 + 未知子屏 1 拍淡入稳帧 + 4 因子零消费矛兵过少确认窗勾选今日不再提示并点蓝出征 + 未知确认窗左橙取消并 1x 拉黑跳钉重扫 + 持续阻塞 streak>=3 跨切片释放采集 + 烈焰完成勾 v2 与 4 枚抗红闹钟高阶钉 + goto_view 单击稳帧、防乒乓静默满队目标卡关闭与 58s/7.5rd 720p 归城裕度 + 跨切片 arena_live_combat_resume 持久所有权与第 2 场晚切片让行 + 一次性 wave56116_qq_intel_migrated_v2 自愈旧锁；542 锚点、79/79 套件 535/535 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
+  "version": "1.50.116",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.115（Wave 56.115 Ops Wave 80 candidate：mumu2:ISS-d58f2cde + mumu1:ISS-d12dbb9e 联合根治，534 锚点，78/78 套件 520/520 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 80 (v1.50.115 / mumu2:ISS-d58f2cde + mumu1:ISS-d12dbb9e): (1A) Deferred guide_chapter_priority/guide_progress/standby guide when guide_quest_needs_explore_until_ts active and checkExploreLateSlice fires; added follow_guide Priority 3b1 Explore Hub handoff (explore_hub_handoff -> loop_exp_hub without closing) & 1-tap < exit (35s/300s, 0 recovery bounces) on deferred/disabled; unified autoloop_hub onExploreUiQuick direct resume into loop_exp_deploy/loop_exp_hub or clean < exit; (1B) Guarded mod_guide Priority 0e onWorldBeastSearchUi against back-arrow & Exploration UI (blocking btn_world_search_blue FP on 小队设置) and added onExploreUiQuick to autoloop_hub onArenaOrExploreHeader (blocking hero_list_header FP -> hero_resume); (2) Exposed autoloop_cooldowns_restored.qq_daily, reordered Intel gatedReason (isIntelMarchConfirmBlocked before stale intelQueueFullCooling) with multi-row comma-join preservation (w62.addQqDailyGatedReason), tuned qq_daily cooldowns (claimed/handoff=600s, transient=900s, late-slice=35s, pure-policy=1800s), and added one-shot wave56115_qq_daily_migrated; 78/78 suites 520/520 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.116（Wave 56.116 Ops Wave 81 candidate：mumu1:ISS-0ddea134 + mumu2:ISS-1e6f5d4b + mumu1:ISS-94b1cce3 + mumu2:ISS-50716ee1 + exploration 60%->100% + wave56116_qq_intel_migrated_v2，542 锚点，79/79 套件 535/535 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 81 (v1.50.116): (1) mumu1:ISS-0ddea134 qq_daily inline free Explore idle-chest claim while defeat-locked/disabled via hardened lower-pill explore_idle_chest_pill_green (8/8 TP, 0 FP) OR right-quadrant tutorial_hand_dr/dl occlusion fallback (qq_daily_explore_chest_tap_hand / explore_chest_tap_hand) -> btn_explore_claim_chest (0 combat taps), exit < & reopen Quick-Queue to sweep 仓库补给/丰盛的招待, plus 1-tick qq_daily_subscreen_settle guard; (2) mumu2:ISS-1e6f5d4b 4-factor zero-spend troop-ratio confirm handler (modal_march_troop_ratio_confirm_blue sim=96 + modal_march_troop_ratio_dont_remind_box) checks 今日不再提示！ then taps blue 出征 while all other confirm modals remain fail-closed orange 取消 with 1x pin-skip reopen & streak>=3 cross-slice world_gather unblock; (3) mumu1:ISS-94b1cce3 + mumu2:ISS-50716ee1 flaming completed checkmark v2 + 4 clock-immune high-tier pins + 1-tick intel_goto_view_settle + 3-tick intel_march_deploy_wait with immediate open-card dismissal (intel_reopen_after_no_deploy) + suppressWorldCardReentry anti-ping-pong + widened 58s/7.5rd intel_slice_budget_yield headroom for 720p cloud return; (4) exploration 60%->100% persisted arena_combat_active_until_ts + arena_live_combat_resume preempting explore_live_combat_resume + maxArenaNextBattleSliceSec=45 battle #2 yield; (5) one-shot wave56116_qq_intel_migrated_v2 clearing stale explore_chest_empty_until_ts, qq_daily & intel locks once; 79/79 suites 535/535 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -32,6 +32,12 @@
   },
   "anchors": {
     "modal_exit_game_cancel_orange": {
+      "bundled": true
+    },
+    "modal_march_troop_ratio_confirm_blue": {
+      "bundled": true
+    },
+    "modal_march_troop_ratio_dont_remind_box": {
       "bundled": true
     },
     "webview_customer_support_top": {
@@ -679,6 +685,9 @@
     "explore_idle_chest_full": {
       "bundled": true
     },
+    "explore_idle_chest_pill_green": {
+      "bundled": true
+    },
     "btn_explore_claim_chest": {
       "bundled": true
     },
@@ -1306,6 +1315,9 @@
     "intel_pin_completed_check": {
       "bundled": true
     },
+    "intel_pin_completed_check_v2": {
+      "bundled": true
+    },
     "intel_pin_green_tent": {
       "bundled": true
     },
@@ -1364,6 +1376,18 @@
       "bundled": true
     },
     "intel_pin_green_skull_16x9": {
+      "bundled": true
+    },
+    "intel_pin_gold_swords": {
+      "bundled": true
+    },
+    "intel_pin_blue_swords_v2": {
+      "bundled": true
+    },
+    "intel_pin_purple_tent": {
+      "bundled": true
+    },
+    "intel_pin_purple_skull_v2": {
       "bundled": true
     },
     "intel_battle_victory_banner": {
@@ -1640,7 +1664,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1796911364290,
+    "verifiedAt": 1797150337585,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1649,15 +1673,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1298413,
-      "uncompactedBytes": 2585103,
-      "savedBytes": 1286690,
-      "savedPct": 49.77,
-      "jsonPayloadBytes": 1299365,
+      "rawBytes": 1320263,
+      "uncompactedBytes": 2632904,
+      "savedBytes": 1312641,
+      "savedPct": 49.86,
+      "jsonPayloadBytes": 1321228,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 61.96,
+      "utilizationPct": 63,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1689,9 +1713,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261210_163200_0704",
-    "promotedAt": "2026-12-10T16:50:51.060Z",
-    "promotedBy": "l2-qa (c14dd785)",
-    "qaNotes": "Ops Wave 80 (v1.50.115) independent Full-Track cross-res L2 QA PASS: mumu2 720x1280 (mumu2_20261210_155609_1b75 2/2 70r/40a + mumu2_20261210_162524_f72d C1 live 900s comma-joined gatedReason=alliance_tech_donate_cooldown,march_queue_full + mumu2_20261210_163200_0704 2/2 74r/32a live Fix 1A guide_explore_hub_handoff->loop_exp_hub->loop_exp_deploy->defeat guideSynced=true & Cycle 2 autoloop_cooldowns_restored.qq_daily=350, 0 FP on btn_world_search_blue/hero_list_header, 0 issues, 20,483->20,483 diamonds, ISS-d58f2cde resolved, golden corpus qa_verified_6b0f59554b.png) & mumu1 1440x2560 (mumu1_20261210_164429_2089 2/2 59r/4a live one-shot wave56115_qq_daily_migrated clearing stale 1800s lock -> qq_daily_sweep 900s tier -> Cycle 2 autoloop_cooldowns_restored.qq_daily=814, 0 issues, 15,721->15,721 diamonds, ISS-d12dbb9e resolved, golden corpus qa_verified_c7b5a54296.png); 0 cash/diamond/speedup/alliance-coin spend, 534 anchors, 78/78 suites 520/520 scenarios PASS, 43/43 Dashboard parity."
+    "verifiedRunId": "mumu2_20261213_083611_f366",
+    "promotedAt": "2026-12-13T08:43:27.768Z",
+    "promotedBy": "l2-qa (cb92fb53)",
+    "qaNotes": "Wave 81 (v1.50.116) cross-resolution independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261213_082813_ffe5: 2/2, 0 issues, 3/3 S visits, qq_daily_explore_chest_tap_hand -> explore_chest_claimed -> qq_daily_handoff(hero), diamonds 18,063->18,063, ISS-0ddea134 & ISS-94b1cce3 resolved; + e4b0 live intel_pin_completed_check_v2 claim + single-tap intel_goto_view) & mumu2 720x1280 (mumu2_20261213_081450_fbd6: live march_troop_ratio_dont_remind_checked + march_troop_ratio_confirm_deploy -> real march deployed; mumu2_20261213_083611_f366: 2/2, 0 issues, 2/2 single-tap intel_goto_view -> Beast march deploy + Wave 81 intel_pin_gold_swords Adventure victory, 0 ping-pong, 0 STUCK_IN_EXIT_STATE, diamonds 22,091->22,091, ISS-50716ee1 resolved). 79/79 solo suites 535/535 scenarios PASS, 542 anchors, 1,320,263 B, 0 spend."
   }
 }

@@ -138,6 +138,9 @@ function M.createTracker(opts)
         marchDeployConfirmDismisses = 0,
         lastMarchConfirmDismissRound = -99,
         lastMarchConfirmAnchor = nil,
+        lastMarchDeployTapRound = -99,
+        lastMarchDeployAnchor = nil,
+        troopRatioDontRemindTappedRound = -99,
         sliceStartHits = tonumber(_G.GM_HIT_COUNT) or 0,
         _dismissSettleAnchor = nil,
         _dismissSettleRound = -1,
@@ -168,6 +171,10 @@ function M.createTracker(opts)
             tracker.lastX = px
             tracker.lastY = py
             tracker.streak = 1
+        end
+        if name == "btn_world_march_deploy_blue" or name == "btn_world_gather_deploy_blue" then
+            tracker.lastMarchDeployTapRound = tracker.totalRounds or 0
+            tracker.lastMarchDeployAnchor = name
         end
         tracker.noActionRounds = 0
     end
@@ -433,25 +440,78 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 r.sleep(850)
                 return true
             end
+            local triggerAnchor = tracker.lastName
+            local effectiveMarchAnchor = (triggerAnchor == "btn_world_march_deploy_blue"
+                or triggerAnchor == "btn_world_gather_deploy_blue")
+                and triggerAnchor
+                or ((tracker.lastMarchDeployAnchor == "btn_world_march_deploy_blue"
+                    or tracker.lastMarchDeployAnchor == "btn_world_gather_deploy_blue")
+                    and (curRound - (tracker.lastMarchDeployTapRound or -99)) <= 3
+                    and tracker.lastMarchDeployAnchor or nil)
+            -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-1e6f5d4b): Strict 4-factor ZERO-SPEND guard for the
+            -- troop-ratio warning modal (`此部队编队中的矛兵人数过少...` -> `[ ] 今日不再提示！` + LEFT orange `取消`
+            -- + RIGHT blue `出征`). Strictly requires: (1) recent march-deploy tap, (2) zero spend/diamond/get_more/cash_shop
+            -- anchor visible, (3) `modal_march_troop_ratio_confirm_blue` (`sim=96`) matched, AND (4) `[ ] 今日不再提示！`
+            -- checkbox matched now or checked within <=2 rounds! Any other confirm modal ALWAYS cancels via LEFT orange `取消`.
+            local hasDontRemindAnchor = opts.anchors.modal_march_troop_ratio_dont_remind_box
+                and r.exists("modal_march_troop_ratio_dont_remind_box", { quiet = true })
+            local dontRemindRecentlyChecked = curRound <= ((tracker.troopRatioDontRemindTappedRound or -99) + 2)
+            local hasTroopRatioConfirmBlue = (effectiveMarchAnchor ~= nil)
+                and (hasDontRemindAnchor or dontRemindRecentlyChecked)
+                and not (opts.anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+                and not (opts.anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+                and opts.anchors.modal_march_troop_ratio_confirm_blue
+                and r.exists("modal_march_troop_ratio_confirm_blue", { quiet = true })
+            if hasTroopRatioConfirmBlue then
+                if hasDontRemindAnchor
+                    and not dontRemindRecentlyChecked
+                    and r.tapAnchor("modal_march_troop_ratio_dont_remind_box", { quiet = true, afterMs = delay + 450 }) then
+                    tracker.troopRatioDontRemindTappedRound = curRound
+                    tracker.lastMarchDeployTapRound = curRound
+                    tracker.lastMarchDeployAnchor = effectiveMarchAnchor
+                    r.trace("march_troop_ratio_dont_remind_checked", {
+                        triggerAnchor = effectiveMarchAnchor,
+                    })
+                    tracker.noActionRounds = 0
+                    tracker.dialogueStreak = 0
+                    return true
+                end
+                if r.tapAnchor("modal_march_troop_ratio_confirm_blue", { quiet = true, afterMs = delay + 950 }) then
+                    tracker._exitDialogSettleRound = curRound
+                    tracker.troopRatioDontRemindTappedRound = -99
+                    tracker.lastMarchDeployTapRound = -99
+                    tracker.lastMarchDeployAnchor = nil
+                    tracker.marchDeployConfirmDismisses = 0
+                    tracker.lastMarchConfirmAnchor = nil
+                    r.trace("march_troop_ratio_confirm_deploy", {
+                        triggerAnchor = effectiveMarchAnchor,
+                    })
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.dialogueStreak = 0
+                    return true
+                end
+            end
             if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
                 tracker._exitDialogSettleRound = curRound
                 -- Wave 56.49 (ISS-52d06449) + Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36):
                 -- If this orange `取消` was popped right after tapping `btn_speedup_use_blue` (speedup overflow)
-                -- OR `btn_world_march_deploy_blue` / `btn_world_gather_deploy_blue` (e.g. low troop power /
-                -- insufficient troops warning), flag the corresponding counter so callers exit cleanly instead of
-                -- re-tapping in a period-2 loop! Strictly NEVER tap the right blue button (P0 zero-spend fail-closed).
-                local triggerAnchor = tracker.lastName
+                -- OR `btn_world_march_deploy_blue` / `btn_world_gather_deploy_blue` (unrecognized confirm warning),
+                -- flag the corresponding counter so callers exit cleanly instead of re-tapping in a period-2 loop!
+                -- Strictly NEVER tap an unverified right button (P0 zero-spend fail-closed).
                 if triggerAnchor == "btn_speedup_use_blue" then
                     tracker.speedupOverflowDismisses = (tracker.speedupOverflowDismisses or 0) + 1
-                elseif triggerAnchor == "btn_world_march_deploy_blue"
-                    or triggerAnchor == "btn_world_gather_deploy_blue" then
+                elseif effectiveMarchAnchor ~= nil then
                     tracker.marchDeployConfirmDismisses = (tracker.marchDeployConfirmDismisses or 0) + 1
                     tracker.lastMarchConfirmDismissRound = curRound
-                    tracker.lastMarchConfirmAnchor = triggerAnchor
+                    tracker.lastMarchConfirmAnchor = effectiveMarchAnchor
                 end
+                tracker.lastMarchDeployTapRound = -99
+                tracker.lastMarchDeployAnchor = nil
+                tracker.troopRatioDontRemindTappedRound = -99
                 r.trace("recovery", {
                     reason = "dismiss_exit_game_dialog",
-                    triggerAnchor = triggerAnchor,
+                    triggerAnchor = effectiveMarchAnchor or triggerAnchor,
                 })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -1230,7 +1290,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- Dismiss BOTH Arena Victory (`arena_result_vs_badge`) AND Defeat (`arena_result_defeat_vs_badge`) via safe
         -- bottom `点击任意位置退出` ONLY (strictly below orange `获得传说英雄` cash promo bar!). Defer to `mod_arena.lua`
         -- while `tracker.inArenaFlow == true` so `loop_arena_combat` leaves critical section cleanly and emits `arena_battle_done`.
-        if not tracker.inArenaFlow and onArenaResultScreen then
+        local arenaCombatResumeArmed = tracker.hasArenaCombatResume == true
+            and (tonumber(M.persistGet(r, "arena_combat_active_until_ts")) or 0) > os.time()
+        if not tracker.inArenaFlow and not arenaCombatResumeArmed and onArenaResultScreen then
             r.tap(720, 3085, { attach = "bottom", label = "arena_result_exit", afterMs = delay + 450 })
             r.trace("recovery", { reason = "dismiss_arena_result_overlay", outcome = arenaResultOutcome })
             tracker.arenaCombatWait = 0
