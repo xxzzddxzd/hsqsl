@@ -5713,7 +5713,7 @@ function M.register(rt, tracker, anchors, opts)
         -- Wave 56.44 (ISS-dd4c4502): Compute construction/upgrade sheet BEFORE `onHeroScreen` & `barracks_resume` so
         -- F9 new-building `建造里程碑` sheets (`btn_building_header_upgrade` / `btn_prereq_goto_blue` + blue `建造`)
         -- can NEVER be misclassified by `btn_hero_recruit_entry` or `btn_troop_train_blue`!
-        local onConstructionOrUpgradeSheet = checkCitySubscreen and (
+        local onConstructionOrUpgradeSheet = checkCitySubscreen and not onRegularEventsQuick and (
             nav.isConstructionSheet(r, anchors)
             or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
             or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
@@ -5760,7 +5760,7 @@ function M.register(rt, tracker, anchors, opts)
             and anchors.btn_research_start_blue
             and r.exists("btn_research_start_blue", { quiet = true })
         if not onWorldMapHud and not onVipScreen and not onBagScreen and not onHeroScreen and not onHeroDetailGetMore and not inBuildingDrawer
-            and not onExploreUiQuick and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
+            and not onRegularEventsQuick and not onExploreUiQuick and not onBarracksSubscreen and not onResearchModal and not tracker.needResourceRefill
             and allowFurnaceClimb and isReady("furnace")
             and anyExists(r, anchors, FURNACE_SUBSCREEN_ANCHORS, hasTopBackArrow) then
             return dispatchTo(r, "furnace_resume", sFurnaceClimb, "furnace", false)
@@ -6056,9 +6056,13 @@ function M.register(rt, tracker, anchors, opts)
         -- `btn_claim_green` / `btn_furnace_drawer_upgrade` hijack Exploration Hub/Battle, Hero, Bag, open Daily Missions modal,
         -- busy construction sheet, or active `construction_busy_until_ts` lock into `guide_resume`,
         -- and strictly honor `exploreDefeatLocked` so cross-slice restarts never re-enter unwinnable exploration stages!
+        -- Wave 56.120 (Ops Wave 85 / mumu2:ISS-39538ae1): Also exclude `onRegularEventsQuick` so `btn_build_bottom_v2`
+        -- false-matching `联盟争霸赛`'s bottom-center blue `报名` button at (350,1224) NEVER hijacks Regular Events
+        -- into `guide_resume` -> tapping `报名`!
         if (not onTeamSetup or tracker.inArenaFlow)
             and (not onExploreScreen or tracker.inArenaFlow)
             and not onArenaSubscreen
+            and not onRegularEventsQuick
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
             and not tracker.needResourceRefill
             and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")

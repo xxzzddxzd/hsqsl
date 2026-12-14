@@ -1,0 +1,545 @@
+{
+  "moduleId": "autoloop_wave85",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "alliance_championship_shop_cart_720p",
+      "panel": "ui_panel_alliance_championship",
+      "rect": [42, 792, 134, 892],
+      "states": ["loop_events_claim", "loop_events_exit", "autoloop_hub"],
+      "reason": "P0 Alliance Championship left shop cart (championship coin spend hazard)"
+    },
+    {
+      "name": "alliance_championship_bottom_register_btn_720p",
+      "panel": "ui_panel_alliance_championship",
+      "rect": [210, 1158, 510, 1252],
+      "states": ["loop_events_claim", "loop_events_exit", "autoloop_hub"],
+      "reason": "Alliance Championship bottom blue Register CTA (false-matched by btn_build_bottom_v2)"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave85_iss_39538ae1_alliance_championship_blocks_banner_recruit_reward_and_switches_tab_720p",
+      "description": "Ops Wave 85 exact repro (mumu2_20261214_013517_80d7 / ISS-39538ae1 #170, 720x1280): Regular Events claims 1 free reward on Tab 1 -> lands on scrolled 联盟争霸赛 (events_regular_title_3res @(162,38) + btn_top_left_back_arrow @(56,48) + FALSE-POSITIVE banner_recruit_reward @(366,246) + FALSE-POSITIVE btn_build_bottom_v2 @(350,1223) + event_tab_inactive_red_dot_16x9 @(649,113) for 无尽试炼) -> common_nav inSubscreen guard blocks banner_recruit_reward (0 taps!) -> loop_events_claim immediately switches to 无尽试炼 -> finishes cleanly (daily_events_done claimed=1) -> exits via < back arrow to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave85",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "maxIdleRounds": 10,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_events_enter", "loop_events_claim", "loop_events_exit"],
+      "expectContainsTrace": ["daily_event_claimed", "daily_event_switch_tab", "daily_events_done"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_events_done", "field": "claimed", "equals": 1 },
+        { "event": "daily_events_done", "field": "status", "equals": "event_claim_done" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "banner_recruit_reward" },
+        { "event": "action", "label": "btn_build_bottom_v2" },
+        { "event": "screen_stagnant" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xFF1E1F", "offsets": "5|40|0xD3E1FE,-34|30|0x52BD3D,0|20|0xE09D33,-23|10|0x87B5C0,5|0|0xFF1E1F,0|5|0xFF1E1F", "x": 689, "y": 121 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 },
+            { "mainColor": "0x1377E7", "offsets": "63|7|0xFFE3C3,16|14|0x873606,32|-7|0x8BB5FA,63|-21|0x336399,16|21|0xAD602D,16|-7|0xBED8FF", "x": 110, "y": 120 },
+            { "mainColor": "0x26B757", "offsets": "26|43|0xD6D6D6,-27|43|0x0D160F,106|-11|0x26B857,-107|-11|0x26B756,-107|75|0x25B756", "x": 579, "y": 692 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 },
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 366, "y": 246 },
+            { "mainColor": "0x4FA5FC", "offsets": "-199|-44|0x4FA5FC,199|-44|0x4FA5FC,0|-13|0x15181D,50|-31|0x31689F,-100|-25|0x4FA5FC,-50|-7|0x448FDC", "x": 350, "y": 1223 },
+            { "mainColor": "0xFF1E1F", "offsets": "-18|21|0x336399,13|-13|0x0D1C40,-5|-4|0xFF1E1F,0|-4|0xFF1E1F,0|-9|0xFF1E1F,4|-4|0xFF1E1F", "x": 649, "y": 113 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave85_iss_39538ae1_alliance_championship_empty_scan_clean_exit_720p",
+      "description": "Ops Wave 85 (ISS-39538ae1, 720x1280): Regular Events enters directly onto scrolled 联盟争霸赛 with banner_recruit_reward @(366,246), btn_build_bottom_v2 @(350,1223), and tutorial_hand_ul @(147,778) and NO free claims or remaining red-dot tabs -> 0 taps on banner_recruit_reward / btn_build_bottom_v2 / tutorial_hand_ul -> swipes tab bar once, completes empty scan (daily_events_done reason='no_claimable'), exits via < back arrow to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave85",
+          "maxCycles": 1,
+          "maxRounds": 22,
+          "maxIdleRounds": 10,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "loop_events_enter", "loop_events_claim", "loop_events_exit"],
+      "expectContainsTrace": ["daily_event_swipe_tabs", "daily_events_done", "events_empty_visit_backoff"],
+      "expectTraceFieldEquals": [
+        { "event": "daily_events_done", "field": "reason", "equals": "no_claimable" },
+        { "event": "daily_events_done", "field": "claimed", "equals": 0 }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "banner_recruit_reward" },
+        { "event": "action", "label": "btn_build_bottom_v2" },
+        { "event": "action", "label": "tutorial_hand_ul" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xFF1E1F", "offsets": "5|40|0xD3E1FE,-34|30|0x52BD3D,0|20|0xE09D33,-23|10|0x87B5C0,5|0|0xFF1E1F,0|5|0xFF1E1F", "x": 689, "y": 121 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 },
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 366, "y": 246 },
+            { "mainColor": "0x4FA5FC", "offsets": "-199|-44|0x4FA5FC,199|-44|0x4FA5FC,0|-13|0x15181D,50|-31|0x31689F,-100|-25|0x4FA5FC,-50|-7|0x448FDC", "x": 350, "y": 1223 },
+            { "mainColor": "0x9B6746", "offsets": "102|71|0xCEC3B6,162|14|0xDCD4C8,130|86|0xB6AA9F,162|77|0x000000,102|-36|0xB48E74,20|71|0x604034,-62|-71|0xBB9E8A,20|-71|0xB8957D,40|36|0x855135", "x": 147, "y": 778 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 },
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 366, "y": 246 },
+            { "mainColor": "0x4FA5FC", "offsets": "-199|-44|0x4FA5FC,199|-44|0x4FA5FC,0|-13|0x15181D,50|-31|0x31689F,-100|-25|0x4FA5FC,-50|-7|0x448FDC", "x": 350, "y": 1223 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave85_iss_39538ae1_genuine_hero_recruit_reward_with_back_arrow_dismisses_720p",
+      "description": "Ops Wave 85 non-regression (mumu2_20261209_032653_3185 R19 / qa_pass_e5bd7fc8d8.png, 720x1280): Genuine Hero Recruit reward screen retains bright top-left btn_top_left_back_arrow @(56,48) alongside banner_recruit_reward @(353,240) with NO inSubscreen/HUD/building-sheet anchors -> common_nav STILL dismisses banner_recruit_reward cleanly in 1 tap (proving hasTopBackArrow is deliberately NOT blocking genuine recruit rewards!) -> returns to hero_recruit_screen_marker -> exits via < back arrow to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave85",
+          "maxCycles": 1,
+          "maxRounds": 18,
+          "maxIdleRounds": 10,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub"],
+      "expectTraceFieldEquals": [
+        { "event": "action", "field": "label", "equals": "banner_recruit_reward" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "recruit_reward_banner_cap_yield" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 353, "y": 240 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x1671CF", "offsets": "132|-36|0xFFFFFF,-132|9|0x5FB0FD,66|-9|0xADD3FE,-66|36|0x679DE0,-66|-36|0x116ECD", "x": 115, "y": 633 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave85_iss_39538ae1_genuine_mail_claim_reward_popup_dismisses_16x9",
+      "description": "Ops Wave 85 non-regression (mumu1_20261209_110851_f5ee R17-19, 1440x2560): Mail Claim-All pops dimmed 奖励 overlay matching banner_recruit_reward @(740,607) (no subscreen header visible) -> common_nav dismisses banner_recruit_reward in 1 tap -> returns to mail_screen_header_16x9 -> exits via < back arrow to City HUD -> SUCC_EXIT!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave85",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "maxIdleRounds": 10,
+          "allowDaily": true,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 5,
+      "expectContainsState": ["autoloop_hub", "loop_mail_enter", "loop_mail_claim", "loop_mail_exit"],
+      "expectContainsTrace": ["daily_mail_claimed"],
+      "expectTraceFieldEquals": [
+        { "event": "action", "field": "label", "equals": "banner_recruit_reward" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "recruit_reward_banner_cap_yield" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0xCE3A46", "offsets": "-7|-8|0xE9636A,-37|37|0x7E9CCB,-37|52|0xE3E8F3,-28|52|0x587FBC", "x": 1376, "y": 2050 },
+            { "mainColor": "0x587FBC", "offsets": "37|-36|0xFEFEFE,-37|18|0xB7C3DB,-37|-36|0xD2D8E9,19|0|0x899FCA,37|36|0x587FBC", "x": 1320, "y": 2100 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x2C68A4", "offsets": "59|-10|0xFFFFFF,-58|31|0x6B9FD8,40|31|0x588ABF,-58|-41|0x6B9FD8,98|41|0x6B9FD8,59|0|0xC1CADE", "x": 1251, "y": 234 },
+            { "mainColor": "0x488EDD", "offsets": "-48|40|0xFFFFFF,0|49|0x3468A1,-39|10|0xC0CFDF,-48|20|0x85A0C1,-67|-19|0x4791DF", "x": 925, "y": 2453 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 740, "y": 607 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0x2C68A4", "offsets": "59|-10|0xFFFFFF,-58|31|0x6B9FD8,40|31|0x588ABF,-58|-41|0x6B9FD8,98|41|0x6B9FD8,59|0|0xC1CADE", "x": 1251, "y": 234 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave85_iss_39538ae1_autoloop_hub_on_alliance_championship_blocks_guide_resume_and_exits_720p",
+      "description": "Ops Wave 85 secondary hazard repro (720x1280): Slice wakes in autoloop_hub directly on scrolled 联盟争霸赛 (events_regular_title_3res + btn_top_left_back_arrow + banner_recruit_reward @(366,246) + btn_build_bottom_v2 @(350,1223) + tutorial_hand_ul @(147,778)) while events is cooling and guide/furnace are enabled -> onRegularEventsQuick blocks BOTH guide_resume (ZERO tap on 报名!) and furnace_resume, common_nav blocks banner_recruit_reward, and tryBackOrClose 3-res onRegularEventsSubscreen suppresses tutorial_hand_ul -> exits cleanly in 1 tap via btn_top_left_back_arrow to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave85",
+          "maxCycles": 1,
+          "maxRounds": 2,
+          "maxIdleRounds": 10,
+          "allowDaily": true,
+          "allowGuide": true,
+          "allowFurnaceClimb": true,
+          "allowQqDaily": false,
+          "allowChiefOrders": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "seedPersist": {
+            "al_cd_events": { "offsetFromNowSec": 1800 }
+          },
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 1,
+      "expectContainsState": ["autoloop_hub"],
+      "expectTraceFieldEquals": [
+        { "event": "recovery", "field": "reason", "equals": "exit_subscreen_back_arrow" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "action", "label": "banner_recruit_reward" },
+        { "event": "action", "label": "btn_build_bottom_v2" },
+        { "event": "action", "label": "tutorial_hand_ul" },
+        { "event": "autoloop_dispatch", "module": "guide_resume" },
+        { "event": "autoloop_dispatch", "module": "furnace_resume" }
+      ],
+      "expectMessageContains": "completed_budget_rounds",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x134370", "offsets": "-100|-23|0xFFFFFF,100|17|0xDBDBDB,50|12|0x102841,-50|23|0x154471,-75|0|0x113C66", "x": 162, "y": 38 },
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 366, "y": 246 },
+            { "mainColor": "0x4FA5FC", "offsets": "-199|-44|0x4FA5FC,199|-44|0x4FA5FC,0|-13|0x15181D,50|-31|0x31689F,-100|-25|0x4FA5FC,-50|-7|0x448FDC", "x": 350, "y": 1223 },
+            { "mainColor": "0x9B6746", "offsets": "102|71|0xCEC3B6,162|14|0xDCD4C8,130|86|0xB6AA9F,162|77|0x000000,102|-36|0xB48E74,20|71|0x604034,-62|-71|0xBB9E8A,20|-71|0xB8957D,40|36|0x855135", "x": 147, "y": 778 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave85_iss_39538ae1_unknown_blue_banner_caps_at_3_taps_and_yields_to_back_720p",
+      "description": "Ops Wave 85 defense-in-depth breaker (720x1280): An unrecognized future screen (NOT in inSubscreen!) displays btn_top_left_back_arrow @(56,48) + a sticky banner_recruit_reward @(366,246) that persists across 3 taps -> common_nav caps consecutive banner_recruit_reward taps at 3 (strictly < stagnantWarnActions=4!), emits recruit_reward_banner_cap_yield { streak=3 } on tick 4, and yields to tryBackOrClose which exits cleanly via btn_top_left_back_arrow to City HUD -> SUCC_EXIT (ZERO MID_CYCLE_STAGNATION)!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave85",
+          "maxCycles": 1,
+          "maxRounds": 18,
+          "maxIdleRounds": 10,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": ["recruit_reward_banner_cap_yield"],
+      "expectTraceFieldEquals": [
+        { "event": "recruit_reward_banner_cap_yield", "field": "streak", "equals": 3 },
+        { "event": "recovery", "field": "reason", "equals": "exit_subscreen_back_arrow" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "advanceAfterTaps": 4,
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x40A7DF", "offsets": "75|28|0xA0E8FF,-30|14|0x6BC4F1,30|49|0x3794CC,45|0|0x55B3E5,-45|49|0x42A1D8,15|21|0x82E2FF", "x": 366, "y": 246 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -11,14 +11,14 @@
 ├── 自循环.lua                         # 顶层主入口（与 drafts/whiteout-autoloop/自循环.lua 字节一致）
 ├── modules/whiteout/                  # 35 个共享业务与基础模块（Lua 5.2.4）
 │   ├── common_anchors.lua             # 544 个无损 projection 多点色锚点（显式 capture + 9 区域 attach + strictRegion，0% 误触发；Wave 56.119 Ops Wave 84 / `mumu2:ISS-a503dc90`：为 `btn_welcome_survivors_blue` 补齐显式 `capture={1440,3200}` + `strictRegion=true`/`minScore=0.95`/`fallback=false` 并新增无损 720p 2 排 `幸存者抵达` 蓝钮 `btn_welcome_survivors_blue_720p`（`attach="center"`, `strictRegion=true`, 0% FP）；叠加 Wave 56.118 `march_low_win_chance_red` 与 7 枚 `intel_pin_*` `y2=2360` 封顶）
-│   ├── common_nav.lua                 # 全局打断与通用返回/导航（Wave 56.117 Ops Wave 82 / `mumu1_20261213_082813_ffe5` R48：为 `intel_battle_victory_banner` 全局打断补齐 `onCityOrWorldHud`/`hasBottomNavHud`/`hasCityBtn`/`hasWorldBtn`/`hasTopBackArrow`/`inSubscreen`/`onHeroDetail`/`onBuildingSheet` 排斥守卫（0 新增局部变量），根除 16:9 主城厨房屋顶 `(759,935)` 误判点底栏并完整保留真实暗幕胜利退屏；叠加 Wave 56.116 4 因子零消费兵种配比确认窗勾选 `今日不再提示！` + 蓝 `出征` 与跨切片竞技场战后结果屏让行）
+│   ├── common_nav.lua                 # 全局打断与通用返回/导航（Wave 56.120 Ops Wave 85 / `mumu2:ISS-39538ae1` `#170`：为 `prompt_recruit_tap_exit`/`banner_recruit_reward` 补齐 `not inSubscreen`/`onCityOrWorldHud`/`hasBottomNavHud`/`onHeroDetail`/`onBuildingSheet`/`hasHighModalX` 排斥守卫（刻意保留带 `<` 的三端英雄招募奖励页与暗幕邮件/任务奖幅兼容）及 `<3` 连击熔断 `recruit_reward_banner_cap_yield`，统一三端 `onRegularEvents`/`inSubscreen`/`isVipScreen`/`tryBackOrClose` 常规活动检测并在 `onBuildingSheet` 前置 `not inSubscreen`，根除 `联盟争霸赛` 8 连击停滞与规则书手势/蓝 `报名` 误探测；叠加 Wave 56.117 `intel_battle_victory_banner` 主城排斥守卫）
 │   ├── shared_queue.lua               # S5 左侧快捷队列三标签状态感知与安全跳转原语（Wave 56.114 Ops Wave 79 / `mumu1:ISS-275cc162`：`readDailySnapshot` 判定 `snap.arena` 前交叉校验同行（`<=95*sy`）无 `quick_queue_daily_alliance_icon_v4/v3/v2/v1`，彻底防滑上 `联盟捐献` 误撞竞技场；叠加 Wave 56.92 同行校验与 Wave 56.86 `classifyBuilder1State`）
 │   ├── shared_formation.lua           # S6 通用英雄与兵种编队共享原语（Wave 56.106：`exitFormation` 接入 `nav.isArenaChallengeList`）
 │   ├── shared_march.lua               # S7 通用野外行军、免费体力与集结派兵共享原语（Wave 56.103 Ops Wave 68：`isWildernessLocked` 尊重 `tracker.wildernessUnlockedConfirmed` 并在野外/搜索/编队界面自动登记已解锁；叠加 Wave 56.98 确认弹窗退回 `"confirm_blocked"`）
 │   ├── shared_accel.lua               # S8 通用免费加速弹窗安全加速器共享原语
 │   ├── shared_event_claim.lua         # S9 通用活动红点与免费领奖原语（Wave 56.86 在 `isEventHubScreen` 接入三端页签无关标题 `events_regular_title_3res` 并显式排除 `探险竞技场` 等非活动子屏，根治 720p/16:9 横滑后 Tab-1 `日历` 离屏导致的活动中心脱识；含 Wave 56.82 比例横滑与 Wave 56.77 P0 付费盾）
 │   ├── shared_shop.lua                # S10 零氪商店安全买手与免费刷新共享原语（Wave 56.92 `ISS-542a9079`：`isCurrencyHazardPresent` 对正白名单联盟币确认窗 `alliance_shop_confirm_header`+`btn_alliance_shop_buy_coin` 放行 `btn_diamond_instant_yellow` 移交 `verifySlotCurrency`+`r.canSpend` 判裁，并新增 `state.selectCounts` 永禁二周期 `REPEATING_ACTION_LOOP`）
-│   ├── mod_autoloop.lua               # 「自循环」感知调度器（Wave 56.119 Ops Wave 84 / `SUB100_OPT::hero` + `SUB100_OPT::events`：0 新增闭包局部变量，① 收紧 `hero` 晚切片默认预算 `60s/8rd→44s/12rd`（留足 `>=28s` 裕量避免零巡检让行）并在 `autoloop_standby_wake` 拦截 `hero_skills_empty_until_ts` + `not isReady("hero_recruit")` 期的早醒风暴（保留常规 Priority 2c2 调度与招募就绪唤醒）；② 收紧 `events` 晚切片默认预算 `62s/7rd→50s/10rd`（留足 `>=22s` 裕量提前延后下切片）；叠加 Wave 56.118 不可胜情报锁与 `alliance` Priority 1b1c 提权；支持 `rt.getSoloModule()` 82 大离线回归单测套件 559 场景 100% 全绿）
+│   ├── mod_autoloop.lua               # 「自循环」感知调度器（Wave 56.120 Ops Wave 85 / `mumu2:ISS-39538ae1`：0 新增闭包局部变量，在 `onConstructionOrUpgradeSheet`/`furnace_resume`/`guide_resume` 排除 `onRegularEventsQuick`，杜绝 `联盟争霸赛` 底部蓝 `报名` 钮误命中 `btn_build_bottom_v2` 劫持跨切片唤醒；叠加 Wave 56.119 `hero` `44s/12rd` + `events` `50s/10rd` 晚切片与待机早醒拦截；支持 `rt.getSoloModule()` 83 大离线回归单测套件 565 场景 100% 全绿）
 │   ├── mod_alliance.lua               # M_alliance 独立联盟中心、领地仓库与无盟自动申盟模块（Wave 56.118 Ops Wave 83 / `mumu2:ISS-179dad76`：`hasAnyDueSubflow` 新增主城浮动绿色握手互助气泡 `btn_city_embassy_help_bubble`（返回 `"hud_help_bubble"`），解决 720p 浮动互助/宝箱气泡物理遮挡 `signal_hud_alliance_red` 导致的漏判；叠加 Wave 56.110 打断回弹重试、Wave 56.103 阶梯退避与 Wave 56.99 非死锁关窗）
 │   ├── mod_gather.lua                 # M_gather 独立野外采集与打野模块（Wave 56.107 Ops Wave 72：`recordQueueFullBackoff` 在 `base>=600` 升级至 `{1.5,3.0,4.5,6.0}` 上限 `3600s`（`900→1800→2700→3600s`，`base<600` 保持不变）；叠加 Wave 56.106 慢云雾 `maxEnterTicks 7→12` 与 `sExit→sEnter` 单次恢复）
 │   ├── mod_hero_equip.lua             # M_hero Lv.15+ 英雄装备（`快速穿戴`/`专属装备激活`/免费经验强化，严禁 `一键脱下` 与 `前往获取`，完整兼容 Lv.<15 `equip_tab_padlock_lv15` 6h 退避）与特训营共鸣模块（Wave 56.52 + Wave 56.65 `ISS-bc51e6f5`）
@@ -52,7 +52,7 @@
 │   ├── whiteout-exploration/          # 探险
 │   └── whiteout-hero/                 # 英雄养成
 └── packages/                          # 开箱即用的单文件自包含 Skill Packages（已内嵌 gmRuntime v2.6.0 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY` + 全部模块）
-    ├── whiteout-autoloop/             # v1.50.119 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.119 / Ops Wave 84 / `mumu2:ISS-a503dc90` + `SUB100_OPT::hero` + `SUB100_OPT::events`：① 修复 `loop_survivors_arrive` 死计数器超时、补齐 1 拍稳帧 + 2 次吞点重试（0 重复计数）+ 有界退窗，并新增无损 720p `btn_welcome_survivors_blue_720p` 与校准横幅中点 `dy=+1546*s`；② 收紧 `hero` 晚切片预算 `60s/8rd→44s/12rd`、拦截 `hero_skills_empty_until_ts`+招募冷却期的待机早醒风暴、跳过共鸣翻页冗余 `hero_detail_fade_settle` 并居中 `hero_return_attr_tab` 至 `x=260`；③ 收紧 `events` 晚切片预算 `62s/7rd→50s/10rd`；544 锚点，82/82 套件 559/559 场景全绿，43/43 独立模块覆盖，`crossSliceGlobalCount = 0`, `undefinedGlobalReadCount = 0`）
+    ├── whiteout-autoloop/             # v1.50.120 — 主力「自循环」自包含脚本（script.lua + manifest.json，Wave 56.120 / Ops Wave 85 / `mumu2:ISS-39538ae1` `#170`：① 为 `prompt_recruit_tap_exit`/`banner_recruit_reward` 全局打断补齐 `not inSubscreen`/`onCityOrWorldHud`/`hasBottomNavHud`/`onHeroDetail`/`onBuildingSheet`/`hasHighModalX` 排斥守卫（刻意保留三端带 `<` 英雄招募奖励页与暗幕邮件/任务奖幅兼容）及 `<3` 连击熔断 `recruit_reward_banner_cap_yield`，根除 `常规活动 → 联盟争霸赛` 蓝色横幅 8 连击停滞；② 统一三端 `onRegularEvents`/`inSubscreen`/`isVipScreen`/`tryBackOrClose` 常规活动检测、`onBuildingSheet` 前置 `not inSubscreen`，并在 `mod_autoloop.lua` `onConstructionOrUpgradeSheet`/`furnace_resume`/`guide_resume` 排除 `onRegularEventsQuick` 杜绝误点 `报名` 与规则书手势震荡；544 锚点，83/83 套件 565/565 场景全绿，43/43 独立模块覆盖，`crossSliceGlobalCount = 0`, `undefinedGlobalReadCount = 0`）
     ├── whiteout-auto-guide/           # v2.52.36 — 引导/升炉自包含脚本
     ├── whiteout-daily/                # v1.49.36 — 日常清扫自包含脚本
     ├── whiteout-exploration/          # v1.12.36 — 探险自包含脚本
@@ -64,7 +64,7 @@
 
 直接将自包含脚本下发至 Android **`gmEngine`（v1.2.6+ / 1.4.0 Clean-VM Ready）** 运行即可，无需外部依赖文件：
 
-- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.119`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
+- 主力自循环脚本：[packages/whiteout-autoloop/script.lua](packages/whiteout-autoloop/script.lua)（`v1.50.120`，内嵌 `gmRuntime v2.6.0` + Wave 60 `ESC-65` 全量付费栏护盾 + `_G.GM_ECONOMY_POLICY` + `_G.GM_MODULE_POLICY`）
 - 也可在 gmIDEv2 中通过 `skill_build_package` 对 `自循环.lua` 与 `modules/whiteout/*.lua` 重新打包。
 
 ## 核心工程特性

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.119（Wave 56.119 Ops Wave 84 / mumu2:ISS-a503dc90 STATE_IDLE_TIMEOUT::loop_survivors_arrive::btn_welcome_survivors_blue + SUB100_OPT::hero + SUB100_OPT::events：① 修复 loop_survivors_arrive 在 modal_survivor_arrive_banner 持续时每拍重置 arriveWaitTicks=0 导致的 18 轮死循环超时，独立追踪 arriveModalTicks/arriveAcceptRetries、新增 1 拍 survivors_arrive_settle 稳帧与最多 2 次吞点重试（0 重复计数）及 arriveModalTicks>=5 有界退窗，加固 btn_welcome_survivors_blue 显式 capture={1440,3200}+strictRegion、新增无损 720p btn_welcome_survivors_blue_720p 并校准唯一横幅相对中点 dy=+1546*s；② 收紧 hero 晚切片默认预算 60s/8rd→44s/12rd，在 autoloop_standby_wake 拦截 hero_skills_empty_until_ts+招募冷却期的早醒风暴，在 sDetail 翻页或控件已可见时跳过冗余 hero_detail_fade_settle 并居中 hero_return_attr_tab 至 x=260；③ 收紧 events 晚切片默认预算 62s/7rd→50s/10rd；544 锚点、82/82 套件 559/559 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
-  "version": "1.50.119",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.120（Wave 56.120 Ops Wave 85 / mumu2:ISS-39538ae1 #170 MID_CYCLE_STAGNATION::loop_events_claim::banner_recruit_reward：① 为 installGlobalInterrupts 中 prompt_recruit_tap_exit/banner_recruit_reward 补齐 not inSubscreen/onCityOrWorldHud/hasBottomNavHud/onHeroDetail/onBuildingSheet/hasHighModalX 排斥守卫（刻意不加 not hasTopBackArrow 保留三端带 < 真实英雄招募奖励页与暗幕邮件/任务一键领取奖幅 1 击秒退），并增设 tracker.recruitRewardTapStreak < 3 连续熔断（recruit_reward_banner_cap_yield）根除常规活动联盟争霸赛蓝横幅 8 连击停滞；② 统一三端 onRegularEvents/inSubscreen/isVipScreen/tryBackOrClose 常规活动检测、onBuildingSheet 前置 not inSubscreen 消除联盟争霸赛蓝报名钮 btn_build_bottom_v2 无效探测，并在 mod_autoloop.lua onConstructionOrUpgradeSheet/furnace_resume/guide_resume 排除 onRegularEventsQuick 杜绝跨切片唤醒误点报名与规则书手势震荡；544 锚点、83/83 套件 565/565 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
+  "version": "1.50.120",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.119（Wave 56.119 Ops Wave 84 candidate：mumu2:ISS-a503dc90 幸存者抵达死循环/吞点重试/720p无损锚点 + SUB100_OPT::hero 44s晚切片/待机早醒拦截/翻页去稳帧 + SUB100_OPT::events 50s晚切片，544 锚点，82/82 套件 559/559 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 84 (v1.50.119): (1) mumu2:ISS-a503dc90 fix mod_city_ops.lua sArrive dead-counter infinite loop by tracking arriveModalTicks & arriveAcceptRetries separately from arriveWaitTicks, absorbing 1 survivors_arrive_settle tick + up to 2 swallowed-tap retries without double-counting summary/survivors_arrival_accepted, and bounded escape to sExit at arriveModalTicks>=5; harden btn_welcome_survivors_blue with explicit capture={1440,3200}/strictRegion, add lossless 720p btn_welcome_survivors_blue_720p (0% FP), and calibrate banner-relative center dy=+1546*s; (2) SUB100_OPT::hero tighten maxSliceHeroSec 60->44 / minNeedRounds 8->12, guard autoloop_standby_wake hero wake when hero_skills_empty_until_ts & hero_recruit are cooling, skip hero_detail_fade_settle on browsed/rendered Hero Detail (max 1 tick on initial open without chrome), and center hero_return_attr_tab at x=260; (3) SUB100_OPT::events tighten maxSliceEventsSec 62->50 / minNeedRounds 7->10; 82/82 suites 559/559 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.120（Wave 56.120 Ops Wave 85 candidate：mumu2:ISS-39538ae1 #170 联盟争霸赛 banner_recruit_reward 子屏排斥守卫与 3 击熔断 + 三端常规活动检测对齐与 btn_build_bottom_v2/tutorial_hand_ul 隔离，544 锚点，83/83 套件 565/565 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 85 (v1.50.120): (1) mumu2:ISS-39538ae1 #170 guard prompt_recruit_tap_exit & banner_recruit_reward in common_nav.lua installGlobalInterrupts with not inSubscreen and not onCityOrWorldHud and not hasBottomNavHud and not onHeroDetail and not onBuildingSheet and not hasHighModalX (deliberately keeping hasTopBackArrow allowed so genuine 3-res Hero Recruit reward screens & dimmed Mail/Missions claim-all popups still dismiss in 1 tap) plus bounded consecutive-tap cap (tracker.recruitRewardTapStreak < 3 -> recruit_reward_banner_cap_yield); (2) unify 3-res Regular Events detection across onRegularEvents/inSubscreen/isVipScreen/tryBackOrClose, short-circuit onBuildingSheet on not inSubscreen, and exclude onRegularEventsQuick from onConstructionOrUpgradeSheet/furnace_resume/guide_resume in mod_autoloop.lua; 83/83 suites 565/565 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1670,7 +1670,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797208130399,
+    "verifiedAt": 1797213195922,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1679,15 +1679,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1332499,
-      "uncompactedBytes": 2659168,
-      "savedBytes": 1326669,
-      "savedPct": 49.89,
-      "jsonPayloadBytes": 1333470,
+      "rawBytes": 1333932,
+      "uncompactedBytes": 2662396,
+      "savedBytes": 1328464,
+      "savedPct": 49.9,
+      "jsonPayloadBytes": 1334904,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 63.58,
+      "utilizationPct": 63.65,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1719,9 +1719,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261214_003643_3fcc",
-    "promotedAt": "2026-12-14T00:42:36.980Z",
+    "verifiedRunId": "mumu2_20261214_015615_d1a7",
+    "promotedAt": "2026-12-14T02:08:14.217Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 84 v1.50.119 verified live on mumu2 (2/2 cycles PASS, 0 issues, ISS-a503dc90 reproduced and resolved, +108 diamonds 24363->24471, 0 spend/0 speedup/0 alliance-coin, 82/82 offline suites 559/559 scenarios 100%)."
+    "qaNotes": "Ops Wave 85 v1.50.120 independent L2 QA PASS on mumu2 720x1280: primary run mumu2_20261214_015615_d1a7 (2/2 cycles, 62r/46a, 0 issues, started live on stuck Alliance Championship screen and exited in 1 tap with 0 banner_recruit_reward/btn_build_bottom_v2/tutorial_hand_ul FPs, troopsTrained=1, qqDailyClaims=2, diamonds 25341->25361 +20) + supplemental run mumu2_20261214_020058_9a95 (1/1 cycle, 33r/21a, 0 issues, survivorsAssigned=2, missionsClaimed=1, diamonds 25361->25361); 0 cash/diamond/speedup/alliance-coin spend, ISS-39538ae1 resolved, 83/83 offline suites 565/565 scenarios 100%, nodesBelow100=0."
   }
 }

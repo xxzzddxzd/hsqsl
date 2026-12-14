@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.119",
-  "previousVersion": "1.50.118",
-  "verifiedRunId": "mumu2_20261214_003643_3fcc",
+  "promotedVersion": "1.50.120",
+  "previousVersion": "1.50.119",
+  "verifiedRunId": "mumu2_20261214_015615_d1a7",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 84 v1.50.119 verified live on mumu2 (2/2 cycles PASS, 0 issues, ISS-a503dc90 reproduced and resolved, +108 diamonds 24363->24471, 0 spend/0 speedup/0 alliance-coin, 82/82 offline suites 559/559 scenarios 100%).",
-  "promotedAt": "2026-12-14T00:42:36.980Z",
+  "qaNotes": "Ops Wave 85 v1.50.120 independent L2 QA PASS on mumu2 720x1280: primary run mumu2_20261214_015615_d1a7 (2/2 cycles, 62r/46a, 0 issues, started live on stuck Alliance Championship screen and exited in 1 tap with 0 banner_recruit_reward/btn_build_bottom_v2/tutorial_hand_ul FPs, troopsTrained=1, qqDailyClaims=2, diamonds 25341->25361 +20) + supplemental run mumu2_20261214_020058_9a95 (1/1 cycle, 33r/21a, 0 issues, survivorsAssigned=2, missionsClaimed=1, diamonds 25361->25361); 0 cash/diamond/speedup/alliance-coin spend, ISS-39538ae1 resolved, 83/83 offline suites 565/565 scenarios 100%, nodesBelow100=0.",
+  "promotedAt": "2026-12-14T02:08:14.217Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.100",
-      "previousVersion": "1.50.99",
-      "verifiedRunId": "mumu1_20261209_185559_8de3",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 65 v1.50.100 dual-res independent QA PASS: mumu2 720p (mumu2_20261209_181828_0592: 100% eff 4/4 S, P0 radial fix verified on p0_hazard_fp_1f16a02090.png, 0 spend 19,155) + mumu1 16:9 (mumu1_20261209_185559_8de3: 2x live busy-radial instant_lightning detection + safe dismiss, intel streak=1 600s, 31r clean standby, 0 FPs, 0 spend 15,402) + phone 20:9 reconnect verified (physical Wi-Fi outage isolated).",
-      "promotedAt": "2026-12-09T19:01:47.824Z"
-    },
     {
       "action": "promote",
       "version": "1.50.101",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 84 v1.50.119 verified live on mumu2 (2/2 cycles PASS, 0 issues, ISS-a503dc90 reproduced and resolved, +108 diamonds 24363->24471, 0 spend/0 speedup/0 alliance-coin, 82/82 offline suites 559/559 scenarios 100%).",
       "promotedAt": "2026-12-14T00:42:36.980Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.120",
+      "previousVersion": "1.50.119",
+      "verifiedRunId": "mumu2_20261214_015615_d1a7",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 85 v1.50.120 independent L2 QA PASS on mumu2 720x1280: primary run mumu2_20261214_015615_d1a7 (2/2 cycles, 62r/46a, 0 issues, started live on stuck Alliance Championship screen and exited in 1 tap with 0 banner_recruit_reward/btn_build_bottom_v2/tutorial_hand_ul FPs, troopsTrained=1, qqDailyClaims=2, diamonds 25341->25361 +20) + supplemental run mumu2_20261214_020058_9a95 (1/1 cycle, 33r/21a, 0 issues, survivorsAssigned=2, missionsClaimed=1, diamonds 25361->25361); 0 cash/diamond/speedup/alliance-coin spend, ISS-39538ae1 resolved, 83/83 offline suites 565/565 scenarios 100%, nodesBelow100=0.",
+      "promotedAt": "2026-12-14T02:08:14.217Z"
     }
   ]
 }

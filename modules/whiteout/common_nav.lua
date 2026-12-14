@@ -135,6 +135,8 @@ function M.createTracker(opts)
         lastNetworkReconnectTs = nil,
         reconnectTapsInSlice = 0,
         lastInterruptActionRound = 0,
+        recruitRewardTapStreak = 0,
+        recruitRewardCapTraced = false,
         marchDeployConfirmDismisses = 0,
         lastMarchConfirmDismissRound = -99,
         lastMarchConfirmAnchor = nil,
@@ -214,6 +216,8 @@ local function clearDismissGuards(tracker)
     tracker._qqCloseTries = 0
     tracker._qqSubscreenEscapeUsed = false
     tracker._closeXStreak = 0
+    tracker.recruitRewardTapStreak = 0
+    tracker.recruitRewardCapTraced = false
 end
 
 -- Wave 56.16: Post-tap 1-round settle guard + deterministic Android hardware `r.key("back")` escalation for modal close-X anchors.
@@ -793,10 +797,12 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.hero_equip_wear_list_popup_marker and r.exists("hero_equip_wear_list_popup_marker", { quiet = true }))
         )
         -- Strictly zero-diamond guard: dismiss `雇佣队列` (2nd builder paid/1000-diamond offer) immediately!
-        -- Wave 54 (Gap #13): Real `雇佣队列` is a dimmed overlay modal and NEVER coexists with `<` back arrow or Regular Events (`常规活动`).
-        local onRegularEvents = opts.anchors and (
+        -- Wave 54 (Gap #13) + Wave 56.120 (Ops Wave 85 / ISS-39538ae1): Real `雇佣队列` is a dimmed overlay modal
+        -- and NEVER coexists with `<` back arrow or Regular Events (`常规活动` across 20:9, 16:9/720p, and scrolled tabs!).
+        local onRegularEvents = (not onCityOrWorldHud) and opts.anchors and (
             (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
             or (opts.anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
+            or (opts.anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
         )
         if not hasTopBackArrow and not onRegularEvents and not onTrialsPopup then
             local dismissedHire, hireVia = tapHeaderOrMatchedCloseX("modal_hire_builder_queue", delay + 300)
@@ -926,7 +932,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         local onArenaChallengeList = opts.anchors and M.isArenaChallengeList(r, opts.anchors) or false
         local onArenaResultScreen, arenaResultOutcome = M.isArenaResultScreen(r, opts.anchors)
         local inSubscreen = opts.anchors and (
-            (not onCityOrWorldHudNow and (
+            onRegularEvents
+            or (not onCityOrWorldHudNow and (
                 M.isVipScreen(r, opts.anchors)
                 or M.isBagScreen(r, opts.anchors)
                 or (opts.anchors.research_screen_marker and r.exists("research_screen_marker", { quiet = true }))
@@ -961,6 +968,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_alliance_shop_tile and r.exists("btn_alliance_shop_tile", { quiet = true }))
             or (opts.anchors.alliance_shop_confirm_header and r.exists("alliance_shop_confirm_header", { quiet = true }))
             or (opts.anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+            or (opts.anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
             or (opts.anchors.harvest_feast_screen_header and r.exists("harvest_feast_screen_header", { quiet = true }))
             or (opts.anchors.login_gifts_free_header and r.exists("login_gifts_free_header", { quiet = true }))
             or (opts.anchors.btn_alliance_tech_donate_blue and r.exists("btn_alliance_tech_donate_blue", { quiet = true }))
@@ -991,7 +999,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         if onHeroDetail then
             inSubscreen = true
         end
-        local onBuildingSheet = not hasBottomNavHud and not onHeroDetail and opts.anchors and (
+        local onBuildingSheet = not inSubscreen and not hasBottomNavHud and not onHeroDetail and opts.anchors and (
             hasFurnitureDrawerUi
             or (opts.anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
             or (not hasFurnitureDrawerUi and opts.anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
@@ -1150,13 +1158,45 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        if r.tapAnchor("prompt_recruit_tap_exit", { afterMs = delay + 350 })
-            or r.tapAnchor("banner_recruit_reward", { afterMs = delay + 350 }) then
-            tracker.lastInterruptActionRound = tracker.totalRounds or 0
-            tracker.resetStreak()
-            tracker.noActionRounds = 0
-            tracker.dialogueStreak = 0
-            return true
+        -- Wave 56.120 (Ops Wave 85 / mumu2:ISS-39538ae1 #170): Fullscreen recruit/claim reward overlays
+        -- (`prompt_recruit_tap_exit` / `banner_recruit_reward`) NEVER coexist with active subscreens (e.g. Regular
+        -- Events `联盟争霸赛` blue banner matching `banner_recruit_reward` at (367,247) while `events_regular_title_3res`
+        -- is visible), bright City/World HUD, Hero Detail, Building Sheets, or high-X modals.
+        -- Deliberately omits `not hasTopBackArrow` so genuine Hero Recruit reward screens (which keep a bright top-left
+        -- `<` arrow across all 3 devices) still dismiss cleanly. Also enforces a bounded consecutive-tap cap (`< 3`,
+        -- strictly below gmRuntime's `stagnantWarnActions = 4`) as defense-in-depth against unknown blue banners.
+        if not inSubscreen and not onCityOrWorldHud and not hasBottomNavHud
+            and not onHeroDetail and not onBuildingSheet and not hasHighModalX then
+            if (tracker.recruitRewardTapStreak or 0) < 3 then
+                if r.tapAnchor("prompt_recruit_tap_exit", { afterMs = delay + 350 })
+                    or r.tapAnchor("banner_recruit_reward", { afterMs = delay + 350 }) then
+                    tracker.recruitRewardTapStreak = (tracker.recruitRewardTapStreak or 0) + 1
+                    tracker.recruitRewardCapTraced = false
+                    tracker.lastInterruptActionRound = tracker.totalRounds or 0
+                    tracker.resetStreak()
+                    tracker.noActionRounds = 0
+                    tracker.dialogueStreak = 0
+                    return true
+                else
+                    tracker.recruitRewardTapStreak = 0
+                    tracker.recruitRewardCapTraced = false
+                end
+            elseif r.exists("prompt_recruit_tap_exit", { quiet = true })
+                or r.exists("banner_recruit_reward", { quiet = true }) then
+                if not tracker.recruitRewardCapTraced then
+                    tracker.recruitRewardCapTraced = true
+                    r.trace("recruit_reward_banner_cap_yield", {
+                        streak = tracker.recruitRewardTapStreak,
+                        state = curStateName,
+                    })
+                end
+            else
+                tracker.recruitRewardTapStreak = 0
+                tracker.recruitRewardCapTraced = false
+            end
+        else
+            tracker.recruitRewardTapStreak = 0
+            tracker.recruitRewardCapTraced = false
         end
         if r.tapAnchor("popup_app_rating", { afterMs = delay + 250 }) then
             r.trace("recovery", { reason = "dismiss_app_rating_popup" })
@@ -2118,7 +2158,8 @@ function M.isVipScreen(r, anchors)
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
         or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-        or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true })) then
+        or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+        or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true })) then
         return false
     end
     return r.exists("vip_screen_header", { quiet = true })
@@ -2982,19 +3023,24 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.noActionRounds = 0
         return true
     end
-    -- Wave 56.6 (ISS-f7188aa2 + ISS-8e5eccc5): Try `btn_top_left_back_arrow` FIRST on normal subscreens (and ALWAYS
-    -- on `常规活动` `events_regular_screen_header`, where `tutorial_hand_ul` points at the optional `联盟争霸赛` rules book
-    -- and previously caused period-2 oscillation between rules-book tap and back-arrow!).
+    -- Wave 56.6 (ISS-f7188aa2 + ISS-8e5eccc5) + Wave 56.120 (Ops Wave 85 / ISS-39538ae1): Try `btn_top_left_back_arrow`
+    -- FIRST on normal subscreens and ALWAYS on `常规活动` across all 3 resolutions & scrolled tab states
+    -- (`events_regular_screen_header` / `_16x9` / `events_regular_title_3res`, strictly excluding Arena so 720p Arena
+    -- forced tutorial hands keep unblocking), where `tutorial_hand_ul` points at the optional `联盟争霸赛` rules book
+    -- and previously caused period-2 oscillation between rules-book tap and back-arrow!
     -- ONLY fall back to `tryTapSubscreenTutorialHand` (bounded < 2 tries) AFTER `btn_top_left_back_arrow` proves inert
     -- (e.g. spotlight-masked `民意信箱`), so both normal subscreen exit and forced-tutorial unblock work with zero oscillation!
-    local onRegularEventsSubscreen = (not onCityOrWorldHud) and anchors and anchors.events_regular_screen_header
-        and r.exists("events_regular_screen_header", { quiet = true })
     if not onCityOrWorldHud then
         local backArrowExists = hasTopBackArrow
         local onArenaSubscreen = M.isArenaScreen(r, anchors)
         if onArenaSubscreen and tracker then
             tracker.inArenaFlow = true
         end
+        local onRegularEventsSubscreen = (not onArenaSubscreen) and anchors and (
+            (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
+            or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
+            or (anchors.events_regular_title_3res and r.exists("events_regular_title_3res", { quiet = true }))
+        )
         local inArenaTutorial = onArenaSubscreen or (tracker and tracker.inArenaFlow == true)
         local maxHandTries = (inArenaTutorial or (tracker and tracker._fromCityHudTutorial == true)) and 4 or 2
         local shouldUnblockHand = (not onRegularEventsSubscreen)
