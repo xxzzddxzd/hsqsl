@@ -78,12 +78,28 @@ function M.isMarchQueueFull(r, anchors, tracker)
     return wSnap.marchQueueFull == true
 end
 
--- Checks if a World March Deploy screen (`出征`) is open (strictly excluding Barracks & City/World HUD).
+-- Checks if a World March Deploy screen (`出征`) is open (strictly excluding Barracks, Hero/Recruit, Explore & City/World HUD).
 function M.isMarchDeployScreen(r, anchors)
     if not anchors or M.isBarracksScreen(r, anchors) then
         return false
     end
     if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })) then
+        return false
+    end
+    -- Wave 56.132 Round 2 (Ops Wave 97 / mumu3 QA): Strictly exclude Heroes, Hero Recruitment & Exploration
+    -- screens so a bottom blue button (`Hero Recruitment`, `Quick Deploy`) can NEVER be misclassified as March Deploy!
+    if (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+        or (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
+        or (anchors.hero_recruit_screen_marker_v2 and r.exists("hero_recruit_screen_marker_v2", { quiet = true }))
+        or (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
+        or (anchors.btn_recruit_silver_key_x1 and r.exists("btn_recruit_silver_key_x1", { quiet = true }))
+        or (anchors.btn_recruit_gold_key_x1 and r.exists("btn_recruit_gold_key_x1", { quiet = true }))
+        or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+        or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true })) then
         return false
     end
     if sharedFormation.detectMode(r, anchors) == "march_deploy" then

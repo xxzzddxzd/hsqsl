@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.131",
-  "previousVersion": "1.50.130",
-  "verifiedRunId": "mumu1_20261214_163018_459b",
+  "promotedVersion": "1.50.132",
+  "previousVersion": "1.50.131",
+  "verifiedRunId": "mumu3_20261214_194246_e78c",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 96 (v1.50.131): 2 clean live cycles on mumu1 (127 rounds, 65 actions, 0 issues, leftover 公共任务 modal cleanly recovered via mobilization_quest_modal_close_x) + live soloModule=mobilization E2E task_accepted (mumu1_20261214_163627_98c3) with 0 oscillation, 0 spend, diamonds unchanged at 19566, ISS-70f2c194 & ISS-7167ccba resolved.",
-  "promotedAt": "2026-12-14T16:39:10.565Z",
+  "qaNotes": "Ops Wave 97 mumu3:ISS-715f49a8 PASS (v1.50.132): 2 clean cycles, 0 issues, 0 spend (Diamonds 1350, speedupsUsed 0), Hunters Hut Lv.1->2 (+36 Power), live Power->Building Enhance teleport upgraded Coal Mine Lv.3 cleanly (verdict S).",
+  "promotedAt": "2026-12-14T19:50:41.057Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.112",
-      "previousVersion": "1.50.111",
-      "verifiedRunId": "mumu1_20261210_111403_5280",
-      "verifiedBy": "",
-      "qaNotes": "",
-      "promotedAt": "2026-12-10T11:27:32.279Z"
-    },
     {
       "action": "promote",
       "version": "1.50.113",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 96 (v1.50.131): 2 clean live cycles on mumu1 (127 rounds, 65 actions, 0 issues, leftover 公共任务 modal cleanly recovered via mobilization_quest_modal_close_x) + live soloModule=mobilization E2E task_accepted (mumu1_20261214_163627_98c3) with 0 oscillation, 0 spend, diamonds unchanged at 19566, ISS-70f2c194 & ISS-7167ccba resolved.",
       "promotedAt": "2026-12-14T16:39:10.565Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.132",
+      "previousVersion": "1.50.131",
+      "verifiedRunId": "mumu3_20261214_194246_e78c",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 97 mumu3:ISS-715f49a8 PASS (v1.50.132): 2 clean cycles, 0 issues, 0 spend (Diamonds 1350, speedupsUsed 0), Hunters Hut Lv.1->2 (+36 Power), live Power->Building Enhance teleport upgraded Coal Mine Lv.3 cleanly (verdict S).",
+      "promotedAt": "2026-12-14T19:50:41.057Z"
     }
   ]
 }

@@ -2220,7 +2220,8 @@ function M.register(rt, tracker, anchors, opts)
         local isStructural = (lastReason == "quick_queue_tab_timeout"
             or lastReason == "furnace_not_centered_yield"
             or lastReason == "non_build_screen_yield"
-            or lastReason == "furnace_upgrade_sheet_no_action")
+            or lastReason == "furnace_upgrade_sheet_no_action"
+            or lastReason == "furnace_furniture_drawer_empty")
         if not isStructural then
             return false, nil
         end
@@ -5372,7 +5373,8 @@ function M.register(rt, tracker, anchors, opts)
             end
             if reason == "furnace_not_centered_yield"
                 or reason == "non_build_screen_yield"
-                or reason == "furnace_upgrade_sheet_no_action" then
+                or reason == "furnace_upgrade_sheet_no_action"
+                or reason == "furnace_furniture_drawer_empty" then
                 local sec, streak = markEmptyBackoff("furnace", 120, 300)
                 nav.persistSet(r, "furnace_last_empty_reason", reason)
                 r.trace("furnace_empty_visit_backoff", {
@@ -6306,9 +6308,18 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
             or (anchors.btn_troop_train_blue and r.exists("btn_troop_train_blue", { quiet = true }))
         )
-        if not cityHudVisible and not onVipScreen and not onBarracksForGather and not wildernessLocked and not marchQueueFullLocked
+        if not cityHudVisible and not onVipScreen and not onBarracksForGather and not onHeroScreen
+            and not onCoolingHeroRecruit and not wildernessLocked and not marchQueueFullLocked
             and allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather")
-            and not (checkCitySubscreen and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            and not (checkCitySubscreen and (
+                (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+                or modHero.isOnRecruitScreen(r, anchors)
+                or (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
+                or (anchors.btn_recruit_silver_key_x1 and r.exists("btn_recruit_silver_key_x1", { quiet = true }))
+                or (anchors.btn_recruit_gold_key_x1 and r.exists("btn_recruit_gold_key_x1", { quiet = true }))
+                or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+                or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            ))
             and ((onWorldMapHud
                     and ((anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))
                         or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))))

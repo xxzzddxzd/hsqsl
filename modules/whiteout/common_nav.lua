@@ -265,19 +265,27 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         if tracker and tracker._dismissSettleAnchor == key then
             tracker._dismissSettleAnchor = nil
             tracker._dismissSettleRound = -1
+            tracker._dismissSettleRemaining = 0
         end
     end
 
-    -- 1. Post-tap 1-round settle guard: NEVER tap the same close-X on the immediate next round!
+    -- 1. Post-tap settle guard (Wave 56.132 Round 4/5: 2 settle ticks & +2 round window matching curRound-lastRound<=2!):
     if tracker and tracker._dismissSettleAnchor == key
-        and curRound <= ((tracker._dismissSettleRound or -99) + 1) then
-        tracker._dismissSettleAnchor = nil
-        tracker._dismissSettleRound = -1
+        and curRound <= ((tracker._dismissSettleRound or -99) + 2) then
+        local rem = (tracker._dismissSettleRemaining or 1) - 1
+        if rem > 0 then
+            tracker._dismissSettleRemaining = rem
+            tracker._dismissSettleRound = curRound
+        else
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
+            tracker._dismissSettleRemaining = 0
+        end
         lastMap[key] = curRound
         tracker.lastBackOrCloseReason = "dismiss_settle"
         tracker.lastBackOrCloseOutcome = "settle"
         r.heartbeat("dismiss_settle")
-        r.sleep(opts.settleSleepMs or 850)
+        r.sleep(opts.settleSleepMs or 1050)
         return "settle"
     end
 
@@ -286,7 +294,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
     if maxTries and tries >= maxTries then
         return false
     end
-    -- 2. Still visible after Try 1 + 1 settle round -> escalate directly to Android hardware `r.key("back")`!
+    -- 2. Still visible after Try 1 + settle ticks -> escalate directly to Android hardware `r.key("back")`!
     if tries >= 1 and opts.escalateKeyBack ~= false then
         local nextTries = tries + 1
         if triesMap then triesMap[key] = nextTries end
@@ -294,6 +302,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
         if tracker then
             tracker._dismissSettleAnchor = nil
             tracker._dismissSettleRound = -1
+            tracker._dismissSettleRemaining = 0
             tracker.lastBackOrCloseReason = "dismiss_modal_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
             tracker.lastInterruptActionRound = curRound
@@ -373,6 +382,7 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
     if tracker then
         tracker._dismissSettleAnchor = key
         tracker._dismissSettleRound = curRound
+        tracker._dismissSettleRemaining = opts.settleTicks or 2
         tracker.lastBackOrCloseReason = reason
         tracker.lastBackOrCloseOutcome = "tap"
         tracker.lastInterruptActionRound = curRound
@@ -2570,19 +2580,29 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
             if tracker._dismissSettleAnchor == key then
                 tracker._dismissSettleAnchor = nil
                 tracker._dismissSettleRound = -1
+                tracker._dismissSettleRemaining = 0
             end
         end
     end
 
     if tracker and tracker._dismissSettleAnchor == key
-        and curRound <= ((tracker._dismissSettleRound or -99) + 1) then
-        tracker._dismissSettleAnchor = nil
-        tracker._dismissSettleRound = -1
+        and curRound <= ((tracker._dismissSettleRound or -99) + 2) then
+        local rem = (tracker._dismissSettleRemaining or 1) - 1
+        if rem > 0 then
+            tracker._dismissSettleRemaining = rem
+            tracker._dismissSettleRound = curRound
+        else
+            tracker._dismissSettleAnchor = nil
+            tracker._dismissSettleRound = -1
+            tracker._dismissSettleRemaining = 0
+        end
         lastMap[key] = curRound
         tracker.lastBackOrCloseReason = "dismiss_settle"
         tracker.lastBackOrCloseOutcome = "settle"
         r.heartbeat("dismiss_settle")
-        r.sleep(opts.settleSleepMs or 850)
+        -- Wave 56.132 Round 3 (Ops Wave 97 / mumu3 QA): Slow software-rendered 720p subscreens (Heroes / Exploration)
+        -- need up to 2 settle ticks (`delay+1250` + `2 * 1150ms` ≈ 4.8-5.5s total) before escalating to `key:back`!
+        r.sleep(opts.settleSleepMs or 1150)
         return true
     end
 
@@ -2592,15 +2612,16 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
             -- Wave 56.28 (ISS-cfa309af): Arm 1-round `dismiss_settle` after `key("back")` too (just like after tap!)
-            -- so slow 720p (`mumu2`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
+            -- so slow 720p (`mumu2`/`mumu3`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
             -- `确认退出游戏` (`modal_exit_game_cancel_orange`)!
             tracker._dismissSettleAnchor = key
             tracker._dismissSettleRound = curRound
+            tracker._dismissSettleRemaining = 1
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
         end
         if lastMap then lastMap[key] = curRound end
-        r.key("back", { afterMs = opts.keyAfterMs or (delay + 800) })
+        r.key("back", { afterMs = opts.keyAfterMs or (delay + 1250) })
         r.trace("recovery", {
             reason = "exit_subscreen_key_back",
             source = reason,
@@ -2614,12 +2635,13 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         end
         return true
     end
-    if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = opts.tapAfterMs or (delay + 750) }) then
+    if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = opts.tapAfterMs or (delay + 1250) }) then
         local nextTries = tries + 1
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
             tracker._dismissSettleAnchor = key
             tracker._dismissSettleRound = curRound
+            tracker._dismissSettleRemaining = opts.settleTicks or 2
             tracker.lastBackOrCloseReason = reason
             tracker.lastBackOrCloseOutcome = "tap"
         end
@@ -2906,9 +2928,67 @@ function M.tryBackOrClose(r, tracker, opts)
             return true
         end
     end
+    -- Wave 56.132 (Ops Wave 97 / mumu3:ISS-715f49a8): Dismiss `Temperature`/`温度说明` modal cleanly BEFORE
+    -- `modal_wilderness_explore_close_x` using generous 720p settle (`delay+1100` + `1200ms` settle) so warm-Furnace
+    -- Temperature modals (which have no `>>` jump button) are NEVER misclassified as `close_wilderness_explore_modal`
+    -- and NEVER overshoot `key:back` onto City HUD (triggering the Quit-Game confirmation dialog!).
+    -- Wave 56.132 Round 3 (Ops Wave 97): Dismiss leftover `Bonus Overview` / `Power` breakdown modals cleanly
+    -- via top-right `X` (never escalating prematurely to `key:back`!).
+    local onPowerModal = not onCityOrWorldHud and not hasTopBackArrow and not hasGetMoreHeader
+        and anchors and (
+            (anchors.modal_bonus_overview_power_btn and r.exists("modal_bonus_overview_power_btn", { quiet = true }))
+            or (anchors.modal_power_breakdown_marker and r.exists("modal_power_breakdown_marker", { quiet = true }))
+        )
+    if onPowerModal then
+        if anchors.modal_get_more_close_x and r.exists("modal_get_more_close_x", { quiet = true })
+            and M.dismissModalCloseX(r, tracker, anchors, "modal_get_more_close_x", {
+                reason = "close_power_modal",
+                afterMs = delay + 900,
+                settleSleepMs = 1000,
+                verifiedPresent = true,
+            }) then
+            return true
+        end
+        if anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true })
+            and M.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+                reason = "close_power_modal",
+                afterMs = delay + 900,
+                settleSleepMs = 1000,
+                verifiedPresent = true,
+            }) then
+            return true
+        end
+    end
+
+    local onTempInfoModal = not onCityOrWorldHud and not hasTopBackArrow and not hasGetMoreHeader
+        and not isSpeedupUi and anchors and (
+            opts.isTempInfoModal == true
+            or (anchors.modal_temp_info_marker and r.exists("modal_temp_info_marker", { quiet = true }))
+        )
+    if onTempInfoModal then
+        local tempCloseOutcome = (anchors.modal_upgrade_close_x
+                and M.dismissModalCloseX(r, tracker, anchors, "modal_upgrade_close_x", {
+                    key = "modal_temp_info_close_x",
+                    reason = "close_temp_info_modal",
+                    afterMs = delay + 1100,
+                    settleSleepMs = 1200,
+                }))
+            or (anchors.modal_wilderness_explore_close_x
+                and M.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", {
+                    key = "modal_temp_info_close_x",
+                    reason = "close_temp_info_modal",
+                    afterMs = delay + 1100,
+                    settleSleepMs = 1200,
+                }))
+        if tempCloseOutcome then
+            tracker.lastBackOrCloseOutcome = tempCloseOutcome
+            tracker.lastBackOrCloseReason = "close_temp_info_modal"
+            return true
+        end
+    end
     local onBarracksScreen = anchors and anchors.barracks_screen_marker
         and r.exists("barracks_screen_marker", { quiet = true })
-    if not onIntelMap and not onVipScreen and not isSpeedupUi and not hasTopBackArrow
+    if not onIntelMap and not onVipScreen and not isSpeedupUi and not onTempInfoModal and not hasTopBackArrow
         and not hasGetMoreHeader and not onBarracksScreen
         and anchors and anchors.modal_wilderness_explore_close_x then
         local wildOutcome = M.dismissModalCloseX(r, tracker, anchors, "modal_wilderness_explore_close_x", {

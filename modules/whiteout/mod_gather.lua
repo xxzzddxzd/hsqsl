@@ -590,8 +590,9 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        if (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
-            or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true })) then
+        if not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
+                or (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))) then
             nav.confirmWildernessUnlocked(r, tracker)
             st.reachedWorld = true
             tracker.inWildernessEntry = false

@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.131（Wave 56.131 Ops Wave 96 candidate：mumu1 工单 ISS-70f2c194 & ISS-7167ccba 联盟总动员 公共任务/专属任务 弹窗误触 刷新任务 与取消确认二周期震荡根治——① 收紧 modal_exit_game_cancel_orange_v2 区域至 {245,725,360,800}（全库 377 帧 5/5 TP score=1.00, 0/372 FP）彻底排斥 y=813.5@720p/1627@1440x2560 左橙钮 刷新任务；② 收紧 mobilization_buy_confirm_guard 至 {610,425,670,490}、晋升纯视觉 mobilization_quest_modal_marker 为 Tier-0 universal（377 帧 7/7 TP, 0/370 FP）并新增零文字纯视觉 mobilization_quest_accept_blue_v2（376 帧 7/7 TP score=1.00, 0/369 FP，覆盖双钮与单钮跨三端双语）；③ common_nav.lua 在 findExitOrConfirmCancelAnchor 与 installGlobalInterrupts inSubscreen 门控 mobilization_quest_modal_marker 并在 tryBackOrClose 经 mobilization_quest_modal_close_x 安全闭窗；④ mod_mobilization.lua 新增 isBuyConfirmGuardActive（同步消除 isSpendHazardPresent 绕过漏洞）、P0 刷新任务左区护盾 rejectQuestRefreshZone (tx<=704*sx) 与优先纯视觉接单锚点；556 锚点，38/38 P0 零消费跨语言覆盖，遗留债务降至 349<=350，zh-Hans 92/92(622) + en 97/97(640) 双语离线单测全绿，crossSliceGlobalCount=0）。",
-  "version": "1.50.131",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.132（Wave 56.132 Ops Wave 97 Round 6 candidate：mumu3 工单 ISS-715f49a8 / GH #194 Pre-QQ ~5.4s 抽屉稳帧终极收敛——① 全量 Pre-QQ 建筑探测/滑后探点均升级至 postFurnaceTapWait=2 x 1550ms + afterMs=delay+1150 (~5.4s 实时宽限，快机首拍零延迟短路，根治 192654_8bff r30->r35 抽屉晚开！) 并恢复实证有效战力徽章 (370,150) + power_jump/breakdown_settle 1100ms x 3 (~5.2s)；② powerJumpStage 优先捕获 hasFurnaceUi/hasAnyBuildUi 直转 sAct + 家具升级 CTA 规范上报 city_ops_building_upgrade(kind=furniture) 并以 furnace_furniture_upgraded 干净退场；③ 抗光晕 modal_bonus_overview_power_btn (207 帧 2/2 TP, 0/205 FP) + 2 拍/+2 轮稳帧 (QA 全 89 轮零退出确认窗过冲) + EN 英雄屏 gather_resume 四层护盾；559 锚点，38/38 P0 零消费覆盖，债务 349<=350，zh-Hans 93/93(633) + en 99/99(656) = 192/192(1289) 全绿，crossSliceGlobalCount=0）。",
+  "version": "1.50.132",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.131（Wave 56.131 Ops Wave 96 candidate：联盟总动员 公共任务/专属任务 与退出游戏取消确认双层消歧 + 零文字纯视觉接单锚点 + P0 刷新任务/购买确认硬盾，556 锚点，债务 349<=350，双语离线单测 100% 全绿，0 消费）",
-    "successCondition": "Ops Wave 96 (v1.50.131 / mumu1:ISS-70f2c194 & ISS-7167ccba): Tighten modal_exit_game_cancel_orange_v2 region to {245,725,360,800} (377-PNG Tier-2 lock 5/5 TP score=1.00, 0/372 FP) and mobilization_buy_confirm_guard to {610,425,670,490}, promote pure-visual mobilization_quest_modal_marker to localeScope=universal (7/7 TP, 0/370 FP), add zero-text-zone Tier-0 universal mobilization_quest_accept_blue_v2 (7/7 TP score=1.00, 0/369 FP across 3 resolutions & zh-Hans/en), guard nav.findExitOrConfirmCancelAnchor and installGlobalInterrupts inSubscreen on mobilization_quest_modal_marker, add close_mobilization_quest_modal via mobilization_quest_modal_close_x in nav.tryBackOrClose, add isBuyConfirmGuardActive (with M.isSpendHazardPresent bypass fixed) and P0 rejectQuestRefreshZone (tx<=704*sx) in mod_mobilization.lua; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (legacyDebtCount=349 <= 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.132（Wave 56.132 Ops Wave 97 R6 candidate：Pre-QQ ~5.4s 慢速 720p 抽屉稳帧 + 迟到抽屉捕获 + 家具有效升级遥测/干净退场 + 抗光晕 Power->Building Enhance 传送，559 锚点，债务 349<=350，192/192 双语离线 1289/1289 全绿，0 消费）",
+    "successCondition": "Ops Wave 97 Round 6 (v1.50.132 / mumu3:ISS-715f49a8 / GH #194): All Pre-QQ building taps (direct, upper_left, post-pan retry, post-teleport) wait 2 ticks x 1550ms + afterMs=delay+1150 (~5.4s real-time grace, instant 0ms short-circuit on Tick 0 when drawer opens); restored proven Power Badge (370,150,top_left) with 1100ms x 3 (~5.2s) modal settle; preserves Round 1-5 fixes (glow-invariant Power button 2/2 TP 0/205 FP, late-drawer catch, canonical city_ops_building_upgrade furniture telemetry + furnace_furniture_upgraded exit, 2-tick/+2-round back-arrow & modal settle, EN Hero gather_resume guards); zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (legacyDebtCount=349 <= 350), crossSliceGlobalCount=0, 192/192 (1289/1289) zh-Hans & en PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -203,6 +203,15 @@
       "bundled": true
     },
     "modal_temp_info_jump_furnace": {
+      "bundled": true
+    },
+    "modal_temp_info_marker": {
+      "bundled": true
+    },
+    "modal_bonus_overview_power_btn": {
+      "bundled": true
+    },
+    "modal_power_breakdown_marker": {
       "bundled": true
     },
     "hud_btn_explore": {
@@ -1711,9 +1720,9 @@
       "en"
     ],
     "anchorReadinessSummary": {
-      "totalAnchors": 556,
+      "totalAnchors": 559,
       "counts": {
-        "universal_explicit": 191,
+        "universal_explicit": 194,
         "universal_ready": 42,
         "universal_safezone_candidate": 104,
         "localized_complete": 16,
@@ -1722,13 +1731,13 @@
       },
       "spendGuardTotal": 38,
       "spendGuardMissingCount": 0,
-      "strictRegionDriftRiskCount": 193,
+      "strictRegionDriftRiskCount": 194,
       "perLocaleCoverage": {
         "zh-Hans": {
           "locale": "zh-Hans",
-          "universalExplicitCount": 191,
+          "universalExplicitCount": 194,
           "localizedCoveredCount": 365,
-          "effectiveCoveredCount": 556,
+          "effectiveCoveredCount": 559,
           "missingCount": 0,
           "effectiveCoveragePct": 100,
           "spendGuardTotal": 38,
@@ -1738,11 +1747,11 @@
         },
         "en": {
           "locale": "en",
-          "universalExplicitCount": 191,
+          "universalExplicitCount": 194,
           "localizedCoveredCount": 16,
-          "effectiveCoveredCount": 207,
+          "effectiveCoveredCount": 210,
           "missingCount": 349,
-          "effectiveCoveragePct": 37.23,
+          "effectiveCoveragePct": 37.57,
           "spendGuardTotal": 38,
           "spendGuardCoveredCount": 38,
           "spendGuardMissingCount": 0,
@@ -1764,7 +1773,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797265391757,
+    "verifiedAt": 1797277227341,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1773,15 +1782,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1403565,
-      "uncompactedBytes": 2815942,
-      "savedBytes": 1412377,
-      "savedPct": 50.16,
-      "jsonPayloadBytes": 1404582,
+      "rawBytes": 1415994,
+      "uncompactedBytes": 2845280,
+      "savedBytes": 1429286,
+      "savedPct": 50.23,
+      "jsonPayloadBytes": 1417019,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 66.98,
+      "utilizationPct": 67.57,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1813,9 +1822,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu1_20261214_163018_459b",
-    "promotedAt": "2026-12-14T16:39:10.565Z",
+    "verifiedRunId": "mumu3_20261214_194246_e78c",
+    "promotedAt": "2026-12-14T19:50:41.057Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 96 (v1.50.131): 2 clean live cycles on mumu1 (127 rounds, 65 actions, 0 issues, leftover 公共任务 modal cleanly recovered via mobilization_quest_modal_close_x) + live soloModule=mobilization E2E task_accepted (mumu1_20261214_163627_98c3) with 0 oscillation, 0 spend, diamonds unchanged at 19566, ISS-70f2c194 & ISS-7167ccba resolved."
+    "qaNotes": "Ops Wave 97 mumu3:ISS-715f49a8 PASS (v1.50.132): 2 clean cycles, 0 issues, 0 spend (Diamonds 1350, speedupsUsed 0), Hunters Hut Lv.1->2 (+36 Power), live Power->Building Enhance teleport upgraded Coal Mine Lv.3 cleanly (verdict S)."
   }
 }

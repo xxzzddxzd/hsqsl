@@ -686,6 +686,61 @@ M.NAV = {
         capture = { 1440, 3200 },
         attach = "center",
     },
+    -- Wave 56.132 (Ops Wave 97 / mumu3:ISS-715f49a8): Pure-visual Tier-0 `universal` white thermometer icon on the
+    -- dark slate-blue `City`/`城市` pill inside the `Temperature`/`温度说明` modal (ZERO text pixels; matches BOTH
+    -- warm Furnace modals without `>>` AND cold/blizzard modals with `>>` across all resolutions & locales!).
+    -- Extracted via `anchor_extract` from `mumu3_wave97_01b_check.png` (`720x1280`, `en`, warm); Tier-2 full-corpus
+    -- lock across all 194 Golden Corpus PNGs (`720x1280`/`1440x2560`/`1440x3200`, `zh-Hans`+`en`):
+    -- 2/2 TP (`score=1.00` on EN 720p warm + zh-Hans 1440x3200 cold), 0/192 FP (0.00% FP).
+    modal_temp_info_marker = {
+        mainColor = "0x2C4578",
+        offsets = "11|11|0xFFFFFF,22|-5|0xC1C5CF,25|-21|0x354C7A,4|-21|0x2F4878,-3|21|0x2A4477,25|21|0x2F4778,-3|-11|0x2D4678",
+        region = { 64, 780, 140, 935 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 11, 0 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
+    },
+    -- Wave 56.132 Round 4 (Ops Wave 97 / mumu3:ISS-715f49a8 QA): Pure-visual GLOW-INVARIANT interior `[≡ Power]` / `[≡ 实力]`
+    -- button + `Bonus Overview` static card divider & `Battle Results` header bar (ZERO outer animated cyan glow halo pixels,
+    -- ZERO text pixels!). Extracted via anchor_extract from static frame `modal_bonus_overview_static/issue_3bf57d068a.png`;
+    -- Tier-2 full-corpus 207-PNG lock (720p/16:9/20:9, zh-Hans+en): 2/2 TP (`score=1.00` on BOTH glow `forensic_6134e22137.png`
+    -- AND static `issue_3bf57d068a.png`), 0/205 FP (0.00% FP). `tapOffset={52,-27}` taps dead-center `(360,660)` @720p.
+    modal_bonus_overview_power_btn = {
+        mainColor = "0x0573E8",
+        offsets = "15|-22|0xFFFFFF,-20|55|0x72A8E4,-20|-33|0x4FA5FC,-20|22|0xBACDE9,20|33|0xDAE6F6",
+        region = { 264, 620, 352, 776 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 52, -27 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
+    },
+    -- Wave 56.132 Round 3 (Ops Wave 97 / mumu3:ISS-715f49a8): Pure-visual top-left `[!]` badge + snow header + pale-blue
+    -- Furnace preview card border inside `Power` (`实力评估`) modal (100% Furnace-level-agnostic, ZERO text pixels).
+    -- Extracted via anchor_extract from mumu3_wave97_r3_27_power_list.png; Tier-2 full-corpus 205-PNG lock (all 3 res,
+    -- zh-Hans+en): 1/1 TP (score=1.00), 0/204 FP (0.00% FP). `tapOffset={525,249}` lands dead-center `(605,652)` @720p on
+    -- Row 1 `Building Power -> [Enhance]` (`建筑实力 -> 提升`), teleporting camera out of any fog/cliff directly to an upgradeable building!
+    modal_power_breakdown_marker = {
+        mainColor = "0x6288C2",
+        offsets = "-30|38|0xDAE6F6,10|63|0x89AADA,-30|-13|0x4D6C9B,0|-38|0xA8C6F5,-30|-38|0x6E93CC",
+        region = { 40, 385, 96, 475 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 525, 249 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
+    },
     hud_btn_explore = {
         mainColor = "0x4E6FA7",
         offsets = "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE",
@@ -4218,12 +4273,20 @@ M.CITY_OPS = {
         capture = { 1440, 3200 },
         attach = "bottom_right",
     },
+    -- Wave 56.132 Round 2 (Ops Wave 97 / mumu3:ISS-715f49a8 QA): Tightened `x1=799 -> 940` (`>=470` @720p) with
+    -- explicit `capture={1440,3200}`, `strictRegion=true`, `minScore=0.96`, `fallback=false` so bottom-right `出征`
+    -- (`x=1029..1100` @1440w / `540..550` @720p) NEVER false-matches centered bottom blue buttons (`x=389..398` @720p)
+    -- on EN Heroes list (`Hero Recruitment`) or `ch2_survivors_arrived_modal` (Tier-2 199-PNG lock: 0/53 EN FPs).
     btn_world_gather_deploy_blue = {
         mainColor = "0x4EA5FD",
         offsets = "51|-13|0x0E1319,-203|-66|0x4EA6FD,203|40|0x4FA5FC,0|-40|0x295888,-152|40|0x4FA5FC",
-        region = { 799, 2984, 1401, 3166 },
+        region = { 940, 2984, 1401, 3166 },
         similarity = 88,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, -13 },
+        capture = { 1440, 3200 },
         attach = "bottom_right",
     },
     btn_building_radial_speedup = {
