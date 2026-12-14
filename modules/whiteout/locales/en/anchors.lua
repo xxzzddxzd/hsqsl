@@ -114,6 +114,23 @@ return {
         attach = "center",
     },
 
+    -- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Extracted via anchor_extract from wave98_06_heroes_list_clean.png
+    -- + wave98_03b_heroes_list.png (720x1280 EN) with negative discrimination against Explore Hub, Survivors Arrived, and
+    -- Hero Detail: centered bottom blue `Recruit Hero` button on Heroes List navy canvas (2/2 EN TP + 3/3 zh-Hans Hero List
+    -- TP, 0/686 non-hero FP across 691 corpus PNGs; works with or without red dot!).
+    btn_hero_recruit_entry = {
+        mainColor = "0x4FA5FC",
+        offsets = "-135|22|0x003161,68|-22|0xFEFEFE,-68|-66|0x053584,135|11|0x429CF8,-68|0|0x4FA5FC,0|-55|0x4FA5FC,135|-66|0x053584,-135|-66|0x053584,-135|-22|0x4FA5FC",
+        region = { 154, 1136, 566, 1279 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -23 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+    },
+
     -- ==================== Wave 89 Localized Intel Guard (Semantic textKey) ====================
     -- Pending live English late-game March Formation capture (ZERO fabricated hex colors; universal Layer-2
     -- cross-slice repeat-pin circuit breaker in mod_intel.lua protects all locales deterministically!).

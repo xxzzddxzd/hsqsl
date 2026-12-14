@@ -865,6 +865,8 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     local onHeroOrBarracksSplit = (hasSplitSubscreenBack and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
         or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
         or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
         or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
         or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
@@ -2706,7 +2708,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.furnaceCenterStage = 2
                 return
             end
-            if anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }) then
+            if (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
+                or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true })) then
                 st.furnaceCenterTicks = 0
                 if anchors.btn_top_left_back_arrow
                     and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 600 }) then

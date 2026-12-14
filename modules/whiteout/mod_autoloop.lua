@@ -145,11 +145,13 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
 
 local HERO_SUBSCREEN_ANCHORS = {
     "hero_list_header",
+    "hero_list_sort_dropdown",
     "btn_hero_recruit_entry",
     "btn_hero_recruit_entry_right",
     "hero_card_recruitable_green",
     "hero_recruit_screen_marker",
     "hero_recruit_screen_marker_v2",
+    "hero_recruit_preview_icon",
     "btn_recruit_free_green",
     "btn_recruit_gold_key_x1",
     "hero_detail_tab_attr",
@@ -3358,6 +3360,36 @@ function M.register(rt, tracker, anchors, opts)
                 })
             end
         end,
+        onFinish = function(r, stats)
+            if tracker._heroFromGuideHandoff then
+                tracker._heroFromGuideHandoff = false
+                if type(stats) == "table" and not stats.wasEmpty and not stats.yieldedForBudget then
+                    nav.persistDelete(r, "guide_hero_handoff_empty_until_ts")
+                    clearEmptyLock("guide", true)
+                    clearCooldown("guide")
+                    clearPolicyCooldown(r, "guide")
+                    r.trace("hero_progress_wakes_guide", {
+                        levelUps = stats.totalLevelUps or 0,
+                        freeRecruits = stats.freeRecruits or 0,
+                        keyRecruits = stats.keyRecruits or 0,
+                        starUps = stats.totalStarUps or 0,
+                        skillUps = stats.totalSkillUps or 0,
+                    })
+                elseif type(stats) == "table" and stats.wasEmpty and not stats.yieldedForBudget then
+                    nav.persistSet(r, "guide_hero_handoff_empty_until_ts", os.time() + 600)
+                    local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                    if type(r.markModuleCondition) == "function" then
+                        r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+                    end
+                    nav.persistSet(r, "guide_last_empty_reason", "hero_handoff_empty")
+                    r.trace("guide_hero_handoff_empty_backoff", {
+                        cooldownSec = gSec,
+                        streak = gStreak,
+                        heroEmptyCooldownSec = 600,
+                    })
+                end
+            end
+        end,
         nextState = hubState,
         summary = summary,
     })
@@ -5423,10 +5455,49 @@ function M.register(rt, tracker, anchors, opts)
             end
             return false, nil
         end,
+        shouldDeferHeroScreen = function(r)
+            if not allowHero then
+                return true, "hero_disabled"
+            end
+            if not isPolicyModuleEnabled(r, "hero") or not select(1, modHero.readHeroPolicy(r)) then
+                return true, "hero_policy_disabled"
+            end
+            local handoffEmptyUntil = tonumber(nav.persistGet(r, "guide_hero_handoff_empty_until_ts"))
+            if type(handoffEmptyUntil) == "number" and os.time() < handoffEmptyUntil then
+                return true, "hero_handoff_empty_cooling"
+            end
+            return false, nil
+        end,
         onConstructionBusy = function(r)
             markConstructionBusy(r, "guide_construction_busy", nil, { fromGuide = true })
         end,
         onYield = function(r, reason)
+            if reason == "hero_screen_handoff" then
+                w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
+                clearEmptyLock("hero", true)
+                clearCooldown("hero")
+                clearPolicyCooldown(r, "hero")
+                tracker._heroFromGuideHandoff = true
+                markCooldown("guide", 30, 60)
+                r.trace("guide_hero_screen_handoff_dispatch", { guideCooldownSec = 60 })
+                return
+            end
+            if reason == "hero_screen_deferred" then
+                w62.clearGuideQuestNeedsBuilder(r)
+                w62.clearGuideQuestNeedsExplore(r)
+                local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
+                if type(r.markModuleCondition) == "function" then
+                    r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
+                end
+                nav.persistSet(r, "guide_last_empty_reason", reason)
+                r.trace("guide_hero_screen_deferred_cooldown", {
+                    reason = reason,
+                    cooldownSec = gSec,
+                    streak = gStreak,
+                })
+                return
+            end
             if reason == "explore_hub_handoff" then
                 w62.clearGuideQuestNeedsBuilder(r)
                 local prevNeedExploreUntil = tonumber(nav.persistGet(r, "guide_quest_needs_explore_until_ts")) or 0
@@ -6057,14 +6128,18 @@ function M.register(rt, tracker, anchors, opts)
             tracker.arenaDefenseSaveTapped = false
         end
         local inArenaTutorial = onArenaScreenQuick or tracker.inArenaFlow == true
-        local onExploreUiQuick = checkCitySubscreen and not onGetMoreModal and not inArenaTutorial and (
-            modExplore.isInLiveCombat(r, anchors)
-            or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
-            or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-            or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
-            or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
-            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-        )
+        local onExploreUiQuick = checkCitySubscreen and not onGetMoreModal and not inArenaTutorial
+            and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+            and not (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
+            and (
+                modExplore.isInLiveCombat(r, anchors)
+                or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
+                or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+                or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+                or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+                or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+                or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+            )
         local hasTopBackArrow = checkCitySubscreen and anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true }) or false
         local onIntelScreenQuick = checkCitySubscreen and not onGetMoreModal and hasTopBackArrow
@@ -6313,6 +6388,7 @@ function M.register(rt, tracker, anchors, opts)
             and allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather")
             and not (checkCitySubscreen and (
                 (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+                or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
                 or modHero.isOnRecruitScreen(r, anchors)
                 or (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
                 or (anchors.btn_recruit_silver_key_x1 and r.exists("btn_recruit_silver_key_x1", { quiet = true }))

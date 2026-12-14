@@ -60,10 +60,38 @@ local function isKeyAnchorAllowedByPolicy(keyAnchor, minKeysToRecruit)
     return anchorKeys >= minKeysToRecruit
 end
 
--- Detects whether the current screen is Hero Recruitment (`英雄招募`) across 1440x3200, 1440x2560, and 720x1280.
+-- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Detects Hero List across `zh-Hans`, `en`, and all resolutions
+-- via Tier-0 pure-visual `hero_list_sort_dropdown` + localized `hero_list_header` / `btn_hero_recruit_entry*`
+-- (ZERO `if locale ==` branches!).
+function M.isOnHeroList(r, anchors)
+    if not anchors then return false end
+    return (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+        or ((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
+        or false
+end
+
+-- Wave 56.133: Detects Hero Detail / Story / Star-Up subscreens across all locales & resolutions.
+function M.isOnHeroDetail(r, anchors)
+    if not anchors then return false end
+    return (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        or (anchors.hero_detail_tab_attr_3tab and r.exists("hero_detail_tab_attr_3tab", { quiet = true }))
+        or (anchors.hero_detail_tab_skill_active_red and r.exists("hero_detail_tab_skill_active_red", { quiet = true }))
+        or (anchors.hero_detail_tab_skill_active_red_3tab and r.exists("hero_detail_tab_skill_active_red_3tab", { quiet = true }))
+        or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
+        or ((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))
+            and anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+        or false
+end
+
+-- Detects whether the current screen is Hero Recruitment (`英雄招募` / `Hero Recruitment`) across 1440x3200, 1440x2560, and 720x1280.
 function M.isOnRecruitScreen(r, anchors)
+    if not anchors then return false end
     return (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
         or (anchors.hero_recruit_screen_marker_v2 and r.exists("hero_recruit_screen_marker_v2", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
         or false
 end
 
@@ -166,20 +194,24 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
 end
 
 -- Attempts a single hero level-up tap ONLY when red-dot proves XP is sufficient & policy allows `item.hero_xp`.
+-- Wave 56.133: Falls back to universal `hero_levelup_red_dot` (same as `sDetail`) when `btn_hero_levelup_blue`
+-- is absent or occluded by a tutorial hand across non-`zh-Hans` locales!
 function M.tryLevelUpRedDot(r, tracker, anchors)
     if r.exists("hero_levelup_red_dot", { quiet = true }) then
-        local px, py = r.find("btn_hero_levelup_blue", { quiet = true })
+        local lvlAnchor = (anchors and anchors.btn_hero_levelup_blue and r.exists("btn_hero_levelup_blue", { quiet = true }))
+            and "btn_hero_levelup_blue" or "hero_levelup_red_dot"
+        local px, py = r.find(lvlAnchor, { quiet = true })
         if px then
-            if not (tracker.isSameSpot("btn_hero_levelup_blue", px, py) and tracker.streak >= 8) then
-                local ok = r.commitSpend("item.hero_xp", "btn_hero_levelup_blue", {
+            if not (tracker.isSameSpot(lvlAnchor, px, py) and tracker.streak >= 8) then
+                local ok = r.commitSpend("item.hero_xp", lvlAnchor, {
                     edgeId = "edge:hero_xp->hero_growth",
                     context = "hero_level_up",
                     quiet = true,
-                    label = "btn_hero_levelup_blue",
+                    label = lvlAnchor,
                     afterMs = tracker.actionDelayMs,
                 })
                 if ok then
-                    tracker.recordTap("btn_hero_levelup_blue", px, py)
+                    tracker.recordTap(lvlAnchor, px, py)
                     r.resetStagnation()
                     return true
                 end
@@ -244,6 +276,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         detailShardRevealTicks = 0,
         pendingKeyConfirm = false,
         keyConfirmTries = 0,
+        recruitObserved = false,
+        recruitEnterSettle = 0,
         recruitAnimTicks = 0,
         levelUpDone = false,
         topHeroInspected = false,
@@ -255,6 +289,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         heroLevelShortage = false,
         totalLevelUps = 0,
         starUpChecked = false,
+        inStarUpScreen = false,
+        starUpWaitTicks = 0,
         heroStarUps = 0,
         totalStarUps = 0,
         skillChecked = false,
@@ -271,6 +307,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         storyTabSwitches = 0,
         storyChecks = 0,
         storyClaimed = 0,
+        detailObserved = false,
+        detailEnterSettle = 0,
         detailWait = 0,
         detailFadeSettleTicks = 0,
         exitTicks = 0,
@@ -358,6 +396,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.heroLevelTaps = 0
         st.heroLevelShortage = false
         st.starUpChecked = false
+        st.inStarUpScreen = false
+        st.starUpWaitTicks = 0
         st.heroStarUps = 0
         st.skillChecked = false
         st.inSkillTab = false
@@ -370,6 +410,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.storyChecked = false
         st.storyBoxTapped = false
         st.storyTabSwitches = 0
+        st.detailObserved = false
+        st.detailEnterSettle = 0
         st.detailWait = 0
         st.detailFadeSettleTicks = 0
     end
@@ -391,6 +433,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.detailShardRevealTicks = 0
         st.pendingKeyConfirm = false
         st.keyConfirmTries = 0
+        st.recruitObserved = false
+        st.recruitEnterSettle = 0
         st.recruitAnimTicks = 0
         st.levelUpDone = false
         st.topHeroInspected = false
@@ -466,7 +510,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     rt.state(sEnter, function(r)
-        if r.exists("hero_list_header", { quiet = true })
+        if M.isOnHeroList(r, anchors)
             or hasRecruitEntry(r)
             or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true })) then
             st.enterMisses = 0
@@ -476,11 +520,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if M.isOnRecruitScreen(r, anchors)
             or r.exists("btn_recruit_free_green", { quiet = true }) then
             st.enterMisses = 0
+            st.recruitObserved = true
+            st.recruitEnterSettle = 0
             st.recruitAnimTicks = 0
             local recruitCooling = (tracker.heroRecruitSkipUntil or 0) > (tracker.totalRounds or 0)
             if recruitCooling and not r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitDone = true
-                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+                if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 950 }) then
                     st.listWait = 0
                     return sList
                 end
@@ -564,7 +610,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 resetHeroDetailState()
                 return sDetail
             end
-            if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
+            if M.isOnHeroList(r, anchors) or hasRecruitEntry(r) then
                 st.pendingShardUnlock = false
                 st.shardUnlockRecorded = false
                 st.shardUnlockTicks = 0
@@ -650,19 +696,25 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if M.isOnRecruitScreen(r, anchors)
                 or r.exists("btn_recruit_free_green", { quiet = true }) then
                 st.recruitEntryMisses = 0
+                st.recruitObserved = true
+                st.recruitEnterSettle = 0
                 st.recruitAnimTicks = 0
                 return sRecruit
             end
-            -- Wave 55 / 55.1 (Gap #01): Supports BOTH late-game shifted-right `英雄招募` (locked/unlocked `特训营`) AND centered `英雄招募`!
-            if tapRecruitEntry(r, delay + 650) then
+            -- Wave 55 / 55.1 (Gap #01) + Wave 56.133 Rework: Supports BOTH shifted-right & centered `英雄招募`/`Recruit Hero`
+            -- and arms `recruitObserved=false` so slow-720p `sRecruit` absorbs render transition ticks before checking `isOnHeroList`!
+            if tapRecruitEntry(r, delay + 950) then
                 st.listWait = 0
                 st.recruitEntryMisses = 0
+                st.recruitObserved = false
+                st.recruitEnterSettle = 0
                 st.recruitAnimTicks = 0
                 return sRecruit
             end
-            -- Wave 55.1 fallback: if `英雄招募` button misses >= 2 ticks on confirmed `hero_list_header`,
-            -- do NOT starve red-dot heroes — mark recruitDone and fall straight through to hero upgrades!
-            if r.exists("hero_list_header", { quiet = true }) then
+            -- Wave 55.1 / Wave 56.133 fallback: if `英雄招募`/`Recruit Hero` button misses >= 2 ticks on confirmed
+            -- Hero List (`hero_list_header` or universal `hero_list_sort_dropdown`), fall straight through to upgrades!
+            if (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+                or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true })) then
                 st.recruitEntryMisses = st.recruitEntryMisses + 1
                 if st.recruitEntryMisses >= 2 then
                     st.recruitDone = true
@@ -695,7 +747,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
             local px, py, m = r.find("hero_list_red_dot", { quiet = true })
             if px then
-                tracker.tapMatch(r, anchors, "hero_list_red_dot", px, py, m, delay + 550)
+                tracker.tapMatch(r, anchors, "hero_list_red_dot", px, py, m, delay + 950)
                 st.heroBrowseCount = 0
                 resetHeroDetailState()
                 return sDetail
@@ -704,16 +756,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- Wave 56.52 (Fleet-wide [hero] zero-yield fix: ISS-65ea3ca7 / ISS-0f1f8d75 / ISS-1893659e):
             -- On Hero List, XP level-up & skill-upgrade heroes display a green `↑` arrow rather than a red dot!
             -- Tap Top Hero Card #1 once per visit (`topHeroInspected`) to level up & upgrade skills on the carry hero!
-            if not st.topHeroInspected and (r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r)) then
+            if not st.topHeroInspected and (M.isOnHeroList(r, anchors) or hasRecruitEntry(r)) then
                 st.topHeroInspected = true
-                r.tap(210, 620, { attach = "top_left", label = "hero_list_top_card_inspect", afterMs = delay + 650 })
+                r.tap(210, 620, { attach = "top_left", label = "hero_list_top_card_inspect", afterMs = delay + 950 })
                 st.heroBrowseCount = 0
                 resetHeroDetailState()
                 r.trace("hero_list_inspect_top_card", {})
                 return sDetail
             end
 
-            if r.exists("hero_list_header", { quiet = true }) or hasRecruitEntry(r) then
+            if M.isOnHeroList(r, anchors) or hasRecruitEntry(r) then
                 st.levelUpDone = true
                 r.trace("hero_levelup_none", { topHeroInspected = st.topHeroInspected == true })
                 st.exitTicks = 0
@@ -733,6 +785,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sRecruit, function(r)
+        if M.isOnRecruitScreen(r, anchors)
+            or r.exists("btn_recruit_free_green", { quiet = true })
+            or (anchors.banner_recruit_reward and r.exists("banner_recruit_reward", { quiet = true }))
+            or (anchors.prompt_recruit_tap_exit and r.exists("prompt_recruit_tap_exit", { quiet = true })) then
+            st.recruitObserved = true
+            st.recruitEnterSettle = 0
+        end
         -- 0. Owned-Key multi-recruit confirmation modal (`使用确认 -> 确定`), strictly double-gated on pendingKeyConfirm
         --    + zero-diamond guard + 2-attempt loop breaker (ISS-7d76ab50: never fall through to skip_recruit_reveal loop!).
         if st.pendingKeyConfirm then
@@ -871,7 +930,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.recruitDone = true
             st.pendingKeyConfirm = false
             st.recruitAnimTicks = 0
-            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
+            if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 950 }) then
                 st.listWait = 0
                 return sList
             end
@@ -879,8 +938,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        -- Already back on Hero List
-        if r.exists("hero_list_header", { quiet = true }) then
+        -- Wave 56.133 Rework (`mumu3_20261214_205453_7876` Blocker 1): When slow 720p is still transitioning from
+        -- Heroes List -> Hero Recruitment (`not st.recruitObserved`), absorb up to 4 bounded settle ticks (`750ms` each)
+        -- while `M.isOnHeroList` lingers — NEVER instantly set `st.recruitDone=true` and bounce before Recruit renders!
+        if M.isOnHeroList(r, anchors) then
+            if not st.recruitObserved and st.recruitEnterSettle < 4 then
+                st.recruitEnterSettle = st.recruitEnterSettle + 1
+                r.heartbeat("hero_recruit_enter_settle")
+                r.sleep(750)
+                return
+            end
             st.recruitDone = true
             st.listWait = 0
             return sList
@@ -906,6 +973,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
     rt.state(sDetail, function(r)
         tracker.inHeroDetail = true
+        if isHeroAttrTab(r)
+            or hasSkillActiveRed(r)
+            or (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true }))
+            or (anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
+            or (anchors.hero_levelup_red_dot and r.exists("hero_levelup_red_dot", { quiet = true })) then
+            st.detailObserved = true
+            st.detailEnterSettle = 0
+        end
         -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage Hero EXP, skill, or shard, close immediately!
         --    Wave 55.1 Hero EXP shortage breaker: when `not st.inSkillTab`, terminate further level-up taps on this hero
         --    (`st.heroLevelShortage = true`, `st.heroLevelTaps = maxLevelUpsPerHero`) so a still-lit `hero_levelup_red_dot`
@@ -963,13 +1038,24 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 1. Inside Hero Star-Up screen (`升星预览`): tap blue `升星` ONLY when green shard bar is 100% full (ZERO diamonds!)
-        if anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }) then
+        -- 1. Inside Hero Star-Up screen (`升星预览` / `Ascend`): tap Ascend ONLY when green shard bar is 100% full (ZERO diamonds!)
+        --    Wave 56.133: When `st.inStarUpScreen` was entered via `hero_starup_btn_red_dot`, also support locale-agnostic
+        --    Star-Up screens (off `isHeroAttrTab` with `<` back arrow) without timing out 9 ticks on `hero_detail_wait`!
+        local onStarUpHeader = anchors.hero_starup_screen_header
+            and r.exists("hero_starup_screen_header", { quiet = true })
+        local onPendingStarUpSubscreen = st.inStarUpScreen
+            and not nav.isOnCityOrWorldHud(r, anchors)
+            and not isHeroAttrTab(r)
+            and not M.isOnHeroList(r, anchors)
+            and anchors.btn_top_left_back_arrow
+            and r.exists("btn_top_left_back_arrow", { quiet = true })
+        if onStarUpHeader or onPendingStarUpSubscreen then
             st.starUpChecked = true
             st.detailWait = 0
             if st.heroStarUps < maxStarUpsPerHero and anchors.hero_starup_bar_full_green
                 and r.tapAnchor("hero_starup_bar_full_green", { quiet = true, afterMs = delay + 550 }) then
                 r.resetStagnation()
+                st.starUpWaitTicks = 0
                 st.heroStarUps = st.heroStarUps + 1
                 st.totalStarUps = st.totalStarUps + 1
                 if summary then
@@ -978,10 +1064,21 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 r.trace("hero_star_up", { heroTaps = st.heroStarUps, total = st.totalStarUps })
                 return
             end
+            if not onStarUpHeader and st.starUpWaitTicks < 1 then
+                st.starUpWaitTicks = st.starUpWaitTicks + 1
+                r.heartbeat("hero_star_up_settle")
+                r.sleep(450)
+                return
+            end
+            st.inStarUpScreen = false
+            st.starUpWaitTicks = 0
             if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("hero_star_up_exit", { heroTaps = st.heroStarUps })
                 return
             end
+        elseif st.inStarUpScreen and (isHeroAttrTab(r) or M.isOnHeroList(r, anchors)) then
+            st.inStarUpScreen = false
+            st.starUpWaitTicks = 0
         end
 
         -- 2. Inside Hero `技能` tab with active red dot (2-tab OR 3-tab `hero_detail_tab_skill_active_red_3tab`):
@@ -1053,7 +1150,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.pendingDetailShardReveal = false
                 st.detailShardRevealTicks = 0
                 resetHeroDetailState()
-            elseif r.exists("hero_list_header", { quiet = true }) then
+            elseif M.isOnHeroList(r, anchors) then
                 st.pendingDetailShardReveal = false
                 st.detailShardRevealTicks = 0
                 st.listWait = 0
@@ -1187,9 +1284,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
 
             if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage)
-                and ((anchors.hero_starup_btn_red_dot and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 600 }))
-                    or (anchors.hero_starup_btn_red_dot_720p and r.tapAnchor("hero_starup_btn_red_dot_720p", { quiet = true, afterMs = delay + 600 }))) then
+                and ((anchors.hero_starup_btn_red_dot and r.tapAnchor("hero_starup_btn_red_dot", { quiet = true, afterMs = delay + 850 }))
+                    or (anchors.hero_starup_btn_red_dot_720p and r.tapAnchor("hero_starup_btn_red_dot_720p", { quiet = true, afterMs = delay + 850 }))) then
                 st.starUpChecked = true
+                st.inStarUpScreen = true
+                st.starUpWaitTicks = 0
                 st.detailWait = 0
                 r.resetStagnation()
                 r.trace("hero_open_star_up", { source = "starup_btn_red_dot" })
@@ -1225,7 +1324,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             -- Story modals and immediately claim all FREE 100💎 Story chests & clear persistent Story red dots!
             if not st.storyChecked and st.storyChecks < 4
                 and anchors.btn_hero_story_red
-                and r.tapAnchor("btn_hero_story_red", { quiet = true, afterMs = delay + 650 }) then
+                and r.tapAnchor("btn_hero_story_red", { quiet = true, afterMs = delay + 850 }) then
                 st.storyChecked = true
                 st.storyBoxTapped = false
                 st.storyTabSwitches = 0
@@ -1310,7 +1409,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sExit
         end
 
-        if r.exists("hero_list_header", { quiet = true }) then
+        -- Wave 56.133 Rework (`mumu3_20261214_205453_7876` Blocker 2): When slow 720p is still transitioning from
+        -- Heroes List -> 3D Hero Detail (`not st.detailObserved`), absorb up to 4 bounded settle ticks (`750ms` each)
+        -- while `M.isOnHeroList` lingers — NEVER immediately abort to `sExit` before Hero Detail finishes rendering!
+        if M.isOnHeroList(r, anchors) then
+            if not st.detailObserved and st.detailEnterSettle < 4 then
+                st.detailEnterSettle = st.detailEnterSettle + 1
+                r.heartbeat("hero_detail_enter_settle")
+                r.sleep(750)
+                return
+            end
             closeSkillSubflow(r, "returned_to_hero_list")
             st.levelUpDone = true
             st.exitTicks = 0
@@ -1354,11 +1462,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         end
 
         st.exitLoops = st.exitLoops + 1
-        if st.exitLoops >= 10 then
+        if st.exitLoops >= 14 then
             return finishFlow(r, "hero_exit_cap")
         end
-        if st.exitLoops == 8 then
-            r.key("back", { afterMs = delay + 450 })
+        if st.exitLoops == 12 then
+            r.key("back", { afterMs = delay + 650 })
             return
         end
 

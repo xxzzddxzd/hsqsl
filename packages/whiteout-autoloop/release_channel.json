@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.132",
-  "previousVersion": "1.50.131",
-  "verifiedRunId": "mumu3_20261214_194246_e78c",
+  "promotedVersion": "1.50.133",
+  "previousVersion": "1.50.132",
+  "verifiedRunId": "mumu3_20261214_212711_1f22",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 97 mumu3:ISS-715f49a8 PASS (v1.50.132): 2 clean cycles, 0 issues, 0 spend (Diamonds 1350, speedupsUsed 0), Hunters Hut Lv.1->2 (+36 Power), live Power->Building Enhance teleport upgraded Coal Mine Lv.3 cleanly (verdict S).",
-  "promotedAt": "2026-12-14T19:50:41.057Z",
+  "qaNotes": "Ops Wave 98 PASS across 3 live candidate cycles (mumu3_20261214_212225_8453 + mumu3_20261214_212711_1f22): 8 hero recruits (unlocked SR Patrick), 12 hero level-ups, Power 39508->60228 (+20720), completed Upgrade a Hero to Lv. 5 quest, 0 blocking issues, 0 regressions, 1350->1350 diamonds (0 spend), 0 speedups; ISS-0089af36 resolved.",
+  "promotedAt": "2026-12-14T21:31:28.308Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.113",
-      "previousVersion": "1.50.112",
-      "verifiedRunId": "mumu2_20261210_125725_ac6a",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 78 (v1.50.113) full-track cross-res QA PASS: mumu2 720x1280 (mumu2_20261210_125725_ac6a, 2/2 cycles 80rd 41act 0 issues, qq_daily_sweep claimed=2 incl. live Feast +120 stamina 98->219 & -69.9C alliance_icon_v4 2/2 hits, 20,483->20,483 0 spend) + mumu1 1440x2560 (mumu1_20261210_130422_44f3, 2/2 cycles 63rd 5act 0 issues, 15,721->15,721 0 spend). ISS-dbb2e226 resolved by l2-qa.",
-      "promotedAt": "2026-12-10T13:10:01.752Z"
-    },
     {
       "action": "promote",
       "version": "1.50.114",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 97 mumu3:ISS-715f49a8 PASS (v1.50.132): 2 clean cycles, 0 issues, 0 spend (Diamonds 1350, speedupsUsed 0), Hunters Hut Lv.1->2 (+36 Power), live Power->Building Enhance teleport upgraded Coal Mine Lv.3 cleanly (verdict S).",
       "promotedAt": "2026-12-14T19:50:41.057Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.133",
+      "previousVersion": "1.50.132",
+      "verifiedRunId": "mumu3_20261214_212711_1f22",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 98 PASS across 3 live candidate cycles (mumu3_20261214_212225_8453 + mumu3_20261214_212711_1f22): 8 hero recruits (unlocked SR Patrick), 12 hero level-ups, Power 39508->60228 (+20720), completed Upgrade a Hero to Lv. 5 quest, 0 blocking issues, 0 regressions, 1350->1350 diamonds (0 spend), 0 speedups; ISS-0089af36 resolved.",
+      "promotedAt": "2026-12-14T21:31:28.308Z"
     }
   ]
 }

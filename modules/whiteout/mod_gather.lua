@@ -1141,6 +1141,7 @@ function M.registerWorldGatherFlow(rt, tracker, anchors, opts)
 
         if st.dismissTries < 2
             and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
             and ((anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
                 or (anchors.btn_world_gather_blue and r.exists("btn_world_gather_blue", { quiet = true }))) then
             st.dismissTries = st.dismissTries + 1

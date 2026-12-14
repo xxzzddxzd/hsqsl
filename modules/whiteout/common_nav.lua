@@ -1034,8 +1034,10 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or onArenaChallengeList
             or onArenaResultScreen
             or (opts.anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            or (opts.anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
             or (opts.anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
+            or (opts.anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
             or (opts.anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
             or (hasTopBackArrow and not onCityOrWorldHudNow
                 and opts.anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
@@ -1479,7 +1481,11 @@ function M.isArenaScreen(r, anchors)
         or (anchors.btn_world_gather_deploy_blue and r.exists("btn_world_gather_deploy_blue", { quiet = true }))
         or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
+        or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+        or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
         or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
         or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
         or (anchors.events_regular_screen_header_16x9 and r.exists("events_regular_screen_header_16x9", { quiet = true }))
@@ -2263,7 +2269,10 @@ function M.isMailScreen(r, anchors)
     if M.isOnCityOrWorldHud(r, anchors) or M.isVipScreen(r, anchors) then
         return false
     end
-    if anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }) then
+    if (anchors.bag_screen_stats_icon and r.exists("bag_screen_stats_icon", { quiet = true }))
+        or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true })) then
         return false
     end
     if not cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
@@ -2309,6 +2318,8 @@ function M.isConstructionSheet(r, anchors)
     if (hasTopBackArrow and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
         or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
         or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
         or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true })) then
         return false
@@ -2324,6 +2335,8 @@ function M.isVipScreen(r, anchors)
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if M.isBagScreen(r, anchors)
         or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
         or (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
         or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
         or (anchors.events_regular_screen_header and r.exists("events_regular_screen_header", { quiet = true }))
@@ -2611,12 +2624,13 @@ function M.tapBackArrowOrKey(r, tracker, anchors, opts)
         local nextTries = tries + 1
         if tracker then
             tracker.subscreenBackArrowTries = nextTries
-            -- Wave 56.28 (ISS-cfa309af): Arm 1-round `dismiss_settle` after `key("back")` too (just like after tap!)
-            -- so slow 720p (`mumu2`/`mumu3`) transitions back to City HUD never absorb a redundant 2nd `key("back")` that pops
-            -- `确认退出游戏` (`modal_exit_game_cancel_orange`)!
+            -- Wave 56.28 (ISS-cfa309af) + Wave 56.133 Rework (`mumu3_20261214_205453_7876` R19->R21):
+            -- Arm the same 2-tick `dismiss_settle` (`opts.settleTicks or 2`) after `key("back")` as after `<` tap
+            -- so slow 720p (`mumu2`/`mumu3`) transitions back to City HUD never fire a redundant 2nd `key("back")`
+            -- that overshoots into `确认退出游戏`/`Exit Game?`!
             tracker._dismissSettleAnchor = key
             tracker._dismissSettleRound = curRound
-            tracker._dismissSettleRemaining = 1
+            tracker._dismissSettleRemaining = opts.settleTicks or 2
             tracker.lastBackOrCloseReason = "exit_subscreen_key_back"
             tracker.lastBackOrCloseOutcome = "key_back"
         end
@@ -2873,10 +2887,11 @@ function M.tryBackOrClose(r, tracker, opts)
     -- Wave 56.10 (ISS-cf0a4905): On Explore Deploy screen (`btn_explore_fight_start` / `btn_explore_quick_deploy`),
     -- NEVER let `modal_upgrade_close_x` or `modal_get_more_close_x` false-match the snowy battlefield sky at
     -- `(1250,767)` / `(1320,722)`! Exit cleanly via `btn_top_left_back_arrow` instead.
-    local onExploreDeploy = anchors and (
-        (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
-        or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
-    )
+    local onExploreDeploy = anchors
+        and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+        and not (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
+        and ((anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
+            or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true })))
     if onExploreDeploy and not hasGetMoreHeader and hasTopBackArrow
         and M.tapBackArrowOrKey(r, tracker, anchors, { reason = "exit_explore_deploy_back_arrow", verifiedBackArrow = true }) then
         return true

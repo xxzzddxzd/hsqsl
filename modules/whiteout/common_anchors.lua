@@ -945,11 +945,14 @@ M.NAV = {
 }
 
 M.GUIDE = {
+    -- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Relax sim 91->89 (0 new FPs across 209 Golden Corpus PNGs)
+    -- so 0.5x 720p anti-aliased bouncing tutorial hands (City HUD Heroes pointer & Heroes List Bahiti pointer)
+    -- match reliably on the first settle tick!
     tutorial_hand_dl = {
         mainColor = "0x91684C",
         offsets = "40|-84|0xDAD4C9,-44|-106|0x000000,-66|-34|0xB69D8B,40|50|0x684836,-26|-84|0xA7866C,-66|50|0xBBA99B",
         region = { 0, 140, 1440, 3160 },
-        similarity = 91,
+        similarity = 89,
         tapOffset = { -126, 174 },
         attach = "auto",
         localeScope = "universal",
@@ -2805,13 +2808,41 @@ M.EXPLORATION = {
         capture = { 1440, 3200 },
         attach = "bottom",
     },
+    -- Wave 56.133 (Ops Wave 98 QA Rework / mumu3:ISS-0089af36): Pure-visual Tier-0 `universal` Explore Hub battle CTA
+    -- pairing the orange current-stage pill interior (`0xDF9014`, 0 digits) with the centered blue `Explore`/`探险`
+    -- button top rim (`0x6EB4FC`, 0 text pixels; `tapOffset={16,112}` hits dead-center of `Explore`/`探险`). Verified
+    -- across 699 corpus PNGs: 6/6 TP across `zh-Hans` 1440x2560 + `en` 720x1280, 0/693 FP (0.00% FP)!
+    btn_explore_battle_universal = {
+        mainColor = "0xDF9014",
+        offsets = "80|78|0x6EB4FC,-48|78|0x6EB4FC,-16|-26|0xDF9014,-16|0|0xDF9014,0|-26|0xDF9014,0|-13|0xDF9014,-16|-13|0xDF9014,16|78|0x6EB4FC,-16|78|0x6EB4FC",
+        region = { 254, 1004, 466, 1180 },
+        similarity = 89,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 16, 112 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+        localeScope = "universal",
+    },
+    -- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Upgraded to pure-visual Tier-0 `universal` zero-text zero-gradient
+    -- bottom seam between left blue `Quick Deploy`/`一键上阵` (`0x4FA5FC`), dark navy gap (`0x214771`), and right green
+    -- `Fight`/`战斗`/`保存` (`0x25B756`) (`capture={720,1280}`, `attach="bottom"`, `strictRegion=true`). Eliminates all 14
+    -- legacy FPs (EN Heroes List `Recruit Hero`, EN Explore Hub `Explore`, Survivors Arrived `Welcome`, Events Hub, Rank
+    -- Profile) while staying 100% height-invariant & language-independent across `1440x3200`, `1440x2560`, and `720x1280`
+    -- (1/1 TP score=1.00, 0/690 FP across 691 corpus PNGs!).
     btn_explore_quick_deploy = {
-        mainColor = "0x4999EB",
-        offsets = "96|23|0x111E2E,-192|-46|0x4FA5FC,-96|0|0xFEFEFE,192|-46|0x4FA5FC,48|23|0xB5B6B7",
-        region = { 91, 2948, 679, 3126 },
-        similarity = 88,
-        tapOffset = { 0, 0 },
-        attach = "bottom_left",
+        mainColor = "0x4FA5FC",
+        offsets = "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC",
+        region = { 288, 1156, 444, 1244 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -141, -10 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+        localeScope = "universal",
     },
     btn_explore_fight_start = {
         mainColor = "0x27B656",
@@ -2914,6 +2945,22 @@ M.HERO = {
         tapOffset = { 0, 12 },
         attach = "top_left",
     },
+    -- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Pure-visual Tier-0 `universal` Hero List top-right sort-dropdown
+    -- downward cyan chevron `v` (`0x8CD1F5`) inside dark navy pill (`0x063A6B`, 0 text pixels, all points localGradient<=4;
+    -- covers notched 20:9 `1440x3200`, 16:9 `1440x2560`, and 720p `720x1280` across `zh-Hans` + `en`: 6/6 TP, 0/348 FP!).
+    hero_list_sort_dropdown = {
+        mainColor = "0x8CD1F5",
+        offsets = "-11|-13|0x063A6B,11|-13|0x063A6B,-11|7|0x063A6B,11|7|0x063A6B,0|-13|0x063A6B,7|-6|0x8CD1F5,4|7|0x063A6B,11|0|0x063A6B,-4|7|0x063A6B",
+        region = { 650, 10, 714, 140 },
+        similarity = 90,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -3 },
+        capture = { 720, 1280 },
+        attach = "top_right",
+        localeScope = "universal",
+    },
     btn_hero_recruit_entry = {
         mainColor = "0x4FA5FC",
         offsets = "98|66|0x142336,-196|77|0x4FA5FC,-98|44|0xFEFEFE,-49|0|0x2D6095,196|-11|0x4FA5FC",
@@ -2924,6 +2971,7 @@ M.HERO = {
         tapOffset = { 6, 32 },
         capture = { 1440, 3200 },
         attach = "bottom",
+        localeScope = "localized",
     },
     -- Wave 56.91 (Ops Wave 56 / Pillar 3): Tightened strictly to right-half `英雄招募` button (`x1=884`, dark navy header
     -- border `-174|-38|0x003565` + white `英雄招募` strokes + right blue edge `x=1319`) so centered Arena Hub `挑战`
@@ -2984,6 +3032,22 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { 0, -10 },
         attach = "bottom_left",
+    },
+    -- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Pure-visual Tier-0 `universal` Hero Recruitment right-side brown
+    -- `Recruitment Preview` / `招募预览` notebook icon (0 text pixels; present on Hero Recruitment in BOTH `zh-Hans`
+    -- 1440x2560 & `en` 720x1280 and absent on reward reveal screens: 2/2 TP score=1.00, 0/689 FP across 691 corpus PNGs!).
+    hero_recruit_preview_icon = {
+        mainColor = "0xFFFD5D",
+        offsets = "29|17|0x1D3150,-6|6|0x929DC1,23|-6|0xC06940,6|-22|0xE1A589,-11|-17|0xD98257,12|22|0xB05A38,29|-6|0x5B4D6E",
+        region = { 590, 240, 710, 430 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 6, 0 },
+        capture = { 720, 1280 },
+        attach = "top_right",
+        localeScope = "universal",
     },
     btn_recruit_free_green = {
         mainColor = "0x26B757",

@@ -799,7 +799,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.chestDone = true
             end
         elseif not st.chestDone and (hasExploreHubHeader(r)
-            or r.exists("btn_explore_battle", { quiet = true })) then
+            or r.exists("btn_explore_battle", { quiet = true })
+            or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))) then
             local handKey, hx, hy, hm = findExploreIdleChestHand(r)
             if handKey then
                 st.chestMissTicks = 0
@@ -890,12 +891,31 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return sExit
             end
 
-            if r.tapAnchor("btn_explore_battle", { quiet = true, afterMs = delay + 900 }) then
+            if r.tapAnchor("btn_explore_battle", { quiet = true, afterMs = delay + 950 })
+                or (anchors.btn_explore_battle_universal
+                    and r.tapAnchor("btn_explore_battle_universal", { quiet = true, afterMs = delay + 950 })) then
                 st.battleEntryTries = st.battleEntryTries + 1
                 st.quickDeployed = false
                 st.deployWait = 0
                 st.deployHubLagTicks = 0
                 st.combatTicks = 0
+                return sDeploy
+            end
+            -- Wave 56.133 Rework: On confirmed Explore Hub (`explore_hub_header`/`_720p`) during Boss stages (red skull
+            -- hexagon instead of orange stage pill) in non-`zh-Hans` locales, tap Unity-verified `BtnAdventure` center
+            -- `(720, 2990, bottom)` strictly when zero Arena-unique markers or City/World HUD are present!
+            if st.hubWait >= 2 and hasExploreHubHeader(r) and not nav.isOnCityOrWorldHud(r, anchors)
+                and not (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
+                and not (anchors.arena_main_reward_icon and r.exists("arena_main_reward_icon", { quiet = true }))
+                and not (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
+                and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true })) then
+                r.tap(720, 2990, { attach = "bottom", label = "btn_explore_battle_boss_fallback", afterMs = delay + 950 })
+                st.battleEntryTries = st.battleEntryTries + 1
+                st.quickDeployed = false
+                st.deployWait = 0
+                st.deployHubLagTicks = 0
+                st.combatTicks = 0
+                r.trace("explore_battle_entry_boss_fallback", { tries = st.battleEntryTries })
                 return sDeploy
             end
         end
@@ -926,7 +946,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return
         end
         if st.hubWait >= 2 and st.wrongSubscreenExits < 1
-            and anchors and anchors.hero_list_header and r.exists("hero_list_header", { quiet = true })
+            and anchors
+            and ((anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+                or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true })))
             and anchors.btn_top_left_back_arrow
             and r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
             st.wrongSubscreenExits = st.wrongSubscreenExits + 1

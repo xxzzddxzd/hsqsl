@@ -676,7 +676,8 @@ function M.registerHeroEquipFlow(rt, tracker, anchors, opts)
             st.actSteps = 0
             return sAct
         end
-        if anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }) then
+        if (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true })) then
             -- Priority 1: Check Lv.15+ Hero Gear (`装备` tab on lead Hero #1) when cooldown ready!
             if not st.heroOpened and isCooldownReady(r, "hero_equip_ts", EQUIP_ACTIVE_COOLDOWN_SEC) then
                 st.heroOpened = true
@@ -934,7 +935,8 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
             return sAct
         end
 
-        if anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }) then
+        if (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+            or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true })) then
             if not st.heroOpened then
                 st.heroOpened = true
                 st.waitTicks = 0

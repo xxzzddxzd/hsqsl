@@ -355,10 +355,8 @@ function M.register(rt, tracker, anchors, opts)
         end
         local hasTopBackArrowGuide = anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true })
-        local onHeroList = (hasTopBackArrowGuide and anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
-            or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
-            or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+        local onHeroList = modHero.isOnHeroList(r, anchors)
+            or modHero.isOnHeroDetail(r, anchors)
             or (anchors.hero_card_recruitable_green and r.exists("hero_card_recruitable_green", { quiet = true }))
         local onBarracksScreen = (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
             or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
@@ -499,6 +497,7 @@ function M.register(rt, tracker, anchors, opts)
             local onExploreUi = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+                or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
@@ -739,20 +738,50 @@ function M.register(rt, tracker, anchors, opts)
             questHudStallTaps = 0
             centerTapTries = 0
         end
+        -- Priority 0f (Wave 56.133 / Ops Wave 98 / mumu3:ISS-0089af36): On Hero Detail with an active red-dot
+        -- upgrade (`hero_levelup_red_dot`) in autoloop mode (`returnState`), hand off cleanly to `mod_hero` BEFORE
+        -- Priority 1 `tutorial_hand_*` so Hero XP upgrades ALWAYS flow through `r.commitSpend("item.hero_xp")` +
+        -- canonical `hero_level_up` telemetry and seamlessly finish Story/Star-Up/next-hero checks!
+        if returnState and not nav.isOnCityOrWorldHud(r, anchors)
+            and modHero.isOnHeroDetail(r, anchors)
+            and anchors.hero_levelup_red_dot and r.exists("hero_levelup_red_dot", { quiet = true }) then
+            local deferHeroNow = false
+            if type(opts.shouldDeferHeroScreen) == "function" then
+                deferHeroNow = opts.shouldDeferHeroScreen(r) == true
+            end
+            if not deferHeroNow then
+                consecutiveRecoveryBounces = 0
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
+                clearQuestPanState()
+                r.resetStagnation()
+                tracker.resetStreak()
+                tracker.noActionRounds = 0
+                r.trace("guide_hero_screen_handoff", { screen = "detail", source = "hero_levelup_red_dot" })
+                return maybeYield(r, "hero_screen_handoff")
+            end
+        end
         local px, py, m = nil, nil, nil
         if not onRegularEvents then
             px, py, m = r.find("tutorial_hand_dl", { quiet = true })
             if px and not isHandTargetingLockedExplore("tutorial_hand_dl", px, py, m) then
                 if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
+                    local onCityHudForHand = nav.isInCity(r, anchors)
                     tracker._guideAwaitingTransition = false
                     tracker._guideCloudSettleTicks = 0
                     clearQuestPanState()
+                    if onCityHudForHand then
+                        -- Wave 56.133: Absorb up to 2 quiet settle ticks if City HUD lingers while slow 720p
+                        -- opens Heroes List / Explore Hub (prevents stray `quest_scroll_icon` tap onto loading subscreen!).
+                        tracker._guideAwaitingQuestPan = true
+                        questPanSettleTicks = 0
+                    end
                     if onWorldMapNow then
                         tracker._guideAwaitingWorldCard = true
                         tracker._guideWorldSettleTicks = 0
                         nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
                     end
-                    tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + 250)
+                    tracker.tapMatch(r, anchors, "tutorial_hand_dl", px, py, m, delay + (onCityHudForHand and 450 or 250))
                     return
                 end
             end
@@ -760,15 +789,20 @@ function M.register(rt, tracker, anchors, opts)
                 px, py, m = r.find("tutorial_hand_ul", { quiet = true })
                 if px and not isHandTargetingLockedExplore("tutorial_hand_ul", px, py, m)
                     and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
+                    local onCityHudForHand = nav.isInCity(r, anchors)
                     tracker._guideAwaitingTransition = false
                     tracker._guideCloudSettleTicks = 0
                     clearQuestPanState()
+                    if onCityHudForHand then
+                        tracker._guideAwaitingQuestPan = true
+                        questPanSettleTicks = 0
+                    end
                     if onWorldMapNow then
                         tracker._guideAwaitingWorldCard = true
                         tracker._guideWorldSettleTicks = 0
                         nav.persistSet(r, "guide_world_quest_needs_march_until_ts", os.time() + 1800)
                     end
-                    tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + 250)
+                    tracker.tapMatch(r, anchors, "tutorial_hand_ul", px, py, m, delay + (onCityHudForHand and 450 or 250))
                     return
                 end
             end
@@ -890,6 +924,7 @@ function M.register(rt, tracker, anchors, opts)
             (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+            or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
         ) then
             nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
             consecutiveRecoveryBounces = 0
@@ -914,12 +949,14 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_explore_hub_handoff", {})
                 return maybeYield(r, "explore_hub_handoff")
             end
-            if anchors.btn_explore_battle then
-                px, py, m = r.find("btn_explore_battle", { quiet = true })
-                if px and not (tracker.isSameSpot("btn_explore_battle", px, py) and tracker.streak >= 3) then
-                    r.resetStagnation()
-                    tracker.tapMatch(r, anchors, "btn_explore_battle", px, py, m, delay + 750)
-                    return
+            for _, expBattleAnchor in ipairs({ "btn_explore_battle", "btn_explore_battle_universal" }) do
+                if anchors[expBattleAnchor] then
+                    px, py, m = r.find(expBattleAnchor, { quiet = true })
+                    if px and not (tracker.isSameSpot(expBattleAnchor, px, py) and tracker.streak >= 3) then
+                        r.resetStagnation()
+                        tracker.tapMatch(r, anchors, expBattleAnchor, px, py, m, delay + 750)
+                        return
+                    end
                 end
             end
         end
@@ -1042,6 +1079,41 @@ function M.register(rt, tracker, anchors, opts)
             return
         end
 
+        -- Priority 3f (Wave 56.133 / Ops Wave 98 / mumu3:ISS-0089af36): Hero List or Hero Detail opened via
+        -- `quest_scroll_icon -> tutorial_hand_dl` (e.g. `Upgrade a Hero to Lv. 5`, `Recruit a Hero`, `Ascend a Hero`)!
+        -- In autoloop mode (`returnState`):
+        --   - Allowed: DO NOT close Heroes! Hand off cleanly (`hero_screen_handoff`) so `autoloop_hub` immediately
+        --     dispatches `hero_resume` (`sHeroEnter -> sList / sDetail`) with 0 recovery bounces!
+        --   - Deferred (hero disabled or recently empty after guide handoff): exit ONCE via `<` and yield
+        --     `hero_screen_deferred` (clean backoff, 0 `guide_recovery_bounce_yield`!).
+        if returnState and not nav.isOnCityOrWorldHud(r, anchors)
+            and (modHero.isOnHeroList(r, anchors) or modHero.isOnHeroDetail(r, anchors)) then
+            local deferHero, deferReason = false, nil
+            if type(opts.shouldDeferHeroScreen) == "function" then
+                deferHero, deferReason = opts.shouldDeferHeroScreen(r)
+            end
+            local screenTag = modHero.isOnHeroList(r, anchors) and "list" or "detail"
+            consecutiveRecoveryBounces = 0
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
+            clearQuestPanState()
+            r.resetStagnation()
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            if deferHero then
+                if not nav.tapBackArrowOrKey(r, tracker, anchors, { reason = "guide_hero_deferred_exit" }) then
+                    r.key("back", { afterMs = delay + 650 })
+                end
+                r.trace("guide_hero_screen_deferred", {
+                    screen = screenTag,
+                    reason = deferReason or "hero_disabled",
+                })
+                return maybeYield(r, "hero_screen_deferred")
+            end
+            r.trace("guide_hero_screen_handoff", { screen = screenTag })
+            return maybeYield(r, "hero_screen_handoff")
+        end
+
         -- Priority 4: Building sheet bottom CTA (Build / Upgrade) — strictly guarded against Team Setup (`小队设置`), Exploration Hub, & Hero screens!
         -- Wave 56.95 (Ops Wave 60 / mumu2 cd7c): Require `btn_top_left_back_arrow` for `btn_hero_recruit_entry`
         -- (Hero List ALWAYS has `<`; half-screen construction sheets like `建造仓库` NEVER have `<`), so centered blue
@@ -1051,12 +1123,9 @@ function M.register(rt, tracker, anchors, opts)
         local onExploreOrHero = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
-            or (hasTopBackArrowGuide
-                and ((anchors.hero_starup_screen_header and r.exists("hero_starup_screen_header", { quiet = true }))
-                    or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
-                    or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))))
-            or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
-            or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
+            or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+            or modHero.isOnHeroList(r, anchors)
+            or modHero.isOnHeroDetail(r, anchors)
         if not onTeamSetup and not onExploreOrHero then
             for _, buildAnchor in ipairs({ "btn_build_bottom", "btn_upgrade_bottom_blue", "btn_build_bottom_v2", "btn_upgrade_bottom" }) do
                 if anchors[buildAnchor] then

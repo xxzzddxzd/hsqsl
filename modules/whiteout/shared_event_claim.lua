@@ -69,6 +69,7 @@ function M.isEventHubScreen(r, anchors)
         and not nav.isStoreScreen(r, anchors)
         and not nav.isIntelScreen(r, anchors)
         and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
         and not (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true })) then
         return true
     end

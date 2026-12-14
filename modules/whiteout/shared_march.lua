@@ -89,10 +89,12 @@ function M.isMarchDeployScreen(r, anchors)
     -- Wave 56.132 Round 2 (Ops Wave 97 / mumu3 QA): Strictly exclude Heroes, Hero Recruitment & Exploration
     -- screens so a bottom blue button (`Hero Recruitment`, `Quick Deploy`) can NEVER be misclassified as March Deploy!
     if (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+        or (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
         or (anchors.btn_hero_recruit_entry and r.exists("btn_hero_recruit_entry", { quiet = true }))
         or (anchors.btn_hero_recruit_entry_right and r.exists("btn_hero_recruit_entry_right", { quiet = true }))
         or (anchors.hero_recruit_screen_marker and r.exists("hero_recruit_screen_marker", { quiet = true }))
         or (anchors.hero_recruit_screen_marker_v2 and r.exists("hero_recruit_screen_marker_v2", { quiet = true }))
+        or (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true }))
         or (anchors.btn_recruit_free_green and r.exists("btn_recruit_free_green", { quiet = true }))
         or (anchors.btn_recruit_silver_key_x1 and r.exists("btn_recruit_silver_key_x1", { quiet = true }))
         or (anchors.btn_recruit_gold_key_x1 and r.exists("btn_recruit_gold_key_x1", { quiet = true }))
