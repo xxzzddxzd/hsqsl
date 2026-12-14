@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.126（Wave 56.126 Ops Wave 91 candidate：mumu3 Ch.1-Ch.5 探险前置主线长锁疏通、wait_construction 零双递增与 QA f221 三连修复——① 去重 onConstructionBusy/onYield 消除单次施工忙态双递增；② 探险前置加锁底栏（hud_bottom_nav_explore_padlock）启用有界施工冷却 60->120->180->300s、入城压平 >300s 历史长锁、清除脏 qq_unlocked/假 march_queue_full 锁（pre_explore_bogus_locks_cleared）并在无快捷队列且主线卷轴可见时礼让 Priority 1 furnace_climb，中后期 Lv.16+ 非加锁号 100% 保留 1200->3600s 与 7200s；③ common_nav.lua 严禁 modal_march_queue_full_header 在探险前置/城内抽屉弹窗/纯主城状态触发，mod_guide.lua tryFurnitureAction 跨 6 家具蓝钮统一空间同位封顶（cap=3/4, guide_furniture_same_spot_capped）直交 btn_building_header_upgrade->btn_build_bottom，mod_city_ops.lua furnace_temp_badge_jump 优先直点实测 hud_temp_badge；551 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans 87/87 (593) + en 89/89 (605) 双语离线单测全绿，crossSliceGlobalCount=0）。",
-  "version": "1.50.126",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.127（Wave 56.127 Ops Wave 92 candidate：mumu3 英文主线建筑升本闭环与探险前置 guide/furnace 有界空访退避——① 纯视觉 Tier-0 universal btn_building_header_upgrade_universal（8/8 TP score=1.00 含 1440x3200 2.0x 验证、0/171 FP，严控家具抽屉门控永不误触返回/Back）与 btn_upgrade_bottom_blue（4/4 TP score=1.00、0/175 FP）贯通中/英建筑升级与建造页；② 探险前置加锁底栏（hud_bottom_nav_explore_padlock）guide/furnace 空访退避封顶 90->150->240s + 入城幂等压平遗留 >240s 历史长锁（pre_explore_empty_backoff_clamped），中后期 Lv.16+ 非加锁号 100% 保留 300->600->1200s 与 1200->3600s 原策略；553 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans 88/88 (601) + en 90/90 (613) 双语离线单测全绿，crossSliceGlobalCount=0）。",
+  "version": "1.50.127",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.126（Wave 56.126 Ops Wave 91 candidate：探险前置有界施工冷却 60->300s + wait_construction 零双递增 + QA f221 三连修复，中后期 Lv.16+ 原策略不变，551 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
-    "successCondition": "Ops Wave 91 (v1.50.126): Unblock pre-Explore Ch.1-Ch.5 progression on mumu3 with zero construction_busy double-increment, bounded pre-Explore construction cooldowns {60,120,180,300}s + oversized lock clamp + stale qq_unlocked/march_queue_full self-heal (100% preserving mid/late-game Lv.16+ 1200->3600s & 7200s schedules), City-state/pre-Explore modal_march_queue_full_header FP guard, unified spatial furniture CTA cap handing off cleanly to btn_building_header_upgrade -> btn_build_bottom, direct hud_temp_badge tapping in furnace_temp_badge_jump, and stale busy-lock clearing on real follow_guide building progress; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans (87/87, 593/593) & en (89/89, 605/605) solo-dry-test-all PASS, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.127（Wave 56.127 Ops Wave 92 candidate：纯视觉通用建筑头栏/底部升级锚点 + 探险前置有界空访退避 90->240s 与遗留长锁压平，中后期 Lv.16+ 原策略不变，553 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
+    "successCondition": "Ops Wave 92 (v1.50.127): Unblock mumu3 EN Ch.3+ Cookhouse/building progression via pure-visual Tier-0 universal btn_building_header_upgrade_universal (strictly gated on onAnyFurnitureDrawer and not onFurnaceSheetBack) and btn_upgrade_bottom_blue, plus bounded pre-Explore guide/furnace empty-visit backoff {90,150,240}s and startup stale >240s empty-lock clamping on padlocked City HUD (100% preserving mid/late-game Lv.16+ {300,600,1200}s & {1200..3600}s schedules); zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -292,6 +292,9 @@
     "btn_upgrade_bottom": {
       "bundled": true
     },
+    "btn_upgrade_bottom_blue": {
+      "bundled": true
+    },
     "btn_instant_finish_diamond_bottom": {
       "bundled": true
     },
@@ -299,6 +302,9 @@
       "bundled": true
     },
     "btn_building_header_upgrade": {
+      "bundled": true
+    },
+    "btn_building_header_upgrade_universal": {
       "bundled": true
     },
     "btn_furniture_upgrade_blue": {
@@ -1696,9 +1702,9 @@
       "en"
     ],
     "anchorReadinessSummary": {
-      "totalAnchors": 551,
+      "totalAnchors": 553,
       "counts": {
-        "universal_explicit": 185,
+        "universal_explicit": 187,
         "universal_ready": 42,
         "universal_safezone_candidate": 104,
         "localized_complete": 16,
@@ -1711,9 +1717,9 @@
       "perLocaleCoverage": {
         "zh-Hans": {
           "locale": "zh-Hans",
-          "universalExplicitCount": 185,
+          "universalExplicitCount": 187,
           "localizedCoveredCount": 366,
-          "effectiveCoveredCount": 551,
+          "effectiveCoveredCount": 553,
           "missingCount": 0,
           "effectiveCoveragePct": 100,
           "spendGuardTotal": 38,
@@ -1723,11 +1729,11 @@
         },
         "en": {
           "locale": "en",
-          "universalExplicitCount": 185,
+          "universalExplicitCount": 187,
           "localizedCoveredCount": 16,
-          "effectiveCoveredCount": 201,
+          "effectiveCoveredCount": 203,
           "missingCount": 350,
-          "effectiveCoveragePct": 36.48,
+          "effectiveCoveragePct": 36.71,
           "spendGuardTotal": 38,
           "spendGuardCoveredCount": 38,
           "spendGuardMissingCount": 0,
@@ -1749,7 +1755,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797247042886,
+    "verifiedAt": 1797252803922,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1758,15 +1764,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1387155,
-      "uncompactedBytes": 2772982,
-      "savedBytes": 1385827,
-      "savedPct": 49.98,
-      "jsonPayloadBytes": 1388164,
+      "rawBytes": 1391158,
+      "uncompactedBytes": 2782741,
+      "savedBytes": 1391583,
+      "savedPct": 50.01,
+      "jsonPayloadBytes": 1392170,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 66.19,
+      "utilizationPct": 66.38,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1798,9 +1804,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261214_111848_6444",
-    "promotedAt": "2026-12-14T11:24:28.862Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 91 v1.50.126 PASS on mumu3 (en, 720x1280): Power 20,941->20,995 (+54), Coal Mine Lv.2->Lv.3, Diamonds 760->780 (+20, 0 spend), bounded <=300s pre-Explore cooldowns, 0 march_queue_full FP, ISS-0139c369 resolved."
+    "verifiedRunId": "mumu3_20261214_130539_4aef",
+    "promotedAt": "2026-12-14T13:09:44.336Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 92 independent L2 QA PASS on mumu3 (720x1280 en, v1.50.127 candidate, 3 clean cycles across 963c+4aef, 0 issues, 0 spend, Diamonds 800->800, speedupsUsed=0): btn_building_header_upgrade_universal fired on Cookhouse Lv.1 drawer -> Cookhouse Lv.1->Lv.2 (+90 Power 20995->21085, Quest 1/3->2/3); guide_empty_visit_backoff strictly bounded <=240s & construction_busy clamped <=300s."
   }
 }

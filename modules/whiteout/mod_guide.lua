@@ -103,8 +103,11 @@ function M.register(rt, tracker, anchors, opts)
     -- NEVER resets streak or starves Priority 4b `btn_building_header_upgrade`!
     local function tryFurnitureAction(r, inFurnitureDrawer)
         local hasHeaderUpgrade = inFurnitureDrawer
-            and anchors.btn_building_header_upgrade
-            and r.exists("btn_building_header_upgrade", { quiet = true }) or false
+            and ((anchors.btn_building_header_upgrade_universal
+                    and r.exists("btn_building_header_upgrade_universal", { quiet = true }))
+                or (anchors.btn_building_header_upgrade
+                    and r.exists("btn_building_header_upgrade", { quiet = true })))
+            or false
         local unifiedCap = hasHeaderUpgrade and 3 or 4
 
         local function tryTapFurnitureSpot(name, px, py, m, anchorCap, afterMs, extraTrace)
@@ -935,7 +938,7 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
         if not onTeamSetup and not onExploreOrHero then
-            for _, buildAnchor in ipairs({ "btn_build_bottom", "btn_build_bottom_v2", "btn_upgrade_bottom" }) do
+            for _, buildAnchor in ipairs({ "btn_build_bottom", "btn_upgrade_bottom_blue", "btn_build_bottom_v2", "btn_upgrade_bottom" }) do
                 if anchors[buildAnchor] then
                     px, py, m = r.find(buildAnchor, { quiet = true })
                     if px and not (tracker.isSameSpot(buildAnchor, px, py) and tracker.streak >= 3) then
@@ -976,15 +979,27 @@ function M.register(rt, tracker, anchors, opts)
             (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
             or (anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
         )
+        local headerUpgradeAnchor = nil
         px, py, m = nil, nil, nil
         if onAnyFurnitureDrawer and not onFurnaceSheetBack then
-            px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+            if anchors.btn_building_header_upgrade_universal then
+                px, py, m = r.find("btn_building_header_upgrade_universal", { quiet = true })
+                if px then
+                    headerUpgradeAnchor = "btn_building_header_upgrade_universal"
+                end
+            end
+            if not px and anchors.btn_building_header_upgrade then
+                px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
+                if px then
+                    headerUpgradeAnchor = "btn_building_header_upgrade"
+                end
+            end
         end
-        if px then
-            -- Wave 56.28 (ISS-cfa309af) + Wave 56.126 (Ops Wave 91): On slow 720p (`mumu2`/`mumu3`), tapping
-            -- `btn_building_header_upgrade` takes ~1.5-2.2s to animate open the split upgrade sheet. Absorb up to 2
-            -- settle ticks per tap (exempt from `guideRounds` budget!) AND allow 2 actual taps before declaring
-            -- `header_upgrade_busy_yield` (eliminates false constructionBusy stalls & premature budget_expired!).
+        if px and headerUpgradeAnchor then
+            -- Wave 56.28 (ISS-cfa309af) + Wave 56.126 (Ops Wave 91) + Wave 56.127 (Ops Wave 92): On slow 720p
+            -- (`mumu2`/`mumu3`), tapping header blue `Upgrade`/`升级` takes ~1.5-2.2s to animate open the upgrade
+            -- requirements sheet. Absorb up to 2 settle ticks per tap (exempt from `guideRounds` budget!) AND allow
+            -- 2 actual taps before declaring `header_upgrade_busy_yield`.
             if headerUpgradeTries >= 1 and headerUpgradeSettleTicks < 2 then
                 headerUpgradeSettleTicks = headerUpgradeSettleTicks + 1
                 if returnState and guideRounds > 0 then
@@ -1012,14 +1027,18 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.inSpeedupModal = false
                 return "wait_construction"
             end
-            if not (tracker.isSameSpot("btn_building_header_upgrade", px, py) and tracker.streak >= 3) then
+            if not (tracker.isSameSpot(headerUpgradeAnchor, px, py) and tracker.streak >= 3) then
                 centerTapTries = 0
                 headerUpgradeTries = headerUpgradeTries + 1
                 headerUpgradeSettleTicks = 0
                 tracker._furnSpotX = nil
                 tracker._furnSpotY = nil
                 tracker._furnSpotStreak = 0
-                tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 950)
+                r.trace("guide_building_header_upgrade_tap", {
+                    anchor = headerUpgradeAnchor,
+                    attempt = headerUpgradeTries,
+                })
+                tracker.tapMatch(r, anchors, headerUpgradeAnchor, px, py, m, delay + 950)
                 return
             end
         elseif not onAnyFurnitureDrawer then

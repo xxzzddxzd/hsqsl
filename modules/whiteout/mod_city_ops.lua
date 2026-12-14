@@ -2314,10 +2314,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local keys = {
             "btn_modal_upgrade_blue",
             "btn_build_bottom",
+            "btn_upgrade_bottom_blue",
             "btn_build_bottom_v2",
             "btn_upgrade_bottom",
         }
         if isInFurnitureDrawer(r) then
+            keys[#keys + 1] = "btn_building_header_upgrade_universal"
             keys[#keys + 1] = "btn_building_header_upgrade"
         end
         if not hasTopBackArrow then
@@ -3389,8 +3391,9 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local onFurnaceBackSheet = (st.onFurnaceUpgradeSheet == true)
             or (not inFurnDrawer and anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
             or (not inFurnDrawer and anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
-        local ctaList = { "btn_build_bottom", "btn_build_bottom_v2", "btn_upgrade_bottom" }
+        local ctaList = { "btn_build_bottom", "btn_upgrade_bottom_blue", "btn_build_bottom_v2", "btn_upgrade_bottom" }
         if inFurnDrawer and not onFurnaceBackSheet then
+            ctaList[#ctaList + 1] = "btn_building_header_upgrade_universal"
             ctaList[#ctaList + 1] = "btn_building_header_upgrade"
         end
         if not inFurnDrawer then
@@ -3417,13 +3420,15 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                     st.jumpedViaQuickQueue = false
                     st.onFurnaceUpgradeSheet = false
                     st.furnaceUpgradeSheetWait = 0
-                    if ctaName == "btn_building_header_upgrade" then
+                    local isHeaderUpgradeCta = (ctaName == "btn_building_header_upgrade"
+                        or ctaName == "btn_building_header_upgrade_universal")
+                    if isHeaderUpgradeCta then
                         st.headerUpgradeSettleTicks = 1
                     else
                         st.headerUpgradeSettleTicks = 0
                     end
                     tracker.cameraCenteredOnBuilding = true
-                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + (ctaName == "btn_building_header_upgrade" and 950 or 550))
+                    tracker.tapMatch(r, anchors, ctaName, px, py, m, delay + (isHeaderUpgradeCta and 950 or 550))
                     r.trace("furnace_climb_cta", { anchor = ctaName })
                     return
                 end

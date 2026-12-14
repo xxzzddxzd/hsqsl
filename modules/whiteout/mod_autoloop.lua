@@ -84,6 +84,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_claim_all_green",
     "modal_survivor_arrival_goto",
     "btn_build_bottom",
+    "btn_upgrade_bottom_blue",
     "btn_build_bottom_v2",
     "btn_survivor_assign_plus_green",
     "btn_upgrade_bottom",
@@ -1736,6 +1737,8 @@ function M.register(rt, tracker, anchors, opts)
         PRE_EXPLORE_CONSTRUCTION_BUSY_SCHEDULE = { 60, 120, 180, 300 },
         PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC = 300,
         PRE_EXPLORE_GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 300,
+        PRE_EXPLORE_EMPTY_BACKOFF_SCHEDULE = { 90, 150, 240 },
+        PRE_EXPLORE_EMPTY_BACKOFF_MAX_SEC = 240,
         ALLIANCE_GATED_STANDBY_SCHEDULE = { 1800, 3600, 5400 },
         QQ_DAILY_TRANSIENT_GATES = {
             march_queue_full = true,
@@ -2149,6 +2152,82 @@ function M.register(rt, tracker, anchors, opts)
                     prevConstructionRemSec = prevCRem,
                     prevGuideBusyRemSec = prevGRem,
                     prevNeedsBuilderRemSec = prevNRem,
+                    clampedMaxSec = maxSec,
+                })
+            end
+        end
+        return clamped
+    end
+    -- Wave 56.127 (Ops Wave 92 / mumu3 EN 1200s guide_empty_visit_backoff recovery): On confirmed pre-Explore
+    -- padlocked City HUD (`hud_bottom_nav_explore_padlock`), clamp any stale over-long persisted `guide`/`furnace`
+    -- empty-visit lock or cooldown (`> 240s`, e.g. `1200s` upgraded from v1.50.126) while preserving any active
+    -- bounded `<= 300s` construction busy lock and keeping mid/late-game Lv.16+ schedules 100% untouched!
+    w62.clampPreExploreEmptyLocks = function(r)
+        local nowTs = os.time()
+        local maxSec = w62.PRE_EXPLORE_EMPTY_BACKOFF_MAX_SEC
+        local emptyCapUntil = nowTs + maxSec
+        local busyMaxUntil = nowTs + w62.PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC
+        local busyUntil = math.min(busyMaxUntil, math.max(
+            emptyCapUntil,
+            tonumber(nav.persistGet(r, "construction_busy_until_ts")) or 0,
+            tonumber(nav.persistGet(r, "guide_construction_busy_until_ts")) or 0
+        ))
+        local guideEu = tonumber(emptyUntilTs["guide"]) or tonumber(nav.persistGet(r, "al_eu_guide")) or 0
+        local furnaceEu = tonumber(emptyUntilTs["furnace"]) or tonumber(nav.persistGet(r, "al_eu_furnace")) or 0
+        local guidePol = tonumber(nav.persistGet(r, "cond_cd:guide_progression")) or 0
+        local guideCd = tonumber(persistedCooldowns["guide"]) or tonumber(nav.persistGet(r, "al_cd_guide")) or 0
+        local furnaceCd = tonumber(persistedCooldowns["furnace"]) or tonumber(nav.persistGet(r, "al_cd_furnace")) or 0
+        local guideCdCap = isGuideConstructionBusyLocked() and busyUntil or emptyCapUntil
+        local furnaceCdCap = isConstructionBusyLocked() and busyUntil or emptyCapUntil
+        local prevGuideEmptyRem = guideEu > nowTs and (guideEu - nowTs) or 0
+        local prevFurnaceEmptyRem = furnaceEu > nowTs and (furnaceEu - nowTs) or 0
+        local prevGuidePolicyRem = guidePol > nowTs and (guidePol - nowTs) or 0
+        local prevGuideCdRem = guideCd > nowTs and (guideCd - nowTs) or 0
+        local prevFurnaceCdRem = furnaceCd > nowTs and (furnaceCd - nowTs) or 0
+        local clamped = false
+        if guideEu > emptyCapUntil then
+            setEmptyUntil("guide", emptyCapUntil)
+            clamped = true
+        end
+        if furnaceEu > emptyCapUntil then
+            setEmptyUntil("furnace", emptyCapUntil)
+            clamped = true
+        end
+        if guidePol > emptyCapUntil then
+            nav.persistSet(r, "cond_cd:guide_progression", emptyCapUntil)
+            clamped = true
+        end
+        if guideCd > guideCdCap then
+            setPersistedCooldown("guide", guideCdCap)
+            clamped = true
+        end
+        if furnaceCd > furnaceCdCap then
+            setPersistedCooldown("furnace", furnaceCdCap)
+            clamped = true
+        end
+        if clamped then
+            local maxStreak = #w62.PRE_EXPLORE_EMPTY_BACKOFF_SCHEDULE
+            local maxRoundCd = currentRound() + math.max(15, math.floor(maxSec / 2))
+            for _, modKey in ipairs({ "guide", "furnace" }) do
+                local curEs = tonumber(emptyStreak[modKey]) or 0
+                if curEs > maxStreak then
+                    setEmptyStreak(modKey, maxStreak)
+                end
+                local capRound = (modKey == "guide" and isGuideConstructionBusyLocked()
+                        or modKey == "furnace" and isConstructionBusyLocked())
+                    and (currentRound() + math.max(15, math.floor(w62.PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC / 2)))
+                    or maxRoundCd
+                if cooldowns[modKey] and cooldowns[modKey] > capRound then
+                    cooldowns[modKey] = capRound
+                end
+            end
+            if r and type(r.trace) == "function" then
+                r.trace("pre_explore_empty_backoff_clamped", {
+                    prevGuideEmptyRemSec = prevGuideEmptyRem,
+                    prevFurnaceEmptyRemSec = prevFurnaceEmptyRem,
+                    prevGuidePolicyRemSec = prevGuidePolicyRem,
+                    prevGuideCdRemSec = prevGuideCdRem,
+                    prevFurnaceCdRemSec = prevFurnaceCdRem,
                     clampedMaxSec = maxSec,
                 })
             end
@@ -2683,9 +2762,13 @@ function M.register(rt, tracker, anchors, opts)
     end
 
     local function markEmptyBackoff(key, baseRounds, baseSec, customSchedule)
+        local isPreExploreBounded = (tracker.preExploreEarlyGame == true)
+            and (key == "guide" or key == "furnace")
         local streak = (tonumber(emptyStreak[key]) or 0) + 1
         setEmptyStreak(key, streak)
-        local sched = customSchedule or EMPTY_BACKOFF_SCHEDULE[key]
+        local sched = isPreExploreBounded
+            and w62.PRE_EXPLORE_EMPTY_BACKOFF_SCHEDULE
+            or (customSchedule or EMPTY_BACKOFF_SCHEDULE[key])
         local sec = tonumber(baseSec) or 300
         if sched and #sched > 0 then
             sec = sched[math.min(streak, #sched)]
@@ -2694,9 +2777,21 @@ function M.register(rt, tracker, anchors, opts)
         elseif streak == 2 then
             sec = math.min(1800, sec * 2)
         end
-        local rounds = math.max(tonumber(baseRounds) or 120, math.floor(sec / 2))
-        markCooldown(key, rounds, sec)
+        if isPreExploreBounded then
+            sec = math.min(sec, w62.PRE_EXPLORE_EMPTY_BACKOFF_MAX_SEC)
+        end
+        local rounds = isPreExploreBounded
+            and math.max(15, math.floor(sec / 2))
+            or math.max(tonumber(baseRounds) or 120, math.floor(sec / 2))
         local nextEmptyTs = os.time() + sec
+        if isPreExploreBounded then
+            cooldowns[key] = currentRound() + rounds
+            if persistCooldowns then
+                setPersistedCooldown(key, nextEmptyTs)
+            end
+        else
+            markCooldown(key, rounds, sec)
+        end
         setEmptyUntil(key, nextEmptyTs)
         if key == "intel" then
             local prevPersist = tonumber(nav.persistGet(rt, "intel_empty_until_ts")) or 0
@@ -5126,14 +5221,24 @@ function M.register(rt, tracker, anchors, opts)
             -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
             if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
                 local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
-                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = fSec, streak = fStreak })
+                r.trace("furnace_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = fSec,
+                    streak = fStreak,
+                    preExplore = tracker.preExploreEarlyGame == true,
+                })
                 return
             end
             if reason == "furnace_not_centered_yield"
                 or reason == "non_build_screen_yield"
                 or reason == "furnace_upgrade_sheet_no_action" then
                 local sec, streak = markEmptyBackoff("furnace", 120, 300)
-                r.trace("furnace_empty_visit_backoff", { reason = reason, cooldownSec = sec, streak = streak })
+                r.trace("furnace_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = sec,
+                    streak = streak,
+                    preExplore = tracker.preExploreEarlyGame == true,
+                })
             elseif reason == "resources_exhausted" then
                 if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     markCooldown("furnace", 35, 90)
@@ -5349,6 +5454,7 @@ function M.register(rt, tracker, anchors, opts)
                     reason = "research_screen_handoff",
                     cooldownSec = gSec,
                     streak = gStreak,
+                    preExplore = tracker.preExploreEarlyGame == true,
                 })
                 return
             end
@@ -5361,7 +5467,12 @@ function M.register(rt, tracker, anchors, opts)
                 end
                 nav.persistSet(r, "guide_last_empty_reason", "alliance_tech_cooldown_yield")
                 tracker.guideExitingAllianceTech = true
-                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                r.trace("guide_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = gSec,
+                    streak = gStreak,
+                    preExplore = tracker.preExploreEarlyGame == true,
+                })
                 return
             end
             if reason == "alliance_tech_handoff" then
@@ -5377,7 +5488,12 @@ function M.register(rt, tracker, anchors, opts)
                     clearCooldown("alliance")
                 end
                 r.trace("guide_alliance_tech_handoff", { allowDaily = allowDaily, backoffSec = gSec, streak = gStreak })
-                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                r.trace("guide_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = gSec,
+                    streak = gStreak,
+                    preExplore = tracker.preExploreEarlyGame == true,
+                })
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield"
@@ -5387,7 +5503,12 @@ function M.register(rt, tracker, anchors, opts)
                     r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })
                 end
                 nav.persistSet(r, "guide_last_empty_reason", reason)
-                r.trace("guide_empty_visit_backoff", { reason = reason, cooldownSec = gSec, streak = gStreak })
+                r.trace("guide_empty_visit_backoff", {
+                    reason = reason,
+                    cooldownSec = gSec,
+                    streak = gStreak,
+                    preExplore = tracker.preExploreEarlyGame == true,
+                })
                 return
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full"
@@ -5925,7 +6046,9 @@ function M.register(rt, tracker, anchors, opts)
             nav.isConstructionSheet(r, anchors)
             or (anchors.modal_upgrade_close_x and r.exists("modal_upgrade_close_x", { quiet = true }))
             or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+            or (anchors.btn_upgrade_bottom_blue and r.exists("btn_upgrade_bottom_blue", { quiet = true }))
             or (anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
+            or (anchors.btn_building_header_upgrade_universal and r.exists("btn_building_header_upgrade_universal", { quiet = true }))
             or (anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
             or (anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
@@ -6275,7 +6398,10 @@ function M.register(rt, tracker, anchors, opts)
             and not tracker.needResourceRefill
             and allowGuide and not exploreDefeatLocked
             and ((not isConstructionBusyLocked() and isReady("guide")
-                    and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible))
+                    and (anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible)
+                        or (inBuildingDrawer
+                            and anchors.btn_building_header_upgrade_universal
+                            and r.exists("btn_building_header_upgrade_universal", { quiet = true }))))
                 or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true })
                     and ((anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
                         or (anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))))) then
@@ -6564,6 +6690,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker._worldReturnCloudSettleTicks = 0
         if w62.syncPreExploreState(r) then
             w62.clampPreExploreConstructionLocks(r)
+            w62.clampPreExploreEmptyLocks(r)
             marchQueueFullLocked = isMarchQueueFullLocked()
         end
         subscreenMisses = 0

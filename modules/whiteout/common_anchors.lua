@@ -1044,6 +1044,25 @@ M.GUIDE = {
         tapOffset = { 0, 56 },
         attach = "bottom",
     },
+    -- Wave 56.127 (Ops Wave 92 / mumu3 EN Cookhouse Lv.1 Upgrade Sheet): Pure-visual Tier-0 `universal` left-cap
+    -- of the centered bottom blue Build/Upgrade CTA (`0x4FA5FC` interior + `0x6BB5FB` top bevel + `0xD2DBEB` sheet
+    -- surround below; ZERO text glyph pixels, immune to tutorial hand over button center!).
+    -- Extracted via `anchor_extract` from EN Cookhouse Upgrade Sheet + EN Cookhouse Build Sheet + zh-Hans Warehouse
+    -- Build Sheet; Tier-2 full-corpus lock across 179 PNGs: 4/4 TP (score=1.00), 0/175 FP (0.00% FP; 0% on
+    -- ch2_survivors_arrived_modal, regular_events_alliance_championship, and grey disabled upgrade buttons).
+    btn_upgrade_bottom_blue = {
+        mainColor = "0x4FA5FC",
+        offsets = "0|42|0xD2DBEB,36|21|0x4FA5FC,9|21|0x4FA5FC,36|-31|0x4FA5FC,0|-31|0x6BB5FB,9|10|0x4FA5FC,0|-10|0x50A5FC",
+        region = { 175, 1188, 245, 1235 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 152, 2 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+        localeScope = "universal",
+    },
     btn_instant_finish_diamond_bottom = {
         mainColor = "0xFFB80F",
         offsets = "-228|-63|0xFFB80F,228|-63|0xFFB80F,-171|62|0xFFB710,171|62|0xFFB710,-114|-47|0xFFB80F,114|-47|0xFFB80F,-57|62|0xFFB710,57|62|0xFFB710,0|-135|0x1B4370",
@@ -1076,6 +1095,26 @@ M.GUIDE = {
         fallback = false,
         tapOffset = { -1, 23 },
         attach = "bottom_right",
+    },
+    -- Wave 56.127 (Ops Wave 92 / mumu3 EN Cookhouse Lv.1 progression): Pure-visual Tier-0 `universal` left-cap
+    -- of the top-right bright-blue building header CTA (`0x4FA5FC` interior + `0x97E5FD` cyan top bevel + `0x6288C2`
+    -- header bar surround; ZERO text glyph pixels!). Strictly gated on `onAnyFurnitureDrawer and not onFurnaceSheetBack`
+    -- in `mod_guide.lua` & `mod_city_ops.lua` so it NEVER fires on `返回`/`Back` Upgrade/Build sheets!
+    -- Extracted via `anchor_extract` from EN Cookhouse Lv.1 drawer + zh-Hans Warehouse sheet; Tier-2 full-corpus lock
+    -- across 179 PNGs (`720x1280`/`1440x2560`/`1440x3200`, `zh-Hans`+`en`): 8/8 TP (score=1.00, 1440x3200 2.0x proven),
+    -- 0/171 FP (0.00% FP; 0% on Shelter 50%/43% green bars & missions_3tab_chapter).
+    btn_building_header_upgrade_universal = {
+        mainColor = "0x4FA5FC",
+        offsets = "22|25|0x5173A8,0|-19|0x97E5FD,-22|25|0x6288C2,22|-12|0x4FA5FC,17|6|0x4FA5FC,11|-6|0x4FA5FC,6|12|0x4FA5FC",
+        region = { 506, 506, 574, 562 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 74, 0 },
+        capture = { 720, 1280 },
+        attach = "bottom_right",
+        localeScope = "universal",
     },
     btn_furniture_upgrade_blue = {
         mainColor = "0x4EA8FD",
