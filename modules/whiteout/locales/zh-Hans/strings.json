@@ -21,5 +21,6 @@
   "btn.back": ["返回"],
   "btn.welcome_survivors": ["欢迎新成员", "接收"],
   "prompt.tap_to_continue": ["点击任意位置继续", "点击任意位置退出", "点击继续"],
-  "chapter.complete": ["章节奖励", "完成章节"]
+  "chapter.complete": ["章节奖励", "完成章节"],
+  "intel.march_uncertain_win_chance": ["本次出征胜负难料，请谨慎", "胜负难料"]
 }

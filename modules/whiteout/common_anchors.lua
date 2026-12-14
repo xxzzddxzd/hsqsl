@@ -5408,6 +5408,26 @@ M.INTEL = {
         capture = { 720, 1280 },
         attach = "top",
     },
+    -- Wave 56.124 (Ops Wave 89 / mumu2:ISS-8f1c30ea): March Formation pale ice-blue/white warning text
+    -- `本次出征胜负难料，请谨慎` strictly below the 3 hero portraits (`y=520..575` @ 720p, `attach="top"`,
+    -- lossless projection `mumu2_wave89_02b_check.png`, 424k vs 516k Lv.4 Gold-Skull `新手悬赏：19号`).
+    -- Prevents infinite defeat/hospitalization loops where red `march_low_win_chance_red` does not appear;
+    -- 0% FP on green `本次出征胜券在握` (`w81_mumu2_06_march_deploy.png`), red `本次出征胜算较低`
+    -- (`w83_mumu2_forensic_05_march_screen.png`), and full corpus!
+    march_uncertain_win_chance_white = {
+        mainColor = "0x95ADC8",
+        offsets = "-167|-7|0xA7C0DB,-65|0|0xA9C1DD,-45|-11|0xA1B9D5,26|3|0xABC3DF,51|6|0xA8C0DC,84|-7|0x90A6C2,101|-7|0x8096B3,107|4|0x9BB2CE,-139|-18|0x0D315F,-29|-18|0x0D315F,81|-18|0x0D315F,-29|15|0x0D315F,81|15|0x0D315F",
+        region = { 210, 520, 515, 575 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 0 },
+        capture = { 720, 1280 },
+        attach = "top",
+        localeScope = "localized",
+        textKey = "intel.march_uncertain_win_chance",
+    },
 }
 
 -- Wave 56.40 (Ops Wave 5 P4 Pilot / ISS-c46e8c68): Infirmary / Hospital Free Wounded-Troop Healing (`ui_panel_hospital_hospitalmainpanel`).

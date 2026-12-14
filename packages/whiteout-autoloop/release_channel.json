@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.123",
-  "previousVersion": "1.50.122",
-  "verifiedRunId": "mumu3_20261214_081012_c46d",
+  "promotedVersion": "1.50.124",
+  "previousVersion": "1.50.123",
+  "verifiedRunId": "mumu2_20261214_090721_c50b",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 88 ISS-f7cd632c (v1.50.123): 2/2 clean cycles on mumu3 EN (86 rounds, 30 actions, 0 issues, 0 spend, diamonds 720->720, Shelter 1 Lv.1->Lv.2, Power 20770->20824, 3 survivors assigned).",
-  "promotedAt": "2026-12-14T08:16:06.687Z",
+  "qaNotes": "Ops Wave 89 ISS-8f1c30ea PASS on mumu2 720x1280 zh-Hans (v1.50.124 candidate): 2/2 clean autoloop cycles (mumu2_20261214_090721_c50b) + live Layer-1 march_uncertain_win_chance_white abort (6e75) + winnable blue-skull victory claim 18/70->19/70 (3df9) + cross-slice intel_pin_persisted_blacklist_skip 0 wasted taps (4a88); 0 spend (25471->25471).",
+  "promotedAt": "2026-12-14T09:24:16.507Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.104",
-      "previousVersion": "1.50.103",
-      "verifiedRunId": "mumu1_20261209_232602_75b9",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Independent cross-res Full-Track QA PASS on mumu1 (1440x2560, mumu1_20261209_232602_75b9: 2/2 cycles, 0 issues, 0 spend, 15,472💎 exact, guideSynced=false, troops=1500s/research=2400s) and mumu2 (720x1280, mumu2_20261209_233238_b9ab: 2/2 cycles, 0 issues, 0 spend, 19,365💎 exact, guideSynced=true, troops=3000s/research=1200s/intel_queue_full=1200s).",
-      "promotedAt": "2026-12-09T23:38:12.664Z"
-    },
     {
       "action": "promote",
       "version": "1.50.105",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 88 ISS-f7cd632c (v1.50.123): 2/2 clean cycles on mumu3 EN (86 rounds, 30 actions, 0 issues, 0 spend, diamonds 720->720, Shelter 1 Lv.1->Lv.2, Power 20770->20824, 3 survivors assigned).",
       "promotedAt": "2026-12-14T08:16:06.687Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.124",
+      "previousVersion": "1.50.123",
+      "verifiedRunId": "mumu2_20261214_090721_c50b",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 89 ISS-8f1c30ea PASS on mumu2 720x1280 zh-Hans (v1.50.124 candidate): 2/2 clean autoloop cycles (mumu2_20261214_090721_c50b) + live Layer-1 march_uncertain_win_chance_white abort (6e75) + winnable blue-skull victory claim 18/70->19/70 (3df9) + cross-slice intel_pin_persisted_blacklist_skip 0 wasted taps (4a88); 0 spend (25471->25471).",
+      "promotedAt": "2026-12-14T09:24:16.507Z"
     }
   ]
 }

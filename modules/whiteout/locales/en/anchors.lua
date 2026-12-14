@@ -113,4 +113,11 @@ return {
         capture = { 720, 1280 },
         attach = "center",
     },
+
+    -- ==================== Wave 89 Localized Intel Guard (Semantic textKey) ====================
+    -- Pending live English late-game March Formation capture (ZERO fabricated hex colors; universal Layer-2
+    -- cross-slice repeat-pin circuit breaker in mod_intel.lua protects all locales deterministically!).
+    march_uncertain_win_chance_white = {
+        textKey = "intel.march_uncertain_win_chance",
+    },
 }

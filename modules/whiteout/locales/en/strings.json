@@ -21,5 +21,6 @@
   "btn.back": ["Back"],
   "btn.welcome_survivors": ["Welcome", "Accept", "Welcome Survivors"],
   "prompt.tap_to_continue": ["Tap anywhere to continue", "Tap to continue", "Tap anywhere to close"],
-  "chapter.complete": ["Chapter Reward", "Chapter Complete"]
+  "chapter.complete": ["Chapter Reward", "Chapter Complete"],
+  "intel.march_uncertain_win_chance": ["Outcome uncertain", "Proceed with caution", "Win chance is uncertain", "Evenly matched"]
 }

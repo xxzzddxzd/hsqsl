@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.123（Wave 56.123 Ops Wave 88：mumu3:ISS-f7cd632c 暴风雪霜冻 hud_world_btn 瞬时遮挡误判离城循环、探险前置假快捷队列与英/中建筑家具抽屉有界逃逸根治 candidate：① 将 hud_bottom_nav_explore_padlock 纳入 M.isInCity/hasBottomNavHud/onCityOrTutorial 及 mod_autoloop 主城守卫；② hasQuickQueueTab/isQuickQueueOpen 排斥加锁底栏根除民居暗柱 FP；③ 新增纯视觉 Tier-0 universal building_tab_furniture_active_border (2/2 TP, 0/167 FP) 全链路防 furnace_resume 劫持英文民居抽屉；④ tryBackOrClose 以共享 drawerDismissEpisodeTries 协同家具/简版抽屉逃逸（4 拍有界+替补雪地 (940,420)+2 拍静默稳帧+drawer_dismiss_exhausted，0 新增局部变量）；内嵌 gmIDE@603039b ESC-230 运行时，549 锚点，38/38 P0 零消费跨语言覆盖，crossSliceGlobalCount=0）。",
-  "version": "1.50.123",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.124（Wave 56.124 Ops Wave 89 candidate：mumu2:ISS-8f1c30ea 不可胜灯塔情报 Boss 双层根治——① Layer 1 提取无损 localized 锚点 march_uncertain_win_chance_white（冰白『本次出征胜负难料，请谨慎』+ EN textKey 对齐，1/1 TP score=1.00, 0/1,629 FP 贯通 1,630 帧三分辨率全库），出征前联合拦截并持久化坐标黑名单 intel_pin_blacklist (1800->3600->7200s) 解锁同图其余可胜情报钉；② Layer 2 新增零语言分支跨切片重复未清图钉熔断器 pinGuard（60s 在途宽限 intel_march_inflight_wait 65s 短冷却 + 弹窗回滚恢复 + >=2 次未清即零点击拉黑并切换余钉或提交 intel_only_unwinnable_pins 解锁采集）；550 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans 85/85 + en 87/87 双语离线单测全绿，crossSliceGlobalCount=0）。",
+  "version": "1.50.124",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.123（Wave 56.123 Ops Wave 88 candidate：ISS-f7cd632c 闭环 + gmIDE@603039b ESC-230，549 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
-    "successCondition": "Ops Wave 88 (v1.50.123): Resolve mumu3:ISS-f7cd632c (blizzard hud_world_btn dropout pre-Explore padlock City HUD recognition + pre-Explore Quick-Queue FP guard + universal building_tab_furniture_active_border + shared bounded 4-action drawer dismissal escalation) with gmIDE@603039b (ESC-230), zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.124（Wave 56.124 Ops Wave 89 candidate：ISS-8f1c30ea 双层不可胜灯塔情报 Boss 与跨切片重复未清钉熔断闭环，550 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
+    "successCondition": "Ops Wave 89 (v1.50.124): Resolve mumu2:ISS-8f1c30ea with two-layer unwinnable Intel guard (Layer 1 localized march_uncertain_win_chance_white 1/1 TP 0/1629 FP + persisted intel_pin_blacklist; Layer 2 universal locale-agnostic cross-slice repeat-pin circuit breaker pinGuard with 60s inflight grace & rollback restoration), zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans (85/85) & en (87/87) solo-dry-test-all PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1414,6 +1414,9 @@
     "march_low_win_chance_red": {
       "bundled": true
     },
+    "march_uncertain_win_chance_white": {
+      "bundled": true
+    },
     "hospital_screen_marker": {
       "bundled": true
     },
@@ -1690,12 +1693,12 @@
       "en"
     ],
     "anchorReadinessSummary": {
-      "totalAnchors": 549,
+      "totalAnchors": 550,
       "counts": {
         "universal_explicit": 184,
         "universal_ready": 42,
         "universal_safezone_candidate": 104,
-        "localized_complete": 15,
+        "localized_complete": 16,
         "localized_required": 204,
         "legacy_zh_only_debt": 350
       },
@@ -1706,26 +1709,26 @@
         "zh-Hans": {
           "locale": "zh-Hans",
           "universalExplicitCount": 184,
-          "localizedCoveredCount": 365,
-          "effectiveCoveredCount": 549,
+          "localizedCoveredCount": 366,
+          "effectiveCoveredCount": 550,
           "missingCount": 0,
           "effectiveCoveragePct": 100,
           "spendGuardTotal": 38,
           "spendGuardCoveredCount": 38,
           "spendGuardMissingCount": 0,
-          "stringKeyCount": 23
+          "stringKeyCount": 24
         },
         "en": {
           "locale": "en",
           "universalExplicitCount": 184,
-          "localizedCoveredCount": 15,
-          "effectiveCoveredCount": 199,
+          "localizedCoveredCount": 16,
+          "effectiveCoveredCount": 200,
           "missingCount": 350,
-          "effectiveCoveragePct": 36.25,
+          "effectiveCoveragePct": 36.36,
           "spendGuardTotal": 38,
           "spendGuardCoveredCount": 38,
           "spendGuardMissingCount": 0,
-          "stringKeyCount": 23
+          "stringKeyCount": 24
         }
       }
     },
@@ -1743,7 +1746,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797235389894,
+    "verifiedAt": 1797239021090,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1752,15 +1755,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1367632,
-      "uncompactedBytes": 2730166,
-      "savedBytes": 1362534,
-      "savedPct": 49.91,
-      "jsonPayloadBytes": 1368630,
+      "rawBytes": 1375272,
+      "uncompactedBytes": 2746765,
+      "savedBytes": 1371493,
+      "savedPct": 49.93,
+      "jsonPayloadBytes": 1376274,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 65.26,
+      "utilizationPct": 65.63,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1792,9 +1795,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261214_081012_c46d",
-    "promotedAt": "2026-12-14T08:16:06.687Z",
+    "verifiedRunId": "mumu2_20261214_090721_c50b",
+    "promotedAt": "2026-12-14T09:24:16.507Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 88 ISS-f7cd632c (v1.50.123): 2/2 clean cycles on mumu3 EN (86 rounds, 30 actions, 0 issues, 0 spend, diamonds 720->720, Shelter 1 Lv.1->Lv.2, Power 20770->20824, 3 survivors assigned)."
+    "qaNotes": "Ops Wave 89 ISS-8f1c30ea PASS on mumu2 720x1280 zh-Hans (v1.50.124 candidate): 2/2 clean autoloop cycles (mumu2_20261214_090721_c50b) + live Layer-1 march_uncertain_win_chance_white abort (6e75) + winnable blue-skull victory claim 18/70->19/70 (3df9) + cross-slice intel_pin_persisted_blacklist_skip 0 wasted taps (4a88); 0 spend (25471->25471)."
   }
 }

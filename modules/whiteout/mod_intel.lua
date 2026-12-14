@@ -41,6 +41,228 @@ local PIN_DISPATCH_ORDER = {
 
 local DEFAULT_MARCH_CONFIRM_BLOCKED_SCHEDULE = { 240, 480, 720, 900 }
 local DEFAULT_UNWINNABLE_SCHEDULE = { 1800, 3600, 7200 }
+local MARCH_INFLIGHT_GRACE_SEC = 60
+local MARCH_REPEAT_WINDOW_SEC = 1800
+local MARCH_REPEAT_FAIL_THRESHOLD = 2
+local PIN_COORD_TOLERANCE = 65
+local PIN_BLACKLIST_MAX_ENTRIES = 8
+local PIN_BLACKLIST_HISTORY_PAD_SEC = 7200
+
+-- Wave 56.124 (Ops Wave 89 / mumu2:ISS-8f1c30ea): Universal locale-agnostic cross-slice march-pin
+-- tracker & persisted pin blacklist (`rt.persist`, ZERO `_G.*`, ZERO locale branches).
+-- Persists:
+--   1. `intel_pin_blacklist`: compact `"x,y,untilTs,hits;..."` list (escalating 1800->3600->7200s TTL)
+--      populated immediately when Layer 1 (`march_low_win_chance_red` / `march_uncertain_win_chance_white`)
+--      skips an unwinnable boss OR when Layer 2 detects >=2 non-clearing cross-slice march dispatches.
+--   2. `intel_march_pin_{x,y,ts,count,name}`: tracks consecutive dispatches to the same `(px, py)`
+--      with a 60s in-flight grace window so normal in-flight marches are never misclassified as failures.
+local pinGuard = {}
+
+function pinGuard.coordsMatch(x1, y1, x2, y2)
+    return type(x1) == "number" and type(y1) == "number"
+        and type(x2) == "number" and type(y2) == "number"
+        and x1 > 0 and y1 > 0 and x2 > 0 and y2 > 0
+        and math.abs(x1 - x2) <= PIN_COORD_TOLERANCE
+        and math.abs(y1 - y2) <= PIN_COORD_TOLERANCE
+end
+
+function pinGuard.parseBlacklist(raw, now)
+    local out = {}
+    if type(raw) ~= "string" or raw == "" then
+        return out
+    end
+    for entry in string.gmatch(raw, "[^;]+") do
+        local xs, ys, us, hs = string.match(entry, "^(%-?%d+),(%-?%d+),(%d+),(%d+)$")
+        local x = tonumber(xs)
+        local y = tonumber(ys)
+        local untilTs = tonumber(us)
+        local hits = tonumber(hs)
+        if x and y and untilTs and hits and x > 0 and y > 0
+            and now < (untilTs + PIN_BLACKLIST_HISTORY_PAD_SEC) then
+            out[#out + 1] = { x = x, y = y, untilTs = untilTs, hits = hits }
+        end
+    end
+    return out
+end
+
+function pinGuard.serializeBlacklist(entries)
+    local parts = {}
+    local startIdx = 1
+    if #entries > PIN_BLACKLIST_MAX_ENTRIES then
+        startIdx = #entries - PIN_BLACKLIST_MAX_ENTRIES + 1
+    end
+    for i = startIdx, #entries do
+        local e = entries[i]
+        parts[#parts + 1] = string.format("%d,%d,%d,%d",
+            math.floor(e.x), math.floor(e.y), math.floor(e.untilTs), math.floor(e.hits))
+    end
+    return table.concat(parts, ";")
+end
+
+function pinGuard.saveBlacklist(r, entries)
+    if #entries == 0 then
+        nav.persistDelete(r, "intel_pin_blacklist")
+    else
+        nav.persistSet(r, "intel_pin_blacklist", pinGuard.serializeBlacklist(entries))
+    end
+end
+
+function pinGuard.findActiveBlacklist(r, px, py, now)
+    now = now or os.time()
+    local entries = pinGuard.parseBlacklist(nav.persistGet(r, "intel_pin_blacklist"), now)
+    for i = 1, #entries do
+        local e = entries[i]
+        if now < e.untilTs and pinGuard.coordsMatch(e.x, e.y, px, py) then
+            return true, math.max(1, e.untilTs - now), e.hits
+        end
+    end
+    return false, 0, 0
+end
+
+function pinGuard.addBlacklist(r, px, py, schedule, now)
+    now = now or os.time()
+    if type(px) ~= "number" or type(py) ~= "number" or px <= 0 or py <= 0 then
+        return 0, 0
+    end
+    local sched = (type(schedule) == "table" and #schedule > 0) and schedule or DEFAULT_UNWINNABLE_SCHEDULE
+    local entries = pinGuard.parseBlacklist(nav.persistGet(r, "intel_pin_blacklist"), now)
+    local matched = nil
+    for i = 1, #entries do
+        if pinGuard.coordsMatch(entries[i].x, entries[i].y, px, py) then
+            matched = entries[i]
+            break
+        end
+    end
+    local nextHits = (matched and matched.hits or 0) + 1
+    local ttlSec = sched[math.min(nextHits, #sched)] or 1800
+    local untilTs = now + ttlSec
+    if matched then
+        matched.x = math.floor(px)
+        matched.y = math.floor(py)
+        matched.untilTs = untilTs
+        matched.hits = nextHits
+    else
+        entries[#entries + 1] = {
+            x = math.floor(px),
+            y = math.floor(py),
+            untilTs = untilTs,
+            hits = nextHits,
+        }
+    end
+    pinGuard.saveBlacklist(r, entries)
+    return ttlSec, nextHits
+end
+
+function pinGuard.removeBlacklistCoord(r, px, py, now)
+    now = now or os.time()
+    local raw = nav.persistGet(r, "intel_pin_blacklist")
+    if type(raw) ~= "string" or raw == "" then
+        return
+    end
+    local entries = pinGuard.parseBlacklist(raw, now)
+    local kept = {}
+    for i = 1, #entries do
+        if not pinGuard.coordsMatch(entries[i].x, entries[i].y, px, py) then
+            kept[#kept + 1] = entries[i]
+        end
+    end
+    pinGuard.saveBlacklist(r, kept)
+end
+
+function pinGuard.readMarchPin(r)
+    local mx = tonumber(nav.persistGet(r, "intel_march_pin_x"))
+    local my = tonumber(nav.persistGet(r, "intel_march_pin_y"))
+    local ts = tonumber(nav.persistGet(r, "intel_march_pin_ts"))
+    local cnt = tonumber(nav.persistGet(r, "intel_march_pin_count")) or 0
+    local name = nav.persistGet(r, "intel_march_pin_name")
+    if mx and my and ts and mx > 0 and my > 0 and cnt > 0 then
+        return { x = mx, y = my, ts = ts, count = cnt, name = type(name) == "string" and name or "" }
+    end
+    return nil
+end
+
+function pinGuard.clearMarchPin(r)
+    nav.persistDelete(r, "intel_march_pin_x")
+    nav.persistDelete(r, "intel_march_pin_y")
+    nav.persistDelete(r, "intel_march_pin_ts")
+    nav.persistDelete(r, "intel_march_pin_count")
+    nav.persistDelete(r, "intel_march_pin_name")
+end
+
+function pinGuard.restoreMarchPin(r, snap)
+    if type(snap) ~= "table" then
+        pinGuard.clearMarchPin(r)
+        return
+    end
+    nav.persistSet(r, "intel_march_pin_x", snap.x)
+    nav.persistSet(r, "intel_march_pin_y", snap.y)
+    nav.persistSet(r, "intel_march_pin_ts", snap.ts)
+    nav.persistSet(r, "intel_march_pin_count", snap.count)
+    if type(snap.name) == "string" and snap.name ~= "" then
+        nav.persistSet(r, "intel_march_pin_name", snap.name)
+    else
+        nav.persistDelete(r, "intel_march_pin_name")
+    end
+end
+
+function pinGuard.recordMarchDispatch(r, pinName, px, py, now)
+    now = now or os.time()
+    if type(px) ~= "number" or type(py) ~= "number" or px <= 0 or py <= 0 then
+        return nil, 0
+    end
+    local prev = pinGuard.readMarchPin(r)
+    local nextCount = 1
+    if prev and pinGuard.coordsMatch(prev.x, prev.y, px, py) then
+        local elapsed = now - prev.ts
+        if elapsed >= 0 and elapsed <= MARCH_REPEAT_WINDOW_SEC then
+            if elapsed >= MARCH_INFLIGHT_GRACE_SEC then
+                nextCount = prev.count + 1
+            else
+                nextCount = prev.count
+            end
+        end
+    end
+    nav.persistSet(r, "intel_march_pin_x", math.floor(px))
+    nav.persistSet(r, "intel_march_pin_y", math.floor(py))
+    nav.persistSet(r, "intel_march_pin_ts", now)
+    nav.persistSet(r, "intel_march_pin_count", nextCount)
+    if type(pinName) == "string" and pinName ~= "" then
+        nav.persistSet(r, "intel_march_pin_name", pinName)
+    else
+        nav.persistDelete(r, "intel_march_pin_name")
+    end
+    return prev, nextCount
+end
+
+function pinGuard.inspectBeforeOpen(r, pinName, px, py, schedule, now)
+    now = now or os.time()
+    local blActive, blRem, blHits = pinGuard.findActiveBlacklist(r, px, py, now)
+    if blActive then
+        return "blacklisted", { remainingSec = blRem, streak = blHits }
+    end
+    local prev = pinGuard.readMarchPin(r)
+    if prev and pinGuard.coordsMatch(prev.x, prev.y, px, py) then
+        local elapsed = now - prev.ts
+        if elapsed >= 0 and elapsed < MARCH_INFLIGHT_GRACE_SEC then
+            return "inflight", {
+                elapsedSec = elapsed,
+                graceSec = MARCH_INFLIGHT_GRACE_SEC,
+                dispatchCount = prev.count,
+            }
+        elseif elapsed >= MARCH_INFLIGHT_GRACE_SEC and elapsed <= MARCH_REPEAT_WINDOW_SEC
+            and prev.count >= MARCH_REPEAT_FAIL_THRESHOLD then
+            local ttlSec, hits = pinGuard.addBlacklist(r, px, py, schedule, now)
+            pinGuard.clearMarchPin(r)
+            return "repeat_blacklist", {
+                dispatchCount = prev.count,
+                elapsedSec = elapsed,
+                cooldownSec = ttlSec,
+                streak = hits,
+            }
+        end
+    end
+    return "allow", nil
+end
 
 local function readMarchQueueFullCooldownSec(r, opts)
     opts = opts or {}
@@ -112,6 +334,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         skipCoords = {},
         lastPinX = -1,
         lastPinY = -1,
+        lastPinName = nil,
+        inflightPinSkipped = 0,
+        prevMarchPinSnap = nil,
+        hasMarchPinSnap = false,
         attempts = 0,
         worldSwitches = 0,
         worldTapWaitTicks = 0,
@@ -179,6 +405,10 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.skipCoords = {}
         st.lastPinX = -1
         st.lastPinY = -1
+        st.lastPinName = nil
+        st.inflightPinSkipped = 0
+        st.prevMarchPinSnap = nil
+        st.hasMarchPinSnap = false
         st.attempts = 0
         st.worldSwitches = 0
         st.worldTapWaitTicks = 0
@@ -268,9 +498,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             or effectiveReason
             or "intel_complete"
         local isWorldSwitchBusy = (finalReason == "world_switch_busy")
+        local isMarchInflightWait = (finalReason == "intel_march_inflight_wait")
         local wasEmpty = (st.claimed == 0 and st.dispatched == 0
             and not isWildernessLocked
             and not isWorldSwitchBusy
+            and not isMarchInflightWait
             and not st.staminaLow
             and not st.marchQueueFull
             and not st.marchDeployBlocked
@@ -282,10 +514,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
             and not st.marchDeployBlocked
             and not st.onlyUnwinnablePins
             and not isWildernessLocked
-            and not isWorldSwitchBusy)
+            and not isWorldSwitchBusy
+            and not isMarchInflightWait)
         local cleanWithoutConfirmBlock = (not st.marchDeployBlocked)
             and (st.allPinsCleared or st.staminaLow or hasMorePotential
                 or (not st.marchQueueFull and not isWildernessLocked and not isWorldSwitchBusy
+                    and not isMarchInflightWait
                     and (st.claimed > 0 or st.dispatched > 0)))
         if cleanWithoutConfirmBlock then
             nav.persistDelete(r, "intel_march_confirm_blocked_streak")
@@ -420,6 +654,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
             if st.lastDispatchType == "march" and (summary.worldMarchesSent or 0) > 0 then
                 summary.worldMarchesSent = summary.worldMarchesSent - 1
             end
+        end
+        if st.lastDispatchType == "march" and st.hasMarchPinSnap then
+            pinGuard.restoreMarchPin(r, st.prevMarchPinSnap)
+            st.prevMarchPinSnap = nil
+            st.hasMarchPinSnap = false
         end
         st.lastDispatchRound = -99
         st.lastDispatchType = nil
@@ -790,7 +1029,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 claimed = st.claimed,
                 unwinnableSkipped = st.unwinnableSkipped or 0,
             })
-            if st.claimed == 0 and st.dispatched == 0 and (st.unwinnableSkipped or 0) > 0 then
+            if st.claimed == 0 and st.dispatched == 0 and (st.unwinnableSkipped or 0) > 0
+                and not st.pendingUnwinnablePinSkip then
                 commitUnwinnableOnly(r)
             else
                 st.exitReason = "intel_slice_budget_yield"
@@ -974,6 +1214,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
                         tracker.intelEmptyUntilTs = nil
                         nav.persistDelete(r, "intel_empty_until_ts")
                         tracker.tapMatch(r, anchors, checkKey, px, py, m, delay + 750)
+                        pinGuard.removeBlacklistCoord(r, px, py)
+                        local prevMarch = pinGuard.readMarchPin(r)
+                        if prevMarch and pinGuard.coordsMatch(prevMarch.x, prevMarch.y, px, py) then
+                            pinGuard.clearMarchPin(r)
+                        end
                         st.claimed = st.claimed + 1
                         st.tasksDone = st.tasksDone + 1
                         tracker.speedupsExhausted = false
@@ -1006,7 +1251,43 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 if anchors[pinName] then
                     local px, py, m = r.find(pinName, { quiet = true })
                     if px and not isSkippedPin(px, py) then
-                        if tracker.isSameSpot(pinName, px, py) and tracker.streak >= 2 then
+                        local guardAction, guardInfo = pinGuard.inspectBeforeOpen(r, pinName, px, py, unwinnableSchedule)
+                        if guardAction == "blacklisted" then
+                            st.skipCoords[#st.skipCoords + 1] = { px, py }
+                            st.unwinnableSkipped = (st.unwinnableSkipped or 0) + 1
+                            r.trace("intel_pin_persisted_blacklist_skip", {
+                                pin = pinName,
+                                x = px,
+                                y = py,
+                                remainingSec = guardInfo.remainingSec,
+                                streak = guardInfo.streak,
+                                skipped = st.unwinnableSkipped,
+                            })
+                        elseif guardAction == "inflight" then
+                            st.skipCoords[#st.skipCoords + 1] = { px, py }
+                            st.inflightPinSkipped = (st.inflightPinSkipped or 0) + 1
+                            r.trace("intel_pin_inflight_skip", {
+                                pin = pinName,
+                                x = px,
+                                y = py,
+                                elapsedSec = guardInfo.elapsedSec,
+                                graceSec = guardInfo.graceSec,
+                                dispatchCount = guardInfo.dispatchCount,
+                            })
+                        elseif guardAction == "repeat_blacklist" then
+                            st.skipCoords[#st.skipCoords + 1] = { px, py }
+                            st.unwinnableSkipped = (st.unwinnableSkipped or 0) + 1
+                            r.trace("intel_pin_repeat_nonclearing_blacklist", {
+                                pin = pinName,
+                                x = px,
+                                y = py,
+                                dispatchCount = guardInfo.dispatchCount,
+                                elapsedSec = guardInfo.elapsedSec,
+                                cooldownSec = guardInfo.cooldownSec,
+                                streak = guardInfo.streak,
+                                skipped = st.unwinnableSkipped,
+                            })
+                        elseif tracker.isSameSpot(pinName, px, py) and tracker.streak >= 2 then
                             st.skipCoords[#st.skipCoords + 1] = { px, py }
                         else
                             r.resetStagnation()
@@ -1015,6 +1296,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
                             nav.persistDelete(r, "intel_empty_until_ts")
                             st.lastPinX = px
                             st.lastPinY = py
+                            st.lastPinName = pinName
                             st.attempts = st.attempts + 1
                             st.pinOpenSettleTicks = 0
                             st.gotoViewTappedOnce = false
@@ -1091,7 +1373,22 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.exitTicks = 0
                     return sExit
                 end
+                if (st.inflightPinSkipped or 0) > 0 then
+                    if st.claimed == 0 and st.dispatched == 0 then
+                        st.exitReason = "intel_march_inflight_wait"
+                        r.trace("intel_march_inflight_wait", {
+                            inflightSkipped = st.inflightPinSkipped,
+                            claimed = st.claimed,
+                            dispatched = st.dispatched,
+                        })
+                        commitIntelDoneOnce(r, "intel_march_inflight_wait")
+                    end
+                    st.exitTicks = 0
+                    return sExit
+                end
                 st.allPinsCleared = true
+                pinGuard.clearMarchPin(r)
+                nav.persistDelete(r, "intel_pin_blacklist")
                 -- Wave 56.83 (Ops Wave 48): Verified 0-pin empty Intel map follows an 8h refresh cadence
                 -- (while Quick-Queue Tab 3 `日常` red dot still clears `intel_cleared_until_ts` & `intel_empty_until_ts`
                 -- immediately!). Persist BOTH `intel_cleared_until_ts` & `intel_empty_until_ts` for 7200s (2h);
@@ -1338,21 +1635,37 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 4. World March Deploy (`出征` blue button — zero diamond stamina buy, and NEVER suicide into red `本次出征胜算较低`!)
+        -- 4. World March Deploy (`出征` blue button — zero diamond stamina buy, and NEVER suicide into red `本次出征胜算较低`
+        --    or pale ice-blue `本次出征胜负难料，请谨慎`!)
         if anchors.btn_world_march_deploy_blue and anchors.btn_top_left_back_arrow
             and r.exists("btn_top_left_back_arrow", { quiet = true }) then
             local px, py, m = r.find("btn_world_march_deploy_blue", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_march_deploy_blue", px, py) and tracker.streak >= 2) then
-                -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Abort before deploying whenever March Formation shows
-                -- red `本次出征胜算较低` (`march_low_win_chance_red`, e.g. 305k vs 454k `新手悬赏：16号`), saving troops
-                -- & stamina, blacklisting the pin, and checking any remaining winnable pins on the Intel Map!
+                -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c) + Wave 56.124 (Ops Wave 89 / mumu2:ISS-8f1c30ea):
+                -- Abort before deploying whenever March Formation shows red `本次出征胜算较低` (`march_low_win_chance_red`)
+                -- OR uncertain pale ice-blue `本次出征胜负难料，请谨慎` (`march_uncertain_win_chance_white`), persisting the
+                -- pin coordinate in `intel_pin_blacklist` (`1800->3600->7200s`) so subsequent slices skip it immediately!
+                local lowWinAnchor = nil
                 if anchors.march_low_win_chance_red and r.exists("march_low_win_chance_red", { quiet = true }) then
+                    lowWinAnchor = "march_low_win_chance_red"
+                elseif anchors.march_uncertain_win_chance_white
+                    and r.exists("march_uncertain_win_chance_white", { quiet = true }) then
+                    lowWinAnchor = "march_uncertain_win_chance_white"
+                end
+                if lowWinAnchor then
                     r.resetStagnation()
                     local skipX, skipY = st.lastPinX, st.lastPinY
+                    local blTtl, blStreak = 0, 0
                     if st.lastPinX > 0 then
                         st.skipCoords[#st.skipCoords + 1] = { st.lastPinX, st.lastPinY }
+                        blTtl, blStreak = pinGuard.addBlacklist(r, skipX, skipY, unwinnableSchedule)
+                        local prevMarch = pinGuard.readMarchPin(r)
+                        if prevMarch and pinGuard.coordsMatch(prevMarch.x, prevMarch.y, skipX, skipY) then
+                            pinGuard.clearMarchPin(r)
+                        end
                         st.lastPinX = -1
                         st.lastPinY = -1
+                        st.lastPinName = nil
                     end
                     st.unwinnableSkipped = (st.unwinnableSkipped or 0) + 1
                     st.actTicks = 0
@@ -1366,10 +1679,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     st.unwinnableReopenTries = 0
                     st.intelOpenSettleTicks = 0
                     r.trace("intel_march_low_win_chance_skip", {
+                        anchor = lowWinAnchor,
                         pinX = skipX,
                         pinY = skipY,
                         skipped = st.unwinnableSkipped,
                         skipCount = #st.skipCoords,
+                        cooldownSec = blTtl,
+                        blacklistStreak = blStreak,
                         claimed = st.claimed,
                         dispatched = st.dispatched,
                     })
@@ -1392,6 +1708,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.postAttackWaitTicks = 0
                 st.pendingConfirmPinSkip = nil
                 st.pendingUnwinnablePinSkip = false
+                local prevSnap, nextCnt = pinGuard.recordMarchDispatch(r, st.lastPinName, st.lastPinX, st.lastPinY)
+                st.prevMarchPinSnap = prevSnap
+                st.hasMarchPinSnap = (st.lastPinX > 0 and st.lastPinY > 0)
                 tracker.tapMatch(r, anchors, "btn_world_march_deploy_blue", px, py, m, delay + 1100)
                 st.dispatched = st.dispatched + 1
                 st.tasksDone = st.tasksDone + 1
@@ -1401,7 +1720,13 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     summary.intelDispatched = (summary.intelDispatched or 0) + 1
                     summary.worldMarchesSent = (summary.worldMarchesSent or 0) + 1
                 end
-                r.trace("intel_march_deployed", { dispatched = st.dispatched })
+                r.trace("intel_march_deployed", {
+                    dispatched = st.dispatched,
+                    pin = st.lastPinName,
+                    pinX = st.lastPinX,
+                    pinY = st.lastPinY,
+                    repeatCount = nextCnt,
+                })
                 return sMap
             end
         end

@@ -2851,6 +2851,19 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("intel_world_switch_busy_cooldown", { cooldownSec = cdSec })
                 return
             end
+            -- Wave 56.124 (Ops Wave 89 / mumu2:ISS-8f1c30ea): When the only visible Intel march pin is still inside
+            -- the <60s in-flight grace window, apply a short 65s cooldown (NO 1500s empty backoff, NO 7200s cleared lock,
+            -- NO premature unwinnable penalty) so the next slice verifies whether the march cleared or failed!
+            if reason == "intel_march_inflight_wait" then
+                local cdSec = 65
+                standbyWokenInSlice["intel"] = true
+                cooldowns["intel"] = currentRound() + 30
+                if persistCooldowns then
+                    setPersistedCooldown("intel", os.time() + cdSec)
+                end
+                r.trace("intel_march_inflight_wait_cooldown", { cooldownSec = cdSec })
+                return
+            end
             -- Wave 56.108 (Ops Wave 73): Mid-flow slice-budget yield after >= 1 pin dispatched/claimed exits cleanly
             -- to City HUD WITHOUT setting `intel_empty_until_ts`/`intel_cleared_until_ts`, using a short 45s cooldown
             -- so the next slice finishes remaining pins cleanly from City HUD!
