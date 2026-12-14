@@ -132,6 +132,8 @@ local EXPLORE_SUBSCREEN_ANCHORS = {
     "explore_idle_chest_full",
     "explore_idle_chest_pill_green",
     "btn_explore_battle",
+    "btn_explore_battle_universal",
+    "btn_explore_battle_boss_universal",
     "btn_explore_quick_deploy",
     "btn_explore_fight_start",
     "btn_explore_next_stage",
@@ -4341,6 +4343,8 @@ function M.register(rt, tracker, anchors, opts)
                 local onExploreHubForQq = (anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                     or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                     or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+                    or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+                    or (anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))
                     or (qqChestAnchorNow ~= nil)
                 if onExploreHubForQq then
                     if allowExplore and isPolicyModuleEnabled(r, "explore") and not isExploreDefeatLocked()
@@ -6137,6 +6141,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
                 or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+                or (anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             )

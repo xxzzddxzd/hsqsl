@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.134",
-  "previousVersion": "1.50.133",
-  "verifiedRunId": "mumu3_20261214_221433_d685",
+  "promotedVersion": "1.50.135",
+  "previousVersion": "1.50.134",
+  "verifiedRunId": "mumu3_20261214_232305_cd08",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 99 (mumu3:ISS-10511fac): 2-cycle live candidate QA PASS on mumu3 (720x1280, en); survivor arrival accepted & cleared (9/10 -> 10/10), 0 diamond/cash/speedup spend (1380 -> 1380), 0 issues, 4 EN corpus frames archived.",
-  "promotedAt": "2026-12-14T22:21:33.284Z",
+  "qaNotes": "Ops Wave 100 PASS (mumu3:ISS-b2756b5f / hsqsl#200): 2/2 cycles, 0 issues, 0 qaVisitRegressions, 0 spend, Stage 5 Boss cleared (+50 diamonds 1470->1520), 8 novel EN PNGs archived.",
+  "promotedAt": "2026-12-14T23:29:23.217Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.115",
-      "previousVersion": "1.50.114",
-      "verifiedRunId": "mumu2_20261210_163200_0704",
-      "verifiedBy": "l2-qa (c14dd785)",
-      "qaNotes": "Ops Wave 80 (v1.50.115) independent Full-Track cross-res L2 QA PASS: mumu2 720x1280 (mumu2_20261210_155609_1b75 2/2 70r/40a + mumu2_20261210_162524_f72d C1 live 900s comma-joined gatedReason=alliance_tech_donate_cooldown,march_queue_full + mumu2_20261210_163200_0704 2/2 74r/32a live Fix 1A guide_explore_hub_handoff->loop_exp_hub->loop_exp_deploy->defeat guideSynced=true & Cycle 2 autoloop_cooldowns_restored.qq_daily=350, 0 FP on btn_world_search_blue/hero_list_header, 0 issues, 20,483->20,483 diamonds, ISS-d58f2cde resolved, golden corpus qa_verified_6b0f59554b.png) & mumu1 1440x2560 (mumu1_20261210_164429_2089 2/2 59r/4a live one-shot wave56115_qq_daily_migrated clearing stale 1800s lock -> qq_daily_sweep 900s tier -> Cycle 2 autoloop_cooldowns_restored.qq_daily=814, 0 issues, 15,721->15,721 diamonds, ISS-d12dbb9e resolved, golden corpus qa_verified_c7b5a54296.png); 0 cash/diamond/speedup/alliance-coin spend, 534 anchors, 78/78 suites 520/520 scenarios PASS, 43/43 Dashboard parity.",
-      "promotedAt": "2026-12-10T16:50:51.060Z"
-    },
     {
       "action": "promote",
       "version": "1.50.116",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 99 (mumu3:ISS-10511fac): 2-cycle live candidate QA PASS on mumu3 (720x1280, en); survivor arrival accepted & cleared (9/10 -> 10/10), 0 diamond/cash/speedup spend (1380 -> 1380), 0 issues, 4 EN corpus frames archived.",
       "promotedAt": "2026-12-14T22:21:33.284Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.135",
+      "previousVersion": "1.50.134",
+      "verifiedRunId": "mumu3_20261214_232305_cd08",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 100 PASS (mumu3:ISS-b2756b5f / hsqsl#200): 2/2 cycles, 0 issues, 0 qaVisitRegressions, 0 spend, Stage 5 Boss cleared (+50 diamonds 1470->1520), 8 novel EN PNGs archived.",
+      "promotedAt": "2026-12-14T23:29:23.217Z"
     }
   ]
 }

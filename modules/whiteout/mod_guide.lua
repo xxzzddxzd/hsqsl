@@ -498,6 +498,7 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
                 or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
                 or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+                or (anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))
                 or (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
                 or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
             if onExploreUi then
@@ -925,6 +926,7 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+            or (anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))
         ) then
             nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
             consecutiveRecoveryBounces = 0
@@ -949,7 +951,7 @@ function M.register(rt, tracker, anchors, opts)
                 r.trace("guide_explore_hub_handoff", {})
                 return maybeYield(r, "explore_hub_handoff")
             end
-            for _, expBattleAnchor in ipairs({ "btn_explore_battle", "btn_explore_battle_universal" }) do
+            for _, expBattleAnchor in ipairs({ "btn_explore_battle", "btn_explore_battle_universal", "btn_explore_battle_boss_universal" }) do
                 if anchors[expBattleAnchor] then
                     px, py, m = r.find(expBattleAnchor, { quiet = true })
                     if px and not (tracker.isSameSpot(expBattleAnchor, px, py) and tracker.streak >= 3) then
@@ -1124,6 +1126,7 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             or (anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
             or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+            or (anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))
             or modHero.isOnHeroList(r, anchors)
             or modHero.isOnHeroDetail(r, anchors)
         if not onTeamSetup and not onExploreOrHero then

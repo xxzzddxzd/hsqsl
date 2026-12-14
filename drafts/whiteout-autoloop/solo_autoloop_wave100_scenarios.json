@@ -1,0 +1,483 @@
+{
+  "moduleId": "autoloop_wave100",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "hud_diamond_plus_top_right_720p",
+      "panel": "ui_panel_city_hud",
+      "rect": [676, 0, 720, 62],
+      "states": ["autoloop_hub", "loop_exp_enter", "loop_exp_hub", "loop_exp_deploy", "loop_exp_combat", "loop_exp_exit"],
+      "reason": "P0 top-right diamond + Top-Up Center button"
+    },
+    {
+      "name": "explore_get_more_buy_and_use_720p",
+      "panel": "ui_panel_get_more",
+      "rect": [490, 472, 670, 540],
+      "states": ["loop_exp_enter", "loop_exp_hub", "loop_exp_deploy"],
+      "reason": "P0 yellow diamond Buy & Use CTA on Get More modal"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave100_t1_boss_stage_universal_cta_with_arena_16x9_fp_720p",
+      "description": "Ops Wave 100 (mumu3:ISS-b2756b5f, 720x1280): Enter Exploration Hub on a Boss stage (Stage 5/10/175) with explore_hub_header + arena_screen_header_16x9 FP + explore_idle_chest_pill_green + Tier-0 universal btn_explore_battle_boss_universal @(353,1072) (NO zh-Hans btn_explore_battle, NO normal orange-pill btn_explore_battle_universal) and idle chest on 8h cooldown -> nav.isArenaScreen returns false -> loop_exp_hub immediately taps btn_explore_battle_boss_universal @(360,1176) -> enters loop_exp_deploy -> Quick Deploy + Fight -> Victory return city -> SUCC_EXIT with ZERO explore_hub_wait!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave100",
+          "maxCycles": 1,
+          "maxRounds": 30,
+          "maxExploreBattles": 1,
+          "allowExplore": true,
+          "allowArena": true,
+          "allowGuide": false,
+          "allowHero": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "explore_last_chest_ts": { "offsetFromNowSec": -60 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 8,
+      "expectContainsState": ["autoloop_hub", "loop_exp_enter", "loop_exp_hub", "loop_exp_deploy", "loop_exp_combat", "loop_exp_exit"],
+      "expectContainsTrace": [
+        { "event": "autoloop_dispatch", "module": "explore" },
+        "explore_chest_cooldown_skip",
+        { "event": "action", "label": "btn_explore_battle_boss_universal" },
+        "explore_battle_start",
+        "explore_battle_win"
+      ],
+      "expectForbiddenTrace": [
+        { "event": "autoloop_dispatch", "module": "arena_resume" },
+        { "event": "heartbeat", "reason": "explore_hub_wait" },
+        "explore_blocked_cooldown"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x164672", "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF", "x": 131, "y": 55 },
+            { "mainColor": "0x0D3563", "offsets": "-128|-28|0xFFFFFF,128|-14|0x0D192D,64|-42|0x0D223E,-32|-56|0x0D3563,-64|0|0x0D213D,32|-21|0x0D3563,-32|0|0x0D2C52", "x": 176, "y": 53 },
+            { "mainColor": "0x25B756", "offsets": "-44|-17|0xFEFEFE,89|6|0x06851F,67|-40|0x25B756,-89|-40|0x25B756,-89|6|0x25B756,44|6|0x25B756,0|-40|0x25B355", "x": 614, "y": 879 },
+            { "mainColor": "0xD15220", "offsets": "-21|73|0x4FA5FC,0|-13|0xFFFFFF,11|73|0x4FA5FC,-21|-13|0xD15220,21|-13|0xD15220,-5|73|0x4FA5FC,-16|0|0xD15220", "x": 353, "y": 1072 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x4FA5FC", "offsets": "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC", "x": 333, "y": 1210 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 519, "y": 1177 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x4FA5FC", "offsets": "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC", "x": 333, "y": 1210 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 519, "y": 1177 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4FA5FC", "offsets": "53|21|0xFEFEFE,-80|-10|0x4FA5FC,107|-10|0x4FA5FC,-53|41|0x4FA5FC,0|52|0x4EA4FC,0|-60|0x3B221C,-80|-60|0x3B221C,80|-60|0x3B221C", "x": 189, "y": 993 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave100_t2_boss_stage_universal_cta_1440x2560_2x_scale",
+      "description": "Ops Wave 100 cross-res 1440x2560 (mumu1 Stage 175 Boss): Tier-0 universal btn_explore_battle_boss_universal @(705,2143) with capture={720,1280} attach='bottom' scales 2x cleanly -> taps (719,2351) -> Squad Settings -> Quick Deploy + Fight -> Victory -> City HUD -> SUCC_EXIT!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave100",
+          "maxCycles": 1,
+          "maxRounds": 30,
+          "maxExploreBattles": 1,
+          "allowExplore": true,
+          "allowArena": true,
+          "allowGuide": false,
+          "allowHero": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "explore_last_chest_ts": { "offsetFromNowSec": -60 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 8,
+      "expectContainsState": ["autoloop_hub", "loop_exp_enter", "loop_exp_hub", "loop_exp_deploy", "loop_exp_combat", "loop_exp_exit"],
+      "expectContainsTrace": [
+        { "event": "action", "label": "btn_explore_battle_boss_universal" },
+        "explore_battle_start",
+        "explore_battle_win"
+      ],
+      "expectForbiddenTrace": [
+        { "event": "heartbeat", "reason": "explore_hub_wait" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 112, "y": 96 },
+            { "mainColor": "0x174A78", "offsets": "-43|-38|0xFFFFFF,-43|28|0x8EADE5,43|37|0x9ABCF5,32|9|0x0C2F55,-11|-38|0xD2D2D2,43|-29|0x144471,0|37|0x96B4ED,-32|37|0xBBD1FF", "x": 283, "y": 140 },
+            { "mainColor": "0xD15220", "offsets": "-21|73|0x4FA5FC,0|-13|0xFFFFFF,11|73|0x4FA5FC,-21|-13|0xD15220,21|-13|0xD15220,-5|73|0x4FA5FC,-16|0|0xD15220", "x": 705, "y": 2143 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 112, "y": 96 },
+            { "mainColor": "0x4FA5FC", "offsets": "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC", "x": 666, "y": 2420 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 1055, "y": 2397 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 112, "y": 96 },
+            { "mainColor": "0x4FA5FC", "offsets": "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC", "x": 666, "y": 2420 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 1055, "y": 2397 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4FA5FC", "offsets": "53|21|0xFEFEFE,-80|-10|0x4FA5FC,107|-10|0x4FA5FC,-53|41|0x4FA5FC,0|52|0x4EA4FC,0|-60|0x3B221C,-80|-60|0x3B221C,80|-60|0x3B221C", "x": 378, "y": 1986 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave100_t3_unknown_stage_boss_fallback_decoupled_from_arena_16x9_fp_720p",
+      "description": "Ops Wave 100 defense-in-depth (720x1280): Even if an unknown/future Explore Hub stage badge fails all 3 battle CTA anchors while arena_screen_header_16x9 false-hits EN 'Exploration' top bar (and zero true Arena-unique markers are present), rawExploreHubHeader decouples btn_explore_battle_boss_fallback from arena_screen_header_16x9 -> fires explore_battle_entry_boss_fallback on st.hubWait>=2 -> enters deploy -> battle win -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave100",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "maxExploreBattles": 1,
+          "allowExplore": true,
+          "allowArena": true,
+          "allowGuide": false,
+          "allowHero": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "explore_last_chest_ts": { "offsetFromNowSec": -60 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 8,
+      "expectContainsState": ["autoloop_hub", "loop_exp_enter", "loop_exp_hub", "loop_exp_deploy", "loop_exp_combat", "loop_exp_exit"],
+      "expectContainsTrace": [
+        "explore_battle_entry_boss_fallback",
+        { "event": "action", "label": "btn_explore_battle_boss_fallback" },
+        "explore_battle_start",
+        "explore_battle_win"
+      ],
+      "expectForbiddenTrace": [
+        "explore_blocked_cooldown"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x164672", "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF", "x": 131, "y": 55 },
+            { "mainColor": "0x0D3563", "offsets": "-128|-28|0xFFFFFF,128|-14|0x0D192D,64|-42|0x0D223E,-32|-56|0x0D3563,-64|0|0x0D213D,32|-21|0x0D3563,-32|0|0x0D2C52", "x": 176, "y": 53 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x4FA5FC", "offsets": "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC", "x": 333, "y": 1210 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 519, "y": 1177 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x4FA5FC", "offsets": "77|-30|0x25B756,33|-30|0x214771,55|10|0x25B756,55|-15|0x25B756,77|-5|0x25B756,0|-30|0x4FA5FC,-11|10|0x4FA5FC,0|10|0x4FA5FC", "x": 333, "y": 1210 },
+            { "mainColor": "0x27B656", "offsets": "-48|46|0xF7F7F7,192|69|0x26B756,48|58|0x0E2615,-192|-23|0x26B757,144|-23|0x25B756", "x": 519, "y": 1177 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4FA5FC", "offsets": "53|21|0xFEFEFE,-80|-10|0x4FA5FC,107|-10|0x4FA5FC,-53|41|0x4FA5FC,0|52|0x4EA4FC,0|-60|0x3B221C,-80|-60|0x3B221C,80|-60|0x3B221C", "x": 189, "y": 993 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave100_t4_real_arena_hub_720p_preserved_never_hijacked_by_explore",
+      "description": "Ops Wave 100 Arena safety check (720x1280): Starting on real 720p Arena Hub (arena_screen_header_720p + shared-prefix explore_hub_header, NO Explore battle CTA / NO idle chest) -> nav.isArenaScreen still returns true -> autoloop_hub dispatches arena_resume and NEVER hijacks into explore_hub_resume or btn_explore_battle_boss_fallback!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave100",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "allowExplore": true,
+          "allowArena": true,
+          "allowGuide": false,
+          "allowHero": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectContainsState": ["autoloop_hub", "loop_arena_hub"],
+      "expectContainsTrace": [
+        { "event": "autoloop_dispatch", "module": "arena_resume" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "autoloop_dispatch", "module": "explore_hub_resume" },
+        "explore_battle_entry_boss_fallback"
+      ],
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0x164672", "offsets": "-68|-25|0xFFFFFF,13|-44|0x9DA1A6,-28|-13|0x6E7179,40|-31|0x111A26,-68|-37|0xCECECF", "x": 131, "y": 55 },
+            { "mainColor": "0x1A7DE5", "offsets": "-111|17|0xFFFFFF,-44|-36|0x0D3563,67|-36|0x8DC4FD,67|35|0x49A1FA,-111|-36|0x0D5598,45|0|0x4FA5FC", "x": 203, "y": 1213 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave100_t5_hub_wait_timeout_after_chest_cooldown_skip_triggers_empty_backoff_720p",
+      "description": "Ops Wave 100 silent-empty-loop fix (720x1280): When idle chest is skipped on cooldown (st.chestDone=true, st.chestClaimedThisFlow=false) and Explore Hub subsequently stalls 9 ticks with zero headers/CTAs, mod_exploration checks not st.chestClaimedThisFlow (NOT not st.chestDone) -> fires onBlocked('hub_wait_timeout') -> mod_autoloop emits explore_blocked_cooldown with empty backoff instead of silently looping!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave100",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "maxIdleRounds": 20,
+          "maxExploreBattles": 1,
+          "allowExplore": true,
+          "allowArena": false,
+          "allowGuide": false,
+          "allowHero": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "explore_last_chest_ts": { "offsetFromNowSec": -60 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectContainsState": ["autoloop_hub", "loop_exp_enter", "loop_exp_hub", "loop_exp_exit"],
+      "expectContainsTrace": [
+        "explore_chest_cooldown_skip",
+        { "event": "explore_blocked_cooldown", "reason": "hub_wait_timeout" }
+      ],
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    }
+  ]
+}

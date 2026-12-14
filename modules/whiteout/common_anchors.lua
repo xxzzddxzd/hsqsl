@@ -2838,6 +2838,24 @@ M.EXPLORATION = {
         attach = "bottom",
         localeScope = "universal",
     },
+    -- Wave 56.135 (Ops Wave 100 / mumu3:ISS-b2756b5f): Pure-visual Tier-0 `universal` Explore Hub Boss-stage battle CTA
+    -- pairing the enlarged centered orange-red Boss Skull Hexagon (`0xD15220` interior + `0xFFFFFF` skull center, 0
+    -- chest/road/background pixels, all `localGradient<=2`) with the centered blue `Explore`/`探险` button top interior
+    -- (`0x4FA5FC`, 0 text pixels; `tapOffset={7,104}` hits dead-center `(360,1176)` on 720p / `(719,2351)` on 1440x2560
+    -- / `(719,2991)` on 1440x3200). Eliminates EN Boss-stage `loop_exp_hub` empty loops & `arena_screen_header_16x9` hijack!
+    btn_explore_battle_boss_universal = {
+        mainColor = "0xD15220",
+        offsets = "-21|73|0x4FA5FC,0|-13|0xFFFFFF,11|73|0x4FA5FC,-21|-13|0xD15220,21|-13|0xD15220,-5|73|0x4FA5FC,-16|0|0xD15220",
+        region = { 306, 1006, 414, 1190 },
+        similarity = 89,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 7, 104 },
+        capture = { 720, 1280 },
+        attach = "bottom",
+        localeScope = "universal",
+    },
     -- Wave 56.133 (Ops Wave 98 / mumu3:ISS-0089af36): Upgraded to pure-visual Tier-0 `universal` zero-text zero-gradient
     -- bottom seam between left blue `Quick Deploy`/`一键上阵` (`0x4FA5FC`), dark navy gap (`0x214771`), and right green
     -- `Fight`/`战斗`/`保存` (`0x25B756`) (`capture={720,1280}`, `attach="bottom"`, `strictRegion=true`). Eliminates all 14

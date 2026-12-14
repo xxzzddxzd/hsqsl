@@ -334,7 +334,9 @@ function M.register(rt, tracker, anchors, opts)
             end
             if not liveCombat and st.combatTicks >= 2 and ((anchors and anchors.explore_hub_header and r.exists("explore_hub_header", { quiet = true }))
                 or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
-                or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))) then
+                or (anchors and anchors.btn_explore_battle and r.exists("btn_explore_battle", { quiet = true }))
+                or (anchors and anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+                or (anchors and anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))) then
                 resetHook(r)
                 tracker.resetStreak()
                 return returnState
@@ -687,6 +689,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         if hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })
+            or (anchors and anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+            or (anchors and anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))
             or findExploreIdleChest(r) ~= nil then
             st.enterMisses = 0
             st.hubWait = 0
@@ -800,7 +804,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         elseif not st.chestDone and (hasExploreHubHeader(r)
             or r.exists("btn_explore_battle", { quiet = true })
-            or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))) then
+            or (anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+            or (anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))) then
             local handKey, hx, hy, hm = findExploreIdleChestHand(r)
             if handKey then
                 st.chestMissTicks = 0
@@ -893,7 +898,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
             if r.tapAnchor("btn_explore_battle", { quiet = true, afterMs = delay + 950 })
                 or (anchors.btn_explore_battle_universal
-                    and r.tapAnchor("btn_explore_battle_universal", { quiet = true, afterMs = delay + 950 })) then
+                    and r.tapAnchor("btn_explore_battle_universal", { quiet = true, afterMs = delay + 950 }))
+                or (anchors.btn_explore_battle_boss_universal
+                    and r.tapAnchor("btn_explore_battle_boss_universal", { quiet = true, afterMs = delay + 950 })) then
                 st.battleEntryTries = st.battleEntryTries + 1
                 st.quickDeployed = false
                 st.deployWait = 0
@@ -901,14 +908,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 st.combatTicks = 0
                 return sDeploy
             end
-            -- Wave 56.133 Rework: On confirmed Explore Hub (`explore_hub_header`/`_720p`) during Boss stages (red skull
-            -- hexagon instead of orange stage pill) in non-`zh-Hans` locales, tap Unity-verified `BtnAdventure` center
-            -- `(720, 2990, bottom)` strictly when zero Arena-unique markers or City/World HUD are present!
-            if st.hubWait >= 2 and hasExploreHubHeader(r) and not nav.isOnCityOrWorldHud(r, anchors)
+            -- Wave 56.133 Rework + Wave 56.135 (Ops Wave 100 / mumu3:ISS-b2756b5f): On confirmed Explore Hub header
+            -- (`explore_hub_header`/`_720p`) during unknown/future stage badge variants in non-`zh-Hans` locales, tap
+            -- Unity-verified `BtnAdventure` center `(720, 2990, bottom)` strictly when zero true Arena markers
+            -- (`arena_main_banner_marker`, `arena_main_reward_icon`, `arena_screen_header_720p`, `arena_screen_header`,
+            -- `btn_arena_challenge_blue`), Hero screens, or City/World HUD are present — intentionally decoupling from
+            -- `arena_screen_header_16x9` which false-hits the EN `Exploration` top bar!
+            local rawExploreHubHeader = r.exists("explore_hub_header", { quiet = true })
+                or (anchors and anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
+            if st.hubWait >= 2 and rawExploreHubHeader and not nav.isOnCityOrWorldHud(r, anchors)
                 and not (anchors.arena_main_banner_marker and r.exists("arena_main_banner_marker", { quiet = true }))
                 and not (anchors.arena_main_reward_icon and r.exists("arena_main_reward_icon", { quiet = true }))
                 and not (anchors.arena_screen_header_720p and r.exists("arena_screen_header_720p", { quiet = true }))
-                and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true })) then
+                and not (anchors.arena_screen_header and r.exists("arena_screen_header", { quiet = true }))
+                and not (anchors.btn_arena_challenge_blue and r.exists("btn_arena_challenge_blue", { quiet = true }))
+                and not (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
+                and not (anchors.hero_list_sort_dropdown and r.exists("hero_list_sort_dropdown", { quiet = true }))
+                and not (anchors.hero_recruit_preview_icon and r.exists("hero_recruit_preview_icon", { quiet = true })) then
                 r.tap(720, 2990, { attach = "bottom", label = "btn_explore_battle_boss_fallback", afterMs = delay + 950 })
                 st.battleEntryTries = st.battleEntryTries + 1
                 st.quickDeployed = false
@@ -957,12 +973,14 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sEnter
         end
 
-        -- Wave 56.15 (ISS-4fab3401): Give slow 720p (`mumu2`) transitions >= 8 ticks (~8s) to load Explore Hub
-        -- before declaring `hub_wait_timeout` and falling into `sExit`.
+        -- Wave 56.15 (ISS-4fab3401) + Wave 56.135 (Ops Wave 100 / mumu3:ISS-b2756b5f): Give slow 720p transitions
+        -- >= 8 ticks (~8s) to load Explore Hub before declaring `hub_wait_timeout`. Check `not st.chestClaimedThisFlow`
+        -- (NOT `not st.chestDone`) so visits that skipped the idle chest on cooldown/empty and stalled without starting
+        -- any battle still trigger `onBlocked(r, "hub_wait_timeout")` -> `markEmptyBackoff` instead of looping empty!
         st.hubWait = st.hubWait + 1
         r.heartbeat("explore_hub_wait")
         if st.hubWait >= 9 then
-            if st.battlesWon == 0 and not st.chestDone and type(onBlocked) == "function" then
+            if st.battlesWon == 0 and not st.chestClaimedThisFlow and type(onBlocked) == "function" then
                 onBlocked(r, "hub_wait_timeout")
             end
             st.exitTicks = 0
@@ -1207,7 +1225,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
 
         -- Defeat or returned straight to Exploration Hub -> stop pushing stages safely
         if st.combatTicks >= 2 and (hasExploreHubHeader(r)
-            or r.exists("btn_explore_battle", { quiet = true })) then
+            or r.exists("btn_explore_battle", { quiet = true })
+            or (anchors and anchors.btn_explore_battle_universal and r.exists("btn_explore_battle_universal", { quiet = true }))
+            or (anchors and anchors.btn_explore_battle_boss_universal and r.exists("btn_explore_battle_boss_universal", { quiet = true }))) then
             leaveCombatCritical(r)
             st.sawLiveCombat = false
             st.postCombatNoUiTicks = 0
