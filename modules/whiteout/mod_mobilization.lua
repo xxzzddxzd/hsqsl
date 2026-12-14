@@ -138,22 +138,51 @@ function M.findEventsHubEntry(r, anchors)
     return sharedEventClaim.hasEventHudEntry(r, anchors)
 end
 
+-- Wave 56.131 (Ops Wave 96 / mumu1:ISS-70f2c194): True `购买确认` count-buy confirmation popup detector.
+-- Strictly excludes Alliance Mobilization Task Detail modals (`mobilization_quest_modal_marker`, 0% FP)
+-- and standard 2-button Confirmation / Exit-Game dialogs (`nav.findExitOrConfirmCancelAnchor`), preventing
+-- false-positive `mobilization_hazard_blocked` aborts on safe `公共任务`/`专属任务` modals while keeping
+-- 100% fail-closed protection on real `购买确认` popups!
+local function isBuyConfirmGuardActive(r, anchors)
+    if not anchors or not anchors.mobilization_buy_confirm_guard then
+        return false
+    end
+    if not r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+        return false
+    end
+    if anchors.mobilization_quest_modal_marker
+        and r.exists("mobilization_quest_modal_marker", { quiet = true }) then
+        return false
+    end
+    if nav.findExitOrConfirmCancelAnchor(r, anchors) ~= nil then
+        return false
+    end
+    return true
+end
+
 function M.isSpendHazardPresent(r, anchors, opts)
     opts = opts or {}
     if not anchors then return false, nil end
     local list = opts.hazardAnchors or MOBILIZATION_HAZARD_ANCHORS
     for i = 1, #list do
         local name = list[i]
-        if anchors[name] and r.exists(name, { quiet = true }) then
+        if name == "mobilization_buy_confirm_guard" then
+            if isBuyConfirmGuardActive(r, anchors) then
+                return true, name
+            end
+        elseif anchors[name] and r.exists(name, { quiet = true }) then
             return true, name
         end
     end
-    return sharedEventClaim.isPaidPassHazardPresent(r, anchors, { paidHazardAnchors = list })
+    if not opts.hazardAnchors then
+        return sharedEventClaim.isPaidPassHazardPresent(r, anchors)
+    end
+    return false, nil
 end
 
 function M.isQuestDetailHazardPresent(r, anchors)
     if not anchors then return false, nil end
-    if anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+    if isBuyConfirmGuardActive(r, anchors) then
         return true, "mobilization_buy_confirm_guard"
     end
     if anchors.mobilization_hazard_gem_card and r.exists("mobilization_hazard_gem_card", { quiet = true }) then
@@ -175,7 +204,7 @@ end
 function M.isQuestDetailModalOpen(r, anchors)
     if not anchors then return false end
     if nav.isOnCityOrWorldHud(r, anchors) then return false end
-    if anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+    if isBuyConfirmGuardActive(r, anchors) then
         return false
     end
     return (anchors.mobilization_quest_modal_marker and r.exists("mobilization_quest_modal_marker", { quiet = true }))
@@ -255,11 +284,17 @@ local function isSafeMobilizationTap(r, anchors, tx, ty, opts)
         end
     end
 
+    -- Hard P0 guard #5 (Wave 56.131 / Ops Wave 96): NEVER touch LEFT orange `刷新任务` button zone (`x <= 704*sx`,
+    -- i.e. `<= 352px` @ 720p / `<= 704px` @ 1440p) when accepting a Mobilization Task Detail modal!
+    if opts.rejectQuestRefreshZone and tx <= (704 * sx) then
+        return false, "mobilization_quest_refresh_orange_guard"
+    end
+
     return true, nil
 end
 
 local function dismissMobilizationModal(r, anchors, tracker, delayMs)
-    if anchors.mobilization_buy_confirm_guard
+    if isBuyConfirmGuardActive(r, anchors)
         and r.tapAnchor("mobilization_buy_confirm_guard", { quiet = true, afterMs = delayMs + 450 }) then
         r.resetStagnation()
         return true, "buy_confirm_close_x"
@@ -340,8 +375,7 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
     state.boardScrolls = state.boardScrolls or 0
 
     -- 0. Hard P0 Buy-Confirm / Cash / Diamond Spend Shield (FAIL-CLOSED!)
-    if anchors and anchors.mobilization_buy_confirm_guard
-        and r.exists("mobilization_buy_confirm_guard", { quiet = true }) then
+    if isBuyConfirmGuardActive(r, anchors) then
         r.trace("mobilization_hazard_blocked", { hazard = "mobilization_buy_confirm_guard", phase = "step" })
         dismissMobilizationModal(r, anchors, tracker, delayMs)
         return "hazard_blocked", "mobilization_buy_confirm_guard"
@@ -468,12 +502,22 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
             return "hazard_blocked", detailHazName
         end
 
+        local acceptAnchorName = nil
         local px, py, m = nil, nil, nil
-        if anchors.mobilization_quest_accept_blue then
+        if anchors.mobilization_quest_accept_blue_v2 then
+            px, py, m = r.find("mobilization_quest_accept_blue_v2", { quiet = true })
+            if px then
+                acceptAnchorName = "mobilization_quest_accept_blue_v2"
+            end
+        end
+        if not px and anchors.mobilization_quest_accept_blue then
             px, py, m = r.find("mobilization_quest_accept_blue", { quiet = true })
+            if px then
+                acceptAnchorName = "mobilization_quest_accept_blue"
+            end
         end
         if not px then
-            -- Popup has NO blue `接受` button (e.g. already have an active task or view-only card) -> close X & stop scanning!
+            -- Popup has NO blue `接受`/`Accept` button (e.g. already have an active task or view-only card) -> close X & stop scanning!
             state.openedSafeCard = false
             state.taskAcceptedOrBusy = true
             dismissMobilizationModal(r, anchors, tracker, delayMs)
@@ -483,14 +527,15 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
 
         if (state.openedSafeCard or opts.allowDirectDetailAccept == true)
             and state.tasksAccepted < 1 and not state.taskAcceptedOrBusy then
-            local tx, ty = computeAnchorTapXY(r, anchors, "mobilization_quest_accept_blue", px, py, m)
+            local tx, ty = computeAnchorTapXY(r, anchors, acceptAnchorName, px, py, m)
             local safeOk, unsafeReason = isSafeMobilizationTap(r, anchors, tx, ty, {
                 allowBoardTap = false,
+                rejectQuestRefreshZone = true,
                 paidHazardRects = opts.paidHazardRects,
                 minSafeMarginPx = opts.minSafeMarginPx,
             })
             if not safeOk then
-                r.trace("mobilization_hazard_blocked", { reason = unsafeReason, anchor = "mobilization_quest_accept_blue" })
+                r.trace("mobilization_hazard_blocked", { reason = unsafeReason, anchor = acceptAnchorName })
                 state.openedSafeCard = false
                 dismissMobilizationModal(r, anchors, tracker, delayMs)
                 return "hazard_blocked", unsafeReason
@@ -499,7 +544,7 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
                 and ((type(r.isCaptureOnStep) == "function" and r.isCaptureOnStep())
                     or (type(r.isDryCommit) == "function" and r.isDryCommit())) then
                 r.captureEvidence("mobilization_before_task_accept", {
-                    anchor = state.openedSafeAnchor or "mobilization_quest_accept_blue",
+                    anchor = state.openedSafeAnchor or acceptAnchorName,
                     x = math.floor(tx + 0.5),
                     y = math.floor(ty + 0.5),
                 })
@@ -507,7 +552,7 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
             local ok, tag = r.tap(tx, ty, {
                 raw = true,
                 commit = commitFlag,
-                anchor = "mobilization_quest_accept_blue",
+                anchor = acceptAnchorName,
                 label = labelPrefix .. "_quest_accept",
                 afterMs = delayMs + 750,
             })
@@ -520,7 +565,7 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
                     r.trace("mobilization_dry_commit", {
                         kind = "task_accept",
                         taskAnchor = state.openedSafeAnchor or "safe_task",
-                        anchor = "mobilization_quest_accept_blue",
+                        anchor = acceptAnchorName,
                         x = math.floor(tx + 0.5),
                         y = math.floor(ty + 0.5),
                     })
@@ -533,7 +578,7 @@ function M.stepMobilization(r, anchors, tracker, state, opts)
                 end
                 r.trace("mobilization_task_accepted", {
                     taskAnchor = state.openedSafeAnchor or "safe_task",
-                    anchor = "mobilization_quest_accept_blue",
+                    anchor = acceptAnchorName,
                     count = state.tasksAccepted,
                 })
                 return "task_accepted", state.openedSafeAnchor or "safe_task"
@@ -932,7 +977,7 @@ function M.registerMobilizationFlow(rt, tracker, anchors, opts)
         end
         if M.isMilestoneModalOpen(r, anchors)
             or M.isQuestDetailModalOpen(r, anchors)
-            or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true })) then
+            or isBuyConfirmGuardActive(r, anchors) then
             if dismissMobilizationModal(r, anchors, tracker, delay) then
                 return
             end
@@ -1003,7 +1048,7 @@ function M.registerSoloTestFlow(rt, tracker, anchors, opts)
         end
         if M.isMilestoneModalOpen(r, anchors)
             or M.isQuestDetailModalOpen(r, anchors)
-            or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true })) then
+            or isBuyConfirmGuardActive(r, anchors) then
             local ok, tag = dismissMobilizationModal(r, anchors, tracker, delay)
             if ok then
                 return true, tag

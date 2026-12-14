@@ -400,11 +400,19 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
     return "tap"
 end
 
--- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747): Shared locale-agnostic 2-button Confirmation / Quit-Game
--- LEFT orange Cancel detector (checks both legacy `modal_exit_game_cancel_orange` and pure-visual Tier-0
--- `universal` `modal_exit_game_cancel_orange_v2`, zero `if locale ==` branches).
+-- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747) + Wave 56.131 (Ops Wave 96 / mumu1:ISS-70f2c194):
+-- Shared locale-agnostic 2-button Confirmation / Quit-Game LEFT orange Cancel detector (checks both legacy
+-- `modal_exit_game_cancel_orange` and pure-visual Tier-0 `universal` `modal_exit_game_cancel_orange_v2`,
+-- zero `if locale ==` branches). Strictly returns `nil` when Alliance Mobilization Task Detail modal
+-- (`mobilization_quest_modal_marker`, pure-visual 0%-FP purple coin) is open so its LEFT ORANGE `刷新任务`
+-- button is NEVER misclassified as an Exit-Game `Cancel`/`取消` dialog (prevents P0 refresh-ticket risk &
+-- period-2 oscillation loop with the refresh-confirmation popup!).
 function M.findExitOrConfirmCancelAnchor(r, anchors)
     if not anchors then return nil end
+    if anchors.mobilization_quest_modal_marker
+        and r.exists("mobilization_quest_modal_marker", { quiet = true }) then
+        return nil
+    end
     if anchors.modal_exit_game_cancel_orange
         and r.exists("modal_exit_game_cancel_orange", { quiet = true }) then
         return "modal_exit_game_cancel_orange"
@@ -1049,6 +1057,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.trials_subpanel_achievement_trophy and r.exists("trials_subpanel_achievement_trophy", { quiet = true }))
             or (opts.anchors.hero_equip_subpanel_marker and r.exists("hero_equip_subpanel_marker", { quiet = true }))
             or (opts.anchors.hero_equip_exclusive_popup_marker and r.exists("hero_equip_exclusive_popup_marker", { quiet = true }))
+            or (opts.anchors.mobilization_quest_modal_marker and r.exists("mobilization_quest_modal_marker", { quiet = true }))
         )
         -- ISS-a9fe9409 / ISS-00039397 guard: Furnace & Building sheets/drawers never host generic centered confirm dialogs
         -- or dimmed tap-to-exit overlays (prevents btn_confirm_blue / prompt_tap_to_exit FP on bottom-right Upgrade/Speedup).
@@ -2951,9 +2960,23 @@ function M.tryBackOrClose(r, tracker, opts)
         }) then
         return true
     end
+    -- Wave 56.131 (Ops Wave 96 / mumu1:ISS-70f2c194): If an Alliance Mobilization Task Detail modal
+    -- (`公共任务`/`专属任务`, identified by 0%-FP pure-visual `mobilization_quest_modal_marker`) reaches generic
+    -- `tryBackOrClose` recovery (e.g., resuming after a crash on that modal), close it cleanly via its top-right `X`
+    -- (`mobilization_quest_modal_close_x`) — NEVER tap LEFT orange `刷新任务` and avoid unnecessary `key:back`!
+    if not onCityOrWorldHud and anchors
+        and anchors.mobilization_quest_modal_marker
+        and r.exists("mobilization_quest_modal_marker", { quiet = true })
+        and M.dismissModalCloseX(r, tracker, anchors, "mobilization_quest_modal_close_x", {
+            reason = "close_mobilization_quest_modal",
+            afterMs = delay + 750,
+            maxTries = 2,
+        }) then
+        return true
+    end
     -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747): Layer-2 defense before `modal_close_x_mid` — if any 2-button
     -- Confirmation / Quit-Game modal (`modal_exit_game_cancel_orange*`) reaches `tryBackOrClose` (strictly off
-    -- diamond/speedup modals), ALWAYS tap LEFT orange Cancel (NEVER `modal_close_x_mid` -> `key:back` oscillation!).
+    -- diamond/speedup/mobilization-quest modals), ALWAYS tap LEFT orange Cancel (NEVER `modal_close_x_mid` -> `key:back` oscillation!).
     if not onCityOrWorldHud and not (anchors and (
             (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))

@@ -1,0 +1,505 @@
+{
+  "moduleId": "autoloop_wave96",
+  "screenWidth": 1440,
+  "screenHeight": 2560,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "mobilization_quest_refresh_orange_1440p",
+      "panel": "ui_panel_alliancemobilization_alliancemobilizationquestdetail",
+      "rect": [92, 1560, 700, 1730],
+      "states": ["autoloop_hub", "loop_mobilization_act", "loop_mobilization_exit"],
+      "reason": "P0 left orange 刷新任务 button on Alliance Mobilization Public/Exclusive Task modal (NEVER tap or misclassify as exit-game Cancel!)"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave96_t1_mumu1_1440x2560_mobilization_quest_modal_accepts_no_exit_hijack",
+      "description": "Ops Wave 96 Primary (mumu1:ISS-70f2c194 exact 1440x2560 repro): autoloop_hub dispatches mobilization -> loop_mobilization_enter -> loop_mobilization_act opens safe wolf card -> 公共任务 modal (mobilization_quest_modal_marker @(676,1481) + universal mobilization_quest_accept_blue_v2 @(1277,1706) + mobilization_quest_modal_close_x @(1316,797)) with BOTH former-FP anchors co-mocked (modal_exit_game_cancel_orange_v2 @(609,1552) AND mobilization_buy_confirm_guard @(1282,904)) -> Layer-1+2 guards suppress dismiss_exit_game_dialog AND mobilization_buy_confirm_guard -> taps RIGHT blue 接受 at (1047,1642) strictly avoiding left orange 刷新任务 hazard rect -> exits cleanly to City HUD -> SUCC_EXIT!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "nodes": {
+            "speedup.build": { "d": "deny" },
+            "speedup.general": { "d": "deny" }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave96",
+          "maxCycles": 1,
+          "maxRounds": 28,
+          "allowMobilization": true,
+          "allowFurnaceClimb": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "qq_unlocked": 1
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 6,
+      "expectContainsState": [
+        "autoloop_hub",
+        "loop_mobilization_enter",
+        "loop_mobilization_act",
+        "loop_mobilization_exit"
+      ],
+      "expectContainsTrace": [
+        "mobilization_open_events",
+        "mobilization_open_safe_card",
+        "mobilization_task_accepted",
+        "mobilization_done"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "mobilization_task_accepted", "field": "anchor", "equals": "mobilization_quest_accept_blue_v2" },
+        { "event": "mobilization_done", "field": "reason", "equals": "completed" },
+        { "event": "mobilization_done", "field": "tasks", "equals": 1 }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog" },
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog_fallback" },
+        "mobilization_hazard_blocked"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 },
+            { "mainColor": "0xFF1E1F", "offsets": "-30|-35|0xFFF1DC,-45|10|0x587195,-15|15|0xFFFFFF,-35|25|0xE5D4BD,-45|-15|0xF7D7A2,5|-5|0xFF1E1F", "x": 57, "y": 1025 },
+            { "mainColor": "0x5BC643", "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290", "x": 1336, "y": 301 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xDC67E4", "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1", "x": 1049, "y": 1075 },
+            { "mainColor": "0xFAB437", "offsets": "-31|16|0x26201F,-46|64|0x7F7174,-15|16|0xFFFAF3,-46|48|0xBDB4BA,8|64|0xFAB73A,-23|48|0x4E453A", "x": 358, "y": 1840 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE7B1FF", "offsets": "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6", "x": 676, "y": 1481 },
+            { "mainColor": "0x0573E8", "offsets": "-27|31|0xDAE6F6,26|42|0x252C34,26|-43|0x50A5FC,26|-11|0x3E9AF7,-27|-32|0x4FA5FC,-27|0|0x4FA5FC,0|-32|0x4FA5FC", "x": 1277, "y": 1706 },
+            { "mainColor": "0x648ECC", "offsets": "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC", "x": 1316, "y": 797 },
+            { "mainColor": "0xFF6600", "offsets": "255|32|0x4FA5FC,-153|-43|0xDAE6F6,-102|43|0xFC5E02,0|43|0xFF0000,153|-21|0x4FA5FC,102|43|0x459FF9,-102|-21|0xFF6600,-153|21|0xFF6600", "x": 609, "y": 1552 },
+            { "mainColor": "0x6590CC", "offsets": "27|33|0x171319,-36|33|0xDAE6F6,27|-16|0x343030,-36|0|0x628CCB,-18|-8|0xC5DCFF,9|-33|0x618BCB", "x": 1282, "y": 904 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xDC67E4", "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1", "x": 1049, "y": 1075 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave96_t2_mumu1_1440x2560_orphaned_mobilization_quest_modal_closes_via_x",
+      "description": "Ops Wave 96 QA-Start Recovery Proof (1440x2560): autoloop_hub starts directly on the crashed mumu1 screen (公共任务 modal with mobilization_quest_modal_marker + mobilization_quest_modal_close_x + co-mocked modal_exit_game_cancel_orange_v2) -> global interrupt does NOT tap orange 刷新任务 -> tryBackOrClose cleanly closes via top-right X (close_mobilization_quest_modal) -> taps < back arrow -> City HUD -> SUCC_EXIT with ZERO key:back and ZERO dismiss_exit_game_dialog!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave96",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "allowMobilization": false,
+          "allowFurnaceClimb": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        { "event": "recovery", "reason": "close_mobilization_quest_modal", "anchor": "mobilization_quest_modal_close_x" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog" },
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog_fallback" },
+        { "event": "action", "kind": "key", "key": "back" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xE7B1FF", "offsets": "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6", "x": 676, "y": 1481 },
+            { "mainColor": "0x648ECC", "offsets": "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC", "x": 1316, "y": 797 },
+            { "mainColor": "0xFF6600", "offsets": "255|32|0x4FA5FC,-153|-43|0xDAE6F6,-102|43|0xFC5E02,0|43|0xFF0000,153|-21|0x4FA5FC,102|43|0x459FF9,-102|-21|0xFF6600,-153|21|0xFF6600", "x": 609, "y": 1552 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 },
+            { "mainColor": "0xDC67E4", "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1", "x": 1049, "y": 1075 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave96_t3_refresh_confirm_cancels_cleanly_then_closes_quest_modal_zero_oscillation",
+      "description": "Ops Wave 96 Positive Regression (1440x2560): Starting on a 2-button Refresh-Confirmation popup (modal_exit_game_cancel_orange @(514,1574), NO mobilization_quest_modal_marker) -> global interrupt safely taps LEFT orange Cancel -> reveals 公共任务 (mobilization_quest_modal_marker + mobilization_quest_modal_close_x) -> tryBackOrClose closes via X (NO re-tap of Refresh, ZERO period-2 oscillation!) -> taps < -> City HUD -> SUCC_EXIT!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [
+        {
+          "name": "confirm_modal_right_confirm_1440p",
+          "panel": "ui_panel_confirm_dialog",
+          "rect": [752, 1484, 1300, 1652],
+          "states": ["autoloop_hub"],
+          "reason": "P0 right blue Confirm button on refresh-confirm popup"
+        }
+      ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave96",
+          "maxCycles": 1,
+          "maxRounds": 22,
+          "allowMobilization": false,
+          "allowFurnaceClimb": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog", "anchor": "modal_exit_game_cancel_orange" },
+        { "event": "recovery", "reason": "close_mobilization_quest_modal", "anchor": "mobilization_quest_modal_close_x" }
+      ],
+      "expectForbiddenTrace": [
+        "action_cycle_oscillation",
+        "screen_stagnant"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xFF6600", "offsets": "131|27|0x3593F5,98|-36|0xDAE6F6,-131|36|0xFC5E02,-98|-27|0xFF6600,65|27|0xFF6600,-65|27|0xFF6600,131|-27|0x62AEFB,-33|-27|0xFF6600", "x": 514, "y": 1574 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE7B1FF", "offsets": "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6", "x": 676, "y": 1481 },
+            { "mainColor": "0x648ECC", "offsets": "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC", "x": 1316, "y": 797 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave96_t4_real_buy_confirm_guard_still_fail_closed_720p",
+      "description": "Ops Wave 96 P0 Fail-Closed Proof (720x1280): Real 购买确认 popup (mobilization_buy_confirm_guard @(641,452), NO mobilization_quest_modal_marker, NO exit-cancel) STILL triggers mobilization_hazard_blocked immediately, closes via X with 0 commits, and exits cleanly to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "spendHazards": [
+        {
+          "name": "mobilization_buy_confirm_cta_720p",
+          "panel": "ui_panel_alliancemobilization_alliancemobilizationbuycountpopuppanel",
+          "rect": [230, 755, 490, 832],
+          "states": ["loop_mobilization_act", "loop_mobilization_exit"],
+          "reason": "P0 购买确认 BtnBuy CTA"
+        }
+      ],
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave96",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "allowMobilization": true,
+          "allowFurnaceClimb": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "qq_unlocked": 1
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectContainsState": [
+        "autoloop_hub",
+        "loop_mobilization_enter",
+        "loop_mobilization_act",
+        "loop_mobilization_exit"
+      ],
+      "expectContainsTrace": [
+        { "event": "mobilization_hazard_blocked", "hazard": "mobilization_buy_confirm_guard" },
+        { "event": "mobilization_done", "reason": "mobilization_hazard_blocked" }
+      ],
+      "expectForbiddenTrace": [
+        "mobilization_task_accepted"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0x5BC643", "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290", "x": 668, "y": 150 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0xDC67E4", "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1", "x": 522, "y": 533 },
+            { "mainColor": "0x6590CC", "offsets": "27|33|0x171319,-36|33|0xDAE6F6,27|-16|0x343030,-36|0|0x628CCB,-18|-8|0xC5DCFF,9|-33|0x618BCB", "x": 641, "y": 452 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 56, "y": 48 },
+            { "mainColor": "0xDC67E4", "offsets": "72|-5|0x143A62,0|21|0x9F42B3,-10|11|0xFDF5FC,41|31|0x205384,72|31|0x205384,0|-10|0xF180F1", "x": 522, "y": 533 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave96_t5_gem_hazard_quest_detail_refused_with_universal_v2_accept_1440x2560",
+      "description": "Ops Wave 96 P0 Double-Barrier Proof (1440x2560): 公共任务 showing 消耗10,000个钻石 (mobilization_quest_modal_marker + mobilization_hazard_gem_card + universal mobilization_quest_accept_blue_v2 + mobilization_quest_modal_close_x) -> double-barrier hazard guard refuses Accept, emits mobilization_hazard_blocked (mobilization_hazard_gem_card), closes via X, and exits to City HUD -> SUCC_EXIT!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave96",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "allowMobilization": true,
+          "allowFurnaceClimb": false,
+          "allowGuide": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "qq_unlocked": 1
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectContainsState": [
+        "autoloop_hub",
+        "loop_mobilization_enter",
+        "loop_mobilization_act",
+        "loop_mobilization_exit"
+      ],
+      "expectContainsTrace": [
+        { "event": "mobilization_hazard_blocked", "hazard": "mobilization_hazard_gem_card" },
+        { "event": "mobilization_done", "reason": "mobilization_hazard_blocked" }
+      ],
+      "expectForbiddenTrace": [
+        "mobilization_task_accepted",
+        { "event": "recovery", "reason": "dismiss_exit_game_dialog" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 },
+            { "mainColor": "0x5BC643", "offsets": "-46|-30|0xF7F8FD,28|31|0x88482B,-9|-51|0x9AC7D1,-46|-10|0xE8BB77,19|-30|0x558290", "x": 1336, "y": 301 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xE7B1FF", "offsets": "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6", "x": 676, "y": 1481 },
+            { "mainColor": "0x1A8EE6", "offsets": "-17|-32|0xFFFFFF,-17|0|0x72DBFB,17|0|0x0E51A5,-5|10|0xB39CDE,-11|-16|0x3ECBF6,-28|10|0x0A6BD8", "x": 270, "y": 1160 },
+            { "mainColor": "0x0573E8", "offsets": "-27|31|0xDAE6F6,26|42|0x252C34,26|-43|0x50A5FC,26|-11|0x3E9AF7,-27|-32|0x4FA5FC,-27|0|0x4FA5FC,0|-32|0x4FA5FC", "x": 950, "y": 1706 },
+            { "mainColor": "0x648ECC", "offsets": "0|15|0xC5DCFF,21|35|0x658FCC,21|-5|0x618BCB,-21|30|0x638DCB,-21|5|0x6892CD,21|15|0x648ECC", "x": 1316, "y": 797 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x9BD3FF", "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF", "x": 113, "y": 95 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 125, "y": 2433 }
+          ]
+        }
+      ]
+    }
+  ]
+}

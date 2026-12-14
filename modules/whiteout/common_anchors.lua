@@ -18,18 +18,20 @@ M.POPUPS = {
         capture = { 720, 1280 },
         attach = "center",
     },
-    -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747): Pure-visual Tier-0 `universal` 2-button Confirmation /
-    -- Quit-Game dialog LEFT orange `Cancel`/`取消` anchor (`localeScope="universal"`, ZERO text pixels — avoids
-    -- wider EN `"Cancel"` clipping legacy `modal_exit_game_cancel_orange` at x=257!). Anchored strictly on flat
-    -- orange/blue button interiors + red bottom-right notch + pale card background (`localGradient=0` on 7/9 pts);
-    -- `tapOffset={-101,8}` taps dead-center LEFT orange Cancel (`(204,784)` @ 720p / `(407,1568)` @ 1440p),
-    -- STRICTLY NEVER right blue `Confirm`/`确定`! Extracted via `anchor_extract` from `issue_c1_mid_cycle_stagnation.png`
-    -- + `w81_mumu2_07_confirm_modal.png`; Tier-2 full-corpus lock across 310 golden PNGs (`720p`/`1440x2560`/`1440x3200`,
-    -- `zh-Hans` + `en`): 3/3 TP (`score=1.00`), 0/307 FP (0.00% FP)!
+    -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747) + Wave 56.131 (Ops Wave 96 / mumu1:ISS-70f2c194):
+    -- Pure-visual Tier-0 `universal` 2-button Confirmation / Quit-Game dialog LEFT orange `Cancel`/`取消` anchor
+    -- (`localeScope="universal"`, ZERO text pixels — avoids wider EN `"Cancel"` clipping legacy
+    -- `modal_exit_game_cancel_orange` at x=257!). Anchored strictly on flat orange/blue button interiors + red
+    -- bottom-right notch + pale card background (`localGradient=0` on 7/9 pts); `tapOffset={-101,8}` taps
+    -- dead-center LEFT orange Cancel (`(204,784)` @ 720p / `(407,1568)` @ 1440p), STRICTLY NEVER right blue
+    -- `Confirm`/`确定`! Region tightened to `{245,725,360,800}` in Wave 96 so taller Alliance Mobilization
+    -- Task Detail modals (`公共任务`/`专属任务`, whose left orange `刷新任务` sits 37.5px lower at `y=813.5` @ 720p /
+    -- `1627` @ 1440x2560) are STRICTLY rejected while preserving 100% TP on standard Confirmation / Quit-Game /
+    -- March-Confirm / Refresh-Confirm modals (`(305,776..779)` @ 720p / `(609,1552..1558)` @ 1440x2560)!
     modal_exit_game_cancel_orange_v2 = {
         mainColor = "0xFF6600",
         offsets = "255|32|0x4FA5FC,-153|-43|0xDAE6F6,-102|43|0xFC5E02,0|43|0xFF0000,153|-21|0x4FA5FC,102|43|0x459FF9,-102|-21|0xFF6600,-153|21|0xFF6600",
-        region = { 220, 700, 390, 856 },
+        region = { 245, 725, 360, 800 },
         similarity = 92,
         minScore = 0.98,
         fallback = false,
@@ -6778,10 +6780,13 @@ M.MOBILIZATION = {
         spendGuard = true,
     },
     -- P0 Spend Hazard #3: `购买确认` count-buy confirmation popup (scoped inside `mod_mobilization`, `tapOffset` hits `X`).
+    -- Wave 56.131 (Ops Wave 96 / mumu1:ISS-70f2c194): Region tightened to `{610,425,670,490}` so wider Task Detail
+    -- modals (`公共任务`, x=686 @ 720p / 1372 @ 1440x2560) and `trials_daily_task_popup` (x=689, y=402) never FP,
+    -- while keeping 100% TP on compact `购买确认` (`(641,452)` @ 720p).
     mobilization_buy_confirm_guard = {
         mainColor = "0x6590CC",
         offsets = "27|33|0x171319,-36|33|0xDAE6F6,27|-16|0x343030,-36|0|0x628CCB,-18|-8|0xC5DCFF,9|-33|0x618BCB",
-        region = { 579, 402, 711, 526 },
+        region = { 610, 425, 670, 490 },
         similarity = 91,
         minScore = 0.95,
         fallback = false,
@@ -6792,7 +6797,8 @@ M.MOBILIZATION = {
         localeScope = "universal",
         spendGuard = true,
     },
-    -- Task Detail popup (`专属任务` & `公共任务`) unique purple mobilization coin + light-blue body marker (`3/3 TP`, `0% FP`).
+    -- Task Detail popup (`专属任务` & `公共任务`) unique pure-visual purple mobilization coin + light-blue body marker
+    -- (`localeScope="universal"`, ZERO text pixels; 6/6 TP across `720x1280` & `1440x2560`, 0% FP across `zh-Hans` & `en`).
     mobilization_quest_modal_marker = {
         mainColor = "0xE7B1FF",
         offsets = "40|9|0xDAE6F6,29|-27|0xDAE6F6,23|9|0xDAE6F6,34|-5|0xDAE6F6,-6|-27|0xDAE6F6,-6|9|0xDAE6F6",
@@ -6804,6 +6810,7 @@ M.MOBILIZATION = {
         tapOffset = { 13, -9 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Task Detail popup blue `接受` CTA (`commit = true`, strictly gated by `mobilization_quest_modal_marker` + double-barrier hazard check!).
     mobilization_quest_accept_blue = {
@@ -6817,6 +6824,26 @@ M.MOBILIZATION = {
         tapOffset = { -1, -39 },
         capture = { 720, 1280 },
         attach = "center",
+    },
+    -- Wave 56.131 (Ops Wave 96 / mumu1:ISS-70f2c194): Pure-visual Tier-0 `universal` Task Detail popup blue
+    -- `接受`/`Accept` CTA (`localeScope="universal"`, ZERO text pixels — every point strictly >= +91px right of button
+    -- center on right-edge flat blue interior + bottom bevel + pale card strip + bottom modal drop-shadow; Tier-2
+    -- full-corpus locked across 376 PNGs (3 resolutions, zh-Hans & en): 7/7 TP `score=1.00` covering both 2-button
+    -- right `接受`/`Accept` & 1-button centered `接受`/`Accept`, 0/369 FP `0.00% FP`! Strictly gated by
+    -- `mobilization_quest_modal_marker` + double-barrier hazard check!). Extracted via `anchor_extract` from
+    -- `w52_mobilization/mumu2_07_mob_quest_safe_1.png` + `mumu2_08_mob_quest_safe_2.png`.
+    mobilization_quest_accept_blue_v2 = {
+        mainColor = "0x0573E8",
+        offsets = "-27|31|0xDAE6F6,26|42|0x252C34,26|-43|0x50A5FC,26|-11|0x3E9AF7,-27|-32|0x4FA5FC,-27|0|0x4FA5FC,0|-32|0x4FA5FC",
+        region = { 430, 825, 685, 885 },
+        similarity = 91,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -115, -32 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
     },
     -- Task Detail popup top-right `X` (`BtnClose`, strictly gated inside `M.isQuestDetailModalOpen`).
     mobilization_quest_modal_close_x = {
