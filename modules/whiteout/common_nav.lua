@@ -783,11 +783,14 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (not hasFurnitureDrawerUi and opts.anchors.btn_furnace_sheet_back_720p and r.exists("btn_furnace_sheet_back_720p", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
         )
-        -- Wave 54 (Gap #11) + Wave 56.11: Story dialogue skip (`跳过 ⏭`) never coexists with `<` back arrow, HUD, or Furnace/Building sheets.
+        -- Wave 54 (Gap #11) + Wave 56.11 + Wave 56.129 (Ops Wave 94): Story dialogue skip (`跳过 ⏭` / `Skip ▶|`)
+        -- never coexists with `<` back arrow, HUD, or Furnace/Building sheets. Update `lastInterruptActionRound`
+        -- so multi-scene cutscenes cleanly reset `autoloop_hub` unknown-screen settle counters!
         if not inChapterTasks and not hasTopBackArrow and not hasBottomNavHud and not hasTempOrFurnaceUi
             and (r.tapAnchor("btn_skip", { afterMs = delay })
                 or r.tapAnchor("btn_skip_snow", { afterMs = delay })
                 or (opts.anchors and opts.anchors.btn_skip_day and r.tapAnchor("btn_skip_day", { quiet = true, afterMs = delay }))) then
+            tracker.lastInterruptActionRound = tracker.totalRounds or 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -797,6 +800,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             if tracker.dialogueStreak < 2 then
                 tracker.dialogueStreak = tracker.dialogueStreak + 1
                 if r.tapAnchor("dialogue_next_arrow", { quiet = true, afterMs = math.floor(delay * 0.7) }) then
+                    tracker.lastInterruptActionRound = tracker.totalRounds or 0
                     tracker.resetStreak()
                     tracker.noActionRounds = 0
                     return true
@@ -1142,6 +1146,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             and opts.anchors and opts.anchors.modal_survivor_sick_choice_confirm
             and r.tapAnchor("modal_survivor_sick_choice_confirm", { afterMs = delay + 450 }) then
             tracker.survivorsJustAccepted = true
+            tracker.lastInterruptActionRound = tracker.totalRounds or 0
             r.trace("survivor_accepted", { source = "sick_survivor_choice_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -1155,6 +1160,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         if not inSubscreen and not onHeroDetail and not onBuildingSheet and not onSurvivorArriveModal
             and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
             tracker.survivorsJustAccepted = true
+            tracker.lastInterruptActionRound = tracker.totalRounds or 0
             r.trace("survivor_accepted", { source = "welcome_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
@@ -1202,6 +1208,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             and r.exists("modal_wilderness_explore_close_x", { quiet = true })
         if not inSubscreen and not onHeroDetail and not onBuildingSheet and not hasHighModalX
             and r.tapAnchor("banner_chapter_reward", { afterMs = delay + 250 }) then
+            tracker.lastInterruptActionRound = tracker.totalRounds or 0
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0

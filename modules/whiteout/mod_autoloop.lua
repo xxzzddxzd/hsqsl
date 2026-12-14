@@ -1746,7 +1746,94 @@ function M.register(rt, tracker, anchors, opts)
             intel_stamina_low = true,
             arena_handoff_cooldown = true,
         },
+        -- Wave 56.129 (Ops Wave 94 / mumu3:ISS-84b69bd4): Animated 3D cutscene / camera-flyover motion detector
+        -- stored inside existing `w62` table (0 new locals in M.register, 0 `_G` globals, 0 `if locale ==` branches).
+        unknownStaticTicks = 0,
+        unknownTotalTicks = 0,
+        unknownAnimMotions = 0,
+        unknownLastSig = nil,
+        unknownPrevSig = nil,
+        MAX_STATIC_UNKNOWN_TICKS = 14,
+        MAX_ANIM_UNKNOWN_TOTAL_TICKS = 26,
+        CUTSCENE_SLICE_YIELD_SEC = math.max(45, (w61.sliceWindowSec or 90) - 16),
+        MAX_CONSECUTIVE_CUTSCENE_YIELDS = 1,
+        CUTSCENE_YIELD_WINDOW_SEC = 300,
     }
+    w62.resetUnknownCutsceneState = function(r, clearPersist)
+        w62.unknownStaticTicks = 0
+        w62.unknownTotalTicks = 0
+        w62.unknownAnimMotions = 0
+        w62.unknownLastSig = nil
+        w62.unknownPrevSig = nil
+        if clearPersist and r then
+            if nav.persistGet(r, "cutscene_yield_streak") ~= nil then
+                nav.persistDelete(r, "cutscene_yield_streak")
+            end
+            if nav.persistGet(r, "cutscene_yield_last_ts") ~= nil then
+                nav.persistDelete(r, "cutscene_yield_last_ts")
+            end
+        end
+    end
+    w62.sampleUnknownScreenSig = function()
+        if type(getColor) ~= "function" then
+            return nil
+        end
+        local devW, devH = 720, 1280
+        if type(getScreenSize) == "function" then
+            local sw, sh = getScreenSize()
+            if sw and sw > 0 and sh and sh > 0 then
+                devW, devH = sw, sh
+            end
+        end
+        if devW < 16 or devH < 16 then
+            return nil
+        end
+        local xs = {
+            math.floor(devW * 0.15),
+            math.floor(devW * 0.38),
+            math.floor(devW * 0.62),
+            math.floor(devW * 0.85),
+        }
+        local ys = {
+            math.floor(devH * 0.12),
+            math.floor(devH * 0.36),
+            math.floor(devH * 0.62),
+            math.floor(devH * 0.84),
+        }
+        local sig = {}
+        local idx = 0
+        for yi = 1, 4 do
+            for xi = 1, 4 do
+                idx = idx + 1
+                local ok, c = pcall(getColor, xs[xi], ys[yi])
+                sig[idx] = (ok and tonumber(c)) or 0
+            end
+        end
+        return sig
+    end
+    w62.countUnknownSigDelta = function(sigA, sigB, minChannelDiff)
+        if type(sigA) ~= "table" or type(sigB) ~= "table" or #sigA ~= #sigB then
+            return 0
+        end
+        local thr = tonumber(minChannelDiff) or 18
+        local changed = 0
+        for i = 1, #sigA do
+            local c1 = sigA[i] or 0
+            local c2 = sigB[i] or 0
+            if c1 ~= c2 then
+                local r1 = bit32.band(bit32.rshift(c1, 16), 255)
+                local g1 = bit32.band(bit32.rshift(c1, 8), 255)
+                local b1 = bit32.band(c1, 255)
+                local r2 = bit32.band(bit32.rshift(c2, 16), 255)
+                local g2 = bit32.band(bit32.rshift(c2, 8), 255)
+                local b2 = bit32.band(c2, 255)
+                if math.abs(r1 - r2) >= thr or math.abs(g1 - g2) >= thr or math.abs(b1 - b2) >= thr then
+                    changed = changed + 1
+                end
+            end
+        end
+        return changed
+    end
     -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Unwinnable Intel lock + bounded deadlock-wake anti-loop helpers.
     w62.isIntelUnwinnableLocked = function(r)
         local untilTs = tonumber(nav.persistGet(r or rt, "intel_unwinnable_until_ts"))
@@ -5583,6 +5670,7 @@ function M.register(rt, tracker, anchors, opts)
         subscreenEscapeCycles = 0
         unknownScreenSettleTicks = 0
         unknownFinalBackSent = false
+        w62.resetUnknownCutsceneState(r, true)
         standbyTicks = 0
         tracker.resetStreak()
         tracker.noActionRounds = 0
@@ -5980,6 +6068,7 @@ function M.register(rt, tracker, anchors, opts)
                 subscreenEscapeCycles = 0
                 unknownScreenSettleTicks = 0
                 unknownFinalBackSent = false
+                w62.resetUnknownCutsceneState(r, true)
                 return
             end
             if tracker.lastBackOrCloseReason == "close_quick_queue_exhausted" then
@@ -6570,6 +6659,7 @@ function M.register(rt, tracker, anchors, opts)
                 subscreenEscapeCycles = 0
                 unknownScreenSettleTicks = 0
                 unknownFinalBackSent = false
+                w62.resetUnknownCutsceneState(r, true)
                 return
             end
             -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): When drawer dismissal exhausts its bounded 4-action
@@ -6578,27 +6668,66 @@ function M.register(rt, tracker, anchors, opts)
                 subscreenEscapeCycles = 2
             end
 
-            -- Wave 56.23 (ISS-cce2a497 + ISS-43ab05e1): Cap blind unknown-subscreen escape at 2 full 3-step cycles
-            -- (6 actions max, strictly below mumuMonitor's 9-action period-3 REPEATING_ACTION_LOOP threshold!).
-            -- After 2 failed cycles, settle via pure heartbeat for up to 14 ticks (~35s, surviving 30-35s animated
-            -- cutscenes / building-unlock transitions like mumu2 d90d r6-r32 without premature failure!), firing at
-            -- most ONE single zero-spend `key("back")` at tick 8 (7th action total, <9 and breaks period-3!) in case
-            -- the overlay became back-dismissible after animating. If a continue/celebration interrupt (`prompt_*`)
-            -- advances the screen mid-settle, refresh the settle counter without re-enabling blind 3-step loops.
+            -- Wave 56.23 (ISS-cce2a497 + ISS-43ab05e1) + Wave 56.129 (Ops Wave 94 / mumu3:ISS-84b69bd4):
+            -- Cap blind unknown-subscreen escape at 2 full 3-step cycles (6 actions max, strictly <9 period-3
+            -- REPEATING_ACTION_LOOP threshold!). During quiet post-escape settle, distinguish:
+            --   (A) Truly STATIC or A<->B blinking unknown screens -> fire at most 1 zero-spend `key("back")` at
+            --       tick 8 and fail deterministically after `MAX_STATIC_UNKNOWN_TICKS` (14 ticks, ~35-45s).
+            --   (B) Actively animating HUD-less 3D cutscenes / camera flyovers (e.g. Furnace Lv.4 snowy canyon
+            --       convoy arrival lasting >57s on 720p MuMu; >=4/16 RGB grid deltas >=18 and not oscillating back
+            --       to `unknownPrevSig`) -> reset `unknownStaticTicks` on genuine forward motion, wait up to
+            --       `CUTSCENE_SLICE_YIELD_SEC` (74s) / `MAX_ANIM_UNKNOWN_TOTAL_TICKS` (26), and cleanly slice-yield
+            --       AT MOST ONCE across watch slices (`cutscene_yield_streak < 1`, ~148s total patience across 2
+            --       slices) before deterministically failing `animated_cutscene_cap` so broken loops are never masked!
             if subscreenEscapeCycles >= 2 then
                 local curInterruptRound = tonumber(tracker.lastInterruptActionRound) or 0
                 if curInterruptRound > lastSeenInterruptRound then
                     lastSeenInterruptRound = curInterruptRound
                     unknownScreenSettleTicks = 0
+                    w62.resetUnknownCutsceneState(r, true)
                 end
                 unknownScreenSettleTicks = unknownScreenSettleTicks + 1
-                if unknownScreenSettleTicks == 1 or (unknownScreenSettleTicks % 5 == 0) then
-                    r.trace("autoloop_unknown_screen_wait", {
+                w62.unknownTotalTicks = (w62.unknownTotalTicks or 0) + 1
+
+                local curSig = w62.sampleUnknownScreenSig()
+                local changedPts = 0
+                local motionDetected = false
+                if curSig then
+                    if not w62.unknownLastSig then
+                        w62.unknownLastSig = curSig
+                    else
+                        changedPts = w62.countUnknownSigDelta(curSig, w62.unknownLastSig, 18)
+                        local isOscillatingPrev = w62.unknownPrevSig ~= nil
+                            and w62.countUnknownSigDelta(curSig, w62.unknownPrevSig, 18) < 3
+                        if changedPts >= 4 and not isOscillatingPrev then
+                            motionDetected = true
+                            w62.unknownPrevSig = w62.unknownLastSig
+                            w62.unknownLastSig = curSig
+                            w62.unknownAnimMotions = (w62.unknownAnimMotions or 0) + 1
+                            w62.unknownStaticTicks = 0
+                        end
+                    end
+                end
+                if not motionDetected then
+                    w62.unknownStaticTicks = (w62.unknownStaticTicks or 0) + 1
+                end
+
+                local isAnimatingCutscene = (w62.unknownAnimMotions or 0) >= 1 and (w62.unknownStaticTicks or 0) < 8
+                local sliceElapsed = getSliceElapsedSec()
+                if w62.unknownTotalTicks == 1 or (w62.unknownTotalTicks % 5 == 0) or motionDetected then
+                    r.trace(isAnimatingCutscene and "autoloop_cutscene_animation_wait" or "autoloop_unknown_screen_wait", {
                         escapeCycles = subscreenEscapeCycles,
                         settleTicks = unknownScreenSettleTicks,
+                        totalTicks = w62.unknownTotalTicks,
+                        staticTicks = w62.unknownStaticTicks,
+                        animMotions = w62.unknownAnimMotions,
+                        changedPts = changedPts,
+                        motionDetected = motionDetected,
+                        elapsedSec = sliceElapsed,
                     })
                 end
-                if unknownScreenSettleTicks == 8 and not unknownFinalBackSent then
+
+                if w62.unknownTotalTicks == 8 and not unknownFinalBackSent then
                     unknownFinalBackSent = true
                     r.trace("recovery", {
                         reason = "autoloop_unknown_screen_final_back",
@@ -6607,8 +6736,50 @@ function M.register(rt, tracker, anchors, opts)
                     r.key("back", { afterMs = tracker.actionDelayMs + 600 })
                     return
                 end
-                if unknownScreenSettleTicks <= 14 then
-                    r.heartbeat("autoloop_unknown_screen_settle")
+
+                local animCapReached = (w62.unknownAnimMotions or 0) >= 2
+                    and (w62.unknownStaticTicks or 0) <= w62.MAX_STATIC_UNKNOWN_TICKS
+                    and (sliceElapsed >= w62.CUTSCENE_SLICE_YIELD_SEC
+                        or w62.unknownTotalTicks >= w62.MAX_ANIM_UNKNOWN_TOTAL_TICKS)
+                if animCapReached then
+                    local nowTs = os.time()
+                    local lastYieldTs = tonumber(nav.persistGet(r, "cutscene_yield_last_ts")) or 0
+                    local prevYieldStreak = ((nowTs - lastYieldTs) <= w62.CUTSCENE_YIELD_WINDOW_SEC)
+                        and (tonumber(nav.persistGet(r, "cutscene_yield_streak")) or 0)
+                        or 0
+                    if prevYieldStreak < w62.MAX_CONSECUTIVE_CUTSCENE_YIELDS then
+                        local nextStreak = prevYieldStreak + 1
+                        nav.persistSet(r, "cutscene_yield_streak", nextStreak)
+                        nav.persistSet(r, "cutscene_yield_last_ts", nowTs)
+                        if type(r.checkpoint) == "function" then
+                            r.checkpoint("cutscene_animation_wait", { safe = true })
+                        end
+                        r.trace("autoloop_cutscene_slice_yield", {
+                            escapeCycles = subscreenEscapeCycles,
+                            totalTicks = w62.unknownTotalTicks,
+                            staticTicks = w62.unknownStaticTicks,
+                            animMotions = w62.unknownAnimMotions,
+                            elapsedSec = sliceElapsed,
+                            yieldStreak = nextStreak,
+                        })
+                        r.succeed("autoloop_animated_cutscene_slice_yield")
+                        return
+                    end
+                    r.trace("autoloop_cutscene_yield_cap_exceeded", {
+                        escapeCycles = subscreenEscapeCycles,
+                        totalTicks = w62.unknownTotalTicks,
+                        staticTicks = w62.unknownStaticTicks,
+                        animMotions = w62.unknownAnimMotions,
+                        elapsedSec = sliceElapsed,
+                        yieldStreak = prevYieldStreak,
+                    })
+                    r.fail("autoloop_unknown_screen_stuck (after " .. tostring(subscreenEscapeCycles) .. " escape cycles, animated_cutscene_cap)", { screenshot = true })
+                    return
+                end
+
+                if (w62.unknownStaticTicks or 0) <= w62.MAX_STATIC_UNKNOWN_TICKS
+                    and (w62.unknownTotalTicks or 0) < w62.MAX_ANIM_UNKNOWN_TOTAL_TICKS then
+                    r.heartbeat(isAnimatingCutscene and "autoloop_cutscene_animation_settle" or "autoloop_unknown_screen_settle")
                     r.sleep(2500)
                     return
                 end
@@ -6698,6 +6869,7 @@ function M.register(rt, tracker, anchors, opts)
         subscreenEscapeCycles = 0
         unknownScreenSettleTicks = 0
         unknownFinalBackSent = false
+        w62.resetUnknownCutsceneState(r, true)
         lastSeenInterruptRound = tonumber(tracker.lastInterruptActionRound) or lastSeenInterruptRound
         tracker.inArenaFlow = false
         tracker.inAllianceFlow = false

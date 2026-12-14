@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.128",
-  "previousVersion": "1.50.127",
-  "verifiedRunId": "mumu3_20261214_135934_e18b",
+  "promotedVersion": "1.50.129",
+  "previousVersion": "1.50.128",
+  "verifiedRunId": "mumu3_20261214_144207_dc91",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 93 v1.50.128 independent 4-cycle live EN QA on mumu3 (runs 17dd+e18b, 0 issues, 0 spend, diamonds 800->800, Cookhouse Lv.2->Lv.3 + Power 21085->21220, ISS-c3aea351 resolved)",
-  "promotedAt": "2026-12-14T14:06:01.934Z",
+  "qaNotes": "Ops Wave 94 mumu3:ISS-84b69bd4 PASS (4 consecutive clean EN cycles across mumu3_20261214_143701_e1bf + mumu3_20261214_144207_dc91, live autoloop_cutscene_animation_wait verified, diamonds 820->1070, speedupsUsed 0)",
+  "promotedAt": "2026-12-14T14:48:32.924Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.109",
-      "previousVersion": "1.50.108",
-      "verifiedRunId": "mumu1_20261210_064056_2a2c",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 74 (v1.50.109): Independent cross-res L2 QA PASS on mumu1 1440x2560 (mumu1_20261210_064056_2a2c, 2/2 cycles, 126 rounds, 61 actions, 0 issues, 0 prompt_hero_continue_blue FP, 15,721->15,721 diamonds, 0 speedups, ISS-df2a8fe1 resolved) + mumu2 720x1280 (mumu2_20261210_065003_4d51, 1/1 cycle, 32 rounds, 18 actions, 0 issues, 0 regressions, 19,584->19,584 diamonds, 0 speedups).",
-      "promotedAt": "2026-12-10T06:54:45.994Z"
-    },
     {
       "action": "promote",
       "version": "1.50.110",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 93 v1.50.128 independent 4-cycle live EN QA on mumu3 (runs 17dd+e18b, 0 issues, 0 spend, diamonds 800->800, Cookhouse Lv.2->Lv.3 + Power 21085->21220, ISS-c3aea351 resolved)",
       "promotedAt": "2026-12-14T14:06:01.934Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.129",
+      "previousVersion": "1.50.128",
+      "verifiedRunId": "mumu3_20261214_144207_dc91",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 94 mumu3:ISS-84b69bd4 PASS (4 consecutive clean EN cycles across mumu3_20261214_143701_e1bf + mumu3_20261214_144207_dc91, live autoloop_cutscene_animation_wait verified, diamonds 820->1070, speedupsUsed 0)",
+      "promotedAt": "2026-12-14T14:48:32.924Z"
     }
   ]
 }

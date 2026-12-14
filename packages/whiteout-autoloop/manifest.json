@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.128（Wave 56.128 Ops Wave 93 candidate：mumu3 英文阻塞工单 ISS-c3aea351 (hsqsl#189) 根治——① 主城卷轴首击 delay+950 + 2 拍静默运镜稳帧 guide_quest_pan_settle + 分流居中探点 (720,1450)/(720,1060) + 4 击前置优雅让行 quest_tracker_unresponsive_yield 消除 MID_CYCLE_STAGNATION；② 纯视觉 Tier-0 universal btn_furniture_cta_blue_universal（6/6 TP score=1.00、0/173 FP 贯通 179 帧）+ 跨分辨率 10 点 RGB 进展签名重置多级家具连升计数 + mod_city_ops 家具抽屉排斥 btn_prereq_goto_blue；554 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans + en 双语离线单测全绿，crossSliceGlobalCount=0）。",
-  "version": "1.50.128",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.129（Wave 56.129 Ops Wave 94 candidate：mumu3 英文阻塞工单 ISS-84b69bd4 (hsqsl#190) 根治——① mod_autoloop.lua 未知屏静默稳帧增设 16 点 4x4 全屏 RGB 运动感知与 unknownPrevSig 反 A<->B 抖动守卫，活跃无 HUD 3D 过场动画优雅稳帧至 74s/26 拍并经 rt.persist 最多跨切片单次优雅让行 autoloop_animated_cutscene_slice_yield（累计 ~148s，超限确定性 animated_cutscene_cap 失败；静止未知屏仍 14 拍快败）；② common_nav.lua 剧情/对话/幸存者/章节中断同步刷新 lastInterruptActionRound 消除多段过场误发 final_back；554 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans + en 双语离线单测全绿，crossSliceGlobalCount=0）。",
+  "version": "1.50.129",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.128（Wave 56.128 Ops Wave 93 candidate：主线运镜稳帧与分流防停滞探点 + 纯视觉通用家具蓝钮与进展感知多级连升 + 家具抽屉 prereq_goto 排斥，554 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
-    "successCondition": "Ops Wave 93 (v1.50.128 / ISS-c3aea351): Eliminate MID_CYCLE_STAGNATION::follow_guide::quest_scroll_icon via first-tap camera-pan settle (guide_quest_pan_settle x2, exempt from guideRounds), diversified upper-center building probe (y=1450 -> y=1060), and clean pre-stagnation yield (quest_tracker_unresponsive_yield at stallTaps=4); unblock multi-level Cookhouse Lv.2 furniture upgrades via pure-visual Tier-0 universal btn_furniture_cta_blue_universal (6/6 TP, 0/173 FP across 179 PNGs), bottom-anchored 10-point RGB drawer progress detection (guide_furniture_progress_detected), and mod_city_ops inFurnitureDrawer exclusion for btn_prereq_goto_blue; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.129（Wave 56.129 Ops Wave 94 candidate：3D 过场动画 RGB 运动感知稳帧与跨切片单次优雅让行 + 多段剧情中断清零，554 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
+    "successCondition": "Ops Wave 94 (v1.50.129 / ISS-84b69bd4): Distinguish actively animating HUD-less 3D cutscenes (e.g. Furnace Lv.4 snowy canyon convoy arrival lasting >57s on 720p MuMu before Sean Skip dialogue) from static/A<->B blinking unknown screens via 16-point 4x4 RGB motion detection + unknownPrevSig anti-oscillation guard, allow bounded cross-slice yield at most once (cutscene_yield_streak < 1 via rt.persist, ~148s total across 2 slices) before deterministic animated_cutscene_cap failure, and update tracker.lastInterruptActionRound on cutscene skip/dialogue/survivor/chapter interrupts; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1758,7 +1758,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797256096451,
+    "verifiedAt": 1797258792123,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1767,15 +1767,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1394964,
-      "uncompactedBytes": 2793925,
-      "savedBytes": 1398961,
+      "rawBytes": 1399349,
+      "uncompactedBytes": 2802744,
+      "savedBytes": 1403395,
       "savedPct": 50.07,
-      "jsonPayloadBytes": 1395978,
+      "jsonPayloadBytes": 1400365,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 66.57,
+      "utilizationPct": 66.77,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1807,9 +1807,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261214_135934_e18b",
-    "promotedAt": "2026-12-14T14:06:01.934Z",
+    "verifiedRunId": "mumu3_20261214_144207_dc91",
+    "promotedAt": "2026-12-14T14:48:32.924Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 93 v1.50.128 independent 4-cycle live EN QA on mumu3 (runs 17dd+e18b, 0 issues, 0 spend, diamonds 800->800, Cookhouse Lv.2->Lv.3 + Power 21085->21220, ISS-c3aea351 resolved)"
+    "qaNotes": "Ops Wave 94 mumu3:ISS-84b69bd4 PASS (4 consecutive clean EN cycles across mumu3_20261214_143701_e1bf + mumu3_20261214_144207_dc91, live autoloop_cutscene_animation_wait verified, diamonds 820->1070, speedupsUsed 0)"
   }
 }
