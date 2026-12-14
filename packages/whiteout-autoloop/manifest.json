@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.118（Wave 56.118 Ops Wave 83 / mumu2:ISS-8023b03c CROSS_SLICE_MACRO_LOOP::loop_intel_exit::intel_pin_green_skull + mumu2:ISS-179dad76 LOW_DISPATCH_COVERAGE::alliance：① 新增无损 march_low_win_chance_red 识别出征页红字『本次出征胜算较低』拦截不可胜自杀出征、拉黑重扫并在仅余不可胜钉时预落盘 1800->3600->7200s intel_unwinnable_until_ts + 解锁 world_gather；② 7 枚历史 20:9 intel_pin_* 封顶 y2=2360 + strictRegion=true 彻底消除底部探照灯绿条 [7] 87/90 (218,1077) FP；③ 情报中段让行收紧 50s/9.0rd 预提交 intel_done + 跨切片 intel_deadlock_wake_for_gather 限 <=2/600s 抑循环守卫；④ mod_alliance.hasAnyDueSubflow 增补主城握手气泡 btn_city_embassy_help_bubble 并提权热信号/滞后 alliance 至 Priority 1b1c 终结连续 15 趟饿死；543 锚点、81/81 套件 551/551 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
-  "version": "1.50.118",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.119（Wave 56.119 Ops Wave 84 / mumu2:ISS-a503dc90 STATE_IDLE_TIMEOUT::loop_survivors_arrive::btn_welcome_survivors_blue + SUB100_OPT::hero + SUB100_OPT::events：① 修复 loop_survivors_arrive 在 modal_survivor_arrive_banner 持续时每拍重置 arriveWaitTicks=0 导致的 18 轮死循环超时，独立追踪 arriveModalTicks/arriveAcceptRetries、新增 1 拍 survivors_arrive_settle 稳帧与最多 2 次吞点重试（0 重复计数）及 arriveModalTicks>=5 有界退窗，加固 btn_welcome_survivors_blue 显式 capture={1440,3200}+strictRegion、新增无损 720p btn_welcome_survivors_blue_720p 并校准唯一横幅相对中点 dy=+1546*s；② 收紧 hero 晚切片默认预算 60s/8rd→44s/12rd，在 autoloop_standby_wake 拦截 hero_skills_empty_until_ts+招募冷却期的早醒风暴，在 sDetail 翻页或控件已可见时跳过冗余 hero_detail_fade_settle 并居中 hero_return_attr_tab 至 x=260；③ 收紧 events 晚切片默认预算 62s/7rd→50s/10rd；544 锚点、82/82 套件 559/559 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
+  "version": "1.50.119",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.118（Wave 56.118 Ops Wave 83 candidate：mumu2:ISS-8023b03c 不可胜出征红字拦截/探照灯绿条FP根除/50s让行预提交/跨切片唤醒熔断 + mumu2:ISS-179dad76 alliance 握手气泡与 Priority 1b1c 反饿死提权，543 锚点，81/81 套件 551/551 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 83 (v1.50.118): (1) mumu2:ISS-8023b03c add lossless march_low_win_chance_red (2/2 TP, 0/1,128 FP) guarding btn_world_march_deploy_blue against red 本次出征胜算较低 unwinnable marches -> blacklist + reopen Intel -> commit escalating 1800->3600->7200s intel_unwinnable_until_ts + intel_cleared_until_ts unlocking world_gather; cap 7 legacy 20:9 intel_pin_* anchors at y2=2360 + strictRegion=true (intel_pin_green_skull 2/2 TP, 0/1,128 FP eliminating Searchlight XP bar [7] 87/90 FP at (218,1077)); tighten Intel yield 58s/7.5rd -> 50s/9.0rd with pre-exit intel_done commit; cap cross-slice intel_deadlock_wake_for_gather at <=2/600s (intel_deadlock_wake_suppressed); (2) mumu2:ISS-179dad76 add btn_city_embassy_help_bubble ('hud_help_bubble') to mod_alliance.hasAnyDueSubflow and promote hot-signal/deferred/overdue alliance to Priority 1b1c (after missions, before qq_daily_sweep/guide/gather-intel fairness) while preserving policy/economy/gated_standby/64s late-slice gates; 81/81 suites 551/551 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录屏幕感知自循环 v1.50.119（Wave 56.119 Ops Wave 84 candidate：mumu2:ISS-a503dc90 幸存者抵达死循环/吞点重试/720p无损锚点 + SUB100_OPT::hero 44s晚切片/待机早醒拦截/翻页去稳帧 + SUB100_OPT::events 50s晚切片，544 锚点，82/82 套件 559/559 场景全绿，0 消费）",
+    "successCondition": "Ops Wave 84 (v1.50.119): (1) mumu2:ISS-a503dc90 fix mod_city_ops.lua sArrive dead-counter infinite loop by tracking arriveModalTicks & arriveAcceptRetries separately from arriveWaitTicks, absorbing 1 survivors_arrive_settle tick + up to 2 swallowed-tap retries without double-counting summary/survivors_arrival_accepted, and bounded escape to sExit at arriveModalTicks>=5; harden btn_welcome_survivors_blue with explicit capture={1440,3200}/strictRegion, add lossless 720p btn_welcome_survivors_blue_720p (0% FP), and calibrate banner-relative center dy=+1546*s; (2) SUB100_OPT::hero tighten maxSliceHeroSec 60->44 / minNeedRounds 8->12, guard autoloop_standby_wake hero wake when hero_skills_empty_until_ts & hero_recruit are cooling, skip hero_detail_fade_settle on browsed/rendered Hero Detail (max 1 tick on initial open without chrome), and center hero_return_attr_tab at x=260; (3) SUB100_OPT::events tighten maxSliceEventsSec 62->50 / minNeedRounds 7->10; 82/82 suites 559/559 scenarios PASS, strictly zero spend, SUCC_EXIT."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -71,6 +71,9 @@
       "bundled": true
     },
     "btn_welcome_survivors_blue": {
+      "bundled": true
+    },
+    "btn_welcome_survivors_blue_720p": {
       "bundled": true
     },
     "btn_diamond_instant_yellow": {
@@ -1667,7 +1670,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797156739971,
+    "verifiedAt": 1797208130399,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1676,15 +1679,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1330589,
-      "uncompactedBytes": 2654708,
-      "savedBytes": 1324119,
-      "savedPct": 49.88,
-      "jsonPayloadBytes": 1331559,
+      "rawBytes": 1332499,
+      "uncompactedBytes": 2659168,
+      "savedBytes": 1326669,
+      "savedPct": 49.89,
+      "jsonPayloadBytes": 1333470,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 63.49,
+      "utilizationPct": 63.58,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1716,9 +1719,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261213_101427_0cdb",
-    "promotedAt": "2026-12-13T10:27:11.840Z",
+    "verifiedRunId": "mumu2_20261214_003643_3fcc",
+    "promotedAt": "2026-12-14T00:42:36.980Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Wave 83 v1.50.118 verified across mumu2 (mumu2_20261213_101427_0cdb, mumu2_20261213_101926_75a6) & mumu1 (mumu1_20261213_102400_c330); 0 spend, 0 issues, ISS-8023b03c & ISS-179dad76 resolved."
+    "qaNotes": "Ops Wave 84 v1.50.119 verified live on mumu2 (2/2 cycles PASS, 0 issues, ISS-a503dc90 reproduced and resolved, +108 diamonds 24363->24471, 0 spend/0 speedup/0 alliance-coin, 82/82 offline suites 559/559 scenarios 100%)."
   }
 }

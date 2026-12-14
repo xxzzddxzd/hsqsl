@@ -1030,7 +1030,9 @@ function M.registerFlow(rt, tracker, anchors, opts)
             closeSkillSubflow(r, exitReason)
             st.inSkillTab = false
             r.resetStagnation()
-            r.tap(360, 3110, { attach = "bottom_left", label = "hero_return_attr_tab", afterMs = delay + 450 })
+            -- Wave 56.119 (Ops Wave 84): `x=260` (`bottom_left`) hits dead-center of 3-tab `属性` (`TabItem1=[267,3106]`)
+            -- while staying cleanly inside 2-tab `属性` (`[40..708]`).
+            r.tap(260, 3110, { attach = "bottom_left", label = "hero_return_attr_tab", afterMs = delay + 450 })
             return
         end
 
@@ -1160,17 +1162,27 @@ function M.registerFlow(rt, tracker, anchors, opts)
         --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
         --    (`hero_starup_btn_red_dot` / `hero_starup_btn_red_dot_720p`) is actually present!
         if not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r) then
-            -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): On slow 720p, `hero_detail_tab_attr` renders ~1s BEFORE
-            -- the 3D Hero model and `升级` (`btn_hero_levelup_blue`) button finish fading in! Absorb up to 2 fade-settle
-            -- ticks when `btn_hero_levelup_blue` has not appeared yet so Level-Up / Star-Up buttons never get skipped!
+            -- Wave 56.30 (mumu2_w10_hero_detail_actual.png) + Wave 56.119 (Ops Wave 84 / SUB100_OPT::hero):
+            -- Absorb AT MOST 1 fade-settle tick ONLY on initial open (`st.heroBrowseCount == 0`) when neither
+            -- `升级` nor any Hero Detail chrome (`>`/`<`/skill/equip/story) has rendered yet. Never stall 2 rounds/hero
+            -- on already-rendered Drill-Camp resonated or browsed heroes (`st.heroBrowseCount > 0`)!
             local hasLevelUpBtn = anchors.btn_hero_levelup_blue
                 and r.exists("btn_hero_levelup_blue", { quiet = true })
-            if not hasLevelUpRedDot and not hasLevelUpBtn and st.detailFadeSettleTicks < 2 then
-                st.detailFadeSettleTicks = st.detailFadeSettleTicks + 1
-                st.detailWait = 0
-                r.heartbeat("hero_detail_fade_settle")
-                r.sleep(600)
-                return
+            if st.heroBrowseCount == 0 and not hasLevelUpRedDot and not hasLevelUpBtn
+                and st.detailFadeSettleTicks < 1 then
+                local hasDetailChrome = (anchors.hero_detail_next_arrow and r.exists("hero_detail_next_arrow", { quiet = true }))
+                    or (anchors.hero_detail_next_arrow_720p and r.exists("hero_detail_next_arrow_720p", { quiet = true }))
+                    or (anchors.hero_detail_prev_arrow and r.exists("hero_detail_prev_arrow", { quiet = true }))
+                    or (anchors.hero_detail_tab_skill_red and r.exists("hero_detail_tab_skill_red", { quiet = true }))
+                    or (anchors.hero_detail_tab_equip_red_3tab and r.exists("hero_detail_tab_equip_red_3tab", { quiet = true }))
+                    or (anchors.btn_hero_story_red and r.exists("btn_hero_story_red", { quiet = true }))
+                if not hasDetailChrome then
+                    st.detailFadeSettleTicks = st.detailFadeSettleTicks + 1
+                    st.detailWait = 0
+                    r.heartbeat("hero_detail_fade_settle")
+                    r.sleep(600)
+                    return
+                end
             end
 
             if not st.starUpChecked and (not hasLevelUpRedDot or st.heroLevelShortage)

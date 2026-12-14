@@ -4215,6 +4215,8 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         enterTicks = 0,
         waitTicks = 0,
         arriveWaitTicks = 0,
+        arriveModalTicks = 0,
+        arriveAcceptRetries = 0,
         arriveAcceptTapped = false,
         acceptedArrival = false,
         introDismissed = false,
@@ -4231,6 +4233,8 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         st.enterTicks = 0
         st.waitTicks = 0
         st.arriveWaitTicks = 0
+        st.arriveModalTicks = 0
+        st.arriveAcceptRetries = 0
         st.arriveAcceptTapped = false
         st.acceptedArrival = false
         st.introDismissed = false
@@ -4279,11 +4283,34 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         r.succeed(finalReason)
     end
 
+    local function tapWelcomeAccept(r, by, bm)
+        if anchors.btn_welcome_survivors_blue
+            and r.tapAnchor("btn_welcome_survivors_blue", { quiet = true, afterMs = delay + 750 }) then
+            return "btn_welcome_survivors_blue"
+        end
+        if anchors.btn_welcome_survivors_blue_720p
+            and r.tapAnchor("btn_welcome_survivors_blue_720p", { quiet = true, afterMs = delay + 750 }) then
+            return "btn_welcome_survivors_blue_720p"
+        end
+        -- Strictly gated on unique `modal_survivor_arrive_banner` (`guide_bg_010_001`, 0 spend-panel collision!):
+        -- exact center of `欢迎新成员` (`BtnAccept` center `y=1075` @ 720p / `2149` @ 16:9 / `2469` @ 20:9 vs banner
+        -- `by=302` @ 720p -> `dy = +1546 * s`).
+        local s = resolvePanelScale(r, bm)
+        r.tap(math.floor(720 * s + 0.5), math.floor(by + 1546 * s + 0.5), {
+            raw = true,
+            label = "survivors_arrival_accept_blue",
+            afterMs = delay + 750,
+        })
+        return "arrive_banner_relative_accept"
+    end
+
     rt.state(sEnter, function(r)
         if anchors.modal_survivor_arrive_banner
             and r.exists("modal_survivor_arrive_banner", { quiet = true }) then
             st.enterTicks = 0
             st.arriveWaitTicks = 0
+            st.arriveModalTicks = 0
+            st.arriveAcceptRetries = 0
             return sArrive
         end
 
@@ -4301,6 +4328,8 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                 r.resetStagnation()
                 st.enterTicks = 0
                 st.arriveWaitTicks = 0
+                st.arriveModalTicks = 0
+                st.arriveAcceptRetries = 0
                 st.arriveAcceptTapped = false
                 r.trace("hud_survivor_arrive_card", { anchor = "signal_hud_survivor_arrive_card" })
                 return sArrive
@@ -4339,8 +4368,11 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         r.sleep(400)
     end)
 
-    -- Wave 56.36 (ISS-5d466209): Zero-spend Survivor Arrival dialog (`幸存者抵达` / `ui_panel_construct_survivorarrivepanel`).
-    -- Strictly gated on unique `modal_survivor_arrive_banner` (`guide_bg_010_001`, 0 spend-panel collision) before tapping `欢迎新成员`!
+    -- Wave 56.36 (ISS-5d466209) + Wave 56.119 (Ops Wave 84 / mumu2:ISS-a503dc90): Zero-spend Survivor Arrival dialog
+    -- (`幸存者抵达` / `ui_panel_construct_survivorarrivepanel`). Strictly gated on unique `modal_survivor_arrive_banner`
+    -- (`guide_bg_010_001`, 0 spend-panel collision): tracks `st.arriveModalTicks` separately from `st.arriveWaitTicks`
+    -- (NEVER reset while banner persists!), absorbs 1 settle tick after initial tap, retries `欢迎新成员` up to 2x
+    -- without double-counting `summary.survivorsAssigned`/`survivors_arrival_accepted`, and exits cleanly to `sExit`!
     rt.state(sArrive, function(r)
         local bx, by, bm = nil, nil, nil
         if anchors.modal_survivor_arrive_banner then
@@ -4348,22 +4380,12 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         end
         if bx then
             st.arriveWaitTicks = 0
+            st.arriveModalTicks = st.arriveModalTicks + 1
             if not st.arriveAcceptTapped then
-                local s = resolvePanelScale(r, bm)
-                local tapSource = "btn_welcome_survivors_blue"
-                local tapped = anchors.btn_welcome_survivors_blue
-                    and r.tapAnchor("btn_welcome_survivors_blue", { quiet = true, afterMs = delay + 750 })
-                if not tapped then
-                    -- Exact anchor-relative center of `欢迎新成员` (`y = 2145` vs `modal_survivor_arrive_banner` `my = 555` -> `dy = +1590`)
-                    tapSource = "arrive_banner_relative_accept"
-                    r.tap(math.floor(720 * s + 0.5), math.floor(by + 1590 * s + 0.5), {
-                        raw = true,
-                        label = "survivors_arrival_accept_blue",
-                        afterMs = delay + 750,
-                    })
-                end
+                local tapSource = tapWelcomeAccept(r, by, bm)
                 st.arriveAcceptTapped = true
                 st.acceptedArrival = true
+                st.arriveAcceptRetries = 0
                 r.resetStagnation()
                 if summary then
                     summary.survivorsAssigned = (summary.survivorsAssigned or 0) + 1
@@ -4376,15 +4398,34 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Modal still up 1 tick after tapping accept -> retry once or exit cleanly via backdrop
-            st.arriveWaitTicks = st.arriveWaitTicks + 1
-            if st.arriveWaitTicks >= 3 then
-                st.exitReason = "survivors_arrival_accepted"
-                st.exitTicks = 0
-                return sExit
+            -- Tick 2 while banner remains visible: allow 1 settle tick in case initial tap is still animating dismissal.
+            if st.arriveModalTicks == 2 then
+                r.heartbeat("survivors_arrive_settle")
+                r.sleep(450)
+                return
             end
-            r.sleep(450)
-            return
+
+            -- Swallowed entrance tap: retry tapping `欢迎新成员` up to 2x (3 total taps) without double-counting!
+            if st.arriveAcceptRetries < 2 and st.arriveModalTicks < 5 then
+                local tapSource = tapWelcomeAccept(r, by, bm)
+                st.arriveAcceptRetries = st.arriveAcceptRetries + 1
+                r.resetStagnation()
+                r.trace("survivors_arrival_accept_retry", {
+                    attempt = st.arriveAcceptRetries,
+                    source = tapSource,
+                    modalTicks = st.arriveModalTicks,
+                })
+                return
+            end
+
+            -- Bounded escape: if banner STILL persists after 3 total taps (`arriveModalTicks >= 5`), exit cleanly!
+            r.trace("survivors_arrival_modal_persisted", {
+                retries = st.arriveAcceptRetries,
+                modalTicks = st.arriveModalTicks,
+            })
+            st.exitReason = "survivors_arrival_accepted"
+            st.exitTicks = 0
+            return sExit
         end
 
         -- Wave 56.59 (mumu2 ISS-cf427795): When `welcome_modal_interrupt` already tapped `btn_welcome_survivors_blue`,

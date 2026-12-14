@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.118",
-  "previousVersion": "1.50.117",
-  "verifiedRunId": "mumu2_20261213_101427_0cdb",
+  "promotedVersion": "1.50.119",
+  "previousVersion": "1.50.118",
+  "verifiedRunId": "mumu2_20261214_003643_3fcc",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Wave 83 v1.50.118 verified across mumu2 (mumu2_20261213_101427_0cdb, mumu2_20261213_101926_75a6) & mumu1 (mumu1_20261213_102400_c330); 0 spend, 0 issues, ISS-8023b03c & ISS-179dad76 resolved.",
-  "promotedAt": "2026-12-13T10:27:11.840Z",
+  "qaNotes": "Ops Wave 84 v1.50.119 verified live on mumu2 (2/2 cycles PASS, 0 issues, ISS-a503dc90 reproduced and resolved, +108 diamonds 24363->24471, 0 spend/0 speedup/0 alliance-coin, 82/82 offline suites 559/559 scenarios 100%).",
+  "promotedAt": "2026-12-14T00:42:36.980Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.99",
-      "previousVersion": "1.50.98",
-      "verifiedRunId": "phone_20261209_170027_fd6d",
-      "verifiedBy": "",
-      "qaNotes": "",
-      "promotedAt": "2026-12-09T17:06:34.263Z"
-    },
     {
       "action": "promote",
       "version": "1.50.100",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Wave 83 v1.50.118 verified across mumu2 (mumu2_20261213_101427_0cdb, mumu2_20261213_101926_75a6) & mumu1 (mumu1_20261213_102400_c330); 0 spend, 0 issues, ISS-8023b03c & ISS-179dad76 resolved.",
       "promotedAt": "2026-12-13T10:27:11.840Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.119",
+      "previousVersion": "1.50.118",
+      "verifiedRunId": "mumu2_20261214_003643_3fcc",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 84 v1.50.119 verified live on mumu2 (2/2 cycles PASS, 0 issues, ISS-a503dc90 reproduced and resolved, +108 diamonds 24363->24471, 0 spend/0 speedup/0 alliance-coin, 82/82 offline suites 559/559 scenarios 100%).",
+      "promotedAt": "2026-12-14T00:42:36.980Z"
     }
   ]
 }

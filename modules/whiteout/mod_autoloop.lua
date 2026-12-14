@@ -540,9 +540,9 @@ function M.register(rt, tracker, anchors, opts)
         maxSliceGatherSec = tonumber(opts.maxSliceGatherSec) or 56,
         minSliceGatherRemainRounds = tonumber(opts.minSliceGatherRemainRounds) or 15,
         maxSliceQqDailySec = tonumber(opts.maxSliceQqDailySec) or 68,
-        maxSliceEventsSec = tonumber(opts.maxSliceEventsSec) or 62,
+        maxSliceEventsSec = tonumber(opts.maxSliceEventsSec) or 50,
         maxSliceVipSec = tonumber(opts.maxSliceVipSec) or 68,
-        maxSliceHeroSec = tonumber(opts.maxSliceHeroSec) or 60,
+        maxSliceHeroSec = tonumber(opts.maxSliceHeroSec) or 44,
         maxSliceCityQueueSec = tonumber(opts.maxSliceCityQueueSec) or 64,
         maxSliceQuickModalSec = tonumber(opts.maxSliceQuickModalSec) or 68,
         maxSliceFastHudSec = tonumber(opts.maxSliceFastHudSec) or 74,
@@ -570,13 +570,13 @@ function M.register(rt, tracker, anchors, opts)
             and ((tonumber(opts.maxSliceGatherSec) or 56) > 0),
         sliceEventsBudgetEnabled = (opts.disableSliceEventsBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceEventsSec) or 62) > 0),
+            and ((tonumber(opts.maxSliceEventsSec) or 50) > 0),
         sliceVipBudgetEnabled = (opts.disableSliceVipBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
             and ((tonumber(opts.maxSliceVipSec) or 68) > 0),
         sliceHeroBudgetEnabled = (opts.disableSliceHeroBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
-            and ((tonumber(opts.maxSliceHeroSec) or 60) > 0),
+            and ((tonumber(opts.maxSliceHeroSec) or 44) > 0),
         sliceCityQueueBudgetEnabled = (opts.disableSliceHubBudget ~= true)
             and (opts.disableSliceCityQueueBudget ~= true)
             and (not soloMod or isAutoloopWave40Solo)
@@ -757,7 +757,7 @@ function M.register(rt, tracker, anchors, opts)
             return false
         end
         local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
-            w61.maxSliceEventsSec, 7, 7)
+            w61.maxSliceEventsSec, 10, 10)
         if isLate and source and not w61.eventsLateDeferredTraced then
             w61.eventsLateDeferredTraced = true
             r.trace("events_late_slice_deferred", {
@@ -769,7 +769,7 @@ function M.register(rt, tracker, anchors, opts)
                 limitSec = w61.maxSliceEventsSec,
                 remSec = remSec,
                 estSecPerRound = estSec,
-                minNeedRounds = 7,
+                minNeedRounds = 10,
                 round = curRd,
                 remainRounds = remRounds,
             })
@@ -805,7 +805,7 @@ function M.register(rt, tracker, anchors, opts)
             return false
         end
         local isLate, elapsed, curRd, remSec, remRounds, estSec = w61.evalPaceBudget(
-            w61.maxSliceHeroSec, 8, 8)
+            w61.maxSliceHeroSec, 12, 12)
         if isLate and source and not w61.heroLateDeferredTraced then
             w61.heroLateDeferredTraced = true
             r.trace("hero_late_slice_deferred", {
@@ -817,7 +817,7 @@ function M.register(rt, tracker, anchors, opts)
                 limitSec = w61.maxSliceHeroSec,
                 remSec = remSec,
                 estSecPerRound = estSec,
-                minNeedRounds = 8,
+                minNeedRounds = 12,
                 round = curRd,
                 remainRounds = remRounds,
             })
@@ -7126,11 +7126,16 @@ function M.register(rt, tracker, anchors, opts)
             consider("alliance", allowDaily and isPolicyModuleEnabled(r, "alliance"),
                 anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })
                     and select(1, modAlliance.hasAnyDueSubflow(r, anchors)))
+            -- Wave 56.119 (Ops Wave 84 / SUB100_OPT::hero): Do NOT force-wake `hero` early during standby when
+            -- `hero_skills_empty_until_ts` is actively cooling AND `hero_recruit` is cooling (eliminates early-wake
+            -- storms every 2-minute slice while preserving normal scheduled Priority 2c2 `isReady("hero")` dispatch!).
             consider("hero", allowHero and isPolicyModuleEnabled(r, "hero")
                 and not standbyWokenInSlice["hero"]
                 and not isPolicyCooldownActive(r, "hero")
                 and not isReady("hero")
                 and not isEmptyLocked("hero")
+                and not (((tonumber(nav.persistGet(r, "hero_skills_empty_until_ts")) or 0) > os.time())
+                    and not isReady("hero_recruit"))
                 and (anchors.signal_hud_hero_red and r.exists("signal_hud_hero_red", { quiet = true }))
                 and not w61.checkHeroLateSlice(r, "standby_wake"), true)
             local exploreStandbyEligible = anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }) or false

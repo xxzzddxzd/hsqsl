@@ -165,12 +165,33 @@ M.POPUPS = {
         tapOffset = { 0, 32 },
         attach = "center",
     },
+    -- Wave 56.119 (Ops Wave 84 / mumu2:ISS-a503dc90): Declare explicit 1440x3200 capture + strictRegion/minScore=0.95/fallback=false
+    -- and pair with native 720p `btn_welcome_survivors_blue_720p` for deterministic 1-row & 2-row `幸存者抵达` coverage (0% FP).
     btn_welcome_survivors_blue = {
         mainColor = "0x4EA6FD",
         offsets = "128|-35|0x111E2D,-128|-70|0xFEFEFE,-85|-70|0x356EAA,85|-12|0xB6B6B6,-171|11|0x4FA5FC,-85|-12|0x1E3E62",
         region = { 450, 2440, 990, 2630 },
         similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
         tapOffset = { 0, -35 },
+        capture = { 1440, 3200 },
+        attach = "center",
+    },
+    -- Wave 56.119 (Ops Wave 84 / mumu2:ISS-a503dc90): Native 720p lossless anchor for 2-row `幸存者抵达` blue `欢迎新成员` CTA
+    -- (`BtnAccept` bottom bevel + white glyph stroke + dark outline + ice-blue modal card backdrop; extracted from
+    -- `mumu2_20261214_000608_e76e/issue_c1_state_idle_timeout.png`, 2/2 TP score=1.00, 0% FP across Golden Corpus & full corpus).
+    btn_welcome_survivors_blue_720p = {
+        mainColor = "0x0573E8",
+        offsets = "-75|-32|0xFFFFFF,100|-64|0x57A9FC,-25|-43|0x1A324E,75|11|0xC1D6F9,25|-53|0x4FA5FC,-50|0|0x0573E8,-100|0|0x0573E8,100|0|0x0573E8",
+        region = { 210, 1020, 510, 1145 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -33 },
+        capture = { 720, 1280 },
         attach = "center",
     },
     btn_diamond_instant_yellow = {
