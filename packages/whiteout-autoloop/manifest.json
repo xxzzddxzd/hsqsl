@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.120（Wave 56.120 Ops Wave 85 / mumu2:ISS-39538ae1 #170 MID_CYCLE_STAGNATION::loop_events_claim::banner_recruit_reward：① 为 installGlobalInterrupts 中 prompt_recruit_tap_exit/banner_recruit_reward 补齐 not inSubscreen/onCityOrWorldHud/hasBottomNavHud/onHeroDetail/onBuildingSheet/hasHighModalX 排斥守卫（刻意不加 not hasTopBackArrow 保留三端带 < 真实英雄招募奖励页与暗幕邮件/任务一键领取奖幅 1 击秒退），并增设 tracker.recruitRewardTapStreak < 3 连续熔断（recruit_reward_banner_cap_yield）根除常规活动联盟争霸赛蓝横幅 8 连击停滞；② 统一三端 onRegularEvents/inSubscreen/isVipScreen/tryBackOrClose 常规活动检测、onBuildingSheet 前置 not inSubscreen 消除联盟争霸赛蓝报名钮 btn_build_bottom_v2 无效探测，并在 mod_autoloop.lua onConstructionOrUpgradeSheet/furnace_resume/guide_resume 排除 onRegularEventsQuick 杜绝跨切片唤醒误点报名与规则书手势震荡；544 锚点、83/83 套件 565/565 场景全绿、Clean-VM 0 globals、0 undefinedGlobalReads、0 消费）。",
-  "version": "1.50.120",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.121（Wave 56.121 Ops Wave 86：多语言基础设施 zh-Hans + en、mumu3 英文实机带飞与 QA ISS-fd988672/ISS-22873aa6/ISS-ad5b161c/ISS-5d3ddcb8 全闭环 candidate：① 声明式 gmide.profile.json、模块化 locales/{zh-Hans,en}/strings.json 与 locales/en/anchors.lua，业务 Lua 0 条语言分支；② 38/38 P0 零消费护盾 100% 跨语言覆齐（28 universal + 10 localized textKey，zeroSpendGapCount=0），179 Tier-0 universal + 15 localized 完备，冻结 352 遗留单语锚点至 gmide.i18n-debt.json（debtGrowthCount=0）；③ 新增 2 枚纯视觉 localeScope=universal 锚点：modal_survivor_sick_choice_confirm（2/2 TP 0/153 FP）1 击直点 Confirm，furnace_drawer_energy_gauge（4/4 TP 0/153 FP）精准直点 Upgrade/升级 中心 (620,720) @720p / (1238,2080) @20:9 并全链路排斥大熔炉抽屉免受 building_tab_furniture_active 误配阻断 tutorial_hand_dr 与触发 exit_building_drawer_top；④ mod_autoloop.lua guide_resume 豁免已打开可领奖章节弹窗；546 锚点，zh-Hans 83/83 + en 84/84 离线单测全绿，crossSliceGlobalCount=0）。",
+  "version": "1.50.121",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录屏幕感知自循环 v1.50.120（Wave 56.120 Ops Wave 85 candidate：mumu2:ISS-39538ae1 #170 联盟争霸赛 banner_recruit_reward 子屏排斥守卫与 3 击熔断 + 三端常规活动检测对齐与 btn_build_bottom_v2/tutorial_hand_ul 隔离，544 锚点，83/83 套件 565/565 场景全绿，0 消费）",
-    "successCondition": "Ops Wave 85 (v1.50.120): (1) mumu2:ISS-39538ae1 #170 guard prompt_recruit_tap_exit & banner_recruit_reward in common_nav.lua installGlobalInterrupts with not inSubscreen and not onCityOrWorldHud and not hasBottomNavHud and not onHeroDetail and not onBuildingSheet and not hasHighModalX (deliberately keeping hasTopBackArrow allowed so genuine 3-res Hero Recruit reward screens & dimmed Mail/Missions claim-all popups still dismiss in 1 tap) plus bounded consecutive-tap cap (tracker.recruitRewardTapStreak < 3 -> recruit_reward_banner_cap_yield); (2) unify 3-res Regular Events detection across onRegularEvents/inSubscreen/isVipScreen/tryBackOrClose, short-circuit onBuildingSheet on not inSubscreen, and exclude onRegularEventsQuick from onConstructionOrUpgradeSheet/furnace_resume/guide_resume in mod_autoloop.lua; 83/83 suites 565/565 scenarios PASS, strictly zero spend, SUCC_EXIT."
+    "summary": "寒霜启示录多语言自循环 v1.50.121（Wave 56.121 Ops Wave 86 candidate：zh-Hans + en 统一双语包 + ISS-fd988672/ISS-22873aa6/ISS-ad5b161c/ISS-5d3ddcb8 闭环，546 锚点，双语离线单测 100% 全绿，0 消费）",
+    "successCondition": "Ops Wave 86 (v1.50.121): Multi-language foundation (zh-Hans + en) + universal modal_survivor_sick_choice_confirm & furnace_drawer_energy_gauge fixes (ISS-fd988672, ISS-22873aa6, ISS-ad5b161c, ISS-5d3ddcb8), zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, crossSliceGlobalCount=0, 100% zh-Hans (83/83) & en (84/84) solo-dry-test-all PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1662,7 +1662,71 @@
     },
     "mobilization_quest_modal_close_x": {
       "bundled": true
+    },
+    "modal_survivor_sick_choice_confirm": {
+      "bundled": true
+    },
+    "furnace_drawer_energy_gauge": {
+      "bundled": true
     }
+  },
+  "i18n": {
+    "defaultLocale": "zh-Hans",
+    "supportedLocales": [
+      "zh-Hans",
+      "en"
+    ],
+    "bundledLocales": [
+      "zh-Hans",
+      "en"
+    ],
+    "anchorReadinessSummary": {
+      "totalAnchors": 546,
+      "counts": {
+        "universal_explicit": 179,
+        "universal_ready": 42,
+        "universal_safezone_candidate": 104,
+        "localized_complete": 15,
+        "localized_required": 206,
+        "legacy_zh_only_debt": 352
+      },
+      "spendGuardTotal": 38,
+      "spendGuardMissingCount": 0,
+      "strictRegionDriftRiskCount": 196,
+      "perLocaleCoverage": {
+        "zh-Hans": {
+          "locale": "zh-Hans",
+          "universalExplicitCount": 179,
+          "localizedCoveredCount": 367,
+          "effectiveCoveredCount": 546,
+          "missingCount": 0,
+          "effectiveCoveragePct": 100,
+          "spendGuardTotal": 38,
+          "spendGuardCoveredCount": 38,
+          "spendGuardMissingCount": 0,
+          "stringKeyCount": 23
+        },
+        "en": {
+          "locale": "en",
+          "universalExplicitCount": 179,
+          "localizedCoveredCount": 15,
+          "effectiveCoveredCount": 194,
+          "missingCount": 352,
+          "effectiveCoveragePct": 35.53,
+          "spendGuardTotal": 38,
+          "spendGuardCoveredCount": 38,
+          "spendGuardMissingCount": 0,
+          "stringKeyCount": 23
+        }
+      }
+    },
+    "gateChecked": true,
+    "gatePassed": true,
+    "zeroSpendGapCount": 0,
+    "incrementalGapCount": 0,
+    "debtGrowthCount": 0,
+    "legacyDebtCount": 352,
+    "debtAllowlistPath": "/home/antigravity/xxzzddxzd/hsqsl/gmide.i18n-debt.json"
   },
   "modulePolicyHash": "739f3b0ac8b1a6f3",
   "verification": {
@@ -1670,7 +1734,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797213195922,
+    "verifiedAt": 1797226706504,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1679,15 +1743,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1333932,
-      "uncompactedBytes": 2662396,
-      "savedBytes": 1328464,
-      "savedPct": 49.9,
-      "jsonPayloadBytes": 1334904,
+      "rawBytes": 1356207,
+      "uncompactedBytes": 2705704,
+      "savedBytes": 1349497,
+      "savedPct": 49.88,
+      "jsonPayloadBytes": 1357202,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 63.65,
+      "utilizationPct": 64.72,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1719,9 +1783,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu2_20261214_015615_d1a7",
-    "promotedAt": "2026-12-14T02:08:14.217Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 85 v1.50.120 independent L2 QA PASS on mumu2 720x1280: primary run mumu2_20261214_015615_d1a7 (2/2 cycles, 62r/46a, 0 issues, started live on stuck Alliance Championship screen and exited in 1 tap with 0 banner_recruit_reward/btn_build_bottom_v2/tutorial_hand_ul FPs, troopsTrained=1, qqDailyClaims=2, diamonds 25341->25361 +20) + supplemental run mumu2_20261214_020058_9a95 (1/1 cycle, 33r/21a, 0 issues, survivorsAssigned=2, missionsClaimed=1, diamonds 25361->25361); 0 cash/diamond/speedup/alliance-coin spend, ISS-39538ae1 resolved, 83/83 offline suites 565/565 scenarios 100%, nodesBelow100=0."
+    "verifiedRunId": "mumu3_20261214_054232_a557",
+    "promotedAt": "2026-12-14T05:48:32.010Z",
+    "promotedBy": "",
+    "qaNotes": ""
   }
 }

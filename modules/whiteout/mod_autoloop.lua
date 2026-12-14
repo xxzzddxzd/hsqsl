@@ -51,6 +51,7 @@ local INTEL_SUBSCREEN_ANCHORS = {
 
 local FURNACE_SUBSCREEN_ANCHORS = {
     "modal_get_more_header",
+    "furnace_drawer_energy_gauge",
     "btn_furnace_drawer_upgrade",
     "btn_furnace_drawer_upgrade_left",
     "btn_upgrade_bottom_right_blue",
@@ -87,6 +88,7 @@ local GUIDE_SUBSCREEN_ANCHORS = {
     "btn_survivor_assign_plus_green",
     "btn_upgrade_bottom",
     "btn_building_header_upgrade",
+    "furnace_drawer_energy_gauge",
     "btn_furnace_drawer_upgrade",
     "btn_furnace_drawer_upgrade_left",
     "btn_upgrade_bottom_right_blue",
@@ -5708,6 +5710,7 @@ function M.register(rt, tracker, anchors, opts)
         -- coexist with Hero screens!) and require `hasTopBackArrow` for `hero_starup_screen_header` so a white survivor
         -- speech bubble above a building drawer can NEVER falsely dispatch `hero_resume`!
         local inBuildingDrawer = checkCitySubscreen
+            and not (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
             and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
                 or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
         -- Wave 56.44 (ISS-dd4c4502): Compute construction/upgrade sheet BEFORE `onHeroScreen` & `barracks_resume` so
@@ -6065,8 +6068,12 @@ function M.register(rt, tracker, anchors, opts)
             and not onRegularEventsQuick
             and not onHeroScreen and not onBagScreen and not onConstructionSheet and not onDailyMissionsModal
             and not tracker.needResourceRefill
-            and allowGuide and not exploreDefeatLocked and not isConstructionBusyLocked() and isReady("guide")
-            and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible) then
+            and allowGuide and not exploreDefeatLocked
+            and ((not isConstructionBusyLocked() and isReady("guide")
+                    and anyExists(r, anchors, GUIDE_SUBSCREEN_ANCHORS, hasTopBackArrow, cityHudVisible))
+                or (anchors.chapter_header_title and r.exists("chapter_header_title", { quiet = true })
+                    and ((anchors.btn_claim_green and r.exists("btn_claim_green", { quiet = true }))
+                        or (anchors.btn_claim_all_green and r.exists("btn_claim_all_green", { quiet = true }))))) then
             return dispatchTo(r, "guide_resume", "follow_guide", "guide", false)
         end
 

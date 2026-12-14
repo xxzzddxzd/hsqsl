@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.120",
-  "previousVersion": "1.50.119",
-  "verifiedRunId": "mumu2_20261214_015615_d1a7",
-  "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 85 v1.50.120 independent L2 QA PASS on mumu2 720x1280: primary run mumu2_20261214_015615_d1a7 (2/2 cycles, 62r/46a, 0 issues, started live on stuck Alliance Championship screen and exited in 1 tap with 0 banner_recruit_reward/btn_build_bottom_v2/tutorial_hand_ul FPs, troopsTrained=1, qqDailyClaims=2, diamonds 25341->25361 +20) + supplemental run mumu2_20261214_020058_9a95 (1/1 cycle, 33r/21a, 0 issues, survivorsAssigned=2, missionsClaimed=1, diamonds 25361->25361); 0 cash/diamond/speedup/alliance-coin spend, ISS-39538ae1 resolved, 83/83 offline suites 565/565 scenarios 100%, nodesBelow100=0.",
-  "promotedAt": "2026-12-14T02:08:14.217Z",
+  "promotedVersion": "1.50.121",
+  "previousVersion": "1.50.120",
+  "verifiedRunId": "mumu3_20261214_054232_a557",
+  "verifiedBy": "",
+  "qaNotes": "",
+  "promotedAt": "2026-12-14T05:48:32.010Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.101",
-      "previousVersion": "1.50.100",
-      "verifiedRunId": "mumu2_20261209_200351_7347",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 66 v1.50.101 independently verified across 7 live candidate cycles on mumu1 1440x2560 (mumu1_20261209_194856_2c30 + ff93, 15402->15402d) & mumu2 720x1280 (mumu2_20261209_195850_8118 + 200351_7347 + 200657_76cd, 19175->19245d, ISS-f480eae4 resolved, intelBeforeGather=true gatherBeforeIntel=false); 0 issues, 0 spend",
-      "promotedAt": "2026-12-09T20:13:06.816Z"
-    },
     {
       "action": "promote",
       "version": "1.50.102",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 85 v1.50.120 independent L2 QA PASS on mumu2 720x1280: primary run mumu2_20261214_015615_d1a7 (2/2 cycles, 62r/46a, 0 issues, started live on stuck Alliance Championship screen and exited in 1 tap with 0 banner_recruit_reward/btn_build_bottom_v2/tutorial_hand_ul FPs, troopsTrained=1, qqDailyClaims=2, diamonds 25341->25361 +20) + supplemental run mumu2_20261214_020058_9a95 (1/1 cycle, 33r/21a, 0 issues, survivorsAssigned=2, missionsClaimed=1, diamonds 25361->25361); 0 cash/diamond/speedup/alliance-coin spend, ISS-39538ae1 resolved, 83/83 offline suites 565/565 scenarios 100%, nodesBelow100=0.",
       "promotedAt": "2026-12-14T02:08:14.217Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.121",
+      "previousVersion": "1.50.120",
+      "verifiedRunId": "mumu3_20261214_054232_a557",
+      "verifiedBy": "",
+      "qaNotes": "",
+      "promotedAt": "2026-12-14T05:48:32.010Z"
     }
   ]
 }

@@ -1008,6 +1008,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.btn_prereq_goto_blue and r.exists("btn_prereq_goto_blue", { quiet = true }))
             or (opts.anchors.btn_prereq_goto_blue_720p and r.exists("btn_prereq_goto_blue_720p", { quiet = true }))
             or (opts.anchors.btn_prereq_goto_blue_left and r.exists("btn_prereq_goto_blue_left", { quiet = true }))
+            or (opts.anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
             or (opts.anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (opts.anchors.btn_building_header_upgrade and r.exists("btn_building_header_upgrade", { quiet = true }))
             or (opts.anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
@@ -1068,6 +1069,22 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 end
                 r.trace("explore_battle_defeat", { source = "global_interrupt_confirm_blue" })
             end
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            tracker.dialogueStreak = 0
+            return true
+        end
+        -- Wave 56.121 (Ops Wave 86 / mumu3:ISS-fd988672 & ISS-22873aa6): Pure-visual `localeScope="universal"` handler
+        -- for the 3-option Sick Survivor arrival modal (`Survivors have arrived!` / `幸存者抵达` with pre-selected
+        -- `Accept All` cyan corner brackets). Runs BEFORE `btn_welcome_survivors_blue` and `autoloop_hub`, deliberately
+        -- NOT gated on `not onBuildingSheet` because bottom blue `Confirm` at y~1175 false-matches `btn_build_bottom_v2`
+        -- (and `btn_explore_quick_deploy`/`btn_world_search_blue`/`btn_world_gather_deploy_blue`), while `key:back` is
+        -- rejected ("Unable to return"). Zero spend, 0 new locals, protects both zh-Hans & en!
+        if not onCityOrWorldHudNow and not inSubscreen and not onHeroDetail
+            and opts.anchors and opts.anchors.modal_survivor_sick_choice_confirm
+            and r.tapAnchor("modal_survivor_sick_choice_confirm", { afterMs = delay + 450 }) then
+            tracker.survivorsJustAccepted = true
+            r.trace("survivor_accepted", { source = "sick_survivor_choice_modal_interrupt" })
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.dialogueStreak = 0
@@ -2172,6 +2189,7 @@ function M.isAllianceTechScreen(r, anchors)
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+        or (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
         or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true })) then
         return false
     end
@@ -2263,7 +2281,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.modal_milestone_pack_close_x and r.exists("modal_milestone_pack_close_x", { quiet = true }))
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
         or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
-        or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
+        or (not (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
+            and anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
         return false
     end
     -- Wave 56.90 (Ops Wave 55 P0 Zero-Speedup & Zero-Diamond Radial Guard): NEVER tap a City-HUD tutorial hand
@@ -3208,7 +3227,8 @@ function M.tryBackOrClose(r, tracker, opts)
     else
         tracker.worldExitTries = 0
     end
-    if not hasWorldBtn and (r.exists("building_tab_furniture_inactive", { quiet = true })
+    if not hasWorldBtn and not (anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
+        and (r.exists("building_tab_furniture_inactive", { quiet = true })
         or r.exists("building_tab_furniture_active", { quiet = true })) then
         tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1
         local attempt = tracker.buildingDrawerDismissTries
@@ -3239,7 +3259,8 @@ function M.tryBackOrClose(r, tracker, opts)
         (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
     )
-    if not onTeamSetup and ((anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+    if not onTeamSetup and ((anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
+        or (anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
         or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then

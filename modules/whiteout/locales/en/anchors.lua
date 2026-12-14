@@ -1,0 +1,116 @@
+-- modules/whiteout/locales/en/anchors.lua
+-- English (`en`) declarative anchor overlays for Whiteout Survival (`com.gof.global`).
+-- Wave 86 (`v1.50.121`):
+--   - Text-bearing P0 zero-spend guards use semantic `textKey` coverage (never fabricated hex!)
+--     until the corresponding late-game English modal is captured live on an English account.
+--   - Live-captured English Chapter 1 / early city anchors use deterministic `anchor_extract`
+--     pixels verified via `anchor_batch_verify` (0% FP across Golden Corpus).
+-- Unspecified fields (`attach`, `capture`, `similarity`, `minScore`, `localeScope`, `spendGuard`)
+-- are shallow-inherited from `modules/whiteout/common_anchors.lua` by `gmRuntime`.
+
+return {
+    -- ==================== P0 Zero-Spend Text-Bearing Guards (Semantic textKey) ====================
+    -- Pending live English unlock on Chapter-1 mumu3 (ZERO fabricated hex colors!):
+    btn_diamond_instant_yellow = {
+        textKey = "guard.btn_diamond_instant_yellow",
+    },
+    modal_promo_harvest_blessing_x = {
+        textKey = "guard.modal_promo_harvest_blessing_x",
+    },
+    modal_cash_shop_header = {
+        textKey = "guard.modal_cash_shop_header",
+    },
+    modal_first_topup_banner = {
+        textKey = "guard.modal_first_topup_banner",
+    },
+    alliance_shop_screen_header = {
+        textKey = "guard.alliance_shop_screen_header",
+    },
+    alliance_shop_screen_header_16x9 = {
+        textKey = "guard.alliance_shop_screen_header_16x9",
+    },
+    alliance_shop_confirm_header = {
+        textKey = "guard.alliance_shop_confirm_header",
+    },
+    hazard_turntable_paid_spin_yellow = {
+        textKey = "guard.hazard_turntable_paid_spin_yellow",
+    },
+    modal_speedup_header = {
+        textKey = "guard.modal_speedup_header",
+    },
+    modal_get_more_header = {
+        textKey = "guard.modal_get_more_header",
+    },
+
+    -- ==================== Live-Verified English Pixel Overrides (720x1280 mumu3) ====================
+    -- Extracted via anchor_extract from golden_corpus/locales/en/720x1280/ch1_intro_dialogue/explore_9be0f99847.png
+    -- English top-right `Skip ▶|` cutscene button (1/1 TP score=1.00, 0/79 FP across Golden Corpus).
+    btn_skip = {
+        mainColor = "0x173981",
+        offsets = "23|16|0xFFFFFF,-46|37|0x434B8A,-35|-5|0x233D83,46|0|0x173981,-12|32|0x444C8A,23|-5|0x173981,46|37|0x444B8B,12|37|0x444C8A",
+        region = { 552, 50, 712, 140 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 16 },
+        capture = { 720, 1280 },
+        attach = "top_right",
+    },
+    -- Extracted via anchor_extract from golden_corpus/locales/en/720x1280/ch1_cookhouse_build_sheet/explore_44d2591135.png
+    -- English building sheet blue `Back` button (Tier-2 full-corpus locked: 1/1 TP score=1.00, 0/152 FP across 153 Golden Corpus PNGs).
+    btn_panel_back = {
+        mainColor = "0x4FA5FC",
+        offsets = "-63|35|0x2E5192,-16|12|0xFEFEFE,63|-11|0x426CB0,32|29|0x469EF9,-63|0|0x4FA5FC,63|24|0x4FA5FC,32|0|0x4FA5FC,-47|18|0x4FA5FC,-32|0|0x4FA5FC",
+        region = { 504, 486, 712, 582 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 12 },
+        capture = { 720, 1280 },
+        attach = "bottom_right",
+    },
+    -- Cross-frame extracted via anchor_extract across 3 English Skip cutscenes (sunset, snow, black):
+    -- explore_9be0f99847.png + issue_5fe3c40817.png + explore_9785543510.png (3/3 TP score=1.00, 0/77 FP).
+    btn_skip_snow = {
+        mainColor = "0x1F3B7F",
+        offsets = "46|16|0xFFFFFF,23|27|0xFDFDFE,-12|16|0xFEFEFE,46|11|0xFFFFFF,46|21|0xFFFFFF,23|16|0xFEFEFE,23|21|0xFDFDFE,35|21|0x8A93B5",
+        region = { 552, 50, 712, 140 },
+        similarity = 88,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 23, 16 },
+        capture = { 720, 1280 },
+        attach = "top_right",
+    },
+    -- Extracted via anchor_extract from golden_corpus/locales/en/720x1280/ch1_chapter_missions_modal/explore_96141add95.png
+    -- English `Chapter Missions` modal blue header bar (1/1 TP score=1.00, 0/79 FP across Golden Corpus).
+    chapter_header_title = {
+        mainColor = "0x6288C2",
+        offsets = "100|-17|0xFFFFFF,-100|-31|0x5375A7,-50|-4|0x45628F,50|-31|0x6288C2,-25|-31|0x6288C2,50|5|0x6288C2,-100|5|0x6288C2,-25|5|0x6288C2",
+        region = { 204, 86, 516, 168 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -13 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+    -- Extracted via anchor_extract from golden_corpus/locales/en/720x1280/ch1_chapter_missions_modal/explore_96141add95.png
+    -- English Chapter Missions golden-rimmed green `Claim All` CTA (1/1 TP score=1.00, 0/79 FP across Golden Corpus).
+    btn_claim_all_green = {
+        mainColor = "0x25B756",
+        offsets = "-41|18|0xFEFEFE,54|37|0x548D2B,54|-13|0x31B756,14|31|0x25B756,41|31|0x19A23F,-54|-7|0x25B756,27|-7|0x25B756,-27|-7|0x25B756",
+        region = { 504, 960, 688, 1060 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 12 },
+        capture = { 720, 1280 },
+        attach = "center",
+    },
+}

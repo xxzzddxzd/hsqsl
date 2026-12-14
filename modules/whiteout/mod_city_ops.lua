@@ -903,30 +903,42 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     end
 
     -- 3. Furnace / Building Prerequisite unmet (`需要条件 -> 前往`): jump straight to required building!
-    for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p", "btn_prereq_goto_blue_left" }) do
-        if anchors[prereqAnchor] then
-            local px, py, m = r.find(prereqAnchor, { quiet = true })
-            if px and not (tracker.isSameSpot(prereqAnchor, px, py) and tracker.streak >= 3) then
-                tracker.cameraCenteredOnFurnace = false
-                tracker.cameraCenteredOnBuilding = true
-                tracker.tapMatch(r, anchors, prereqAnchor, px, py, m, delay + 650)
-                r.trace("city_ops_prereq_goto", { anchor = prereqAnchor })
-                tracker.lastCityOpsAction = "progress"
-                return true
+    -- Wave 56.121 (ISS-ad5b161c): Exclude Furnace drawer (`furnace_drawer_energy_gauge`) where `btn_prereq_goto_blue`
+    -- can false-match the right edge of the Furnace `Upgrade` button, ensuring Step 4 fires `city_ops_furnace_upgrade_open`!
+    local onFurnaceDrawerGauge = anchors.furnace_drawer_energy_gauge
+        and r.exists("furnace_drawer_energy_gauge", { quiet = true }) or false
+    if not onFurnaceDrawerGauge then
+        for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p", "btn_prereq_goto_blue_left" }) do
+            if anchors[prereqAnchor] then
+                local px, py, m = r.find(prereqAnchor, { quiet = true })
+                if px and not (tracker.isSameSpot(prereqAnchor, px, py) and tracker.streak >= 3) then
+                    tracker.cameraCenteredOnFurnace = false
+                    tracker.cameraCenteredOnBuilding = true
+                    tracker.tapMatch(r, anchors, prereqAnchor, px, py, m, delay + 650)
+                    r.trace("city_ops_prereq_goto", { anchor = prereqAnchor })
+                    tracker.lastCityOpsAction = "progress"
+                    return true
+                end
             end
         end
     end
 
-    -- 4. Furnace Lv.4+ drawer header `升级` CTA -> open Furnace upgrade/prerequisite sheet
+    -- 4. Furnace drawer header `升级` / `Upgrade` CTA -> open Furnace upgrade/prerequisite sheet
     -- ISS-34729fc0 guard: NEVER fire on a Building Furniture Drawer (`家具`/`幸存者` bottom tabs), where
     -- `btn_furnace_drawer_upgrade` false-hits the furniture upgrade button and causes stagnation bounce!
-    local inFurnitureDrawer = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
-        or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
+    -- Wave 56.121 (ISS-ad5b161c / ISS-5d3ddcb8): Exclude verified Furnace drawer (`onFurnaceDrawerGauge`) from
+    -- `inFurnitureDrawer` (where `building_tab_furniture_active` false-hits the English `Enabled` pill at (218,1220)),
+    -- and prioritize universal `furnace_drawer_energy_gauge` (dead-center `Upgrade` tap at (620,720) @720p / (1238,2080)
+    -- @20:9, immune to `tutorial_hand_dr` occlusion & `btn_furnace_drawer_upgrade` -16px Y-offset miss; gated on
+    -- `not hasActiveConstructionMarker`) ahead of legacy `btn_furnace_drawer_upgrade` / `_left`!
+    local inFurnitureDrawer = (not onFurnaceDrawerGauge)
+        and ((anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true })))
     local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
         and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
     if not inFurnitureDrawer and not furnaceSheetSettling then
-        for _, upgKey in ipairs({ "btn_furnace_drawer_upgrade", "btn_furnace_drawer_upgrade_left" }) do
-            if anchors[upgKey] then
+        for _, upgKey in ipairs({ "furnace_drawer_energy_gauge", "btn_furnace_drawer_upgrade", "btn_furnace_drawer_upgrade_left" }) do
+            if anchors[upgKey] and (upgKey ~= "furnace_drawer_energy_gauge" or not hasActiveConstructionMarker) then
                 local px, py, m = r.find(upgKey, { quiet = true })
                 if px and not (tracker.isSameSpot(upgKey, px, py) and tracker.streak >= 2) then
                     tracker.cameraCenteredOnFurnace = true
@@ -2192,12 +2204,16 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
     end
 
     local function isInFurnitureDrawer(r)
+        if anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }) then
+            return false
+        end
         return (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
     end
 
     local function hasFurnaceDrawerUpgrade(r)
-        return (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
+        return (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
+            or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
             or (anchors.btn_furnace_drawer_upgrade_left and r.exists("btn_furnace_drawer_upgrade_left", { quiet = true }))
             or false
     end
@@ -2248,6 +2264,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         local keys = {
             "modal_get_more_header",
             "modal_speedup_header",
+            "furnace_drawer_energy_gauge",
             "btn_furnace_drawer_upgrade",
             "btn_furnace_drawer_upgrade_left",
             "btn_upgrade_bottom_right_blue",
@@ -2262,7 +2279,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         }
         for i = 1, #keys do
             local k = keys[i]
-            local isDrawerUpg = (k == "btn_furnace_drawer_upgrade" or k == "btn_furnace_drawer_upgrade_left")
+            local isDrawerUpg = (k == "furnace_drawer_energy_gauge" or k == "btn_furnace_drawer_upgrade" or k == "btn_furnace_drawer_upgrade_left")
             if (not inFurnDrawer or not isDrawerUpg)
                 and anchors[k] and r.exists(k, { quiet = true }) then
                 return true

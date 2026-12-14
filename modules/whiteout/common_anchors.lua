@@ -47,6 +47,7 @@ M.POPUPS = {
         tapOffset = { -3, 0 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     webview_customer_support_top = {
         mainColor = "0x34C759",
@@ -110,6 +111,7 @@ M.POPUPS = {
         tapOffset = { -20, 8 },
         capture = { 1440, 3200 },
         attach = "top_right",
+        localeScope = "localized",
     },
     btn_skip_snow = {
         mainColor = "0x474C86",
@@ -122,6 +124,7 @@ M.POPUPS = {
         tapOffset = { 0, -10 },
         capture = { 1440, 3200 },
         attach = "top_right",
+        localeScope = "localized",
     },
     btn_skip_day = {
         mainColor = "0x43548E",
@@ -145,6 +148,7 @@ M.POPUPS = {
         strictRegion = true,
         tapOffset = { 23, -24 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     btn_confirm_green = {
         mainColor = "0x27B757",
@@ -194,6 +198,25 @@ M.POPUPS = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.121 (Ops Wave 86 / mumu3:ISS-fd988672 & ISS-22873aa6): Pure-visual `localeScope="universal"` anchor for the
+    -- 3-option Sick Survivor arrival modal (`Survivors have arrived!` / `幸存者抵达` with pre-selected `Accept All` cyan
+    -- corner L-brackets + dark-blue pill rim + white pill border + ice-blue card; ZERO text pixels, strictly below the
+    -- y=405..465 "Unable to return" toast band; `tapOffset={249,409}` lands dead-center on bottom blue `Confirm` (359,1174)).
+    -- Extracted via anchor_extract from qa_verified_dd1d2336ed.png + issue_cd3ee45de3.png; Tier-2 full-corpus locked:
+    -- 2/2 TP (score=1.00), 0/153 FP (0.00% FP across all 155 zh-Hans + en Golden Corpus PNGs).
+    modal_survivor_sick_choice_confirm = {
+        mainColor = "0x2EB5FF",
+        offsets = "32|-85|0xFFFFFF,39|-36|0x31659F,-13|-61|0xA0C6FE,0|-36|0x3E8BC1,-6|-97|0x2FB5FF,39|0|0xD2E9FF,26|-73|0x8FADCF,19|-24|0x3570A9,-6|0|0x31B5FF",
+        region = { 72, 634, 176, 801 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 249, 409 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
+    },
     btn_diamond_instant_yellow = {
         mainColor = "0xFFB80E",
         offsets = "-106|-6|0x1C150C,105|-50|0xFDFDFD,-79|-50|0x767676,79|-6|0xA6770E,-53|-6|0x61450E,52|-19|0xB4B1AC",
@@ -201,6 +224,8 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { 2, 3 },
         attach = "center",
+        localeScope = "localized",
+        spendGuard = true,
     },
     -- Wave 56.37 (ISS-cae72b3d): Tighten sim 90->94 + minScore=0.96 + fallback=false + strictRegion=true
     -- to eliminate 720p World Map neighbor-city diamond-border FP at (621,489)/(611,512) (0/15 FP).
@@ -214,6 +239,7 @@ M.POPUPS = {
         strictRegion = true,
         tapOffset = { 0, 0 },
         attach = "center",
+        localeScope = "universal",
     },
     banner_chapter_reward = {
         mainColor = "0x358BBF",
@@ -295,6 +321,7 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { 0, 0 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     modal_survey_close_x = {
         mainColor = "0xDD4444",
@@ -307,6 +334,7 @@ M.POPUPS = {
         tapOffset = { -18, -1 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     modal_speedup_empty_prompt = {
         mainColor = "0x4FA5FC",
@@ -319,6 +347,8 @@ M.POPUPS = {
         tapOffset = { 613, -699 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_return_welcome_x = {
         mainColor = "0xCAAC70",
@@ -331,6 +361,7 @@ M.POPUPS = {
         tapOffset = { 0, 0 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     modal_vip_login_close_x = {
         mainColor = "0x45CEED",
@@ -339,6 +370,8 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { -20, -37 },
         attach = "top_right",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_vip_login_days_close_x = {
         mainColor = "0x42D3F2",
@@ -349,6 +382,8 @@ M.POPUPS = {
         fallback = false,
         tapOffset = { 28, 14 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_promo_bundle_close_x = {
         mainColor = "0x4DA8D8",
@@ -357,6 +392,8 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { -14, -7 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     arena_result_vs_badge = {
         mainColor = "0x75D0F2",
@@ -365,6 +402,7 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { -18, 13 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.106 (Ops Wave 71 / mumu2_20261210_003212_bd98 C1-C2): Player-independent Arena Defeat (`失败`) `VS` badge
     -- surrounded by dark navy `#003563` Defeat panel background (extracted via `anchor_extract` from lossless 720p
@@ -381,6 +419,7 @@ M.POPUPS = {
         tapOffset = { 0, 0 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     modal_hire_builder_queue = {
         mainColor = "0xFFB80F",
@@ -393,6 +432,8 @@ M.POPUPS = {
         tapOffset = { -85, -1900 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.95 (Ops Wave 60 / mumu2 ea4d & 2372): Read-only guard for arrowless fullscreen 2nd-Builder Trial Splash
     -- (`雇佣队列 — 试用15分钟`, `ui_panel_construct_constructqueueactivepopuppanel` unique artwork `secondqueue_bg_001`,
@@ -409,6 +450,8 @@ M.POPUPS = {
         tapOffset = { -222, -670 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_march_queue_full_header = {
         mainColor = "0x6189C1",
@@ -427,6 +470,8 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { 39, 2 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_promo_carnival_close_x = {
         mainColor = "0x8B3F14",
@@ -435,6 +480,8 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { 0, -29 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_promo_harvest_blessing_x = {
         mainColor = "0x5998D3",
@@ -445,6 +492,8 @@ M.POPUPS = {
         fallback = false,
         tapOffset = { 842, 2 },
         attach = "center",
+        localeScope = "localized",
+        spendGuard = true,
     },
     modal_promo_icefire_close_x = {
         mainColor = "0x3C8AD8",
@@ -453,6 +502,8 @@ M.POPUPS = {
         similarity = 88,
         tapOffset = { 696, -448 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.83 (Ops Wave 48): `秘宝三选一` cash promo upper-right golden `×` (`x≈1340, y≈565`), strictly ZERO spend!
     -- Verified 11/11 TP across corpus (3/3 golden positives), 0/1,691 non-target FP (0.00% FP).
@@ -467,6 +518,8 @@ M.POPUPS = {
         tapOffset = { 5, 15 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_blizzard_close_x = {
         mainColor = "0x88BCF2",
@@ -477,6 +530,7 @@ M.POPUPS = {
         fallback = false,
         tapOffset = { -5, -22 },
         attach = "top_right",
+        localeScope = "universal",
     },
     modal_cash_shop_header = {
         mainColor = "0xC01E25",
@@ -487,6 +541,8 @@ M.POPUPS = {
         fallback = false,
         tapOffset = { -620, -6 },
         attach = "top",
+        localeScope = "localized",
+        spendGuard = true,
     },
     modal_first_topup_close_x = {
         mainColor = "0xECD0D0",
@@ -498,6 +554,8 @@ M.POPUPS = {
         strictRegion = true,
         tapOffset = { -2, -18 },
         attach = "top_right",
+        localeScope = "universal",
+        spendGuard = true,
     },
     modal_first_topup_banner = {
         mainColor = "0x2A91D5",
@@ -509,6 +567,8 @@ M.POPUPS = {
         strictRegion = true,
         tapOffset = { 0, 0 },
         attach = "center",
+        localeScope = "localized",
+        spendGuard = true,
     },
     modal_milestone_pack_close_x = {
         mainColor = "0xFEFEFE",
@@ -521,6 +581,8 @@ M.POPUPS = {
         tapOffset = { 0, 0 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
 }
 
@@ -532,6 +594,7 @@ M.NAV = {
         similarity = 88,
         tapOffset = { 31, 34 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     hud_temp_badge = {
         mainColor = "0xECB561",
@@ -544,6 +607,7 @@ M.NAV = {
         tapOffset = { 0, -14 },
         capture = { 720, 1280 },
         attach = "top",
+        localeScope = "universal",
     },
     hud_temp_badge_frost = {
         mainColor = "0x7CB2FE",
@@ -556,6 +620,7 @@ M.NAV = {
         tapOffset = { -32, -28 },
         capture = { 720, 1280 },
         attach = "top",
+        localeScope = "universal",
     },
     -- Wave 56.41 (ISS-5f5bbe6a): Extreme-blizzard `-69.9°C` ice-encrusted top-center temp badge on 720p (`issue_7e11abfdac.png`),
     -- allowing Pre-QQ `loop_furnace_open` to jump straight to Great Furnace via `温度说明 -> >>` before swiping snowfield.
@@ -570,6 +635,7 @@ M.NAV = {
         tapOffset = { 32, -16 },
         capture = { 720, 1280 },
         attach = "top",
+        localeScope = "universal",
     },
     btn_temp_info_goto_furnace = {
         mainColor = "0x4184D5",
@@ -604,6 +670,7 @@ M.NAV = {
         similarity = 88,
         tapOffset = { 10, 12 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     hud_btn_hero = {
         mainColor = "0x5175AD",
@@ -612,6 +679,7 @@ M.NAV = {
         similarity = 90,
         tapOffset = { 15, -27 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     hud_btn_mail = {
         mainColor = "0x587FBC",
@@ -620,6 +688,7 @@ M.NAV = {
         similarity = 88,
         tapOffset = { 2, 0 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     hud_city_btn = {
         mainColor = "0xE28A40",
@@ -628,6 +697,7 @@ M.NAV = {
         similarity = 88,
         tapOffset = { -14, 58 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     btn_top_left_back_arrow = {
         mainColor = "0x9BD3FF",
@@ -640,6 +710,7 @@ M.NAV = {
         tapOffset = { -29, -14 },
         capture = { 1440, 3200 },
         attach = "top_left",
+        localeScope = "universal",
     },
     btn_chat_close_x = {
         mainColor = "0x2E87C6",
@@ -652,6 +723,7 @@ M.NAV = {
         tapOffset = { 50, 1 },
         capture = { 720, 1280 },
         attach = "top_right",
+        localeScope = "universal",
     },
     btn_panel_back = {
         mainColor = "0x4EA5FD",
@@ -660,6 +732,7 @@ M.NAV = {
         similarity = 88,
         tapOffset = { 0, -21 },
         attach = "bottom_right",
+        localeScope = "localized",
     },
     btn_panel_back_short = {
         mainColor = "0x4FA5FC",
@@ -682,6 +755,7 @@ M.NAV = {
         strictRegion = true,
         tapOffset = { 0, -9 },
         attach = "center",
+        localeScope = "universal",
     },
     modal_wilderness_explore_close_x = {
         mainColor = "0x648ECC",
@@ -692,6 +766,7 @@ M.NAV = {
         fallback = false,
         tapOffset = { -21, 0 },
         attach = "center",
+        localeScope = "universal",
     },
     modal_close_x_upper = {
         mainColor = "0x648DCE",
@@ -702,6 +777,7 @@ M.NAV = {
         fallback = false,
         tapOffset = { -21, 0 },
         attach = "center",
+        localeScope = "universal",
     },
     modal_shortage_close_x = {
         mainColor = "0x6791CC",
@@ -713,6 +789,7 @@ M.NAV = {
         strictRegion = true,
         tapOffset = { -1, -14 },
         attach = "center",
+        localeScope = "universal",
     },
     building_tab_furniture_inactive = {
         mainColor = "0x44679B",
@@ -745,6 +822,7 @@ M.GUIDE = {
         similarity = 91,
         tapOffset = { -126, 174 },
         attach = "auto",
+        localeScope = "universal",
     },
     tutorial_hand_dr = {
         mainColor = "0x8B6144",
@@ -753,6 +831,7 @@ M.GUIDE = {
         similarity = 86,
         tapOffset = { 150, 180 },
         attach = "auto",
+        localeScope = "universal",
     },
     tutorial_hand_down = {
         mainColor = "0xA67A5B",
@@ -761,6 +840,7 @@ M.GUIDE = {
         similarity = 86,
         tapOffset = { 37, 210 },
         attach = "auto",
+        localeScope = "universal",
     },
     tutorial_hand_ul = {
         mainColor = "0x9B6746",
@@ -773,6 +853,7 @@ M.GUIDE = {
         tapOffset = { -130, -105 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.62 (ISS-1dd9d8ab): Lv.14+ `赤铜饰章I` Decoration Showcase forced Step-4 top-right pointing tutorial hand
     -- aimed at the highlighted `!` info button (`(1348, 224)`, while `<` & `key:back` are disabled; 100% inside opaque cartoon hand; 0% FP).
@@ -787,6 +868,7 @@ M.GUIDE = {
         tapOffset = { 167, -133 },
         capture = { 1440, 3200 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- Wave 56.71 (ISS-fa713592 / hsqsl#48): Upward-pointing cartoon tutorial hand (`手势引导`) pointing straight UP
     -- (e.g. Intel Lv.6 golden Hero Portrait pin where `<` & `key:back` are disabled; 100% inside opaque brown glove +
@@ -802,6 +884,7 @@ M.GUIDE = {
         tapOffset = { -35, -240 },
         capture = { 1440, 2560 },
         attach = "auto",
+        localeScope = "universal",
     },
     -- Wave 56.71 Round 2 (ISS-60c8c1e2 / ISS-f88b9c42): General full-viewport up-right cartoon tutorial hand (`↗`)
     -- (e.g. World Map Watchtower `0:00:02` incoming-raid tutorial right after Gina Intel Lv.6 cutscene; 9 points 100%
@@ -818,6 +901,7 @@ M.GUIDE = {
         tapOffset = { 180, -132 },
         capture = { 1440, 2560 },
         attach = "auto",
+        localeScope = "universal",
     },
     quest_scroll_icon = {
         mainColor = "0xDCBEA0",
@@ -826,6 +910,7 @@ M.GUIDE = {
         similarity = 85,
         tapOffset = { 185, 34 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     quest_tracker_banner = {
         mainColor = "0x5A94F7",
@@ -844,6 +929,7 @@ M.GUIDE = {
         fallback = false,
         tapOffset = { 0, 0 },
         attach = "center",
+        localeScope = "localized",
     },
     btn_claim_green = {
         mainColor = "0x25B756",
@@ -860,6 +946,7 @@ M.GUIDE = {
         similarity = 88,
         tapOffset = { 37, 20 },
         attach = "right",
+        localeScope = "localized",
     },
     btn_goto_blue = {
         mainColor = "0x056EDF",
@@ -907,6 +994,8 @@ M.GUIDE = {
         tapOffset = { 0, 0 },
         capture = { 1440, 2560 },
         attach = "bottom_left",
+        localeScope = "universal",
+        spendGuard = true,
     },
     icon_upgrade_cancel_red = {
         mainColor = "0xFF6600",
@@ -915,6 +1004,7 @@ M.GUIDE = {
         similarity = 88,
         tapOffset = { 0, -14 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     btn_building_header_upgrade = {
         mainColor = "0x4FA6FC",
@@ -976,6 +1066,7 @@ M.GUIDE = {
         similarity = 90,
         tapOffset = { 36, 43 },
         attach = "bottom",
+        localeScope = "universal",
     },
     btn_survivor_assigned_minus = {
         mainColor = "0xFF6600",
@@ -1006,6 +1097,7 @@ M.GUIDE = {
         tapOffset = { -125, 18 },
         capture = { 1440, 2560 },
         attach = "top",
+        localeScope = "universal",
     },
     -- Wave 56.34 (ISS-12bb7ae0): Top-center City HUD Survivor pill vacancy alert magenta glow dot (pulsing alert state).
     -- Extracted from mumu1 d4f8/cycle_2_after.png (1440x2560); verified 62/62 TPs across BOTH 1440x2560 & 720x1280, 0 non-vacant FPs!
@@ -1020,6 +1112,7 @@ M.GUIDE = {
         tapOffset = { -119, 20 },
         capture = { 1440, 2560 },
         attach = "top",
+        localeScope = "universal",
     },
     -- Wave 56.34 (ISS-12bb7ae0) + Wave 56.64 (ISS-fc7e3f2e): Unique `幸存者状态` -> `分配总览` panel guard;
     -- tightened region `{ 555, 975, 650, 1065 }` + `similarity = 93, minScore = 0.97` around empirical `(602, 1020)`
@@ -1064,6 +1157,7 @@ M.GUIDE = {
         tapOffset = { -50, 75 },
         capture = { 1440, 2560 },
         attach = "top_left",
+        localeScope = "universal",
     },
     -- Wave 56.36 (ISS-5d466209): Unique `幸存者抵达` (`ui_panel_construct_survivorarrivepanel`, `guide_bg_010_001` panelCount=1,
     -- sharedWithSpendPanels=0, riskSource=safe, spendButtons=[]) snow-walkers artwork banner guard.
@@ -1109,6 +1203,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { 7, 21 },
         attach = "right",
+        localeScope = "universal",
     },
     mail_empty_text = {
         mainColor = "0x17599D",
@@ -1166,6 +1261,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -4, -31 },
         attach = "top_right",
+        localeScope = "universal",
     },
     checkin_7day_banner = {
         mainColor = "0xFBC72E",
@@ -1190,6 +1286,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -10, 5 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.72 (Ops Wave 37 / ISS-c2a8e912): Digit-free & map-bg-free red badge cap on City HUD `联盟` button
     -- (`bottom_right`), extracted from `mumu1_now.png` (`1440x2560`), verified 0% FP on non-red / chest-bubble frames!
@@ -1204,6 +1301,7 @@ M.DAILY = {
         tapOffset = { -80, 69 },
         capture = { 1440, 2560 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.64 (ISS-fc7e3f2e): Added explicit `capture = { 1440, 3200 }` + `strictRegion = true` + tightened centered region
     -- `{ 660, 175, 780, 390 }` + `similarity = 94, minScore = 0.98` around real `(720, 330)` (`(720, 192)` @ 16:9),
@@ -1250,6 +1348,7 @@ M.DAILY = {
         tapOffset = { 447, -39 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     btn_alliance_join_green = {
         mainColor = "0x26B756",
@@ -1281,6 +1380,7 @@ M.DAILY = {
         tapOffset = { -234, 86 },
         capture = { 1440, 2560 },
         attach = "top_right",
+        localeScope = "universal",
     },
     btn_alliance_chest_tile = {
         mainColor = "0x03DAFD",
@@ -1303,6 +1403,7 @@ M.DAILY = {
         tapOffset = { -227, 84 },
         capture = { 1440, 2560 },
         attach = "top_right",
+        localeScope = "universal",
     },
     btn_alliance_tech_tile = {
         mainColor = "0x02DAFD",
@@ -1441,6 +1542,7 @@ M.DAILY = {
         similarity = 86,
         tapOffset = { 87, 90 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.72 (Ops Wave 37 / ISS-969a447f): Fallback golden-rim unmaxed Alliance Tech node detector when leader
     -- has not pinned a green thumb (`alliance_tech_recommend_thumb`), 3/3 TP across 1440p & 720p, 0% FP on MAX nodes!
@@ -1476,6 +1578,7 @@ M.DAILY = {
         tapOffset = { -326, 80 },
         capture = { 1440, 3200 },
         attach = "top_left",
+        localeScope = "universal",
     },
     -- Wave 56.50 (Ops Wave 15 / M_alliance / ISS-3cedd887) + Wave 56.88 (Ops Wave 53): Alliance Territory & Warehouse anchors
     -- extracted strictly from lossless 1440x3200 PNGs (`p5_phone_alliance_02_hub/03_territory/04_warehouse.png`);
@@ -1663,6 +1766,7 @@ M.DAILY = {
         tapOffset = { -45, 57 },
         capture = { 1440, 3200 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.56 (Ops Wave 21 / N_player / ISS-6f2cc729): Chief Profile anchors cross-res verified (`phone` 1440x3200 + `mumu1` 1440x2560, 0% FP across 500 PNGs!)
     hud_chief_avatar_top_left = {
@@ -1676,6 +1780,7 @@ M.DAILY = {
         tapOffset = { -8, -13 },
         capture = { 1440, 3200 },
         attach = "top_left",
+        localeScope = "universal",
     },
     player_main_screen_marker = {
         mainColor = "0xFBC916",
@@ -1714,6 +1819,7 @@ M.DAILY = {
         tapOffset = { 46, -69 },
         capture = { 1440, 3200 },
         attach = "top_left",
+        localeScope = "universal",
     },
     trap_cooldown_timer_marker = {
         mainColor = "0xFF5A0D",
@@ -1762,6 +1868,8 @@ M.DAILY = {
         strictRegion = true,
         tapOffset = { 0, -18 },
         attach = "top_left",
+        localeScope = "localized",
+        spendGuard = true,
     },
     -- Wave 56.38 Iter 2 (ISS-e11cbf93): 16:9 Alliance Shop scalloped cyan awning header (1/1 TP, 0/56 FP).
     alliance_shop_screen_header_16x9 = {
@@ -1775,6 +1883,8 @@ M.DAILY = {
         tapOffset = { 0, -32 },
         capture = { 1440, 2560 },
         attach = "top_left",
+        localeScope = "localized",
+        spendGuard = true,
     },
     alliance_shop_confirm_header = {
         mainColor = "0x6086BE",
@@ -1785,6 +1895,8 @@ M.DAILY = {
         fallback = false,
         tapOffset = { 0, 0 },
         attach = "center",
+        localeScope = "localized",
+        spendGuard = true,
     },
     -- Wave 56.72 (Ops Wave 37 / ISS-3ee88af4): Re-extracted strictly onto the circular silver-blue Alliance Coin icon
     -- inside the yellow buy button (ZERO price-digit pixels so 3/4/5/6-digit prices all match cleanly across 1440x3200,
@@ -1800,6 +1912,8 @@ M.DAILY = {
         tapOffset = { 95, 33 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     alliance_shop_item_1h_research = {
         mainColor = "0xEB8F00",
@@ -1916,6 +2030,7 @@ M.DAILY = {
         tapOffset = { 15, -8 },
         capture = { 1440, 3200 },
         attach = "bottom",
+        localeScope = "universal",
     },
     -- Wave 56.53 (Ops Wave 18 / N_ranked_events / ISS-4baea864): Empirically verified on Lead phone Lv.14 (p5_phone_ranked_events_02/03); 0% FP across 500 3-res PNGs!
     ranked_event_svs_stage_marker = {
@@ -1954,6 +2069,8 @@ M.DAILY = {
         tapOffset = { 0, 0 },
         capture = { 1440, 3200 },
         attach = "bottom_left",
+        localeScope = "localized",
+        spendGuard = true,
     },
     -- Wave 56.72 (Ops Wave 37 / ISS-969a447f): Context-anchored centered Tech Donate modal RIGHT BLUE resource donate CTA
     -- spanning the `捐献奖励` card (`0xBFD0E8`/`0x7EA1C5`) + right blue button (`0x4FA5FC`/`0x9AE4FE`), strictly right half
@@ -1977,6 +2094,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { 38, 25 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     missions_header_daily = {
         mainColor = "0x6288C1",
@@ -2086,6 +2204,7 @@ M.DAILY = {
         tapOffset = { 46, -9 },
         capture = { 720, 1280 },
         attach = "top",
+        localeScope = "universal",
     },
     vip_screen_header = {
         mainColor = "0x0673E8",
@@ -2110,6 +2229,7 @@ M.DAILY = {
         tapOffset = { -5, 61 },
         capture = { 1440, 2560 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- Wave 56.107 Addendum (Ops Wave 72 / w72_mumu2_vip2_screen.png, Table #14): Free daily VIP chest (`VIP每日免费礼包`)
     -- green `领取` pill + sky-blue card rim extracted via `anchor_extract` (`attach="bottom_right"` verified to 1px
@@ -2134,6 +2254,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -48, 63 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     signal_hud_mail_badge_v3 = {
         mainColor = "0xFE3A3A",
@@ -2142,6 +2263,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -31, 56 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     signal_hud_7day_calendar_red = {
         mainColor = "0x11C5F9",
@@ -2150,6 +2272,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -9, 38 },
         attach = "top_right",
+        localeScope = "universal",
     },
     login_gifts_free_header = {
         mainColor = "0x23478D",
@@ -2236,6 +2359,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -24, -39 },
         attach = "top_left",
+        localeScope = "universal",
     },
     harvest_feast_tab_menu_inactive = {
         mainColor = "0xED8139",
@@ -2284,6 +2408,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -206, 41 },
         attach = "top_right",
+        localeScope = "universal",
     },
     btn_hf_commission_claim_green = {
         mainColor = "0x25B756",
@@ -2300,6 +2425,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -196, 28 },
         attach = "top_left",
+        localeScope = "universal",
     },
     btn_hf_wish_ticket_x1 = {
         mainColor = "0x0B89CC",
@@ -2324,6 +2450,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { -2, -5 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     chat_red_packet_card = {
         mainColor = "0xF24216",
@@ -2348,6 +2475,7 @@ M.DAILY = {
         similarity = 88,
         tapOffset = { 0, -19 },
         attach = "top_right",
+        localeScope = "universal",
     },
 }
 
@@ -2389,6 +2517,7 @@ M.EXPLORATION = {
         tapOffset = { 30, 35 },
         capture = { 1440, 3200 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.69 (P0 ISS-6072306a / hsqsl#43): Secondary 0.5x-safe chest+pill discriminative anchor requiring wooden
     -- chest rim (`0x975629`, `0x3D1E0D`, slate rim `0x3D4963`) + green `领取` pill (`0x26B757`/`0x26B756`/`0xFEFEFE`).
@@ -2404,6 +2533,7 @@ M.EXPLORATION = {
         tapOffset = { 30, 25 },
         capture = { 1440, 3200 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.87 (Ops Wave 52 / mumu1 1440x2560 `mumu1_02b_explore_hub.png` + `mumu1_02c_explore_hub.png`):
     -- 100%-full (8h+) Explore Idle Chest replaces its dark slate circular backing with a radiant ice-blue snowflake
@@ -2420,6 +2550,7 @@ M.EXPLORATION = {
         tapOffset = { 20, 43 },
         capture = { 1440, 2560 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-0ddea134): Static green `领取` pill on Explore Hub idle chest
     -- (hardened strictly in lower pill `y=1721..1767` with `localGradient<=13` from `w81_qa_mumu1_qq_explore_hand.png`,
@@ -2618,6 +2749,7 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { -162, 252 },
         attach = "top",
+        localeScope = "universal",
     },
     hero_recruit_screen_marker = {
         mainColor = "0x1671CF",
@@ -2708,6 +2840,8 @@ M.HERO = {
         strictRegion = true,
         tapOffset = { 0, 50 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     hero_detail_tab_attr = {
         mainColor = "0x79B1EE",
@@ -2744,6 +2878,7 @@ M.HERO = {
         similarity = 88,
         tapOffset = { -16, -9 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.30 (ISS-95a27e01) + Wave 56.39 (ISS-16463c7d): Fix attach `right` -> `bottom_right` matching Unity `BtnRight`.
     -- Verified 2/2 TP on 720p Hero Detail, 0 FPs across full 3-res corpus!
@@ -2758,6 +2893,7 @@ M.HERO = {
         tapOffset = { -6, -7 },
         capture = { 720, 1280 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.81 (Ops Wave 46 / phone 4547 / w46_phone_hero_detail.png): 100%-unoccluded left `<` hero browse arrow
     -- (`BtnLeft`, `bottom_left` mirror of `BtnRight`; fallback when right-edge `KM` widget occludes `>`).
@@ -2773,6 +2909,7 @@ M.HERO = {
         tapOffset = { -9, -47 },
         capture = { 1440, 3200 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     -- Wave 56.39 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` icon (sampled strictly on
     -- white book pages clear of top-right red dot; y=25..295 covers both notched 20:9 Phone and no-notch 16:9 MuMu/720p).
@@ -2787,6 +2924,7 @@ M.HERO = {
         tapOffset = { -2, -30 },
         capture = { 1440, 3200 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Hero Detail top-right open-book `BtnStory` WITH active red dot (`[📖•]`).
     -- Matches ONLY when an unread/unclaimed Story chapter red dot is present (1/1 TP on p3_mumu1_hero_detail.png, 0 FP on red-dot-less phone).
@@ -2801,6 +2939,7 @@ M.HERO = {
         tapOffset = { -48, 35 },
         capture = { 1440, 2560 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Centered parchment Hero Story popup (`ui_panel_hero_herostorypopuppanel`)
     -- top-right brown `×` close button (y1=600 covers BOTH 20:9 phone 1309,767 and 16:9 mumu1 1309,378 + 720p at score=1, 0 FP).
@@ -2815,6 +2954,7 @@ M.HERO = {
         tapOffset = { 0, -1 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.39 Iter 2 (ISS-16463c7d / ISS-e84b937d): Inactive Hero Story chapter tab (`I..IV`) with unclaimed red dot
     -- (`0x998471` locks strictly onto INACTIVE brown tabs, never active yellow tab; switches tabs to claim all free 100💎 chests!).
@@ -2861,6 +3001,7 @@ M.HERO = {
         tapOffset = { -147, 31 },
         capture = { 720, 1280 },
         attach = "bottom",
+        localeScope = "universal",
     },
     hero_starup_btn_red_dot = {
         mainColor = "0xFF1E1F",
@@ -2873,6 +3014,7 @@ M.HERO = {
         tapOffset = { -63, 50 },
         capture = { 1440, 2560 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     -- Wave 56.30 (mumu2_w10_hero_detail_actual.png): 720p Hero Detail Star-Up button red dot (`⬆️` + red dot at 0.5x).
     -- Verified 1/1 (score=1.00, x=644, y=835 -> tap 621,865), 0/249 FPs across 250 PNGs (0 FPs on red-dot-less 4ee5)!
@@ -2887,6 +3029,7 @@ M.HERO = {
         tapOffset = { -23, 30 },
         capture = { 720, 1280 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     hero_detail_tab_attr_red = {
         mainColor = "0xFF1E1F",
@@ -3079,6 +3222,7 @@ M.HERO = {
         tapOffset = { -100, 108 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- `专属装备激活` popup `◆ 装备属性` marker (hero-invariant across all SSR heroes; `tapOffset = { 963, -647 }` aligns with `BtnClose` X at `(1269, 750)` when matched at `(306, 1397)`).
     hero_equip_exclusive_popup_marker = {
@@ -3129,6 +3273,7 @@ M.AUTOLOOP = {
         similarity = 86,
         tapOffset = { -82, 82 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     signal_hud_hero_red = {
         mainColor = "0xFF1E1F",
@@ -3137,6 +3282,7 @@ M.AUTOLOOP = {
         similarity = 88,
         tapOffset = { -55, 57 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     signal_hud_vip_red = {
         mainColor = "0xFF1E1F",
@@ -3146,6 +3292,7 @@ M.AUTOLOOP = {
         strictRegion = true,
         tapOffset = { -146, 17 },
         attach = "top",
+        localeScope = "universal",
     },
     signal_hud_missions_badge = {
         mainColor = "0xFD3939",
@@ -3154,6 +3301,7 @@ M.AUTOLOOP = {
         similarity = 86,
         tapOffset = { -20, 43 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     signal_hud_missions_badge_v2 = {
         mainColor = "0xFF3A3A",
@@ -3162,6 +3310,7 @@ M.AUTOLOOP = {
         similarity = 86,
         tapOffset = { -56, 56 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     -- Wave 56.92 (Ops Wave 57 / ISS-a4ba434c + ISS-8fba3413): Background-independent & digit-agnostic Quest Scroll
     -- red badge anchor locking strictly onto opaque parchment/blue scroll ring + left/right red badge rims (100% TP
@@ -3177,6 +3326,7 @@ M.AUTOLOOP = {
         tapOffset = { -35, 52 },
         capture = { 1440, 3200 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     signal_hud_7day_red = {
         mainColor = "0xFD1E1E",
@@ -3185,6 +3335,7 @@ M.AUTOLOOP = {
         similarity = 88,
         tapOffset = { -53, 62 },
         attach = "top_right",
+        localeScope = "universal",
     },
     signal_hud_explore_red = {
         mainColor = "0xFF1E1F",
@@ -3193,6 +3344,7 @@ M.AUTOLOOP = {
         similarity = 86,
         tapOffset = { -65, 65 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     signal_hud_bag_red = {
         mainColor = "0xFF1E1F",
@@ -3201,6 +3353,7 @@ M.AUTOLOOP = {
         similarity = 88,
         tapOffset = { -45, 55 },
         attach = "bottom",
+        localeScope = "universal",
     },
     signal_hud_events_regular_red = {
         mainColor = "0xFF1E1F",
@@ -3209,6 +3362,7 @@ M.AUTOLOOP = {
         similarity = 88,
         tapOffset = { -42, 34 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- Wave 56.44 (ISS-8da85b0b / S9_event_claim): 16:9 / 720p notch-free `常规活动` clipboard + green checkmark + red dot
     -- (background-free; verified 100% cross-res on both 720p mumu2 & 1440x2560 mumu1 HUDs, strictly above paid `超值活动`).
@@ -3223,6 +3377,7 @@ M.AUTOLOOP = {
         tapOffset = { -20, 29 },
         capture = { 720, 1280 },
         attach = "top_right",
+        localeScope = "universal",
     },
     signal_hud_harvest_feast_red = {
         mainColor = "0xFC8B1F",
@@ -3231,6 +3386,7 @@ M.AUTOLOOP = {
         similarity = 84,
         tapOffset = { 15, -8 },
         attach = "top_right",
+        localeScope = "universal",
     },
 }
 
@@ -3242,6 +3398,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { 0, 15 },
         attach = "bottom",
+        localeScope = "universal",
     },
     -- Wave 56.37 (ISS-cae72b3d): Tighten sim 92->93 + strictRegion=true to eliminate 720p World Map FP at (647,516) (0/15 FP).
     modal_overview_close_x = {
@@ -3254,6 +3411,7 @@ M.CITY_OPS = {
         strictRegion = true,
         tapOffset = { 0, 15 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.76 (Ops Wave 41 / P0 Safety Shield): Hardened with crisp `X` arm (`0xC5DCFF`) + steel-blue title bar +
     -- pale modal body below header seam (`0xDAE6F7`), `similarity=91`, `minScore=0.95`, `fallback=false`, `strictRegion=true`,
@@ -3270,6 +3428,27 @@ M.CITY_OPS = {
         tapOffset = { -12, -26 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+    },
+    -- Wave 56.121 (Ops Wave 86 / mumu3:ISS-ad5b161c & ISS-5d3ddcb8): Pure-visual `localeScope="universal"` Furnace drawer
+    -- Energy rainbow gauge arc (`0x90D5DE -> 0xE6D77F -> 0xFFBE3B -> 0xFFAB2D -> 0xFF971E`; ZERO text pixels, immune to
+    -- `tutorial_hand_dr` occluding the top-right `Upgrade` button, and distinguishes the Furnace drawer from Building
+    -- Furniture drawers where `building_tab_furniture_active` false-matches the English `Enabled` pill at (218,1220)!).
+    -- `tapOffset={312,-293}` lands dead-center on `Upgrade`/`升级`: (620,720) @720p & (1238,2080) @1440x3200.
+    -- Tier-2 full-corpus locked across all 157 zh-Hans + en Golden Corpus PNGs: 4/4 TP (EN 720p Lv.2 + zh-Hans 20:9 Lv.16/
+    -- extinguished/occluded, score=1.00), 0/153 FP (0.00% FP)!
+    furnace_drawer_energy_gauge = {
+        mainColor = "0xFF971E",
+        offsets = "-225|0|0x90D5DE,0|123|0x38698F,-141|-41|0xE6D77F,-141|123|0xB8C6D9,-56|-41|0xFFBE3B,-84|82|0xC0D6E9,-28|-41|0xFFAB2D,-197|-41|0x95A5BE",
+        region = { 24, 924, 371, 1186 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 312, -293 },
+        capture = { 720, 1280 },
+        attach = "bottom_left",
+        localeScope = "universal",
     },
     btn_furnace_drawer_upgrade = {
         mainColor = "0x0762CC",
@@ -3373,6 +3552,7 @@ M.CITY_OPS = {
         tapOffset = { -26, -21 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.83 (Ops Wave 48 / mumu1_20261208_112301_2a2f): Background-immune 3-res Barracks `训练` radial button
     -- (strictly opaque blue hexagon + white helmet interior, ZERO dirt/snow background; `x1=905` strictly right of `加速`!).
@@ -3388,6 +3568,7 @@ M.CITY_OPS = {
         tapOffset = { 12, -20 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     btn_modal_upgrade_blue = {
         mainColor = "0x4FA5FC",
@@ -3464,6 +3645,7 @@ M.CITY_OPS = {
         strictRegion = true,
         tapOffset = { 0, 0 },
         attach = "top_right",
+        localeScope = "universal",
     },
     bag_tab_other_red = {
         mainColor = "0xFF1E1F",
@@ -3490,6 +3672,8 @@ M.CITY_OPS = {
         fallback = false,
         tapOffset = { 0, 0 },
         attach = "center",
+        localeScope = "localized",
+        spendGuard = true,
     },
     -- Wave 56.83 (Ops Wave 48): Tightened `一键使用` with pale-blue speedup modal surround (`0xDAE6F7`/`0xC0CCDD`)
     -- & dark rounded border (`0x0E3983`), eliminating passive FP on Intel `前往查看` (`mumu2_f349` R8/R25/R42).
@@ -3505,6 +3689,8 @@ M.CITY_OPS = {
         tapOffset = { 0, -39 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.112 (Ops Wave 77 / ISS-a0f9d998 #153): Hardened Speedup Modal `使用` button co-anchored with
     -- centered `一键使用` top (`-180|82`, `-45|82`) & right-side pale-blue modal surround (`180|82|0xDAE6F7`,
@@ -3522,6 +3708,8 @@ M.CITY_OPS = {
         tapOffset = { 52, -74 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     btn_upgrade_bottom_right_blue = {
         mainColor = "0x53A7FC",
@@ -3578,6 +3766,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { 0, -53 },
         attach = "center",
+        localeScope = "universal",
     },
     btn_building_alliance_help_bubble_city = {
         mainColor = "0x168DFF",
@@ -3586,6 +3775,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { 32, -34 },
         attach = "center",
+        localeScope = "universal",
     },
     arena_screen_header = {
         mainColor = "0x0D3563",
@@ -3663,6 +3853,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { -26, -52 },
         attach = "right",
+        localeScope = "universal",
     },
     world_btn_search_magnifier = {
         mainColor = "0x1E3667",
@@ -3886,6 +4077,7 @@ M.CITY_OPS = {
         fallback = false,
         tapOffset = { -13, 2 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.89 (Ops Wave 54): Strictly READ-ONLY detector for blue radial `立即完成 [diamond]` hexagon (busy/training building).
     -- Extracted via anchor_extract from w54_audit/phone_03_after_b1_idle_go.png; NEVER tapped!
@@ -3900,6 +4092,8 @@ M.CITY_OPS = {
         tapOffset = { 38, -51 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.91 (Ops Wave 56 / Pillar 1): Strictly READ-ONLY price-digit-independent detector for the upper white
     -- lightning-bolt half of radial `立即完成` hexagon (strictly above the variable diamond price row so 2/3/4-digit
@@ -3920,6 +4114,7 @@ M.CITY_OPS = {
         tapOffset = { -16, 1 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.80 (Ops Wave 45 / ISS-a876392d): Widen y1 1455/1450 -> 1360 so 16:9/720p Quick-Queue tab white arrow (y≈1040..1185 @ 16:9)
     -- matches reliably even when no red dot is lit.
@@ -4009,6 +4204,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { 11, -7 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.93 (Ops Wave 58 / ISS-34623135): Recalibrated 20:9 (`1440x3200`) Quick-Queue `<` close handle extracted
     -- directly from `w58_phone_01_live.png` projection frame (4/4 TP across open phone QQ frames, 0% FP!).
@@ -4023,6 +4219,7 @@ M.CITY_OPS = {
         tapOffset = { -17, 0 },
         capture = { 1440, 3200 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.35 (ISS-52bb0822): 16:9 (`1440x2560` / `720x1280`) Quick-Queue `<` close handle (`y=1020..1185` on snowy City).
     -- Extracted from mumu1_w10_qq_city_tab.png; verified 4/4 TPs (score=1.00 across mumu1 open QQ frames), 0/246 FPs!
@@ -4037,6 +4234,7 @@ M.CITY_OPS = {
         tapOffset = { -20, 0 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     quick_queue_drawer_marker = {
         mainColor = "0x0A4C85",
@@ -4331,6 +4529,8 @@ M.CITY_OPS = {
         tapOffset = { 0, 0 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "localized",
+        spendGuard = true,
     },
     modal_get_more_close_x = {
         mainColor = "0x6791CD",
@@ -4343,6 +4543,8 @@ M.CITY_OPS = {
         tapOffset = { 0, -21 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.29 (ISS-cb46ce65): Shortage-resource icon anchors inside `获取更多` (`modal_get_more_header`) to drive
     -- shortage-targeted World Gather (`_G.GM_LAST_SHORTAGE_RESOURCE`). Verified 1/1 (score=1.00), 0/249 FPs across all 3 res!
@@ -4490,6 +4692,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { -10, -12 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     hud_btn_chief_orders_red = {
         mainColor = "0xFF1E1F",
@@ -4498,6 +4701,7 @@ M.CITY_OPS = {
         similarity = 88,
         tapOffset = { -48, 47 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     chief_orders_screen_marker = {
         mainColor = "0xC19262",
@@ -4750,6 +4954,7 @@ M.INTEL = {
         similarity = 88,
         tapOffset = { -1, -2 },
         attach = "bottom_right",
+        localeScope = "universal",
     },
     intel_screen_marker = {
         mainColor = "0xFDA416",
@@ -4773,6 +4978,7 @@ M.INTEL = {
         tapOffset = { -34, 57 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-94b1cce3): Completed Intel green checkmark `✓` on flaming orange/gold/high-tier
     -- pins (`w81_mumu1_06_intel_map.png`, strictly inside white-rimmed green badge, 0% FP on World Map green toggles).
@@ -4787,6 +4993,7 @@ M.INTEL = {
         tapOffset = { -61, 46 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.118 (Ops Wave 83 / mumu2:ISS-8023b03c): Cap ALL legacy 20:9 `intel_pin_*` anchors at `y2=2360` with
     -- `strictRegion=true, fallback=false, minScore=0.95` so cross-res `attach="center"` mapping onto 720p (`y2=1020`)
@@ -4802,6 +5009,7 @@ M.INTEL = {
         tapOffset = { 18, -8 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c) + Wave 56.118: Tightened 7-point interior grey swords pin capped strictly
     -- above bottom Searchlight bar (`y2=2360`, 0% Searchlight XP bar FP on 720p/16:9 while hitting 20:9 + 720p pins!).
@@ -4816,6 +5024,7 @@ M.INTEL = {
         tapOffset = { 0, 0 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.73 (Ops Wave 38 / ISS-bf9d4650 FUNNEL_DROP_OFF): Widen bottom y2 2244 -> 2400 (and 720p 950 -> 1030)
     -- with explicit capture so taller high-tier blue-skull Intel cards whose `前往查看` sits at y~2255 (100px below
@@ -4907,6 +5116,7 @@ M.INTEL = {
         tapOffset = { 0, -3 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_grey_skull = {
         mainColor = "0xEEF3F6",
@@ -4919,6 +5129,7 @@ M.INTEL = {
         tapOffset = { -1, 6 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.83 (Ops Wave 48 / ISS-f25af54c) + Wave 56.118: Tightened `intel_pin_grey_tent` (`sim=96, minScore=0.98, y2=2360`)
     -- strictly above bottom Searchlight bar; verified 4/4 real Grey Tent TP, 0% FP on Searchlight XP bar & `探照灯` popup!
@@ -4933,6 +5144,7 @@ M.INTEL = {
         tapOffset = { -1, 10 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_green_swords = {
         mainColor = "0x26610A",
@@ -4945,6 +5157,7 @@ M.INTEL = {
         tapOffset = { 0, 36 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_blue_skull = {
         mainColor = "0x47A0FF",
@@ -4957,6 +5170,7 @@ M.INTEL = {
         tapOffset = { 37, -35 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.80 + Wave 56.83 (Ops Wave 45 & 48): 16:9/720p & high-tier Lighthouse Intel map pins
     -- (all capped `y2 <= 2160` @ 16:9 / `y2 <= 1080` @ 720p strictly above bottom Searchlight bar!).
@@ -4971,6 +5185,7 @@ M.INTEL = {
         tapOffset = { -12, -46 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.83 (Ops Wave 48 / mumu2_20261208_114458_4d2d): Gold Tent Intel rescue pin (`2/2 TP, 0/1,700 FP = 0.00%`).
     intel_pin_gold_tent = {
@@ -4984,6 +5199,7 @@ M.INTEL = {
         tapOffset = { -24, -10 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.83 (Ops Wave 48 / mumu2_20261208_114458_4d2d): Blue Tent Intel rescue pin (`45/45 Intel maps, 0/1,657 non-target FP = 0.00%`).
     intel_pin_blue_tent = {
@@ -4997,6 +5213,7 @@ M.INTEL = {
         tapOffset = { 19, -21 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_purple_skull = {
         mainColor = "0x9B63CB",
@@ -5009,6 +5226,7 @@ M.INTEL = {
         tapOffset = { 45, -33 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_blue_swords = {
         mainColor = "0x469FFF",
@@ -5021,6 +5239,7 @@ M.INTEL = {
         tapOffset = { -44, 45 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_blue_skull_16x9 = {
         mainColor = "0x469FFF",
@@ -5033,6 +5252,7 @@ M.INTEL = {
         tapOffset = { -44, -33 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_green_skull_16x9 = {
         mainColor = "0x78C74D",
@@ -5045,6 +5265,7 @@ M.INTEL = {
         tapOffset = { -44, -33 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.116 (Ops Wave 81 / mumu1:ISS-94b1cce3): Clock-badge-immune high-tier Intel pins (Gold Crossed Swords,
     -- Blue Crossed Swords v2, Purple Tent, Purple Skull v2) matching BOTH `<2h` red-clock pins (`w81_mumu1_06_intel_map.png`)
@@ -5060,6 +5281,7 @@ M.INTEL = {
         tapOffset = { 36, -24 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_blue_swords_v2 = {
         mainColor = "0x47A0FF",
@@ -5072,6 +5294,7 @@ M.INTEL = {
         tapOffset = { 34, -34 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_purple_tent = {
         mainColor = "0x9C65CB",
@@ -5084,6 +5307,7 @@ M.INTEL = {
         tapOffset = { 21, -19 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_pin_purple_skull_v2 = {
         mainColor = "0x9B63CB",
@@ -5096,6 +5320,7 @@ M.INTEL = {
         tapOffset = { 45, -23 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     intel_battle_victory_banner = {
         mainColor = "0xCA833D",
@@ -5182,6 +5407,7 @@ M.HOSPITAL = {
         tapOffset = { 12, 34 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
 }
 
@@ -5263,6 +5489,7 @@ M.ARENA = {
         tapOffset = { 714, 16 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Left Quick-Queue `日常` Row 1 blue Go-Arrow WITH RED DOT (`挑战次数 > 0/5` self-gating zero-spend entry -> `ArenaMainPanel`).
     -- Wave 56.79: Widen y1 1000 -> 940 for generous 16:9/720p headroom (`y=716` on `1440x2560`).
@@ -5305,6 +5532,7 @@ M.ARENA = {
         tapOffset = { 702, 32 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.79 (Ops Wave 44 / ISS-ca2c20a3): Left Quick-Queue `日常` Lighthouse Intel (`灯塔情报`) circular lantern icon (0% FP).
     quick_queue_daily_intel_icon = {
@@ -5318,6 +5546,7 @@ M.ARENA = {
         tapOffset = { 759, -18 },
         capture = { 1440, 3200 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.93 (Ops Wave 58 / ISS-605840e5): Frost-immune interior-only Lighthouse Intel (`灯塔情报`) circular lantern
     -- icon (`w57_mumu1_12_qq_daily_scroll1.png`, 0 exterior frost pixels; region y1=940 excludes top-slot Arena & Tab-1 hammer!).
@@ -5332,6 +5561,7 @@ M.ARENA = {
         tapOffset = { 741, 0 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.113 (Ops Wave 78 / mumu2:ISS-dbb2e226 `-69.9°C` deep blizzard fix): Deep-blizzard-immune interior
     -- Lighthouse Intel (`灯塔情报`) circular lantern icon extracted from lossless `w78_mumu2_03_qq_daily_scroll2.png`
@@ -5347,6 +5577,7 @@ M.ARENA = {
         tapOffset = { 367, 13 },
         capture = { 720, 1280 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.92 (Ops Wave 57 / ISS-250404ad): Left Quick-Queue `日常` Epic Hero Recruit (`史诗招募`) snowflake/crystal
     -- icon (1440p + 720p frost variants) so scrolled-up `史诗招募` routes cleanly to Hero Recruit instead of Arena!
@@ -5361,6 +5592,7 @@ M.ARENA = {
         tapOffset = { 716, -29 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     quick_queue_daily_epic_recruit_icon_720p = {
         mainColor = "0x4387DA",
@@ -5373,6 +5605,7 @@ M.ARENA = {
         tapOffset = { 360, 16 },
         capture = { 720, 1280 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.103 (Ops Wave 68 / mumu1_20261209_210012_53fb + mumu1_20261209_210901_b5fd + mumu2_20261209_214039_6fcd):
     -- Floating wooden treasure chest speech bubble over Warehouse (`仓库补给`, center-attached on 1440x2560 pan target,
@@ -5389,6 +5622,7 @@ M.ARENA = {
         tapOffset = { -12, 5 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.92 (Ops Wave 57 / ISS-06162e19): Free Warehouse Supply (`仓库补给`) chest claim celebration overlay
     -- (`w57_phone_04_warehouse_subscreen.png`, `0%` FP) for inline dismissal inside `loop_qq_daily_act`.
@@ -5447,6 +5681,7 @@ M.ARENA = {
         tapOffset = { 746, 16 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.93 (Ops Wave 58 / ISS-605840e5): Cross-resolution Alliance Tech Donate (`联盟捐献`) handshake icon
     -- (`w58_mumu2_03_qq_daily_top.png`; 8/8 exact row hits across 1440x2560, 720x1280 & 1440x3200, 0% FP on Arena/Intel!).
@@ -5461,6 +5696,7 @@ M.ARENA = {
         tapOffset = { 360, -12 },
         capture = { 720, 1280 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.108 (Ops Wave 73 / mumu2 720p scrolled blizzard frost fix): Frost-immune right-interior Alliance Tech
     -- Donate (`联盟捐献`) handshake icon extracted strictly inside unfrosted x>=85 (@1440x2560 / x>=42 @720x1280,
@@ -5478,6 +5714,7 @@ M.ARENA = {
         tapOffset = { 720, -23 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Wave 56.113 (Ops Wave 78 / mumu2:ISS-dbb2e226 `-69.9°C` deep blizzard fix): Deep-blizzard-immune right-interior
     -- Alliance Tech Donate (`联盟捐献`) handshake icon extracted strictly inside unfrosted `x∈[93,117]` (@1440x2560 /
@@ -5494,6 +5731,7 @@ M.ARENA = {
         tapOffset = { 693, 15 },
         capture = { 1440, 2560 },
         attach = "left",
+        localeScope = "universal",
     },
     -- Top-center Arena Season Emblem over fiery orange `arena_single_bg_001` banner (CJK-font-independent screen marker for both `探险竞技场` & `万国远征竞技场`).
     arena_main_banner_marker = {
@@ -5534,6 +5772,7 @@ M.ARENA = {
         tapOffset = { 36, -1 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Arena Challenge List (`挑战列表`) Row 5 (lowest-power bottom opponent) unoccluded left+center crossed-swords button
     -- (verified 2/2 on p5_phone_arena_challenge.png & p5_phone_arena_result.png even beside floating KM widget, 0/243 FP).
@@ -5548,6 +5787,7 @@ M.ARENA = {
         tapOffset = { 25, 0 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Expedition Arena SLG Attack Formation (`进攻阵容配置` / `ui_panel_arena_arenaslgformationallocationpopuppanel`) bottom-left
     -- `全部撤回` + `平均配置` balance-scales marker (CJK-independent; taps `平均配置` only if squad needs equalizing; 0/244 FP).
@@ -5595,6 +5835,8 @@ M.STORE = {
         tapOffset = { 0, 0 },
         capture = { 1440, 3200 },
         attach = "top_left",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Bright green `免费刷新` button (`BtnFree`, strictly green; NEVER matches yellow diamond paid refresh).
     -- Wave 56.84 (Ops Wave 49): Widened `y1` 589 -> 420 to cover 16:9/720p (`y=530` on `1440x2560` vs `y=668` on `1440x3200`).
@@ -5623,6 +5865,8 @@ M.STORE = {
         tapOffset = { 58, -11 },
         capture = { 1440, 3200 },
         attach = "top",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.81 + Wave 56.84 (Ops Wave 46/49 / w46_phone_store.png + wave49_mumu1_store.png): Inactive blue `游荡商人` tab
     -- on bottom shop strip (covers BOTH Tab 1 pre-神秘商店 e.g. `VIP商店->游荡商人` on mumu1/mumu2 AND Tab 2 Lv.15+
@@ -5653,6 +5897,8 @@ M.STORE = {
         tapOffset = { 55, -7 },
         capture = { 1440, 3200 },
         attach = "top",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.84 (Ops Wave 49 / wave49_mumu1_store_vendor.png): Strictly positive-whitelisted Wood (`resource.wood`) price pill
     -- (digit-independent Wood log bark/cut-face + `0xE6FCFF` white price pill; matches BOTH `3,000` & `400K` slots,
@@ -5668,6 +5914,8 @@ M.STORE = {
         tapOffset = { 69, 21 },
         capture = { 1440, 2560 },
         attach = "top",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.84 (Ops Wave 49 / wave49_mumu1_store_vendor.png): Strictly positive-whitelisted Iron (`resource.iron`) price pill
     -- (cyan card body `0x04BBE9`/`0x05B2E4`/`0x04BEEA` + Iron ore facets `0x47505D`/`0xCCCEC8`/`0x828C88` + `0xE6FCFF` pill
@@ -5683,6 +5931,8 @@ M.STORE = {
         tapOffset = { 61, 53 },
         capture = { 1440, 2560 },
         attach = "top",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Wave 56.84 (Ops Wave 49 / wave49_mumu1_store_vendor.png): Lossless unaffordable RED price text (`0xF43B3B` stroke
     -- on `0xE6FCFF` white price pill; matches `30M`/`2,500`/`800`/`250`/`1,200`/`720`/`400`, 0 hits on dark-navy affordable
@@ -5698,6 +5948,8 @@ M.STORE = {
         tapOffset = { 0, 0 },
         capture = { 1440, 2560 },
         attach = "top",
+        localeScope = "universal",
+        spendGuard = true,
     },
 }
 
@@ -5717,6 +5969,7 @@ M.FAVORITES = {
         tapOffset = { 0, -30 },
         capture = { 1440, 3200 },
         attach = "bottom",
+        localeScope = "universal",
     },
     -- `收藏夹` 5-tab bar unique divider geometry (Tab 3 `友好` + dark-navy seam + Tab 4 `敌对`; invariant across populated & empty tabs; y1=180 covers 16:9/720p).
     favorites_panel_screen_marker = {
@@ -5777,6 +6030,7 @@ M.MACRO_PLAN = {
         tapOffset = { -7, -4 },
         capture = { 1440, 3200 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- `常规活动` Tab 1 `日历` rolled-blue + red `30` calendar icon (invariant across active white & inactive blue tab; y1=160 covers 16:9/720p).
     event_calendar_tab_icon = {
@@ -5865,6 +6119,7 @@ M.TRIALS = {
         tapOffset = { -26, -15 },
         capture = { 1440, 3200 },
         attach = "bottom_left",
+        localeScope = "universal",
     },
     -- `endlesstrialsubpanel` bottom-left `BtnTask` (`每日挑战`) purple rounded square + white gift icon.
     trials_btn_daily_task = {
@@ -5926,6 +6181,7 @@ M.RANK = {
         tapOffset = { -15, -3 },
         capture = { 1440, 3200 },
         attach = "top_left",
+        localeScope = "universal",
     },
     -- Chief Profile (`领主档案` / `playermainpanel`) bottom bar `排行榜` trophy button (`tapOffset = { 28, 7 }` -> `(900, 3105)`).
     player_btn_rank_bottom = {
@@ -6004,6 +6260,7 @@ M.RANK = {
         tapOffset = { -3, -18 },
         capture = { 1440, 3200 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- Wave 56.80 (Ops Wave 45 / mumu1_08_rank_other_profile.png): Background-free red Heart Like button strictly inside heart outline
     -- (3/3 TP score=1.0 across 1440x3200 phone, 1440x2560 mumu1 & 720x1280 mumu2; gated by `rank_other_profile_bottom_bar`, >=95px clear of `赠礼`).
@@ -6018,6 +6275,7 @@ M.RANK = {
         tapOffset = { 0, 0 },
         capture = { 1440, 2560 },
         attach = "right",
+        localeScope = "universal",
     },
     -- Other-player profile (`playerotherpanel`) bottom bar (`拜访海岛` / `查看联盟`, 0% overlap with own `playermainpanel`).
     rank_other_profile_bottom_bar = {
@@ -6103,6 +6361,7 @@ M.TRUCK = {
         tapOffset = { -3, 2 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Truck Departure modal (`truckescorttruckdeparturepanel`) `护卫队` blue gear marker (grade-invariant across N/R/SR/SSR).
     truck_departure_modal_marker = {
@@ -6156,6 +6415,7 @@ M.TRUCK = {
         tapOffset = { 13, 0 },
         capture = { 1440, 3200 },
         attach = "center",
+        localeScope = "universal",
     },
 }
 
@@ -6201,6 +6461,7 @@ M.MOBILIZATION = {
         tapOffset = { -25, 26 },
         capture = { 720, 1280 },
         attach = "top_right",
+        localeScope = "universal",
     },
     -- `联盟里程碑` unified 2-column popup marker (claim-state-invariant & score-digit-invariant top-left `!` +
     -- sky-blue summary header pill `[x=48..100, y=157..275]`, strictly above Row 1 `y>=312` and left of score digits `x>=140`;
@@ -6242,6 +6503,7 @@ M.MOBILIZATION = {
         tapOffset = { 3, -18 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Whitelisted zero-spend safe task card #1: Gold `专属` Wolf/Beast (`击杀20只野兽`, `8/8 TP`, `0/1,811 FP`).
     mobilization_task_wolf_exclusive = {
@@ -6321,6 +6583,8 @@ M.MOBILIZATION = {
         tapOffset = { -6, -22 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- P0 Spend Hazard #2: Yellow/Pink Gift Box + Blue Diamonds (`购买礼包`) card (`1/1 TP`, `0/1,811 FP`).
     mobilization_hazard_gift_card = {
@@ -6334,6 +6598,8 @@ M.MOBILIZATION = {
         tapOffset = { 0, -34 },
         capture = { 720, 1280 },
         attach = "top",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- P0 Spend Hazard #3: `购买确认` count-buy confirmation popup (scoped inside `mod_mobilization`, `tapOffset` hits `X`).
     mobilization_buy_confirm_guard = {
@@ -6347,6 +6613,8 @@ M.MOBILIZATION = {
         tapOffset = { -12, -14 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
+        spendGuard = true,
     },
     -- Task Detail popup (`专属任务` & `公共任务`) unique purple mobilization coin + light-blue body marker (`3/3 TP`, `0% FP`).
     mobilization_quest_modal_marker = {
@@ -6386,6 +6654,7 @@ M.MOBILIZATION = {
         tapOffset = { 1, 14 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
 }
 

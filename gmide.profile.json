@@ -1,0 +1,68 @@
+{
+  "$schema": "../gmIDE/v2/contracts/game-profile.schema.json",
+  "profileVersion": "1.0",
+  "gameId": "whiteout",
+  "packageName": "com.gof.global",
+  "extends": "whiteout-default",
+  "i18n": {
+    "defaultLocale": "zh-Hans",
+    "supportedLocales": ["zh-Hans", "en"],
+    "zeroSpendKeywordsByLocale": {
+      "universal": [
+        "US$",
+        "$",
+        "¥",
+        "NT$",
+        "HK$",
+        "€",
+        "£",
+        "₩",
+        "円"
+      ],
+      "zh-Hans": [
+        "立即完成",
+        "购买并使用",
+        "一键补齐所有",
+        "储值中心",
+        "首充",
+        "超值礼包",
+        "每日特惠",
+        "雇佣队列",
+        "第二建造队列",
+        "钻石",
+        "寒霜星",
+        "购买确认",
+        "联盟商店",
+        "获取更多",
+        "加速"
+      ],
+      "en": [
+        "Instant Finish",
+        "Instant",
+        "Complete Now",
+        "Buy & Use",
+        "Buy",
+        "Purchase",
+        "Auto-Fill All",
+        "Auto-Fill",
+        "Top-Up",
+        "Top-Up Center",
+        "Recharge",
+        "First Top-Up",
+        "First Purchase",
+        "Daily Deals",
+        "Value Pack",
+        "Speedup",
+        "Hire",
+        "2nd Builder",
+        "2nd Construction Queue",
+        "Diamonds",
+        "Gems",
+        "Frost Star",
+        "Confirm Purchase",
+        "Alliance Shop",
+        "Get More"
+      ]
+    }
+  }
+}

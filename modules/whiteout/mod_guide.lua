@@ -473,7 +473,8 @@ function M.register(rt, tracker, anchors, opts)
         -- ISS-587c2713 fix: On an active building furniture drawer (`building_tab_furniture_active`),
         -- ALWAYS prioritize the real furniture Build/Upgrade/Action CTA BEFORE `tutorial_hand_dr`
         -- (which often points at the non-interactive building completion % progress bar!).
-        local inFurnitureDrawer = anchors.building_tab_furniture_active
+        local inFurnitureDrawer = (not (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true })))
+            and anchors.building_tab_furniture_active
             and r.exists("building_tab_furniture_active", { quiet = true })
         if inFurnitureDrawer then
             tracker.cameraCenteredOnFurnace = false
