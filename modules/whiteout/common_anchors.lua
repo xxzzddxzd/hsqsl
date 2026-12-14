@@ -672,6 +672,22 @@ M.NAV = {
         attach = "bottom_left",
         localeScope = "universal",
     },
+    -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-c40ed001): Pre-Explore Chapter 1-3 bottom-left Slot 1 (`Explore` slot)
+    -- padlock icon (pure visual, clear + blizzard frost). Extracted via `anchor_extract` from `mumu3` 720x1280
+    -- (`cycle_1_before.png` + Ch1/Ch2/Ch3 golden frames); Tier-2 full-corpus lock: 7/7 TP (score=1.00), 0/292 FP across 299 PNGs!
+    hud_bottom_nav_explore_padlock = {
+        mainColor = "0x70A0CB",
+        offsets = "-11|7|0xD8DFEB,-4|17|0x597EB2,11|-7|0x7BAED9,-11|17|0x678FBB,11|17|0x6A98C4,-11|-7|0x6991C1,7|17|0x6895C3,4|17|0x5E85BA",
+        region = { 54, 1212, 92, 1252 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, 5 },
+        capture = { 720, 1280 },
+        attach = "bottom_left",
+        localeScope = "universal",
+    },
     hud_btn_hero = {
         mainColor = "0x5175AD",
         offsets = "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",
@@ -833,12 +849,18 @@ M.GUIDE = {
         attach = "auto",
         localeScope = "universal",
     },
+    -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Raised `similarity` 86->90 + `minScore = 0.95` + `fallback = false`
+    -- + explicit `capture = { 1440, 3200 }` (matching `tutorial_hand_ul`/`up`/`ur`) to eliminate Shelter 2 brown-wall FP
+    -- at `(196, 549)` on 720x1280 City HUD (Tier-2 full-corpus lock: 0/300 FP!).
     tutorial_hand_down = {
         mainColor = "0xA67A5B",
         offsets = "48|-67|0x040303,-64|-67|0xDDD6CA,64|66|0x744B3A,-32|66|0xBFA594,63|85|0x020202,-65|37|0xB79680",
         region = { 0, 140, 1440, 3160 },
-        similarity = 86,
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
         tapOffset = { 37, 210 },
+        capture = { 1440, 3200 },
         attach = "auto",
         localeScope = "universal",
     },
@@ -1128,6 +1150,23 @@ M.GUIDE = {
         tapOffset = { 0, -10 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
+    },
+    -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Unique `Survivor Status` -> `Details` (`属性详情`) tab guard
+    -- (static left circular Heart+Cross & Hands icons — 100% text-free & fill-level independent). Extracted via
+    -- `anchor_extract` from `mumu3` `issue_c1_mid_cycle_stagnation.png`; Tier-2 full-corpus lock: 1/1 TP, 0/299 FP across 300 PNGs!
+    survivors_panel_details_marker = {
+        mainColor = "0xF8920F",
+        offsets = "26|-77|0xFFFFFF,-16|-44|0xA7BEE6,-6|-77|0xE54A4A,5|-55|0xE54A4A,0|-66|0xE54A4A,10|-77|0xE54A4A,-6|-66|0xE54A4A,26|-33|0xA7BEE6",
+        region = { 24, 610, 110, 762 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 5, -33 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.76 (Ops Wave 41 / ISS-df6635c9): Active BLUE `+` assign button inside `幸存者状态` (right column `x=1215..1375`,
     -- strictly excludes left blue `-` minus buttons, full GREY `+` buttons, and bottom-clipped rows behind `状态` tab bar).
@@ -1143,6 +1182,7 @@ M.GUIDE = {
         tapOffset = { -17, -24 },
         capture = { 1440, 2560 },
         attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.36 (ISS-5d466209): Top-left City HUD Survivor Arrival portrait card (3 bearded winter survivors waiting at gate).
     -- Extracted from mumu1 851e/cycle_2_after.png; verified 135/135 City HUD hits across BOTH 1440x2560 & 720x1280, 0 non-City FPs!

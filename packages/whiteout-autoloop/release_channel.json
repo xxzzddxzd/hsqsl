@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.121",
-  "previousVersion": "1.50.120",
-  "verifiedRunId": "mumu3_20261214_054232_a557",
-  "verifiedBy": "",
-  "qaNotes": "",
-  "promotedAt": "2026-12-14T05:48:32.010Z",
+  "promotedVersion": "1.50.122",
+  "previousVersion": "1.50.121",
+  "verifiedRunId": "mumu3_20261214_061957_ddf9",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 87 (v1.50.122): independent 2-cycle EN live QA PASS on mumu3 (720x1280, 72 rounds, 0 issues, 0 spend / diamonds steady at 720, tutorial_hand_down 0 FP, key-back drawer escape live-verified, hud_bottom_nav_explore_padlock wilderness_locked_cooldown live-verified in both cycles, ISS-0e63f5c6 resolved).",
+  "promotedAt": "2026-12-14T06:27:14.572Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.102",
-      "previousVersion": "1.50.101",
-      "verifiedRunId": "mumu1_20261209_210012_53fb",
-      "verifiedBy": "l2-qa",
-      "qaNotes": "Ops Wave 67 (v1.50.102): Independent L2 QA 2-cycle cross-res PASS on mumu1 (1440x2560, mumu1_20261209_210012_53fb, ISS-fc52ca88 resolved, 15422->15422 diamonds, 0 spend) and mumu2 (720x1280, mumu2_20261209_210732_a7ae, 19315->19315 diamonds, 0 spend). Both verified bottom-attached btn_alliance_activity_personal_chest_gold live claim (score=1.0), 0 activity_no_claimable, 0 drawer_open_standby, 0 issues.",
-      "promotedAt": "2026-12-09T21:13:27.587Z"
-    },
     {
       "action": "promote",
       "version": "1.50.103",
@@ -187,6 +178,15 @@
       "verifiedBy": "",
       "qaNotes": "",
       "promotedAt": "2026-12-14T05:48:32.010Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.122",
+      "previousVersion": "1.50.121",
+      "verifiedRunId": "mumu3_20261214_061957_ddf9",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 87 (v1.50.122): independent 2-cycle EN live QA PASS on mumu3 (720x1280, 72 rounds, 0 issues, 0 spend / diamonds steady at 720, tutorial_hand_down 0 FP, key-back drawer escape live-verified, hud_bottom_nav_explore_padlock wilderness_locked_cooldown live-verified in both cycles, ISS-0e63f5c6 resolved).",
+      "promotedAt": "2026-12-14T06:27:14.572Z"
     }
   ]
 }

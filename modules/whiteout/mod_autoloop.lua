@@ -6220,8 +6220,8 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         if checkCitySubscreen and allowSurvivors and isReady("survivors")
-            and anchors.survivors_panel_overview_marker
-            and r.exists("survivors_panel_overview_marker", { quiet = true }) then
+            and ((anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+                or (anchors.survivors_panel_details_marker and r.exists("survivors_panel_details_marker", { quiet = true }))) then
             return dispatchTo(r, "survivors_resume", sSurvivorsEnter, "survivors", 90, 180)
         end
 
@@ -6451,6 +6451,22 @@ function M.register(rt, tracker, anchors, opts)
                 or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
                 or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
             or false
+        -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-c40ed001): On pre-Explore Chapter 1-3 accounts where all bottom-nav slots
+        -- are padlocked (`hud_bottom_nav_explore_padlock`), Wilderness (`World`) is genuinely locked even though
+        -- `hud_world_btn` is drawn. Emit factual once-per-slice `wilderness_locked_cooldown` telemetry (`cooldownSec = 0`,
+        -- NEVER persisted so Explore/Wilderness unlock wakes immediately on the very next chapter!) without wasting taps.
+        if not worldUnlocked and not wildernessLocked and not tracker.wildernessUnlockedConfirmed
+            and not tracker._preExploreWildernessLockedTraced
+            and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
+            and anchors.hud_bottom_nav_explore_padlock and r.exists("hud_bottom_nav_explore_padlock", { quiet = true }) then
+            tracker._preExploreWildernessLockedTraced = true
+            r.trace("wilderness_locked_cooldown", {
+                cooldownSec = 0,
+                reason = "pre_explore_bottom_nav_padlocked",
+                inWorldEntry = false,
+                preExplorePadlock = true,
+            })
+        end
         local gatherBaseReady = allowGather and isPolicyModuleEnabled(r, "gather") and isReady("gather") and worldUnlocked
             and not wildernessLocked and not marchQueueFullLocked
         local deferGatherForStamina, gatherUnlockedAfterConfirm = shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)

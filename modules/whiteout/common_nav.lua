@@ -218,6 +218,8 @@ local function clearDismissGuards(tracker)
     tracker._closeXStreak = 0
     tracker.recruitRewardTapStreak = 0
     tracker.recruitRewardCapTraced = false
+    tracker.survivorsPanelDismissTries = 0
+    tracker.simpleDrawerDismissTries = 0
 end
 
 -- Wave 56.16: Post-tap 1-round settle guard + deterministic Android hardware `r.key("back")` escalation for modal close-X anchors.
@@ -947,6 +949,8 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 or M.isIntelScreen(r, opts.anchors)
                 or (opts.anchors.survivors_panel_overview_marker
                     and r.exists("survivors_panel_overview_marker", { quiet = true }))
+                or (opts.anchors.survivors_panel_details_marker
+                    and r.exists("survivors_panel_details_marker", { quiet = true }))
                 or M.isHospitalScreen(r, opts.anchors)
             ))
             or (opts.anchors.modal_bag_res_limit_warn and r.exists("modal_bag_res_limit_warn", { quiet = true }))
@@ -2344,12 +2348,18 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
                 local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
                 local onCenteredModal = (not onWorldMapNow) and (not onCityHudNow) and anchors.modal_upgrade_close_x
                     and r.exists("modal_upgrade_close_x", { quiet = true })
-                -- Wave 55.3 + Wave 56.24 + Wave 56.71 + Wave 56.90 (Ops Wave 55):
+                local onSurvivorsPanel = (not onWorldMapNow) and (not onCityHudNow) and (
+                    (anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+                    or (anchors.survivors_panel_details_marker and r.exists("survivors_panel_details_marker", { quiet = true }))
+                )
+                -- Wave 55.3 + Wave 56.24 + Wave 56.71 + Wave 56.90 + Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6):
                 -- Strictly block bottom-right paid/world edge (`bx > 1050, byBottom < 520`), top-right cash/event rail
                 -- (`bx > 1140, byTop < 1050` on City HUD covering Cash Cart/`+`/`常规活动`/`超值活动`/`首充`/`除雪小分队`;
                 -- `< 850` on World Map; `< 220` on subscreens), top bar (`byTop < 220` on City HUD), and bottom-left Explore
-                -- (`bx < 260, byBottom < 260` on City HUD when `exploreDefeatLocked`).
-                local allowBottomRight = (not onWorldMapNow) and (not onCityHudNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena)
+                -- (`bx < 260, byBottom < 260` on City HUD when `exploreDefeatLocked`). Exempt verified zero-spend
+                -- `Survivor Status` panel (`onSurvivorsPanel`) so forced `tutorial_hand_dl` pointing at the bottom-right
+                -- `Details` / `属性详情` tab (`bx ≈ 1048..1120, byBottom ≈ 118`) unblocks on tick 1 instead of stalling!
+                local allowBottomRight = (not onWorldMapNow) and (not onCityHudNow) and ((opts and opts.allowBottomRight == true) or onCenteredModal or inArena or onSurvivorsPanel)
                 local inBottomRightPaidZone = (bx > 1050 and byBottom < 520 and not allowBottomRight)
                 local topRightMaxY = onCityHudNow and 1050 or (onWorldMapNow and 850 or 220)
                 local inTopRightCashZone = (bx > 1140 and byTop < topRightMaxY and handName ~= "tutorial_hand_ur_emblem_info")
@@ -3254,7 +3264,40 @@ function M.tryBackOrClose(r, tracker, opts)
     else
         tracker.buildingDrawerDismissTries = 0
     end
+    -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Handle `Survivor Status` (`Status` / `Details` tabs) explicitly
+    -- BEFORE generic `dismiss_simple_building_drawer`: unblock any forced `Details`-tab tutorial hand (`allowBottomRight`)
+    -- first, then dismiss safely via hardware `key("back")` alternating with top-center mask tap (P0 shield: NEVER tap
+    -- right-edge close X over City HUD `首充`!).
+    if not onCityOrWorldHud and anchors and (
+        (anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+        or (anchors.survivors_panel_details_marker and r.exists("survivors_panel_details_marker", { quiet = true }))
+    ) then
+        if ((tracker.subscreenHandUnblockTries or 0) < 3)
+            and M.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = true }) then
+            tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
+            tracker.survivorsPanelDismissTries = 0
+            tracker.lastBackOrCloseReason = "unblock_subscreen_tutorial_hand"
+            return true
+        end
+        tracker.survivorsPanelDismissTries = (tracker.survivorsPanelDismissTries or 0) + 1
+        tracker.resetStreak()
+        tracker.noActionRounds = 0
+        if tracker.survivorsPanelDismissTries == 2 then
+            tracker.lastBackOrCloseReason = "dismiss_survivors_panel_mask"
+            r.trace("recovery", { reason = "dismiss_survivors_panel_mask", attempt = tracker.survivorsPanelDismissTries })
+            r.tap(640, 520, { attach = "top", label = "dismiss_survivors_panel_mask", afterMs = delay + 550 })
+        else
+            tracker.lastBackOrCloseReason = "dismiss_survivors_panel_back"
+            r.trace("recovery", { reason = "dismiss_survivors_panel_back", attempt = tracker.survivorsPanelDismissTries })
+            r.key("back", { afterMs = delay + 650 })
+        end
+        return true
+    else
+        tracker.survivorsPanelDismissTries = 0
+    end
     -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap safe open snow (never top HUD or right-rail paid icons!)
+    -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Escalate even attempts to hardware `key("back")` so an unrecognized
+    -- non-snow-dismissible modal sharing `hud_temp_badge` NEVER loops 5x into `ineffective_tap` stagnation!
     local onTeamSetup = anchors and (
         (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
@@ -3264,16 +3307,35 @@ function M.tryBackOrClose(r, tracker, opts)
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
         or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then
-        tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer"
-        r.trace("recovery", { reason = "dismiss_simple_building_drawer", streak = tracker.streak, noAction = tracker.noActionRounds })
+        tracker.simpleDrawerDismissTries = (tracker.simpleDrawerDismissTries or 0) + 1
         tracker.resetStreak()
         tracker.noActionRounds = 0
+        if tracker.simpleDrawerDismissTries >= 2 and (tracker.simpleDrawerDismissTries % 2 == 0) then
+            tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer_back"
+            r.trace("recovery", {
+                reason = "dismiss_simple_building_drawer_back",
+                attempt = tracker.simpleDrawerDismissTries,
+                streak = tracker.streak,
+                noAction = tracker.noActionRounds,
+            })
+            r.key("back", { afterMs = delay + 750 })
+            return true
+        end
+        tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer"
+        r.trace("recovery", {
+            reason = "dismiss_simple_building_drawer",
+            attempt = tracker.simpleDrawerDismissTries,
+            streak = tracker.streak,
+            noAction = tracker.noActionRounds,
+        })
         r.tap(640, 520, {
             attach = "top",
             label = "dismiss_building_drawer",
             afterMs = delay + 250,
         })
         return true
+    else
+        tracker.simpleDrawerDismissTries = 0
     end
     return false
 end

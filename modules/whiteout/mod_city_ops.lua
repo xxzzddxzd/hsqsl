@@ -4237,6 +4237,10 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         arriveAcceptTapped = false,
         acceptedArrival = false,
         introDismissed = false,
+        introFollowupTaps = 0,
+        switchedFromDetails = false,
+        assignHandTries = 0,
+        exitHandTries = 0,
         scrolled = false,
         assignTaps = 0,
         assignRounds = 0,
@@ -4255,6 +4259,10 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         st.arriveAcceptTapped = false
         st.acceptedArrival = false
         st.introDismissed = false
+        st.introFollowupTaps = 0
+        st.switchedFromDetails = false
+        st.assignHandTries = 0
+        st.exitHandTries = 0
         st.scrolled = false
         st.assignTaps = 0
         st.assignRounds = 0
@@ -4331,8 +4339,10 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return sArrive
         end
 
-        if anchors.survivors_panel_overview_marker
-            and r.exists("survivors_panel_overview_marker", { quiet = true }) then
+        if (anchors.survivors_panel_overview_marker
+                and r.exists("survivors_panel_overview_marker", { quiet = true }))
+            or (anchors.survivors_panel_details_marker
+                and r.exists("survivors_panel_details_marker", { quiet = true })) then
             st.enterTicks = 0
             st.waitTicks = 0
             return sAssign
@@ -4490,6 +4500,63 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
         end
         if not mx then
+            -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Recognize `Survivor Status -> Details` tab
+            -- (`survivors_panel_details_marker`, Tier-0 universal) so tapping the forced `Details` tutorial hand
+            -- switches cleanly back to the left `Status` tab (zero-spend!) instead of timing out!
+            local dx, _, _ = nil, nil, nil
+            if anchors.survivors_panel_details_marker then
+                dx = r.find("survivors_panel_details_marker", { quiet = true })
+            end
+            if dx then
+                if st.assignHandTries < 3
+                    and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = true }) then
+                    st.assignHandTries = st.assignHandTries + 1
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    return
+                end
+                if not st.switchedFromDetails then
+                    st.switchedFromDetails = true
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("survivors_switch_to_status_tab", {})
+                    r.tap(360, 3080, {
+                        attach = "bottom_left",
+                        label = "survivors_switch_status_tab",
+                        afterMs = delay + 450,
+                    })
+                    return
+                end
+                st.exitReason = st.assignTaps > 0 and "survivors_assigned" or "survivors_no_vacancy"
+                st.exitTicks = 0
+                return sExit
+            end
+
+            -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): While on the dimmed Step-2 spotlight tooltip right after
+            -- dismissing Step 1 (`st.introDismissed == true`), `survivors_panel_overview_marker` is temporarily dimmed;
+            -- unblock any forced tutorial hand or tap safe center card (<=2x, strictly off City HUD) to reveal the panel!
+            if not nav.isInCity(r, anchors) then
+                if st.assignHandTries < 3
+                    and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = true }) then
+                    st.assignHandTries = st.assignHandTries + 1
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    return
+                end
+                if st.introDismissed and st.introFollowupTaps < 2 and st.waitTicks >= 1 then
+                    st.introFollowupTaps = st.introFollowupTaps + 1
+                    st.waitTicks = 0
+                    r.resetStagnation()
+                    r.trace("survivors_dismiss_intro_tip_step2", { attempt = st.introFollowupTaps })
+                    r.tap(720, 1280, {
+                        attach = "center",
+                        label = "survivors_dismiss_intro_tip_step2",
+                        afterMs = delay + 450,
+                    })
+                    return
+                end
+            end
+
             st.waitTicks = st.waitTicks + 1
             r.heartbeat("survivors_panel_wait")
             if st.waitTicks >= 6 then
@@ -4572,6 +4639,16 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                     end
                 end
             end
+        end
+
+        -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): If a forced 1st-time tutorial hand (`tutorial_hand_dl`)
+        -- is pointing at the bottom-right `Details` / `属性详情` tab, unblock it immediately inside `sAssign`
+        -- (`allowBottomRight = true`, zero-spend!) before intro-tip dismissal or scrolling!
+        if st.assignHandTries < 3
+            and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = true }) then
+            st.assignHandTries = st.assignHandTries + 1
+            r.resetStagnation()
+            return
         end
 
         -- Dismiss 1st-time `此处展示幸存者的人数信息` spotlight tooltip ONCE per account (persisted via `rt.persist`!)
@@ -4663,7 +4740,16 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         if anchors.survivors_panel_overview_marker then
             mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
         end
+        if not mx and anchors.survivors_panel_details_marker then
+            mx, my, m = r.find("survivors_panel_details_marker", { quiet = true })
+        end
         if mx then
+            if st.exitHandTries < 2
+                and nav.tryTapSubscreenTutorialHand(r, tracker, anchors, { allowBottomRight = true }) then
+                st.exitHandTries = st.exitHandTries + 1
+                r.resetStagnation()
+                return
+            end
             local s = resolvePanelScale(r, m)
             st.exitTicks = st.exitTicks + 1
             if st.exitTicks >= 6 then
@@ -4693,6 +4779,11 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 6 then
             return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
+        end
+        if st.exitTicks == 2 or st.exitTicks == 4 then
+            r.trace("survivors_exit_unknown_back", { tick = st.exitTicks })
+            r.key("back", { afterMs = delay + 550 })
+            return
         end
         r.sleep(400)
     end)

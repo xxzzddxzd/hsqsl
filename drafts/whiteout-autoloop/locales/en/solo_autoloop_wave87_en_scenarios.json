@@ -1,0 +1,473 @@
+{
+  "moduleId": "autoloop_wave87_en",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "hud_diamond_plus_top_right_720p",
+      "panel": "ui_panel_city_hud",
+      "rect": [676, 0, 720, 62],
+      "states": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_assign", "loop_survivors_exit"],
+      "reason": "P0 top-right diamond + Top-Up Center button"
+    },
+    {
+      "name": "city_hud_first_topup_right_rail_720p",
+      "panel": "ui_panel_city_hud",
+      "rect": [635, 312, 710, 382],
+      "states": ["autoloop_hub", "loop_survivors_exit"],
+      "reason": "P0 right-rail First Top-Up icon under Survivor Status close X"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave87_en_iss_0e63f5c6_survivors_tutorial_step2_and_details_tab_unblock_720p",
+      "description": "Ops Wave 87 (mumu3:ISS-0e63f5c6 720x1280 EN exact R5-R27 repro): Glowing 6/6 pill opens Survivor Status -> Step 1 overview dismiss -> dimmed Step 2 spotlight dismissed safely -> forced tutorial_hand_dl pointing at bottom-right Details tab (bx=1082 > 1050) immediately unblocked via allowBottomRight -> Details tab (survivors_panel_details_marker) switches back to Status tab -> assigns active blue + -> exits cleanly via key:back to City HUD with ZERO dismiss_simple_building_drawer and ZERO survivors_panel_timeout!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave87_en",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "maxIdleRounds": 10,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowBag": false,
+          "allowSurvivors": true,
+          "allowIntel": false,
+          "allowGather": false,
+          "allowChiefOrders": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 12,
+      "expectContainsState": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_assign", "loop_survivors_exit"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        "hud_survivor_vacant_alert",
+        { "event": "action", "label": "survivors_dismiss_intro_tip" },
+        "survivors_dismiss_intro_tip_step2",
+        { "event": "action", "label": "tutorial_hand_dl" },
+        "survivors_switch_to_status_tab",
+        "survivors_assign_blue_plus_tap",
+        "survivors_assigned",
+        "survivors_panel_exit_back"
+      ],
+      "expectForbiddenTrace": [
+        { "event": "recovery", "reason": "dismiss_simple_building_drawer" },
+        { "event": "survivors_empty_visit_backoff", "reason": "survivors_panel_timeout" },
+        { "event": "recovery", "reason": "autoloop_themed_back_arrow_tap" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0xFF27A6", "offsets": "17|31|0x3170FF,43|-19|0x2A4263,9|-19|0xF48BFF,26|0|0x7BDAFF,9|0|0xFF3DED,0|31|0x2B46B9,-26|-13|0x3057F5", "x": 371, "y": 16 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": []
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x91684C", "offsets": "40|-84|0xDAD4C9,-44|-106|0x000000,-66|-34|0xB69D8B,40|50|0x684836,-26|-84|0xA7866C,-66|50|0xBBA99B", "x": 604, "y": 1118 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF8920F", "offsets": "26|-77|0xFFFFFF,-16|-44|0xA7BEE6,-6|-77|0xE54A4A,5|-55|0xE54A4A,0|-66|0xE54A4A,10|-77|0xE54A4A,-6|-66|0xE54A4A,26|-33|0xA7BEE6", "x": 61, "y": 718 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0x0671E8", "offsets": "-25|-56|0xFEFFFF,-51|-8|0x4FA5FC,8|-32|0x338CF1,-25|-8|0x0F57AD,-34|-24|0x2677D3,17|0|0x1A80EE,-34|8|0x046ADB", "x": 656, "y": 971 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave87_en_iss_0e63f5c6_autoloop_hub_unblocks_details_hand_and_exits_survivors_720p",
+      "description": "Ops Wave 87 (mumu3:ISS-0e63f5c6 exact R22-R27 autoloop_hub repro): When autoloop_hub wakes directly on Survivor Status (Status tab) with survivors disabled/cooling AND forced tutorial_hand_dl at (604,1118) (bx=1082 > 1050) + hud_temp_badge, tryBackOrClose IMMEDIATELY unblocks tutorial_hand_dl via allowBottomRight (NOT 5x dismiss_simple_building_drawer!), then dismisses Details tab via hardware key:back -> clean City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave87_en",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "maxIdleRounds": 8,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "allowChiefOrders": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        { "event": "action", "label": "tutorial_hand_dl" },
+        { "event": "recovery", "reason": "unblock_subscreen_tutorial_hand" },
+        { "event": "recovery", "reason": "dismiss_survivors_panel_back" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "recovery", "reason": "dismiss_simple_building_drawer" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x91684C", "offsets": "40|-84|0xDAD4C9,-44|-106|0x000000,-66|-34|0xB69D8B,40|50|0x684836,-26|-84|0xA7866C,-66|50|0xBBA99B", "x": 604, "y": 1118 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF8920F", "offsets": "26|-77|0xFFFFFF,-16|-44|0xA7BEE6,-6|-77|0xE54A4A,5|-55|0xE54A4A,0|-66|0xE54A4A,10|-77|0xE54A4A,-6|-66|0xE54A4A,26|-33|0xA7BEE6", "x": 61, "y": 718 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave87_en_iss_0e63f5c6_simple_drawer_escalates_key_back_on_attempt2_720p",
+      "description": "Ops Wave 87 (mumu3:ISS-0e63f5c6 defense-in-depth): On an unrecognized panel sharing hud_temp_badge (not inCity), Attempt 1 tries safe open-snow tap (dismiss_simple_building_drawer) and Attempt 2 escalates to hardware key:back (dismiss_simple_building_drawer_back) instead of looping snow taps into ineffective_tap stagnation!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave87_en",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "maxIdleRounds": 8,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "allowChiefOrders": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        { "event": "recovery", "reason": "dismiss_simple_building_drawer" },
+        { "event": "recovery", "reason": "dismiss_simple_building_drawer_back" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave87_en_iss_c40ed001_pre_explore_padlock_emits_wilderness_locked_zero_taps_720p",
+      "description": "Ops Wave 87 (mumu3:ISS-c40ed001 720x1280 EN Chapter 3 repro): On pre-Explore padlocked City HUD (hud_world_btn + hud_temp_badge + hud_bottom_nav_explore_padlock, no Explore/Hero/Alliance unlocked), autoloop_hub emits factual once-per-slice wilderness_locked_cooldown (cooldownSec=0, preExplorePadlock=true, reason=pre_explore_bottom_nav_padlocked) with ZERO taps and ZERO gather dispatch!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave87_en",
+          "maxCycles": 1,
+          "maxRounds": 16,
+          "maxIdleRounds": 8,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": true,
+          "allowChiefOrders": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        "wilderness_locked_cooldown"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "wilderness_locked_cooldown", "field": "cooldownSec", "equals": 0 },
+        { "event": "wilderness_locked_cooldown", "field": "reason", "equals": "pre_explore_bottom_nav_padlocked" },
+        { "event": "wilderness_locked_cooldown", "field": "preExplorePadlock", "equals": true }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "autoloop_dispatch", "group": "gather" },
+        { "event": "action", "label": "hud_world_btn" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x70A0CB", "offsets": "-11|7|0xD8DFEB,-4|17|0x597EB2,11|-7|0x7BAED9,-11|17|0x678FBB,11|17|0x6A98C4,-11|-7|0x6991C1,7|17|0x6895C3,4|17|0x5E85BA", "x": 72, "y": 1226 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave87_en_iss_c40ed001_explore_unlock_immediately_dispatches_gather_no_stale_lock_720p",
+      "description": "Ops Wave 87 (mumu3:ISS-c40ed001 non-persistence check): Frame 1 sees padlocked Ch3 City HUD and emits non-persisted wilderness_locked_cooldown (cooldownSec=0); Frame 2 unlocks hud_btn_explore (padlock gone) -> autoloop_hub IMMEDIATELY dispatches world_gather without any 600s stale lock -> taps hud_world_btn -> exits cleanly back to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave87_en",
+          "maxCycles": 2,
+          "maxRounds": 28,
+          "maxIdleRounds": 12,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": true,
+          "allowChiefOrders": false,
+          "stopWhenIdle": false
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 1,
+      "expectMaxTaps": 6,
+      "expectContainsState": ["autoloop_hub", "loop_gather_enter"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        "wilderness_locked_cooldown",
+        { "event": "autoloop_dispatch", "group": "gather" },
+        "world_gather_switch_world"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "advanceAfterTicks": 1,
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x70A0CB", "offsets": "-11|7|0xD8DFEB,-4|17|0x597EB2,11|-7|0x7BAED9,-11|17|0x678FBB,11|17|0x6A98C4,-11|-7|0x6991C1,7|17|0x6895C3,4|17|0x5E85BA", "x": 72, "y": 1226 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 65, "y": 1222 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x648ECC", "offsets": "-42|-20|0xC7DDFF,-21|15|0x9DB6DD,0|-20|0x88A3CF,-42|5|0x7598C5,-21|-20|0x6189C4,0|20|0xA8C0E5", "x": 653, "y": 284 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 65, "y": 1222 }
+          ]
+        }
+      ]
+    }
+  ]
+}
