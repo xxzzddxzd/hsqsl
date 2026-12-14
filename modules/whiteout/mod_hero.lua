@@ -490,6 +490,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
             return sRecruit
         end
         local inBuildingDrawerHero = (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         if not nav.isOnCityOrWorldHud(r, anchors) and not inBuildingDrawerHero
             and (((anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true }))

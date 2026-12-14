@@ -828,6 +828,24 @@ M.NAV = {
         tapOffset = { -14, 10 },
         attach = "bottom_left",
     },
+    -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): Pure-visual Tier-0 `universal` safe-zone left border of
+    -- active building Furniture drawer tab (dark-navy bottom bar margin `0x384B6C` + raised light-blue tab `0xC5DAFA..0xDBEEFD`,
+    -- ZERO text pixels, `localGradient <= 1`, immune to Furnace `Enabled` pill!). Extracted via `anchor_extract` from
+    -- `ch3_shelter_furniture_drawer/issue_798a7edb70.png` + `ch3_shelter_furniture_drawer_frost/qa_verified_91cc3612b6.png`;
+    -- Tier-2 full-corpus lock across 169 zh-Hans + en PNGs (720p/16:9/20:9): 2/2 TP (score=1.00), 0/167 FP (0.00% FP)!
+    building_tab_furniture_active_border = {
+        mainColor = "0x384B6C",
+        offsets = "48|34|0xDBEEFD,48|-35|0xC5DAFA,40|0|0xD1E4FC,-16|-35|0x384B6C,-16|34|0x384B6C,16|-26|0xC8DCFB,16|25|0xD9EBFD",
+        region = { 0, 1154, 106, 1279 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 166, -4 },
+        capture = { 720, 1280 },
+        attach = "bottom_left",
+        localeScope = "universal",
+    },
 }
 
 M.GUIDE = {

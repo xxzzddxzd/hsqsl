@@ -862,6 +862,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         or (anchors.barracks_screen_marker and r.exists("barracks_screen_marker", { quiet = true }))
         or (anchors.barracks_training_progress_bar and r.exists("barracks_training_progress_bar", { quiet = true }))
         or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
     local hasActiveConstructionMarker = (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
         or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
@@ -933,6 +934,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- `not hasActiveConstructionMarker`) ahead of legacy `btn_furnace_drawer_upgrade` / `_left`!
     local inFurnitureDrawer = (not onFurnaceDrawerGauge)
         and ((anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true })))
     local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
         and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
@@ -2208,6 +2210,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return false
         end
         return (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
     end
 

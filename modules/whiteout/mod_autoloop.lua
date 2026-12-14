@@ -5712,7 +5712,8 @@ function M.register(rt, tracker, anchors, opts)
         local inBuildingDrawer = checkCitySubscreen
             and not (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
             and ((anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
-                or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })))
+                or (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+                or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true })))
         -- Wave 56.44 (ISS-dd4c4502): Compute construction/upgrade sheet BEFORE `onHeroScreen` & `barracks_resume` so
         -- F9 new-building `建造里程碑` sheets (`btn_building_header_upgrade` / `btn_prereq_goto_blue` + blue `建造`)
         -- can NEVER be misclassified by `btn_hero_recruit_entry` or `btn_troop_train_blue`!
@@ -6240,6 +6241,11 @@ function M.register(rt, tracker, anchors, opts)
                 unknownFinalBackSent = false
                 return
             end
+            -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): When drawer dismissal exhausts its bounded 4-action
+            -- escalation + 2 quiet settle ticks, jump straight into quiet bounded settle instead of firing 6 more blind taps!
+            if tracker.lastBackOrCloseReason == "drawer_dismiss_exhausted" and subscreenEscapeCycles < 2 then
+                subscreenEscapeCycles = 2
+            end
 
             -- Wave 56.23 (ISS-cce2a497 + ISS-43ab05e1): Cap blind unknown-subscreen escape at 2 full 3-step cycles
             -- (6 actions max, strictly below mumuMonitor's 9-action period-3 REPEATING_ACTION_LOOP threshold!).
@@ -6286,6 +6292,7 @@ function M.register(rt, tracker, anchors, opts)
                 local anyHudNow = cityHudVisible or onWorldMapHud
                     or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
                     or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
+                    or (anchors.hud_bottom_nav_explore_padlock and r.exists("hud_bottom_nav_explore_padlock", { quiet = true }))
                     or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
                     or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
                     or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
@@ -6316,6 +6323,7 @@ function M.register(rt, tracker, anchors, opts)
                 local anyHudMarker = cityHudVisible or onWorldMapHud
                     or (anchors.hud_temp_badge and r.exists("hud_temp_badge", { quiet = true }))
                     or (anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))
+                    or (anchors.hud_bottom_nav_explore_padlock and r.exists("hud_bottom_nav_explore_padlock", { quiet = true }))
                     or (anchors.hud_btn_explore and r.exists("hud_btn_explore", { quiet = true }))
                     or (anchors.hud_btn_hero and r.exists("hud_btn_hero", { quiet = true }))
                     or (anchors.hud_btn_mail and r.exists("hud_btn_mail", { quiet = true }))
@@ -6368,6 +6376,8 @@ function M.register(rt, tracker, anchors, opts)
             tracker._fromCityHudTutorial = false
         end
         tracker.buildingDrawerDismissTries = 0
+        tracker.simpleDrawerDismissTries = 0
+        tracker.drawerDismissEpisodeTries = 0
         tracker.worldOverlayDismissTries = 0
         tracker.worldExitTries = 0
         tracker._qqHandoffVisited = {}
@@ -6457,7 +6467,6 @@ function M.register(rt, tracker, anchors, opts)
         -- NEVER persisted so Explore/Wilderness unlock wakes immediately on the very next chapter!) without wasting taps.
         if not worldUnlocked and not wildernessLocked and not tracker.wildernessUnlockedConfirmed
             and not tracker._preExploreWildernessLockedTraced
-            and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true })
             and anchors.hud_bottom_nav_explore_padlock and r.exists("hud_bottom_nav_explore_padlock", { quiet = true }) then
             tracker._preExploreWildernessLockedTraced = true
             r.trace("wilderness_locked_cooldown", {

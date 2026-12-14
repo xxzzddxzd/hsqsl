@@ -219,7 +219,9 @@ local function clearDismissGuards(tracker)
     tracker.recruitRewardTapStreak = 0
     tracker.recruitRewardCapTraced = false
     tracker.survivorsPanelDismissTries = 0
+    tracker.buildingDrawerDismissTries = 0
     tracker.simpleDrawerDismissTries = 0
+    tracker.drawerDismissEpisodeTries = 0
 end
 
 -- Wave 56.16: Post-tap 1-round settle guard + deterministic Android hardware `r.key("back")` escalation for modal close-X anchors.
@@ -719,6 +721,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         local hasWorldBtn = cachedAnchorExists(r, opts.anchors, "hud_world_btn")
         local hasCityBtn = (not hasWorldBtn) and cachedAnchorExists(r, opts.anchors, "hud_city_btn")
         local hasBottomNavHud = hasWorldBtn or hasCityBtn
+            or cachedAnchorExists(r, opts.anchors, "hud_bottom_nav_explore_padlock")
             or cachedAnchorExists(r, opts.anchors, "hud_btn_explore")
             or cachedAnchorExists(r, opts.anchors, "hud_btn_hero")
         local inCityNow = hasBottomNavHud and (not hasCityBtn) and M.isInCity(r, opts.anchors) or false
@@ -730,6 +733,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         end
         local hasFurnitureDrawerUi = opts.anchors and (
             (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (opts.anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
         local hasTempOrFurnaceUi = opts.anchors and (
@@ -854,6 +858,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- ISS-9e170137 + ISS-ab975f71 guard: march queue modals only appear on World Map, NEVER on City HUD, forced tutorial hands, or Endless Trial popups!
         local onCityOrTutorial = opts.anchors and (
             hasWorldBtn
+            or cachedAnchorExists(r, opts.anchors, "hud_bottom_nav_explore_padlock")
             or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
             or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
             or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
@@ -1025,6 +1030,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
             or (opts.anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
             or (opts.anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (opts.anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
             or (opts.anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         )
         -- Wave 56.38 + Wave 56.71 + Wave 56.80 + Wave 56.106: Intercept "Inactive Alliance Leader — Switch Alliance?" (`温馨提示`)
@@ -1609,6 +1615,11 @@ end
 
 function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
+    -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): Pre-Explore Chapter 1-3 accounts (bottom nav padlocked)
+    -- have NOT unlocked Left Quick-Queue yet; reject dark tent-pole FPs on `hud_quick_queue_tab_dark`!
+    if cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+        return false
+    end
     local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_frost_red and r.exists("hud_quick_queue_tab_frost_red", { quiet = true }))
@@ -1885,6 +1896,10 @@ function M.isQuickQueueOpen(r, anchors)
     if cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
         return finishQq(false)
     end
+    -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): Pre-Explore Chapter 1-3 accounts (padlocked bottom nav) have no Quick-Queue.
+    if cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+        return finishQq(false)
+    end
     -- Wave 39 guard (ISS-d7824a3c) + Wave 49.1 P0 fix: check `vip_screen_header` directly (leaf predicate)
     -- instead of calling M.isVipScreen -> M.isOnCityOrWorldHud -> M.isInCity -> M.isQuickQueueOpen,
     -- which caused an infinite tail-call spin when Blizzard frost occluded `hud_world_btn` while `hud_btn_explore` stayed visible!
@@ -2054,17 +2069,22 @@ function M.isInCity(r, anchors)
         return finishCity(false)
     end
     local hasWorldBtn = cachedAnchorExists(r, anchors, "hud_world_btn")
+    local hasExplorePadlock = cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
     local bottomHud = hasWorldBtn
+        or hasExplorePadlock
         or cachedAnchorExists(r, anchors, "hud_btn_explore")
         or cachedAnchorExists(r, anchors, "hud_btn_hero")
     if not bottomHud then
         return finishCity(false)
     end
-    -- ISS-MUMU2-05 guard: a real building drawer (`家具`/`幸存者` bottom bar) ALWAYS occludes `hud_world_btn`;
-    -- never let a 0.5x false positive on `building_tab_furniture_*` override clean City HUD!
+    -- ISS-MUMU2-05 + Wave 56.123 (mumu3:ISS-f7cd632c) guard: a real building drawer (`家具`/`Furniture` bottom bar)
+    -- ALWAYS occludes both `hud_world_btn` and `hud_bottom_nav_explore_padlock`; never let a 0.5x false positive on
+    -- `building_tab_furniture_*` override clean City HUD, and keep pre-Explore padlocked City HUD recognized during
+    -- transient blizzard-frost occlusion of bottom-right `hud_world_btn`!
     local hasFurnDrawerTab = cachedAnchorExists(r, anchors, "building_tab_furniture_inactive")
         or cachedAnchorExists(r, anchors, "building_tab_furniture_active")
-    if (not hasWorldBtn and hasFurnDrawerTab)
+        or cachedAnchorExists(r, anchors, "building_tab_furniture_active_border")
+    if (not hasWorldBtn and not hasExplorePadlock and hasFurnDrawerTab)
         or cachedAnchorExists(r, anchors, "btn_panel_back")
         or cachedAnchorExists(r, anchors, "btn_panel_back_short")
         or M.isQuickQueueOpen(r, anchors)
@@ -2192,6 +2212,7 @@ function M.isAllianceTechScreen(r, anchors)
     if not anchors.alliance_tech_screen_header and not anchors.alliance_tech_screen_header_16x9 then return false end
     if M.isOnCityOrWorldHud(r, anchors) then return false end
     if (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         or (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
         or (anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true })) then
@@ -2286,7 +2307,8 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         or (anchors.explore_battle_defeat_banner and r.exists("explore_battle_defeat_banner", { quiet = true }))
         or (anchors.explore_battle_defeat_return_city and r.exists("explore_battle_defeat_return_city", { quiet = true }))
         or (not (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
-            and anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true })) then
+            and ((anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+                or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true })))) then
         return false
     end
     -- Wave 56.90 (Ops Wave 55 P0 Zero-Speedup & Zero-Diamond Radial Guard): NEVER tap a City-HUD tutorial hand
@@ -2514,6 +2536,7 @@ function M.tryBackOrClose(r, tracker, opts)
     local inCityNow = (not hasCityBtn) and (not qqOpenNow) and M.isInCity(r, anchors) or false
     local onCityOrWorldHud = hasWorldBtn or hasCityBtn or qqOpenNow or inCityNow
     local hasCityBottomHud = hasWorldBtn
+        or cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
         or cachedAnchorExists(r, anchors, "hud_btn_explore")
         or cachedAnchorExists(r, anchors, "hud_btn_hero")
     -- Wave 56.37 (ISS-cae72b3d): Clear dismiss guards ONLY on clean City HUD (`inCityNow`), NEVER on World Map
@@ -2646,6 +2669,7 @@ function M.tryBackOrClose(r, tracker, opts)
     -- so it NEVER loops 4x into `screen_stagnant`!
     local inFurnitureDrawer = anchors and (
         (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+        or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
         or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
     )
     if not inFurnitureDrawer and anchors then
@@ -3237,32 +3261,55 @@ function M.tryBackOrClose(r, tracker, opts)
     else
         tracker.worldExitTries = 0
     end
-    if not hasWorldBtn and not (anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
+    -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): Coordinate Furniture drawer & Simple drawer dismissal under
+    -- one shared bounded episode counter (`tracker.drawerDismissEpisodeTries`, cleared ONLY on clean City HUD via
+    -- `clearDismissGuards` / `mod_autoloop.lua`), include pure-visual `building_tab_furniture_active_border`, guard
+    -- off pre-Explore `hud_bottom_nav_explore_padlock`, diversify attempt 3 to alternate upper-right clear snow
+    -- `(940, 420, attach="top")` (clear of centered Shelter/Cookhouse AND strictly left of right-rail paid zone),
+    -- absorb 2 quiet settle heartbeats (attempts 5..6, 0 taps), and yield `drawer_dismiss_exhausted` at attempt >= 7
+    -- so >=9-action `REPEATING_ACTION_LOOP` across `dismiss_building_drawer`/`back`/`exit_building_drawer_top` is impossible!
+    if not hasWorldBtn and not cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
+        and not (anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
         and (r.exists("building_tab_furniture_inactive", { quiet = true })
-        or r.exists("building_tab_furniture_active", { quiet = true })) then
+            or r.exists("building_tab_furniture_active", { quiet = true })
+            or (anchors and anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))) then
         tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1
-        local attempt = tracker.buildingDrawerDismissTries
+        tracker.drawerDismissEpisodeTries = (tracker.drawerDismissEpisodeTries or 0) + 1
+        local epAttempt = tracker.drawerDismissEpisodeTries
         tracker.resetStreak()
         tracker.noActionRounds = 0
-        if attempt == 1 then
-            -- ISS-34729fc0 + Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — strictly below top 4/16 Survivor HUD pill
+        if epAttempt == 1 then
+            -- ISS-34729fc0 + Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — strictly below top Survivor HUD pill
             -- and temp badge on 720x1280/1440x2560/1440x3200, right of Blizzard banner, and away from right-rail paid icons!
-            r.trace("recovery", { reason = "exit_building_drawer_top", attempt = attempt })
-            r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 300 })
-        elseif attempt == 2 then
-            -- Wave 56.22 (ISS-3baadf30): Give slow 720p emulators (`mumu2`) 900ms after `key("back")` so the
-            -- furniture drawer finishes closing before `attempt 3` can fire a fallback tap on City HUD!
-            r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = attempt })
-            r.key("back", { afterMs = delay + 900 })
+            tracker.lastBackOrCloseReason = "exit_building_drawer_top"
+            r.trace("recovery", { reason = "exit_building_drawer_top", attempt = epAttempt })
+            r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 350 })
+            return true
+        elseif epAttempt == 2 or epAttempt == 4 then
+            -- Wave 56.22 (ISS-3baadf30) + Wave 56.123: Give slow 720p emulators 950ms after `key("back")` so the
+            -- furniture drawer finishes closing cleanly before any retry can fire!
+            tracker.lastBackOrCloseReason = "exit_building_drawer_key_back"
+            r.trace("recovery", { reason = "exit_building_drawer_key_back", attempt = epAttempt })
+            r.key("back", { afterMs = delay + 950 })
+            return true
+        elseif epAttempt == 3 then
+            -- Wave 56.123 (mumu3:ISS-f7cd632c): Alternate clear-snow point (940, 420, attach="top") = (470, 210) @ 720p —
+            -- strictly clear of centered Shelter 1 / Cookhouse 1 AND strictly left of right-rail paid icons (`x > 1140`)!
+            tracker.lastBackOrCloseReason = "exit_building_drawer_alt"
+            r.trace("recovery", { reason = "exit_building_drawer_alt", attempt = epAttempt })
+            r.tap(940, 420, { attach = "top", label = "exit_building_drawer_alt", afterMs = delay + 450 })
+            return true
+        elseif epAttempt <= 6 then
+            tracker.lastBackOrCloseReason = "exit_building_drawer_settle"
+            r.trace("recovery", { reason = "exit_building_drawer_settle", attempt = epAttempt })
+            r.heartbeat("exit_building_drawer_settle")
+            r.sleep(1500)
+            return true
         else
-            -- Wave 56.22 (ISS-3baadf30): NEVER tap `(1080, 480, attach="top_right")` — on 720x1280 (`540, 240`)
-            -- that lands directly on the right-rail `生存者试炼` event icon! Tap safe upper-center snow `(520, 460, attach="top")`.
-            r.trace("recovery", { reason = "exit_building_drawer_idle", attempt = attempt })
-            r.tap(520, 460, { attach = "top", label = "exit_building_drawer", afterMs = delay + 300 })
+            tracker.lastBackOrCloseReason = "drawer_dismiss_exhausted"
+            r.trace("recovery", { reason = "drawer_dismiss_exhausted", source = "building_drawer", attempt = epAttempt })
+            return false
         end
-        return true
-    else
-        tracker.buildingDrawerDismissTries = 0
     end
     -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Handle `Survivor Status` (`Status` / `Details` tabs) explicitly
     -- BEFORE generic `dismiss_simple_building_drawer`: unblock any forced `Details`-tab tutorial hand (`allowBottomRight`)
@@ -3296,46 +3343,83 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.survivorsPanelDismissTries = 0
     end
     -- Simple building / Furnace drawer / empty-plot `建造` CTA covers bottom HUD; tap safe open snow (never top HUD or right-rail paid icons!)
-    -- Wave 56.122 (Ops Wave 87 / mumu3:ISS-0e63f5c6): Escalate even attempts to hardware `key("back")` so an unrecognized
-    -- non-snow-dismissible modal sharing `hud_temp_badge` NEVER loops 5x into `ineffective_tap` stagnation!
+    -- Wave 56.122 + Wave 56.123 (mumu3:ISS-0e63f5c6 & ISS-f7cd632c): Bounded 4-action escalation sharing
+    -- `tracker.drawerDismissEpisodeTries` (1: (640,520) -> 2: key:back -> 3: alt snow (940,420) -> 4: key:back ->
+    -- 5..6: quiet heartbeat settle -> 7+: yield `drawer_dismiss_exhausted` cleanly, strictly < 9 actions!).
     local onTeamSetup = anchors and (
         (anchors.btn_explore_fight_start and r.exists("btn_explore_fight_start", { quiet = true }))
         or (anchors.btn_explore_quick_deploy and r.exists("btn_explore_quick_deploy", { quiet = true }))
     )
-    if not onTeamSetup and ((anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
+    if not onTeamSetup and not M.isInCity(r, anchors) and ((anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
         or (anchors and anchors.btn_furnace_drawer_upgrade and r.exists("btn_furnace_drawer_upgrade", { quiet = true }))
         or (anchors and anchors.btn_build_bottom and r.exists("btn_build_bottom", { quiet = true }))
         or (anchors and anchors.btn_build_bottom_v2 and r.exists("btn_build_bottom_v2", { quiet = true }))
-        or ((r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true }))) and not M.isInCity(r, anchors))) then
+        or (r.exists("hud_temp_badge", { quiet = true }) or (anchors and anchors.hud_temp_badge_frost and r.exists("hud_temp_badge_frost", { quiet = true })))) then
         tracker.simpleDrawerDismissTries = (tracker.simpleDrawerDismissTries or 0) + 1
+        tracker.drawerDismissEpisodeTries = (tracker.drawerDismissEpisodeTries or 0) + 1
+        local epAttempt = tracker.drawerDismissEpisodeTries
         tracker.resetStreak()
         tracker.noActionRounds = 0
-        if tracker.simpleDrawerDismissTries >= 2 and (tracker.simpleDrawerDismissTries % 2 == 0) then
-            tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer_back"
+        if epAttempt == 1 then
+            tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer"
             r.trace("recovery", {
-                reason = "dismiss_simple_building_drawer_back",
-                attempt = tracker.simpleDrawerDismissTries,
+                reason = "dismiss_simple_building_drawer",
+                attempt = epAttempt,
                 streak = tracker.streak,
                 noAction = tracker.noActionRounds,
             })
-            r.key("back", { afterMs = delay + 750 })
+            r.tap(640, 520, {
+                attach = "top",
+                label = "dismiss_building_drawer",
+                afterMs = delay + 300,
+            })
             return true
+        elseif epAttempt == 2 or epAttempt == 4 then
+            tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer_back"
+            r.trace("recovery", {
+                reason = "dismiss_simple_building_drawer_back",
+                attempt = epAttempt,
+                streak = tracker.streak,
+                noAction = tracker.noActionRounds,
+            })
+            r.key("back", { afterMs = delay + 950 })
+            return true
+        elseif epAttempt == 3 then
+            tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer_alt"
+            r.trace("recovery", {
+                reason = "dismiss_simple_building_drawer_alt",
+                attempt = epAttempt,
+                streak = tracker.streak,
+                noAction = tracker.noActionRounds,
+            })
+            r.tap(940, 420, {
+                attach = "top",
+                label = "dismiss_building_drawer_alt",
+                afterMs = delay + 450,
+            })
+            return true
+        elseif epAttempt <= 6 then
+            tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer_settle"
+            r.trace("recovery", {
+                reason = "dismiss_simple_building_drawer_settle",
+                attempt = epAttempt,
+                streak = tracker.streak,
+                noAction = tracker.noActionRounds,
+            })
+            r.heartbeat("dismiss_simple_building_drawer_settle")
+            r.sleep(1500)
+            return true
+        else
+            tracker.lastBackOrCloseReason = "drawer_dismiss_exhausted"
+            r.trace("recovery", {
+                reason = "drawer_dismiss_exhausted",
+                source = "simple_drawer",
+                attempt = epAttempt,
+                streak = tracker.streak,
+                noAction = tracker.noActionRounds,
+            })
+            return false
         end
-        tracker.lastBackOrCloseReason = "dismiss_simple_building_drawer"
-        r.trace("recovery", {
-            reason = "dismiss_simple_building_drawer",
-            attempt = tracker.simpleDrawerDismissTries,
-            streak = tracker.streak,
-            noAction = tracker.noActionRounds,
-        })
-        r.tap(640, 520, {
-            attach = "top",
-            label = "dismiss_building_drawer",
-            afterMs = delay + 250,
-        })
-        return true
-    else
-        tracker.simpleDrawerDismissTries = 0
     end
     return false
 end

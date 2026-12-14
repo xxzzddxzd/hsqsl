@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.122（Wave 56.122 Ops Wave 87：mumu3:ISS-0e63f5c6 幸存者状态强引导/属性详情签停滞 + tutorial_hand_down 民居 2 木墙 FP + mumu3:ISS-c40ed001 探险前置底栏锁野外遥测全闭环 candidate：① 收紧 tutorial_hand_down (sim 86->90, minScore=0.95, fallback=false) 全库 300 PNG 0 FP；② 新增纯视觉 Tier-0 universal survivors_panel_details_marker (1/1 TP, 0/299 FP) 与 hud_bottom_nav_explore_padlock (7/7 TP, 0/292 FP)，晋升 survivors_panel_overview_marker/survivors_assign_plus_blue 为 universal，gmide.i18n-debt.json 债务缩减 352->350；③ common_nav.lua 对零消费 onSurvivorsPanel 豁免 allowBottomRight 首拍解堵右下 Details 签手势、新增 Survivor Status 专责退窗与 dismiss_simple_building_drawer 偶数拍 key:back 升级；④ mod_city_ops.lua registerSurvivorsFlow 补齐 Step-2 暗幕提示安全点击与 Details->Status 回切；⑤ mod_autoloop.lua 探险前置底栏锁上报非持久化 wilderness_locked_cooldown (cooldownSec=0) 且 0 新增局部变量；548 锚点，38/38 P0 零消费跨语言覆盖，crossSliceGlobalCount=0）。",
-  "version": "1.50.122",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.123（Wave 56.123 Ops Wave 88：mumu3:ISS-f7cd632c 暴风雪霜冻 hud_world_btn 瞬时遮挡误判离城循环、探险前置假快捷队列与英/中建筑家具抽屉有界逃逸根治 candidate：① 将 hud_bottom_nav_explore_padlock 纳入 M.isInCity/hasBottomNavHud/onCityOrTutorial 及 mod_autoloop 主城守卫；② hasQuickQueueTab/isQuickQueueOpen 排斥加锁底栏根除民居暗柱 FP；③ 新增纯视觉 Tier-0 universal building_tab_furniture_active_border (2/2 TP, 0/167 FP) 全链路防 furnace_resume 劫持英文民居抽屉；④ tryBackOrClose 以共享 drawerDismissEpisodeTries 协同家具/简版抽屉逃逸（4 拍有界+替补雪地 (940,420)+2 拍静默稳帧+drawer_dismiss_exhausted，0 新增局部变量）；内嵌 gmIDE@603039b ESC-230 运行时，549 锚点，38/38 P0 零消费跨语言覆盖，crossSliceGlobalCount=0）。",
+  "version": "1.50.123",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.122（Wave 56.122 Ops Wave 87 candidate：ISS-0e63f5c6 + ISS-c40ed001 闭环，548 锚点，债务 352->350，双语离线单测 100% 全绿，0 消费）",
-    "successCondition": "Ops Wave 87 (v1.50.122): Resolve mumu3:ISS-0e63f5c6 (tutorial_hand_down Shelter-2 FP + Survivor Status Step-2/Details-tab hand unblock & exit + simple drawer key:back escalation) and mumu3:ISS-c40ed001 (pre-Explore padlocked bottom-nav factual non-persisted wilderness_locked_cooldown), zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 352->350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.123（Wave 56.123 Ops Wave 88 candidate：ISS-f7cd632c 闭环 + gmIDE@603039b ESC-230，549 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
+    "successCondition": "Ops Wave 88 (v1.50.123): Resolve mumu3:ISS-f7cd632c (blizzard hud_world_btn dropout pre-Explore padlock City HUD recognition + pre-Explore Quick-Queue FP guard + universal building_tab_furniture_active_border + shared bounded 4-action drawer dismissal escalation) with gmIDE@603039b (ESC-230), zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -242,6 +242,9 @@
       "bundled": true
     },
     "building_tab_furniture_active": {
+      "bundled": true
+    },
+    "building_tab_furniture_active_border": {
       "bundled": true
     },
     "tutorial_hand_dl": {
@@ -1687,9 +1690,9 @@
       "en"
     ],
     "anchorReadinessSummary": {
-      "totalAnchors": 548,
+      "totalAnchors": 549,
       "counts": {
-        "universal_explicit": 183,
+        "universal_explicit": 184,
         "universal_ready": 42,
         "universal_safezone_candidate": 104,
         "localized_complete": 15,
@@ -1702,9 +1705,9 @@
       "perLocaleCoverage": {
         "zh-Hans": {
           "locale": "zh-Hans",
-          "universalExplicitCount": 183,
+          "universalExplicitCount": 184,
           "localizedCoveredCount": 365,
-          "effectiveCoveredCount": 548,
+          "effectiveCoveredCount": 549,
           "missingCount": 0,
           "effectiveCoveragePct": 100,
           "spendGuardTotal": 38,
@@ -1714,11 +1717,11 @@
         },
         "en": {
           "locale": "en",
-          "universalExplicitCount": 183,
+          "universalExplicitCount": 184,
           "localizedCoveredCount": 15,
-          "effectiveCoveredCount": 198,
+          "effectiveCoveredCount": 199,
           "missingCount": 350,
-          "effectiveCoveragePct": 36.13,
+          "effectiveCoveragePct": 36.25,
           "spendGuardTotal": 38,
           "spendGuardCoveredCount": 38,
           "spendGuardMissingCount": 0,
@@ -1740,7 +1743,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797228963698,
+    "verifiedAt": 1797235389894,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1749,15 +1752,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1361818,
-      "uncompactedBytes": 2717899,
-      "savedBytes": 1356081,
-      "savedPct": 49.89,
-      "jsonPayloadBytes": 1362815,
+      "rawBytes": 1367632,
+      "uncompactedBytes": 2730166,
+      "savedBytes": 1362534,
+      "savedPct": 49.91,
+      "jsonPayloadBytes": 1368630,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 64.98,
+      "utilizationPct": 65.26,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1789,9 +1792,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261214_061957_ddf9",
-    "promotedAt": "2026-12-14T06:27:14.572Z",
+    "verifiedRunId": "mumu3_20261214_081012_c46d",
+    "promotedAt": "2026-12-14T08:16:06.687Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 87 (v1.50.122): independent 2-cycle EN live QA PASS on mumu3 (720x1280, 72 rounds, 0 issues, 0 spend / diamonds steady at 720, tutorial_hand_down 0 FP, key-back drawer escape live-verified, hud_bottom_nav_explore_padlock wilderness_locked_cooldown live-verified in both cycles, ISS-0e63f5c6 resolved)."
+    "qaNotes": "Ops Wave 88 ISS-f7cd632c (v1.50.123): 2/2 clean cycles on mumu3 EN (86 rounds, 30 actions, 0 issues, 0 spend, diamonds 720->720, Shelter 1 Lv.1->Lv.2, Power 20770->20824, 3 survivors assigned)."
   }
 }

@@ -474,8 +474,8 @@ function M.register(rt, tracker, anchors, opts)
         -- ALWAYS prioritize the real furniture Build/Upgrade/Action CTA BEFORE `tutorial_hand_dr`
         -- (which often points at the non-interactive building completion % progress bar!).
         local inFurnitureDrawer = (not (anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true })))
-            and anchors.building_tab_furniture_active
-            and r.exists("building_tab_furniture_active", { quiet = true })
+            and ((anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+                or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true })))
         if inFurnitureDrawer then
             tracker.cameraCenteredOnFurnace = false
             tracker._furnaceSheetSettleRound = nil
@@ -1285,6 +1285,7 @@ function M.register(rt, tracker, anchors, opts)
     rt.state("chapter_tasks", function(r)
         -- Wave 56.28 (ISS-2ef953d6): Immediately escape if we are on a building furniture drawer (720p speech-bubble FP!)
         if (anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true })) then
             chapterMissTicks = 0
             tracker.resetStreak()
