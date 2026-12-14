@@ -5497,7 +5497,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "upgrade_modal_no_action_yield" or reason == "guide_recovery_bounce_yield"
-                or reason == "world_returned_city" or reason == "no_action_yield" then
+                or reason == "world_returned_city" or reason == "no_action_yield"
+                or reason == "quest_tracker_unresponsive_yield" then
                 local gSec, gStreak = markEmptyBackoff("guide", 150, 300, { 300, 600, 1200 })
                 if type(r.markModuleCondition) == "function" then
                     r.markModuleCondition("guide_progression", "empty_backoff", { cooldownSec = gSec })

@@ -29,6 +29,8 @@ function M.register(rt, tracker, anchors, opts)
     local budgetRounds = tonumber(opts.budgetRounds) or 12
     local guideRounds = 0
     local centerTapTries = 0
+    local questPanSettleTicks = 0
+    local questHudStallTaps = 0
     local headerUpgradeTries = 0
     local headerUpgradeSettleTicks = 0
     local chapterMissTicks = 0
@@ -44,6 +46,8 @@ function M.register(rt, tracker, anchors, opts)
         end
         guideRounds = 0
         centerTapTries = 0
+        questPanSettleTicks = 0
+        questHudStallTaps = 0
         headerUpgradeTries = 0
         headerUpgradeSettleTicks = 0
         chapterMissTicks = 0
@@ -61,6 +65,7 @@ function M.register(rt, tracker, anchors, opts)
         tracker.worldBeastPrereqGotoTaps = 0
         tracker._guideAwaitingTransition = false
         tracker._guideCloudSettleTicks = 0
+        tracker._guideAwaitingQuestPan = false
         tracker._guideMarchRatioChecked = false
         tracker._worldSearchPanSettleTicks = 0
         tracker._lastCityOpsSettle = false
@@ -83,6 +88,8 @@ function M.register(rt, tracker, anchors, opts)
         tracker._furnSpotX = nil
         tracker._furnSpotY = nil
         tracker._furnSpotStreak = 0
+        tracker._furnLastSig = nil
+        tracker._furnTotalTaps = 0
         r.trace("guide_yield", { reason = reason, target = returnState })
         return returnState
     end
@@ -97,10 +104,74 @@ function M.register(rt, tracker, anchors, opts)
         end
     end
 
-    -- Wave 56.126 (Ops Wave 91 / mumu3 f221 R14-R19): Unified spatial furniture-spot streak across ALL 6
-    -- Furniture CTA anchors so switching anchor names on the exact same unresponsive button coordinates
-    -- (`btn_furniture_action_blue` @(591,663) -> `btn_furniture_next_blue` @(593,660) -> `btn_goto_blue` @(607,678))
-    -- NEVER resets streak or starves Priority 4b `btn_building_header_upgrade`!
+    -- Wave 56.128 (Ops Wave 93 / mumu3:ISS-c3aea351): Lightweight bottom-anchored 10-point RGB signature across the
+    -- static opaque Furniture drawer (`header % bar` + `left furniture portrait` + `stats row`), scaled proportionally
+    -- across `720x1280`, `1440x2560`, and `1440x3200`. Lets `tryFurnitureAction` distinguish real multi-level furniture
+    -- progression (Cookhouse Lv.2 requiring 8+ consecutive upgrades + `Next` switches) from truly unresponsive CTAs!
+    local function sampleFurnitureCardSignature()
+        if type(getColor) ~= "function" then
+            return nil
+        end
+        local devW, devH = 720, 1280
+        if type(getScreenSize) == "function" then
+            local sw, sh = getScreenSize()
+            if sw and sw > 0 and sh and sh > 0 then
+                devW, devH = sw, sh
+            end
+        end
+        local k = devW / 720
+        local pts = {
+            -- Header `%` progress bar (bottom-right anchored, `dyFromBottom = 746`)
+            { math.floor(devW - 165 * k + 0.5), math.floor(devH - 746 * k + 0.5) },
+            { math.floor(devW - 115 * k + 0.5), math.floor(devH - 746 * k + 0.5) },
+            { math.floor(devW - 75 * k + 0.5), math.floor(devH - 746 * k + 0.5) },
+            { math.floor(devW - 42 * k + 0.5), math.floor(devH - 746 * k + 0.5) },
+            -- Left furniture portrait card (changes on `Next` item switches)
+            { math.floor(65 * k + 0.5), math.floor(devH - 630 * k + 0.5) },
+            { math.floor(100 * k + 0.5), math.floor(devH - 610 * k + 0.5) },
+            { math.floor(130 * k + 0.5), math.floor(devH - 645 * k + 0.5) },
+            -- Top stats value row (changes on every level increment)
+            { math.floor(228 * k + 0.5), math.floor(devH - 502 * k + 0.5) },
+            { math.floor(244 * k + 0.5), math.floor(devH - 502 * k + 0.5) },
+            { math.floor(260 * k + 0.5), math.floor(devH - 502 * k + 0.5) },
+        }
+        local sig = {}
+        for i = 1, #pts do
+            local px = math.max(0, math.min(devW - 1, pts[i][1]))
+            local py = math.max(0, math.min(devH - 1, pts[i][2]))
+            sig[i] = tonumber(getColor(px, py)) or 0
+        end
+        return sig
+    end
+
+    local function countSignatureDelta(sigA, sigB)
+        if type(sigA) ~= "table" or type(sigB) ~= "table" or #sigA ~= #sigB then
+            return 0
+        end
+        local changed = 0
+        for i = 1, #sigA do
+            local c1 = sigA[i] or 0
+            local c2 = sigB[i] or 0
+            if c1 ~= c2 then
+                local r1 = bit32.band(bit32.rshift(c1, 16), 255)
+                local g1 = bit32.band(bit32.rshift(c1, 8), 255)
+                local b1 = bit32.band(c1, 255)
+                local r2 = bit32.band(bit32.rshift(c2, 16), 255)
+                local g2 = bit32.band(bit32.rshift(c2, 8), 255)
+                local b2 = bit32.band(c2, 255)
+                if (math.abs(r1 - r2) + math.abs(g1 - g2) + math.abs(b1 - b2)) >= 24 then
+                    changed = changed + 1
+                end
+            end
+        end
+        return changed
+    end
+
+    -- Wave 56.126 (Ops Wave 91 / mumu3 f221 R14-R19) + Wave 56.128 (Ops Wave 93 / mumu3:ISS-c3aea351):
+    -- Unified spatial furniture-spot streak across ALL Furniture CTA anchors (including pure-visual Tier-0
+    -- `btn_furniture_cta_blue_universal`) so switching anchor names on an unresponsive button NEVER resets streak
+    -- or starves Priority 4b `btn_building_header_upgrade`, while confirmed drawer visual progress (`not hasHeaderUpgrade`)
+    -- resets the stagnant streak (bounded at 16 total taps/visit) so multi-level upgrades finish smoothly in one visit!
     local function tryFurnitureAction(r, inFurnitureDrawer)
         local hasHeaderUpgrade = inFurnitureDrawer
             and ((anchors.btn_building_header_upgrade_universal
@@ -109,6 +180,21 @@ function M.register(rt, tracker, anchors, opts)
                     and r.exists("btn_building_header_upgrade", { quiet = true })))
             or false
         local unifiedCap = hasHeaderUpgrade and 3 or 4
+        local curSig = inFurnitureDrawer and sampleFurnitureCardSignature() or nil
+        if inFurnitureDrawer and not hasHeaderUpgrade and curSig and tracker._furnLastSig
+            and (tracker._furnTotalTaps or 0) > 0 and (tracker._furnTotalTaps or 0) < 16 then
+            local diffCount = countSignatureDelta(curSig, tracker._furnLastSig)
+            if diffCount >= 1 then
+                tracker._furnSpotStreak = 0
+                tracker.resetStreak()
+                tracker._guideBuildProgressInVisit = true
+                tracker._furnLastSig = curSig
+                r.trace("guide_furniture_progress_detected", {
+                    changedPoints = diffCount,
+                    totalTaps = tracker._furnTotalTaps or 0,
+                })
+            end
+        end
 
         local function tryTapFurnitureSpot(name, px, py, m, anchorCap, afterMs, extraTrace)
             local spec = anchors and anchors[name]
@@ -124,7 +210,8 @@ function M.register(rt, tracker, anchors, opts)
             local sameSpatial = (tracker._furnSpotX ~= nil and tracker._furnSpotY ~= nil
                 and math.abs(tx - tracker._furnSpotX) <= tol
                 and math.abs(ty - tracker._furnSpotY) <= tol)
-            if sameSpatial and (tracker._furnSpotStreak or 0) >= unifiedCap then
+            if (sameSpatial and (tracker._furnSpotStreak or 0) >= unifiedCap)
+                or (tracker._furnTotalTaps or 0) >= 16 then
                 if tracker._furnSpotCapTracedRound ~= (tracker.totalRounds or 0) then
                     tracker._furnSpotCapTracedRound = tracker.totalRounds or 0
                     r.trace("guide_furniture_same_spot_capped", {
@@ -148,9 +235,17 @@ function M.register(rt, tracker, anchors, opts)
                 tracker._furnSpotY = ty
                 tracker._furnSpotStreak = 1
             end
+            tracker._furnTotalTaps = (tracker._furnTotalTaps or 0) + 1
+            if curSig then
+                tracker._furnLastSig = curSig
+            end
             drawerHandTapped = false
             tracker._guideAwaitingTransition = false
             tracker._guideCloudSettleTicks = 0
+            tracker._guideAwaitingQuestPan = false
+            questPanSettleTicks = 0
+            questHudStallTaps = 0
+            centerTapTries = 0
             r.resetStagnation()
             if extraTrace then
                 r.trace(extraTrace.event, extraTrace.fields)
@@ -159,30 +254,43 @@ function M.register(rt, tracker, anchors, opts)
             return true
         end
 
+        local noSpendModalOverlay = not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            and not (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            and not (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            and not (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+            and not (anchors.modal_hire_builder_queue and r.exists("modal_hire_builder_queue", { quiet = true }))
+
+        if inFurnitureDrawer and anchors.btn_furniture_cta_blue_universal and noSpendModalOverlay then
+            local px, py, m = r.find("btn_furniture_cta_blue_universal", { quiet = true })
+            if px and tryTapFurnitureSpot("btn_furniture_cta_blue_universal", px, py, m, 5, delay + 750) then
+                return true
+            end
+        end
+
         local px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
-        if px and tryTapFurnitureSpot("btn_furniture_upgrade_blue", px, py, m, 5, delay + 250) then
+        if px and tryTapFurnitureSpot("btn_furniture_upgrade_blue", px, py, m, 5, delay + 750) then
             return true
         end
 
         px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
-        if px and tryTapFurnitureSpot("btn_furniture_build_blue", px, py, m, 5, delay + 250) then
+        if px and tryTapFurnitureSpot("btn_furniture_build_blue", px, py, m, 5, delay + 750) then
             return true
         end
 
         if inFurnitureDrawer and anchors.btn_furniture_build_blue_720p then
             px, py, m = r.find("btn_furniture_build_blue_720p", { quiet = true })
-            if px and tryTapFurnitureSpot("btn_furniture_build_blue_720p", px, py, m, 5, delay + 250) then
+            if px and tryTapFurnitureSpot("btn_furniture_build_blue_720p", px, py, m, 5, delay + 750) then
                 return true
             end
         end
 
         px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
-        if px and tryTapFurnitureSpot("btn_furniture_action_blue", px, py, m, 4, delay + 200) then
+        if px and tryTapFurnitureSpot("btn_furniture_action_blue", px, py, m, 4, delay + 750) then
             return true
         end
 
         px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
-        if px and tryTapFurnitureSpot("btn_furniture_next_blue", px, py, m, 3, delay + 150) then
+        if px and tryTapFurnitureSpot("btn_furniture_next_blue", px, py, m, 3, delay + 350) then
             return true
         end
 
@@ -191,12 +299,7 @@ function M.register(rt, tracker, anchors, opts)
         -- when cross-locale Furniture CTAs (`Next` / `Upgrade` / `Build` / prerequisite `Go`) miss zh-Hans glyph
         -- `btn_furniture_*` anchors, `btn_goto_blue` matches the right-hand blue Furniture CTA slot (`byBottom in [950, 1350]`,
         -- e.g. `(608,705)` @ 720p -> taps `(607,678)`). Strictly bounded (unified spatial cap, 0 `if locale ==` branches!).
-        if inFurnitureDrawer and anchors.btn_goto_blue
-            and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
-            and not (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
-            and not (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
-            and not (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
-            and not (anchors.modal_hire_builder_queue and r.exists("modal_hire_builder_queue", { quiet = true })) then
+        if inFurnitureDrawer and anchors.btn_goto_blue and noSpendModalOverlay then
             px, py, m = r.find("btn_goto_blue", { quiet = true })
             if px then
                 local sy = (m and m.scaleY and m.scaleY > 0) and m.scaleY or (select(2, r.getScale()) or 1.0)
@@ -204,7 +307,7 @@ function M.register(rt, tracker, anchors, opts)
                 if type(getScreenSize) == "function" then _, devH = getScreenSize() end
                 local byBottom = (devH and devH > 0) and ((devH - py) / sy) or (3200 - (py / sy))
                 if byBottom >= 950 and byBottom <= 1350 then
-                    if tryTapFurnitureSpot("btn_goto_blue", px, py, m, 4, delay + 350, {
+                    if tryTapFurnitureSpot("btn_goto_blue", px, py, m, 4, delay + 750, {
                         event = "guide_furniture_goto_cta",
                         fields = {
                             anchor = "btn_goto_blue",
@@ -592,6 +695,10 @@ function M.register(rt, tracker, anchors, opts)
             tracker._furnaceSheetSettleRound = nil
             tracker._guideAwaitingTransition = false
             tracker._guideCloudSettleTicks = 0
+            tracker._guideAwaitingQuestPan = false
+            questPanSettleTicks = 0
+            questHudStallTaps = 0
+            centerTapTries = 0
             if tryFurnitureAction(r, true) then
                 consecutiveRecoveryBounces = 0
                 return
@@ -601,6 +708,8 @@ function M.register(rt, tracker, anchors, opts)
             tracker._furnSpotX = nil
             tracker._furnSpotY = nil
             tracker._furnSpotStreak = 0
+            tracker._furnLastSig = nil
+            tracker._furnTotalTaps = 0
         end
 
         -- Priority 1: Forced tutorial pointers (`dl` / `ul` / `dr` / `down`)
@@ -624,6 +733,12 @@ function M.register(rt, tracker, anchors, opts)
             local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - (ty / safeSy))
             return bx < 260 and byBottom < 260
         end
+        local function clearQuestPanState()
+            tracker._guideAwaitingQuestPan = false
+            questPanSettleTicks = 0
+            questHudStallTaps = 0
+            centerTapTries = 0
+        end
         local px, py, m = nil, nil, nil
         if not onRegularEvents then
             px, py, m = r.find("tutorial_hand_dl", { quiet = true })
@@ -631,6 +746,7 @@ function M.register(rt, tracker, anchors, opts)
                 if not (tracker.isSameSpot("tutorial_hand_dl", px, py) and tracker.streak >= 4) then
                     tracker._guideAwaitingTransition = false
                     tracker._guideCloudSettleTicks = 0
+                    clearQuestPanState()
                     if onWorldMapNow then
                         tracker._guideAwaitingWorldCard = true
                         tracker._guideWorldSettleTicks = 0
@@ -646,6 +762,7 @@ function M.register(rt, tracker, anchors, opts)
                     and not (tracker.isSameSpot("tutorial_hand_ul", px, py) and tracker.streak >= 4) then
                     tracker._guideAwaitingTransition = false
                     tracker._guideCloudSettleTicks = 0
+                    clearQuestPanState()
                     if onWorldMapNow then
                         tracker._guideAwaitingWorldCard = true
                         tracker._guideWorldSettleTicks = 0
@@ -674,6 +791,7 @@ function M.register(rt, tracker, anchors, opts)
                     if inFurnitureDrawer then
                         drawerHandTapped = true
                     end
+                    clearQuestPanState()
                     tracker.tapMatch(r, anchors, "tutorial_hand_dr", px, py, m, delay + 250)
                     return
                 end
@@ -686,6 +804,7 @@ function M.register(rt, tracker, anchors, opts)
                     if not (tracker.isSameSpot("tutorial_hand_down", px, py) and tracker.streak >= 4) then
                         tracker._guideAwaitingTransition = false
                         tracker._guideCloudSettleTicks = 0
+                        clearQuestPanState()
                         if onWorldMapNow then
                             tracker._guideAwaitingWorldCard = true
                             tracker._guideWorldSettleTicks = 0
@@ -717,6 +836,7 @@ function M.register(rt, tracker, anchors, opts)
                         local byBottom = (devH and devH > 0) and ((devH - ty) / safeSy) or (3200 - byTop)
                         local inPaidRail = (bx > 1050 and byBottom < 520) or (bx > 1140 and byTop < topRightMaxY)
                         if not inPaidRail and not (tracker.isSameSpot(handName, px, py) and tracker.streak >= 4) then
+                            clearQuestPanState()
                             tracker.tapMatch(r, anchors, handName, px, py, m, delay + 250)
                             return
                         end
@@ -1285,59 +1405,133 @@ function M.register(rt, tracker, anchors, opts)
         tracker._furnaceSheetSettleRound = nil
 
         -- Priority 7: Bottom-left quest tracker (scroll icon preferred; blue banner fallback)
-        -- If tapping `quest_scroll_icon` 2+ times on City HUD centered a building without opening its drawer
-        -- (e.g. `伐木场 Lv.2` on MuMu #0), tap the screen-center building to open its drawer!
+        -- Wave 56.128 (Ops Wave 93 / mumu3:ISS-c3aea351):
+        -- 1. When NOT on City HUD (`not hasWorldBtn`), reset City-HUD quest pan/stall counters cleanly.
+        -- 2. After the 1st tap on `quest_scroll_icon` / `quest_tracker_banner` on City HUD, absorb up to 2 quiet
+        --    camera-pan/drawer-open settle ticks (`guide_quest_pan_settle`, `850ms` each, exempt from `guideRounds`)
+        --    so slow 720p emulators finish opening Cookhouse/building drawers on Tap 1 with ZERO repeat spam or
+        --    premature `guide_centered_building` snow taps!
+        -- 3. If still on City HUD after pan-settle + 2nd quest tap, probe centered building: Attempt 1 `(720, 1450)`
+        --    (classic Sawmill/Barracks/Furnace center, preserving Wave 61/65 100%) and Attempt 2 `(720, 1060)`
+        --    (zoomed-in upper-half Cookhouse `(360, 370)` @ 720p), then cleanly yield `quest_tracker_unresponsive_yield`
+        --    BEFORE `gmRuntime` `stagnantWarnActions = 4` can fire `MID_CYCLE_STAGNATION`!
+        if not hasWorldBtn then
+            tracker._guideAwaitingQuestPan = false
+            questPanSettleTicks = 0
+            questHudStallTaps = 0
+            centerTapTries = 0
+        end
         px, py, m = r.find("quest_scroll_icon", { quiet = true })
         if px then
-            if tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 2
-                and centerTapTries < 3
-                and anchors.hud_world_btn and r.exists("hud_world_btn", { quiet = true }) then
+            if hasWorldBtn and tracker._guideAwaitingQuestPan and questPanSettleTicks < 2 then
+                questPanSettleTicks = questPanSettleTicks + 1
+                if returnState and guideRounds > 0 then
+                    guideRounds = guideRounds - 1
+                end
+                r.heartbeat("guide_quest_pan_settle")
+                r.sleep(850)
+                return
+            end
+            tracker._guideAwaitingQuestPan = false
+
+            if hasWorldBtn and centerTapTries >= 2 and questHudStallTaps >= 4 then
+                r.trace("guide_quest_unresponsive_yield", {
+                    stallTaps = questHudStallTaps,
+                    centerTaps = centerTapTries,
+                })
+                r.resetStagnation()
+                if returnState then
+                    return maybeYield(r, "quest_tracker_unresponsive_yield")
+                end
+                questHudStallTaps = 0
+                centerTapTries = 0
+                return
+            end
+
+            local shouldTryCenteredTap = hasWorldBtn and (
+                (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 2 and centerTapTries == 0)
+                or (centerTapTries == 1 and questHudStallTaps >= 3)
+            )
+            if shouldTryCenteredTap then
                 centerTapTries = centerTapTries + 1
+                questHudStallTaps = questHudStallTaps + 1
+                local targetY = (centerTapTries == 1) and 1450 or 1060
                 tracker.cameraCenteredOnFurnace = false
                 tracker._guideAwaitingTransition = false
                 tracker._guideCloudSettleTicks = 0
+                tracker._guideAwaitingQuestPan = false
                 tracker._guideAwaitingWorldCard = false
                 tracker._guideWorldSettleTicks = 0
-                r.trace("guide_centered_building_tap", { streak = tracker.streak, attempt = centerTapTries })
+                r.trace("guide_centered_building_tap", {
+                    streak = tracker.streak,
+                    attempt = centerTapTries,
+                    y = targetY,
+                })
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
-                r.tap(720, 1450, {
+                r.tap(720, targetY, {
                     attach = "center",
                     label = "guide_centered_building",
-                    afterMs = delay + 450,
+                    afterMs = delay + 750,
                 })
                 return
             end
             if not (tracker.isSameSpot("quest_scroll_icon", px, py) and tracker.streak >= 4) then
+                local isFirstQuestTap = not tracker.isSameSpot("quest_scroll_icon", px, py)
                 tracker.cameraCenteredOnFurnace = false
                 tracker._guideAwaitingWorldCard = true
                 tracker._guideWorldSettleTicks = 0
                 tracker._guideAwaitingTransition = true
                 tracker._guideCloudSettleTicks = 0
+                tracker._guideAwaitingQuestPan = (isFirstQuestTap and hasWorldBtn) and true or false
+                if isFirstQuestTap then
+                    questPanSettleTicks = 0
+                end
+                if hasWorldBtn then
+                    questHudStallTaps = questHudStallTaps + 1
+                end
                 tracker._guideMarchRatioChecked = false
                 tracker._worldSearchPanSettleTicks = 0
                 tracker._guideWorldMarchSent = false
                 tracker.worldMarchDispatched = false
                 tracker.pendingWorldBeastHunt = false
-                tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 450)
+                tracker.tapMatch(r, anchors, "quest_scroll_icon", px, py, m, delay + 950)
                 return
             end
         end
 
         px, py, m = r.find("quest_tracker_banner", { quiet = true })
         if px then
+            if hasWorldBtn and tracker._guideAwaitingQuestPan and questPanSettleTicks < 2 then
+                questPanSettleTicks = questPanSettleTicks + 1
+                if returnState and guideRounds > 0 then
+                    guideRounds = guideRounds - 1
+                end
+                r.heartbeat("guide_quest_pan_settle")
+                r.sleep(850)
+                return
+            end
+            tracker._guideAwaitingQuestPan = false
             if not (tracker.isSameSpot("quest_tracker_banner", px, py) and tracker.streak >= 3) then
+                local isFirstBannerTap = not tracker.isSameSpot("quest_tracker_banner", px, py)
                 tracker.cameraCenteredOnFurnace = false
                 tracker._guideAwaitingWorldCard = true
                 tracker._guideWorldSettleTicks = 0
                 tracker._guideAwaitingTransition = true
                 tracker._guideCloudSettleTicks = 0
+                tracker._guideAwaitingQuestPan = (isFirstBannerTap and hasWorldBtn) and true or false
+                if isFirstBannerTap then
+                    questPanSettleTicks = 0
+                end
+                if hasWorldBtn then
+                    questHudStallTaps = questHudStallTaps + 1
+                end
                 tracker._guideMarchRatioChecked = false
                 tracker._worldSearchPanSettleTicks = 0
                 tracker._guideWorldMarchSent = false
                 tracker.worldMarchDispatched = false
                 tracker.pendingWorldBeastHunt = false
-                tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 450)
+                tracker.tapMatch(r, anchors, "quest_tracker_banner", px, py, m, delay + 950)
                 return
             end
         end

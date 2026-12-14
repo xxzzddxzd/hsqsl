@@ -1116,6 +1116,26 @@ M.GUIDE = {
         attach = "bottom_right",
         localeScope = "universal",
     },
+    -- Wave 56.128 (Ops Wave 93 / mumu3:ISS-c3aea351): Pure-visual Tier-0 `universal` top-left corner of the bright-blue
+    -- right-hand Furniture CTA button (`Upgrade` / `Build` / `Next` / `升级` / `建造` / `下一个` — `0x50A5FC`/`0x4FA5FC`
+    -- interior + `0x9AE5FF` cyan top bevel + `0xC4D6F8` drawer surround; ZERO text glyph or resource icon pixels!).
+    -- Extracted via `anchor_extract` from live EN Cookhouse Lv.2/Lv.3 drawers + Shelter Washbasin/Desk drawers with grey
+    -- disabled Cookhouse Lv.1 100% button & 1440x3200 speedup modals as negatives; Tier-2 full-corpus lock across 179 PNGs
+    -- (`720x1280`/`1440x2560`/`1440x3200`, `zh-Hans`+`en`): 6/6 TP (score=1.00), 0/173 FP (0.00% FP). Strictly gated on
+    -- `inFurnitureDrawer` & zero-spend modal exclusions.
+    btn_furniture_cta_blue_universal = {
+        mainColor = "0x4FA5FC",
+        offsets = "-21|-15|0xC4D6F8,5|-15|0x99E7FF,21|15|0x4FA5FC,21|-4|0x4FA5FC,-5|15|0x4DA4FC,-5|-11|0x5AA9FA,11|8|0x4FA5FC",
+        region = { 492, 610, 582, 684 },
+        similarity = 91,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 73, 21 },
+        capture = { 720, 1280 },
+        attach = "bottom_right",
+        localeScope = "universal",
+    },
     btn_furniture_upgrade_blue = {
         mainColor = "0x4EA8FD",
         offsets = "38|30|0x0D0F12,-39|30|0xFEFEFE,19|-15|0x2A5684,19|8|0xA3A3A4,-20|-15|0x3F86CF,-77|-22|0x4FA5FC",

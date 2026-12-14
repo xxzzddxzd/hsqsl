@@ -906,9 +906,15 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- 3. Furnace / Building Prerequisite unmet (`需要条件 -> 前往`): jump straight to required building!
     -- Wave 56.121 (ISS-ad5b161c): Exclude Furnace drawer (`furnace_drawer_energy_gauge`) where `btn_prereq_goto_blue`
     -- can false-match the right edge of the Furnace `Upgrade` button, ensuring Step 4 fires `city_ops_furnace_upgrade_open`!
+    -- Wave 56.128 (Ops Wave 93 / mumu3:ISS-c3aea351): Also exclude Building Furniture Drawers (`inFurnitureDrawer`),
+    -- where `btn_prereq_goto_blue` false-matches the right-hand Furniture CTA button after `tryFurnitureAction` caps!
     local onFurnaceDrawerGauge = anchors.furnace_drawer_energy_gauge
         and r.exists("furnace_drawer_energy_gauge", { quiet = true }) or false
-    if not onFurnaceDrawerGauge then
+    local inFurnitureDrawer = (not onFurnaceDrawerGauge)
+        and ((anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
+            or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
+            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true })))
+    if not onFurnaceDrawerGauge and not inFurnitureDrawer then
         for _, prereqAnchor in ipairs({ "btn_prereq_goto_blue", "btn_prereq_goto_blue_720p", "btn_prereq_goto_blue_left" }) do
             if anchors[prereqAnchor] then
                 local px, py, m = r.find(prereqAnchor, { quiet = true })
@@ -932,10 +938,6 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
     -- and prioritize universal `furnace_drawer_energy_gauge` (dead-center `Upgrade` tap at (620,720) @720p / (1238,2080)
     -- @20:9, immune to `tutorial_hand_dr` occlusion & `btn_furnace_drawer_upgrade` -16px Y-offset miss; gated on
     -- `not hasActiveConstructionMarker`) ahead of legacy `btn_furnace_drawer_upgrade` / `_left`!
-    local inFurnitureDrawer = (not onFurnaceDrawerGauge)
-        and ((anchors.building_tab_furniture_active and r.exists("building_tab_furniture_active", { quiet = true }))
-            or (anchors.building_tab_furniture_active_border and r.exists("building_tab_furniture_active_border", { quiet = true }))
-            or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true })))
     local furnaceSheetSettling = tonumber(tracker._furnaceSheetSettleRound) ~= nil
         and (tracker.totalRounds or 0) <= (tonumber(tracker._furnaceSheetSettleRound) + 1)
     if not inFurnitureDrawer and not furnaceSheetSettling then

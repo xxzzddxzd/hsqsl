@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.127",
-  "previousVersion": "1.50.126",
-  "verifiedRunId": "mumu3_20261214_130539_4aef",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 92 independent L2 QA PASS on mumu3 (720x1280 en, v1.50.127 candidate, 3 clean cycles across 963c+4aef, 0 issues, 0 spend, Diamonds 800->800, speedupsUsed=0): btn_building_header_upgrade_universal fired on Cookhouse Lv.1 drawer -> Cookhouse Lv.1->Lv.2 (+90 Power 20995->21085, Quest 1/3->2/3); guide_empty_visit_backoff strictly bounded <=240s & construction_busy clamped <=300s.",
-  "promotedAt": "2026-12-14T13:09:44.336Z",
+  "promotedVersion": "1.50.128",
+  "previousVersion": "1.50.127",
+  "verifiedRunId": "mumu3_20261214_135934_e18b",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 93 v1.50.128 independent 4-cycle live EN QA on mumu3 (runs 17dd+e18b, 0 issues, 0 spend, diamonds 800->800, Cookhouse Lv.2->Lv.3 + Power 21085->21220, ISS-c3aea351 resolved)",
+  "promotedAt": "2026-12-14T14:06:01.934Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.108",
-      "previousVersion": "1.50.107",
-      "verifiedRunId": "mumu2_20261210_050121_3f18",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 73 v1.50.108 cross-res independent L2 QA PASS: mumu2 720p (mumu2_20261210_050121_3f18 + 050714_7e46/051015_8744/051251_61f0/051517_d365, 6 cycles, 0T/0E/0 issues, 19584->19584) & mumu1 16:9 (mumu1_20261210_052048_445b, 2 cycles SUCC_EXIT, 0T/0E/0 issues, 15721->15721), 0 spend",
-      "promotedAt": "2026-12-10T05:25:29.468Z"
-    },
     {
       "action": "promote",
       "version": "1.50.109",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 92 independent L2 QA PASS on mumu3 (720x1280 en, v1.50.127 candidate, 3 clean cycles across 963c+4aef, 0 issues, 0 spend, Diamonds 800->800, speedupsUsed=0): btn_building_header_upgrade_universal fired on Cookhouse Lv.1 drawer -> Cookhouse Lv.1->Lv.2 (+90 Power 20995->21085, Quest 1/3->2/3); guide_empty_visit_backoff strictly bounded <=240s & construction_busy clamped <=300s.",
       "promotedAt": "2026-12-14T13:09:44.336Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.128",
+      "previousVersion": "1.50.127",
+      "verifiedRunId": "mumu3_20261214_135934_e18b",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 93 v1.50.128 independent 4-cycle live EN QA on mumu3 (runs 17dd+e18b, 0 issues, 0 spend, diamonds 800->800, Cookhouse Lv.2->Lv.3 + Power 21085->21220, ISS-c3aea351 resolved)",
+      "promotedAt": "2026-12-14T14:06:01.934Z"
     }
   ]
 }
