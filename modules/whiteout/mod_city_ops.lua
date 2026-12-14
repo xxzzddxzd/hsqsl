@@ -4590,11 +4590,11 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         st.exitReason = nil
     end
 
-    local function resolvePanelScale(r, m)
-        local ms = m and tonumber(m.scaleX)
-        if ms and ms > 0 then
-            return ms
-        end
+    -- Wave 56.134 (Ops Wave 99 / mumu3:ISS-10511fac): Always resolve true 1440-base screen scale (`0.5` @ 720p,
+    -- `1.0` @ 1440x2560 / 1440x3200) via `r.getScale()` rather than anchor-capture-dependent `m.scaleX` (which is `1.0`
+    -- on 720p and `2.0` on 1440p for `capture={720,1280}` anchors like `modal_survivor_arrive_banner` &
+    -- `survivors_panel_details_marker`!).
+    local function resolvePanelScale(r)
         local sx = select(1, r.getScale())
         return (tonumber(sx) and sx > 0) and sx or 1.0
     end
@@ -4626,7 +4626,7 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         r.succeed(finalReason)
     end
 
-    local function tapWelcomeAccept(r, by, bm)
+    local function tapWelcomeAccept(r, by)
         if anchors.btn_welcome_survivors_blue
             and r.tapAnchor("btn_welcome_survivors_blue", { quiet = true, afterMs = delay + 750 }) then
             return "btn_welcome_survivors_blue"
@@ -4636,10 +4636,10 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return "btn_welcome_survivors_blue_720p"
         end
         -- Strictly gated on unique `modal_survivor_arrive_banner` (`guide_bg_010_001`, 0 spend-panel collision!):
-        -- exact center of `欢迎新成员` (`BtnAccept` center `y=1075` @ 720p / `2149` @ 16:9 / `2469` @ 20:9 vs banner
-        -- `by=302` @ 720p -> `dy = +1546 * s`).
-        local s = resolvePanelScale(r, bm)
-        r.tap(math.floor(720 * s + 0.5), math.floor(by + 1546 * s + 0.5), {
+        -- exact center of `欢迎新成员` / `Welcome in` (`BtnAccept` center `y=1074` @ 720p / `2148` @ 16:9 / `2468` @ 20:9
+        -- vs universal opaque banner `by=317` @ 720p / `634` @ 16:9 / `954` @ 20:9 -> `dy = +1514 * s`).
+        local s = resolvePanelScale(r)
+        r.tap(math.floor(720 * s + 0.5), math.floor(by + 1514 * s + 0.5), {
             raw = true,
             label = "survivors_arrival_accept_blue",
             afterMs = delay + 750,
@@ -4719,15 +4719,15 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
     -- (NEVER reset while banner persists!), absorbs 1 settle tick after initial tap, retries `欢迎新成员` up to 2x
     -- without double-counting `summary.survivorsAssigned`/`survivors_arrival_accepted`, and exits cleanly to `sExit`!
     rt.state(sArrive, function(r)
-        local bx, by, bm = nil, nil, nil
+        local bx, by = nil, nil
         if anchors.modal_survivor_arrive_banner then
-            bx, by, bm = r.find("modal_survivor_arrive_banner", { quiet = true })
+            bx, by = r.find("modal_survivor_arrive_banner", { quiet = true })
         end
         if bx then
             st.arriveWaitTicks = 0
             st.arriveModalTicks = st.arriveModalTicks + 1
             if not st.arriveAcceptTapped then
-                local tapSource = tapWelcomeAccept(r, by, bm)
+                local tapSource = tapWelcomeAccept(r, by)
                 st.arriveAcceptTapped = true
                 st.acceptedArrival = true
                 st.arriveAcceptRetries = 0
@@ -4750,9 +4750,9 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                 return
             end
 
-            -- Swallowed entrance tap: retry tapping `欢迎新成员` up to 2x (3 total taps) without double-counting!
+            -- Swallowed entrance tap: retry tapping `欢迎新成员` / `Welcome in` up to 2x (3 total taps) without double-counting!
             if st.arriveAcceptRetries < 2 and st.arriveModalTicks < 5 then
-                local tapSource = tapWelcomeAccept(r, by, bm)
+                local tapSource = tapWelcomeAccept(r, by)
                 st.arriveAcceptRetries = st.arriveAcceptRetries + 1
                 r.resetStagnation()
                 r.trace("survivors_arrival_accept_retry", {
@@ -4802,14 +4802,16 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return finishFlow(r, "survivors_arrival_accepted", true)
         end
 
+        -- Wave 56.134 (Ops Wave 99 / mumu3:ISS-10511fac): Slow-720p camera pan to city gate takes ~3-4 ticks +
+        -- modal fade-in ~1 tick; allow up to 8 ticks (`500ms` sleep) so slow devices never time out mid-pan.
         st.arriveWaitTicks = st.arriveWaitTicks + 1
         r.heartbeat("survivors_arrive_wait")
-        if st.arriveWaitTicks >= 6 then
+        if st.arriveWaitTicks >= 8 then
             st.exitReason = st.acceptedArrival and "survivors_arrival_accepted" or "survivors_arrive_timeout"
             st.exitTicks = 0
             return sExit
         end
-        r.sleep(450)
+        r.sleep(500)
     end)
 
     rt.state(sAssign, function(r)
@@ -4887,7 +4889,7 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
         end
         st.waitTicks = 0
         st.assignRounds = st.assignRounds + 1
-        local s = resolvePanelScale(r, m)
+        local s = resolvePanelScale(r)
 
         if st.assignRounds > MAX_SURVIVOR_ASSIGN_ROUNDS or st.assignTaps >= MAX_SURVIVOR_ASSIGN_TAPS then
             if st.assignTaps > 0 then
@@ -5032,12 +5034,12 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return finishFlow(r, st.exitReason or "survivors_complete", st.assignTaps > 0 or st.acceptedArrival)
         end
 
-        local bx, by, bm = nil, nil, nil
+        local bx = nil
         if anchors.modal_survivor_arrive_banner then
-            bx, by, bm = r.find("modal_survivor_arrive_banner", { quiet = true })
+            bx = r.find("modal_survivor_arrive_banner", { quiet = true })
         end
         if bx then
-            local s = resolvePanelScale(r, bm)
+            local s = resolvePanelScale(r)
             st.exitTicks = st.exitTicks + 1
             if st.exitTicks >= 6 then
                 return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
@@ -5054,12 +5056,12 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return
         end
 
-        local mx, my, m = nil, nil, nil
+        local mx = nil
         if anchors.survivors_panel_overview_marker then
-            mx, my, m = r.find("survivors_panel_overview_marker", { quiet = true })
+            mx = r.find("survivors_panel_overview_marker", { quiet = true })
         end
         if not mx and anchors.survivors_panel_details_marker then
-            mx, my, m = r.find("survivors_panel_details_marker", { quiet = true })
+            mx = r.find("survivors_panel_details_marker", { quiet = true })
         end
         if mx then
             if st.exitHandTries < 2
@@ -5068,7 +5070,7 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
                 r.resetStagnation()
                 return
             end
-            local s = resolvePanelScale(r, m)
+            local s = resolvePanelScale(r)
             st.exitTicks = st.exitTicks + 1
             if st.exitTicks >= 6 then
                 return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
@@ -5094,13 +5096,16 @@ function M.registerSurvivorsFlow(rt, tracker, anchors, opts)
             return
         end
 
+        -- Wave 56.134 (Ops Wave 99): Space unknown-screen `key:back` by 2 full settle ticks (`tick==2` & `tick==5`,
+        -- `afterMs=delay+900`) matching Wave 98's 2-tick `key:back` settle so slow 720p modal dismissals never
+        -- overshoot onto City HUD and pop up `Quit game?`.
         st.exitTicks = st.exitTicks + 1
-        if st.exitTicks >= 6 then
+        if st.exitTicks >= 7 then
             return finishFlow(r, st.exitReason or "survivors_exit_timeout", st.assignTaps > 0 or st.acceptedArrival)
         end
-        if st.exitTicks == 2 or st.exitTicks == 4 then
+        if st.exitTicks == 2 or st.exitTicks == 5 then
             r.trace("survivors_exit_unknown_back", { tick = st.exitTicks })
-            r.key("back", { afterMs = delay + 550 })
+            r.key("back", { afterMs = delay + 900 })
             return
         end
         r.sleep(400)

@@ -918,7 +918,11 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- ISS-9e170137 + ISS-ab975f71 + Wave 56.126 (mumu3 f221) guard: march queue modals ONLY appear on World Map,
         -- NEVER on pre-Explore padlocked accounts, City HUD, City drawers/modals (`hud_temp_badge`, furniture drawer,
         -- survivors panel), City-only states (`loop_survivors_assign`, etc.), forced tutorial hands, or Endless Trial popups!
-        local curStateName = type(r.getState) == "function" and tostring(r.getState() or "") or ""
+        -- Wave 56.134 (Ops Wave 99): gmRuntime v2.6.0 stores active state in `r._currentState` (no `r.getState()`
+        -- accessor), so fall back cleanly to `r._currentState` so `isCityOnlyStateName`, `inProfileOrRankState`,
+        -- and `welcome_modal_interrupt` state-defer guards see the real active state name!
+        local curStateName = (type(r.getState) == "function" and tostring(r.getState() or ""))
+            or tostring(r._currentState or "")
         local onCityOrTutorial = (tracker and tracker.preExploreEarlyGame == true)
             or isCityOnlyStateName(curStateName)
             or (opts.anchors and (
@@ -1174,12 +1178,23 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             tracker.dialogueStreak = 0
             return true
         end
-        -- Wave 55.1 / 56.36 (ISS-5d466209): When `modal_survivor_arrive_banner` is visible, defer cleanly to
-        -- `registerSurvivorsFlow` (`sArrive`) so full Wave 10.27 `survivors` telemetry & immediate worker staffing run!
+        -- Wave 55.1 / 56.36 (ISS-5d466209) + Wave 56.134 (Ops Wave 99 / mumu3:ISS-10511fac):
+        -- `modal_survivor_arrive_banner` and `btn_welcome_survivors_blue`/`_720p` are pure-visual Tier-0 `universal`
+        -- anchors across zh-Hans & en!
+        --   1) Inside `autoloop_hub` or `registerSurvivorsFlow` (`*survivors*`), defer cleanly to `sArrive` so full
+        --      Wave 10.27 `survivors` telemetry & immediate worker staffing run!
+        --   2) Outside `autoloop_hub` / `*survivors*` (spontaneous arrival popup mid-guide/other flow), STRICTLY gate
+        --      `welcome_modal_interrupt` on unique `modal_survivor_arrive_banner` (`guide_bg_010_001`, 0 spend-panel
+        --      collision; note it sets `inSubscreen=true` above to suppress generic confirm/exit handlers) so a
+        --      text-free safe-zone blue button can NEVER false-tap any unrelated modal!
         local onSurvivorArriveModal = opts.anchors and opts.anchors.modal_survivor_arrive_banner
             and r.exists("modal_survivor_arrive_banner", { quiet = true })
-        if not inSubscreen and not onHeroDetail and not onBuildingSheet and not onSurvivorArriveModal
-            and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }) then
+        if onSurvivorArriveModal
+            and curStateName ~= "autoloop_hub"
+            and string.find(curStateName, "survivors", 1, true) == nil
+            and not onHeroDetail
+            and ((opts.anchors.btn_welcome_survivors_blue and r.tapAnchor("btn_welcome_survivors_blue", { afterMs = delay + 250 }))
+                or (opts.anchors.btn_welcome_survivors_blue_720p and r.tapAnchor("btn_welcome_survivors_blue_720p", { afterMs = delay + 250 }))) then
             tracker.survivorsJustAccepted = true
             tracker.lastInterruptActionRound = tracker.totalRounds or 0
             r.trace("survivor_accepted", { source = "welcome_modal_interrupt" })

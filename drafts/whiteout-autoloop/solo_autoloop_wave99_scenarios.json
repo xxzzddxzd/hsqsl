@@ -1,0 +1,453 @@
+{
+  "moduleId": "autoloop_wave99",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "hud_diamond_plus_top_right_720p",
+      "panel": "ui_panel_city_hud",
+      "rect": [676, 0, 720, 62],
+      "states": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_arrive", "loop_survivors_assign", "loop_survivors_exit", "follow_guide"],
+      "reason": "P0 top-right diamond + Top-Up Center button"
+    },
+    {
+      "name": "city_hud_first_topup_right_rail_720p",
+      "panel": "ui_panel_main_mainframepanel",
+      "rect": [630, 395, 705, 495],
+      "states": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_arrive", "loop_survivors_assign", "loop_survivors_exit"],
+      "reason": "P0 City HUD right-rail First Purchase paid icon"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave99_t1_slow_720p_pan_4ticks_universal_banner_and_cta_accept_chains_assign",
+      "description": "Ops Wave 99 zh-Hans 720x1280: Priority 1b1 survivors_arrival taps signal_hud_survivor_arrive_card -> absorbs 4 ticks of slow-720p camera pan (proving expanded 8-tick arriveWaitTicks budget) -> universal opaque modal_survivor_arrive_banner @(357,317) + universal top-rim btn_welcome_survivors_blue @(356,1044) match -> taps (356,1073) emitting survivor_accepted & survivors_arrival_accepted(source='btn_welcome_survivors_blue') -> returns to City HUD emitting hud_survivor_arrive_cleared -> chains directly into signal_hud_survivor_vacant -> assigns worker -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave99",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "maxIdleRounds": 14,
+          "allowSurvivors": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowArena": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "survivors_intro_dismissed": 1
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 6,
+      "expectContainsState": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_arrive", "loop_survivors_assign", "loop_survivors_exit"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        "hud_survivor_arrive_card",
+        { "event": "heartbeat", "reason": "survivors_arrive_wait" },
+        "survivor_accepted",
+        "survivors_arrival_accepted",
+        "hud_survivor_arrive_cleared",
+        "hud_survivor_vacant_alert",
+        "survivors_assign_blue_plus_tap",
+        "hud_survivor_full_verified"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "survivors_arrival_accepted", "field": "source", "equals": "btn_welcome_survivors_blue" },
+        { "event": "survivor_accepted", "field": "source", "equals": "btn_welcome_survivors_blue" }
+      ],
+      "expectForbiddenTrace": [
+        { "event": "survivors_empty_visit_backoff" },
+        { "event": "survivors_exit_unknown_back" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x1C7ACD", "offsets": "-127|150|0x91573C,-101|0|0xE2E5E9,51|150|0x31435D,51|75|0xD8A463,-25|75|0x8FA0BC,-152|75|0x727989,-76|75|0x411D1D,-50|150|0xAFB5C2", "x": 97, "y": 268 },
+            { "mainColor": "0xFF1E1F", "offsets": "24|34|0x3A577D,-24|34|0x2A4263,0|-21|0xF61B1B,-8|-7|0xFF1E1F,8|-7|0xFF1E1F,0|-7|0xFF1E1F,0|-14|0xFF1E1F", "x": 372, "y": 17 }
+          ]
+        },
+        {
+          "advanceAfterTicks": 4,
+          "advanceAfterTaps": 99,
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x94ACC3", "offsets": "-135|-45|0x3F3026,135|45|0xECFAFF,-135|75|0x616772,135|-45|0xB4C3D5,-68|-45|0x7B5440,0|75|0x7795B2,-68|45|0x504950,68|-45|0x687F99", "x": 357, "y": 317 },
+            { "mainColor": "0x4FA5FC", "offsets": "-142|3|0xC4D8FA,107|3|0x4FA5FC,-71|-3|0x69B2FC,36|3|0x4FA5FC,-36|3|0x4FA5FC,71|0|0x4FA5FC,-107|0|0x4FA5FC,-71|3|0x4FA5FC", "x": 356, "y": 1044 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xFF1E1F", "offsets": "24|34|0x3A577D,-24|34|0x2A4263,0|-21|0xF61B1B,-8|-7|0xFF1E1F,8|-7|0xFF1E1F,0|-7|0xFF1E1F,0|-14|0xFF1E1F", "x": 372, "y": 17 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 },
+            { "mainColor": "0x0671E8", "offsets": "-25|-56|0xFEFFFF,-51|-8|0x4FA5FC,8|-32|0x338CF1,-25|-8|0x0F57AD,-34|-24|0x2677D3,17|0|0x1A80EE,-34|8|0x046ADB", "x": 646, "y": 650 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 }
+          ]
+        },
+        {
+          "advanceAfterTicks": 1,
+          "matches": [
+            { "mainColor": "0xD97471", "offsets": "-362|-49|0xA7BEE6,361|-49|0xA7BEE6,-181|29|0xA7BEE6,180|29|0xA7BEE6,0|29|0x863630,-91|-49|0xA7BEE6,90|-49|0xA7BEE6,271|-10|0xA7BEE6", "x": 301, "y": 510 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave99_t2_1440x2560_banner_relative_fallback_exact_scale_and_dy",
+      "description": "Ops Wave 99 cross-res 1440x2560 scale verification: Modal renders ONLY universal capture={720,1280} modal_survivor_arrive_banner @(714,634) -> proves resolvePanelScale(r) resolves true 1440-base s=1.0 (NOT m.scaleX=2.0!) and banner-relative fallback taps exact (720,2148) = (720*1.0, 634+1514*1.0) -> clears to City HUD -> SUCC_EXIT!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave99",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "maxIdleRounds": 10,
+          "allowSurvivors": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowArena": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_arrive"],
+      "expectContainsTrace": [
+        "hud_survivor_arrive_card",
+        "survivors_arrival_accepted",
+        "hud_survivor_arrive_cleared"
+      ],
+      "expectTraceFieldEquals": [
+        { "event": "survivors_arrival_accepted", "field": "source", "equals": "arrive_banner_relative_accept" },
+        { "event": "action", "field": "label", "equals": "survivors_arrival_accept_blue" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 },
+            { "mainColor": "0x1C7ACD", "offsets": "-127|150|0x91573C,-101|0|0xE2E5E9,51|150|0x31435D,51|75|0xD8A463,-25|75|0x8FA0BC,-152|75|0x727989,-76|75|0x411D1D,-50|150|0xAFB5C2", "x": 203, "y": 537 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x94ACC3", "offsets": "-135|-45|0x3F3026,135|45|0xECFAFF,-135|75|0x616772,135|-45|0xB4C3D5,-68|-45|0x7B5440,0|75|0x7795B2,-68|45|0x504950,68|-45|0x687F99", "x": 714, "y": 634 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1281, "y": 2385 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave99_t3_spontaneous_arrival_modal_in_guide_triggers_banner_gated_welcome_interrupt",
+      "description": "Ops Wave 99 global interrupt coverage: During follow_guide, a spontaneous Survivor Arrival modal renders with BOTH universal modal_survivor_arrive_banner @(357,317) AND universal btn_welcome_survivors_blue @(356,1044) -> common_nav welcome_modal_interrupt fires (even though modal_survivor_arrive_banner sets inSubscreen=true!) -> emits survivor_accepted(source='welcome_modal_interrupt') -> returns to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave99",
+          "maxCycles": 1,
+          "maxRounds": 20,
+          "guideBudgetRounds": 3,
+          "allowGuide": true,
+          "allowSurvivors": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowArena": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "follow_guide"],
+      "expectContainsTrace": [
+        { "event": "survivor_accepted", "source": "welcome_modal_interrupt" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xDCBEA0", "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE", "x": 46, "y": 1054 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x94ACC3", "offsets": "-135|-45|0x3F3026,135|45|0xECFAFF,-135|75|0x616772,135|-45|0xB4C3D5,-68|-45|0x7B5440,0|75|0x7795B2,-68|45|0x504950,68|-45|0x687F99", "x": 357, "y": 317 },
+            { "mainColor": "0x4FA5FC", "offsets": "-142|3|0xC4D8FA,107|3|0x4FA5FC,-71|-3|0x69B2FC,36|3|0x4FA5FC,-36|3|0x4FA5FC,71|0|0x4FA5FC,-107|0|0x4FA5FC,-71|3|0x4FA5FC", "x": 356, "y": 1044 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave99_t4_p0_guard_textfree_welcome_cta_without_banner_never_fires_interrupt",
+      "description": "Ops Wave 99 P0 zero-spend negative guard: An unrelated ice-blue modal shows ONLY text-free btn_welcome_survivors_blue @(356,1044) + modal_close_x_mid (WITHOUT modal_survivor_arrive_banner!) -> welcome_modal_interrupt MUST NOT fire (ZERO survivor_accepted!) and modal is safely dismissed via close X -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave99",
+          "maxCycles": 1,
+          "maxRounds": 18,
+          "guideBudgetRounds": 2,
+          "allowGuide": true,
+          "allowSurvivors": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowArena": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 4,
+      "expectForbiddenTrace": [
+        { "event": "survivor_accepted" }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xDCBEA0", "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE", "x": 46, "y": 1054 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x4FA5FC", "offsets": "-142|3|0xC4D8FA,107|3|0x4FA5FC,-71|-3|0x69B2FC,36|3|0x4FA5FC,-36|3|0x4FA5FC,71|0|0x4FA5FC,-107|0|0x4FA5FC,-71|3|0x4FA5FC", "x": 356, "y": 1044 },
+            { "mainColor": "0xE8F1FF", "offsets": "14|0|0x5E85C1,-14|0|0x5E85C1,0|14|0x5E85C1,0|-14|0x5E85C1,10|10|0xE8F1FF,-10|-10|0xE8F1FF", "x": 635, "y": 445 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave99_t5_slow_720p_exit_unknown_back_2tick_settle_no_quit_overshoot",
+      "description": "Ops Wave 99 slow-720p sExit settle: If sArrive times out after 8 arriveWaitTicks on an unrecognized screen -> sExit sends ONE survivors_exit_unknown_back at tick=2, absorbs 2 full settle ticks (ticks 3-4) while slow-720p modal returns to City HUD -> ZERO second key:back overshoot (no Quit game? dialog!) -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave99",
+          "maxCycles": 1,
+          "maxRounds": 26,
+          "maxIdleRounds": 16,
+          "allowSurvivors": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowArena": false,
+          "allowFurnaceClimb": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowGuide": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 2,
+      "expectContainsState": ["autoloop_hub", "loop_survivors_enter", "loop_survivors_arrive", "loop_survivors_exit"],
+      "expectContainsTrace": [
+        { "event": "survivors_exit_unknown_back", "tick": 2 },
+        "survivors_empty_visit_backoff"
+      ],
+      "expectForbiddenTrace": [
+        { "event": "survivors_exit_unknown_back", "tick": 5 }
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x1C7ACD", "offsets": "-127|150|0x91573C,-101|0|0xE2E5E9,51|150|0x31435D,51|75|0xD8A463,-25|75|0x8FA0BC,-152|75|0x727989,-76|75|0x411D1D,-50|150|0xAFB5C2", "x": 97, "y": 268 }
+          ]
+        },
+        {
+          "advanceAfterTicks": 11,
+          "advanceAfterTaps": 99,
+          "matches": []
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    }
+  ]
+}

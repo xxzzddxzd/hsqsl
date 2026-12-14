@@ -192,34 +192,42 @@ M.POPUPS = {
         tapOffset = { 0, 32 },
         attach = "center",
     },
-    -- Wave 56.119 (Ops Wave 84 / mumu2:ISS-a503dc90): Declare explicit 1440x3200 capture + strictRegion/minScore=0.95/fallback=false
-    -- and pair with native 720p `btn_welcome_survivors_blue_720p` for deterministic 1-row & 2-row `幸存者抵达` coverage (0% FP).
+    -- Wave 56.134 (Ops Wave 99 / mumu3:ISS-10511fac): Pure-visual Tier-0 `universal` top-rim width-lock safe-zone anchor
+    -- for Survivor Arrival Accept CTA (`Welcome in` / `欢迎新成员`, `BtnAccept` top sky-blue strip `y=1042..1048` +
+    -- left outer ice-blue modal card margin `(218,1048) 0xC4D8FA`, 0 text pixels!). Cross-frame extracted via
+    -- `anchor_extract` across EN 1-survivor (`mumu3_w99_survivor_arrive_modal.png`) + ZH 4-survivor + ZH 5-survivor;
+    -- Tier-2 full-corpus locked: 3/3 TP (`score=1.00`, `(356,1044)` -> tap `(356,1073)`), 0/665 FP (`0.00%` across 668
+    -- multi-res `720x1280`/`1440x2560`/`1440x3200` `zh-Hans` + `en` PNGs, rejecting Truck Departure & Hero Gear modals!).
     btn_welcome_survivors_blue = {
-        mainColor = "0x4EA6FD",
-        offsets = "128|-35|0x111E2D,-128|-70|0xFEFEFE,-85|-70|0x356EAA,85|-12|0xB6B6B6,-171|11|0x4FA5FC,-85|-12|0x1E3E62",
-        region = { 450, 2440, 990, 2630 },
-        similarity = 88,
-        minScore = 0.95,
-        fallback = false,
-        strictRegion = true,
-        tapOffset = { 0, -35 },
-        capture = { 1440, 3200 },
-        attach = "center",
-    },
-    -- Wave 56.119 (Ops Wave 84 / mumu2:ISS-a503dc90): Native 720p lossless anchor for 2-row `幸存者抵达` blue `欢迎新成员` CTA
-    -- (`BtnAccept` bottom bevel + white glyph stroke + dark outline + ice-blue modal card backdrop; extracted from
-    -- `mumu2_20261214_000608_e76e/issue_c1_state_idle_timeout.png`, 2/2 TP score=1.00, 0% FP across Golden Corpus & full corpus).
-    btn_welcome_survivors_blue_720p = {
-        mainColor = "0x0573E8",
-        offsets = "-75|-32|0xFFFFFF,100|-64|0x57A9FC,-25|-43|0x1A324E,75|11|0xC1D6F9,25|-53|0x4FA5FC,-50|0|0x0573E8,-100|0|0x0573E8,100|0|0x0573E8",
-        region = { 210, 1020, 510, 1145 },
+        mainColor = "0x4FA5FC",
+        offsets = "-142|3|0xC4D8FA,107|3|0x4FA5FC,-71|-3|0x69B2FC,36|3|0x4FA5FC,-36|3|0x4FA5FC,71|0|0x4FA5FC,-107|0|0x4FA5FC,-71|3|0x4FA5FC",
+        region = { 152, 1036, 568, 1058 },
         similarity = 90,
         minScore = 0.95,
         fallback = false,
         strictRegion = true,
-        tapOffset = { 0, -33 },
+        tapOffset = { 0, 29 },
         capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
+    },
+    -- Wave 56.134 (Ops Wave 99 / mumu3:ISS-10511fac): Complementary pure-visual Tier-0 `universal` bottom-bevel width-lock
+    -- safe-zone anchor for Survivor Arrival Accept CTA (`BtnAccept` bottom dark-blue bevel `y=1102..1108` + left outer
+    -- ice-blue card `(218,1102) 0xC2D7FA`, 0 text pixels!). Cross-frame extracted via `anchor_extract` across EN 1-survivor
+    -- + ZH 4-survivor + ZH 5-survivor; Tier-2 full-corpus locked: 3/3 TP (`score=1.00`, `(356,1107)` -> tap `(356,1073)`),
+    -- 0/665 FP (`0.00%` across 668 multi-res `zh-Hans` + `en` PNGs).
+    btn_welcome_survivors_blue_720p = {
+        mainColor = "0x0573E8",
+        offsets = "-142|-6|0xC2D7FA,107|-6|0x50A5FC,-71|-3|0x2889F1,71|0|0x0573E8,-107|0|0x0573E8,-36|0|0x0573E8,36|0|0x0573E8,107|0|0x0573E8",
+        region = { 198, 1104, 522, 1116 },
+        similarity = 90,
+        minScore = 0.95,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { 0, -34 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
     },
     -- Wave 56.121 (Ops Wave 86 / mumu3:ISS-fd988672 & ISS-22873aa6): Pure-visual `localeScope="universal"` anchor for the
     -- 3-option Sick Survivor arrival modal (`Survivors have arrived!` / `幸存者抵达` with pre-selected `Accept All` cyan
@@ -1375,20 +1383,25 @@ M.GUIDE = {
         attach = "top_left",
         localeScope = "universal",
     },
-    -- Wave 56.36 (ISS-5d466209): Unique `幸存者抵达` (`ui_panel_construct_survivorarrivepanel`, `guide_bg_010_001` panelCount=1,
-    -- sharedWithSpendPanels=0, riskSource=safe, spendButtons=[]) snow-walkers artwork banner guard.
-    -- Extracted from mumu1_w10_survivor_arrive_dialog.png; verified 1/1 TP (score=1.00), 0/249 FPs across 250 multi-res PNGs!
+    -- Wave 56.36 (ISS-5d466209) + Wave 56.134 (Ops Wave 99 / mumu3:ISS-10511fac): Pure-visual Tier-0 `universal`
+    -- `幸存者抵达` / `Survivors have arrived!` (`ui_panel_construct_survivorarrivepanel`, `guide_bg_010_001`,
+    -- `sharedWithSpendPanels=0`, `riskSource=safe`, `spendButtons=[]`) opaque snow-walkers artwork interior guard.
+    -- Strictly samples `y=280..400` inside the 100% opaque snow-walkers artwork (eliminating legacy upper-sky points
+    -- `y=191..213` that bled blurred day/night City background & failed on `mumu3` EN night/day frames!). Cross-frame
+    -- extracted via `anchor_extract` across EN 1-survivor (`mumu3_w99_survivor_arrive_modal.png`) + ZH 4-survivor + ZH
+    -- 5-survivor; Tier-2 full-corpus locked: 3/3 TP (`score=1.00` @(357,317)), 0/665 FP (`0.00%` across 668 PNGs)!
     modal_survivor_arrive_banner = {
-        mainColor = "0x8B9EB9",
-        offsets = "306|-178|0x2D313C,306|178|0xEBF9FE,-306|-178|0x474851,-306|178|0xC9DDEF,-76|178|0x814B2A,-153|-89|0x9B8884,0|-178|0x743E1D,306|0|0xB5C3D5",
-        region = { 244, 294, 1136, 826 },
-        similarity = 88,
-        minScore = 0.90,
+        mainColor = "0x94ACC3",
+        offsets = "-135|-45|0x3F3026,135|45|0xECFAFF,-135|75|0x616772,135|-45|0xB4C3D5,-68|-45|0x7B5440,0|75|0x7795B2,-68|45|0x504950,68|-45|0x687F99",
+        region = { 146, 231, 574, 449 },
+        similarity = 90,
+        minScore = 0.94,
         fallback = false,
         strictRegion = true,
         tapOffset = { 0, 0 },
-        capture = { 1440, 2560 },
+        capture = { 720, 1280 },
         attach = "center",
+        localeScope = "universal",
     },
 }
 
