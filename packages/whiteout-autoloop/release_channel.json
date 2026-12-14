@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.124",
-  "previousVersion": "1.50.123",
-  "verifiedRunId": "mumu2_20261214_090721_c50b",
+  "promotedVersion": "1.50.125",
+  "previousVersion": "1.50.124",
+  "verifiedRunId": "mumu3_20261214_095139_fcb1",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 89 ISS-8f1c30ea PASS on mumu2 720x1280 zh-Hans (v1.50.124 candidate): 2/2 clean autoloop cycles (mumu2_20261214_090721_c50b) + live Layer-1 march_uncertain_win_chance_white abort (6e75) + winnable blue-skull victory claim 18/70->19/70 (3df9) + cross-slice intel_pin_persisted_blacklist_skip 0 wasted taps (4a88); 0 spend (25471->25471).",
-  "promotedAt": "2026-12-14T09:24:16.507Z",
+  "qaNotes": "Ops Wave 90 v1.50.125: independent L2 QA PASS on mumu3 (720x1280 en, 2/2 cycles, 103 rounds, 59 actions, 0 issues, diamonds 720->740 / 0 spend). Live verified modal_exit_game_cancel_orange_v2 1-tap Cancel dismissal of EN Quit game? modal (C1 R16-R18) and guide_furniture_goto_cta (0 cloud settle stalls, completed Bunk Beds Lv.4 quest -> Shelter 2 Lv.3).",
+  "promotedAt": "2026-12-14T09:57:56.362Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.105",
-      "previousVersion": "1.50.104",
-      "verifiedRunId": "mumu1_20261210_002214_1809",
-      "verifiedBy": "l2-qa (a3092ca9)",
-      "qaNotes": "Ops Wave 70 v1.50.105 cross-res L2 QA PASS: mumu1 1440x2560 (mumu1_20261210_002214_1809 + 4aa4, diamonds 15,671->15,671) & mumu2 720x1280 (mumu2_20261210_003212_bd98, diamonds 19,464->19,484 +20); 0 spend, 0 issues, 0 events_regular_screen_header 720p City HUD FPs, 0 unhandled_themed_subscreen, 0 research truncations; 57/57 suites 413/413 scenarios.",
-      "promotedAt": "2026-12-10T00:41:20.464Z"
-    },
     {
       "action": "promote",
       "version": "1.50.106",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 89 ISS-8f1c30ea PASS on mumu2 720x1280 zh-Hans (v1.50.124 candidate): 2/2 clean autoloop cycles (mumu2_20261214_090721_c50b) + live Layer-1 march_uncertain_win_chance_white abort (6e75) + winnable blue-skull victory claim 18/70->19/70 (3df9) + cross-slice intel_pin_persisted_blacklist_skip 0 wasted taps (4a88); 0 spend (25471->25471).",
       "promotedAt": "2026-12-14T09:24:16.507Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.125",
+      "previousVersion": "1.50.124",
+      "verifiedRunId": "mumu3_20261214_095139_fcb1",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 90 v1.50.125: independent L2 QA PASS on mumu3 (720x1280 en, 2/2 cycles, 103 rounds, 59 actions, 0 issues, diamonds 720->740 / 0 spend). Live verified modal_exit_game_cancel_orange_v2 1-tap Cancel dismissal of EN Quit game? modal (C1 R16-R18) and guide_furniture_goto_cta (0 cloud settle stalls, completed Bunk Beds Lv.4 quest -> Shelter 2 Lv.3).",
+      "promotedAt": "2026-12-14T09:57:56.362Z"
     }
   ]
 }

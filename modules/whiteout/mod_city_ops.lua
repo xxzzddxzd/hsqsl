@@ -636,7 +636,7 @@ function M.tryCityUpgradeStep(r, tracker, anchors, summary, opts)
         local hasSearchDrawer = (anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
             or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
         if anchors.btn_world_beast_attack_orange
-            and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true })) then
+            and not nav.findExitOrConfirmCancelAnchor(r, anchors) then
             local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 tracker.worldSearchTapCount = 0

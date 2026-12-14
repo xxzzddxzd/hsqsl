@@ -18,6 +18,27 @@ M.POPUPS = {
         capture = { 720, 1280 },
         attach = "center",
     },
+    -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747): Pure-visual Tier-0 `universal` 2-button Confirmation /
+    -- Quit-Game dialog LEFT orange `Cancel`/`取消` anchor (`localeScope="universal"`, ZERO text pixels — avoids
+    -- wider EN `"Cancel"` clipping legacy `modal_exit_game_cancel_orange` at x=257!). Anchored strictly on flat
+    -- orange/blue button interiors + red bottom-right notch + pale card background (`localGradient=0` on 7/9 pts);
+    -- `tapOffset={-101,8}` taps dead-center LEFT orange Cancel (`(204,784)` @ 720p / `(407,1568)` @ 1440p),
+    -- STRICTLY NEVER right blue `Confirm`/`确定`! Extracted via `anchor_extract` from `issue_c1_mid_cycle_stagnation.png`
+    -- + `w81_mumu2_07_confirm_modal.png`; Tier-2 full-corpus lock across 310 golden PNGs (`720p`/`1440x2560`/`1440x3200`,
+    -- `zh-Hans` + `en`): 3/3 TP (`score=1.00`), 0/307 FP (0.00% FP)!
+    modal_exit_game_cancel_orange_v2 = {
+        mainColor = "0xFF6600",
+        offsets = "255|32|0x4FA5FC,-153|-43|0xDAE6F6,-102|43|0xFC5E02,0|43|0xFF0000,153|-21|0x4FA5FC,102|43|0x459FF9,-102|-21|0xFF6600,-153|21|0xFF6600",
+        region = { 220, 700, 390, 856 },
+        similarity = 92,
+        minScore = 0.98,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -101, 8 },
+        capture = { 720, 1280 },
+        attach = "center",
+        localeScope = "universal",
+    },
     -- Wave 56.116 (Ops Wave 81 / mumu2:ISS-1e6f5d4b): Zero-spend troop-ratio confirmation modal right blue `出征` CTA
     -- (`w81_mumu2_07_confirm_modal.png`, co-anchored with LEFT orange `取消` rim `-92|38|0xB81808` + bright pale
     -- `今日不再提示！` band `-92|-62`, `-23|-62`, `46|-62` `0xDAE6F6` + blue `出征` interior; strictly rejects `无网络`

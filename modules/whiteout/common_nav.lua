@@ -400,6 +400,22 @@ function M.dismissModalCloseX(r, tracker, anchors, anchorName, opts)
     return "tap"
 end
 
+-- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747): Shared locale-agnostic 2-button Confirmation / Quit-Game
+-- LEFT orange Cancel detector (checks both legacy `modal_exit_game_cancel_orange` and pure-visual Tier-0
+-- `universal` `modal_exit_game_cancel_orange_v2`, zero `if locale ==` branches).
+function M.findExitOrConfirmCancelAnchor(r, anchors)
+    if not anchors then return nil end
+    if anchors.modal_exit_game_cancel_orange
+        and r.exists("modal_exit_game_cancel_orange", { quiet = true }) then
+        return "modal_exit_game_cancel_orange"
+    end
+    if anchors.modal_exit_game_cancel_orange_v2
+        and r.exists("modal_exit_game_cancel_orange_v2", { quiet = true }) then
+        return "modal_exit_game_cancel_orange_v2"
+    end
+    return nil
+end
+
 -- Install lightweight fixed-zone global interrupts shared by every functional skill.
 -- Strictly zero-diamond-spend: automatically closes diamond instant-finish confirmation modals.
 function M.installGlobalInterrupts(rt, tracker, opts)
@@ -435,9 +451,9 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             or (opts.anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
             or (opts.anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
         )
-        if not onSpeedupOrUpgradeForExitGuard
-            and opts.anchors and opts.anchors.modal_exit_game_cancel_orange
-            and r.exists("modal_exit_game_cancel_orange", { quiet = true }) then
+        local exitCancelAnchor = (not onSpeedupOrUpgradeForExitGuard)
+            and M.findExitOrConfirmCancelAnchor(r, opts.anchors) or nil
+        if exitCancelAnchor then
             local curRound = tracker.totalRounds or 0
             if type(tracker._exitDialogSettleRound) == "number"
                 and curRound <= (tracker._exitDialogSettleRound + 1) then
@@ -500,7 +516,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                     return true
                 end
             end
-            if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
+            if r.tapAnchor(exitCancelAnchor, { quiet = true, afterMs = delay + 900 }) then
                 tracker._exitDialogSettleRound = curRound
                 -- Wave 56.49 (ISS-52d06449) + Wave 56.98 (Ops Wave 63 / ISS-0bfb3b36):
                 -- If this orange `取消` was popped right after tapping `btn_speedup_use_blue` (speedup overflow)
@@ -519,6 +535,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 tracker.troopRatioDontRemindTappedRound = -99
                 r.trace("recovery", {
                     reason = "dismiss_exit_game_dialog",
+                    anchor = exitCancelAnchor,
                     triggerAnchor = effectiveMarchAnchor or triggerAnchor,
                 })
                 tracker.resetStreak()
@@ -560,7 +577,7 @@ function M.installGlobalInterrupts(rt, tracker, opts)
                 and not cachedAnchorExists(r, opts.anchors, "hud_world_btn")
                 and not cachedAnchorExists(r, opts.anchors, "hud_city_btn")
                 and not (opts.anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
-                and not (opts.anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                and not M.findExitOrConfirmCancelAnchor(r, opts.anchors)
                 and r.tapAnchor("modal_network_offline_splash_reconnect", { quiet = true, afterMs = delay + 1200 }) then
                 reconnectAnchor = "modal_network_offline_splash_reconnect"
             end
@@ -2843,6 +2860,27 @@ function M.tryBackOrClose(r, tracker, opts)
         }) then
         return true
     end
+    -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747): Layer-2 defense before `modal_close_x_mid` — if any 2-button
+    -- Confirmation / Quit-Game modal (`modal_exit_game_cancel_orange*`) reaches `tryBackOrClose` (strictly off
+    -- diamond/speedup modals), ALWAYS tap LEFT orange Cancel (NEVER `modal_close_x_mid` -> `key:back` oscillation!).
+    if not onCityOrWorldHud and not (anchors and (
+            (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+            or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+            or (anchors.btn_modal_upgrade_blue and r.exists("btn_modal_upgrade_blue", { quiet = true }))
+        )) then
+        local exitCancelFallback = M.findExitOrConfirmCancelAnchor(r, anchors)
+        if exitCancelFallback and r.tapAnchor(exitCancelFallback, { quiet = true, afterMs = delay + 900 }) then
+            tracker._exitDialogSettleRound = tracker.totalRounds or 0
+            tracker.lastBackOrCloseReason = "dismiss_exit_game_dialog_fallback"
+            tracker.lastBackOrCloseOutcome = "tap"
+            r.trace("recovery", { reason = "dismiss_exit_game_dialog_fallback", anchor = exitCancelFallback })
+            tracker.resetStreak()
+            tracker.noActionRounds = 0
+            return true
+        end
+    end
     if not onCityOrWorldHud and not onIntelMap and not onVipScreen and not onExploreDeploy
         and M.dismissModalCloseX(r, tracker, anchors, "modal_close_x_mid", {
             reason = "close_mid_modal",
@@ -3268,7 +3306,7 @@ function M.tryBackOrClose(r, tracker, opts)
     -- `(940, 420, attach="top")` (clear of centered Shelter/Cookhouse AND strictly left of right-rail paid zone),
     -- absorb 2 quiet settle heartbeats (attempts 5..6, 0 taps), and yield `drawer_dismiss_exhausted` at attempt >= 7
     -- so >=9-action `REPEATING_ACTION_LOOP` across `dismiss_building_drawer`/`back`/`exit_building_drawer_top` is impossible!
-    if not hasWorldBtn and not cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
+    if not hasWorldBtn and not M.isInCity(r, anchors) and not cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
         and not (anchors and anchors.furnace_drawer_energy_gauge and r.exists("furnace_drawer_energy_gauge", { quiet = true }))
         and (r.exists("building_tab_furniture_inactive", { quiet = true })
             or r.exists("building_tab_furniture_active", { quiet = true })
@@ -3279,11 +3317,11 @@ function M.tryBackOrClose(r, tracker, opts)
         tracker.resetStreak()
         tracker.noActionRounds = 0
         if epAttempt == 1 then
-            -- ISS-34729fc0 + Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — strictly below top Survivor HUD pill
-            -- and temp badge on 720x1280/1440x2560/1440x3200, right of Blizzard banner, and away from right-rail paid icons!
+            -- ISS-34729fc0 + Wave 54 (Gap #06) + Wave 56.125: Safe snow tap (640, 520, attach="top") with generous
+            -- `delay + 750` settle so slow 720p emulators finish closing the drawer before attempt 2 `key:back` fires!
             tracker.lastBackOrCloseReason = "exit_building_drawer_top"
             r.trace("recovery", { reason = "exit_building_drawer_top", attempt = epAttempt })
-            r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 350 })
+            r.tap(640, 520, { attach = "top", label = "exit_building_drawer_top", afterMs = delay + 750 })
             return true
         elseif epAttempt == 2 or epAttempt == 4 then
             -- Wave 56.22 (ISS-3baadf30) + Wave 56.123: Give slow 720p emulators 950ms after `key("back")` so the
@@ -3371,7 +3409,7 @@ function M.tryBackOrClose(r, tracker, opts)
             r.tap(640, 520, {
                 attach = "top",
                 label = "dismiss_building_drawer",
-                afterMs = delay + 300,
+                afterMs = delay + 650,
             })
             return true
         elseif epAttempt == 2 or epAttempt == 4 then

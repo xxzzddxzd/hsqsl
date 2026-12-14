@@ -86,6 +86,8 @@ function M.register(rt, tracker, anchors, opts)
         if px then
             if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
                 drawerHandTapped = false
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
                 r.resetStagnation()
                 tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
                 return true
@@ -96,6 +98,8 @@ function M.register(rt, tracker, anchors, opts)
         if px then
             if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
                 drawerHandTapped = false
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
                 r.resetStagnation()
                 tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
                 return true
@@ -107,6 +111,8 @@ function M.register(rt, tracker, anchors, opts)
             if px then
                 if not (tracker.isSameSpot("btn_furniture_build_blue_720p", px, py) and tracker.streak >= 5) then
                     drawerHandTapped = false
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
                     r.resetStagnation()
                     tracker.tapMatch(r, anchors, "btn_furniture_build_blue_720p", px, py, m, delay + 250)
                     return true
@@ -118,6 +124,8 @@ function M.register(rt, tracker, anchors, opts)
         if px then
             if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
                 drawerHandTapped = false
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
                 r.resetStagnation()
                 tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
                 return true
@@ -128,9 +136,46 @@ function M.register(rt, tracker, anchors, opts)
         if px then
             if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
                 drawerHandTapped = false
+                tracker._guideAwaitingTransition = false
+                tracker._guideCloudSettleTicks = 0
                 r.resetStagnation()
                 tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
                 return true
+            end
+        end
+
+        -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747 R12-R20): Inside an active Building Furniture drawer
+        -- (`inFurnitureDrawer == true`, strictly off Furnace drawer and zero spend/speedup/get-more/cash-shop hazards),
+        -- when cross-locale Furniture CTAs (`Next` / `Upgrade` / `Build` / prerequisite `Go`) miss zh-Hans glyph
+        -- `btn_furniture_*` anchors, `btn_goto_blue` matches the right-hand blue Furniture CTA slot (`byBottom in [950, 1350]`,
+        -- e.g. `(608,705)` @ 720p -> taps `(607,678)`). Strictly bounded (`streak < 4`, 0 `if locale ==` branches!).
+        if inFurnitureDrawer and anchors.btn_goto_blue
+            and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            and not (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+            and not (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+            and not (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+            and not (anchors.modal_hire_builder_queue and r.exists("modal_hire_builder_queue", { quiet = true })) then
+            px, py, m = r.find("btn_goto_blue", { quiet = true })
+            if px then
+                local sy = (m and m.scaleY and m.scaleY > 0) and m.scaleY or (select(2, r.getScale()) or 1.0)
+                local _, devH = 0, 0
+                if type(getScreenSize) == "function" then _, devH = getScreenSize() end
+                local byBottom = (devH and devH > 0) and ((devH - py) / sy) or (3200 - (py / sy))
+                if byBottom >= 950 and byBottom <= 1350
+                    and not (tracker.isSameSpot("btn_goto_blue", px, py) and tracker.streak >= 4) then
+                    drawerHandTapped = false
+                    tracker._guideAwaitingTransition = false
+                    tracker._guideCloudSettleTicks = 0
+                    r.resetStagnation()
+                    r.trace("guide_furniture_goto_cta", {
+                        anchor = "btn_goto_blue",
+                        x = px,
+                        y = py,
+                        byBottom = math.floor(byBottom + 0.5),
+                    })
+                    tracker.tapMatch(r, anchors, "btn_goto_blue", px, py, m, delay + 350)
+                    return true
+                end
             end
         end
 
@@ -381,7 +426,7 @@ function M.register(rt, tracker, anchors, opts)
             and not (anchors.explore_hub_header_720p and r.exists("explore_hub_header_720p", { quiet = true }))
             and ((anchors.world_search_drawer_search and r.exists("world_search_drawer_search", { quiet = true }))
                 or (anchors.btn_world_beast_attack_orange
-                    and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true }))
+                    and not nav.findExitOrConfirmCancelAnchor(r, anchors)
                     and r.exists("btn_world_beast_attack_orange", { quiet = true }))
                 or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
                 or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true })))
@@ -479,6 +524,8 @@ function M.register(rt, tracker, anchors, opts)
         if inFurnitureDrawer then
             tracker.cameraCenteredOnFurnace = false
             tracker._furnaceSheetSettleRound = nil
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
             if tryFurnitureAction(r, true) then
                 consecutiveRecoveryBounces = 0
                 return
@@ -864,6 +911,8 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.building_tab_furniture_inactive and r.exists("building_tab_furniture_inactive", { quiet = true }))
         if onAnyFurnitureDrawer then
             tracker.cameraCenteredOnFurnace = false
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
         end
         local onFurnaceSheetBack = not onAnyFurnitureDrawer and (
             (anchors.btn_furnace_sheet_back and r.exists("btn_furnace_sheet_back", { quiet = true }))
@@ -1203,7 +1252,7 @@ function M.register(rt, tracker, anchors, opts)
         -- `guideRounds` budget!) right after tapping `quest_scroll_icon`/`quest_tracker_banner` when neither City/World
         -- HUD nor any full-screen subscreen (`btn_top_left_back_arrow`, e.g. Research/Alliance/Heroes) is visible!
         if tracker._guideAwaitingTransition then
-            if nav.isOnCityOrWorldHud(r, anchors) or hasTopBackArrowGuide then
+            if nav.isOnCityOrWorldHud(r, anchors) or hasTopBackArrowGuide or onAnyFurnitureDrawer then
                 tracker._guideAwaitingTransition = false
                 tracker._guideCloudSettleTicks = 0
             elseif (tracker._guideCloudSettleTicks or 0) < 6 then

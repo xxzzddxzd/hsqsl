@@ -605,8 +605,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
     end
 
     local function hasActiveTaskUi(r)
-        local confirmModalVisible = anchors.modal_exit_game_cancel_orange
-            and r.exists("modal_exit_game_cancel_orange", { quiet = true })
+        local confirmModalVisible = nav.findExitOrConfirmCancelAnchor(r, anchors) ~= nil
         local keys = {
             "btn_intel_goto_view_blue",
             "btn_intel_goto_view_blue_720p",
@@ -736,18 +735,19 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- dismiss) cancelled it via LEFT orange `取消` (STRICTLY NEVER tapping an unverified right button!). Roll back phantom
         -- dispatch, blacklist `(lastPinX, lastPinY)`, and allow 1 bounded pin-skip reopen to try remaining non-blocked pins
         -- (completed `✓` / Adventure swords / Rescue tents) before committing `march_deploy_confirm_blocked`!
-        local confirmModalDirect = (not st.marchDeployBlocked)
+        local confirmCancelAnchor = ((not st.marchDeployBlocked)
             and st.lastDispatchType == "march"
-            and (getCurrentRound(r) - (st.lastDispatchRound or -99)) <= 4
-            and anchors.modal_exit_game_cancel_orange
-            and r.exists("modal_exit_game_cancel_orange", { quiet = true })
+            and (getCurrentRound(r) - (st.lastDispatchRound or -99)) <= 4)
+            and nav.findExitOrConfirmCancelAnchor(r, anchors) or nil
+        local confirmModalDirect = confirmCancelAnchor ~= nil
         if ((tracker.marchDeployConfirmDismisses or 0) >= 1 or confirmModalDirect) and not st.marchDeployBlocked then
             local triggerAnchor = tracker.lastMarchConfirmAnchor or "btn_world_march_deploy_blue"
             if confirmModalDirect and (tracker.marchDeployConfirmDismisses or 0) < 1 then
-                if r.tapAnchor("modal_exit_game_cancel_orange", { quiet = true, afterMs = delay + 900 }) then
+                if r.tapAnchor(confirmCancelAnchor, { quiet = true, afterMs = delay + 900 }) then
                     tracker._exitDialogSettleRound = tracker.totalRounds or 0
                     r.trace("recovery", {
                         reason = "dismiss_march_deploy_confirm_direct",
+                        anchor = confirmCancelAnchor,
                         triggerAnchor = triggerAnchor,
                     })
                 end
@@ -1601,7 +1601,7 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- Wave 56.112 (Ops Wave 77 / ISS-a0f9d998): Belt-and-suspenders guard — NEVER tap `btn_world_beast_attack_orange`
         -- while a 2-button confirm modal (`modal_exit_game_cancel_orange`) is visible!
         if anchors.btn_world_beast_attack_orange
-            and not (anchors.modal_exit_game_cancel_orange and r.exists("modal_exit_game_cancel_orange", { quiet = true })) then
+            and not nav.findExitOrConfirmCancelAnchor(r, anchors) then
             local px, py, m = r.find("btn_world_beast_attack_orange", { quiet = true })
             if px and not (tracker.isSameSpot("btn_world_beast_attack_orange", px, py) and tracker.streak >= 2) then
                 r.resetStagnation()
