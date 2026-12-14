@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.129",
-  "previousVersion": "1.50.128",
-  "verifiedRunId": "mumu3_20261214_144207_dc91",
+  "promotedVersion": "1.50.130",
+  "previousVersion": "1.50.129",
+  "verifiedRunId": "mumu3_20261214_153640_415f",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 94 mumu3:ISS-84b69bd4 PASS (4 consecutive clean EN cycles across mumu3_20261214_143701_e1bf + mumu3_20261214_144207_dc91, live autoloop_cutscene_animation_wait verified, diamonds 820->1070, speedupsUsed 0)",
-  "promotedAt": "2026-12-14T14:48:32.924Z",
+  "qaNotes": "Ops Wave 95 mumu3 EN ISS-51b59cbf verified PASS (2 cycles + 1 targeted probe, 0 quick_queue_tab_timeout, 0 spend, diamonds 1350->1350)",
+  "promotedAt": "2026-12-14T15:48:54.992Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.110",
-      "previousVersion": "1.50.109",
-      "verifiedRunId": "mumu1_20261210_081024_06d0",
-      "verifiedBy": "gmide-qa-watcher",
-      "qaNotes": "Ops Wave 75 (v1.50.110): Independent cross-res L2 QA PASS on mumu2 720x1280 (mumu2_20261210_080339_328c, 2/2 cycles, 66 rounds, 37 actions, 2/2 100% eff visits, 0 issues, 0 ESC-198 compacted bytecode regressions, 19,584->19,584 diamonds, 0 speedups) & mumu1 1440x2560 (mumu1_20261210_081024_06d0, 2/2 cycles, 76 rounds, 32 actions, 1/1 100% eff research start + alliance help, 0 issues, 0 ESC-198 compacted bytecode regressions, 15,721->15,721 diamonds, 0 speedups). First live release with Wave 105 ESC-198 compacted bundle (1,286,226 B, 61.38% ok).",
-      "promotedAt": "2026-12-10T08:15:42.097Z"
-    },
     {
       "action": "promote",
       "version": "1.50.111",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 94 mumu3:ISS-84b69bd4 PASS (4 consecutive clean EN cycles across mumu3_20261214_143701_e1bf + mumu3_20261214_144207_dc91, live autoloop_cutscene_animation_wait verified, diamonds 820->1070, speedupsUsed 0)",
       "promotedAt": "2026-12-14T14:48:32.924Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.130",
+      "previousVersion": "1.50.129",
+      "verifiedRunId": "mumu3_20261214_153640_415f",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 95 mumu3 EN ISS-51b59cbf verified PASS (2 cycles + 1 targeted probe, 0 quick_queue_tab_timeout, 0 spend, diamonds 1350->1350)",
+      "promotedAt": "2026-12-14T15:48:54.992Z"
     }
   ]
 }

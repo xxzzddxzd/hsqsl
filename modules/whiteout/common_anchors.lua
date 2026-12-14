@@ -709,6 +709,24 @@ M.NAV = {
         attach = "bottom_left",
         localeScope = "universal",
     },
+    -- Wave 56.130 (Ops Wave 95 / mumu3:ISS-51b59cbf hsqsl#192): Pre-Quick-Queue Lv.1-Lv.6 bottom-right Slot 5
+    -- (`Alliance` slot) padlock icon (pure visual, clear + `-54.8°F` heavy frost, zero text pixels). Stays padlocked
+    -- after Lv.4 Exploration/Heroes unlock until Lv.7 Alliance/Quick-Queue unlocks. Extracted via `anchor_extract`
+    -- from `mumu3_20261214_150212_b75f/issue_ineffective_visit_loop_furnace.png` + Lv.4 clear/frost frames;
+    -- Tier-2 full-corpus lock across 331 PNGs (141@720p, 79@16:9, 111@20:9; 288 zh-Hans + 43 en): 25/25 TP (score=1.00), 0/306 FP (0.00% FP)!
+    hud_bottom_nav_alliance_padlock = {
+        mainColor = "0x79B1DC",
+        offsets = "-28|0|0xD8DFEB,-14|13|0x5A83B8,-19|-18|0x6A96C8,5|-18|0x73A4D0,-33|-13|0x80B7E2,-33|13|0x6B92BE,0|18|0x6490C2",
+        region = { 504, 1196, 576, 1258 },
+        similarity = 92,
+        minScore = 0.96,
+        fallback = false,
+        strictRegion = true,
+        tapOffset = { -14, 0 },
+        capture = { 720, 1280 },
+        attach = "bottom_right",
+        localeScope = "universal",
+    },
     hud_btn_hero = {
         mainColor = "0x5175AD",
         offsets = "45|-68|0xFFFFFF,36|40|0xB0B8C8,-27|-68|0x5175AD,45|-14|0x8F9FBD,27|-41|0xD4DBE3,-9|27|0x45608C",

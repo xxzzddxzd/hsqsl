@@ -1754,7 +1754,7 @@ function M.registerQuickTroopsFlow(rt, tracker, anchors, opts)
                 return finish(r, "qq_absent")
             end
             st.ticks = st.ticks + 1
-            if (st.ticks == 2 or (st.ticks == 3 and nav.isQuickQueueKnownUnlocked(r))) and st.openTries < 2 then
+            if (st.ticks == 2 or (st.ticks == 3 and nav.isQuickQueueKnownUnlocked(r, tracker, anchors))) and st.openTries < 2 then
                 st.openTries = st.openTries + 1
                 nav.tapQuickQueueEdgeFallback(r, delay + 650, {
                     attempt = st.openTries,
@@ -2130,6 +2130,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         prereqTrainingBusyExit = false,
         furnaceIgniteTried = false,
         qqTimeoutFallbackUsed = false,
+        qqEdgeFallbackTaps = 0,
         fromPrereqGoto = false,
         prereqCollectPending = false,
         prereqCollectSettleTicks = 0,
@@ -2186,6 +2187,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         st.prereqTrainingBusyExit = false
         st.furnaceIgniteTried = false
         st.qqTimeoutFallbackUsed = false
+        st.qqEdgeFallbackTaps = 0
         st.fromPrereqGoto = false
         st.prereqCollectPending = false
         st.prereqCollectSettleTicks = 0
@@ -2648,9 +2650,8 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 tracker.cameraCenteredOnFurnace = false
                 tracker.cameraCenteredOnBuilding = false
                 r.resetStagnation()
-                if type(onBusy) == "function" then
-                    onBusy()
-                end
+                -- Wave 56.130 (Ops Wave 95 / ISS-51b59cbf): Do NOT call 0-arg `onBusy()` on centering miss
+                -- (Builder 1 was never observed busy; `onDone` already applies bounded `furnace_empty_visit_backoff`).
                 return finish(r, "furnace_not_centered_yield")
             else
                 -- Could not open Great Furnace drawer directly -> clear accidental radial & fall back cleanly to Quick-Queue.
@@ -2829,6 +2830,12 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 if openedWrongScreen then
                     tracker.cameraCenteredOnFurnace = false
                     tracker.cameraCenteredOnBuilding = false
+                    -- Wave 56.130 (Ops Wave 95 / mumu3_20261214_150212_b75f R10-R17): If a `qq_edge_fallback_tap`
+                    -- accidentally opened a building drawer (instead of Quick-Queue), mark edge taps exhausted so
+                    -- resetting `st.openPhase` NEVER replays phases 1..3 onto the exact same building!
+                    if (st.qqEdgeFallbackTaps or 0) >= 1 then
+                        st.qqEdgeFallbackTaps = 3
+                    end
                     -- Wave 56.7: If a stale center tap opened a non-build screen (e.g. Lighthouse Intel on mumu1 where
                     -- Great Furnace sits just NE of Lighthouse!), dismiss it and stay in `sOpen` to run our cycling
                     -- Pre-QQ NE recovery pan ONCE instead of immediately yielding `non_build_screen_yield`!
@@ -2838,9 +2845,6 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                             closeReason = tracker.lastBackOrCloseReason or "unknown",
                         })
                         return
-                    end
-                    if type(onBusy) == "function" then
-                        onBusy()
                     end
                     return finish(r, "non_build_screen_yield")
                 end
@@ -2859,24 +2863,25 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             r.trace("furnace_climb_open_quick_queue", { phase = st.openPhase })
             return
         end
-        -- Wave 56.76 (Ops Wave 41) + Wave 56.82 (Ops Wave 47 / phone_face): On accounts where Quick-Queue is ALREADY
-        -- unlocked (`st.triedFurnaceFirst` OR persisted `qq_unlocked=1`), NEVER fall into Pre-QQ (<Lv.7) blind center
-        -- taps when `-50°C/-70°C` blizzard frost hides the left-edge tab! Use cross-resolution `nav.tapQuickQueueEdgeFallback`
-        -- (`x=38..46` clear of Android's `0..24px` left-edge back gesture; `y=1490` on 20:9 vs `1100` on 16:9 / `550` on 720p)
-        -- and only clear a lingering radial on phase 2 when `hasAnyBuildUi(r)` is actually visible!
+        -- Wave 56.76 (Ops Wave 41) + Wave 56.82 (Ops Wave 47 / phone_face) + Wave 56.130 (Ops Wave 95 / ISS-51b59cbf):
+        -- On accounts where Quick-Queue is ALREADY unlocked (`st.triedFurnaceFirst` OR persisted `qq_unlocked=1` with
+        -- no Pre-QQ bottom-nav padlock), use cross-resolution `nav.tapQuickQueueEdgeFallback` capped monotonically at
+        -- <= 3 taps per visit via `st.qqEdgeFallbackTaps` (never replayed after wrong-screen recenter!).
         local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r, tracker, anchors)
         if qqKnownUnlocked then
-            if (not st.qqTimeoutFallbackUsed) and (st.openPhase == 1 or st.openPhase == 2 or st.openPhase == 3) then
-                if st.openPhase == 2 and hasAnyBuildUi(r) then
+            if (not st.qqTimeoutFallbackUsed) and (st.qqEdgeFallbackTaps or 0) < 3 then
+                local nextAttempt = (st.qqEdgeFallbackTaps or 0) + 1
+                st.qqEdgeFallbackTaps = nextAttempt
+                if nextAttempt == 2 and hasAnyBuildUi(r) then
                     r.tap(640, 520, { attach = "top", label = "furnace_qq_clear_radial", afterMs = delay + 450 })
                     return
                 end
                 r.trace("furnace_climb_qq_direct_fallback_tap", {
-                    phase = st.openPhase,
+                    phase = nextAttempt,
                     persistedUnlock = not st.triedFurnaceFirst,
                 })
                 nav.tapQuickQueueEdgeFallback(r, delay + 750, {
-                    attempt = st.openPhase,
+                    attempt = nextAttempt,
                     label = "qq_edge_fallback_tap",
                 })
                 return
@@ -2894,8 +2899,21 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 tapTempBadgeJump("qq_timeout_guarded_temp_jump")
                 return
             else
-                if type(onBusy) == "function" then
-                    onBusy()
+                -- Wave 56.130 (Ops Wave 95 / ISS-51b59cbf): Never call bogus 0-arg `onBusy()` here (Builder 1 was
+                -- never confirmed busy; calling `onBusy()` with `r=nil` wrote phantom 1200s `construction_busy_until_ts`!).
+                -- Also self-heal stale persisted `qq_unlocked=1` after 2 consecutive full QQ-edge timeouts without any
+                -- confirmed Quick-Queue tab/drawer!
+                if (not st.triedFurnaceFirst) and (not nav.hasQuickQueueTab(r, anchors)) then
+                    local missStreak = (tonumber(nav.persistGet(r, "qq_edge_miss_streak")) or 0) + 1
+                    if missStreak >= 2 then
+                        nav.clearQuickQueueUnlocked(r)
+                        r.trace("qq_stale_unlock_evicted", {
+                            missStreak = missStreak,
+                            source = "furnace_qq_timeout",
+                        })
+                    else
+                        nav.persistSet(r, "qq_edge_miss_streak", missStreak)
+                    end
                 end
                 return finish(r, "quick_queue_tab_timeout")
             end
@@ -2975,9 +2993,6 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
 
         tracker.cameraCenteredOnFurnace = false
         tracker.cameraCenteredOnBuilding = false
-        if type(onBusy) == "function" then
-            onBusy()
-        end
         return finish(r, "furnace_not_centered_yield")
     end)
 

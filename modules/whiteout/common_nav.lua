@@ -1640,17 +1640,28 @@ function M.tapSafeCityBubble(r, tracker, anchors, anchorName, opts)
     return tapped == true, tapped and "tapped" or "hud_zone_blocked", info
 end
 
+-- Wave 56.130 (Ops Wave 95 / mumu3:ISS-51b59cbf): Bottom-nav padlock check covering BOTH pre-Explore (Lv.1-3 Slot 1)
+-- AND post-Explore / pre-Quick-Queue (Lv.4-6 Slot 5 Alliance padlock, which stays padlocked until Lv.7 Alliance/QQ).
+function M.isPreQuickQueuePadlocked(r, anchors)
+    if not anchors then return false end
+    return cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
+        or cachedAnchorExists(r, anchors, "hud_bottom_nav_alliance_padlock")
+end
+
 function M.markQuickQueueUnlocked(r, tracker, anchors)
     if tracker and tracker.preExploreEarlyGame == true then
         return
     end
-    if anchors and cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+    if M.isPreQuickQueuePadlocked(r, anchors) then
         return
     end
     if r and type(r.persistSet) == "function" then
         local cur = M.persistGet(r, "qq_unlocked")
         if cur ~= 1 and cur ~= "1" then
             M.persistSet(r, "qq_unlocked", 1)
+        end
+        if M.persistGet(r, "qq_edge_miss_streak") ~= nil then
+            M.persistDelete(r, "qq_edge_miss_streak")
         end
     end
 end
@@ -1662,6 +1673,7 @@ function M.clearQuickQueueUnlocked(r)
     local had = (v1 == 1 or v1 == "1" or v1 == true or v2 == 1 or v2 == "1" or v2 == true)
     if v1 ~= nil then M.persistDelete(r, "qq_unlocked") end
     if v2 ~= nil then M.persistDelete(r, "quick_queue_unlocked") end
+    if M.persistGet(r, "qq_edge_miss_streak") ~= nil then M.persistDelete(r, "qq_edge_miss_streak") end
     return had
 end
 
@@ -1670,7 +1682,7 @@ function M.isQuickQueueKnownUnlocked(r, tracker, anchors)
     if tracker and tracker.preExploreEarlyGame == true then
         return false
     end
-    if anchors and cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+    if M.isPreQuickQueuePadlocked(r, anchors) then
         return false
     end
     local v = M.persistGet(r, "qq_unlocked")
@@ -1680,7 +1692,7 @@ end
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
 function M.hasQuickQueueRedDot(r, anchors)
     if not anchors then return false end
-    if cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+    if M.isPreQuickQueuePadlocked(r, anchors) then
         return false
     end
     local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
@@ -1695,26 +1707,33 @@ end
 
 function M.hasQuickQueueTab(r, anchors)
     if not anchors then return false end
-    -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): Pre-Explore Chapter 1-3 accounts (bottom nav padlocked)
-    -- have NOT unlocked Left Quick-Queue yet; reject dark tent-pole FPs on `hud_quick_queue_tab_dark`!
-    if cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+    -- Wave 56.123 (Ops Wave 88) + Wave 56.130 (Ops Wave 95 / mumu3:ISS-51b59cbf): Pre-Quick-Queue Lv.1-6 accounts
+    -- (bottom nav Explore or Alliance padlocked) have NOT unlocked Left Quick-Queue yet; reject tab FPs!
+    if M.isPreQuickQueuePadlocked(r, anchors) then
         return false
     end
-    local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
+    local strongTabHit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_frost_red and r.exists("hud_quick_queue_tab_frost_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab and r.exists("hud_quick_queue_tab", { quiet = true }))
-        or (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
-        or (anchors.hud_quick_queue_tab_dusk and r.exists("hud_quick_queue_tab_dusk", { quiet = true }))
         or (anchors.hud_quick_queue_tab_snow and r.exists("hud_quick_queue_tab_snow", { quiet = true }))
-    if hit then
-        M.markQuickQueueUnlocked(r)
+    if strongTabHit then
+        M.markQuickQueueUnlocked(r, nil, anchors)
+        return true
+    end
+    -- Dusk/dark edge-tab variants can false-hit dark scenery/buildings; allow detection on unlocked HUDs without
+    -- poisoning durable `qq_unlocked=1` until an actual QQ drawer tab/marker confirms unlock!
+    if (anchors.hud_quick_queue_tab_dark and r.exists("hud_quick_queue_tab_dark", { quiet = true }))
+        or (anchors.hud_quick_queue_tab_dusk and r.exists("hud_quick_queue_tab_dusk", { quiet = true })) then
         return true
     end
     return false
 end
 
 function M.openQuickQueue(r, anchors, delay)
+    if M.isPreQuickQueuePadlocked(r, anchors) then
+        return false
+    end
     local afterMs = delay or 550
     for _, key in ipairs({
         "hud_quick_queue_tab_red",
@@ -1726,7 +1745,9 @@ function M.openQuickQueue(r, anchors, delay)
         "hud_quick_queue_tab_snow",
     }) do
         if anchors and anchors[key] and r.tapAnchor(key, { quiet = true, afterMs = afterMs }) then
-            M.markQuickQueueUnlocked(r)
+            if key ~= "hud_quick_queue_tab_dark" and key ~= "hud_quick_queue_tab_dusk" then
+                M.markQuickQueueUnlocked(r, nil, anchors)
+            end
             return true
         end
     end
@@ -1976,8 +1997,9 @@ function M.isQuickQueueOpen(r, anchors)
     if cachedAnchorExists(r, anchors, "btn_top_left_back_arrow") then
         return finishQq(false)
     end
-    -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): Pre-Explore Chapter 1-3 accounts (padlocked bottom nav) have no Quick-Queue.
-    if cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+    -- Wave 56.123 (Ops Wave 88) + Wave 56.130 (Ops Wave 95 / mumu3:ISS-51b59cbf): Pre-Quick-Queue Lv.1-6 accounts
+    -- (bottom nav Explore or Alliance padlocked) have no Quick-Queue; reject modal-transition `quick_queue_close_arrow` FPs!
+    if M.isPreQuickQueuePadlocked(r, anchors) then
         return finishQq(false)
     end
     -- Wave 39 guard (ISS-d7824a3c) + Wave 49.1 P0 fix: check `vip_screen_header` directly (leaf predicate)
@@ -2007,7 +2029,7 @@ function M.isQuickQueueOpen(r, anchors)
     if not hasDrawerOrCityCue then
         return finishQq(false)
     end
-    local open = M.isQuickQueueCityTabActive(r, anchors)
+    local strongQqOpen = M.isQuickQueueCityTabActive(r, anchors)
         or M.isQuickQueueDailyTabActive(r, anchors)
         or cachedAnchorExists(r, anchors, "quick_queue_tab_city_inactive")
         or cachedAnchorExists(r, anchors, "quick_queue_tab_daily_red")
@@ -2015,11 +2037,17 @@ function M.isQuickQueueOpen(r, anchors)
         or cachedAnchorExists(r, anchors, "btn_qq_daily_todo_claim_green")
         or cachedAnchorExists(r, anchors, "quick_queue_daily_row_go_red")
         or cachedAnchorExists(r, anchors, "quick_queue_drawer_marker")
-        or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_20x9")
+    -- Wave 56.130 (Ops Wave 95 / mumu3_20261214_144207_dc91 R32): ONLY persist `qq_unlocked=1` when an actual
+    -- Quick-Queue drawer tab/header/row (`strongQqOpen`) is observed — NEVER from a lone `quick_queue_close_arrow*`
+    -- match which can false-hit modal transitions on Pre-QQ Lv.4-6 accounts!
+    if strongQqOpen then
+        M.markQuickQueueUnlocked(r, nil, anchors)
+        return finishQq(true)
+    end
+    local closeArrowOnly = cachedAnchorExists(r, anchors, "quick_queue_close_arrow_20x9")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow")
         or cachedAnchorExists(r, anchors, "quick_queue_close_arrow_16x9")
-    if open then
-        M.markQuickQueueUnlocked(r)
+    if closeArrowOnly then
         return finishQq(true)
     end
     return finishQq(false)

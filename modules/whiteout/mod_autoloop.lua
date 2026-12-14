@@ -2195,6 +2195,40 @@ function M.register(rt, tracker, anchors, opts)
         end
         return tracker.preExploreEarlyGame == true
     end
+    -- Wave 56.130 (Ops Wave 95 / mumu3:ISS-51b59cbf): Self-heal stale persisted `qq_unlocked=1` on Lv.4-Lv.6 accounts
+    -- AFTER Exploration unlocks (when `hud_bottom_nav_explore_padlock` is gone yet Slot 5 `hud_bottom_nav_alliance_padlock`
+    -- is still padlocked and Quick-Queue has not unlocked yet!).
+    w62.syncPreQuickQueueState = function(r)
+        if not nav.isPreQuickQueuePadlocked(r, anchors) then
+            return false
+        end
+        local clearedQq = nav.clearQuickQueueUnlocked(r)
+        if clearedQq and r and type(r.trace) == "function" then
+            r.trace("pre_qq_bogus_lock_cleared", {
+                clearedQuickQueueUnlock = true,
+                source = nav.cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
+                    and "explore_padlock" or "alliance_padlock",
+            })
+        end
+        return true
+    end
+    -- Wave 56.130 (Ops Wave 95 / ISS-51b59cbf): Detect when `furnace` is backed off due to a structural UI/navigation
+    -- failure (`quick_queue_tab_timeout`, `furnace_not_centered_yield`, `non_build_screen_yield`,
+    -- `furnace_upgrade_sheet_no_action`) so unrelated `guide` build progress never wipes `furnace` empty backoff/streak!
+    w62.isFurnaceStructuralEmptyLocked = function(r)
+        local lastReason = tostring(nav.persistGet(r, "furnace_last_empty_reason") or "")
+        local isStructural = (lastReason == "quick_queue_tab_timeout"
+            or lastReason == "furnace_not_centered_yield"
+            or lastReason == "non_build_screen_yield"
+            or lastReason == "furnace_upgrade_sheet_no_action")
+        if not isStructural then
+            return false, nil
+        end
+        if isEmptyLocked("furnace") or (tonumber(emptyStreak["furnace"]) or 0) > 0 then
+            return true, lastReason
+        end
+        return false, nil
+    end
     w62.clampPreExploreConstructionLocks = function(r)
         local nowTs = os.time()
         local maxSec = w62.PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC
@@ -2331,9 +2365,22 @@ function M.register(rt, tracker, anchors, opts)
         nav.persistDelete(r, "guide_construction_busy_until_ts")
         w62.clearGuideQuestNeedsBuilder(r)
         resetBusyStreak(r, "construction_busy_streak")
-        clearCooldown("furnace")
+        local preserveFurnaceEmpty, furnaceEmptyReason = false, nil
+        if not tracker._furnaceSelfProgress then
+            preserveFurnaceEmpty, furnaceEmptyReason = w62.isFurnaceStructuralEmptyLocked(r)
+        end
+        if not preserveFurnaceEmpty then
+            clearCooldown("furnace")
+            clearEmptyLock("furnace", true)
+            nav.persistDelete(r, "furnace_last_empty_reason")
+        elseif r and type(r.trace) == "function" then
+            r.trace("furnace_empty_backoff_preserved", {
+                source = reason or "guide_build_progress",
+                furnaceLastEmptyReason = furnaceEmptyReason or "",
+                streak = tonumber(emptyStreak["furnace"]) or 0,
+            })
+        end
         clearCooldown("guide")
-        clearEmptyLock("furnace", true)
         clearEmptyLock("guide", true)
         if hadLock and r and type(r.trace) == "function" then
             r.trace("construction_busy_cleared", {
@@ -5239,12 +5286,16 @@ function M.register(rt, tracker, anchors, opts)
             -- resets `construction_busy_streak` to 0, and immediately clears any active `furnace_prereq_troops_hold`!
             if (summary.cityUpgradesStarted or 0) > (tracker._lastSeenCityUpgrades or 0) then
                 tracker._lastSeenCityUpgrades = summary.cityUpgradesStarted or 0
+                tracker._furnaceSelfProgress = true
+                nav.persistDelete(r, "furnace_last_empty_reason")
                 resetBusyStreak(r, "construction_busy_streak")
                 w62.clearGuideQuestNeedsBuilder(r)
                 clearEmptyLock("survivors", true)
                 clearFurnacePrereqTroopsHold(r, "city_upgrade_started")
             end
             if reason == "upgrade_started_speedup_denied" then
+                tracker._furnaceSelfProgress = true
+                nav.persistDelete(r, "furnace_last_empty_reason")
                 clearFurnacePrereqTroopsHold(r, "upgrade_started_speedup_denied")
                 -- Persist fresh streak-1 (360s) busy lock silently (without emitting rollback event `construction_busy_cooldown`
                 -- within `confirmPromoteWindowRounds=2` of `city_ops_building_upgrade`, preserving `S` verdict!).
@@ -5256,6 +5307,7 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "prereq_training_busy" then
+                nav.persistDelete(r, "furnace_last_empty_reason")
                 -- Wave 56.89 + Wave 56.91 + Wave 56.100 (Ops Wave 54/56/65): Builder 1 was confirmed IDLE, blocked only
                 -- by a prerequisite barracks training troops -> clear construction busy lock, persist bounded 1h
                 -- `furnace_prereq_troops_hold_until_ts` so `quick_troops` will NOT re-queue that barracks, AND persist
@@ -5305,9 +5357,11 @@ function M.register(rt, tracker, anchors, opts)
             if reason ~= "quick_queue_tab_timeout" and reason ~= "cannot_orient_city" and reason ~= "budget_reached" then
                 clearFurnacePrereqTroopsHold(r, reason or "furnace_clean_exit")
             end
-            -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24): Apply escalating backoff on empty speedup yield or Quick-Queue tab timeout!
+            -- Wave 56.50–51 (ISS-6b0c58ad / mumu2 ISS-497c2f24) + Wave 56.130 (Ops Wave 95 / ISS-51b59cbf):
+            -- Apply escalating backoff and persist `furnace_last_empty_reason` so unrelated `guide` progress cannot wipe it!
             if reason == "furnace_climb_speedup_empty_yield" or reason == "quick_queue_tab_timeout" then
                 local fSec, fStreak = markEmptyBackoff("furnace", 150, 300, { 300, 600, 1200 })
+                nav.persistSet(r, "furnace_last_empty_reason", reason)
                 r.trace("furnace_empty_visit_backoff", {
                     reason = reason,
                     cooldownSec = fSec,
@@ -5320,6 +5374,7 @@ function M.register(rt, tracker, anchors, opts)
                 or reason == "non_build_screen_yield"
                 or reason == "furnace_upgrade_sheet_no_action" then
                 local sec, streak = markEmptyBackoff("furnace", 120, 300)
+                nav.persistSet(r, "furnace_last_empty_reason", reason)
                 r.trace("furnace_empty_visit_backoff", {
                     reason = reason,
                     cooldownSec = sec,
@@ -5327,6 +5382,7 @@ function M.register(rt, tracker, anchors, opts)
                     preExplore = tracker.preExploreEarlyGame == true,
                 })
             elseif reason == "resources_exhausted" then
+                nav.persistDelete(r, "furnace_last_empty_reason")
                 if allowBag and isReady("bag_refill") and not isEmptyLocked("bag") then
                     markCooldown("furnace", 35, 90)
                     r.trace("furnace_resource_shortage_cooldown", { mode = "await_bag_refill", cooldownSec = 90 })
@@ -5339,6 +5395,7 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
             else
+                nav.persistDelete(r, "furnace_last_empty_reason")
                 markCooldown("furnace", 25, 180)
             end
         end,
@@ -5798,7 +5855,20 @@ function M.register(rt, tracker, anchors, opts)
         local curFurnaceYield = (summary.cityUpgradesStarted or 0) + (summary.speedupsUsed or 0)
         if curFurnaceYield > (tracker._prevFurnaceYield or 0) then
             tracker._prevFurnaceYield = curFurnaceYield
-            clearEmptyLock("furnace", true)
+            local preserveFurnaceEmpty, furnaceEmptyReason = false, nil
+            if not tracker._furnaceSelfProgress then
+                preserveFurnaceEmpty, furnaceEmptyReason = w62.isFurnaceStructuralEmptyLocked(r)
+            end
+            if not preserveFurnaceEmpty then
+                clearEmptyLock("furnace", true)
+                nav.persistDelete(r, "furnace_last_empty_reason")
+            else
+                r.trace("furnace_empty_backoff_preserved", {
+                    source = "hub_yield_sync",
+                    furnaceLastEmptyReason = furnaceEmptyReason or "",
+                    streak = tonumber(emptyStreak["furnace"]) or 0,
+                })
+            end
             w62.clearGuideQuestNeedsBuilder(r)
             if not guideBlockedOnAllianceTech and not isGuideExploreBlocked() then
                 clearEmptyLock("guide", true)
@@ -5829,6 +5899,7 @@ function M.register(rt, tracker, anchors, opts)
             nav.persistSet(r, "research_builder1_was_busy", 1)
             nav.persistDelete(r, "research_academy_jump_streak")
         end
+        tracker._furnaceSelfProgress = false
         local curResearchYield = summary.researchStarted or 0
         if curResearchYield > (tracker._prevResearchYield or 0) then
             tracker._prevResearchYield = curResearchYield
@@ -6865,6 +6936,7 @@ function M.register(rt, tracker, anchors, opts)
             w62.clampPreExploreEmptyLocks(r)
             marchQueueFullLocked = isMarchQueueFullLocked()
         end
+        w62.syncPreQuickQueueState(r)
         subscreenMisses = 0
         subscreenEscapeCycles = 0
         unknownScreenSettleTicks = 0
@@ -7539,7 +7611,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Wave 56.78 + Wave 56.80 (Ops Wave 43/45 / N_rank): Low-overhead 12h daily Leaderboard Free Like
         if allowRank and isReady("rank") and not modRank.isOnDailyCooldown(r)
-            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r))
+            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r, tracker, anchors))
             and not w61.checkPeriodicLateSlice(r, "rank", "periodic") then
             return dispatchTo(r, "rank", sRankEnter, "rank", 3600, 43200)
         end
@@ -7555,7 +7627,7 @@ function M.register(rt, tracker, anchors, opts)
             and isReady("mobilization") and not modMobilization.isOnCooldown(r)
             and (type(r.shouldRun) ~= "function" or select(1, r.shouldRun("mobilization", { quiet = true })))
             and select(1, modMobilization.findEventsHubEntry(r, anchors))
-            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r)
+            and (nav.hasQuickQueueTab(r, anchors) or nav.isQuickQueueKnownUnlocked(r, tracker, anchors)
                 or (anchors.hud_btn_alliance and r.exists("hud_btn_alliance", { quiet = true })))
             and not w61.checkPeriodicLateSlice(r, "mobilization", "periodic") then
             return dispatchTo(r, "mobilization", sMobilizationEnter, "mobilization", 1800, 10800)
