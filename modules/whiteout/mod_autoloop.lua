@@ -1733,6 +1733,9 @@ function M.register(rt, tracker, anchors, opts)
         QQ_DAILY_EMPTY_SCHEDULE = { 900, 1800, 3600 },
         GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 7200,
         GUIDE_QUEST_NEEDS_EXPLORE_TTL_SEC = 14400,
+        PRE_EXPLORE_CONSTRUCTION_BUSY_SCHEDULE = { 60, 120, 180, 300 },
+        PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC = 300,
+        PRE_EXPLORE_GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC = 300,
         ALLIANCE_GATED_STANDBY_SCHEDULE = { 1800, 3600, 5400 },
         QQ_DAILY_TRANSIENT_GATES = {
             march_queue_full = true,
@@ -2060,8 +2063,129 @@ function M.register(rt, tracker, anchors, opts)
             markCooldown("furnace", math.max(75, math.floor(ptRem / 2)), ptRem)
         end
     end
+    -- Wave 56.126 (Ops Wave 91 / mumu3 Ch.1-Ch.5 pre-Explore progression): Deterministically track pre-Explore
+    -- padlocked City HUD (`hud_bottom_nav_explore_padlock` with zero unlocked Explore/Hero/Alliance/Quick-Queue/World
+    -- markers) so short 15s-180s early buildings use bounded 60->120->180->300s cooldowns (and clamp oversized
+    -- restored locks >300s on City HUD entry) while mid/late-game Lv.16+ non-padlocked accounts preserve 100%
+    -- unchanged 1200->3600s schedules & 7200s `guide_quest_needs_builder_until_ts`!
+    w62.syncPreExploreState = function(r)
+        local hasPostExplore = tracker.wildernessUnlockedConfirmed == true
+            or nav.cachedAnchorExists(r, anchors, "hud_city_btn")
+            or nav.cachedAnchorExists(r, anchors, "hud_btn_explore")
+            or nav.cachedAnchorExists(r, anchors, "hud_btn_hero")
+            or nav.cachedAnchorExists(r, anchors, "hud_btn_alliance")
+            or nav.isQuickQueueOpen(r, anchors)
+            or nav.hasQuickQueueTab(r, anchors)
+        if hasPostExplore then
+            tracker.preExploreEarlyGame = false
+            return false
+        end
+        if nav.cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+            tracker.preExploreEarlyGame = true
+            local clearedQq = nav.clearQuickQueueUnlocked(r)
+            local nowTs = os.time()
+            local hadMarchFull = ((tonumber(nav.persistGet(r, "march_queue_full_until_ts")) or 0) > nowTs)
+                or ((tonumber(nav.persistGet(r, "guide_world_quest_needs_march_until_ts")) or 0) > nowTs)
+                or (tracker.marchQueueFull == true)
+            if hadMarchFull then
+                nav.persistDelete(r, "march_queue_full_until_ts")
+                nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
+                tracker.marchQueueFull = false
+                if not isGuideConstructionBusyLocked() then
+                    clearCooldown("guide")
+                end
+            end
+            if (clearedQq or hadMarchFull) and r and type(r.trace) == "function" then
+                r.trace("pre_explore_bogus_locks_cleared", {
+                    clearedQuickQueueUnlock = clearedQq == true,
+                    clearedMarchQueueFull = hadMarchFull == true,
+                })
+            end
+            return true
+        end
+        return tracker.preExploreEarlyGame == true
+    end
+    w62.clampPreExploreConstructionLocks = function(r)
+        local nowTs = os.time()
+        local maxSec = w62.PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC
+        local capUntil = nowTs + maxSec
+        local cUntil = tonumber(nav.persistGet(r, "construction_busy_until_ts")) or 0
+        local gUntil = tonumber(nav.persistGet(r, "guide_construction_busy_until_ts")) or 0
+        local nUntil = tonumber(nav.persistGet(r, "guide_quest_needs_builder_until_ts")) or 0
+        local prevCRem = cUntil > nowTs and (cUntil - nowTs) or 0
+        local prevGRem = gUntil > nowTs and (gUntil - nowTs) or 0
+        local prevNRem = nUntil > nowTs and (nUntil - nowTs) or 0
+        local clamped = false
+        if cUntil > capUntil then
+            nav.persistSet(r, "construction_busy_until_ts", capUntil)
+            clamped = true
+        end
+        if gUntil > capUntil then
+            nav.persistSet(r, "guide_construction_busy_until_ts", capUntil)
+            clamped = true
+        end
+        if nUntil > capUntil then
+            nav.persistSet(r, "guide_quest_needs_builder_until_ts", capUntil)
+            clamped = true
+        end
+        if clamped then
+            local maxStreak = #w62.PRE_EXPLORE_CONSTRUCTION_BUSY_SCHEDULE
+            local curStreak = tonumber(nav.persistGet(r, "construction_busy_streak")) or 0
+            if curStreak > maxStreak then
+                nav.persistSet(r, "construction_busy_streak", maxStreak)
+            end
+            local maxRoundCd = currentRound() + math.max(15, math.floor(maxSec / 2))
+            for _, modKey in ipairs({ "guide", "furnace" }) do
+                local cdUntil = tonumber(persistedCooldowns[modKey]) or 0
+                if cdUntil > capUntil then
+                    setPersistedCooldown(modKey, capUntil)
+                end
+                if cooldowns[modKey] and cooldowns[modKey] > maxRoundCd then
+                    cooldowns[modKey] = maxRoundCd
+                end
+            end
+            if r and type(r.trace) == "function" then
+                r.trace("pre_explore_construction_busy_clamped", {
+                    prevConstructionRemSec = prevCRem,
+                    prevGuideBusyRemSec = prevGRem,
+                    prevNeedsBuilderRemSec = prevNRem,
+                    clampedMaxSec = maxSec,
+                })
+            end
+        end
+        return clamped
+    end
+    w62.clearStaleConstructionBusyLocks = function(r, reason, yieldReason)
+        local nowTs = os.time()
+        local hadLock = ((tonumber(nav.persistGet(r, "construction_busy_until_ts")) or 0) > nowTs)
+            or ((tonumber(nav.persistGet(r, "guide_construction_busy_until_ts")) or 0) > nowTs)
+            or ((tonumber(nav.persistGet(r, "guide_quest_needs_builder_until_ts")) or 0) > nowTs)
+            or ((tonumber(nav.persistGet(r, "construction_busy_streak")) or 0) > 0)
+        nav.persistDelete(r, "construction_busy_until_ts")
+        nav.persistDelete(r, "guide_construction_busy_until_ts")
+        w62.clearGuideQuestNeedsBuilder(r)
+        resetBusyStreak(r, "construction_busy_streak")
+        clearCooldown("furnace")
+        clearCooldown("guide")
+        clearEmptyLock("furnace", true)
+        clearEmptyLock("guide", true)
+        if hadLock and r and type(r.trace) == "function" then
+            r.trace("construction_busy_cleared", {
+                reason = reason or "guide_build_progress",
+                yieldReason = yieldReason or "",
+            })
+        end
+        return hadLock
+    end
     local function markConstructionBusy(r, source, customSec, busyOpts)
         busyOpts = busyOpts or {}
+        local isPreExplore = (r and w62.syncPreExploreState(r)) or (tracker.preExploreEarlyGame == true)
+        local isFromGuide = (busyOpts.fromGuide == true) or (source == "guide_construction_busy")
+        local freshGuideBuild = isFromGuide and (tracker._guideBuildProgressInVisit == true)
+        if freshGuideBuild then
+            tracker._guideBuildProgressInVisit = false
+        end
+        local resetStreakNow = (busyOpts.resetStreak == true) or freshGuideBuild
         local buildSpAllowed = r and type(r.canSpend) == "function"
             and select(1, r.canSpend("speedup.build", {
                 edgeId = "edge:speedup.build->building_upgrade",
@@ -2072,27 +2196,41 @@ function M.register(rt, tracker, anchors, opts)
             and (buildSpDenied or busyOpts.useSchedule == true)
         local schedSec, streak = nil, nil
         if useEscalation then
-            local sched = buildSpDenied and w62.CONSTRUCTION_BUSY_SCHEDULE_DENIED or CONSTRUCTION_BUSY_SCHEDULE
-            schedSec, streak = advanceBusyStreak(r, "construction_busy_streak", sched, busyOpts.resetStreak == true)
+            local sched
+            if isPreExplore then
+                sched = w62.PRE_EXPLORE_CONSTRUCTION_BUSY_SCHEDULE
+            else
+                sched = buildSpDenied and w62.CONSTRUCTION_BUSY_SCHEDULE_DENIED or CONSTRUCTION_BUSY_SCHEDULE
+            end
+            schedSec, streak = advanceBusyStreak(r, "construction_busy_streak", sched, resetStreakNow)
         end
-        local baseSec = math.max(constructionBusyCooldownSec, tonumber(customSec) or 0, tonumber(schedSec) or 0)
-        local targetUntil = baseSec > 0 and (os.time() + baseSec) or 0
+        local floorSec = isPreExplore
+            and math.min(constructionBusyCooldownSec, w62.PRE_EXPLORE_CONSTRUCTION_BUSY_SCHEDULE[1])
+            or constructionBusyCooldownSec
+        local baseSec = math.max(floorSec, tonumber(customSec) or 0, tonumber(schedSec) or 0)
+        if isPreExplore then
+            baseSec = math.min(baseSec, w62.PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC)
+        end
+        local nowTs = os.time()
+        local targetUntil = baseSec > 0 and (nowTs + baseSec) or 0
         local curUntil = tonumber(nav.persistGet(rt, "construction_busy_until_ts")) or 0
-        if targetUntil > curUntil then
+        if resetStreakNow or (isPreExplore and curUntil > (nowTs + w62.PRE_EXPLORE_CONSTRUCTION_BUSY_MAX_SEC)) or targetUntil > curUntil then
             nav.persistSet(rt, "construction_busy_until_ts", targetUntil)
             curUntil = targetUntil
         end
         nav.persistSet(rt, "research_builder1_was_busy", 1)
         nav.persistDelete(rt, "research_academy_jump_streak")
         local remSec = isConstructionBusyLocked()
-            and math.max(1, curUntil - os.time())
+            and math.max(1, curUntil - nowTs)
             or baseSec
-        local isFromGuide = (busyOpts.fromGuide == true) or (source == "guide_construction_busy")
         if isFromGuide then
             w62.clearGuideQuestNeedsExplore(r)
+            local needTtl = isPreExplore
+                and w62.PRE_EXPLORE_GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC
+                or w62.GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC
             local prevNeedUntil = tonumber(nav.persistGet(rt, "guide_quest_needs_builder_until_ts")) or 0
-            local targetNeedUntil = os.time() + w62.GUIDE_QUEST_NEEDS_BUILDER_TTL_SEC
-            if targetNeedUntil > prevNeedUntil then
+            local targetNeedUntil = nowTs + needTtl
+            if resetStreakNow or (isPreExplore and prevNeedUntil > targetNeedUntil) or targetNeedUntil > prevNeedUntil then
                 nav.persistSet(rt, "guide_quest_needs_builder_until_ts", targetNeedUntil)
             end
         end
@@ -2100,14 +2238,30 @@ function M.register(rt, tracker, anchors, opts)
             or (w62.isGuideQuestNeedsBuilder() and not (r and hasVisibleClaimableQuestReward(r)))
         if syncGuideOnBuilder then
             local prevGuideUntil = tonumber(nav.persistGet(rt, "guide_construction_busy_until_ts")) or 0
-            if curUntil > prevGuideUntil then
+            if resetStreakNow or (isPreExplore and prevGuideUntil > curUntil) or curUntil > prevGuideUntil then
                 nav.persistSet(rt, "guide_construction_busy_until_ts", curUntil)
             end
             nav.persistDelete(rt, "guide_world_quest_needs_march_until_ts")
-            markCooldown("guide", math.max(75, math.floor(remSec / 2)), remSec)
+            local guideCdRounds = isPreExplore and math.max(12, math.floor(remSec / 2)) or math.max(75, math.floor(remSec / 2))
+            if resetStreakNow or (isPreExplore and (tonumber(persistedCooldowns["guide"]) or 0) > curUntil) then
+                setPersistedCooldown("guide", curUntil)
+                cooldowns["guide"] = currentRound() + guideCdRounds
+            else
+                markCooldown("guide", guideCdRounds, remSec)
+            end
         end
-        markCooldown("furnace", buildSpDenied and math.max(120, math.floor(remSec / 2)) or 30, math.max(remSec, 240))
+        local furnacePersistSec = isPreExplore and remSec or math.max(remSec, 240)
+        local furnaceCdRounds = isPreExplore and math.max(15, math.floor(remSec / 2))
+            or (buildSpDenied and math.max(120, math.floor(remSec / 2)) or 30)
+        local furnaceTargetUntil = nowTs + furnacePersistSec
+        if resetStreakNow or (isPreExplore and (tonumber(persistedCooldowns["furnace"]) or 0) > furnaceTargetUntil) then
+            setPersistedCooldown("furnace", furnaceTargetUntil)
+            cooldowns["furnace"] = currentRound() + furnaceCdRounds
+        else
+            markCooldown("furnace", furnaceCdRounds, furnacePersistSec)
+        end
         standbyWokenInSlice["furnace"] = true
+        tracker._freshConstructionBusyLock = true
         if r then
             if busyOpts.silent == true then
                 r.trace("furnace_post_upgrade_busy_lock", {
@@ -2116,6 +2270,7 @@ function M.register(rt, tracker, anchors, opts)
                     streak = streak or 1,
                     policyDenied = buildSpDenied,
                     guideSynced = syncGuideOnBuilder,
+                    preExplore = isPreExplore,
                     round = currentRound(),
                 })
             else
@@ -2125,6 +2280,7 @@ function M.register(rt, tracker, anchors, opts)
                     streak = streak or 0,
                     policyDenied = buildSpDenied,
                     guideSynced = syncGuideOnBuilder,
+                    preExplore = isPreExplore,
                     round = currentRound(),
                 })
             end
@@ -5237,7 +5393,18 @@ function M.register(rt, tracker, anchors, opts)
             if reason == "construction_background_yield" or reason == "builder_queue_full"
                 or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
                 w62.clearGuideQuestNeedsExplore(r)
-                markConstructionBusy(r, reason, nil, { fromGuide = true })
+                if tracker._guideConstructionBusyMarkedInVisit then
+                    tracker._guideConstructionBusyMarkedInVisit = false
+                else
+                    markConstructionBusy(r, reason, nil, { fromGuide = true })
+                end
+                return
+            end
+            if reason == "construction_done" then
+                tracker._guideBuildProgressInVisit = false
+                tracker._freshConstructionBusyLock = false
+                w62.clearStaleConstructionBusyLocks(r, "construction_done", reason)
+                markCooldown("guide", 2, 0)
                 return
             end
             if reason == "world_march_returned_city" then
@@ -5265,6 +5432,11 @@ function M.register(rt, tracker, anchors, opts)
                     end
                 end
                 return
+            end
+            if tracker._guideBuildProgressInVisit then
+                tracker._guideBuildProgressInVisit = false
+                tracker._freshConstructionBusyLock = false
+                w62.clearStaleConstructionBusyLocks(r, "guide_build_progress", reason)
             end
             local hasQQ = nav.hasQuickQueueTab(r, anchors)
             local cd = hasQQ and math.max(guideCooldownRounds, 55) or guideCooldownRounds
@@ -5311,6 +5483,17 @@ function M.register(rt, tracker, anchors, opts)
         end
         if countKey and summary.dispatched[countKey] ~= nil then
             summary.dispatched[countKey] = summary.dispatched[countKey] + 1
+        end
+        if dispatchGroup == "guide" then
+            tracker._guideConstructionBusyMarkedInVisit = false
+            tracker._guideBuildProgressInVisit = false
+            tracker._guideChapterClaimedInVisit = false
+            tracker._freshConstructionBusyLock = false
+            tracker._furnSpotX = nil
+            tracker._furnSpotY = nil
+            tracker._furnSpotStreak = 0
+        elseif dispatchGroup == "furnace" then
+            tracker._freshConstructionBusyLock = false
         end
         if dispatchGroup == "intel" then
             tracker.intelRanThisSlice = true
@@ -5421,12 +5604,16 @@ function M.register(rt, tracker, anchors, opts)
         local curCityUpgrades = summary.cityUpgradesStarted or 0
         if curCityUpgrades > (tracker._prevCityUpgradesStarted or 0) then
             tracker._prevCityUpgradesStarted = curCityUpgrades
+            local freshBusyLock = tracker._freshConstructionBusyLock == true
+            tracker._freshConstructionBusyLock = false
             if not isConstructionBusyLocked() then
                 resetBusyStreak(r, "construction_busy_streak")
-            else
+            elseif freshBusyLock then
                 r.trace("construction_busy_streak_preserved", {
                     streak = tonumber(nav.persistGet(r, "construction_busy_streak")) or 0,
                 })
+            else
+                w62.clearStaleConstructionBusyLocks(r, "city_upgrade_started_stale_lock", "hub_sync")
             end
             w62.clearGuideQuestNeedsBuilder(r)
             nav.persistSet(r, "research_builder1_was_busy", 1)
@@ -5535,8 +5722,12 @@ function M.register(rt, tracker, anchors, opts)
         local onWorldMapHud = nav.cachedAnchorExists(r, anchors, "hud_city_btn")
         if onWorldMapHud then
             nav.confirmWildernessUnlocked(r, tracker)
+            tracker.preExploreEarlyGame = false
         end
         local quickQueueOpen = (not onWorldMapHud) and nav.isQuickQueueOpen(r, anchors) or false
+        if quickQueueOpen then
+            tracker.preExploreEarlyGame = false
+        end
         local inCity = (not onWorldMapHud) and (not quickQueueOpen) and nav.isInCity(r, anchors) or false
         local cityHudVisible = inCity
             or quickQueueOpen
@@ -6371,6 +6562,10 @@ function M.register(rt, tracker, anchors, opts)
         -- 2. On Clean City HUD: Priority + Cooldown Dispatcher
         tracker._awaitingWorldReturnCloud = false
         tracker._worldReturnCloudSettleTicks = 0
+        if w62.syncPreExploreState(r) then
+            w62.clampPreExploreConstructionLocks(r)
+            marchQueueFullLocked = isMarchQueueFullLocked()
+        end
         subscreenMisses = 0
         subscreenEscapeCycles = 0
         unknownScreenSettleTicks = 0
@@ -6494,8 +6689,13 @@ function M.register(rt, tracker, anchors, opts)
         local deferGatherForStamina, gatherUnlockedAfterConfirm = shouldDeferGatherForStaminaTasks(r, worldUnlocked, wildernessLocked, marchQueueFullLocked)
 
         -- Priority 1: Direct Great Furnace / Building progression via Left Quick-Queue Drawer (or centered camera)
+        -- Wave 56.126 (Ops Wave 91 / mumu3 f221): On pre-Explore padlocked HUD without Quick-Queue when `allowGuide`
+        -- and `quest_scroll_icon` are active, let `follow_guide` drive Ch.1-Ch.5 progression instead of `furnace_climb`!
         if allowFurnaceClimb and isReady("furnace") and not isConstructionBusyLocked()
             and not w62.isFurnacePrereqTrainingBusyLocked(r)
+            and not (tracker.preExploreEarlyGame == true and allowGuide
+                and not nav.hasQuickQueueTab(r, anchors)
+                and anchors.quest_scroll_icon and r.exists("quest_scroll_icon", { quiet = true }))
             and (tracker.cameraCenteredOnFurnace or tracker.cameraCenteredOnBuilding
                 or nav.hasQuickQueueTab(r, anchors)
                 or not allowGuide)
@@ -7128,7 +7328,8 @@ function M.register(rt, tracker, anchors, opts)
                     and not isReady("guide") and not isEmptyLocked("guide")
                     and w61.checkExploreLateSlice(r, "guide_chapter_priority")), guideEligible)
             consider("furnace", allowFurnaceClimb and not constructionBusyLocked
-                and not w62.isFurnacePrereqTrainingBusyLocked(r), furnaceEligible)
+                and not w62.isFurnacePrereqTrainingBusyLocked(r)
+                and not (tracker.preExploreEarlyGame == true and allowGuide and (not hasQQ) and hasQuestScroll), furnaceEligible)
             consider("research", allowResearch and isPolicyModuleEnabled(r, "research")
                 and not researchBusyLocked
                 and hasQQ

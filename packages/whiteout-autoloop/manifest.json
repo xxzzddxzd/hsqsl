@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.125（Wave 56.125 Ops Wave 90 candidate：mumu3:ISS-7d5d8747 根治英文 Confirmation / Quit game? 弹窗 key:back -> modal_close_x_mid 周期-2 震荡与 Ch.3/Ch.4 民居家具抽屉推进闭环——① 提取纯视觉 Tier-0 universal 锚点 modal_exit_game_cancel_orange_v2（0 文字像素，3/3 TP score=1.00 贯通 en 720p + zh-Hans 720p + zh-Hans 1440x2560，0/307 FP 跨 310 帧三端全库），经 nav.findExitOrConfirmCancelAnchor 接入 Priority-0 全局打断、Layer-2 tryBackOrClose（严先于 modal_close_x_mid，恒点左侧橙色 Cancel 绝不点右蓝 Confirm 或发 key:back）及全链路行军确认守卫，并加固建筑抽屉退窗（not M.isInCity + 首击稳帧 delay+750/delay+650）；② mod_guide.lua 进入/操作家具抽屉立即清零 _guideAwaitingTransition 消除 6 拍 ~8s 假云雾空转，并在 inFurnitureDrawer 零消费门控下承接右侧家具蓝钮 btn_goto_blue（byBottom∈[950,1350], streak<4, guide_furniture_goto_cta）；551 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans 86/86 + en 88/88 双语离线单测全绿，crossSliceGlobalCount=0）。",
-  "version": "1.50.125",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.126（Wave 56.126 Ops Wave 91 candidate：mumu3 Ch.1-Ch.5 探险前置主线长锁疏通、wait_construction 零双递增与 QA f221 三连修复——① 去重 onConstructionBusy/onYield 消除单次施工忙态双递增；② 探险前置加锁底栏（hud_bottom_nav_explore_padlock）启用有界施工冷却 60->120->180->300s、入城压平 >300s 历史长锁、清除脏 qq_unlocked/假 march_queue_full 锁（pre_explore_bogus_locks_cleared）并在无快捷队列且主线卷轴可见时礼让 Priority 1 furnace_climb，中后期 Lv.16+ 非加锁号 100% 保留 1200->3600s 与 7200s；③ common_nav.lua 严禁 modal_march_queue_full_header 在探险前置/城内抽屉弹窗/纯主城状态触发，mod_guide.lua tryFurnitureAction 跨 6 家具蓝钮统一空间同位封顶（cap=3/4, guide_furniture_same_spot_capped）直交 btn_building_header_upgrade->btn_build_bottom，mod_city_ops.lua furnace_temp_badge_jump 优先直点实测 hud_temp_badge；551 锚点，38/38 P0 零消费跨语言覆盖，债务冻结 350，zh-Hans 87/87 (593) + en 89/89 (605) 双语离线单测全绿，crossSliceGlobalCount=0）。",
+  "version": "1.50.126",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.125（Wave 56.125 Ops Wave 90 candidate：ISS-7d5d8747 通用 Quit-Game 确认窗左侧橙色取消 + Ch.3/Ch.4 民居家具抽屉 btn_goto_blue 推进闭环，551 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
-    "successCondition": "Ops Wave 90 (v1.50.125): Resolve mumu3:ISS-7d5d8747 with pure-visual Tier-0 universal modal_exit_game_cancel_orange_v2 (3/3 TP 0/307 FP across 310 multi-res/multi-locale PNGs) wired into Priority-0 installGlobalInterrupts + Layer-2 tryBackOrClose before modal_close_x_mid + drawer exit City/settle hardening, plus mod_guide.lua immediate _guideAwaitingTransition clear & bounded btn_goto_blue Furniture CTA handling; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans & en solo-dry-test-all PASS, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.126（Wave 56.126 Ops Wave 91 candidate：探险前置有界施工冷却 60->300s + wait_construction 零双递增 + QA f221 三连修复，中后期 Lv.16+ 原策略不变，551 锚点，债务冻结 350，双语离线单测 100% 全绿，0 消费）",
+    "successCondition": "Ops Wave 91 (v1.50.126): Unblock pre-Explore Ch.1-Ch.5 progression on mumu3 with zero construction_busy double-increment, bounded pre-Explore construction cooldowns {60,120,180,300}s + oversized lock clamp + stale qq_unlocked/march_queue_full self-heal (100% preserving mid/late-game Lv.16+ 1200->3600s & 7200s schedules), City-state/pre-Explore modal_march_queue_full_header FP guard, unified spatial furniture CTA cap handing off cleanly to btn_building_header_upgrade -> btn_build_bottom, direct hud_temp_badge tapping in furnace_temp_badge_jump, and stale busy-lock clearing on real follow_guide building progress; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0 (debt 350), crossSliceGlobalCount=0, 100% zh-Hans (87/87, 593/593) & en (89/89, 605/605) solo-dry-test-all PASS, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1749,7 +1749,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797241655206,
+    "verifiedAt": 1797247042886,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1758,15 +1758,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1377971,
-      "uncompactedBytes": 2753425,
-      "savedBytes": 1375454,
-      "savedPct": 49.95,
-      "jsonPayloadBytes": 1378976,
+      "rawBytes": 1387155,
+      "uncompactedBytes": 2772982,
+      "savedBytes": 1385827,
+      "savedPct": 49.98,
+      "jsonPayloadBytes": 1388164,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 65.75,
+      "utilizationPct": 66.19,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1798,9 +1798,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261214_095139_fcb1",
-    "promotedAt": "2026-12-14T09:57:56.362Z",
+    "verifiedRunId": "mumu3_20261214_111848_6444",
+    "promotedAt": "2026-12-14T11:24:28.862Z",
     "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 90 v1.50.125: independent L2 QA PASS on mumu3 (720x1280 en, 2/2 cycles, 103 rounds, 59 actions, 0 issues, diamonds 720->740 / 0 spend). Live verified modal_exit_game_cancel_orange_v2 1-tap Cancel dismissal of EN Quit game? modal (C1 R16-R18) and guide_furniture_goto_cta (0 cloud settle stalls, completed Bunk Beds Lv.4 quest -> Shelter 2 Lv.3)."
+    "qaNotes": "Ops Wave 91 v1.50.126 PASS on mumu3 (en, 720x1280): Power 20,941->20,995 (+54), Coal Mine Lv.2->Lv.3, Diamonds 760->780 (+20, 0 spend), bounded <=300s pre-Explore cooldowns, 0 march_queue_full FP, ISS-0139c369 resolved."
   }
 }

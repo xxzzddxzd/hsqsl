@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.125",
-  "previousVersion": "1.50.124",
-  "verifiedRunId": "mumu3_20261214_095139_fcb1",
+  "promotedVersion": "1.50.126",
+  "previousVersion": "1.50.125",
+  "verifiedRunId": "mumu3_20261214_111848_6444",
   "verifiedBy": "l2-qa",
-  "qaNotes": "Ops Wave 90 v1.50.125: independent L2 QA PASS on mumu3 (720x1280 en, 2/2 cycles, 103 rounds, 59 actions, 0 issues, diamonds 720->740 / 0 spend). Live verified modal_exit_game_cancel_orange_v2 1-tap Cancel dismissal of EN Quit game? modal (C1 R16-R18) and guide_furniture_goto_cta (0 cloud settle stalls, completed Bunk Beds Lv.4 quest -> Shelter 2 Lv.3).",
-  "promotedAt": "2026-12-14T09:57:56.362Z",
+  "qaNotes": "Ops Wave 91 v1.50.126 PASS on mumu3 (en, 720x1280): Power 20,941->20,995 (+54), Coal Mine Lv.2->Lv.3, Diamonds 760->780 (+20, 0 spend), bounded <=300s pre-Explore cooldowns, 0 march_queue_full FP, ISS-0139c369 resolved.",
+  "promotedAt": "2026-12-14T11:24:28.862Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.106",
-      "previousVersion": "1.50.105",
-      "verifiedRunId": "mumu1_20261210_013754_a778",
-      "verifiedBy": "l2-qa (d9978fdb)",
-      "qaNotes": "Ops Wave 71 v1.50.106 cross-res independent L2 QA PASS: mumu2 720x1280 (mumu2_20261210_013020_fbf5, 2/2 clean cycles, 61r/23a, diamonds 19,484->19,484, qq_daily_late_slice_deferred + arena_daily_done live, ISS-819f3e4e auto-resolved) & mumu1 1440x2560 (mumu1_20261210_013754_a778, 2/2 clean cycles, 79r/21a, diamonds 15,671->15,671, arena_daily_done + qq_daily_sweep + daily_mission_claimed live, 0 open issues); 0 cash/diamond/speedup/alliance-coin spend, 529 anchors, 58/58 suites 424/424 scenarios PASS.",
-      "promotedAt": "2026-12-10T01:43:53.012Z"
-    },
     {
       "action": "promote",
       "version": "1.50.107",
@@ -187,6 +178,15 @@
       "verifiedBy": "l2-qa",
       "qaNotes": "Ops Wave 90 v1.50.125: independent L2 QA PASS on mumu3 (720x1280 en, 2/2 cycles, 103 rounds, 59 actions, 0 issues, diamonds 720->740 / 0 spend). Live verified modal_exit_game_cancel_orange_v2 1-tap Cancel dismissal of EN Quit game? modal (C1 R16-R18) and guide_furniture_goto_cta (0 cloud settle stalls, completed Bunk Beds Lv.4 quest -> Shelter 2 Lv.3).",
       "promotedAt": "2026-12-14T09:57:56.362Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.126",
+      "previousVersion": "1.50.125",
+      "verifiedRunId": "mumu3_20261214_111848_6444",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 91 v1.50.126 PASS on mumu3 (en, 720x1280): Power 20,941->20,995 (+54), Coal Mine Lv.2->Lv.3, Diamonds 760->780 (+20, 0 spend), bounded <=300s pre-Explore cooldowns, 0 march_queue_full FP, ISS-0139c369 resolved.",
+      "promotedAt": "2026-12-14T11:24:28.862Z"
     }
   ]
 }

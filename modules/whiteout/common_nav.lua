@@ -416,6 +416,27 @@ function M.findExitOrConfirmCancelAnchor(r, anchors)
     return nil
 end
 
+-- Wave 56.126 (Ops Wave 91 / mumu3 f221): City-only state patterns where a World-Map `行军队列`
+-- (`modal_march_queue_full_header`) modal can NEVER legitimately exist.
+local CITY_ONLY_STATE_PATTERNS = {
+    "survivor", "furnace", "research", "troop", "barracks",
+    "hospital", "alliance", "mail", "mission", "vip",
+    "checkin", "hero", "arena", "bag", "chief_order",
+    "rank", "event", "store", "mobilization", "harvest_feast",
+    "red_packet", "bank_embassy", "player", "accel_ops", "qq_daily",
+}
+
+local function isCityOnlyStateName(stateName)
+    if not stateName or stateName == "" then return false end
+    local lower = string.lower(stateName)
+    for i = 1, #CITY_ONLY_STATE_PATTERNS do
+        if string.find(lower, CITY_ONLY_STATE_PATTERNS[i], 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Install lightweight fixed-zone global interrupts shared by every functional skill.
 -- Strictly zero-diamond-spend: automatically closes diamond instant-finish confirmation modals.
 function M.installGlobalInterrupts(rt, tracker, opts)
@@ -872,19 +893,30 @@ function M.installGlobalInterrupts(rt, tracker, opts)
             end
         end
         -- Strictly zero-spend guard: dismiss `行军队列` (march queue full / paid extra queue offer) immediately!
-        -- ISS-9e170137 + ISS-ab975f71 guard: march queue modals only appear on World Map, NEVER on City HUD, forced tutorial hands, or Endless Trial popups!
-        local onCityOrTutorial = opts.anchors and (
-            hasWorldBtn
-            or cachedAnchorExists(r, opts.anchors, "hud_bottom_nav_explore_padlock")
-            or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
-            or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
-            or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
-            or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
-            or (opts.anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
-            or (opts.anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
-            or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
-            or onTrialsPopup
-        )
+        -- ISS-9e170137 + ISS-ab975f71 + Wave 56.126 (mumu3 f221) guard: march queue modals ONLY appear on World Map,
+        -- NEVER on pre-Explore padlocked accounts, City HUD, City drawers/modals (`hud_temp_badge`, furniture drawer,
+        -- survivors panel), City-only states (`loop_survivors_assign`, etc.), forced tutorial hands, or Endless Trial popups!
+        local curStateName = type(r.getState) == "function" and tostring(r.getState() or "") or ""
+        local onCityOrTutorial = (tracker and tracker.preExploreEarlyGame == true)
+            or isCityOnlyStateName(curStateName)
+            or (opts.anchors and (
+                hasWorldBtn
+                or hasFurnitureDrawerUi
+                or cachedAnchorExists(r, opts.anchors, "hud_bottom_nav_explore_padlock")
+                or cachedAnchorExists(r, opts.anchors, "hud_temp_badge")
+                or cachedAnchorExists(r, opts.anchors, "hud_temp_badge_frost")
+                or cachedAnchorExists(r, opts.anchors, "building_tab_furniture_active_border")
+                or (opts.anchors.survivors_panel_overview_marker and r.exists("survivors_panel_overview_marker", { quiet = true }))
+                or (opts.anchors.survivors_panel_details_marker and r.exists("survivors_panel_details_marker", { quiet = true }))
+                or (opts.anchors.tutorial_hand_dl and r.exists("tutorial_hand_dl", { quiet = true }))
+                or (opts.anchors.tutorial_hand_dr and r.exists("tutorial_hand_dr", { quiet = true }))
+                or (opts.anchors.tutorial_hand_down and r.exists("tutorial_hand_down", { quiet = true }))
+                or (opts.anchors.tutorial_hand_ul and r.exists("tutorial_hand_ul", { quiet = true }))
+                or (opts.anchors.tutorial_hand_up and r.exists("tutorial_hand_up", { quiet = true }))
+                or (opts.anchors.tutorial_hand_ur and r.exists("tutorial_hand_ur", { quiet = true }))
+                or (opts.anchors.tutorial_hand_ur_emblem_info and r.exists("tutorial_hand_ur_emblem_info", { quiet = true }))
+                or onTrialsPopup
+            ))
         if not onCityOrTutorial then
             local dismissedMarch, marchVia = tapHeaderOrMatchedCloseX("modal_march_queue_full_header", delay + 300)
             if dismissedMarch then
@@ -920,7 +952,6 @@ function M.installGlobalInterrupts(rt, tracker, opts)
         -- and 2-button mid-game `explore_battle_defeat_return_city`) -> ALWAYS tap `返回城镇` BEFORE tutorial-hand preemption,
         -- STRICTLY guarded off Chief Profile / Leaderboard screens (which have `btn_top_left_back_arrow` / `player_btn_rank_bottom`
         -- / `rank_other_profile_bottom_bar`, never present on the full-screen Exploration Defeat modal!).
-        local curStateName = type(r.getState) == "function" and tostring(r.getState() or "") or ""
         local inProfileOrRankState = string.find(curStateName, "player", 1, true) ~= nil
             or string.find(curStateName, "rank", 1, true) ~= nil
         local onProfileOrBackArrowSubscreen = opts.anchors and (
@@ -1602,7 +1633,13 @@ function M.tapSafeCityBubble(r, tracker, anchors, anchorName, opts)
     return tapped == true, tapped and "tapped" or "hud_zone_blocked", info
 end
 
-function M.markQuickQueueUnlocked(r)
+function M.markQuickQueueUnlocked(r, tracker, anchors)
+    if tracker and tracker.preExploreEarlyGame == true then
+        return
+    end
+    if anchors and cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+        return
+    end
     if r and type(r.persistSet) == "function" then
         local cur = M.persistGet(r, "qq_unlocked")
         if cur ~= 1 and cur ~= "1" then
@@ -1611,8 +1648,24 @@ function M.markQuickQueueUnlocked(r)
     end
 end
 
-function M.isQuickQueueKnownUnlocked(r)
+function M.clearQuickQueueUnlocked(r)
     if not r then return false end
+    local v1 = M.persistGet(r, "qq_unlocked")
+    local v2 = M.persistGet(r, "quick_queue_unlocked")
+    local had = (v1 == 1 or v1 == "1" or v1 == true or v2 == 1 or v2 == "1" or v2 == true)
+    if v1 ~= nil then M.persistDelete(r, "qq_unlocked") end
+    if v2 ~= nil then M.persistDelete(r, "quick_queue_unlocked") end
+    return had
+end
+
+function M.isQuickQueueKnownUnlocked(r, tracker, anchors)
+    if not r then return false end
+    if tracker and tracker.preExploreEarlyGame == true then
+        return false
+    end
+    if anchors and cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+        return false
+    end
     local v = M.persistGet(r, "qq_unlocked")
     return v == 1 or v == "1" or v == true
 end
@@ -1620,11 +1673,14 @@ end
 -- 100% background-immune Left Quick-Queue Tab detection & open/close helpers.
 function M.hasQuickQueueRedDot(r, anchors)
     if not anchors then return false end
+    if cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock") then
+        return false
+    end
     local hit = (anchors.hud_quick_queue_tab_red and r.exists("hud_quick_queue_tab_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_blizzard_red and r.exists("hud_quick_queue_tab_blizzard_red", { quiet = true }))
         or (anchors.hud_quick_queue_tab_frost_red and r.exists("hud_quick_queue_tab_frost_red", { quiet = true }))
     if hit then
-        M.markQuickQueueUnlocked(r)
+        M.markQuickQueueUnlocked(r, nil, anchors)
         return true
     end
     return false

@@ -2441,7 +2441,34 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             return
         end
 
-        -- Wave 56.89 (Ops Wave 54): Guarded deterministic Great Furnace homing via top-center temperature badge (`720, 280`).
+        -- Wave 56.89 + Wave 56.126 (Ops Wave 91 / mumu3 f221 R27): Deterministically tap matched `hud_temp_badge` /
+        -- `hud_temp_badge_frost` / `hud_temp_badge_blizzard` directly (hitting `(358,89)` dead-center on 720p instead of
+        -- hardcoded 20:9 `(362,139)`!), falling back to aspect-aware `top` Y (`280` @20:9 vs `184` @16:9/720p) only if hidden.
+        local function tapTempBadgeJump(sourceName)
+            r.resetStagnation()
+            for _, badgeAnchor in ipairs({ "hud_temp_badge", "hud_temp_badge_frost", "hud_temp_badge_blizzard" }) do
+                if anchors[badgeAnchor] then
+                    local bx, by, bm = r.find(badgeAnchor, { quiet = true })
+                    if bx then
+                        r.trace("furnace_climb_tap_temp_badge", {
+                            source = sourceName,
+                            anchor = badgeAnchor,
+                            qqConfirmedIdle = st.qqConfirmedIdle == true,
+                        })
+                        tracker.tapMatch(r, anchors, badgeAnchor, bx, by, bm, delay + 700)
+                        return
+                    end
+                end
+            end
+            local fallbackY = nav.isTall20x9Screen() and 280 or 184
+            r.trace("furnace_climb_tap_temp_badge", {
+                source = sourceName,
+                fallbackY = fallbackY,
+                qqConfirmedIdle = st.qqConfirmedIdle == true,
+            })
+            r.tap(720, fallbackY, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
+        end
+
         if st.pendingTempBadgeTap then
             st.pendingTempBadgeTap = false
             st.tempJumpTried = true
@@ -2449,9 +2476,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.awaitingTempBadge = true
             st.tempBadgeWait = 0
             st.openPhase = 0
-            r.resetStagnation()
-            r.trace("furnace_climb_tap_temp_badge", { source = "guarded_temp_jump", qqConfirmedIdle = st.qqConfirmedIdle == true })
-            r.tap(720, 280, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
+            tapTempBadgeJump("guarded_temp_jump")
             return
         end
 
@@ -2644,8 +2669,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                         st.awaitingTempBadge = true
                         st.tempBadgeWait = 0
                         st.openPhase = 0
-                        r.trace("furnace_climb_tap_temp_badge", { source = "direct_fallback_temp_jump", qqConfirmedIdle = true })
-                        r.tap(720, 280, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
+                        tapTempBadgeJump("direct_fallback_temp_jump")
                     end
                     return
                 end
@@ -2836,7 +2860,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
         -- taps when `-50°C/-70°C` blizzard frost hides the left-edge tab! Use cross-resolution `nav.tapQuickQueueEdgeFallback`
         -- (`x=38..46` clear of Android's `0..24px` left-edge back gesture; `y=1490` on 20:9 vs `1100` on 16:9 / `550` on 720p)
         -- and only clear a lingering radial on phase 2 when `hasAnyBuildUi(r)` is actually visible!
-        local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r)
+        local qqKnownUnlocked = st.triedFurnaceFirst or nav.isQuickQueueKnownUnlocked(r, tracker, anchors)
         if qqKnownUnlocked then
             if (not st.qqTimeoutFallbackUsed) and (st.openPhase == 1 or st.openPhase == 2 or st.openPhase == 3) then
                 if st.openPhase == 2 and hasAnyBuildUi(r) then
@@ -2863,12 +2887,7 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
                 st.awaitingTempBadge = true
                 st.tempBadgeWait = 0
                 st.openPhase = 0
-                r.resetStagnation()
-                r.trace("furnace_climb_tap_temp_badge", {
-                    source = "qq_timeout_guarded_temp_jump",
-                    qqConfirmedIdle = st.qqConfirmedIdle == true,
-                })
-                r.tap(720, 280, { attach = "top", label = "furnace_temp_badge_jump", afterMs = delay + 700 })
+                tapTempBadgeJump("qq_timeout_guarded_temp_jump")
                 return
             else
                 if type(onBusy) == "function" then

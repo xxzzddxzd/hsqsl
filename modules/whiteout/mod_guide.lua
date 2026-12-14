@@ -77,78 +77,117 @@ function M.register(rt, tracker, anchors, opts)
         if type(onYield) == "function" then
             onYield(r, reason)
         end
+        tracker._guideConstructionBusyMarkedInVisit = false
+        tracker._guideBuildProgressInVisit = false
+        tracker._guideChapterClaimedInVisit = false
+        tracker._furnSpotX = nil
+        tracker._furnSpotY = nil
+        tracker._furnSpotStreak = 0
         r.trace("guide_yield", { reason = reason, target = returnState })
         return returnState
     end
 
+    local function markGuideConstructionBusyOnce(r)
+        if tracker._guideConstructionBusyMarkedInVisit then
+            return
+        end
+        if type(onConstructionBusy) == "function" then
+            tracker._guideConstructionBusyMarkedInVisit = true
+            onConstructionBusy(r)
+        end
+    end
+
+    -- Wave 56.126 (Ops Wave 91 / mumu3 f221 R14-R19): Unified spatial furniture-spot streak across ALL 6
+    -- Furniture CTA anchors so switching anchor names on the exact same unresponsive button coordinates
+    -- (`btn_furniture_action_blue` @(591,663) -> `btn_furniture_next_blue` @(593,660) -> `btn_goto_blue` @(607,678))
+    -- NEVER resets streak or starves Priority 4b `btn_building_header_upgrade`!
     local function tryFurnitureAction(r, inFurnitureDrawer)
-        local px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_upgrade_blue", px, py) and tracker.streak >= 5) then
-                drawerHandTapped = false
-                tracker._guideAwaitingTransition = false
-                tracker._guideCloudSettleTicks = 0
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_upgrade_blue", px, py, m, delay + 250)
-                return true
+        local hasHeaderUpgrade = inFurnitureDrawer
+            and anchors.btn_building_header_upgrade
+            and r.exists("btn_building_header_upgrade", { quiet = true }) or false
+        local unifiedCap = hasHeaderUpgrade and 3 or 4
+
+        local function tryTapFurnitureSpot(name, px, py, m, anchorCap, afterMs, extraTrace)
+            local spec = anchors and anchors[name]
+            local sx, sy = r.getScale()
+            if m and m.scaleX and m.scaleY then
+                sx, sy = m.scaleX, m.scaleY
             end
+            local safeSx = (sx and sx > 0) and sx or 0.5
+            local safeSy = (sy and sy > 0) and sy or 0.5
+            local tx = px + ((spec and spec.tapOffset and spec.tapOffset[1]) or 0) * safeSx
+            local ty = py + ((spec and spec.tapOffset and spec.tapOffset[2]) or 0) * safeSy
+            local tol = math.max(45, math.floor(90 * safeSx + 0.5))
+            local sameSpatial = (tracker._furnSpotX ~= nil and tracker._furnSpotY ~= nil
+                and math.abs(tx - tracker._furnSpotX) <= tol
+                and math.abs(ty - tracker._furnSpotY) <= tol)
+            if sameSpatial and (tracker._furnSpotStreak or 0) >= unifiedCap then
+                if tracker._furnSpotCapTracedRound ~= (tracker.totalRounds or 0) then
+                    tracker._furnSpotCapTracedRound = tracker.totalRounds or 0
+                    r.trace("guide_furniture_same_spot_capped", {
+                        anchor = name,
+                        streak = tracker._furnSpotStreak or 0,
+                        cap = unifiedCap,
+                        hasHeaderUpgrade = hasHeaderUpgrade,
+                        tx = math.floor(tx + 0.5),
+                        ty = math.floor(ty + 0.5),
+                    })
+                end
+                return false
+            end
+            if tracker.isSameSpot(name, px, py) and tracker.streak >= anchorCap then
+                return false
+            end
+            if sameSpatial then
+                tracker._furnSpotStreak = (tracker._furnSpotStreak or 0) + 1
+            else
+                tracker._furnSpotX = tx
+                tracker._furnSpotY = ty
+                tracker._furnSpotStreak = 1
+            end
+            drawerHandTapped = false
+            tracker._guideAwaitingTransition = false
+            tracker._guideCloudSettleTicks = 0
+            r.resetStagnation()
+            if extraTrace then
+                r.trace(extraTrace.event, extraTrace.fields)
+            end
+            tracker.tapMatch(r, anchors, name, px, py, m, afterMs)
+            return true
+        end
+
+        local px, py, m = r.find("btn_furniture_upgrade_blue", { quiet = true })
+        if px and tryTapFurnitureSpot("btn_furniture_upgrade_blue", px, py, m, 5, delay + 250) then
+            return true
         end
 
         px, py, m = r.find("btn_furniture_build_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_build_blue", px, py) and tracker.streak >= 5) then
-                drawerHandTapped = false
-                tracker._guideAwaitingTransition = false
-                tracker._guideCloudSettleTicks = 0
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_build_blue", px, py, m, delay + 250)
-                return true
-            end
+        if px and tryTapFurnitureSpot("btn_furniture_build_blue", px, py, m, 5, delay + 250) then
+            return true
         end
 
         if inFurnitureDrawer and anchors.btn_furniture_build_blue_720p then
             px, py, m = r.find("btn_furniture_build_blue_720p", { quiet = true })
-            if px then
-                if not (tracker.isSameSpot("btn_furniture_build_blue_720p", px, py) and tracker.streak >= 5) then
-                    drawerHandTapped = false
-                    tracker._guideAwaitingTransition = false
-                    tracker._guideCloudSettleTicks = 0
-                    r.resetStagnation()
-                    tracker.tapMatch(r, anchors, "btn_furniture_build_blue_720p", px, py, m, delay + 250)
-                    return true
-                end
+            if px and tryTapFurnitureSpot("btn_furniture_build_blue_720p", px, py, m, 5, delay + 250) then
+                return true
             end
         end
 
         px, py, m = r.find("btn_furniture_action_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_action_blue", px, py) and tracker.streak >= 4) then
-                drawerHandTapped = false
-                tracker._guideAwaitingTransition = false
-                tracker._guideCloudSettleTicks = 0
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_action_blue", px, py, m, delay + 200)
-                return true
-            end
+        if px and tryTapFurnitureSpot("btn_furniture_action_blue", px, py, m, 4, delay + 200) then
+            return true
         end
 
         px, py, m = r.find("btn_furniture_next_blue", { quiet = true })
-        if px then
-            if not (tracker.isSameSpot("btn_furniture_next_blue", px, py) and tracker.streak >= 3) then
-                drawerHandTapped = false
-                tracker._guideAwaitingTransition = false
-                tracker._guideCloudSettleTicks = 0
-                r.resetStagnation()
-                tracker.tapMatch(r, anchors, "btn_furniture_next_blue", px, py, m, delay + 150)
-                return true
-            end
+        if px and tryTapFurnitureSpot("btn_furniture_next_blue", px, py, m, 3, delay + 150) then
+            return true
         end
 
         -- Wave 56.125 (Ops Wave 90 / mumu3:ISS-7d5d8747 R12-R20): Inside an active Building Furniture drawer
         -- (`inFurnitureDrawer == true`, strictly off Furnace drawer and zero spend/speedup/get-more/cash-shop hazards),
         -- when cross-locale Furniture CTAs (`Next` / `Upgrade` / `Build` / prerequisite `Go`) miss zh-Hans glyph
         -- `btn_furniture_*` anchors, `btn_goto_blue` matches the right-hand blue Furniture CTA slot (`byBottom in [950, 1350]`,
-        -- e.g. `(608,705)` @ 720p -> taps `(607,678)`). Strictly bounded (`streak < 4`, 0 `if locale ==` branches!).
+        -- e.g. `(608,705)` @ 720p -> taps `(607,678)`). Strictly bounded (unified spatial cap, 0 `if locale ==` branches!).
         if inFurnitureDrawer and anchors.btn_goto_blue
             and not (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
             and not (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
@@ -161,20 +200,18 @@ function M.register(rt, tracker, anchors, opts)
                 local _, devH = 0, 0
                 if type(getScreenSize) == "function" then _, devH = getScreenSize() end
                 local byBottom = (devH and devH > 0) and ((devH - py) / sy) or (3200 - (py / sy))
-                if byBottom >= 950 and byBottom <= 1350
-                    and not (tracker.isSameSpot("btn_goto_blue", px, py) and tracker.streak >= 4) then
-                    drawerHandTapped = false
-                    tracker._guideAwaitingTransition = false
-                    tracker._guideCloudSettleTicks = 0
-                    r.resetStagnation()
-                    r.trace("guide_furniture_goto_cta", {
-                        anchor = "btn_goto_blue",
-                        x = px,
-                        y = py,
-                        byBottom = math.floor(byBottom + 0.5),
-                    })
-                    tracker.tapMatch(r, anchors, "btn_goto_blue", px, py, m, delay + 350)
-                    return true
+                if byBottom >= 950 and byBottom <= 1350 then
+                    if tryTapFurnitureSpot("btn_goto_blue", px, py, m, 4, delay + 350, {
+                        event = "guide_furniture_goto_cta",
+                        fields = {
+                            anchor = "btn_goto_blue",
+                            x = px,
+                            y = py,
+                            byBottom = math.floor(byBottom + 0.5),
+                        },
+                    }) then
+                        return true
+                    end
                 end
             end
         end
@@ -193,16 +230,21 @@ function M.register(rt, tracker, anchors, opts)
         -- Priority 0: Construction-in-progress / Builder-Queue-Full guard (never loop on `雇佣队列` or yellow diamond!)
         if tracker.builderQueueFull then
             tracker.builderQueueFull = false
+            if tracker._pendingUpgradeConfirm then
+                tracker._pendingUpgradeConfirm = false
+                if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                    summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+                end
+            end
+            tracker._guideBuildProgressInVisit = false
             nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
             if returnState then
-                if type(onYield) ~= "function" and type(onConstructionBusy) == "function" then
-                    onConstructionBusy(r)
+                if type(onYield) ~= "function" then
+                    markGuideConstructionBusyOnce(r)
                 end
                 return maybeYield(r, "builder_queue_full")
             end
-            if type(onConstructionBusy) == "function" then
-                onConstructionBusy(r)
-            end
+            markGuideConstructionBusyOnce(r)
             return "wait_construction"
         end
         local hasTopBackArrowGuide = anchors.btn_top_left_back_arrow
@@ -228,6 +270,7 @@ function M.register(rt, tracker, anchors, opts)
             waitExitTicks = 0
             speedupTried = false
             tracker.inSpeedupModal = false
+            tracker._guideConstructionBusyMarkedInVisit = false
             tracker.resetStreak()
             tracker.noActionRounds = 0
             tracker.waitTicks = 0
@@ -252,13 +295,15 @@ function M.register(rt, tracker, anchors, opts)
             if nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true }) then
                 if tracker.lastBackOrCloseReason == "close_speedup_modal"
                     and tracker.lastBackOrCloseOutcome ~= "settle" then
-                    if type(onConstructionBusy) == "function" then
-                        onConstructionBusy(r)
-                    end
-                    r.resetStagnation()
                     if returnState then
+                        if type(onYield) ~= "function" then
+                            markGuideConstructionBusyOnce(r)
+                        end
+                        r.resetStagnation()
                         return maybeYield(r, "construction_busy_speedup_modal")
                     end
+                    markGuideConstructionBusyOnce(r)
+                    r.resetStagnation()
                     waitExiting = false
                     waitExitTicks = 0
                     speedupTried = false
@@ -276,6 +321,13 @@ function M.register(rt, tracker, anchors, opts)
         -- ISS-dac5d40c guard: shortage modal NEVER coexists with clean City/World HUD (prevents right-edge `首充` FP).
         if not nav.isOnCityOrWorldHud(r, anchors)
             and anchors.modal_shortage_close_x and r.exists("modal_shortage_close_x", { quiet = true }) then
+            if tracker._pendingUpgradeConfirm then
+                tracker._pendingUpgradeConfirm = false
+                if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                    summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+                end
+            end
+            tracker._guideBuildProgressInVisit = false
             tracker.needResourceRefill = true
             r.tapAnchor("modal_shortage_close_x", { quiet = true, afterMs = delay + 400 })
             r.trace("guide_resource_shortage", {})
@@ -288,6 +340,7 @@ function M.register(rt, tracker, anchors, opts)
         -- close the underlying upgrade modal/sheet ONCE and yield `resource_shortage_refill` (NEVER re-tap `升级`!).
         if tracker.getMoreExhausted then
             tracker.getMoreExhausted = false
+            tracker._guideBuildProgressInVisit = false
             tracker.needResourceRefill = true
             if not nav.isOnCityOrWorldHud(r, anchors) then
                 if anchors.modal_upgrade_close_x and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 450 }) then
@@ -430,8 +483,10 @@ function M.register(rt, tracker, anchors, opts)
                     and r.exists("btn_world_beast_attack_orange", { quiet = true }))
                 or (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))
                 or (anchors.world_beast_prereq_goto_blue and r.exists("world_beast_prereq_goto_blue", { quiet = true })))
-        local onWorldMapNow = anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
-        if (onWorldMapNow or onWorldBeastSearchUi) and not tracker.marchQueueFull
+        local isPreExploreGuide = (tracker.preExploreEarlyGame == true)
+            or nav.cachedAnchorExists(r, anchors, "hud_bottom_nav_explore_padlock")
+        local onWorldMapNow = (not isPreExploreGuide) and anchors.hud_city_btn and r.exists("hud_city_btn", { quiet = true }) or false
+        if (not isPreExploreGuide) and (onWorldMapNow or onWorldBeastSearchUi) and not tracker.marchQueueFull
             and not tracker._guideWorldMarchSent and not tracker._guideMarchRatioChecked
             and type(modGather.readWorldMarchQueueRatio) == "function" then
             local usedMarches, maxCap = modGather.readWorldMarchQueueRatio(r)
@@ -486,9 +541,17 @@ function M.register(rt, tracker, anchors, opts)
             end
         end
 
+        -- Wave 56.126 (Ops Wave 91 / mumu3 f221 R50): On pre-Explore padlocked accounts, Wilderness is locked;
+        -- NEVER let a bogus City-modal `tracker.marchQueueFull` flag yield 600s `march_queue_full`!
+        if isPreExploreGuide and tracker.marchQueueFull then
+            tracker.marchQueueFull = false
+            nav.persistDelete(r, "march_queue_full_until_ts")
+            nav.persistDelete(r, "guide_world_quest_needs_march_until_ts")
+            r.trace("guide_pre_explore_clear_bogus_march_full", {})
+        end
         local marchFullUntil = tonumber(nav.persistGet(r, "march_queue_full_until_ts"))
         local marchFullCooling = type(marchFullUntil) == "number" and os.time() < marchFullUntil
-        if tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi) then
+        if (not isPreExploreGuide) and (tracker.marchQueueFull or (marchFullCooling and onWorldBeastSearchUi)) then
             tracker.marchQueueFull = false
             tracker.worldSearchTapCount = 0
             tracker.worldSearchStuck = false
@@ -532,6 +595,9 @@ function M.register(rt, tracker, anchors, opts)
             end
         else
             drawerHandTapped = false
+            tracker._furnSpotX = nil
+            tracker._furnSpotY = nil
+            tracker._furnSpotStreak = 0
         end
 
         -- Priority 1: Forced tutorial pointers (`dl` / `ul` / `dr` / `down`)
@@ -869,36 +935,28 @@ function M.register(rt, tracker, anchors, opts)
             or (anchors.hero_list_header and r.exists("hero_list_header", { quiet = true }))
             or (anchors.hero_detail_tab_attr and r.exists("hero_detail_tab_attr", { quiet = true }))
         if not onTeamSetup and not onExploreOrHero then
-            px, py, m = r.find("btn_build_bottom", { quiet = true })
-            if px then
-                if not (tracker.isSameSpot("btn_build_bottom", px, py) and tracker.streak >= 3) then
-                    consecutiveRecoveryBounces = 0
-                    tracker._guideAwaitingTransition = false
-                    tracker._guideCloudSettleTicks = 0
-                    tracker.tapMatch(r, anchors, "btn_build_bottom", px, py, m, delay + 350)
-                    return
-                end
-            end
-
-            if anchors.btn_build_bottom_v2 then
-                px, py, m = r.find("btn_build_bottom_v2", { quiet = true })
-                if px and not (tracker.isSameSpot("btn_build_bottom_v2", px, py) and tracker.streak >= 3) then
-                    consecutiveRecoveryBounces = 0
-                    tracker._guideAwaitingTransition = false
-                    tracker._guideCloudSettleTicks = 0
-                    tracker.tapMatch(r, anchors, "btn_build_bottom_v2", px, py, m, delay + 350)
-                    return
-                end
-            end
-
-            px, py, m = r.find("btn_upgrade_bottom", { quiet = true })
-            if px then
-                if not (tracker.isSameSpot("btn_upgrade_bottom", px, py) and tracker.streak >= 3) then
-                    consecutiveRecoveryBounces = 0
-                    tracker._guideAwaitingTransition = false
-                    tracker._guideCloudSettleTicks = 0
-                    tracker.tapMatch(r, anchors, "btn_upgrade_bottom", px, py, m, delay + 350)
-                    return
+            for _, buildAnchor in ipairs({ "btn_build_bottom", "btn_build_bottom_v2", "btn_upgrade_bottom" }) do
+                if anchors[buildAnchor] then
+                    px, py, m = r.find(buildAnchor, { quiet = true })
+                    if px and not (tracker.isSameSpot(buildAnchor, px, py) and tracker.streak >= 3) then
+                        local isFirstTapOnSheet = not tracker.isSameSpot(buildAnchor, px, py)
+                        consecutiveRecoveryBounces = 0
+                        tracker._guideAwaitingTransition = false
+                        tracker._guideCloudSettleTicks = 0
+                        tracker.tapMatch(r, anchors, buildAnchor, px, py, m, delay + 350)
+                        if isFirstTapOnSheet then
+                            tracker._pendingUpgradeConfirm = true
+                            tracker._guideBuildProgressInVisit = true
+                            if summary then
+                                summary.cityUpgradesStarted = (summary.cityUpgradesStarted or 0) + 1
+                            end
+                            r.trace("guide_building_upgrade_tap", {
+                                anchor = buildAnchor,
+                                count = summary and summary.cityUpgradesStarted or 1,
+                            })
+                        end
+                        return
+                    end
                 end
             end
         end
@@ -923,11 +981,15 @@ function M.register(rt, tracker, anchors, opts)
             px, py, m = r.find("btn_building_header_upgrade", { quiet = true })
         end
         if px then
-            -- Wave 56.28 (ISS-cfa309af): On slow 720p (`mumu2`), tapping `btn_building_header_upgrade` on `伐木场 Lv.4`
-            -- takes ~1.5-2.2s to animate open the split upgrade sheet. Absorb up to 2 settle ticks per tap AND allow
-            -- 2 actual taps before declaring `header_upgrade_busy_yield` (eliminates 50-run false constructionBusy stall!).
+            -- Wave 56.28 (ISS-cfa309af) + Wave 56.126 (Ops Wave 91): On slow 720p (`mumu2`/`mumu3`), tapping
+            -- `btn_building_header_upgrade` takes ~1.5-2.2s to animate open the split upgrade sheet. Absorb up to 2
+            -- settle ticks per tap (exempt from `guideRounds` budget!) AND allow 2 actual taps before declaring
+            -- `header_upgrade_busy_yield` (eliminates false constructionBusy stalls & premature budget_expired!).
             if headerUpgradeTries >= 1 and headerUpgradeSettleTicks < 2 then
                 headerUpgradeSettleTicks = headerUpgradeSettleTicks + 1
+                if returnState and guideRounds > 0 then
+                    guideRounds = guideRounds - 1
+                end
                 r.heartbeat("building_header_upgrade_settle")
                 r.sleep(650)
                 return
@@ -935,13 +997,15 @@ function M.register(rt, tracker, anchors, opts)
             if headerUpgradeTries >= 2 then
                 headerUpgradeTries = 0
                 headerUpgradeSettleTicks = 0
-                if type(onConstructionBusy) == "function" then
-                    onConstructionBusy(r)
-                end
-                r.resetStagnation()
                 if returnState then
+                    if type(onYield) ~= "function" then
+                        markGuideConstructionBusyOnce(r)
+                    end
+                    r.resetStagnation()
                     return maybeYield(r, "header_upgrade_busy_yield")
                 end
+                markGuideConstructionBusyOnce(r)
+                r.resetStagnation()
                 waitExiting = false
                 waitExitTicks = 0
                 speedupTried = false
@@ -952,6 +1016,9 @@ function M.register(rt, tracker, anchors, opts)
                 centerTapTries = 0
                 headerUpgradeTries = headerUpgradeTries + 1
                 headerUpgradeSettleTicks = 0
+                tracker._furnSpotX = nil
+                tracker._furnSpotY = nil
+                tracker._furnSpotStreak = 0
                 tracker.tapMatch(r, anchors, "btn_building_header_upgrade", px, py, m, delay + 950)
                 return
             end
@@ -983,6 +1050,7 @@ function M.register(rt, tracker, anchors, opts)
 
         -- Priority 4c: Lv.7->Lv.25 Furnace & Building prerequisite upgrade chain + zero-diamond Barracks training
         local marchesBeforeGuideStep = summary and (summary.worldMarchesSent or 0) or 0
+        local upgradesBeforeGuideStep = summary and (summary.cityUpgradesStarted or 0) or 0
         if modCityOps.tryCityUpgradeStep(r, tracker, anchors, summary) then
             if tracker._lastCityOpsSettle then
                 tracker._lastCityOpsSettle = false
@@ -993,6 +1061,9 @@ function M.register(rt, tracker, anchors, opts)
             end
             tracker._guideAwaitingTransition = false
             tracker._guideCloudSettleTicks = 0
+            if summary and (summary.cityUpgradesStarted or 0) > upgradesBeforeGuideStep then
+                tracker._guideBuildProgressInVisit = true
+            end
             if (summary and (summary.worldMarchesSent or 0) > marchesBeforeGuideStep)
                 or tracker.worldMarchDispatched == true then
                 tracker._guideWorldMarchSent = true
@@ -1019,17 +1090,16 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.noActionRounds = 0
                 r.resetStagnation()
                 if returnState then
-                    if type(onYield) ~= "function" and type(onConstructionBusy) == "function" then
-                        onConstructionBusy(r)
+                    if type(onYield) ~= "function" then
+                        markGuideConstructionBusyOnce(r)
                     end
                     return maybeYield(r, "construction_background_yield")
                 end
-                if type(onConstructionBusy) == "function" then
-                    onConstructionBusy(r)
-                end
+                markGuideConstructionBusyOnce(r)
                 return "wait_construction"
             end
             if tracker.lastCityOpsAction == "get_more_close_empty" then
+                tracker._guideBuildProgressInVisit = false
                 r.resetStagnation()
                 r.trace("guide_resource_shortage", { source = "get_more_close_empty" })
                 if returnState then
@@ -1061,6 +1131,12 @@ function M.register(rt, tracker, anchors, opts)
             if umx and tracker.isSameSpot("btn_modal_upgrade_blue", umx, umy) and tracker.streak >= 2 then
                 local wasPending = tracker._pendingUpgradeConfirm == true
                 tracker._pendingUpgradeConfirm = false
+                if wasPending then
+                    tracker._guideBuildProgressInVisit = false
+                    if summary and (summary.cityUpgradesStarted or 0) > 0 then
+                        summary.cityUpgradesStarted = summary.cityUpgradesStarted - 1
+                    end
+                end
                 if anchors.modal_upgrade_close_x
                     and r.tapAnchor("modal_upgrade_close_x", { quiet = true, afterMs = delay + 650 }) then
                     r.trace("guide_unresponsive_upgrade_modal_close", { via = "modal_upgrade_close_x", busy = wasPending })
@@ -1068,8 +1144,8 @@ function M.register(rt, tracker, anchors, opts)
                     r.key("back", { afterMs = delay + 650 })
                     r.trace("guide_unresponsive_upgrade_modal_close", { via = "key_back", busy = wasPending })
                 end
-                if wasPending and type(onConstructionBusy) == "function" then
-                    onConstructionBusy(r)
+                if wasPending then
+                    markGuideConstructionBusyOnce(r)
                 end
                 tracker.resetStreak()
                 tracker.noActionRounds = 0
@@ -1277,13 +1353,15 @@ function M.register(rt, tracker, anchors, opts)
             if nav.tryBackOrClose(r, tracker, { anchors = anchors }) then
                 local closeReason = tracker.lastBackOrCloseReason or "unknown"
                 if closeReason == "close_speedup_modal" and tracker.lastBackOrCloseOutcome ~= "settle" then
-                    if type(onConstructionBusy) == "function" then
-                        onConstructionBusy(r)
-                    end
-                    r.resetStagnation()
                     if returnState then
+                        if type(onYield) ~= "function" then
+                            markGuideConstructionBusyOnce(r)
+                        end
+                        r.resetStagnation()
                         return maybeYield(r, "construction_busy_speedup_modal")
                     end
+                    markGuideConstructionBusyOnce(r)
+                    r.resetStagnation()
                     waitExiting = false
                     waitExitTicks = 0
                     speedupTried = false
@@ -1383,7 +1461,10 @@ function M.register(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     tracker.speedupsExhausted = false
                     tracker.newSpeedupsHarvested = true
+                    tracker._guideChapterClaimedInVisit = true
                     nav.persistDelete(r, "guide_quest_needs_explore_until_ts")
+                    nav.persistDelete(r, "guide_quest_needs_builder_until_ts")
+                    nav.persistDelete(r, "guide_construction_busy_until_ts")
                     r.trace("guide_chapter_claimed", {
                         anchor = "btn_claim_all_green",
                         chapterTab = hasChapterTabActive,
@@ -1400,7 +1481,10 @@ function M.register(rt, tracker, anchors, opts)
                     r.resetStagnation()
                     tracker.speedupsExhausted = false
                     tracker.newSpeedupsHarvested = true
+                    tracker._guideChapterClaimedInVisit = true
                     nav.persistDelete(r, "guide_quest_needs_explore_until_ts")
+                    nav.persistDelete(r, "guide_quest_needs_builder_until_ts")
+                    nav.persistDelete(r, "guide_construction_busy_until_ts")
                     r.trace("guide_chapter_claimed", {
                         anchor = "btn_claim_green",
                         chapterTab = hasChapterTabActive,
@@ -1418,7 +1502,10 @@ function M.register(rt, tracker, anchors, opts)
                         r.resetStagnation()
                         tracker.speedupsExhausted = false
                         tracker.newSpeedupsHarvested = true
+                        tracker._guideChapterClaimedInVisit = true
                         nav.persistDelete(r, "guide_quest_needs_explore_until_ts")
+                        nav.persistDelete(r, "guide_quest_needs_builder_until_ts")
+                        nav.persistDelete(r, "guide_construction_busy_until_ts")
                         r.trace("guide_chapter_claimed", {
                             anchor = "btn_mission_claim_green",
                             chapterTab = true,
@@ -1504,10 +1591,8 @@ function M.register(rt, tracker, anchors, opts)
                     return
                 end
             end
-            -- No free speedup items remain -> mark construction busy and back cleanly out to City HUD!
-            if type(onConstructionBusy) == "function" then
-                onConstructionBusy(r)
-            end
+            -- No free speedup items remain -> mark construction busy once and back cleanly out to City HUD!
+            markGuideConstructionBusyOnce(r)
             if returnState then
                 waitExiting = true
                 waitExitTicks = 1
@@ -1525,12 +1610,10 @@ function M.register(rt, tracker, anchors, opts)
         if not inProgress then
             -- ISS-f7f64254 fix: when `speedupTried` opened the Speedup modal on top of the Furnace drawer
             -- (hiding `icon_upgrade_cancel_red` / `加速` underneath), NEVER falsely yield `construction_done`
-            -- while still off City HUD! Mark construction busy and cleanly exit modal + drawer to City HUD.
+            -- while still off City HUD! Mark construction busy once and cleanly exit modal + drawer to City HUD.
             if speedupTried and not nav.isInCity(r, anchors) then
                 tracker.inSpeedupModal = true
-                if type(onConstructionBusy) == "function" then
-                    onConstructionBusy(r)
-                end
+                markGuideConstructionBusyOnce(r)
                 if returnState then
                     waitExiting = true
                     waitExitTicks = 1
@@ -1575,9 +1658,7 @@ function M.register(rt, tracker, anchors, opts)
                     if returnState then
                         waitExiting = true
                         waitExitTicks = 1
-                        if type(onConstructionBusy) == "function" then
-                            onConstructionBusy(r)
-                        end
+                        markGuideConstructionBusyOnce(r)
                         nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
                         return
                     end
@@ -1596,9 +1677,7 @@ function M.register(rt, tracker, anchors, opts)
         if returnState and tracker.waitTicks >= 2 then
             waitExiting = true
             waitExitTicks = 1
-            if type(onConstructionBusy) == "function" then
-                onConstructionBusy(r)
-            end
+            markGuideConstructionBusyOnce(r)
             nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
             return
         end
