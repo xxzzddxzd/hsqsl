@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.137（Wave 56.137 Ops Wave 102 candidate：mumu3 ISS-c2dd3917 #202 STAGNATION_OSCILLATION::autoloop_hub::dismiss_construction_sheet_top 跨语言根治——① common_nav.lua 新增零文字纯视觉 Tier-0 M.hasConstructionSpeedupTutorialHand 识别强制 Construction Speedup 教学手势（bx∈[720..1420], byBottom<=360）+ 离城 P0 施工页/加速弹窗/获取更多/钻石确认防抖护盾（封堵 bx=1052 仅 2px 余量）；② onConstructionSheet 升级为有界多向量退页（顶雪 (640,520) -> key:back -> 备选雪 (940,420) -> key:back -> 静默稳帧 -> 耗尽），强制加速教学且 speedup.build 禁消时 3 步即确认并落盘 300s construction_sheet_tutorial_locked_until_ts；③ mod_guide.lua wait_construction 首拍策略门禁与优雅让行 construction_tutorial_policy_wait、mod_city_ops.lua sExit 快退、mod_autoloop.lua（0 新增局部变量）合法冷却待机 autoloop_standby（跨切片 0 点击、回城或手势消失秒清锁）；563 锚点，38/38 P0 零消费覆盖，债务 344<=344，crossSliceGlobalCount=0）。",
-  "version": "1.50.137",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.138（Wave 56.138 Ops Wave 103 candidate：mumu3 ISS-1c989788 #203 ZERO_SPEND_MODAL_HAZARD_TAP::loop_missions_claim P0 根治——① locales/en/anchors.lua 升级 EN modal_get_more_header (Obtain more) 为 16 点全 localGradient==0 签名（词间蓝隙主点 (368,140) + 远左栏 (-233,12) + 字行左右外宽蓝边 + 句首大小写鉴别蓝点 + 8 处跨 O/b/t/a/i/m/o/e 白芯 + 居中 region={320,124,416,200} 排除高位任务栏 y=107..113），382 帧全库锁 1/1 TP score=1.00, 0/381 FP 0.00%（含新归档 EN Growth Missions）；② mod_daily.lua registerMissionsFlow sClaim 顶部新增零语言分支 Priority-0 modal_get_more_header 失败闭环关窗护盾（modal_get_more_close_x / key:back -> missions_get_more_modal_closed），永不落穿点击 btn_claim_green 或任务页签；563 锚点，38/38 P0 零消费覆盖，债务 344<=344，crossSliceGlobalCount=0）。",
+  "version": "1.50.138",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.137（Wave 56.137 Ops Wave 102 candidate：强制 Construction Speedup 教学纯视觉检测 + P0 离城手势防抖护盾 + 有界三向量退页与 300s 策略禁消静默待机，563 锚点，债务 344<=344，0 消费）",
-    "successCondition": "Ops Wave 102 (v1.50.137 / mumu3:ISS-c2dd3917 #202): Eliminates STAGNATION_OSCILLATION::autoloop_hub::dismiss_construction_sheet_top on forced Day-0 Furnace Lv.4->Lv.5 Construction Speedup tutorial across EN & zh-Hans (720x1280/1440x2560/1440x3200) via pure-visual Tier-0 hasConstructionSpeedupTutorialHand + off-City-HUD P0 speedup/construction tutorial-hand bounce shield + bounded 3-vector escalating construction-sheet dismissal + 300s persisted construction_sheet_tutorial_locked_until_ts & legitimate autoloop_standby wait; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, legacyDebtCount=344<=344, crossSliceGlobalCount=0, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.138（Wave 56.138 Ops Wave 103 candidate：16 点加固 EN modal_get_more_header 根除任务弹窗弹入抖动误报 + mod_daily.lua sClaim Priority-0 失败闭环缺货关窗护盾，563 锚点，债务 344<=344，0 消费）",
+    "successCondition": "Ops Wave 103 (v1.50.138 / mumu3:ISS-1c989788 #203): Eliminates ZERO_SPEND_MODAL_HAZARD_TAP::loop_missions_claim on EN Chapter/Growth Missions bounce-in via 16-pt localGradient==0 sentence-case EN modal_get_more_header (382-PNG Tier-2 lock: 1/1 TP score=1.00 @(368,140), 0/381 FP 0.00%) + locale-agnostic Priority-0 modal_get_more_header close-first guard inside mod_daily.lua sClaim (close_x / key_back fallback); zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, legacyDebtCount=344<=344, crossSliceGlobalCount=0, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1785,7 +1785,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797299044624,
+    "verifiedAt": 1797300907888,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1794,15 +1794,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1442110,
-      "uncompactedBytes": 2901913,
-      "savedBytes": 1459803,
-      "savedPct": 50.3,
-      "jsonPayloadBytes": 1443148,
+      "rawBytes": 1442562,
+      "uncompactedBytes": 2903125,
+      "savedBytes": 1460563,
+      "savedPct": 50.31,
+      "jsonPayloadBytes": 1443600,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 68.81,
+      "utilizationPct": 68.84,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1834,9 +1834,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261215_014804_ae5d",
-    "promotedAt": "2026-12-15T01:54:16.805Z",
-    "promotedBy": "l2-qa",
-    "qaNotes": "Ops Wave 102 PASS: mumu3 (720x1280 en, 2/2 cycles, 0 issues, 0 spend, diamonds 1890->1910, ISS-c2dd3917 resolved) + mumu1 cross-res zh-Hans (1440x2560, mumu1_20261215_014809_1ba8, 2/2 cycles, 0 issues, 0 spend, 19864 unchanged)"
+    "verifiedRunId": "mumu3_20261215_021822_1867",
+    "promotedAt": "2026-12-15T02:29:52.270Z",
+    "promotedBy": "gmide-qa-watcher",
+    "qaNotes": "Ops Wave 103 PASS: mumu3 EN 720x1280 2 cycles (mumu3_20261215_021822_1867, 106r/54a, 0 issues, 0 spend, diamonds 1930 unchanged, power 97639->97675) + mumu1 zh-Hans 1440x2560 1 cycle (mumu1_20261215_022651_cc73, 33r/3a, 0 issues, 0 spend, diamonds 19864 unchanged)."
   }
 }

@@ -907,6 +907,25 @@ function M.registerMissionsFlow(rt, tracker, anchors, opts)
     end)
 
     rt.state(sClaim, function(r)
+        -- Wave 56.138 (Ops Wave 103 / mumu3:ISS-1c989788 P0 Zero-Spend Defense-in-Depth):
+        -- Fail closed if `modal_get_more_header` (`获取更多` / EN `Obtain more`) is ever active inside `sClaim`:
+        -- close immediately via `modal_get_more_close_x` (or `key:back` fallback when close-X is occluded) and
+        -- NEVER fall through to tapping `btn_claim_green` or mission tabs (which overlap `Obtain more` row/diamond CTAs)!
+        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+            local closeVia = nil
+            if anchors.modal_get_more_close_x
+                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 550 }) then
+                closeVia = "close_x"
+            else
+                r.key("back", { afterMs = delay + 650 })
+                closeVia = "key_back"
+            end
+            st.waitTicks = 0
+            r.resetStagnation()
+            r.trace("missions_get_more_modal_closed", { via = closeVia })
+            return
+        end
+
         -- Wave 56.13 (ISS-3f873082): Dismiss Daily Activity Chest `获得奖励` (`banner_chapter_reward`) or
         -- `点击任意位置退出` (`prompt_tap_to_exit`) overlay BEFORE matching green claim buttons underneath!
         if anchors.banner_chapter_reward

@@ -38,16 +38,20 @@ return {
     modal_speedup_header = {
         textKey = "guard.modal_speedup_header",
     },
-    -- Wave 56.136 (Ops Wave 101 / mumu3:ISS-e1048c34 P0): Extracted via anchor_extract from lossless English
-    -- golden_corpus/locales/en/720x1280/modal_obtain_more_gold_key/forensic_2178bf88ff.png (all 10 points
-    -- localGradient==0: 6 white glyph strokes across `O/b/n/r/e` in `Obtain more` + 4 solid `0x6288C2` blue
-    -- header points; capture={720,1280}, attach="center", strictRegion=true, y=100..200 covers 1-tab & multi-tab;
-    -- Tier-2 full-corpus 373-PNG lock across 720p/16:9/20:9 + EN/ZH: 1/1 TP score=1.00, 0/372 FP 0.00%).
+    -- Wave 56.138 (Ops Wave 103 / mumu3:ISS-1c989788 P0): Hardened EN `Obtain more` header extracted via
+    -- anchor_extract from lossless golden_corpus/locales/en/720x1280/modal_obtain_more_gold_key/forensic_2178bf88ff.png
+    -- (16 points, ALL localGradient==0: inter-word blue gap `(368,140)`, far-left header bar `(-233,12)`, left/right
+    -- outer-width text-midline blue margins `(-104,7)/(-115,16)/(+88,14)/(+99,16)` rejecting wider titles like
+    -- `Chapter Missions` / `Growth Missions` / `Bonus Overview`, sentence-case blue guards above lowercase `m`/`o`
+    -- `(+19,-4)/(+45,-4)` vs tall capital `O` `(-91,-2)`, plus 8 pure-white `0xFFFFFF` glyph interiors across
+    -- `O/b/t/a/i/m/o/e`; capture={720,1280}, attach="center", strictRegion=true, region={320,124,416,200} covers
+    -- 1-tab/multi-tab across 720p/16:9/20:9 while excluding higher Missions headers at y=107..113;
+    -- Tier-2 full-corpus 382-PNG lock across 720p/16:9/20:9 + EN/ZH: 1/1 TP score=1.00 @(368,140), 0/381 FP 0.00%).
     modal_get_more_header = {
         textKey = "guard.modal_get_more_header",
         mainColor = "0x6288C2",
-        offsets = "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF",
-        region = { 221, 100, 499, 200 },
+        offsets = "-233|12|0x6288C2,-104|7|0x6288C2,-115|16|0x6288C2,88|14|0x6288C2,99|16|0x6288C2,19|-4|0x6288C2,45|-4|0x6288C2,-91|-2|0xFFFFFF,-91|6|0xFFFFFF,-77|2|0xFFFFFF,-52|9|0xFFFFFF,-32|7|0xFFFFFF,19|9|0xFFFFFF,45|9|0xFFFFFF,73|2|0xFFFFFF",
+        region = { 320, 124, 416, 200 },
         similarity = 91,
         minScore = 0.96,
         fallback = false,

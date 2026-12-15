@@ -1,0 +1,205 @@
+{
+  "moduleId": "autoloop_wave103_en",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "hud_diamond_plus_top_right_720p",
+      "panel": "ui_panel_city_hud",
+      "rect": [676, 0, 720, 62],
+      "states": ["autoloop_hub", "loop_missions_enter", "loop_missions_claim", "loop_missions_exit"],
+      "reason": "P0 top-right diamond + Top-Up Center button"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave103_en_t1_mumu3_iss_1c989788_chapter_growth_missions_clean_sweep_720p",
+      "description": "Ops Wave 103 exact live mumu3 EN repro (ISS-1c989788 / mumu3_20261215_015419_5497 R1-R24, 720x1280 GM_TARGET_LOCALE='en'): City HUD signal_hud_missions_badge_v3 -> EN Chapter Missions (chapter_header_title @(360,136) bounce-in + missions_tab_daily_inactive_3tab @(488,1155) + btn_claim_green @(590,548), ZERO modal_get_more_header FP!) -> claims Chapter reward -> switches to EN Growth Missions (chapter_dialog_close @(687,132) + btn_claim_green @(590,598)) -> claims Growth reward -> closes cleanly via chapter_dialog_close -> returns to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave103_en",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "allowDaily": true,
+          "allowGuide": false,
+          "allowExplore": false,
+          "allowFurnaceClimb": false,
+          "allowHero": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 5,
+      "expectMaxTaps": 10,
+      "expectContainsState": ["autoloop_hub", "loop_missions_enter", "loop_missions_claim", "loop_missions_exit"],
+      "expectContainsTrace": [
+        { "event": "i18n_runtime_ready", "locale": "en", "guardSample": "Top-Up Center" },
+        "growth_mission_claimed",
+        "chapter_task_claimed_in_missions",
+        { "event": "daily_missions_done", "mode": "chapter" }
+      ],
+      "expectForbiddenTrace": [
+        "missions_get_more_modal_closed"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xFF3A3A", "offsets": "21|27|0x4B7BBF,-16|33|0xF7E1C2,-11|38|0xD8B89A,26|27|0x88A8D9,26|0|0xFE3C3C,0|11|0xD41D1D", "x": 60, "y": 1030 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C2", "offsets": "100|-17|0xFFFFFF,-100|-31|0x5375A7,-50|-4|0x45628F,50|-31|0x6288C2,-25|-31|0x6288C2,50|5|0x6288C2,-100|5|0x6288C2,-25|5|0x6288C2", "x": 360, "y": 136 },
+            { "mainColor": "0x406398", "offsets": "70|-42|0xBDD7EF,-141|-64|0x406398,-71|-32|0x7994BA,140|22|0x406398,140|-64|0x406398,-141|22|0x406398", "x": 488, "y": 1155 },
+            { "mainColor": "0x25B756", "offsets": "-50|-43|0xFBFBFB,49|-21|0x112C18,24|-53|0xA5A5A5,24|-21|0x6A6A6A,-99|11|0x26B757,98|-75|0x26B756", "x": 590, "y": 548 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C2", "offsets": "100|-17|0xFFFFFF,-100|-31|0x5375A7,-50|-4|0x45628F,50|-31|0x6288C2,-25|-31|0x6288C2,50|5|0x6288C2,-100|5|0x6288C2,-25|5|0x6288C2", "x": 360, "y": 140 },
+            { "mainColor": "0x406398", "offsets": "70|-42|0xBDD7EF,-141|-64|0x406398,-71|-32|0x7994BA,140|22|0x406398,140|-64|0x406398,-141|22|0x406398", "x": 488, "y": 1159 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 687, "y": 132 },
+            { "mainColor": "0x25B756", "offsets": "-50|-43|0xFBFBFB,49|-21|0x112C18,24|-53|0xA5A5A5,24|-21|0x6A6A6A,-99|11|0x26B757,98|-75|0x26B756", "x": 590, "y": 598 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 687, "y": 132 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave103_en_t2_obtain_more_in_missions_claim_p0_shield_720p",
+      "description": "Ops Wave 103 EN P0 zero-spend shield proof (720x1280 GM_TARGET_LOCALE='en'): Hardened 16-pt EN Obtain more header (modal_get_more_header @(368,140)) pops in loop_missions_claim while btn_claim_green @(590,548) overlaps Obtain more Buy & Use row -> sClaim Priority 0 immediately closes via modal_get_more_close_x @(665,154) (missions_get_more_modal_closed via='close_x', ZERO hazard tap!) -> next frame claims clean mission and exits to City HUD -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_TARGET_LOCALE": "en",
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave103_en",
+          "maxCycles": 1,
+          "maxRounds": 36,
+          "allowDaily": true,
+          "allowGuide": false,
+          "allowExplore": false,
+          "allowFurnaceClimb": false,
+          "allowHero": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 4,
+      "expectMaxTaps": 9,
+      "expectContainsState": ["autoloop_hub", "loop_missions_enter", "loop_missions_claim", "loop_missions_exit"],
+      "expectContainsTrace": [
+        { "event": "i18n_runtime_ready", "locale": "en", "guardSample": "Top-Up Center" },
+        { "event": "missions_get_more_modal_closed", "via": "close_x" },
+        "chapter_task_claimed_in_missions"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0xFF3A3A", "offsets": "21|27|0x4B7BBF,-16|33|0xF7E1C2,-11|38|0xD8B89A,26|27|0x88A8D9,26|0|0xFE3C3C,0|11|0xD41D1D", "x": 60, "y": 1030 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x6288C2", "offsets": "-233|12|0x6288C2,-104|7|0x6288C2,-115|16|0x6288C2,88|14|0x6288C2,99|16|0x6288C2,19|-4|0x6288C2,45|-4|0x6288C2,-91|-2|0xFFFFFF,-91|6|0xFFFFFF,-77|2|0xFFFFFF,-52|9|0xFFFFFF,-32|7|0xFFFFFF,19|9|0xFFFFFF,45|9|0xFFFFFF,73|2|0xFFFFFF", "x": 368, "y": 140 },
+            { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 665, "y": 154 },
+            { "mainColor": "0x25B756", "offsets": "-50|-43|0xFBFBFB,49|-21|0x112C18,24|-53|0xA5A5A5,24|-21|0x6A6A6A,-99|11|0x26B757,98|-75|0x26B756", "x": 590, "y": 548 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 687, "y": 132 },
+            { "mainColor": "0x25B756", "offsets": "-50|-43|0xFBFBFB,49|-21|0x112C18,24|-53|0xA5A5A5,24|-21|0x6A6A6A,-99|11|0x26B757,98|-75|0x26B756", "x": 590, "y": 598 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0x779AD1", "offsets": "-18|-45|0xF3F7FB,-27|9|0x9CC6F4,27|-45|0x5E7DB6,36|27|0x7090C9,27|9|0x89AEDC", "x": 687, "y": 132 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 }
+          ]
+        }
+      ]
+    }
+  ]
+}
