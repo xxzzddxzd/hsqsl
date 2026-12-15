@@ -8,7 +8,7 @@
   "guard.alliance_shop_confirm_header": ["Confirm Purchase", "Purchase Confirmation", "Buy"],
   "guard.hazard_turntable_paid_spin_yellow": ["Spin x1", "Spin 1 Time", "1 Spin"],
   "guard.modal_speedup_header": ["Speedup", "Speedups"],
-  "guard.modal_get_more_header": ["Get More", "Buy & Use", "Auto-Fill All"],
+  "guard.modal_get_more_header": ["Obtain more", "Get More", "Buy & Use", "Auto-Fill All"],
   "guard.modal_hire_builder_queue": ["Hire", "2nd Builder", "2nd Construction Queue"],
   "btn.skip": ["Skip"],
   "btn.confirm": ["Confirm", "OK"],

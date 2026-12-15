@@ -129,6 +129,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 717, "y": 272 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 758, "y": 262 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 1330, "y": 293 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 211, "y": 473 },
             { "mainColor": "0x1CC145", "offsets": "100|6|0xFFFFFF,67|26|0x89A4D6,-33|26|0x5C7389,50|-19|0xC5D5ED,-33|-26|0x1CC145,100|-26|0x7C91BA,0|-26|0x1CC145", "x": 1203, "y": 543 },
@@ -138,6 +139,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 717, "y": 272 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 758, "y": 262 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 1330, "y": 293 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 211, "y": 473 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 1158, "y": 1358 }
@@ -244,6 +246,7 @@
           "advanceAfterTaps": 17,
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 717, "y": 272 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 758, "y": 262 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 1330, "y": 293 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 211, "y": 473 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 1158, "y": 1358 }
@@ -252,6 +255,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 717, "y": 272 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 758, "y": 262 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 1330, "y": 293 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 211, "y": 473 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 1158, "y": 1358 }
@@ -363,6 +367,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 358, "y": 137 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 379, "y": 131 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 664, "y": 148 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 105, "y": 237 },
             { "mainColor": "0x1CC145", "offsets": "100|6|0xFFFFFF,67|26|0x89A4D6,-33|26|0x5C7389,50|-19|0xC5D5ED,-33|-26|0x1CC145,100|-26|0x7C91BA,0|-26|0x1CC145", "x": 598, "y": 272 },
@@ -372,6 +377,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 358, "y": 137 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 379, "y": 131 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 664, "y": 148 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 105, "y": 237 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 578, "y": 681 }
@@ -380,6 +386,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 358, "y": 137 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 379, "y": 131 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 664, "y": 148 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 105, "y": 237 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 578, "y": 681 }
@@ -389,6 +396,7 @@
           "advanceAfterTicks": 1,
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 358, "y": 137 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 379, "y": 131 },
             { "mainColor": "0x6791CD", "offsets": "-20|-37|0xC5DCFF,29|-37|0xA3BCE1,-39|19|0x638DCC,39|19|0x658FCD,-29|-9|0x6289C2", "x": 664, "y": 148 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 105, "y": 237 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 578, "y": 681 }
@@ -487,6 +495,7 @@
         {
           "matches": [
             { "mainColor": "0x6288C2", "offsets": "-540|0|0x6189C1,-162|0|0x6188C1,162|0|0x6189C1,-68|10|0x618AC1,64|0|0x6288C1,-104|-26|0xFFFFFF,-70|22|0xFFFFFF,-52|-20|0xFFFFFF,14|-16|0xFFFFFF,82|22|0xFFFFFF,104|14|0xFFFFFF", "x": 717, "y": 659 },
+            { "mainColor": "0x6288C2", "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF", "x": 758, "y": 582 },
             { "mainColor": "0xBB6B38", "offsets": "-70|87|0xD3D5D7,17|-52|0x1A130C,-70|-52|0x656B70,-53|18|0xE7CC70,69|18|0x9CA1A4,-35|70|0xD99C53", "x": 211, "y": 793 },
             { "mainColor": "0x1CC145", "offsets": "100|6|0xFFFFFF,67|26|0x89A4D6,-33|26|0x5C7389,50|-19|0xC5D5ED,-33|-26|0x1CC145,100|-26|0x7C91BA,0|-26|0x1CC145", "x": 1203, "y": 930 },
             { "mainColor": "0x26B756", "offsets": "31|-49|0xFFFFFF,-127|-73|0x26B756,126|24|0x24B454,-32|-24|0x1D1D1D,31|-12|0xA2A3A3", "x": 1158, "y": 1678 }

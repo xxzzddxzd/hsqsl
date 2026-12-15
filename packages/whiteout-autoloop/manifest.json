@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.135（Wave 56.135 Ops Wave 100 candidate：mumu3 工单 ISS-b2756b5f / hsqsl#200 INEFFECTIVE_VISIT_LOOP::explore::exploration_complete 探险 Boss 关纯视觉跨语言与空退退避三联根治——① 新增零文字/零背景/零宝箱色 Tier-0 纯视觉 universal Boss 关 CTA btn_explore_battle_boss_universal（568 帧全库锁 5/5 TP score=1.00 贯通 EN 720p Stage 5 + ZH 1440x2560 Stage 175, 0/563 FP）并全链路接入 mod_exploration/mod_autoloop/mod_guide；② common_nav.isArenaScreen 排斥列表补齐 btn_explore_battle_boss_universal 与 explore_idle_chest*（保留全部真实竞技场唯一锚点完好）阻断 arena_screen_header_16x9 误中 EN Exploration 顶栏；③ btn_explore_battle_boss_fallback 改用 rawExploreHubHeader 脱离 arena_screen_header_16x9 误盲，并修复 st.hubWait>=9 改检 not st.chestClaimedThisFlow 根治跳过箱冷却后零退避空转；563 锚点，38/38 P0 零消费覆盖，债务 344<=344，crossSliceGlobalCount=0）。",
-  "version": "1.50.135",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.136（Wave 56.136 Ops Wave 101 CRITICAL P0 candidate：mumu3 严重红线工单 ISS-e1048c34 ZERO_SPEND_CASH_SHOP_NAVIGATION::loop_hero_detail 跨语言四层根治——① locales/en/anchors.lua 落地实机无损英文 modal_get_more_header (`Obtain more`, 373 帧全库锁 1/1 TP score=1.00, 0/372 FP) 并补齐 strings.json；② mod_hero.lua sDetail Section 0 升级双语 header + 纯视觉无 `<` 暗幕 modal_get_more_close_x 兜底 + 无叉失败闭环 key:back，spend_item.hero_xp 控速 delay+450（tryLevelUpRedDot delay+350）并补全零消费弹窗排斥，heroLevelTaps>0 后强制 2 拍零点击 hero_levelup_post_settle 屏障彻底阻断经验耗尽迟弹 Obtain more 遭故事 (680,45)/💎[+] 或升星 (615,872)/Packs->Go 误入储值中心；③ 新增 2 拍 hero_star_up_enter_settle & hero_story_enter_settle 稳帧；④ common_nav.lua btn_chat_close_x 升级 not onCityOrWorldHud + dismissModalCloseX 防慢 720p (682,44) 溢出主城 💎[+]；563 锚点，38/38 P0 零消费覆盖，债务 344<=344，crossSliceGlobalCount=0）。",
+  "version": "1.50.136",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.135（Wave 56.135 Ops Wave 100 candidate：纯视觉 Boss 关 CTA btn_explore_battle_boss_universal + isArenaScreen 防英文顶栏劫持 + 去耦合 Boss 兜底 + hub_wait_timeout 空访退避，563 锚点，债务 344<=344，0 消费）",
-    "successCondition": "Ops Wave 100 (v1.50.135 / mumu3:ISS-b2756b5f / hsqsl#200): Adds pure-visual zero-text/zero-background Tier-0 universal Boss-stage Explore Hub CTA btn_explore_battle_boss_universal (568-PNG Tier-2 full-corpus lock: 5/5 TP score=1.00 across EN 720p Stage 5 + ZH 1440x2560 Stage 175, 0/563 FP 0.00%) wired across mod_exploration, mod_autoloop, mod_guide, and common_nav.isArenaScreen (alongside explore_idle_chest* exclusions while preserving all true Arena-unique markers); decouples btn_explore_battle_boss_fallback from arena_screen_header_16x9 false-hits via rawExploreHubHeader; fixes st.hubWait>=9 timeout to check not st.chestClaimedThisFlow instead of not st.chestDone so stalled empty visits always fire explore_blocked_cooldown(reason=hub_wait_timeout); zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, legacyDebtCount=344<=344, crossSliceGlobalCount=0, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.136（Wave 56.136 Ops Wave 101 CRITICAL P0 candidate：EN Obtain more 实机像素 + mod_hero 控速/2拍零点击屏障/失败闭环 + 升星故事稳帧 + btn_chat_close_x 防过冲，563 锚点，债务 344<=344，0 消费）",
+    "successCondition": "Ops Wave 101 CRITICAL P0 (v1.50.136 / mumu3:ISS-e1048c34): Eliminates ZERO_SPEND_CASH_SHOP_NAVIGATION in loop_hero_detail across EN & zh-Hans (720x1280/1440x2560/1440x3200) via live-verified EN modal_get_more_header (Obtain more, 373-PNG Tier-2 full-corpus lock 1/1 TP score=1.00 0/372 FP), mod_hero spend_item.hero_xp pacing (delay+450) + 2-tick zero-tap hero_levelup_post_settle barrier + Section 0 universal modal_get_more_close_x & fail-closed key:back breaker + 2-tick hero_star_up_enter_settle/hero_story_enter_settle + common_nav btn_chat_close_x dismissModalCloseX overshoot guard; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, legacyDebtCount=344<=344, crossSliceGlobalCount=0, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -31,6 +31,9 @@
     ]
   },
   "anchors": {
+    "modal_get_more_header": {
+      "bundled": true
+    },
     "btn_skip": {
       "bundled": true
     },
@@ -1246,9 +1249,6 @@
     "bag_item_iron_100": {
       "bundled": true
     },
-    "modal_get_more_header": {
-      "bundled": true
-    },
     "modal_get_more_close_x": {
       "bundled": true
     },
@@ -1785,7 +1785,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797290064387,
+    "verifiedAt": 1797294256047,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1794,15 +1794,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1431909,
-      "uncompactedBytes": 2879774,
-      "savedBytes": 1447865,
-      "savedPct": 50.28,
-      "jsonPayloadBytes": 1432942,
+      "rawBytes": 1435132,
+      "uncompactedBytes": 2887802,
+      "savedBytes": 1452670,
+      "savedPct": 50.3,
+      "jsonPayloadBytes": 1436166,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 68.33,
+      "utilizationPct": 68.48,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1834,9 +1834,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261214_232305_cd08",
-    "promotedAt": "2026-12-14T23:29:23.217Z",
+    "verifiedRunId": "mumu3_20261215_005842_947c",
+    "promotedAt": "2026-12-15T01:10:20.208Z",
     "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 100 PASS (mumu3:ISS-b2756b5f / hsqsl#200): 2/2 cycles, 0 issues, 0 qaVisitRegressions, 0 spend, Stage 5 Boss cleared (+50 diamonds 1470->1520), 8 novel EN PNGs archived."
+    "qaNotes": "Ops Wave 101 P0 ISS-e1048c34 Full Track PASS: mumu3 EN 720p (14c/8 runs, direct Obtain-more hero shortage defusal in mumu3_20261215_005842_947c, 0 cash shop nav, 0 diamond spend, 1620->1880 dia, 90064->92199 pwr) + mumu1 zh-Hans 1440x2560 (2c mumu1_20261215_010515_6545, 0 issues, 0 spend, 19864->19864 dia)."
   }
 }

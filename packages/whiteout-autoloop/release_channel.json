@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.135",
-  "previousVersion": "1.50.134",
-  "verifiedRunId": "mumu3_20261214_232305_cd08",
+  "promotedVersion": "1.50.136",
+  "previousVersion": "1.50.135",
+  "verifiedRunId": "mumu3_20261215_005842_947c",
   "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 100 PASS (mumu3:ISS-b2756b5f / hsqsl#200): 2/2 cycles, 0 issues, 0 qaVisitRegressions, 0 spend, Stage 5 Boss cleared (+50 diamonds 1470->1520), 8 novel EN PNGs archived.",
-  "promotedAt": "2026-12-14T23:29:23.217Z",
+  "qaNotes": "Ops Wave 101 P0 ISS-e1048c34 Full Track PASS: mumu3 EN 720p (14c/8 runs, direct Obtain-more hero shortage defusal in mumu3_20261215_005842_947c, 0 cash shop nav, 0 diamond spend, 1620->1880 dia, 90064->92199 pwr) + mumu1 zh-Hans 1440x2560 (2c mumu1_20261215_010515_6545, 0 issues, 0 spend, 19864->19864 dia).",
+  "promotedAt": "2026-12-15T01:10:20.208Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.116",
-      "previousVersion": "1.50.115",
-      "verifiedRunId": "mumu2_20261213_083611_f366",
-      "verifiedBy": "l2-qa (cb92fb53)",
-      "qaNotes": "Wave 81 (v1.50.116) cross-resolution independent L2 QA PASS: mumu1 1440x2560 (mumu1_20261213_082813_ffe5: 2/2, 0 issues, 3/3 S visits, qq_daily_explore_chest_tap_hand -> explore_chest_claimed -> qq_daily_handoff(hero), diamonds 18,063->18,063, ISS-0ddea134 & ISS-94b1cce3 resolved; + e4b0 live intel_pin_completed_check_v2 claim + single-tap intel_goto_view) & mumu2 720x1280 (mumu2_20261213_081450_fbd6: live march_troop_ratio_dont_remind_checked + march_troop_ratio_confirm_deploy -> real march deployed; mumu2_20261213_083611_f366: 2/2, 0 issues, 2/2 single-tap intel_goto_view -> Beast march deploy + Wave 81 intel_pin_gold_swords Adventure victory, 0 ping-pong, 0 STUCK_IN_EXIT_STATE, diamonds 22,091->22,091, ISS-50716ee1 resolved). 79/79 solo suites 535/535 scenarios PASS, 542 anchors, 1,320,263 B, 0 spend.",
-      "promotedAt": "2026-12-13T08:43:27.768Z"
-    },
     {
       "action": "promote",
       "version": "1.50.117",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 100 PASS (mumu3:ISS-b2756b5f / hsqsl#200): 2/2 cycles, 0 issues, 0 qaVisitRegressions, 0 spend, Stage 5 Boss cleared (+50 diamonds 1470->1520), 8 novel EN PNGs archived.",
       "promotedAt": "2026-12-14T23:29:23.217Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.136",
+      "previousVersion": "1.50.135",
+      "verifiedRunId": "mumu3_20261215_005842_947c",
+      "verifiedBy": "gmide-qa-watcher",
+      "qaNotes": "Ops Wave 101 P0 ISS-e1048c34 Full Track PASS: mumu3 EN 720p (14c/8 runs, direct Obtain-more hero shortage defusal in mumu3_20261215_005842_947c, 0 cash shop nav, 0 diamond spend, 1620->1880 dia, 90064->92199 pwr) + mumu1 zh-Hans 1440x2560 (2c mumu1_20261215_010515_6545, 0 issues, 0 spend, 19864->19864 dia).",
+      "promotedAt": "2026-12-15T01:10:20.208Z"
     }
   ]
 }

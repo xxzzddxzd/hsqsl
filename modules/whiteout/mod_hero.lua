@@ -193,10 +193,20 @@ function M.tryFreeOrKeyRecruit(r, tracker, anchors, maxKeyRecruits)
     return false
 end
 
--- Attempts a single hero level-up tap ONLY when red-dot proves XP is sufficient & policy allows `item.hero_xp`.
+-- Attempts a single hero level-up tap ONLY when red-dot proves XP is sufficient, no spend/shortage modal is open,
+-- & policy allows `item.hero_xp`.
 -- Wave 56.133: Falls back to universal `hero_levelup_red_dot` (same as `sDetail`) when `btn_hero_levelup_blue`
 -- is absent or occluded by a tutorial hand across non-`zh-Hans` locales!
+-- Wave 56.136 (Ops Wave 101 / mumu3:ISS-e1048c34 P0): Guard against active `modal_get_more_header`/cash/diamond
+-- modals and pace `afterMs = actionDelayMs + 350` so rapid taps never overrun stale red-dot frames into `Obtain more`!
 function M.tryLevelUpRedDot(r, tracker, anchors)
+    if anchors and ((anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+        or (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+        or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
+        or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))) then
+        return false
+    end
     if r.exists("hero_levelup_red_dot", { quiet = true }) then
         local lvlAnchor = (anchors and anchors.btn_hero_levelup_blue and r.exists("btn_hero_levelup_blue", { quiet = true }))
             and "btn_hero_levelup_blue" or "hero_levelup_red_dot"
@@ -208,7 +218,7 @@ function M.tryLevelUpRedDot(r, tracker, anchors)
                     context = "hero_level_up",
                     quiet = true,
                     label = lvlAnchor,
-                    afterMs = tracker.actionDelayMs,
+                    afterMs = tracker.actionDelayMs + 350,
                 })
                 if ok then
                     tracker.recordTap(lvlAnchor, px, py)
@@ -287,9 +297,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
         equipRedSeen = false,
         heroLevelTaps = 0,
         heroLevelShortage = false,
+        postLevelUpSettleTicks = 0,
         totalLevelUps = 0,
         starUpChecked = false,
         inStarUpScreen = false,
+        starUpObserved = false,
+        starUpEnterSettleTicks = 0,
         starUpWaitTicks = 0,
         heroStarUps = 0,
         totalStarUps = 0,
@@ -303,6 +316,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         heroSkillUps = 0,
         totalSkillUps = 0,
         storyChecked = false,
+        pendingStoryOpen = false,
+        storyOpenSettleTicks = 0,
         storyBoxTapped = false,
         storyTabSwitches = 0,
         storyChecks = 0,
@@ -395,8 +410,11 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.equipRedChecked = false
         st.heroLevelTaps = 0
         st.heroLevelShortage = false
+        st.postLevelUpSettleTicks = 0
         st.starUpChecked = false
         st.inStarUpScreen = false
+        st.starUpObserved = false
+        st.starUpEnterSettleTicks = 0
         st.starUpWaitTicks = 0
         st.heroStarUps = 0
         st.skillChecked = false
@@ -408,6 +426,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         st.skillSlotTaps = 0
         st.heroSkillUps = 0
         st.storyChecked = false
+        st.pendingStoryOpen = false
+        st.storyOpenSettleTicks = 0
         st.storyBoxTapped = false
         st.storyTabSwitches = 0
         st.detailObserved = false
@@ -981,24 +1001,50 @@ function M.registerFlow(rt, tracker, anchors, opts)
             st.detailObserved = true
             st.detailEnterSettle = 0
         end
-        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` pops on a maxed/shortage Hero EXP, skill, or shard, close immediately!
-        --    Wave 55.1 Hero EXP shortage breaker: when `not st.inSkillTab`, terminate further level-up taps on this hero
-        --    (`st.heroLevelShortage = true`, `st.heroLevelTaps = maxLevelUpsPerHero`) so a still-lit `hero_levelup_red_dot`
-        --    (caused by unconsumed Bag EXP crates) NEVER loops `升级 -> 获取更多 -> 关X`!
-        if anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }) then
+        -- 0. STRICT ZERO-DIAMOND GUARD: if `获取更多` / `Obtain more` pops on a maxed/shortage Hero EXP, skill, or shard,
+        --    close immediately (fail-closed — NEVER fall through to Story `(680,45)` which overlaps top-right `💎 [+]`,
+        --    or Star-Up `(615,872)` which overlaps `Obtain more` `Buy Pack -> Go`!).
+        --    Wave 55.1 + Wave 56.136 (Ops Wave 101 / mumu3:ISS-e1048c34 P0): Detect via BOTH localized `modal_get_more_header`
+        --    (`获取更多` / EN `Obtain more`) AND locale-agnostic pure-visual `modal_get_more_close_x` when dimmed off Hero Detail
+        --    (no HUD, no Attr/Skill tab, no `<` back arrow, no Story `×`), with fail-closed `r.key("back")` fallback!
+        local hasGetMoreHeader = anchors.modal_get_more_header
+            and r.exists("modal_get_more_header", { quiet = true })
+        local hasGetMoreCloseOnly = (not hasGetMoreHeader)
+            and (not nav.isOnCityOrWorldHud(r, anchors))
+            and (not isHeroAttrTab(r))
+            and (not hasSkillActiveRed(r))
+            and (not (anchors.btn_top_left_back_arrow and r.exists("btn_top_left_back_arrow", { quiet = true })))
+            and (not (anchors.modal_hero_story_close_x and r.exists("modal_hero_story_close_x", { quiet = true })))
+            and anchors.modal_get_more_close_x
+            and r.exists("modal_get_more_close_x", { quiet = true })
+        if hasGetMoreHeader or hasGetMoreCloseOnly then
+            local closeVia = nil
             if anchors.modal_get_more_close_x
-                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 350 }) then
+                and r.tapAnchor("modal_get_more_close_x", { quiet = true, afterMs = delay + 550 }) then
+                closeVia = hasGetMoreHeader and "close_x" or "universal_close_x"
+            elseif hasGetMoreHeader then
+                r.key("back", { afterMs = delay + 650 })
+                closeVia = "key_back"
+            end
+            if closeVia then
                 st.detailWait = 0
+                st.inStarUpScreen = false
+                st.starUpObserved = false
+                st.starUpEnterSettleTicks = 0
+                st.pendingStoryOpen = false
+                st.storyOpenSettleTicks = 0
+                r.resetStagnation()
                 if not st.inSkillTab then
                     st.heroLevelShortage = true
                     st.heroLevelTaps = maxLevelUpsPerHero
-                    r.trace("hero_detail_shortage_close", { reason = "hero_exp_shortage", heroTaps = st.heroLevelTaps })
+                    st.postLevelUpSettleTicks = 2
+                    r.trace("hero_detail_shortage_close", { reason = "hero_exp_shortage", heroTaps = st.heroLevelTaps, via = closeVia })
                 else
                     st.skillManualShortage = true
                     st.skillSlotIdx = st.skillSlotIdx + 1
                     st.skillSlotTapped = false
                     st.skillSlotTaps = 0
-                    r.trace("hero_detail_shortage_close", { reason = "skill_manual_shortage", slot = st.skillSlotIdx })
+                    r.trace("hero_detail_shortage_close", { reason = "skill_manual_shortage", slot = st.skillSlotIdx, via = closeVia })
                 end
                 return
             end
@@ -1010,6 +1056,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         if anchors.modal_hero_story_close_x then
             local sx, sy, sm = r.find("modal_hero_story_close_x", { quiet = true })
             if sx then
+                st.pendingStoryOpen = false
+                st.storyOpenSettleTicks = 0
                 st.detailWait = 0
                 r.resetStagnation()
                 if not st.storyBoxTapped then
@@ -1041,6 +1089,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 1. Inside Hero Star-Up screen (`升星预览` / `Ascend`): tap Ascend ONLY when green shard bar is 100% full (ZERO diamonds!)
         --    Wave 56.133: When `st.inStarUpScreen` was entered via `hero_starup_btn_red_dot`, also support locale-agnostic
         --    Star-Up screens (off `isHeroAttrTab` with `<` back arrow) without timing out 9 ticks on `hero_detail_wait`!
+        --    Wave 56.136: Absorb up to 2 bounded `hero_star_up_enter_settle` ticks if `isHeroAttrTab` lingers on slow 720p
+        --    before Star-Up renders (prevents stray `spend_item.hero_xp` taps while transitioning into Star-Up!).
         local onStarUpHeader = anchors.hero_starup_screen_header
             and r.exists("hero_starup_screen_header", { quiet = true })
         local onPendingStarUpSubscreen = st.inStarUpScreen
@@ -1051,6 +1101,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
             and r.exists("btn_top_left_back_arrow", { quiet = true })
         if onStarUpHeader or onPendingStarUpSubscreen then
             st.starUpChecked = true
+            st.starUpObserved = true
+            st.starUpEnterSettleTicks = 0
             st.detailWait = 0
             if st.heroStarUps < maxStarUpsPerHero and anchors.hero_starup_bar_full_green
                 and r.tapAnchor("hero_starup_bar_full_green", { quiet = true, afterMs = delay + 550 }) then
@@ -1071,13 +1123,23 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 return
             end
             st.inStarUpScreen = false
+            st.starUpObserved = false
+            st.starUpEnterSettleTicks = 0
             st.starUpWaitTicks = 0
             if r.tapAnchor("btn_top_left_back_arrow", { quiet = true, afterMs = delay + 750 }) then
                 r.trace("hero_star_up_exit", { heroTaps = st.heroStarUps })
                 return
             end
+        elseif st.inStarUpScreen and isHeroAttrTab(r) and not st.starUpObserved and st.starUpEnterSettleTicks < 2 then
+            st.starUpEnterSettleTicks = st.starUpEnterSettleTicks + 1
+            st.detailWait = 0
+            r.heartbeat("hero_star_up_enter_settle")
+            r.sleep(600)
+            return
         elseif st.inStarUpScreen and (isHeroAttrTab(r) or M.isOnHeroList(r, anchors)) then
             st.inStarUpScreen = false
+            st.starUpObserved = false
+            st.starUpEnterSettleTicks = 0
             st.starUpWaitTicks = 0
         end
 
@@ -1226,9 +1288,16 @@ function M.registerFlow(rt, tracker, anchors, opts)
             end
         end
 
-        -- 3. Level up ONLY when red-dot proves XP is sufficient, below Furnace cap, AND no liquid EXP shortage hit!
+        -- 3. Level up ONLY when red-dot proves XP is sufficient, below Furnace cap, no spend modal is active, AND no liquid EXP shortage hit!
         --    Wave 55 / 55.1 (Gap #10 + EXP shortage breaker): stops immediately once `st.heroLevelShortage` is tripped.
-        local hasLevelUpRedDot = anchors.hero_levelup_red_dot
+        --    Wave 56.136 (Ops Wave 101 / mumu3:ISS-e1048c34 P0): Pace `spend_item.hero_xp` (`delay + 450`) and reset
+        --    `st.postLevelUpSettleTicks = 0` so slow 720p emulators refresh the red dot cleanly and NEVER overrun into
+        --    `Obtain more` -> `Top-up Center`!
+        local hasHeroSpendHazard = (anchors.modal_cash_shop_header and r.exists("modal_cash_shop_header", { quiet = true }))
+            or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+            or (anchors.modal_first_topup_banner and r.exists("modal_first_topup_banner", { quiet = true }))
+            or (anchors.modal_first_topup_close_x and r.exists("modal_first_topup_close_x", { quiet = true }))
+        local hasLevelUpRedDot = (not hasHeroSpendHazard) and anchors.hero_levelup_red_dot
             and r.exists("hero_levelup_red_dot", { quiet = true })
         if hasLevelUpRedDot and not st.heroLevelShortage and st.heroLevelTaps < maxLevelUpsPerHero then
             local lvlAnchor = (anchors.btn_hero_levelup_blue and r.exists("btn_hero_levelup_blue", { quiet = true }))
@@ -1237,11 +1306,12 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 edgeId = "edge:hero_xp->hero_growth",
                 context = "hero_level_up",
                 quiet = true,
-                afterMs = delay,
+                afterMs = delay + 450,
             })
             if ok then
                 r.resetStagnation()
                 st.heroLevelTaps = st.heroLevelTaps + 1
+                st.postLevelUpSettleTicks = 0
                 st.totalLevelUps = st.totalLevelUps + 1
                 st.detailWait = 0
                 if summary then
@@ -1259,7 +1329,34 @@ function M.registerFlow(rt, tracker, anchors, opts)
         -- 4. On Hero Detail `属性` tab: check FREE Star-Up (`升星`), then FREE Skill-Up (`技能`), then browse next hero!
         --    Wave 55 / 55.1 (Gap #10 NO BLIND STAR-UP JUMPS): ONLY enter Star-Up when the dedicated Star-Up button red dot
         --    (`hero_starup_btn_red_dot` / `hero_starup_btn_red_dot_720p`) is actually present!
-        if not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r) then
+        if not hasHeroSpendHazard and not nav.isOnCityOrWorldHud(r, anchors) and isHeroAttrTab(r) then
+            -- Wave 56.136 (Ops Wave 101 / mumu3:ISS-e1048c34 CRITICAL P0): Post-level-up settle barrier!
+            -- After >=1 `spend_item.hero_xp` tap finishes (EXP exhausted or `maxLevelUpsPerHero` cap reached), absorb
+            -- 2 bounded zero-tap settle ticks (`750ms` each) BEFORE tapping Story `(680,45)` (overlaps top-right `💎 [+]`),
+            -- Star-Up `(615,872)` (overlaps `Obtain more` `Buy Pack -> Go`), Skills, or Next Hero so any delayed `Obtain more`
+            -- shortage modal from the final Upgrade tap surfaces and is closed safely by Section 0 with ZERO cash-shop nav!
+            if st.heroLevelTaps > 0 and not st.heroLevelShortage and st.postLevelUpSettleTicks < 2 then
+                st.postLevelUpSettleTicks = st.postLevelUpSettleTicks + 1
+                st.detailWait = 0
+                r.heartbeat("hero_levelup_post_settle")
+                r.sleep(750)
+                return
+            end
+
+            -- Wave 56.136: Bounded enter-settle after tapping `btn_hero_story_red` so slow 720p lets Hero Story open
+            -- cleanly before tapping `hero_starup_btn_red_dot` / `hero_detail_next_arrow` over the opening popup!
+            if st.pendingStoryOpen then
+                if st.storyOpenSettleTicks < 2 then
+                    st.storyOpenSettleTicks = st.storyOpenSettleTicks + 1
+                    st.detailWait = 0
+                    r.heartbeat("hero_story_enter_settle")
+                    r.sleep(600)
+                    return
+                end
+                st.pendingStoryOpen = false
+                st.storyOpenSettleTicks = 0
+            end
+
             -- Wave 56.30 (mumu2_w10_hero_detail_actual.png) + Wave 56.119 (Ops Wave 84 / SUB100_OPT::hero):
             -- Absorb AT MOST 1 fade-settle tick ONLY on initial open (`st.heroBrowseCount == 0`) when neither
             -- `升级` nor any Hero Detail chrome (`>`/`<`/skill/equip/story) has rendered yet. Never stall 2 rounds/hero
@@ -1288,6 +1385,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                     or (anchors.hero_starup_btn_red_dot_720p and r.tapAnchor("hero_starup_btn_red_dot_720p", { quiet = true, afterMs = delay + 850 }))) then
                 st.starUpChecked = true
                 st.inStarUpScreen = true
+                st.starUpObserved = false
+                st.starUpEnterSettleTicks = 0
                 st.starUpWaitTicks = 0
                 st.detailWait = 0
                 r.resetStagnation()
@@ -1326,6 +1425,8 @@ function M.registerFlow(rt, tracker, anchors, opts)
                 and anchors.btn_hero_story_red
                 and r.tapAnchor("btn_hero_story_red", { quiet = true, afterMs = delay + 850 }) then
                 st.storyChecked = true
+                st.pendingStoryOpen = true
+                st.storyOpenSettleTicks = 0
                 st.storyBoxTapped = false
                 st.storyTabSwitches = 0
                 st.storyChecks = st.storyChecks + 1

@@ -3338,11 +3338,14 @@ function M.tryBackOrClose(r, tracker, opts)
         or M.isAllianceHelpScreen(r, anchors)
         or M.isAllianceChestScreen(r, anchors)
     )
-    if not onMailOrAllianceHeader and anchors and anchors.btn_chat_close_x
-        and r.tapAnchor("btn_chat_close_x", { quiet = true, afterMs = delay + 300 }) then
-        r.trace("recovery", { reason = "exit_chat_close_x", streak = tracker.streak, noAction = tracker.noActionRounds })
-        tracker.resetStreak()
-        tracker.noActionRounds = 0
+    -- Wave 56.136 (Ops Wave 101 P0 hardening): Pace `btn_chat_close_x` via `dismissModalCloseX` (off HUD, maxTries=2,
+    -- 2 settle ticks -> `key:back`) so slow 720p emulators NEVER machine-gun `(682,44)` onto City HUD's top-right `💎 [+]`!
+    if not onCityOrWorldHud and not onMailOrAllianceHeader and anchors and anchors.btn_chat_close_x
+        and M.dismissModalCloseX(r, tracker, anchors, "btn_chat_close_x", {
+            reason = "exit_chat_close_x",
+            afterMs = delay + 750,
+            maxTries = 2,
+        }) then
         return true
     end
     -- Wave 56.6 (ISS-f7188aa2 + ISS-8e5eccc5) + Wave 56.120 (Ops Wave 85 / ISS-39538ae1): Try `btn_top_left_back_arrow`

@@ -425,6 +425,12 @@
               "y": 658
             },
             {
+              "mainColor": "0x6288C2",
+              "offsets": "-102|15|0xFFFFFF,62|11|0xFFFFFF,-20|11|0xFFFFFF,41|0|0x6288C2,-81|11|0xFFFFFF,21|4|0x6288C2,41|15|0xFFFFFF,62|0|0x6288C2,-102|7|0xFFFFFF",
+              "x": 758,
+              "y": 582
+            },
+            {
               "mainColor": "0x9BD3FF",
               "offsets": "-68|-36|0xF8FFFF,-34|-63|0xD8D8D9,-45|9|0xC8FCFF,-68|0|0x93CCFF,-11|-9|0xB5EAFF,23|-27|0xCCFFFF",
               "x": 103,
