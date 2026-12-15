@@ -1,22 +1,13 @@
 {
   "schemaVersion": 1,
   "activeChannel": "stable",
-  "promotedVersion": "1.50.136",
-  "previousVersion": "1.50.135",
-  "verifiedRunId": "mumu3_20261215_005842_947c",
-  "verifiedBy": "gmide-qa-watcher",
-  "qaNotes": "Ops Wave 101 P0 ISS-e1048c34 Full Track PASS: mumu3 EN 720p (14c/8 runs, direct Obtain-more hero shortage defusal in mumu3_20261215_005842_947c, 0 cash shop nav, 0 diamond spend, 1620->1880 dia, 90064->92199 pwr) + mumu1 zh-Hans 1440x2560 (2c mumu1_20261215_010515_6545, 0 issues, 0 spend, 19864->19864 dia).",
-  "promotedAt": "2026-12-15T01:10:20.208Z",
+  "promotedVersion": "1.50.137",
+  "previousVersion": "1.50.136",
+  "verifiedRunId": "mumu3_20261215_014804_ae5d",
+  "verifiedBy": "l2-qa",
+  "qaNotes": "Ops Wave 102 PASS: mumu3 (720x1280 en, 2/2 cycles, 0 issues, 0 spend, diamonds 1890->1910, ISS-c2dd3917 resolved) + mumu1 cross-res zh-Hans (1440x2560, mumu1_20261215_014809_1ba8, 2/2 cycles, 0 issues, 0 spend, 19864 unchanged)",
+  "promotedAt": "2026-12-15T01:54:16.805Z",
   "history": [
-    {
-      "action": "promote",
-      "version": "1.50.117",
-      "previousVersion": "1.50.116",
-      "verifiedRunId": "mumu2_20261213_090359_20ad",
-      "verifiedBy": "l2-qa (ed15cf8f)",
-      "qaNotes": "Dual-res Independent L2 QA PASS: mumu2 (720x1280) mumu2_20261213_090359_20ad (2/2, 58r/27a, 3/3 S, Priority 1b1b missions dispatched on R5 via signal_hud_missions_badge_v3 -> missionsClaimed=2 -> Quest Scroll red badge cleared to 0, ISS-b61d58c8 resolved, diamonds 22,091->22,091) + mumu1 (1440x2560) mumu1_20261213_091157_1179 (2/2, 66r/3a, 1/1 S mail, 0 intel_battle_victory_banner FP across 66 City HUD rounds + Mail subscreen, 0 false Priority 1b1b triggers, diamonds 18,063->18,063). 0 cash/diamond/speedup/alliance-coin spend.",
-      "promotedAt": "2026-12-13T09:17:16.615Z"
-    },
     {
       "action": "promote",
       "version": "1.50.118",
@@ -187,6 +178,15 @@
       "verifiedBy": "gmide-qa-watcher",
       "qaNotes": "Ops Wave 101 P0 ISS-e1048c34 Full Track PASS: mumu3 EN 720p (14c/8 runs, direct Obtain-more hero shortage defusal in mumu3_20261215_005842_947c, 0 cash shop nav, 0 diamond spend, 1620->1880 dia, 90064->92199 pwr) + mumu1 zh-Hans 1440x2560 (2c mumu1_20261215_010515_6545, 0 issues, 0 spend, 19864->19864 dia).",
       "promotedAt": "2026-12-15T01:10:20.208Z"
+    },
+    {
+      "action": "promote",
+      "version": "1.50.137",
+      "previousVersion": "1.50.136",
+      "verifiedRunId": "mumu3_20261215_014804_ae5d",
+      "verifiedBy": "l2-qa",
+      "qaNotes": "Ops Wave 102 PASS: mumu3 (720x1280 en, 2/2 cycles, 0 issues, 0 spend, diamonds 1890->1910, ISS-c2dd3917 resolved) + mumu1 cross-res zh-Hans (1440x2560, mumu1_20261215_014809_1ba8, 2/2 cycles, 0 issues, 0 spend, 19864 unchanged)",
+      "promotedAt": "2026-12-15T01:54:16.805Z"
     }
   ]
 }

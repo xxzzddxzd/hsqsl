@@ -5391,6 +5391,10 @@ function M.register(rt, tracker, anchors, opts)
                 })
                 return
             end
+            if reason == "construction_tutorial_policy_wait" then
+                nav.persistDelete(r, "furnace_last_empty_reason")
+                return
+            end
             if reason ~= "quick_queue_tab_timeout" and reason ~= "cannot_orient_city" and reason ~= "budget_reached" then
                 clearFurnacePrereqTroopsHold(r, reason or "furnace_clean_exit")
             end
@@ -5734,7 +5738,8 @@ function M.register(rt, tracker, anchors, opts)
                 return
             end
             if reason == "construction_background_yield" or reason == "builder_queue_full"
-                or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal" then
+                or reason == "header_upgrade_busy_yield" or reason == "construction_busy_speedup_modal"
+                or reason == "construction_tutorial_policy_wait" then
                 w62.clearGuideQuestNeedsExplore(r)
                 if tracker._guideConstructionBusyMarkedInVisit then
                     tracker._guideConstructionBusyMarkedInVisit = false
@@ -6177,9 +6182,23 @@ function M.register(rt, tracker, anchors, opts)
                 tracker.subscreenHandUnblockTries = (tracker.subscreenHandUnblockTries or 0) + 1
                 tracker.subscreenBackArrowTries = 0
                 return
-            elseif allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial then
+            elseif allowGuide and not exploreDefeatLocked and isReady("guide") and not inArenaTutorial
+                and not (nav.hasConstructionSpeedupTutorialHand(r, anchors)
+                    and not (type(r.canSpend) == "function" and select(1, r.canSpend("speedup.build", {
+                        edgeId = "edge:speedup.build->building_upgrade",
+                        context = "autoloop",
+                    })))
+                    and (tracker.constructionSheetTutorialLocked == true
+                        or (tonumber(nav.persistGet(r, "construction_sheet_tutorial_locked_until_ts")) or 0) > os.time())) then
                 return dispatchTo(r, "guide_tutorial_hand", "follow_guide", "guide", false)
-            elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial then
+            elseif not allowGuide and allowFurnaceClimb and isReady("furnace") and not inArenaTutorial
+                and not (nav.hasConstructionSpeedupTutorialHand(r, anchors)
+                    and not (type(r.canSpend) == "function" and select(1, r.canSpend("speedup.build", {
+                        edgeId = "edge:speedup.build->building_upgrade",
+                        context = "autoloop",
+                    })))
+                    and (tracker.constructionSheetTutorialLocked == true
+                        or (tonumber(nav.persistGet(r, "construction_sheet_tutorial_locked_until_ts")) or 0) > os.time())) then
                 return dispatchTo(r, "furnace_tutorial_hand", sFurnaceClimb, "furnace", false)
             elseif checkCitySubscreen then
                 local maxHandUnblock = (inArenaTutorial or tracker._fromCityHudTutorial) and 4 or 2
@@ -6825,9 +6844,48 @@ function M.register(rt, tracker, anchors, opts)
                 w62.resetUnknownCutsceneState(r, true)
                 return
             end
-            -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c): When drawer dismissal exhausts its bounded 4-action
-            -- escalation + 2 quiet settle ticks, jump straight into quiet bounded settle instead of firing 6 more blind taps!
-            if tracker.lastBackOrCloseReason == "drawer_dismiss_exhausted" and subscreenEscapeCycles < 2 then
+            -- Wave 56.137 (Ops Wave 102 / mumu3:ISS-c2dd3917): When an active construction sheet (e.g. Furnace Lv.4->Lv.5)
+            -- is locked by a forced `Construction Speedup` tutorial hand while `speedup.build` is policy-denied (all 3
+            -- dismiss vectors proved absorbed), wait cleanly in `autoloop_standby` (ZERO ineffective taps, ZERO spend,
+            -- `hasLegitimateCooldownStandby = true` via `hud_temp_badge` + `construction_busy_*` + `autoloop_standby`!)
+            -- until the upgrade completes or the tutorial clears!
+            if tracker.lastBackOrCloseReason == "construction_sheet_tutorial_policy_locked" then
+                if not isConstructionBusyLocked() then
+                    markConstructionBusy(r, "construction_tutorial_policy_wait", nil, { fromGuide = true })
+                end
+                tracker.constructionTutorialWaitTicks = (tracker.constructionTutorialWaitTicks or 0) + 1
+                if tracker.constructionTutorialWaitTicks == 1 or (tracker.constructionTutorialWaitTicks % 5 == 0) then
+                    r.trace("construction_tutorial_policy_wait", {
+                        ticks = tracker.constructionTutorialWaitTicks,
+                        policyDenied = true,
+                    })
+                end
+                r.resetStagnation()
+                r.heartbeat("autoloop_standby")
+                if stopWhenIdle
+                    or (maxCycles > 0 and tracker.constructionTutorialWaitTicks >= maxCycles)
+                    or tracker.constructionTutorialWaitTicks >= 24 then
+                    summary.cycles = cycleCount
+                    if type(r.checkpoint) == "function" then
+                        r.checkpoint("construction_tutorial_policy_wait", { safe = true })
+                    end
+                    r.trace("autoloop_standby_slice_complete", {
+                        reason = "construction_tutorial_policy_wait",
+                        standbyTicks = tracker.constructionTutorialWaitTicks,
+                        cycles = cycleCount,
+                    })
+                    r.trace("autoloop_summary", summary)
+                    r.succeed("autoloop_construction_tutorial_policy_wait")
+                end
+                r.sleep(2500)
+                return
+            end
+            -- Wave 56.123 (Ops Wave 88 / mumu3:ISS-f7cd632c) + Wave 56.137: When drawer or construction-sheet dismissal
+            -- exhausts its bounded escalation + 2 quiet settle ticks, jump straight into quiet bounded settle instead of
+            -- firing 6 more blind taps!
+            if (tracker.lastBackOrCloseReason == "drawer_dismiss_exhausted"
+                or tracker.lastBackOrCloseReason == "construction_sheet_dismiss_exhausted")
+                and subscreenEscapeCycles < 2 then
                 subscreenEscapeCycles = 2
             end
 
@@ -7050,6 +7108,12 @@ function M.register(rt, tracker, anchors, opts)
         tracker.buildingDrawerDismissTries = 0
         tracker.simpleDrawerDismissTries = 0
         tracker.drawerDismissEpisodeTries = 0
+        tracker.constructionSheetDismissTries = 0
+        tracker.constructionSheetTutorialLocked = false
+        tracker.constructionTutorialWaitTicks = 0
+        if nav.persistGet(r, "construction_sheet_tutorial_locked_until_ts") ~= nil then
+            nav.persistDelete(r, "construction_sheet_tutorial_locked_until_ts")
+        end
         tracker.worldOverlayDismissTries = 0
         tracker.worldExitTries = 0
         tracker._qqHandoffVisited = {}

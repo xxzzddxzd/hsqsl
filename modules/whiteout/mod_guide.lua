@@ -1860,7 +1860,19 @@ function M.register(rt, tracker, anchors, opts)
                 return maybeYield(r, "construction_background_yield")
             end
             waitExitTicks = waitExitTicks + 1
-            nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+            local handled = nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+            if not handled and (tracker.lastBackOrCloseReason == "construction_sheet_tutorial_policy_locked"
+                or tracker.lastBackOrCloseReason == "construction_sheet_dismiss_exhausted") then
+                waitExiting = false
+                waitExitTicks = 0
+                speedupTried = false
+                tracker.inSpeedupModal = false
+                tracker.waitTicks = 0
+                r.resetStagnation()
+                return maybeYield(r, tracker.lastBackOrCloseReason == "construction_sheet_tutorial_policy_locked"
+                    and "construction_tutorial_policy_wait"
+                    or "construction_background_yield")
+            end
             return
         end
 
@@ -1920,10 +1932,14 @@ function M.register(rt, tracker, anchors, opts)
         end
 
         -- Try FREE item speedup (`建造加速` -> `一键使用`/`使用`) at most once per visit if economy policy allows!
+        -- Wave 56.137 (Ops Wave 102 / mumu3:ISS-c2dd3917): Also recognize forced `Construction Speedup` tutorial hand
+        -- (`hasConstructionSpeedupTutorialHand`, pure-visual Tier-0 universal across EN/zh-Hans) so policy-denied
+        -- `speedup.build` immediately marks busy & starts bounded dismissal on tick 1!
         if not speedupTried then
             local hasGuideSpeedupBtn = (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
                 or (anchors.btn_furnace_speedup_left_half and r.exists("btn_furnace_speedup_left_half", { quiet = true }))
-            if hasGuideSpeedupBtn then
+            local hasSpeedupTutorialHand = nav.hasConstructionSpeedupTutorialHand(r, anchors)
+            if hasGuideSpeedupBtn or hasSpeedupTutorialHand then
                 local canSp, spReason, spMeta = r.canSpend("speedup.build", {
                     edgeId = "edge:speedup.build->building_upgrade",
                     context = "guide",
@@ -1937,18 +1953,31 @@ function M.register(rt, tracker, anchors, opts)
                         reason = spReason or "policy_denied",
                         hardForbidden = (spMeta and spMeta.hardForbidden == true) or false,
                         context = "guide",
-                        anchor = "btn_furnace_speedup_bottom_right",
+                        anchor = hasGuideSpeedupBtn and "btn_furnace_speedup_bottom_right" or "tutorial_hand_speedup_cta",
                     })
-                    r.trace("wait_construction_speedup_policy_skipped", { reason = spReason or "policy_denied" })
+                    r.trace("wait_construction_speedup_policy_skipped", {
+                        reason = spReason or "policy_denied",
+                        tutorialHand = hasSpeedupTutorialHand,
+                    })
                     if returnState then
                         waitExiting = true
                         waitExitTicks = 1
                         markGuideConstructionBusyOnce(r)
-                        nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+                        local handled = nav.tryBackOrClose(r, tracker, { anchors = anchors, suppressWildernessLock = true })
+                        if not handled and tracker.lastBackOrCloseReason == "construction_sheet_tutorial_policy_locked" then
+                            waitExiting = false
+                            waitExitTicks = 0
+                            speedupTried = false
+                            tracker.inSpeedupModal = false
+                            tracker.waitTicks = 0
+                            r.resetStagnation()
+                            return maybeYield(r, "construction_tutorial_policy_wait")
+                        end
                         return
                     end
-                elseif (anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
-                    or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 })) then
+                elseif hasGuideSpeedupBtn
+                    and ((anchors.btn_furnace_speedup_bottom_right and r.tapAnchor("btn_furnace_speedup_bottom_right", { quiet = true, afterMs = delay + 550 }))
+                        or (anchors.btn_furnace_speedup_left_half and r.tapAnchor("btn_furnace_speedup_left_half", { quiet = true, afterMs = delay + 550 }))) then
                     speedupTried = true
                     tracker.inSpeedupModal = true
                     tracker.resetStreak()

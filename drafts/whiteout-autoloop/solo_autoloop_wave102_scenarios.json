@@ -1,0 +1,378 @@
+{
+  "moduleId": "autoloop_wave102",
+  "screenWidth": 720,
+  "screenHeight": 1280,
+  "dryCommit": false,
+  "captureOnStep": false,
+  "minSafeDistancePx": 24,
+  "spendHazards": [
+    {
+      "name": "hud_diamond_plus_top_right_720p",
+      "panel": "ui_panel_city_hud",
+      "rect": [676, 0, 720, 62],
+      "states": ["autoloop_hub", "follow_guide", "wait_construction"],
+      "reason": "P0 top-right diamond + Top-Up Center button"
+    },
+    {
+      "name": "instant_finish_diamond_bottom_left_720p",
+      "panel": "ui_panel_building_upgrade",
+      "rect": [24, 1150, 340, 1260],
+      "states": ["autoloop_hub", "follow_guide", "wait_construction"],
+      "reason": "P0 yellow diamond Instant Finish button on under-construction sheet — MUST NEVER tap!"
+    },
+    {
+      "name": "construction_speedup_policy_denied_bottom_right_720p",
+      "panel": "ui_panel_building_upgrade",
+      "rect": [370, 1150, 700, 1260],
+      "states": ["autoloop_hub", "follow_guide", "wait_construction"],
+      "reason": "P0 policy-denied Construction Speedup CTA on under-construction sheet (speedup.build=deny) — MUST NEVER tap!"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "wave102_t1_forced_speedup_tutorial_policy_denied_bounded_standby_720p",
+      "description": "Ops Wave 102 exact live mumu3 repro (ISS-c2dd3917 / mumu3_20261215_011624_722a R18-R36, 720x1280 cross-locale): follow_guide taps quest_scroll_icon -> Furnace Lv.4 under-construction sheet opens with forced tutorial_hand_dl locked onto policy-denied Construction Speedup (bx=1056, byBottom=126) -> wait_construction detects hasConstructionSpeedupTutorialHand on tick 1 -> checks speedup.build=deny (economy_spend_blocked + wait_construction_speedup_policy_skipped + construction_busy_cooldown) -> runs bounded 3-step dismissal (top snow -> key:back -> alt snow) -> confirms construction_sheet_tutorial_policy_locked (persisting 300s lock, ZERO screen_stagnant!) -> yields construction_tutorial_policy_wait to autoloop_hub -> clean autoloop_standby SUCC_EXIT with ZERO spend!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "nodes": {
+            "speedup.build": { "d": "deny" },
+            "speedup.general": { "d": "deny" }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave102",
+          "maxCycles": 2,
+          "maxRounds": 36,
+          "allowGuide": true,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 4,
+      "expectContainsState": ["autoloop_hub", "follow_guide", "wait_construction"],
+      "expectContainsTrace": [
+        "i18n_runtime_ready",
+        { "event": "economy_spend_blocked", "item": "speedup.build" },
+        { "event": "wait_construction_speedup_policy_skipped", "tutorialHand": true },
+        "construction_busy_cooldown",
+        { "event": "recovery", "reason": "dismiss_construction_sheet_top" },
+        { "event": "recovery", "reason": "dismiss_construction_sheet_key_back" },
+        { "event": "recovery", "reason": "dismiss_construction_sheet_alt" },
+        { "event": "recovery", "reason": "construction_sheet_tutorial_policy_locked" },
+        { "event": "guide_yield", "reason": "construction_tutorial_policy_wait" },
+        "construction_tutorial_policy_wait",
+        { "event": "heartbeat", "reason": "autoloop_standby" }
+      ],
+      "expectForbiddenTrace": [
+        "screen_stagnant",
+        { "event": "recovery", "reason": "unblock_subscreen_tutorial_hand" }
+      ],
+      "expectMessageContains": "autoloop_construction_tutorial_policy_wait",
+      "sequence": [
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 641, "y": 1193 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 63, "y": 1216 },
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0xDCBEA0", "offsets": "16|32|0x856C54,-26|37|0xD4E7E4,-26|11|0xF7E1C8,11|37|0xA89B8A,-10|21|0xDDD1BE", "x": 46, "y": 1054 }
+          ]
+        },
+        {
+          "advanceAfterTaps": 99,
+          "matches": [
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0x4FA6FC", "offsets": "0|-32|0x6288C2,-106|64|0x0A48A3,25|23|0xFCFCFC,-102|53|0x4EA4FC,101|-7|0x4FA5FC,-77|-7|0x4FA5FC", "x": 610, "y": 497 },
+            { "mainColor": "0xFF6600", "offsets": "-14|-21|0xFFFFFF,28|14|0x7C8199,-28|14|0x752B23,28|-35|0xFF9961,-28|-42|0xFE2408,7|-28|0xA91E02", "x": 660, "y": 732 },
+            { "mainColor": "0x91684C", "offsets": "40|-84|0xDAD4C9,-44|-106|0x000000,-66|-34|0xB69D8B,40|50|0x684836,-26|-84|0xA7866C,-66|50|0xBBA99B", "x": 591, "y": 1130 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave102_t2_bouncing_hand_left_edge_bx1048_p0_subscreen_shield_720p",
+      "description": "Ops Wave 102 P0 latent bounce-edge shield (720x1280): Starting directly in autoloop_hub on Furnace Lv.4 under-construction sheet with guide & furnace cooling and tutorial_hand_dl bounced left to (587,1130) -> tapTarget (524,1217) = base bx=1048 <= 1050 (previously 2px past inBottomRightPaidZone!) -> new off-City-HUD active-construction shield inside tryTapSubscreenTutorialHand REFUSES to tap Construction Speedup (ZERO unblock_subscreen_tutorial_hand, ZERO spend-hazard tap!) -> bounded 3-step dismissal -> construction_sheet_tutorial_policy_locked -> clean autoloop_standby SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "nodes": {
+            "speedup.build": { "d": "deny" },
+            "speedup.general": { "d": "deny" }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave102",
+          "maxCycles": 2,
+          "maxRounds": 24,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "cd_until:guide": { "offsetFromNowSec": 900 },
+            "cd_until:furnace": { "offsetFromNowSec": 900 },
+            "construction_busy_until_ts": { "offsetFromNowSec": 900 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 2,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        "construction_busy_restored",
+        { "event": "recovery", "reason": "dismiss_construction_sheet_top" },
+        { "event": "recovery", "reason": "dismiss_construction_sheet_key_back" },
+        { "event": "recovery", "reason": "dismiss_construction_sheet_alt" },
+        { "event": "recovery", "reason": "construction_sheet_tutorial_policy_locked" },
+        "construction_tutorial_policy_wait",
+        { "event": "heartbeat", "reason": "autoloop_standby" }
+      ],
+      "expectForbiddenTrace": [
+        "screen_stagnant",
+        { "event": "recovery", "reason": "unblock_subscreen_tutorial_hand" }
+      ],
+      "expectMessageContains": "autoloop_construction_tutorial_policy_wait",
+      "sequence": [
+        {
+          "advanceAfterTaps": 99,
+          "matches": [
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0xFF6600", "offsets": "-14|-21|0xFFFFFF,28|14|0x7C8199,-28|14|0x752B23,28|-35|0xFF9961,-28|-42|0xFE2408,7|-28|0xA91E02", "x": 660, "y": 732 },
+            { "mainColor": "0x91684C", "offsets": "40|-84|0xDAD4C9,-44|-106|0x000000,-66|-34|0xB69D8B,40|50|0x684836,-26|-84|0xA7866C,-66|50|0xBBA99B", "x": 587, "y": 1130 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave102_t3_cross_slice_persisted_lock_zero_action_standby_720p",
+      "description": "Ops Wave 102 cross-slice restart control (720x1280): Next 90s watch slice starts ALREADY on forced Construction Speedup tutorial sheet with persisted construction_sheet_tutorial_locked_until_ts (+240s) + construction_busy_until_ts (+900s) -> emits construction_busy_restored + construction_tutorial_policy_wait + autoloop_standby with STRICTLY 0 wasted actions (expectMaxTaps=0, preventing STATE_LOOP_NO_PROGRESS & STAGNATION_OSCILLATION across slices) -> SUCC_EXIT!",
+      "screenWidth": 720,
+      "screenHeight": 1280,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "nodes": {
+            "speedup.build": { "d": "deny" },
+            "speedup.general": { "d": "deny" }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave102",
+          "maxCycles": 2,
+          "maxRounds": 16,
+          "allowGuide": true,
+          "allowFurnaceClimb": true,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "construction_busy_until_ts": { "offsetFromNowSec": 900 },
+            "construction_sheet_tutorial_locked_until_ts": { "offsetFromNowSec": 240 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 0,
+      "expectMaxTaps": 0,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        "construction_busy_restored",
+        "construction_tutorial_policy_wait",
+        { "event": "heartbeat", "reason": "autoloop_standby" }
+      ],
+      "expectForbiddenTrace": [
+        "screen_stagnant",
+        { "event": "recovery", "reason": "dismiss_construction_sheet_top" },
+        { "event": "recovery", "reason": "unblock_subscreen_tutorial_hand" }
+      ],
+      "expectMessageContains": "autoloop_construction_tutorial_policy_wait",
+      "sequence": [
+        {
+          "advanceAfterTaps": 99,
+          "matches": [
+            { "mainColor": "0xECB561", "offsets": "43|-7|0x86DFFC,-21|-35|0x355F98,-43|7|0x6388C2,43|-42|0xC1F3FF,0|7|0xF6E498,11|-28|0xA1D5F6", "x": 360, "y": 104 },
+            { "mainColor": "0xFF6600", "offsets": "-14|-21|0xFFFFFF,28|14|0x7C8199,-28|14|0x752B23,28|-35|0xFF9961,-28|-42|0xFE2408,7|-28|0xA91E02", "x": 660, "y": 732 },
+            { "mainColor": "0x91684C", "offsets": "40|-84|0xDAD4C9,-44|-106|0x000000,-66|-34|0xB69D8B,40|50|0x684836,-26|-84|0xA7866C,-66|50|0xBBA99B", "x": 591, "y": 1130 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wave102_t4_normal_construction_sheet_escalating_dismiss_recovery_1440x2560",
+      "description": "Ops Wave 102 cross-res 16:9 (mumu1 1440x2560) control: Normal under-construction sheet (NO tutorial_hand_dl) where Attempt 1 top-snow (640,520) and Attempt 2 key:back do not close -> Attempt 3 diversified alt-snow (940,420) dismisses cleanly back to City HUD -> SUCC_EXIT with ZERO regression on normal construction sheets!",
+      "screenWidth": 1440,
+      "screenHeight": 2560,
+      "advanceOnTap": true,
+      "resetPersist": true,
+      "envGlobals": {
+        "GM_ECONOMY_POLICY": {
+          "schemaVersion": "1.0",
+          "nodes": {
+            "speedup.build": { "d": "deny" }
+          }
+        },
+        "SKILL_PARAMS": {
+          "soloModule": "autoloop_wave102",
+          "maxCycles": 1,
+          "maxRounds": 24,
+          "allowGuide": false,
+          "allowFurnaceClimb": false,
+          "allowDaily": false,
+          "allowQqDaily": false,
+          "allowResearch": false,
+          "allowTroops": false,
+          "allowChiefOrders": false,
+          "allowHospital": false,
+          "allowArena": false,
+          "allowStore": false,
+          "allowExplore": false,
+          "allowHero": false,
+          "allowHeroEquip": false,
+          "allowRankedEvents": false,
+          "allowAutoRally": false,
+          "allowBankEmbassy": false,
+          "allowPlayer": false,
+          "allowTrapJoy": false,
+          "allowMercDuel": false,
+          "allowAccelOps": false,
+          "allowFavorites": false,
+          "allowMacroPlan": false,
+          "allowTrials": false,
+          "allowRank": false,
+          "allowTruck": false,
+          "allowMobilization": false,
+          "allowBag": false,
+          "allowSurvivors": false,
+          "allowIntel": false,
+          "allowGather": false,
+          "stopWhenIdle": true,
+          "seedPersist": {
+            "construction_busy_until_ts": { "offsetFromNowSec": 900 }
+          }
+        }
+      },
+      "expectExitStatus": ["SUCC_EXIT"],
+      "expectMinTaps": 3,
+      "expectMaxTaps": 3,
+      "expectContainsState": ["autoloop_hub"],
+      "expectContainsTrace": [
+        { "event": "recovery", "reason": "dismiss_construction_sheet_top" },
+        { "event": "recovery", "reason": "dismiss_construction_sheet_key_back" },
+        { "event": "recovery", "reason": "dismiss_construction_sheet_alt" }
+      ],
+      "expectForbiddenTrace": [
+        "screen_stagnant",
+        "construction_tutorial_policy_wait"
+      ],
+      "expectMessageContains": "autoloop_cycle_complete",
+      "sequence": [
+        {
+          "advanceAfterTaps": 3,
+          "matches": [
+            { "mainColor": "0xFF6600", "offsets": "-14|-21|0xFFFFFF,28|14|0x7C8199,-28|14|0x752B23,28|-35|0xFF9961,-28|-42|0xFE2408,7|-28|0xA91E02", "x": 1320, "y": 1464 }
+          ]
+        },
+        {
+          "matches": [
+            { "mainColor": "0xF7A01C", "offsets": "83|94|0x4A6B9F,100|-31|0xE0E6F0,-33|79|0x896A43,67|32|0xF0C78E,17|63|0x9FB7C8,17|-15|0xD68717", "x": 1282, "y": 2386 },
+            { "mainColor": "0x4E6FA7", "offsets": "51|-36|0xFFFFFF,-21|27|0xB4BED1,20|-18|0x7D92B7,41|27|0xE3E4EA,-31|-36|0x5278AE", "x": 126, "y": 2432 }
+          ]
+        }
+      ]
+    }
+  ]
+}

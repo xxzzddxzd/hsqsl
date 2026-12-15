@@ -222,6 +222,8 @@ local function clearDismissGuards(tracker)
     tracker.buildingDrawerDismissTries = 0
     tracker.simpleDrawerDismissTries = 0
     tracker.drawerDismissEpisodeTries = 0
+    tracker.constructionSheetDismissTries = 0
+    tracker.constructionSheetTutorialLocked = false
 end
 
 -- Wave 56.16: Post-tap 1-round settle guard + deterministic Android hardware `r.key("back")` escalation for modal close-X anchors.
@@ -2349,6 +2351,54 @@ function M.isConstructionSheet(r, anchors)
         or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
 end
 
+-- Wave 56.137 (Ops Wave 102 / mumu3:ISS-c2dd3917): Pure-visual Tier-0 universal detector for the forced
+-- Day-0 Construction Speedup tutorial (`guide_slg_talk_12`, e.g. Furnace Lv.4->Lv.5 `ConstructionUpgradePanel`)
+-- where `tutorial_hand_*` + glowing ring locks onto the bottom-right `Construction Speedup` CTA (`OperationAccelerateBtn`:
+-- `bx in [720..1420]`, `byBottom <= 360` across 720x1280 / 1440x2560 / 1440x3200, strictly right of left yellow `Finish`
+-- diamond button `bx <= 700`). Zero text, zero locale branches!
+function M.hasConstructionSpeedupTutorialHand(r, anchors)
+    if not anchors then return false end
+    if not M.isConstructionSheet(r, anchors) then return false end
+    local devH = 0
+    if type(getScreenSize) == "function" then
+        local _, sh = getScreenSize()
+        devH = tonumber(sh) or 0
+    end
+    local handList = {
+        "tutorial_hand_dl",
+        "tutorial_hand_dr",
+        "tutorial_hand_down",
+        "tutorial_hand_ul",
+        "tutorial_hand_up",
+        "tutorial_hand_ur",
+    }
+    for i = 1, #handList do
+        local handName = handList[i]
+        local spec = anchors[handName]
+        if spec then
+            local px, py, m = r.find(handName, { quiet = true })
+            if px then
+                local sx, sy = r.getScale()
+                if m and m.scaleX and m.scaleY then
+                    sx, sy = m.scaleX, m.scaleY
+                end
+                local safeSx = (sx and sx > 0) and sx or 1
+                local safeSy = (sy and sy > 0) and sy or 1
+                local ox = (spec.tapOffset and spec.tapOffset[1]) or 0
+                local oy = (spec.tapOffset and spec.tapOffset[2]) or 0
+                local tx = px + ox * safeSx
+                local ty = py + oy * safeSy
+                local bx = tx / safeSx
+                local byBottom = (devH > 0) and ((devH - ty) / safeSy) or (3200 - (ty / safeSy))
+                if bx >= 720 and bx <= 1420 and byBottom <= 360 then
+                    return true, handName, math.floor(bx + 0.5), math.floor(byBottom + 0.5)
+                end
+            end
+        end
+    end
+    return false
+end
+
 -- Wave 48 guard helper: true ONLY on real VIP screen (excludes Bag / Hero / Explore / Events / City / World HUD).
 function M.isVipScreen(r, anchors)
     if not anchors or not anchors.vip_screen_header then return false end
@@ -2477,6 +2527,24 @@ function M.tryTapSubscreenTutorialHand(r, tracker, anchors, opts)
         (anchors.btn_building_radial_instant_diamond and r.exists("btn_building_radial_instant_diamond", { quiet = true }))
         or (anchors.btn_building_radial_instant_lightning and r.exists("btn_building_radial_instant_lightning", { quiet = true }))
         or (anchors.btn_building_radial_speedup and r.exists("btn_building_radial_speedup", { quiet = true }))
+        or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
+        or (anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
+        or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
+        or (anchors.btn_speedup_oneclick_blue and r.exists("btn_speedup_oneclick_blue", { quiet = true }))
+        or (anchors.btn_diamond_instant_yellow and r.exists("btn_diamond_instant_yellow", { quiet = true }))
+        or (anchors.btn_instant_finish_diamond_bottom and r.exists("btn_instant_finish_diamond_bottom", { quiet = true }))
+        or (anchors.modal_get_more_header and r.exists("modal_get_more_header", { quiet = true }))
+        or (anchors.mobilization_buy_confirm_guard and r.exists("mobilization_buy_confirm_guard", { quiet = true }))
+    ) then
+        return false
+    end
+    -- Wave 56.137 (Ops Wave 102 / mumu3:ISS-c2dd3917 P0 Zero-Speedup Subscreen Shield):
+    -- Even off City HUD, NEVER let generic tutorial-hand unblocking tap ANY hand over an active construction sheet
+    -- (`icon_upgrade_cancel_red` / `btn_furnace_speedup_bottom_right`) or Speedup / `获取更多` / diamond confirm modal!
+    -- Closes the 2px bounce edge where `tutorial_hand_dl` at `bx = 1052` almost slipped under `inBottomRightPaidZone = 1050`!
+    if not onCityHudNow and (
+        (anchors.icon_upgrade_cancel_red and r.exists("icon_upgrade_cancel_red", { quiet = true }))
+        or (anchors.btn_furnace_speedup_bottom_right and r.exists("btn_furnace_speedup_bottom_right", { quiet = true }))
         or (anchors.modal_speedup_header and r.exists("modal_speedup_header", { quiet = true }))
         or (anchors.modal_speedup_empty_prompt and r.exists("modal_speedup_empty_prompt", { quiet = true }))
         or (anchors.btn_speedup_use_blue and r.exists("btn_speedup_use_blue", { quiet = true }))
@@ -2718,6 +2786,9 @@ function M.tryBackOrClose(r, tracker, opts)
     -- (`hud_city_btn`), so any World Map dismiss retries stay bounded instead of looping at tries=1 forever!
     if inCityNow then
         clearDismissGuards(tracker)
+        if M.persistGet(r, "construction_sheet_tutorial_locked_until_ts") ~= nil then
+            M.persistDelete(r, "construction_sheet_tutorial_locked_until_ts")
+        end
     end
 
     if qqOpenNow then
@@ -3454,23 +3525,77 @@ function M.tryBackOrClose(r, tracker, opts)
         })
         return true
     end
-    -- Wave 48.3 fix: dismiss under-construction building sheet cleanly via top clear-snow strip BEFORE
-    -- `btn_world_search_blue` can false-match the blue `加速` button on 720p!
+    -- Wave 48.3 + Wave 56.137 (Ops Wave 102 / mumu3:ISS-c2dd3917): Strictly bounded, escalating construction-sheet
+    -- dismissal BEFORE `btn_world_search_blue` can false-match the blue speedup button on 720p!
+    --   - Attempt 1: safe clear snow (640, 520, top, afterMs=delay+650)
+    --   - Attempt 2 / 4: hardware `key("back")` (afterMs=delay+850)
+    --   - Attempt 3: alternate clear snow (940, 420, top, afterMs=delay+650) — prevents same-spot stagnation!
+    --   - Forced Day-0 `Construction Speedup` tutorial (`hasConstructionSpeedupTutorialHand`) while `speedup.build` is
+    --     policy-denied: after all 3 dismiss vectors prove absorbed (attempt >= 4, 0 `screen_stagnant` warnings!),
+    --     persist 300s `construction_sheet_tutorial_locked_until_ts` and return `false` (`construction_sheet_tutorial_policy_locked`)
+    --     so `wait_construction` & `autoloop_hub` enter quiet `autoloop_standby` (ZERO spend, ZERO ineffective_tap loop!).
+    --   - Non-tutorial stuck sheet: attempts 5..6 quiet settle heartbeats -> attempt >= 7 `construction_sheet_dismiss_exhausted`.
     local onConstructionSheet = (not onCityOrWorldHud) and M.isConstructionSheet(r, anchors)
     if onConstructionSheet then
+        local hasSpeedupHand, handName, handBx, handByBottom = M.hasConstructionSpeedupTutorialHand(r, anchors)
+        local buildSpAllowed = (type(r.canSpend) == "function")
+            and select(1, r.canSpend("speedup.build", {
+                edgeId = "edge:speedup.build->building_upgrade",
+                context = "construction_sheet_dismiss",
+            })) or false
+        local tutorialLockUntil = tonumber(M.persistGet(r, "construction_sheet_tutorial_locked_until_ts")) or 0
+        if hasSpeedupHand and (not buildSpAllowed)
+            and (tracker.constructionSheetTutorialLocked == true or os.time() < tutorialLockUntil) then
+            tracker.constructionSheetTutorialLocked = true
+            tracker.lastBackOrCloseReason = "construction_sheet_tutorial_policy_locked"
+            return false
+        end
         tracker.buildingDrawerDismissTries = (tracker.buildingDrawerDismissTries or 0) + 1
-        local attempt = tracker.buildingDrawerDismissTries
+        tracker.constructionSheetDismissTries = (tracker.constructionSheetDismissTries or 0) + 1
+        local attempt = tracker.constructionSheetDismissTries
         tracker.resetStreak()
         tracker.noActionRounds = 0
-        if attempt == 2 then
-            r.trace("recovery", { reason = "dismiss_construction_sheet_key_back", attempt = attempt })
-            r.key("back", { afterMs = delay + 450 })
-        else
-            -- Wave 54 (Gap #06): Safe snow tap (640, 520, attach="top") — well below top 4/16 Survivor HUD pill & temp badge across all 3 resolutions.
-            r.trace("recovery", { reason = "dismiss_construction_sheet_top", attempt = attempt })
-            r.tap(640, 520, { attach = "top", label = "dismiss_construction_sheet_top", afterMs = delay + 300 })
+        if hasSpeedupHand and (not buildSpAllowed) and attempt >= 4 then
+            tracker.constructionSheetTutorialLocked = true
+            M.persistSet(r, "construction_sheet_tutorial_locked_until_ts", os.time() + 300)
+            tracker.lastBackOrCloseReason = "construction_sheet_tutorial_policy_locked"
+            r.trace("recovery", {
+                reason = "construction_sheet_tutorial_policy_locked",
+                attempt = attempt - 1,
+                hand = handName,
+                bx = handBx,
+                byBottom = handByBottom,
+                policyDenied = true,
+            })
+            return false
         end
-        return true
+        if attempt == 1 then
+            -- Wave 54 (Gap #06) + Wave 56.137: Safe snow tap (640, 520, attach="top") — well below top Survivor HUD pill & temp badge.
+            tracker.lastBackOrCloseReason = "dismiss_construction_sheet_top"
+            r.trace("recovery", { reason = "dismiss_construction_sheet_top", attempt = attempt })
+            r.tap(640, 520, { attach = "top", label = "dismiss_construction_sheet_top", afterMs = delay + 650 })
+            return true
+        elseif attempt == 2 or attempt == 4 then
+            tracker.lastBackOrCloseReason = "dismiss_construction_sheet_key_back"
+            r.trace("recovery", { reason = "dismiss_construction_sheet_key_back", attempt = attempt })
+            r.key("back", { afterMs = delay + 850 })
+            return true
+        elseif attempt == 3 then
+            tracker.lastBackOrCloseReason = "dismiss_construction_sheet_alt"
+            r.trace("recovery", { reason = "dismiss_construction_sheet_alt", attempt = attempt })
+            r.tap(940, 420, { attach = "top", label = "dismiss_construction_sheet_alt", afterMs = delay + 650 })
+            return true
+        elseif attempt <= 6 then
+            tracker.lastBackOrCloseReason = "dismiss_construction_sheet_settle"
+            r.trace("recovery", { reason = "dismiss_construction_sheet_settle", attempt = attempt })
+            r.heartbeat("dismiss_construction_sheet_settle")
+            r.sleep(1500)
+            return true
+        else
+            tracker.lastBackOrCloseReason = "construction_sheet_dismiss_exhausted"
+            r.trace("recovery", { reason = "construction_sheet_dismiss_exhausted", attempt = attempt })
+            return false
+        end
     end
     local hasWorldOverlay = not onConstructionSheet and anchors and (
         (anchors.btn_world_search_blue and r.exists("btn_world_search_blue", { quiet = true }))

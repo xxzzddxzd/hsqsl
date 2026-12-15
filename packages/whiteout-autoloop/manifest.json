@@ -3,8 +3,8 @@
   "channel": "stable",
   "id": "whiteout-autoloop",
   "name": "寒霜启示录-自循环",
-  "description": "寒霜启示录屏幕感知自循环 v1.50.136（Wave 56.136 Ops Wave 101 CRITICAL P0 candidate：mumu3 严重红线工单 ISS-e1048c34 ZERO_SPEND_CASH_SHOP_NAVIGATION::loop_hero_detail 跨语言四层根治——① locales/en/anchors.lua 落地实机无损英文 modal_get_more_header (`Obtain more`, 373 帧全库锁 1/1 TP score=1.00, 0/372 FP) 并补齐 strings.json；② mod_hero.lua sDetail Section 0 升级双语 header + 纯视觉无 `<` 暗幕 modal_get_more_close_x 兜底 + 无叉失败闭环 key:back，spend_item.hero_xp 控速 delay+450（tryLevelUpRedDot delay+350）并补全零消费弹窗排斥，heroLevelTaps>0 后强制 2 拍零点击 hero_levelup_post_settle 屏障彻底阻断经验耗尽迟弹 Obtain more 遭故事 (680,45)/💎[+] 或升星 (615,872)/Packs->Go 误入储值中心；③ 新增 2 拍 hero_star_up_enter_settle & hero_story_enter_settle 稳帧；④ common_nav.lua btn_chat_close_x 升级 not onCityOrWorldHud + dismissModalCloseX 防慢 720p (682,44) 溢出主城 💎[+]；563 锚点，38/38 P0 零消费覆盖，债务 344<=344，crossSliceGlobalCount=0）。",
-  "version": "1.50.136",
+  "description": "寒霜启示录屏幕感知自循环 v1.50.137（Wave 56.137 Ops Wave 102 candidate：mumu3 ISS-c2dd3917 #202 STAGNATION_OSCILLATION::autoloop_hub::dismiss_construction_sheet_top 跨语言根治——① common_nav.lua 新增零文字纯视觉 Tier-0 M.hasConstructionSpeedupTutorialHand 识别强制 Construction Speedup 教学手势（bx∈[720..1420], byBottom<=360）+ 离城 P0 施工页/加速弹窗/获取更多/钻石确认防抖护盾（封堵 bx=1052 仅 2px 余量）；② onConstructionSheet 升级为有界多向量退页（顶雪 (640,520) -> key:back -> 备选雪 (940,420) -> key:back -> 静默稳帧 -> 耗尽），强制加速教学且 speedup.build 禁消时 3 步即确认并落盘 300s construction_sheet_tutorial_locked_until_ts；③ mod_guide.lua wait_construction 首拍策略门禁与优雅让行 construction_tutorial_policy_wait、mod_city_ops.lua sExit 快退、mod_autoloop.lua（0 新增局部变量）合法冷却待机 autoloop_standby（跨切片 0 点击、回城或手势消失秒清锁）；563 锚点，38/38 P0 零消费覆盖，债务 344<=344，crossSliceGlobalCount=0）。",
+  "version": "1.50.137",
   "platform": "android",
   "runtimeVersion": "2.6.0",
   "luaVersion": "5.2.4",
@@ -17,8 +17,8 @@
   },
   "entryScript": "script.lua",
   "goal": {
-    "summary": "寒霜启示录多语言自循环 v1.50.136（Wave 56.136 Ops Wave 101 CRITICAL P0 candidate：EN Obtain more 实机像素 + mod_hero 控速/2拍零点击屏障/失败闭环 + 升星故事稳帧 + btn_chat_close_x 防过冲，563 锚点，债务 344<=344，0 消费）",
-    "successCondition": "Ops Wave 101 CRITICAL P0 (v1.50.136 / mumu3:ISS-e1048c34): Eliminates ZERO_SPEND_CASH_SHOP_NAVIGATION in loop_hero_detail across EN & zh-Hans (720x1280/1440x2560/1440x3200) via live-verified EN modal_get_more_header (Obtain more, 373-PNG Tier-2 full-corpus lock 1/1 TP score=1.00 0/372 FP), mod_hero spend_item.hero_xp pacing (delay+450) + 2-tick zero-tap hero_levelup_post_settle barrier + Section 0 universal modal_get_more_close_x & fail-closed key:back breaker + 2-tick hero_star_up_enter_settle/hero_story_enter_settle + common_nav btn_chat_close_x dismissModalCloseX overshoot guard; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, legacyDebtCount=344<=344, crossSliceGlobalCount=0, strictly zero spend."
+    "summary": "寒霜启示录多语言自循环 v1.50.137（Wave 56.137 Ops Wave 102 candidate：强制 Construction Speedup 教学纯视觉检测 + P0 离城手势防抖护盾 + 有界三向量退页与 300s 策略禁消静默待机，563 锚点，债务 344<=344，0 消费）",
+    "successCondition": "Ops Wave 102 (v1.50.137 / mumu3:ISS-c2dd3917 #202): Eliminates STAGNATION_OSCILLATION::autoloop_hub::dismiss_construction_sheet_top on forced Day-0 Furnace Lv.4->Lv.5 Construction Speedup tutorial across EN & zh-Hans (720x1280/1440x2560/1440x3200) via pure-visual Tier-0 hasConstructionSpeedupTutorialHand + off-City-HUD P0 speedup/construction tutorial-hand bounce shield + bounded 3-vector escalating construction-sheet dismissal + 300s persisted construction_sheet_tutorial_locked_until_ts & legitimate autoloop_standby wait; zeroSpendGapCount=0, incrementalGapCount=0, debtGrowthCount=0, legacyDebtCount=344<=344, crossSliceGlobalCount=0, strictly zero spend."
   },
   "runtimeContract": {
     "schedulerCompatible": true,
@@ -1785,7 +1785,7 @@
     "staticLintPassed": true,
     "dryRunPassed": false,
     "deviceVerified": true,
-    "verifiedAt": 1797294256047,
+    "verifiedAt": 1797299044624,
     "verifiedDevice": "",
     "traceSummary": "",
     "gmEngine140Readiness": {
@@ -1794,15 +1794,15 @@
       "crossSliceGlobals": []
     },
     "bundleBudget": {
-      "rawBytes": 1435132,
-      "uncompactedBytes": 2887802,
-      "savedBytes": 1452670,
+      "rawBytes": 1442110,
+      "uncompactedBytes": 2901913,
+      "savedBytes": 1459803,
       "savedPct": 50.3,
-      "jsonPayloadBytes": 1436166,
+      "jsonPayloadBytes": 1443148,
       "engineMaxBytes": 2097152,
       "warnBytes": 1500000,
       "criticalBytes": 1850000,
-      "utilizationPct": 68.48,
+      "utilizationPct": 68.81,
       "status": "ok"
     },
     "assetZeroSpendAudit": {
@@ -1834,9 +1834,9 @@
       "ocrEnabledCount": 10,
       "customizedCount": 13
     },
-    "verifiedRunId": "mumu3_20261215_005842_947c",
-    "promotedAt": "2026-12-15T01:10:20.208Z",
-    "promotedBy": "gmide-qa-watcher",
-    "qaNotes": "Ops Wave 101 P0 ISS-e1048c34 Full Track PASS: mumu3 EN 720p (14c/8 runs, direct Obtain-more hero shortage defusal in mumu3_20261215_005842_947c, 0 cash shop nav, 0 diamond spend, 1620->1880 dia, 90064->92199 pwr) + mumu1 zh-Hans 1440x2560 (2c mumu1_20261215_010515_6545, 0 issues, 0 spend, 19864->19864 dia)."
+    "verifiedRunId": "mumu3_20261215_014804_ae5d",
+    "promotedAt": "2026-12-15T01:54:16.805Z",
+    "promotedBy": "l2-qa",
+    "qaNotes": "Ops Wave 102 PASS: mumu3 (720x1280 en, 2/2 cycles, 0 issues, 0 spend, diamonds 1890->1910, ISS-c2dd3917 resolved) + mumu1 cross-res zh-Hans (1440x2560, mumu1_20261215_014809_1ba8, 2/2 cycles, 0 issues, 0 spend, 19864 unchanged)"
   }
 }

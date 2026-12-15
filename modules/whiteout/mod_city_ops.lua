@@ -3996,6 +3996,10 @@ function M.registerFurnaceClimbFlow(rt, tracker, anchors, opts)
             st.exitTicks = 0
             return
         end
+        if tracker.lastBackOrCloseReason == "construction_sheet_tutorial_policy_locked" then
+            r.resetStagnation()
+            return finish(r, "construction_tutorial_policy_wait")
+        end
         st.exitTicks = st.exitTicks + 1
         if st.exitTicks >= 6 then
             return finish(r, "exit_timeout")
